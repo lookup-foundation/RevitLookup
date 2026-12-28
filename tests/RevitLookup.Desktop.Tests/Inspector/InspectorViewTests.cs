@@ -99,7 +99,7 @@ internal sealed class InspectorViewTests
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
-        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Any(member => member.Name == "Width" && !member.IsUnread), cancellationToken);
+        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Count > 1 && !window.Members[1].IsUnread, cancellationToken);
 
         // Assert
         await Assert.That(window.Members[0].Name).IsEqualTo("GetHostWallId()");
@@ -135,12 +135,14 @@ internal sealed class InspectorViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        window.Resize(width: 1200, height: 700);
+        await window.WaitForMembersAsync(cancellationToken);
         SlowDown(desktop, "WorksetId");
 
         // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        window.Resize(width: 1200, height: 700);
-        await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().Any() && window.VisibleRows.OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
+        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
+        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.VisibleRows.OfType<MemberRow>().Any() && window.VisibleRows.OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
 
         // Assert
         var visibleMembers = window.VisibleRows.OfType<MemberRow>().ToArray();
