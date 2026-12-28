@@ -1,0 +1,152 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Globalization;
+using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Tests.Inspection.Model;
+using TUnit.Assertions.Enums;
+
+namespace RevitLookup.Tests.Inspection;
+
+internal sealed class ValueConversionTests
+{
+    public static IEnumerable<Func<(object?, InspectedValue)>> GetPlainValues()
+    {
+        yield return () => (null, new NullValue { Shape = NullShape.Object, Text = "null" });
+        yield return () => (true, new BooleanValue { Value = true, Text = "true" });
+        yield return () => (42, new NumberValue { Value = 42, Text = "42" });
+        yield return () => (0.1, new NumberValue { Value = 0.1, Text = "0.1" });
+        yield return () => (-0.0, new NumberValue { Value = 0, Text = "0" });
+        yield return () => (DayOfWeek.Friday, new EnumValue { Name = "Friday", Text = "Friday" });
+        yield return () => ("Brick", new TextValue { Text = "Brick" });
+        yield return () => (new string('a', 21), new TextValue { Text = new string('a', 20), Length = 21 });
+        yield return () => (new string('a', 19) + "\U0001F9F1", new TextValue { Text = new string('a', 19), Length = 21 });
+        yield return () => (@"C:\Models\a.rvt", new FileValue { Path = @"C:\Models\a.rvt", Text = @"C:\Models\a.rvt" });
+        yield return () => (@"\\server\a.rvt", new FileValue { Path = @"\\server\a.rvt", Text = @"\\server\a.rvt" });
+        yield return () => ("Width: 5", new TextValue { Text = "Width: 5" });
+        yield return () => (new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), new TextValue { Text = "2026-01-02T03:04:05.", Length = 28 });
+        yield return () => (new SampleColor(), new ColorValue { Hex = "#336699", Text = "#336699" });
+    }
+
+    [Test]
+    [MethodDataSource(nameof(GetPlainValues))]
+    public async Task Read_PlainValue_HasItsKind(object? value, InspectedValue expectedValue, CancellationToken cancellationToken)
+    {
+        // Act
+        var member = await ReadExtensionAsync(value, cancellationToken);
+
+        // Assert
+        await Assert.That(member.Value).IsEqualTo(expectedValue);
+    }
+
+    [Test]
+    public async Task Read_NumberInGermanCulture_HasDecimalPoint(CancellationToken cancellationToken)
+    {
+        // Arrange
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+
+        // Act
+        var member = await ReadExtensionAsync(1234.5, cancellationToken);
+
+        // Assert
+        await Assert.That(member.Value!.Text).IsEqualTo("1234.5");
+    }
+
+    [Test]
+    public async Task Read_NumberWithSpecification_IsQuantity(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var client = CreateClient(new SampleLength(0.1));
+        var length = await client.OpenAsync("7.Layers[0].Value", cancellationToken);
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+
+        // Act
+        var quantity = await client.ReadAsync(length.ObjectId, ["Feet"], cancellationToken);
+        var number = await client.ReadAsync(layer.ObjectId, ["Width"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(quantity[0].Value).IsEqualTo(new QuantityValue { Value = 0.1 * 304.8, Unit = "mm", InternalValue = 0.1, Text = "30.48 mm" });
+            await Assert.That(number[0].Value).IsEqualTo(new NumberValue { Value = 0.4, Text = "0.4" });
+        }
+    }
+
+    [Test]
+    public async Task Read_List_ReturnsTheTextsOfTheFirstItems(CancellationToken cancellationToken)
+    {
+        // Act
+        var member = await ReadExtensionAsync(new List<object?> { 1, null, "Brick", "Air" }, cancellationToken);
+
+        // Assert
+        var collection = await Assert.That(member.Value).IsTypeOf<CollectionValue>();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(collection!.ItemCount).IsEqualTo(4);
+            await Assert.That(collection.FirstItems).IsEquivalentTo(["1", "null", "Brick"], CollectionOrdering.Matching);
+            await Assert.That(collection.Text).IsEqualTo("4 items");
+        }
+    }
+
+    [Test]
+    public async Task Read_NullText_HasTheShapeOfText(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var client = new InspectionClient();
+        client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer(null!, 0.4) } });
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+
+        // Act
+        var members = await client.ReadAsync(layer.ObjectId, ["Name"], cancellationToken);
+
+        // Assert
+        await Assert.That(members[0].Value).IsEqualTo(new NullValue { Shape = NullShape.Text, Text = "null" });
+    }
+
+    [Test]
+    public async Task Read_File_HasItsPath(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var file = new FileInfo(Path.Combine(Path.GetTempPath(), "a.rvt"));
+
+        // Act
+        var member = await ReadExtensionAsync(file, cancellationToken);
+
+        // Assert
+        await Assert.That(((FileValue)member.Value!).Path).IsEqualTo(file.FullName);
+    }
+
+    private static async Task<InspectedMember> ReadExtensionAsync(object? value, CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(value);
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+        var members = await client.ReadAsync(layer.ObjectId, ["Value"], cancellationToken);
+
+        return members[0];
+    }
+
+    private static InspectionClient CreateClient(object? value)
+    {
+        var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleLayer>(_ => new ConfiguredDescriptor(configuration => configuration.Extension("Value").Register(() => value)))
+            .Build());
+
+        client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.4) } });
+
+        return client;
+    }
+}

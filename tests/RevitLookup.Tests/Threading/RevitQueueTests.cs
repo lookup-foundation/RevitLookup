@@ -65,7 +65,7 @@ internal sealed class RevitQueueTests
         var steps = new List<int>();
 
         // Act
-        var request = queue.RunAsync(CreateSteps(2, steps, TimeSpan.FromMilliseconds(400)), cancellationToken);
+        var request = queue.RunAsync(CreateSteps(2, steps, TimeSpan.FromSeconds(1)), cancellationToken);
         _revitThread.RunIdle();
 
         // Assert
@@ -270,7 +270,7 @@ internal sealed class RevitQueueTests
         using var queue = new RevitQueue(_revitThread, _timeProvider);
 
         // Act
-        var request = queue.RunAsync(CreateSteps(100, [], TimeSpan.FromMilliseconds(400)), cancellationToken);
+        var request = queue.RunAsync(CreateSteps(100, [], TimeSpan.FromSeconds(1)), cancellationToken);
         _revitThread.RunAll();
 
         // Assert

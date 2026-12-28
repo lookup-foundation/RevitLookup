@@ -1,0 +1,291 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Tests.Inspection.Model;
+using TUnit.Assertions.Enums;
+
+namespace RevitLookup.Tests.Inspection;
+
+internal sealed class OpenObjectTests : IDisposable
+{
+    private readonly InspectionClient _client = new();
+
+    public void Dispose()
+    {
+        _client.Dispose();
+    }
+
+    [Test]
+    public async Task Open_Element_DescribesIt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42, Name = "Partition" });
+
+        // Act
+        var description = await _client.OpenAsync("42", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(description.Path).IsEqualTo("42");
+            await Assert.That(description.Name).IsEqualTo("Partition");
+            await Assert.That(description.Description).IsEqualTo("42");
+            await Assert.That(description.Type).IsEqualTo(typeof(SampleWall).FullName);
+            await Assert.That(description.BaseTypes).IsEquivalentTo([typeof(SampleElement).FullName!]);
+            await Assert.That(description.Element).IsEqualTo(new ElementReference { DocumentId = "d:1", ElementId = 42 });
+        }
+    }
+
+    [Test]
+    [Arguments("42.WallType", "7")]
+    [Arguments("42.WallType.Layers", "7.Layers")]
+    [Arguments("42.WallType.Layers[1]", "7.Layers[1]")]
+    [Arguments("Document", "Document")]
+    public async Task Open_NestedPath_ReturnsTheShortestPath(string path, string expectedPath, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wallType = _client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.4), new SampleLayer("Air", 0.2) } });
+        _client.Document.Add(new SampleWall { Id = 42, WallType = wallType });
+
+        // Act
+        var description = await _client.OpenAsync(path, cancellationToken);
+        var repeatedDescription = await _client.OpenAsync(description.Path, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(description.Path).IsEqualTo(expectedPath);
+            await Assert.That(repeatedDescription.Type).IsEqualTo(description.Type);
+        }
+    }
+
+    [Test]
+    [Arguments("100", "100")]
+    [Arguments("42.Color", "Color")]
+    [Arguments("42.WallType.Name", "WallType")]
+    [Arguments("42.Demolish()", "Demolish")]
+    [Arguments("42.Material", "Material")]
+    [Arguments("Document.Elements[3]", "[3]")]
+    [Arguments("42..Name", "42..Name")]
+    public async Task Open_WrongPath_NamesTheMissingPart(string path, string expectedPart, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wall = _client.Document.Add(new SampleWall { Id = 42 });
+
+        // Act
+        var exception = await Assert.That(async () => await _client.OpenAsync(path, cancellationToken)).Throws<ContractException>();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(exception!.Error).IsEqualTo(new NotFoundError { MissingPart = expectedPart });
+            await Assert.That(wall.DemolishCount).IsEqualTo(0);
+            await Assert.That(_client.Inspection.OpenObjectCount).IsEqualTo(0);
+        }
+    }
+
+    [Test]
+    public async Task Open_PathInAnotherDocument_ReadsItsElement(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42, Name = "Active" });
+        _client.Model.OpenDocument("d:2").Add(new SampleWall { Id = 42, Name = "Inactive" });
+
+        // Act
+        var description = await _client.OpenAsync("42", cancellationToken, "d:2");
+        var exception = await Assert.That(async () => await _client.OpenAsync("42", cancellationToken, "d:3")).Throws<ContractException>();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(description.Name).IsEqualTo("Inactive");
+            await Assert.That(exception!.Error).IsEqualTo(new DocumentClosedError());
+        }
+    }
+
+    [Test]
+    public async Task GetItems_Collection_OpensEachItem(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.4), new SampleLayer("Air", 0.2) } });
+        var layers = await _client.OpenAsync("7.Layers", cancellationToken);
+
+        // Act
+        var items = await _client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = layers.ObjectId }, cancellationToken));
+        var descriptions = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = items.ObjectIds }, cancellationToken));
+
+        // Assert
+        await Assert.That(descriptions.Objects.Select(static item => item.Path)).IsEquivalentTo(["7.Layers[0]", "7.Layers[1]"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task GetItems_VariantsAndNull_DescribeTheirValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleLayer>(static layer => new ConfiguredDescriptor(configuration =>
+            {
+                configuration.Extension("Widths").Register(() => Variants.Values<double>(2).Add(layer.Width, "Core").Add(layer.Width / 2, "Finish"));
+                configuration.Extension("Notes").Register(() => new List<string?> { "Check", null });
+            }))
+            .Build());
+
+        client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.5) } });
+        var widths = await client.OpenAsync("7.Layers[0].Widths", cancellationToken);
+        var notes = await client.OpenAsync("7.Layers[0].Notes", cancellationToken);
+
+        // Act
+        var widthItems = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = widths.ObjectId }, cancellationToken));
+        var noteItems = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = notes.ObjectId }, cancellationToken));
+        var result = await client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [..widthItems.ObjectIds, ..noteItems.ObjectIds] }, cancellationToken));
+
+        // Assert
+        await Assert.That(result.Objects.Select(static item => (item.Name, item.Description))).IsEquivalentTo(new (string, string?)[] { ("0.5", "Core"), ("0.25", "Finish"), ("Check", null), ("null", null) }, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task GetItems_CollectionThatEnumeratesOnce_ReturnsTheItemsOfItsValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var enumerationCount = 0;
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleLayer>(_ => new ConfiguredDescriptor(configuration => configuration.Extension("Parts").Register(EnumerateParts)))
+            .Build());
+
+        client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.5) } });
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+
+        // Act
+        var members = await client.ReadAsync(layer.ObjectId, ["Parts"], cancellationToken);
+        var parts = (CollectionValue)members[0].Value!;
+        var items = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = parts.ObjectId }, cancellationToken));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(parts.ItemCount).IsEqualTo(5);
+            await Assert.That(items.ObjectIds).Count().IsEqualTo(5);
+            await Assert.That(enumerationCount).IsEqualTo(1);
+        }
+
+        return;
+
+        IEnumerable<string> EnumerateParts()
+        {
+            enumerationCount++;
+
+            for (var i = 0; i < 5; i++)
+            {
+                yield return $"Part {i}";
+            }
+        }
+    }
+
+    [Test]
+    public async Task GetItems_DeletedItem_ReturnsTheRemainingItems(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.4) { IsValid = false }, new SampleLayer("Air", 0.2) } });
+        var layers = await _client.OpenAsync("7.Layers", cancellationToken);
+
+        // Act
+        var items = await _client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = layers.ObjectId }, cancellationToken));
+        var descriptions = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = items.ObjectIds }, cancellationToken));
+
+        // Assert
+        await Assert.That(descriptions.Objects.Select(static item => item.Path)).IsEquivalentTo(["7.Layers[1]"]);
+    }
+
+    [Test]
+    public async Task GetMembers_OpenObject_ReturnsTheDeclaredMembersWithoutRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42 });
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var request = _client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter { IncludeUnsupported = true } }, cancellationToken);
+
+        // Assert
+        await Assert.That(request.IsCompleted).IsTrue();
+        await Assert.That(_client.RevitThread.HasPostedAction).IsFalse();
+
+        var members = (await request).Members;
+        var constructionDay = members.Single(static member => member.Name == "ConstructionDay");
+        var schedule = members.Single(static member => member.Name == "DescribeSchedule");
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(constructionDay.State).IsEqualTo(MemberState.Pending);
+            await Assert.That(constructionDay.CanWrite).IsTrue();
+            await Assert.That(constructionDay.ReturnType).IsEqualTo("System.DayOfWeek");
+            await Assert.That(constructionDay.Options!).IsEquivalentTo(Enum.GetNames<DayOfWeek>());
+            await Assert.That(schedule.State).IsEqualTo(MemberState.ArgumentsRequired);
+            await Assert.That(schedule.Parameters!.Select(static parameter => parameter.Name)).IsEquivalentTo(["document", "day"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task GetMembers_Filter_SelectsTheKindsOfMembers(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42 });
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var publicMembers = await GetNamesAsync(new MemberFilter());
+        var allMembers = await GetNamesAsync(new MemberFilter { IncludeFields = true, IncludePrivateMembers = true, IncludeStaticMembers = true, IncludeUnsupported = true });
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(publicMembers).Contains("Demolish").And.Contains("Name");
+            await Assert.That(publicMembers).DoesNotContain("_flipCount").And.DoesNotContain("IsInTransaction").And.DoesNotContain("FindNeighbor");
+            await Assert.That(allMembers).Contains("_flipCount").And.Contains("IsInTransaction").And.Contains("FindNeighbor");
+        }
+
+        return;
+
+        async Task<string[]> GetNamesAsync(MemberFilter filter)
+        {
+            var result = await _client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = filter }, cancellationToken);
+
+            return result.Members.Select(static member => member.Name).ToArray();
+        }
+    }
+
+    [Test]
+    public async Task GetMembers_ObjectWithoutDescription_ReturnsTheSameDeclaredMembers(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wallType = _client.Document.Add(new SampleWallType { Id = 7 });
+        _client.Document.Add(new SampleWall { Id = 42, WallType = wallType });
+        var wall = await _client.OpenAsync("42", cancellationToken);
+        var values = await _client.ReadAsync(wall.ObjectId, ["WallType"], cancellationToken);
+        var request = new GetMembersRequest { ObjectId = ((ObjectValue)values[0].Value!).ObjectId, Filter = new MemberFilter { IncludeUnsupported = true } };
+
+        // Act
+        var declaredMembers = await _client.Inspection.GetMembersAsync(request, cancellationToken);
+        await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [request.ObjectId] }, cancellationToken));
+        var describedMembers = await _client.Inspection.GetMembersAsync(request, cancellationToken);
+
+        // Assert
+        await Assert.That(declaredMembers.Members).IsEquivalentTo(describedMembers.Members);
+    }
+}

@@ -1,0 +1,183 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Reflection;
+using Autodesk.Revit.DB.ExtensibleStorage;
+using Autodesk.Revit.Exceptions;
+using Autodesk.Revit.UI;
+using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Descriptors;
+using RevitLookup.Inspection.Members;
+using RevitLookup.Inspection.Objects;
+using RevitLookup.Inspection.Values;
+using RevitLookup.Sessions;
+
+namespace RevitLookup.Inspection;
+
+/// <summary>
+///     Represents the objects of this Revit.
+/// </summary>
+/// <param name="session">The session with the identifiers of the documents.</param>
+internal sealed class RevitModel(RevitSession session) : IRevitModel<Document>
+{
+    private const string DocumentStart = "Document";
+    private const string ApplicationStart = "Application";
+    private const string SchemasStart = "Schemas";
+
+    private readonly ConcurrentDictionary<Type, PropertyInfo?> _validityProperties = new();
+
+    /// <inheritdoc />
+    public event EventHandler? DocumentClosed
+    {
+        add => session.DocumentClosed += value;
+        remove => session.DocumentClosed -= value;
+    }
+
+    /// <inheritdoc />
+    public DescriptorMap Descriptors => AddinDescriptors.Default;
+
+    /// <inheritdoc />
+    public Document? ActiveDocument => RevitContext.ActiveDocument;
+
+    /// <inheritdoc />
+    public Document? FindDocument(string documentId)
+    {
+        return session.FindDocument(documentId);
+    }
+
+    /// <inheritdoc />
+    public string GetDocumentId(Document document)
+    {
+        return session.GetDocumentId(document);
+    }
+
+    /// <inheritdoc />
+    public bool IsOpen(Document document)
+    {
+        return document.IsValidObject;
+    }
+
+    /// <inheritdoc />
+    public Document? GetDocument(object value)
+    {
+        return value switch
+        {
+            Document document => document,
+            Element element => element.Document,
+            Parameter { Element: { } element } => element.Document,
+            Subelement subelement => subelement.Document,
+            UIDocument uiDocument => uiDocument.Document,
+            _ => null
+        };
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The names of the objects of the session are <c>Document</c>, <c>Application</c>, and <c>Schemas</c>.</remarks>
+    public object? FindPathStart(string name, Document? document)
+    {
+        return name switch
+        {
+            DocumentStart => document,
+            ApplicationStart => RevitApiContext.Application,
+            SchemasStart => Schema.ListSchemas(),
+            _ when document is not null => RevitArguments.FindElement(name, document),
+            _ => null
+        };
+    }
+
+    /// <inheritdoc />
+    public string? GetPathStart(object value)
+    {
+        return value switch
+        {
+            Document => DocumentStart,
+            Autodesk.Revit.ApplicationServices.Application => ApplicationStart,
+            _ => GetElementId(value)?.ToString(CultureInfo.InvariantCulture)
+        };
+    }
+
+    /// <inheritdoc />
+    public long? GetElementId(object value)
+    {
+        return value is Element { Document: not null } element && element.Id != ElementId.InvalidElementId ? element.Id.ToInt64() : null;
+    }
+
+    /// <inheritdoc />
+    public string GetElementName(object element)
+    {
+        return ((Element)element).Name;
+    }
+
+    /// <inheritdoc />
+    public object? FindElement(Document document, long elementId)
+    {
+        return document.GetElement(elementId.ToElementId());
+    }
+
+    /// <inheritdoc />
+    public bool IsValid(object value)
+    {
+        // The parameter itself has no property that reports a deleted element
+        if (value is Parameter { Element: { } element })
+        {
+            return element.IsValidObject;
+        }
+
+        var property = _validityProperties.GetOrAdd(value.GetType(), static type => type.GetProperty(nameof(Element.IsValidObject), typeof(bool)));
+
+        return property?.GetValue(value) is not false;
+    }
+
+    /// <inheritdoc />
+    public InspectedValue? ConvertValue(object value)
+    {
+        return RevitValues.Convert(value);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The Revit API states a specification only for a parameter.</remarks>
+    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, Document? document)
+    {
+        return owner is Parameter parameter && document is not null && member?.Name == nameof(Parameter.AsDouble)
+            ? RevitValues.ConvertQuantity(value, parameter.Definition, document)
+            : null;
+    }
+
+    /// <inheritdoc />
+    public bool IsColor(Type type)
+    {
+        return type == typeof(Color);
+    }
+
+    /// <inheritdoc />
+    public object? ParseArgument(string text, Type type, Document? document)
+    {
+        return RevitArguments.Parse(text, type, document);
+    }
+
+    /// <inheritdoc />
+    public bool IsTransactionRequired(Exception exception)
+    {
+        return exception is ModificationOutsideTransactionException;
+    }
+
+    /// <inheritdoc />
+    public void RunInTransaction(Document document, string name, Func<bool> call)
+    {
+        MemberTransaction.Run(document, name, call);
+    }
+}
