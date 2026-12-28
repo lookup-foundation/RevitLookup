@@ -13,11 +13,19 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Descriptors.Elements;
+using RevitLookup.Descriptors.Previews;
 
 namespace RevitLookup.Descriptors.Spaces;
 
 internal sealed class SpatialElementDescriptor(SpatialElement spatialElement) : ElementDescriptor(spatialElement)
 {
+    /// <inheritdoc />
+    public override PreviewSource? GetPreviewSource()
+    {
+        // Revit returns a zero area for an element that is not placed or not enclosed
+        return spatialElement.Area > 0 ? new BoundarySource(spatialElement) : null;
+    }
+
     /// <inheritdoc />
     public override void Configure(IMemberConfigurator configuration)
     {

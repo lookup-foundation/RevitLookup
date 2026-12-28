@@ -1,0 +1,224 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Sessions;
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.RevitApi;
+
+namespace RevitLookup.Playground.Sessions;
+
+/// <summary>
+///     Represents a running Revit with the state that a developer changes.
+/// </summary>
+/// <remarks>A developer and the requests of the clients use the instance at the same time.</remarks>
+internal sealed class EmulatedRevit
+{
+    private readonly Lock _lock = new();
+    private TaskCompletionSource _ready = CreateReadySource(isReady: true);
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="EmulatedRevit" /> class.
+    /// </summary>
+    /// <param name="version">The year in the name of the version.</param>
+    /// <param name="modelSize">The size of the document.</param>
+    public EmulatedRevit(int version, ModelSize modelSize)
+    {
+        ModelSize = modelSize;
+        Catalog = new ApiCatalog(version);
+        Session = new SampleSession(version, modelSize, Catalog);
+    }
+
+    /// <summary>
+    ///     An event that is raised when the document opens or closes, when Revit starts or stops processing the requests, and when the theme changes.
+    /// </summary>
+    public event EventHandler? StateChanged;
+
+    /// <summary>
+    ///     An event that is raised when the document changes.
+    /// </summary>
+    public event EventHandler<ModelTransaction>? TransactionCommitted;
+
+    /// <summary>
+    ///     Gets the size of the document.
+    /// </summary>
+    public ModelSize ModelSize { get; }
+
+    /// <summary>
+    ///     Gets the Revit API of the version.
+    /// </summary>
+    public ApiCatalog Catalog { get; }
+
+    /// <summary>
+    ///     Gets the application and its document.
+    /// </summary>
+    public SampleSession Session { get; }
+
+    /// <summary>
+    ///     Gets or sets the time of a request.
+    /// </summary>
+    public ResponseDelay Delay { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether Revit rolls back each transaction.
+    /// </summary>
+    public bool ShouldRejectTransactions { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether a dialog blocks Revit.
+    /// </summary>
+    public bool IsDialogOpen
+    {
+        get;
+        set => ChangeState(ref field, value);
+    }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether a command of Revit is active.
+    /// </summary>
+    public bool IsCommandActive
+    {
+        get;
+        set => ChangeState(ref field, value);
+    }
+
+    /// <summary>
+    ///     Gets or sets the theme of the user interface.
+    /// </summary>
+    public RevitTheme Theme
+    {
+        get;
+        set => ChangeState(ref field, value);
+    }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the document is open.
+    /// </summary>
+    public bool IsDocumentOpen
+    {
+        get => Session.Document is not null;
+        set
+        {
+            lock (_lock)
+            {
+                if (value == IsDocumentOpen)
+                {
+                    return;
+                }
+
+                if (value)
+                {
+                    Session.OpenDocument();
+                }
+                else
+                {
+                    Session.CloseDocument();
+                }
+
+                StateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Gets what blocks the requests, or <see langword="null" /> if Revit processes them.
+    /// </summary>
+    public WaitReason? WaitReason => IsDialogOpen ? Contracts.Sessions.WaitReason.DialogOpen : IsCommandActive ? Contracts.Sessions.WaitReason.CommandActive : null;
+
+    /// <summary>
+    ///     Gets a task that completes when Revit processes the requests.
+    /// </summary>
+    public Task Ready
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _ready.Task;
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Reads or changes the document while no other thread uses it.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the result.</typeparam>
+    /// <param name="function">The function that uses the document.</param>
+    /// <returns>The result of the function.</returns>
+    public TResult Run<TResult>(Func<TResult> function)
+    {
+        lock (_lock)
+        {
+            return function();
+        }
+    }
+
+    /// <summary>
+    ///     Changes the document in a transaction.
+    /// </summary>
+    /// <param name="change">The function that changes the document and describes the change.</param>
+    /// <returns>The committed transaction.</returns>
+    /// <exception cref="ContractException">Revit rolls back the transactions.</exception>
+    public ModelTransaction Commit(Func<ModelTransaction> change)
+    {
+        lock (_lock)
+        {
+            if (ShouldRejectTransactions)
+            {
+                throw new ContractException(new RevitRejectedError { Messages = ["Can't keep elements joined."] });
+            }
+
+            var transaction = change();
+            TransactionCommitted?.Invoke(this, transaction);
+
+            return transaction;
+        }
+    }
+
+    private void ChangeState<TValue>(ref TValue field, TValue value)
+    {
+        lock (_lock)
+        {
+            if (EqualityComparer<TValue>.Default.Equals(field, value))
+            {
+                return;
+            }
+
+            field = value;
+
+            if (WaitReason is null)
+            {
+                _ready.TrySetResult();
+            }
+            else if (_ready.Task.IsCompleted)
+            {
+                _ready = CreateReadySource(isReady: false);
+            }
+
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private static TaskCompletionSource CreateReadySource(bool isReady)
+    {
+        var source = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (isReady)
+        {
+            source.SetResult();
+        }
+
+        return source;
+    }
+}

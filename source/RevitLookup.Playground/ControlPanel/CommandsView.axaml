@@ -1,0 +1,73 @@
+<UserControl
+    x:Class="RevitLookup.Playground.ControlPanel.CommandsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controlPanel="using:RevitLookup.Playground.ControlPanel"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="controlPanel:CommandsViewModel"
+    d:DesignWidth="528"
+    mc:Ignorable="d">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,16,16,16" Spacing="4">
+            <ui:InfoBar
+                Margin="0,0,0,8"
+                IsClosable="False"
+                IsOpen="{Binding HasFailed}"
+                IsVisible="{Binding HasFailed}"
+                Message="{Binding FailureMessage}"
+                Severity="Error"
+                Title="The window failed" />
+
+            <ui:SettingsCard
+                Header="RevitLookup"
+                Description="Opens the window with its last content."
+                IsClickEnabled="True"
+                Command="{Binding OpenWindowCommand}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Window" />
+                </ui:SettingsCard.HeaderIcon>
+            </ui:SettingsCard>
+            <ui:SettingsCard
+                Header="Selection"
+                Description="Opens the selected element. If the selection is empty, the window shows the active view."
+                IsClickEnabled="True"
+                Command="{Binding OpenSelectionCommand}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Cursor" />
+                </ui:SettingsCard.HeaderIcon>
+            </ui:SettingsCard>
+            <ui:SettingsCard
+                Header="Active view"
+                Description="Opens the view in Revit."
+                IsClickEnabled="True"
+                Command="{Binding OpenActiveViewCommand}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Eye" />
+                </ui:SettingsCard.HeaderIcon>
+            </ui:SettingsCard>
+            <ui:SettingsCard
+                Header="Document"
+                Description="Opens the document in Revit."
+                IsClickEnabled="True"
+                Command="{Binding OpenDocumentCommand}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Document" />
+                </ui:SettingsCard.HeaderIcon>
+            </ui:SettingsCard>
+
+            <ui:SettingsCard
+                Margin="0,12,0,0"
+                Header="Crash of the window"
+                Description="{Binding ProcessText}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Bug" />
+                </ui:SettingsCard.HeaderIcon>
+                <Button Content="Crash" Command="{Binding CrashWindowCommand}" />
+            </ui:SettingsCard>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

@@ -12,12 +12,23 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Descriptors.Previews;
+
 namespace RevitLookup.Descriptors.Geometry;
 
-internal sealed class XyzDescriptor : Descriptor
+internal sealed class XyzDescriptor : Descriptor, IDescriptorPreviewer
 {
+    private readonly XYZ _point;
+
     public XyzDescriptor(XYZ point)
     {
+        _point = point;
         Name = point.ToString();
+    }
+
+    /// <inheritdoc />
+    public PreviewSource? GetPreviewSource()
+    {
+        return _point.IsUnitLength() ? null : new ShapeSource(_point);
     }
 }

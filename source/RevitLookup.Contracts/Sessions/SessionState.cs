@@ -28,4 +28,9 @@ public sealed record SessionState
     ///     Gets or initializes the reason for the wait of the requests, or <see langword="null" /> if Revit processes them.
     /// </summary>
     public WaitReason? WaitReason { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the theme of Revit, or <see langword="null" /> if Revit doesn't have the capability <see cref="RevitCapability.Theme" />.
+    /// </summary>
+    public RevitTheme? Theme { get; init; }
 }

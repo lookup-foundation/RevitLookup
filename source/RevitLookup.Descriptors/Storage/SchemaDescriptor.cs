@@ -16,7 +16,7 @@ using Autodesk.Revit.DB.ExtensibleStorage;
 
 namespace RevitLookup.Descriptors.Storage;
 
-internal sealed class SchemaDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorConfigurator<Document>
+internal sealed class SchemaDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorConfigurator<Document>, IDescriptorAnnotator
 {
     private readonly Schema _schema;
 
@@ -28,6 +28,13 @@ internal sealed class SchemaDescriptor : Descriptor, IDescriptorConfigurator, ID
 
     /// <inheritdoc />
     public override IReadOnlyList<string> Aliases => [_schema.GUID.ToString()];
+
+    /// <inheritdoc />
+    /// <value>The ID of the vendor.</value>
+    public string RowText => _schema.VendorId;
+
+    /// <inheritdoc />
+    public string Summary => _schema.Documentation;
 
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)

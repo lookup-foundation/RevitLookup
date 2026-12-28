@@ -60,6 +60,23 @@ internal sealed class EntityDescriptorTests : DocumentTest
         }
     }
 
+    [Test]
+    public async Task GetDescriptor_Schema_HasGuidAndVendor()
+    {
+        // Arrange
+        var schema = CreateSchema(AccessLevel.Public);
+
+        // Act
+        var descriptor = RevitDescriptors.Default.GetDescriptor(schema)!;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(descriptor.Aliases).IsEquivalentTo([schema.GUID.ToString()]);
+            await Assert.That(((IDescriptorAnnotator)descriptor).RowText).IsEqualTo(schema.VendorId);
+        }
+    }
+
     private static Schema CreateSchema(AccessLevel readAccessLevel)
     {
         var builder = new SchemaBuilder(Guid.NewGuid());

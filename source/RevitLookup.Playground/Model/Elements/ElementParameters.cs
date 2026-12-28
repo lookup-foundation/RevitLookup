@@ -1,0 +1,151 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Playground.Model.Geometry;
+using static RevitLookup.Playground.Model.Elements.ParameterUnit;
+using static RevitLookup.Playground.Model.SampleValues;
+
+namespace RevitLookup.Playground.Model.Elements;
+
+/// <summary>
+///     Creates the parameters of the elements.
+/// </summary>
+internal static class ElementParameters
+{
+    private const string Text = "System.String";
+    private const string Integer = "System.Int32";
+    private const string Number = "System.Double";
+    private const string ElementId = "Autodesk.Revit.DB.ElementId";
+
+    private static readonly string[] YesNo = ["No", "Yes"];
+
+    /// <summary>
+    ///     Creates the parameters of an element.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The parameters in the order of their names.</returns>
+    public static IReadOnlyList<SampleParameter> Create(SampleElement element)
+    {
+        IEnumerable<SampleParameter> parameters = element switch
+        {
+            SampleElementType => CreateTypeParameters(element),
+            SampleWall wall => [.. CreateCommonParameters(element), .. CreateWallParameters(wall)],
+            SampleRoom room => [.. CreateCommonParameters(element), .. CreateRoomParameters(room)],
+            SampleFamilyInstance { IsOpening: true } opening => [.. CreateCommonParameters(element), .. CreateOpeningParameters(opening)],
+            _ => CreateCommonParameters(element)
+        };
+
+        return parameters.OrderBy(static parameter => parameter.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    private static IEnumerable<SampleParameter> CreateCommonParameters(SampleElement element)
+    {
+        yield return new SampleParameter(element, "Category", "ELEM_CATEGORY_PARAM", ElementId) { Value = element.Category.Name, IsReadOnly = true };
+        yield return new SampleParameter(element, "Comments", "ALL_MODEL_INSTANCE_COMMENTS", Text) { Value = element.Index % 9 == 4 ? "Check on site" : NullText };
+        yield return new SampleParameter(element, "Design Option", "DESIGN_OPTION_ID", ElementId) { Value = InvalidElementId, IsReadOnly = true };
+        yield return new SampleParameter(element, "Edited by", "EDITED_BY", Text) { Value = "", IsReadOnly = true };
+        yield return new SampleParameter(element, "Image", "ALL_MODEL_IMAGE", ElementId) { Value = InvalidElementId };
+        yield return new SampleParameter(element, "Mark", "ALL_MODEL_MARK", Text) { Value = element is SampleFamilyInstance { IsOpening: true } ? $"{element.Index + 1}" : NullText };
+
+        if (element.ElementType is { } elementType)
+        {
+            yield return new SampleParameter(element, "Family", "ELEM_FAMILY_PARAM", ElementId) { Value = GetFamilyName(element), IsReadOnly = true };
+            yield return new SampleParameter(element, "Type", "ELEM_TYPE_PARAM", ElementId) { Value = elementType };
+        }
+    }
+
+    private static IEnumerable<SampleParameter> CreateWallParameters(SampleWall wall)
+    {
+        const double heightMillimeters = 3200;
+
+        var areaSquareMeters = wall.LengthMillimeters * heightMillimeters / 1_000_000;
+
+        yield return CreateQuantity(wall, "Length", "CURVE_ELEM_LENGTH", wall.LengthMillimeters, Millimeter, isReadOnly: true);
+        yield return CreateQuantity(wall, "Unconnected Height", "WALL_USER_HEIGHT_PARAM", heightMillimeters, Millimeter);
+        yield return CreateQuantity(wall, "Base Offset", "WALL_BASE_OFFSET", wall.Index % 7 == 3 ? -200 : 0, Millimeter);
+        yield return CreateQuantity(wall, "Top Offset", "WALL_TOP_OFFSET", 0, Millimeter);
+        yield return CreateQuantity(wall, "Base Extension Distance", "WALL_BOTTOM_EXTENSION_DIST_PARAM", 0, Millimeter, isReadOnly: true);
+        yield return CreateQuantity(wall, "Top Extension Distance", "WALL_TOP_EXTENSION_DIST_PARAM", 0, Millimeter, isReadOnly: true);
+        yield return CreateQuantity(wall, "Area", "HOST_AREA_COMPUTED", areaSquareMeters, SquareMeter, isReadOnly: true);
+        yield return CreateQuantity(wall, "Volume", "HOST_VOLUME_COMPUTED", areaSquareMeters * wall.WidthMillimeters / 1000, CubicMeter, isReadOnly: true);
+
+        yield return CreateLevel(wall, "Base Constraint", "WALL_BASE_CONSTRAINT");
+        yield return new SampleParameter(wall, "Top Constraint", "WALL_HEIGHT_TYPE", ElementId) { Value = InvalidElementId };
+        yield return CreateOption(wall, "Location Line", "WALL_KEY_REF_PARAM", wall.Index % 4 == 1 ? 2 : 0, ["Wall Centerline", "Core Centerline", "Finish Face: Exterior", "Finish Face: Interior", "Core Face: Exterior", "Core Face: Interior"]);
+        yield return CreateOption(wall, "Structural Usage", "WALL_STRUCTURAL_USAGE_PARAM", wall.IsStructural ? 1 : 0, ["Non-bearing", "Bearing", "Shear", "Structural combined"]);
+        yield return CreateOption(wall, "Structural", "WALL_STRUCTURAL_SIGNIFICANT", wall.IsStructural ? 1 : 0, YesNo);
+        yield return CreateOption(wall, "Room Bounding", "WALL_ATTR_ROOM_BOUNDING", 1, YesNo);
+        yield return CreateOption(wall, "Base is Attached", "WALL_BOTTOM_IS_ATTACHED", 0, YesNo, isReadOnly: true);
+        yield return CreateOption(wall, "Top is Attached", "WALL_TOP_IS_ATTACHED", 0, YesNo, isReadOnly: true);
+        yield return CreateOption(wall, "Related to Mass", "RELATED_TO_MASS", 0, YesNo, isReadOnly: true);
+    }
+
+    private static IEnumerable<SampleParameter> CreateRoomParameters(SampleRoom room)
+    {
+        yield return new SampleParameter(room, "Number", "ROOM_NUMBER", Text) { Value = SampleCategory.GetRoomNumber(room.Index) };
+        yield return new SampleParameter(room, "Name", "ROOM_NAME", Text) { Value = room.Name.Split(' ')[0] };
+        yield return new SampleParameter(room, "Level", "ROOM_LEVEL_ID", ElementId) { Value = GetLevel(room), IsReadOnly = true };
+        yield return CreateQuantity(room, "Area", "ROOM_AREA", room.AreaSquareMeters, SquareMeter, isReadOnly: true);
+        yield return CreateQuantity(room, "Perimeter", "ROOM_PERIMETER", room.PerimeterMeters * 1000, Millimeter, isReadOnly: true);
+    }
+
+    private static IEnumerable<SampleParameter> CreateOpeningParameters(SampleFamilyInstance opening)
+    {
+        var isDoor = opening.Category.Name == "Doors";
+
+        yield return CreateLevel(opening, "Level", "FAMILY_LEVEL_PARAM");
+        yield return CreateQuantity(opening, "Head Height", "INSTANCE_HEAD_HEIGHT_PARAM", 2100, Millimeter);
+        yield return CreateQuantity(opening, "Sill Height", "INSTANCE_SILL_HEIGHT_PARAM", isDoor ? 0 : 900, Millimeter);
+        yield return new SampleParameter(opening, "Host Id", "HOST_ID_PARAM", ElementId) { Value = opening.FindHost() is { } host ? host : InvalidElementId, IsReadOnly = true };
+    }
+
+    private static IEnumerable<SampleParameter> CreateTypeParameters(SampleElement elementType)
+    {
+        yield return new SampleParameter(elementType, "Family Name", "ALL_MODEL_FAMILY_NAME", Text) { Value = GetFamilyName(elementType), IsReadOnly = true };
+        yield return new SampleParameter(elementType, "Type Name", "ALL_MODEL_TYPE_NAME", Text) { Value = elementType.Name };
+        yield return new SampleParameter(elementType, "Type Comments", "ALL_MODEL_TYPE_COMMENTS", Text) { Value = NullText };
+        yield return new SampleParameter(elementType, "Type Mark", "ALL_MODEL_TYPE_MARK", Text) { Value = NullText };
+        yield return new SampleParameter(elementType, "Manufacturer", "ALL_MODEL_MANUFACTURER", Text) { Value = "" };
+
+        if (WallStructure.GetWidth(elementType.Name) is var width and > 0)
+        {
+            yield return CreateQuantity(elementType, "Width", "WALL_ATTR_WIDTH_PARAM", width, Millimeter, isReadOnly: true);
+        }
+    }
+
+    private static SampleParameter CreateQuantity(SampleElement element, string name, string builtInParameter, double value, ParameterUnit unit, bool isReadOnly = false)
+    {
+        return new SampleParameter(element, name, builtInParameter, Number) { Value = SampleParameter.CreateQuantity(value, unit), Unit = unit, IsReadOnly = isReadOnly };
+    }
+
+    private static SampleParameter CreateOption(SampleElement element, string name, string builtInParameter, int selectedIndex, string[] options, bool isReadOnly = false)
+    {
+        return new SampleParameter(element, name, builtInParameter, Integer) { Value = Enumeration(options[selectedIndex]), Options = options, IsReadOnly = isReadOnly };
+    }
+
+    private static SampleParameter CreateLevel(SampleElement element, string name, string builtInParameter)
+    {
+        return new SampleParameter(element, name, builtInParameter, ElementId) { Value = GetLevel(element) };
+    }
+
+    private static SampleValue GetLevel(SampleElement element)
+    {
+        return element.FindLevel() is { } level ? level : InvalidElementId;
+    }
+
+    private static string GetFamilyName(SampleElement element)
+    {
+        return element.Category.Name == "Walls" ? WallStructure.GetFamilyName(element.Name) : element.Name.Split(' ')[0];
+    }
+}

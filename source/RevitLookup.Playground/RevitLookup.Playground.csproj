@@ -1,12 +1,46 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <OutputType>Exe</OutputType>
+        <OutputType>WinExe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+        <PackageReference Include="Avalonia.Desktop"/>
+        <PackageReference Include="CommunityToolkit.Mvvm"/>
+        <PackageReference Include="LookupFoundation.UI.Avalonia"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting"/>
     </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+        <!-- The playground starts the executable -->
+        <ProjectReference Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj" OutputItemType="DesktopAssembly" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Remove="RevitApi\ExportRevitApi.cs"/>
+        <None Include="RevitApi\ExportRevitApi.cs"/>
+        <EmbeddedResource Include="RevitApi\RevitApi.json" LogicalName="RevitApi.json"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
+    </ItemGroup>
+
+    <!-- The add-in has the window process in the same folder -->
+    <Target Name="IncludeDesktop" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
+        <PropertyGroup>
+            <DesktopOutputPath>@(DesktopAssembly->'%(RootDir)%(Directory)')</DesktopOutputPath>
+        </PropertyGroup>
+
+        <ItemGroup>
+            <_DesktopFile Include="$(DesktopOutputPath)*" TargetDirectory="Desktop\"/>
+            <_DesktopFile Include="$(DesktopOutputPath)runtimes\**" TargetDirectory="Desktop\runtimes\"/>
+            <None Include="@(_DesktopFile)" Link="%(_DesktopFile.TargetDirectory)%(_DesktopFile.RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false"/>
+        </ItemGroup>
+    </Target>
 
 </Project>

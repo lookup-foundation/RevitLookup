@@ -1,0 +1,166 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.RevitApi;
+
+namespace RevitLookup.Playground.Inspection;
+
+/// <summary>
+///     Represents the members of the classes with the rules of their descriptors.
+/// </summary>
+/// <param name="catalog">The Revit API of the version.</param>
+internal sealed class ObjectMembers(ApiCatalog catalog)
+{
+    private static readonly HashSet<string> DisabledMembers = ["Dispose", "RefreshData", "SaveAndClose", "PickElementsByRectangle", "PickPoint"];
+
+    /// <summary>
+    ///     The members that a descriptor calls with every argument of the model.
+    /// </summary>
+    private static readonly HashSet<string> ResolvedMembers =
+    [
+        "BoundingBox", "CanBeHidden", "Geometry", "GetBoundarySegments", "GetDependentElements", "GetEndPoint", "GetEntity", "GetMaterialArea", "GetMaterialIds", "GetMaterialVolume", "GetPhaseStatus",
+        "FindInserts", "IsCreatedPhaseOrderValid", "IsDemolishedPhaseOrderValid", "IsHidden", "IsPhaseCreatedValid", "IsPhaseDemolishedValid", "IsWallCrossSectionValid"
+    ];
+
+    private static readonly string[] ChangingVerbs = ["Clear", "Close", "Convert", "Create", "Delete", "Disable", "Duplicate", "Enable", "Flip", "Load", "Regenerate", "Reload", "Remove", "Reset", "Rotate", "Save", "Unload"];
+
+    private readonly Dictionary<string, ObjectMember[]> _members = [];
+    private readonly Lock _lock = new();
+
+    /// <summary>
+    ///     Selects the full names of the base classes.
+    /// </summary>
+    /// <param name="typeName">The full name of the class.</param>
+    /// <returns>The names from the nearest class.</returns>
+    public IReadOnlyList<string> GetBaseTypes(string typeName)
+    {
+        return catalog.GetHierarchy(typeName).Skip(1).Select(static type => type.Name).ToArray();
+    }
+
+    /// <summary>
+    ///     Selects the members of an object.
+    /// </summary>
+    /// <param name="item">The object.</param>
+    /// <returns>The members of the class, of its base classes, and the parameters of the element.</returns>
+    public IEnumerable<ObjectMember> GetMembers(SampleObject item)
+    {
+        ObjectMember[]? members;
+        lock (_lock)
+        {
+            if (!_members.TryGetValue(item.Type, out members))
+            {
+                var hierarchy = item.Definition is { } definition ? [definition] : catalog.GetHierarchy(item.Type);
+                _members[item.Type] = members = CreateMembers(hierarchy).ToArray();
+            }
+        }
+
+        return item is SampleElement element ? members.Concat(element.Parameters.Select(parameter => CreateMember(element, parameter))) : members;
+    }
+
+    private IEnumerable<ObjectMember> CreateMembers(IEnumerable<ApiType> hierarchy)
+    {
+        var signatures = new HashSet<string>();
+        foreach (var type in hierarchy)
+        {
+            foreach (var member in type.Members.Concat(DescriptorExtensions.Get(type.Name)))
+            {
+                var parameterTypes = member.Parameters?.Select(static parameter => parameter.Type) ?? [];
+
+                // A class that overrides a member hides the declaration of its base class
+                if (signatures.Add($"{member.Kind} {member.Name}({string.Join(',', parameterTypes)})"))
+                {
+                    yield return CreateMember(type.Name, member);
+                }
+            }
+        }
+    }
+
+    private ObjectMember CreateMember(string declaringType, ApiMember member)
+    {
+        var state = GetState(member);
+
+        return new ObjectMember
+        {
+            Declaration = member,
+            DeclaringType = declaringType,
+            State = state,
+            Description = new InspectedMember
+            {
+                Kind = member.Kind,
+                Name = member.Name,
+                DeclaringType = declaringType,
+                ReturnType = member.ReturnType!,
+                Attributes = GetAttributes(member),
+                CanWrite = member.CanWrite,
+                Parameters = member.Parameters?.Select(CreateParameter).ToArray(),
+                Options = catalog.GetEnumerationNames(member.ReturnType!),
+                State = state
+            }
+        };
+    }
+
+    private static ObjectMember CreateMember(SampleElement element, SampleParameter parameter)
+    {
+        var declaration = new ApiMember { Kind = MemberKind.Parameter, Name = parameter.Name, ReturnType = parameter.StorageType, CanWrite = !parameter.IsReadOnly };
+
+        return new ObjectMember
+        {
+            Declaration = declaration,
+            DeclaringType = element.Type,
+            State = MemberState.Pending,
+            Parameter = parameter,
+            Description = new InspectedMember
+            {
+                Kind = MemberKind.Parameter,
+                Name = parameter.Name,
+                DeclaringType = element.Type,
+                ReturnType = parameter.StorageType,
+                CanWrite = declaration.CanWrite,
+                Options = parameter.Options,
+                State = MemberState.Pending
+            }
+        };
+    }
+
+    private MemberParameter CreateParameter(ApiParameter parameter)
+    {
+        return new MemberParameter { Name = parameter.Name, Type = parameter.Type, DefaultValue = parameter.DefaultValue, Options = catalog.GetEnumerationNames(parameter.Type) };
+    }
+
+    private static MemberAttribute[]? GetAttributes(ApiMember member)
+    {
+        return (member.IsStatic, member.IsPrivate) switch
+        {
+            (true, true) => [MemberAttribute.Static, MemberAttribute.Private],
+            (true, false) => [MemberAttribute.Static],
+            (false, true) => [MemberAttribute.Private],
+            _ => null
+        };
+    }
+
+    private static MemberState GetState(ApiMember member)
+    {
+        return member switch
+        {
+            _ when DisabledMembers.Contains(member.Name) => MemberState.Disabled,
+            { Parameters.Count: > 0 } when !ResolvedMembers.Contains(member.Name) => MemberState.ArgumentsRequired,
+            { Kind: MemberKind.Method or MemberKind.Extension, ReturnType: "System.Void" } => MemberState.Deferred,
+            { Kind: MemberKind.Method } when ChangingVerbs.Any(verb => member.Name.StartsWith(verb, StringComparison.OrdinalIgnoreCase)) => MemberState.Deferred,
+            _ => MemberState.Pending
+        };
+    }
+}

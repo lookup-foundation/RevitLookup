@@ -1,0 +1,28 @@
+<Window
+    x:Class="RevitLookup.Playground.ControlPanel.ControlPanelWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controlPanel="using:RevitLookup.Playground.ControlPanel"
+    x:DataType="controlPanel:ControlPanelViewModel"
+    Width="560"
+    Height="640"
+    MinWidth="480"
+    MinHeight="480"
+    Title="{Binding Revit.Version, StringFormat='Revit {0}'}"
+    Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    WindowStartupLocation="CenterScreen">
+
+    <TabControl Margin="16,16,0,0">
+        <TabItem Header="Commands">
+            <controlPanel:CommandsView DataContext="{Binding Commands}" />
+        </TabItem>
+        <TabItem Header="Document">
+            <controlPanel:DocumentView DataContext="{Binding Document}" />
+        </TabItem>
+        <TabItem Header="Revit">
+            <controlPanel:RevitView DataContext="{Binding Revit}" />
+        </TabItem>
+    </TabControl>
+
+</Window>

@@ -10,6 +10,11 @@
         <PackageReference Include="TUnit"/>
     </ItemGroup>
 
+    <!-- These sources contain no type of Revit, and the tests run them on every operating system -->
+    <ItemGroup>
+        <Compile Include="..\..\source\RevitLookup.Descriptors\Actions\*.cs" LinkBase="Descriptors\Actions"/>
+    </ItemGroup>
+
     <!-- The tests read files that the build of these projects writes -->
     <ItemGroup>
         <ProjectReference Include="..\..\source\*\*.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"/>

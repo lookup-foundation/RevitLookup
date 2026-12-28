@@ -13,14 +13,24 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Descriptors.Previews;
 
 namespace RevitLookup.Descriptors.Geometry.Solids;
 
-internal sealed class EdgeDescriptor : Descriptor, IDescriptorConfigurator
+internal sealed class EdgeDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
 {
+    private readonly Edge _edge;
+
     public EdgeDescriptor(Edge edge)
     {
+        _edge = edge;
         Name = $"{edge.ApproximateLength.ToString(CultureInfo.InvariantCulture)} ft";
+    }
+
+    /// <inheritdoc />
+    public PreviewSource? GetPreviewSource()
+    {
+        return _edge.ApproximateLength > ShapeSource.MinimumSize ? new ShapeSource(_edge) : null;
     }
 
     /// <inheritdoc />

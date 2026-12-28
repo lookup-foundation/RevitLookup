@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Reflection.Emit;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
@@ -55,9 +56,63 @@ internal sealed class AssemblyMetadata : IDisposable
     {
         return Enumerable.Range(1, _reader.GetTableRowCount(TableIndex.MethodSpec))
             .Select(row => _reader.GetMethodSpecification(MetadataTokens.MethodSpecificationHandle(row)))
-            .Where(IsRegistration)
+            .Where(specification => IsRegistration(specification, "DescriptorMapBuilder"))
             .Select(ReadTypeArgument)
             .ToArray();
+    }
+
+    /// <summary>
+    ///     Reads the commands that the assembly adds to an action map, in the order of their registration.
+    /// </summary>
+    /// <remarks>The initializer of a set creates each command and passes it to the generic method <c>ActionMapBuilder.Add</c>.</remarks>
+    public List<RegisteredAction> ReadActions()
+    {
+        var actions = new List<RegisteredAction>();
+        var initializers = _reader.TypeDefinitions
+            .Select(handle => FindMethod(_reader.GetTypeDefinition(handle), ".cctor"))
+            .OfType<MethodDefinition>();
+
+        foreach (var initializer in initializers)
+        {
+            string? actionId = null;
+            foreach (var instruction in ReadInstructions(initializer))
+            {
+                if (instruction.OpCode == OpCodes.Newobj)
+                {
+                    actionId = FindActionId(MetadataTokens.EntityHandle(instruction.Token)) ?? actionId;
+                }
+
+                if (instruction.OpCode.OperandType == OperandType.InlineMethod && MetadataTokens.EntityHandle(instruction.Token) is { Kind: HandleKind.MethodSpecification } method)
+                {
+                    var specification = _reader.GetMethodSpecification((MethodSpecificationHandle)method);
+                    if (IsRegistration(specification, "ActionMapBuilder`1"))
+                    {
+                        actions.Add(new RegisteredAction(ReadTypeArgument(specification), actionId!));
+                    }
+                }
+            }
+        }
+
+        return actions;
+    }
+
+    /// <summary>
+    ///     Reads the names of the classes that implement an interface of the assembly.
+    /// </summary>
+    /// <param name="interfaceName">The name of the interface without the namespace.</param>
+    /// <remarks>A class that derives from an implementation isn't in the list.</remarks>
+    public string[] ReadImplementations(string interfaceName)
+    {
+        return _reader.TypeDefinitions
+            .Select(_reader.GetTypeDefinition)
+            .Where(type => type.GetInterfaceImplementations().Select(handle => _reader.GetInterfaceImplementation(handle).Interface).Any(IsInterface))
+            .Select(type => _reader.GetString(type.Name))
+            .ToArray();
+
+        bool IsInterface(EntityHandle handle)
+        {
+            return handle.Kind == HandleKind.TypeDefinition && _reader.GetString(_reader.GetTypeDefinition((TypeDefinitionHandle)handle).Name) == interfaceName;
+        }
     }
 
     /// <summary>
@@ -72,7 +127,7 @@ internal sealed class AssemblyMetadata : IDisposable
             .ToDictionary(type => $"{_reader.GetString(type.Namespace)}.{_reader.GetString(type.Name)}", type => GetFullName(type.BaseType));
     }
 
-    private bool IsRegistration(MethodSpecification specification)
+    private bool IsRegistration(MethodSpecification specification, string builderName)
     {
         if (specification.Method.Kind != HandleKind.MemberReference)
         {
@@ -80,7 +135,45 @@ internal sealed class AssemblyMetadata : IDisposable
         }
 
         var method = _reader.GetMemberReference((MemberReferenceHandle)specification.Method);
-        return _reader.GetString(method.Name) == "Add" && method.Parent.Kind == HandleKind.TypeReference && GetFullName(method.Parent).EndsWith(".DescriptorMapBuilder", StringComparison.Ordinal);
+        return _reader.GetString(method.Name) == "Add" && method.Parent.Kind is HandleKind.TypeReference or HandleKind.TypeSpecification && GetFullName(method.Parent).EndsWith($".{builderName}", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Finds the identifier of the command that a constructor creates.
+    /// </summary>
+    /// <returns>The text that the property <c>Id</c> returns, or <see langword="null" /> if the constructor belongs to another class.</returns>
+    private string? FindActionId(EntityHandle constructor)
+    {
+        var type = constructor.Kind == HandleKind.MethodDefinition
+            ? _reader.GetMethodDefinition((MethodDefinitionHandle)constructor).GetDeclaringType()
+            : GetGenericDefinition(_reader.GetMemberReference((MemberReferenceHandle)constructor).Parent);
+
+        if (type.Kind != HandleKind.TypeDefinition || FindMethod(_reader.GetTypeDefinition((TypeDefinitionHandle)type), "get_Id") is not { } property)
+        {
+            return null;
+        }
+
+        var text = ReadInstructions(property).Single(static instruction => instruction.OpCode == OpCodes.Ldstr);
+        return _reader.GetUserString((UserStringHandle)MetadataTokens.Handle(text.Token));
+    }
+
+    private MethodDefinition? FindMethod(TypeDefinition type, string name)
+    {
+        foreach (var handle in type.GetMethods())
+        {
+            var method = _reader.GetMethodDefinition(handle);
+            if (_reader.GetString(method.Name) == name)
+            {
+                return method;
+            }
+        }
+
+        return null;
+    }
+
+    private List<MethodInstruction> ReadInstructions(MethodDefinition method)
+    {
+        return MethodInstruction.ReadAll(_assembly.GetMethodBody(method.RelativeVirtualAddress).GetILReader());
     }
 
     /// <summary>
@@ -97,8 +190,26 @@ internal sealed class AssemblyMetadata : IDisposable
         return GetFullName(signature.ReadTypeHandle());
     }
 
+    /// <summary>
+    ///     Returns the generic type of a constructed type, for example <c>List`1</c> of <c>List&lt;string&gt;</c>, or the type itself.
+    /// </summary>
+    private EntityHandle GetGenericDefinition(EntityHandle handle)
+    {
+        if (handle.Kind != HandleKind.TypeSpecification)
+        {
+            return handle;
+        }
+
+        var signature = _reader.GetBlobReader(_reader.GetTypeSpecification((TypeSpecificationHandle)handle).Signature);
+        signature.ReadSignatureTypeCode();
+        signature.ReadSignatureTypeCode();
+
+        return signature.ReadTypeHandle();
+    }
+
     private string GetFullName(EntityHandle handle)
     {
+        handle = GetGenericDefinition(handle);
         if (handle.Kind == HandleKind.TypeReference)
         {
             var reference = _reader.GetTypeReference((TypeReferenceHandle)handle);

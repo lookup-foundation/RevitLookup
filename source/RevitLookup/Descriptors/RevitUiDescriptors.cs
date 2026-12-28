@@ -17,6 +17,7 @@ using System.Windows;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Descriptors.Commands;
 using RevitLookup.Descriptors.Ribbon;
 using RevitLookup.Descriptors.Wpf;
 using MediaColor = System.Windows.Media.Color;
@@ -39,6 +40,7 @@ internal static class RevitUiDescriptors
         .Add<UIApplication>(static _ => new UiApplicationDescriptor())
         .Add<UIDocument>(static _ => new UiDocumentDescriptor())
         .Add<Selection>(static _ => new SelectionDescriptor())
+        .Add<RevitCommandId>(static commandId => new RevitCommandIdDescriptor(commandId))
 
         // Ribbon
         .Add<RibbonItem>(static item => new RibbonItemDescriptor(item))

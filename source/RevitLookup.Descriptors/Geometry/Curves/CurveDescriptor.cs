@@ -13,10 +13,11 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Descriptors.Previews;
 
 namespace RevitLookup.Descriptors.Geometry.Curves;
 
-internal sealed class CurveDescriptor : Descriptor, IDescriptorConfigurator
+internal sealed class CurveDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
 {
     private readonly Curve _curve;
 
@@ -27,6 +28,12 @@ internal sealed class CurveDescriptor : Descriptor, IDescriptorConfigurator
         {
             Name = $"{curve.Length.ToString(CultureInfo.InvariantCulture)} ft";
         }
+    }
+
+    /// <inheritdoc />
+    public PreviewSource? GetPreviewSource()
+    {
+        return (_curve.IsBound || _curve.IsCyclic) && _curve.ApproximateLength > ShapeSource.MinimumSize ? new ShapeSource(_curve) : null;
     }
 
     /// <inheritdoc />

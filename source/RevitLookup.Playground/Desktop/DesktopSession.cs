@@ -1,0 +1,141 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Desktop;
+using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
+
+namespace RevitLookup.Playground.Desktop;
+
+/// <summary>
+///     Represents the emulated add-in together with its window process.
+/// </summary>
+internal sealed class DesktopSession : IDisposable
+{
+    private readonly string _executablePath;
+    private readonly ILoggerFactory _loggerFactory;
+    private readonly TimeProvider _timeProvider;
+    private DesktopLauncher _launcher;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="DesktopSession" /> class.
+    /// </summary>
+    /// <param name="executablePath">The path of <c>RevitLookup.Desktop</c>.</param>
+    /// <param name="timeProvider">The clock of the emulated Revit.</param>
+    /// <param name="loggerFactory">The factory of the loggers.</param>
+    /// <remarks>The session starts with the last version of Revit and the small document.</remarks>
+    public DesktopSession(string executablePath, TimeProvider timeProvider, ILoggerFactory loggerFactory)
+    {
+        _executablePath = executablePath;
+        _timeProvider = timeProvider;
+        _loggerFactory = loggerFactory;
+
+        Addin = CreateAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Small);
+        _launcher = CreateLauncher();
+    }
+
+    /// <summary>
+    ///     An event that is raised when a new add-in replaces the previous one.
+    /// </summary>
+    public event EventHandler? Restarted;
+
+    /// <summary>
+    ///     An event that is raised after the third failure of the window process within five minutes.
+    /// </summary>
+    /// <remarks>The thread pool raises the event.</remarks>
+    public event EventHandler<DesktopFailedEventArgs>? Failed;
+
+    /// <summary>
+    ///     Gets the emulated add-in.
+    /// </summary>
+    public EmulatedAddin Addin { get; private set; }
+
+    /// <summary>
+    ///     Gets the identifier of the last connected window process.
+    /// </summary>
+    public int? ProcessId => _launcher.ProcessId;
+
+    /// <summary>
+    ///     Starts Revit again and ends the window process.
+    /// </summary>
+    /// <param name="revitVersion">The year in the name of the version.</param>
+    /// <param name="modelSize">The size of the document.</param>
+    /// <remarks>The next Revit has the delay, the theme, and the rejection of the transactions of the previous one.</remarks>
+    public void Restart(int revitVersion, ModelSize modelSize)
+    {
+        _launcher.Dispose();
+
+        var previousRevit = Addin.Revit;
+        Addin = CreateAddin(revitVersion, modelSize);
+        Addin.Revit.Delay = previousRevit.Delay;
+        Addin.Revit.Theme = previousRevit.Theme;
+        Addin.Revit.ShouldRejectTransactions = previousRevit.ShouldRejectTransactions;
+        _launcher = CreateLauncher();
+
+        Restarted?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    ///     Opens objects in the window as a command on the ribbon does.
+    /// </summary>
+    /// <param name="items">The objects, or an empty collection for the last content of the window.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous open operation.
+    ///     The task result is <see langword="true" /> if the window process received the request; otherwise, <see langword="false" />.
+    /// </returns>
+    public async Task<bool> OpenWindowAsync(IReadOnlyCollection<SampleObject> items, CancellationToken cancellationToken)
+    {
+        var addin = Addin;
+        if (!await _launcher.StartAsync(cancellationToken))
+        {
+            return false;
+        }
+
+        addin.Session.RequestWindow(items);
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Ends the window process as a crash does.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous crash.</returns>
+    public Task CrashWindowAsync(CancellationToken cancellationToken)
+    {
+        return _launcher.KillProcessAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _launcher.Dispose();
+    }
+
+    private EmulatedAddin CreateAddin(int revitVersion, ModelSize modelSize)
+    {
+        return new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory.CreateLogger<EmulatedAddin>());
+    }
+
+    private DesktopLauncher CreateLauncher()
+    {
+        var contracts = Addin.Contracts;
+        var launcher = new DesktopLauncher(_executablePath, () => contracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>());
+        launcher.Failed += (_, eventArgs) => Failed?.Invoke(this, eventArgs);
+
+        return launcher;
+    }
+}

@@ -14,12 +14,22 @@
 
 namespace RevitLookup.Descriptors.Documents;
 
-internal sealed class UpdaterInfoDescriptor : Descriptor, IDescriptorConfigurator
+internal sealed class UpdaterInfoDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorAnnotator
 {
+    private readonly UpdaterInfo _info;
+
     public UpdaterInfoDescriptor(UpdaterInfo info)
     {
+        _info = info;
         Name = info.UpdaterName;
     }
+
+    /// <inheritdoc />
+    /// <value>The name of the application that registered the updater.</value>
+    public string RowText => _info.ApplicationName;
+
+    /// <inheritdoc />
+    public string Summary => _info.AdditionalInformation;
 
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)

@@ -205,6 +205,24 @@ internal sealed class AddinConnectionTests
         await Assert.That(state.WaitReason).IsEqualTo(WaitReason.DialogOpen);
     }
 
+    [Test]
+    public async Task WindowRequested_RaisedInAddin_IsRaisedInClient(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var session = new FakeSession();
+        using var connection = Connect(new AddinContracts { Session = session });
+
+        var received = new TaskCompletionSource<WindowRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.Client.Session.WindowRequested += (_, request) => received.TrySetResult(request);
+
+        // Act
+        session.RequestWindow(new WindowRequest { ObjectIds = ["o:41"] });
+
+        // Assert
+        var request = await received.Task.WaitAsync(cancellationToken);
+        await Assert.That(request.ObjectIds).IsEquivalentTo(["o:41"]);
+    }
+
     /// <summary>
     ///     Returns the errors with their codes.
     /// </summary>

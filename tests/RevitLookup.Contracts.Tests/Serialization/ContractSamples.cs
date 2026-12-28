@@ -73,8 +73,9 @@ internal static class ContractSamples
     public static IEnumerable<(object Contract, string Json)> Messages()
     {
         yield return (new InitializeRequest { ProtocolVersion = "1.0", ProductVersion = "2027.1.0" }, """{"protocolVersion":"1.0","productVersion":"2027.1.0"}""");
-        yield return (new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "2027.1.0", RevitVersion = "2027", Language = "en-US", Capabilities = [RevitCapability.UserInterface, RevitCapability.Theme, RevitCapability.GeometrySelection, RevitCapability.Scripts], Documents = [Tower] }, """{"protocolVersion":"1.0","productVersion":"2027.1.0","revitVersion":"2027","language":"en-US","capabilities":["userInterface","theme","geometrySelection","scripts"],"documents":[{"id":"d:1","name":"Tower.rvt"}]}""");
-        yield return (new SessionState { Documents = [Tower], WaitReason = WaitReason.DialogOpen }, """{"documents":[{"id":"d:1","name":"Tower.rvt"}],"waitReason":"dialogOpen"}""");
+        yield return (new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "2027.1.0", RevitVersion = "2027", Language = "en-US", Capabilities = [RevitCapability.UserInterface, RevitCapability.Theme, RevitCapability.GeometrySelection, RevitCapability.Scripts], Documents = [Tower], Theme = RevitTheme.Dark }, """{"protocolVersion":"1.0","productVersion":"2027.1.0","revitVersion":"2027","language":"en-US","capabilities":["userInterface","theme","geometrySelection","scripts"],"documents":[{"id":"d:1","name":"Tower.rvt"}],"theme":"dark"}""");
+        yield return (new SessionState { Documents = [Tower], WaitReason = WaitReason.DialogOpen, Theme = RevitTheme.Light }, """{"documents":[{"id":"d:1","name":"Tower.rvt"}],"waitReason":"dialogOpen","theme":"light"}""");
+        yield return (new WindowRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
 
         yield return (new GetRootsRequest { Grouping = TreeGrouping.Category }, """{"grouping":"category"}""");
         yield return (new GetChildrenRequest { RowId = "r:7", Skip = 100, Take = 50 }, """{"rowId":"r:7","skip":100,"take":50}""");

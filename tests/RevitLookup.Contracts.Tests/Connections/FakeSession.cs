@@ -24,6 +24,9 @@ internal sealed class FakeSession : ISession
     /// <inheritdoc />
     public event EventHandler<SessionState>? StateChanged;
 
+    /// <inheritdoc />
+    public event EventHandler<WindowRequest>? WindowRequested;
+
     /// <summary>
     ///     Gets the exception that the handshake throws.
     /// </summary>
@@ -54,5 +57,13 @@ internal sealed class FakeSession : ISession
     public void ChangeState(SessionState state)
     {
         StateChanged?.Invoke(this, state);
+    }
+
+    /// <summary>
+    ///     Raises <see cref="WindowRequested" />.
+    /// </summary>
+    public void RequestWindow(WindowRequest request)
+    {
+        WindowRequested?.Invoke(this, request);
     }
 }

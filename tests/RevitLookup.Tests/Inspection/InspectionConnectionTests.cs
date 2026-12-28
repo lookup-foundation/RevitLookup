@@ -125,6 +125,13 @@ internal sealed class InspectionConnectionTests : IDisposable
         }
 
         /// <inheritdoc />
+        public event EventHandler<WindowRequest>? WindowRequested
+        {
+            add { }
+            remove { }
+        }
+
+        /// <inheritdoc />
         public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
         {
             throw new NotSupportedException();
