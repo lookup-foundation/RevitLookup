@@ -31,6 +31,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Tests"/>
     </ItemGroup>

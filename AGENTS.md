@@ -15,7 +15,7 @@ The window and the command line are separate processes that exchange data with t
 * Never open a transaction to read a member.
 * Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
 * Version the contracts. A test fixes the names of their methods and fields.
-* Never check for a type of the Revit API outside a descriptor.
+* Never check for a type of the Revit API outside a descriptor. The exception is `RevitLookup/Inspection`, which finds the elements and converts the values that have their own kind in the contracts.
 * A descriptor disables a member only if the member waits for the user, closes the document, changes the document, or invalidates the object.
 * `RevitLookup.Desktop` and `RevitLookup.Cli` compile with Native AOT and without warnings. Use a source generator in place of reflection.
 * Every type of the add-in and the descriptors compiles for every supported version of Revit.
@@ -83,7 +83,8 @@ Never change the following identifiers:
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages.
 * `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, and the types that the descriptors describe.
 * `tests/RevitLookup.Tests` — the logic of the add-in that does not call the Revit API: the queue of the Revit thread, the open objects, and the values.
-* `tests/RevitLookup.Descriptors.Tests` — the descriptors in a real Revit.
+* `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members.
+* `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, and the queue in a real Revit.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.
