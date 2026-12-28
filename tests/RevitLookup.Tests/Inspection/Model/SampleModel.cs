@@ -23,10 +23,21 @@ namespace RevitLookup.Tests.Inspection.Model;
 /// <param name="id">The identifier of the document.</param>
 internal sealed class SampleDocument(string id)
 {
+    private EventHandler<SampleEventArgs>? _saving;
+
     /// <summary>
     ///     An event that is raised before the document is saved.
     /// </summary>
-    public event EventHandler<SampleEventArgs>? Saving;
+    /// <exception cref="ObjectDisposedException">The document is closed.</exception>
+    public event EventHandler<SampleEventArgs>? Saving
+    {
+        add => _saving += value;
+        remove
+        {
+            ObjectDisposedException.ThrowIf(!IsOpen, this);
+            _saving -= value;
+        }
+    }
 
     /// <summary>
     ///     Gets the identifier of the document.
@@ -67,7 +78,7 @@ internal sealed class SampleDocument(string id)
     /// </summary>
     internal void Save()
     {
-        Saving?.Invoke(this, new SampleEventArgs());
+        _saving?.Invoke(this, new SampleEventArgs());
     }
 }
 

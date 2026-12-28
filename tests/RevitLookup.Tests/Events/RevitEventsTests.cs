@@ -101,6 +101,22 @@ internal sealed class RevitEventsTests : IDisposable
         }
     }
 
+#if NET
+    [Test]
+    public async Task Raised_TransactionOfAddin_RecordsCommittingMethod(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await SubscribeAsync([DocumentChanged], cancellationToken);
+
+        // Act
+        SampleAddin.Run("Execute", () => _senders.Application.Commit(_client.Document));
+
+        // Assert
+        var recordedEvent = await _recordedEvents.Reader.ReadAsync(cancellationToken);
+        await Assert.That(recordedEvent.CalledFrom).IsEqualTo("DoorTools.RenumberCommand.Execute");
+    }
+
+#endif
     [Test]
     public async Task Raised_DocumentOpenedAfterStart_RecordsItsEvents(CancellationToken cancellationToken)
     {
