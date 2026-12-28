@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using RevitLookup.Desktop.Sections;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sections;
@@ -119,6 +120,29 @@ internal sealed class SectionLayoutTests
         await Assert.That(islands).Count().IsEqualTo(3);
         await Assert.That(islands.Select(island => island.Width)).All(width => width >= 170);
         await Assert.That(islands[^1].Right).IsEqualTo(window.MinWidth - 4);
+    }
+
+    [Test]
+    [Arguments(800, 170, 170)]
+    [Arguments(900, 226, 214)]
+    [Arguments(1000, 277, 263)]
+    public async Task IsDetailsVisible_OpenInNarrowWindow_LeavesWidthForValues(double width, double sideWidth, double detailsWidth, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width, height: 800);
+        var widthsBefore = window.FindIslands().Select(island => island.Width).ToArray();
+
+        // Act
+        window.Press(PhysicalKey.F4);
+        var widthsWithDetails = window.FindIslands().Select(island => Math.Round(island.Width)).ToArray();
+        window.Press(PhysicalKey.F4);
+
+        // Assert
+        await Assert.That(widthsBefore).Count().IsEqualTo(2);
+        await Assert.That(widthsWithDetails).IsEquivalentTo([sideWidth, 400, detailsWidth], CollectionOrdering.Matching);
+        await Assert.That(window.FindIslands().Select(island => island.Width)).IsEquivalentTo(widthsBefore, CollectionOrdering.Matching);
     }
 
     [Test]
