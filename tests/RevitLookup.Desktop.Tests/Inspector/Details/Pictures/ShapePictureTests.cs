@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Geometry;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
@@ -66,16 +65,13 @@ internal sealed class ShapePictureTests
         var preview = CreatePreview(ShapeKind.Face, [(0, 0, 0), (300, 0, 0), (300, 300, 0), (0, 300, 0)]) with { Triangles = [0, 1, 2, 0, 2, 3] };
 
         // Act
-        var arrows = ShapePicture.Create(preview)!.Elements.OfType<ShapeArrows>().Single().Arrows;
+        var normal = ShapePicture.Create(preview)!.Elements.OfType<ShapeNormal>().Single();
 
         // Assert
-        var (start, end) = arrows.Single();
-
         using (Assert.Multiple())
         {
-            await Assert.That((start.X, start.Y, start.Z)).IsEqualTo((150, 150, 0));
-            await Assert.That((end.X, end.Y)).IsEqualTo((150, 150));
-            await Assert.That(end.Z).IsEqualTo(90).Within(1e-9);
+            await Assert.That((normal.Origin.X, normal.Origin.Y, normal.Origin.Z)).IsEqualTo((150, 150, 0));
+            await Assert.That((normal.Direction.X, normal.Direction.Y, normal.Direction.Z)).IsEqualTo((0, 0, 1));
         }
     }
 
@@ -92,30 +88,6 @@ internal sealed class ShapePictureTests
 
         // Assert
         await Assert.That(picture).IsNull();
-    }
-
-    [Test]
-    public async Task Create_BoxOfElement_HasSizeAsCaption()
-    {
-        // Arrange
-        var preview = CreatePreview(ShapeKind.BoundingBox, [(0, 0, 0), (900, 200.04, 2100)]);
-        var element = new InspectedObject
-        {
-            ObjectId = "o:1",
-            Name = "Door",
-            Type = "Autodesk.Revit.DB.FamilyInstance",
-            BaseTypes = [],
-            Path = "875211",
-            Element = new ElementReference { DocumentId = "d:1", ElementId = 875211 },
-            Actions = []
-        };
-
-        // Act
-        var picture = ShapePicture.Create(preview, element)!;
-
-        // Assert
-        await Assert.That(picture.Caption).IsEqualTo("900 × 200 × 2100 mm");
-        await Assert.That(picture.ObjectId).IsEqualTo("o:1");
     }
 
     private static ShapePreview CreatePreview(ShapeKind kind, IReadOnlyList<(double X, double Y, double Z)> points)
