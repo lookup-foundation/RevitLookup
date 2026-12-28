@@ -36,6 +36,8 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class InspectorViewTests
 {
+    private static readonly TimeSpan SlowMemberDuration = TimeSpan.FromSeconds(10);
+
     [Test]
     public async Task Open_Wall_ShowsMembersInGroupsOfTheirClasses(CancellationToken cancellationToken)
     {
@@ -63,7 +65,7 @@ internal sealed class InspectorViewTests
     public async Task Open_VisibleMemberTakesTenSeconds_ShowsValuesOfPropertiesBefore(CancellationToken cancellationToken)
     {
         // Arrange
-        var timeProvider = new FakeTimeProvider();
+        var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         SlowDown(desktop, "GetHostWallId");
 
@@ -81,7 +83,8 @@ internal sealed class InspectorViewTests
             await Assert.That(window.GetMember("GetHostWallId()").IsPending).IsTrue();
         }
 
-        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
+        timeProvider.Advance(SlowMemberDuration);
         await window.WaitForMembersAsync(cancellationToken);
         await Assert.That(window.GetMember("GetHostWallId()").IsPending).IsFalse();
     }
@@ -285,17 +288,17 @@ internal sealed class InspectorViewTests
     public async Task Scroll_SlowMembers_ShowsVisibleValuesBeforeHiddenSlowOne(CancellationToken cancellationToken)
     {
         // Arrange
-        var timeProvider = new FakeTimeProvider();
+        var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["CurtainGrid"] = TimeSpan.FromSeconds(10), ["AssemblyInstanceId"] = TimeSpan.FromSeconds(10) };
+        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["CurtainGrid"] = SlowMemberDuration, ["AssemblyInstanceId"] = SlowMemberDuration };
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         window.Resize(width: 1200, height: 700);
-        await window.WaitAsync(() => window.Members is { Count: > 0 } && !window.GetMember("CrossSection").IsUnread, cancellationToken);
+        await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
 
         // Act
         window.RowList.FindVisible<ScrollViewer>().First().ScrollToEnd();
         ConnectedDesktop.Settle();
-        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        timeProvider.Advance(SlowMemberDuration);
         await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
 
         // Assert
@@ -307,24 +310,24 @@ internal sealed class InspectorViewTests
     public async Task Open_OtherObject_CancelsReadingOfPreviousOne(CancellationToken cancellationToken)
     {
         // Arrange
-        var timeProvider = new FakeTimeProvider();
+        var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        SlowDown(desktop, "CurtainGrid");
+        SlowDown(desktop, "GetHostWallId");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitAsync(() => window.Members is { Count: > 0 } && !window.GetMember("CrossSection").IsUnread, cancellationToken);
+        await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
         var previousMembers = window.Members;
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Document]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
-        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        timeProvider.Advance(SlowMemberDuration);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Document");
-            await Assert.That(previousMembers.Single(member => member.Name == "CurtainGrid").IsUnread).IsTrue().Because("the canceled request can't change a row");
+            await Assert.That(previousMembers.Single(member => member.Name == "GetHostWallId()").IsUnread).IsTrue().Because("the canceled request can't change a row");
             await Assert.That(previousMembers.Single(member => member.Name == "AssemblyInstanceId").IsUnread).IsTrue();
         }
     }
@@ -684,22 +687,22 @@ internal sealed class InspectorViewTests
     public async Task Press_Escape_StopsReading(CancellationToken cancellationToken)
     {
         // Arrange
-        var timeProvider = new FakeTimeProvider();
+        var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        SlowDown(desktop, "CurtainGrid");
+        SlowDown(desktop, "GetHostWallId");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitAsync(() => window.Members.Count > 0 && !window.GetMember("CrossSection").IsUnread, cancellationToken);
+        await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
 
         // Act
         window.Press(PhysicalKey.Escape);
-        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        timeProvider.Advance(SlowMemberDuration);
         ConnectedDesktop.Settle();
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(window.GetMember("CrossSection").Text).IsEqualTo("Vertical");
-            await Assert.That(window.GetMember("Flipped").CanEvaluate).IsTrue();
+            await Assert.That(window.GetMember("GetHostWallId()").CanEvaluate).IsTrue();
             await Assert.That(window.Members).All(member => !member.IsPending);
         }
     }
@@ -972,7 +975,7 @@ internal sealed class InspectorViewTests
 
     private static void SlowDown(ConnectedDesktop desktop, string memberName)
     {
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { [memberName] = TimeSpan.FromSeconds(10) };
+        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { [memberName] = SlowMemberDuration };
     }
 
     private static void Change(ConnectedDesktop desktop, SampleElement element, string memberName, SampleValue value)

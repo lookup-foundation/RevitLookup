@@ -165,8 +165,9 @@ internal sealed class ShortcutsPageTests
     {
         window.Open(Section.Model);
 
-        // F6 selects the value in Revit, and a window that follows the selection opens it during the next key
+        // F6 selects the wall in Revit, and the window would read it again between two keys
         window.Explorer.IsFollowing = false;
+
         if (window.OpenedObject?.Type != "Autodesk.Revit.DB.Wall")
         {
             desktop.Addin.Session.RequestWindow([desktop.Addin.Revit.Session.Document!.Walls[0]]);
