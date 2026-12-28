@@ -113,7 +113,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
             // The response can arrive before the event with the new state
             if (_stateCount == stateCount)
             {
-                var shape = new DrawnShape { ShapeId = shapeId, ObjectId = picture.ObjectId, ShapeKind = picture.Kind, DocumentId = picture.DocumentId, Path = picture.Path };
+                var shape = new DrawnShape { ShapeId = shapeId, ObjectId = picture.ObjectId, ShapeKind = picture.Kind, DocumentId = picture.DocumentId, Path = picture.Path, Name = picture.Name };
                 Shapes = [..Shapes.Where(item => item.ShapeId != shapeId), shape];
             }
         });

@@ -42,7 +42,7 @@ internal sealed class EmulatedGeometryTests
         using (Assert.Multiple())
         {
             await Assert.That(secondShape).IsEqualTo(firstShape);
-            await Assert.That((await states.ReadAsync(cancellationToken)).Shapes).IsEquivalentTo([new DrawnShape { ShapeId = firstShape.ShapeId, ObjectId = wall.ObjectId, ShapeKind = ShapeKind.BoundingBox, DocumentId = wall.Element!.DocumentId, Path = "875211" }]);
+            await Assert.That((await states.ReadAsync(cancellationToken)).Shapes).IsEquivalentTo([new DrawnShape { ShapeId = firstShape.ShapeId, ObjectId = wall.ObjectId, ShapeKind = ShapeKind.BoundingBox, DocumentId = wall.Element!.DocumentId, Path = "875211", Name = wall.Name }]);
             await Assert.That((await states.ReadAsync(cancellationToken)).Shapes).IsEmpty();
         }
     }

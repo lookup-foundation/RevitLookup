@@ -63,6 +63,11 @@ internal sealed record ShapePicture : Picture
     public required string Path { get; init; }
 
     /// <summary>
+    ///     Gets the name of the object.
+    /// </summary>
+    public string Name { get; private init; } = string.Empty;
+
+    /// <summary>
     ///     Gets the text below the drawing.
     /// </summary>
     public string Caption { get; private init; } = string.Empty;
@@ -82,7 +87,7 @@ internal sealed record ShapePicture : Picture
     {
         // The description of an element is its ID
         return Create(preview) is { } picture
-            ? picture with { ObjectId = inspectedObject.ObjectId, Caption = inspectedObject.Element is null ? inspectedObject.Description ?? string.Empty : FormatSize(preview.Points) }
+            ? picture with { ObjectId = inspectedObject.ObjectId, Name = inspectedObject.Name, Caption = inspectedObject.Element is null ? inspectedObject.Description ?? string.Empty : FormatSize(preview.Points) }
             : null;
     }
 

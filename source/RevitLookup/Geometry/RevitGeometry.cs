@@ -15,6 +15,7 @@
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection;
 using RevitLookup.Inspection.Objects;
@@ -132,7 +133,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
         var openShape = _shapes.Find(shape => shape.Path == source.Path && shape.Document.Equals(document));
         if (openShape is null)
         {
-            return new ObjectShape($"s:{++_lastShapeNumber}", source.Path, document, viewDocument, _objects.Model.GetDocumentId(document), objectId, model);
+            return new ObjectShape($"s:{++_lastShapeNumber}", _objects.Describe(objectId, source), document, viewDocument, _objects.Model.GetDocumentId(document), model);
         }
 
         // The model can change between two requests
@@ -244,7 +245,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
     /// <summary>
     ///     Represents the shape of an object.
     /// </summary>
-    private sealed class ObjectShape(string id, string path, TDocument document, TDocument viewDocument, string documentId, string objectId, ShapeModel model)
+    private sealed class ObjectShape(string id, InspectedObject inspectedObject, TDocument document, TDocument viewDocument, string documentId, ShapeModel model)
     {
         /// <summary>
         ///     Gets the identifier of the shape.
@@ -254,12 +255,12 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
         /// <summary>
         ///     Gets the identifier of the object in the request that added the shape.
         /// </summary>
-        public string ObjectId => objectId;
+        public string ObjectId => inspectedObject.ObjectId;
 
         /// <summary>
         ///     Gets the path that opens the object.
         /// </summary>
-        public string Path => path;
+        public string Path => inspectedObject.Path;
 
         /// <summary>
         ///     Gets the document of the object.
@@ -315,10 +316,11 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
             return new DrawnShape
             {
                 ShapeId = id,
-                ObjectId = objectId,
+                ObjectId = ObjectId,
                 ShapeKind = Model.Kind,
                 DocumentId = documentId,
-                Path = path,
+                Path = Path,
+                Name = inspectedObject.Name,
                 ErrorMessage = ErrorMessage
             };
         }

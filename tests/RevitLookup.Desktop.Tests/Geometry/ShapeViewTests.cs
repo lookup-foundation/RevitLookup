@@ -160,6 +160,29 @@ internal sealed class ShapeViewTests
     }
 
     [Test]
+    public async Task Shapes_DoorAndFace_ShowNameAndPath(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        await desktop.ShowDoorAsync(cancellationToken);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        SelectFace(window, 0);
+        await window.WaitForDetailsAsync(cancellationToken);
+        window.Click(window.ShowButton);
+        await desktop.WaitForShapesAsync(2, cancellationToken);
+        var shapes = desktop.GetService<DrawnShapes>().Shapes;
+
+        // Act
+        window.Click(window.ShapesButton!);
+
+        // Assert
+        var rows = window.FindVisible<ItemsControl>().Single(control => ReferenceEquals(control.ItemsSource, shapes)).GetRealizedContainers();
+        var texts = rows.Select(static row => string.Join(" | ", row.FindVisible<TextBlock>().Select(static textBlock => textBlock.Text)));
+
+        await Assert.That(texts).IsEquivalentTo(["Single Flush 900 x 2100 | 350211", "Exterior | 875211.GetSideFaces()[0]"], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task CloseDocument_VisibleShape_RemovesItFromWindow(CancellationToken cancellationToken)
     {
         // Arrange

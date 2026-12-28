@@ -148,6 +148,7 @@ internal sealed class EmulatedGeometry : IGeometry
                 ShapeKind = shape.Shape.Kind,
                 DocumentId = shape.Object.Document?.Id ?? shape.ViewDocument.Id,
                 Path = shape.Object.Path,
+                Name = shape.Object.Item.Name,
                 ErrorMessage = shape.ErrorMessage
             })
         });

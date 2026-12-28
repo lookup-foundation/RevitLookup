@@ -46,6 +46,11 @@ public sealed record DrawnShape
     public required string Path { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the name of the object.
+    /// </summary>
+    public required string Name { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the message of the failure that hid the shape, or <see langword="null" /> if the shape is visible.
     /// </summary>
     public string? ErrorMessage { get; init; }

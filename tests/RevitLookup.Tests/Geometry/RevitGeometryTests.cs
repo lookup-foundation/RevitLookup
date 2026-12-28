@@ -69,7 +69,7 @@ internal sealed class RevitGeometryTests : IDisposable
             await Assert.That(_views.RefreshedDocumentIds).IsEquivalentTo(["d:1"]);
             await Assert.That(_states).Count().IsEqualTo(1);
             await Assert.That(_states[0].Shapes).IsEquivalentTo([
-                new DrawnShape { ShapeId = result.ShapeId, ObjectId = objectId, ShapeKind = ShapeKind.BoundingBox, DocumentId = "d:1", Path = "201" }
+                new DrawnShape { ShapeId = result.ShapeId, ObjectId = objectId, ShapeKind = ShapeKind.BoundingBox, DocumentId = "d:1", Path = "201", Name = SampleBuilding.BrickTypeName }
             ]);
         }
     }
