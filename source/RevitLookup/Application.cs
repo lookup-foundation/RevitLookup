@@ -23,6 +23,7 @@ using RevitLookup.Inspection;
 using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Objects;
+using RevitLookup.Search;
 using RevitLookup.Threading;
 using RevitLookup.Tree;
 using RevitSession = RevitLookup.Sessions.RevitSession;
@@ -67,7 +68,8 @@ public sealed class Application : ExternalApplication
             {
                 Session = session,
                 Tree = new RevitTree<Document>(objects, elements, entryPoints),
-                Inspection = new RevitInspection<Document>(objects, TimeProvider.System)
+                Inspection = new RevitInspection<Document>(objects, TimeProvider.System),
+                Search = new RevitSearch<Document>(objects, elements)
             };
         }
     }
