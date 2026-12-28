@@ -31,7 +31,7 @@ namespace RevitLookup.Desktop.Explorer;
 /// <summary>
 ///     Represents the island with the tree.
 /// </summary>
-internal sealed partial class ExplorerView : UserControl
+internal sealed partial class ExplorerView : UserControl, ITreeView
 {
     private ExplorerViewModel? _viewModel;
     private TopLevel? _window;
@@ -64,9 +64,7 @@ internal sealed partial class ExplorerView : UserControl
     [GeneratedStyledProperty]
     public partial ICommand? OpenNewWindowCommand { get; set; }
 
-    /// <summary>
-    ///     Moves the focus to the first selected row, or to the first row of the tree.
-    /// </summary>
+    /// <inheritdoc />
     public void FocusRow()
     {
         var row = _viewModel?.Tree.SelectedRows is [var selectedRow, ..] ? _viewModel.Tree.Reveal(selectedRow) : 0;

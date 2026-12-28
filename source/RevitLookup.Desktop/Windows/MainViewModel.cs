@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Reference.Elements;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
@@ -40,10 +41,11 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     ///     Initializes a new instance of the <see cref="MainViewModel" /> class.
     /// </summary>
     /// <param name="sections">The sections of the window.</param>
+    /// <param name="elements">The elements that the section Reference finds.</param>
     /// <param name="session">The session with the version and the documents of Revit.</param>
     /// <param name="settings">The settings with the background.</param>
     /// <param name="windowService">The service that opens a new window.</param>
-    public MainViewModel(IEnumerable<SectionViewModel> sections, RevitSession session, SettingsFile<GeneralSettings> settings, IWindowService windowService)
+    public MainViewModel(IEnumerable<SectionViewModel> sections, ElementsViewModel elements, RevitSession session, SettingsFile<GeneralSettings> settings, IWindowService windowService)
     {
         _sections = sections.ToDictionary(section => section.Section);
         _session = session;
@@ -51,6 +53,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         _windowService = windowService;
 
         Title = CreateTitle();
+        elements.Found += OnElementsFound;
         session.StateChanged += OnSessionStateChanged;
         settings.Changed += OnSettingsChanged;
     }
@@ -85,8 +88,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (request.ObjectIds.Count > 0)
         {
-            Section = Section.Model;
-            Explorer?.OpenCommand.Execute(request.ObjectIds);
+            OpenInModel(request.ObjectIds);
         }
     }
 
@@ -129,11 +131,22 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         _windowService.OpenNewWindow(this);
     }
 
+    private void OpenInModel(IReadOnlyList<string> objectIds)
+    {
+        Section = Section.Model;
+        Explorer?.OpenCommand.Execute(objectIds);
+    }
+
     private string CreateTitle()
     {
         var title = $"RevitLookup - Revit {_session.RevitVersion}";
 
         return _session.State.Documents is [var document] ? $"{title} - {document.Name}" : title;
+    }
+
+    private void OnElementsFound(object? sender, IReadOnlyList<string> objectIds)
+    {
+        OpenInModel(objectIds);
     }
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)

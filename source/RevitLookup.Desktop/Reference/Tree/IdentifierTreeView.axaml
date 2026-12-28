@@ -1,0 +1,49 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Reference.Tree.IdentifierTreeView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:tree="using:RevitLookup.Desktop.Reference.Tree"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="tree:IdentifierTreeViewModel">
+
+    <UserControl.Resources>
+        <!-- The rows and their margins are the same as in the tree of the elements -->
+        <x:Double x:Key="TableViewRowMinHeight">32</x:Double>
+        <Thickness x:Key="TreeViewItemPresenterMargin">4,2,8,2</Thickness>
+
+        <DataTemplate x:Key="IdentifierNode" x:DataType="tree:IdentifierNode">
+            <DockPanel>
+                <TextBlock
+                    DockPanel.Dock="Right"
+                    Margin="8,0,16,0"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="{Binding CountText}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Text="{Binding Name}"
+                    TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Panel>
+        <TreeDataGrid
+            x:Name="Tree"
+            Margin="4,4,0,0"
+            AutomationProperties.Name="Tree"
+            IsVisible="{Binding !HasNoMatches}"
+            Model="{Binding Tree.Source}"
+            ShowColumnHeaders="False"
+            DoubleTapped="OnTreeDoubleTapped"
+            TextInput="OnTreeTextInput" />
+
+        <ui:EmptyState Header="No identifiers found" IsVisible="{Binding HasNoMatches}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="Search" />
+            </ui:EmptyState.Icon>
+            <Button Command="{Binding CloseSearchCommand}" Content="Clear Search" />
+        </ui:EmptyState>
+    </Panel>
+
+</UserControl>

@@ -12,15 +12,23 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
+using Avalonia;
+using Avalonia.Collections;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace RevitLookup.Desktop.Reference;
 
 /// <summary>
-///     Represents the view of the section Reference.
+///     Represents the view of the section with the identifiers of the Revit API.
 /// </summary>
 internal sealed partial class ReferenceView : UserControl
 {
+    private DataGridCollectionView _rows = new(Array.Empty<IdentifierRow>());
+
     /// <summary>
     ///     Initializes a new instance of the <see cref="ReferenceView" /> class.
     /// </summary>
@@ -28,6 +36,7 @@ internal sealed partial class ReferenceView : UserControl
     public ReferenceView()
     {
         InitializeComponent();
+        Table.AddHandler(KeyDownEvent, OnTableKeyDownPreview, RoutingStrategies.Tunnel);
     }
 
     /// <summary>
@@ -37,5 +46,90 @@ internal sealed partial class ReferenceView : UserControl
     public ReferenceView(ReferenceViewModel viewModel) : this()
     {
         DataContext = viewModel;
+
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.LabelsRead += OnViewModelLabelsRead;
+        ShowRows();
+        ShowContent();
+    }
+
+    private ReferenceViewModel ViewModel => (ReferenceViewModel)DataContext!;
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs eventArgs)
+    {
+        base.OnAttachedToVisualTree(eventArgs);
+        ViewModel.LoadCommand.Execute(null);
+    }
+
+    private void ShowRows()
+    {
+        var sortDescriptions = _rows.SortDescriptions.ToArray();
+
+        _rows = new DataGridCollectionView(ViewModel.Rows);
+        _rows.SortDescriptions.AddRange(sortDescriptions);
+        Table.ItemsSource = _rows;
+    }
+
+    private void ShowContent()
+    {
+        var isFocused = Table.IsKeyboardFocusWithin || Members.IsKeyboardFocusWithin;
+        Layout.SearchBox = ViewModel.IsInspecting ? MemberTools.SearchBox : SearchBox;
+
+        if (isFocused)
+        {
+            UpdateLayout();
+            (ViewModel.IsInspecting ? (InputElement)Members : Table).Focus();
+        }
+    }
+
+    private bool OpenSelectedRow()
+    {
+        if (ViewModel.SelectedRow is not { } row)
+        {
+            return false;
+        }
+
+        ViewModel.OpenMembersCommand.Execute(row);
+
+        return true;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        switch (eventArgs.PropertyName)
+        {
+            case nameof(ReferenceViewModel.Rows):
+                ShowRows();
+                break;
+            case nameof(ReferenceViewModel.IsInspecting):
+                ShowContent();
+                break;
+        }
+    }
+
+    private void OnViewModelLabelsRead(object? sender, EventArgs eventArgs)
+    {
+        if (_rows.SortDescriptions.Count > 0)
+        {
+            _rows.Refresh();
+        }
+    }
+
+    // The table moves the selection to the next row after this key
+    private void OnTableKeyDownPreview(object? sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs is { Key: Key.Enter, KeyModifiers: KeyModifiers.None })
+        {
+            eventArgs.Handled = OpenSelectedRow();
+        }
+    }
+
+    private void OnTableDoubleTapped(object? sender, TappedEventArgs eventArgs)
+    {
+        if (eventArgs.Source is Visual source && source.FindAncestorOfType<DataGridRow>(includeSelf: true) is not null)
+        {
+            eventArgs.Handled = OpenSelectedRow();
+        }
     }
 }

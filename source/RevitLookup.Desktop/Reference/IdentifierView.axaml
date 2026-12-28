@@ -1,0 +1,36 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Reference.IdentifierView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
+    xmlns:elements="using:RevitLookup.Desktop.Reference.Elements"
+    xmlns:reference="using:RevitLookup.Desktop.Reference"
+    x:DataType="reference:ReferenceViewModel">
+
+    <ScrollViewer IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Margin="16" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock
+                    Theme="{StaticResource BodyLargeStrongTextBlockStyle}"
+                    Text="{Binding SelectedRow.Name}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Theme="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="{Binding SelectedRow.ClassName}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <details:FactsView Facts="{Binding Facts}" />
+            <StackPanel Spacing="8">
+                <Button
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Command="{Binding OpenMembersCommand}"
+                    CommandParameter="{Binding SelectedRow}"
+                    Content="Open Members" />
+                <elements:ElementsView DataContext="{Binding Elements}" IsVisible="{Binding IsVisible}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

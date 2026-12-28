@@ -93,6 +93,7 @@ internal static class DesktopHost
         builder.Services.AddWindows();
         builder.Services.AddExplorer();
         builder.Services.AddInspector();
+        builder.Services.AddReference();
         builder.Services.AddRevitIni();
 
         builder.Services.AddSection<ModelView, ModelViewModel>();
