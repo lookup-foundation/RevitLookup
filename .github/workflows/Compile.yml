@@ -22,7 +22,6 @@ jobs:
             stages: compile test pack
           - os: ubuntu-24.04
             stages: compile test
-            display: xvfb-run --auto-servernum
     steps:
 
       - name: Checkout
@@ -42,8 +41,16 @@ jobs:
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'nuget.config') }}
           restore-keys: ${{ runner.os }}-nuget-
 
+      # The tests start the real window process.
+      # xvfb-run removes the variable with the credential, because the name of the variable contains a hyphen.
+      - name: Start the virtual display
+        if: runner.os == 'Linux'
+        run: |
+          Xvfb :99 > /dev/null 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
       - name: Run the build pipeline
-        run: ${{ matrix.display }} dotnet run -c Release -- ${{ matrix.stages }}
+        run: dotnet run -c Release -- ${{ matrix.stages }}
         working-directory: "build"
         env:
           NuGetPackageSourceCredentials_lookup-foundation: Username=token;Password=${{ github.token }}
