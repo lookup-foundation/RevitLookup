@@ -15,6 +15,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Explorer;
@@ -37,6 +38,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly RevitSession _session;
     private readonly SettingsFile<GeneralSettings> _settings;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
+    private readonly UpdateMonitor _updateMonitor;
     private readonly IWindowService _windowService;
 
     /// <summary>
@@ -47,12 +49,14 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <param name="elements">The elements that the section Reference finds.</param>
     /// <param name="session">The session with the version and the documents of Revit.</param>
     /// <param name="settings">The settings with the background.</param>
+    /// <param name="updateMonitor">The update of RevitLookup.</param>
     /// <param name="windowService">The service that opens a new window.</param>
-    public MainViewModel(IEnumerable<SectionViewModel> sections, EventsViewModel events, ElementsViewModel elements, RevitSession session, SettingsFile<GeneralSettings> settings, IWindowService windowService)
+    public MainViewModel(IEnumerable<SectionViewModel> sections, EventsViewModel events, ElementsViewModel elements, RevitSession session, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
     {
         _sections = sections.ToDictionary(section => section.Section);
         _session = session;
         _settings = settings;
+        _updateMonitor = updateMonitor;
         _windowService = windowService;
 
         Title = CreateTitle();
@@ -60,6 +64,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         elements.Found += OnElementsFound;
         session.StateChanged += OnSessionStateChanged;
         settings.Changed += OnSettingsChanged;
+        updateMonitor.StateChanged += OnUpdateStateChanged;
     }
 
     /// <summary>
@@ -73,6 +78,16 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     [ObservableProperty]
     public partial string Title { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether an update of RevitLookup waits for a decision of a person.
+    /// </summary>
+    public bool HasUpdate => _updateMonitor.OfferedRelease is not null;
+
+    /// <summary>
+    ///     Gets the tooltip of the section About while <see cref="HasUpdate" /> is <see langword="true" />.
+    /// </summary>
+    public string? UpdateTip => _updateMonitor.OfferedRelease is { } release ? $"About: version {release.Version} is available" : null;
 
     /// <summary>
     ///     Gets the background behind the islands.
@@ -121,6 +136,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _session.StateChanged -= OnSessionStateChanged;
         _settings.Changed -= OnSettingsChanged;
+        _updateMonitor.StateChanged -= OnUpdateStateChanged;
     }
 
     [RelayCommand]
@@ -172,5 +188,14 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(Background));
+    }
+
+    private void OnUpdateStateChanged(object? sender, EventArgs eventArgs)
+    {
+        _synchronizationContext.Post(_ =>
+        {
+            OnPropertyChanged(nameof(HasUpdate));
+            OnPropertyChanged(nameof(UpdateTip));
+        }, null);
     }
 }

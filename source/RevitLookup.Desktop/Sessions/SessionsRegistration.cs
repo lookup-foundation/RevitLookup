@@ -48,6 +48,7 @@ internal static class SessionsRegistration
             services.AddContract(client => client.Geometry);
             services.AddContract(client => client.Tools);
             services.AddContract(client => client.Search);
+            services.AddContract(client => client.Updates);
 
             services.AddTransient<RevitRequests>();
             services.AddSingleton<OpenObjects>();

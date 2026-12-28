@@ -22,6 +22,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows;
@@ -117,6 +118,7 @@ internal sealed class ConnectedDesktop : IDisposable
 
         await desktop._host.StartAsync(cancellationToken);
         _ = desktop.GetService<EventRecorder>().RunAsync(desktop.GetService<IHostApplicationLifetime>().ApplicationStopping);
+        _ = desktop.GetService<UpdateMonitor>().RunAsync(desktop.GetService<IHostApplicationLifetime>().ApplicationStopping);
         _ = desktop.GetService<WindowService>().RunAsync(desktop.GetService<IHostApplicationLifetime>().ApplicationStopping);
 
         return desktop;

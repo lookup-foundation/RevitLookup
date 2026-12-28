@@ -274,8 +274,8 @@ internal sealed class MainWindowTests
         window.Open(section);
 
         // Assert
-        // A stack panel puts a text beside the icon
-        var iconButtons = window.FindVisible<Button>().Where(button => button is not (SettingsCard or RepeatButton) && button.Content is not (null or string or StackPanel)).ToArray();
+        // A stack panel and a grid put a text beside the icon
+        var iconButtons = window.FindVisible<Button>().Where(button => button is not (SettingsCard or RepeatButton) && button.Content is not (null or string or StackPanel or Grid)).ToArray();
 
         await Assert.That(iconButtons).IsNotEmpty();
         await Assert.That(iconButtons).All(button => !string.IsNullOrEmpty(AutomationProperties.GetName(button)) && ToolTip.GetTip(button) is string);

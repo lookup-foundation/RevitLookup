@@ -13,14 +13,20 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using Avalonia.Interactivity;
+using LookupFoundation.UI.Avalonia.Controls;
+using RevitLookup.Desktop.About.Software;
+using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.About;
 
 /// <summary>
-///     Represents the view of the section About.
+///     Represents the view of the section with the version, the update, and the notes of the releases.
 /// </summary>
 internal sealed partial class AboutView : UserControl
 {
+    private readonly IContentDialogService? _dialogService;
+
     /// <summary>
     ///     Initializes a new instance of the <see cref="AboutView" /> class.
     /// </summary>
@@ -34,8 +40,31 @@ internal sealed partial class AboutView : UserControl
     ///     Initializes a new instance of the <see cref="AboutView" /> class.
     /// </summary>
     /// <param name="viewModel">The view model.</param>
-    public AboutView(AboutViewModel viewModel) : this()
+    /// <param name="dialogService">The dialogs of the window.</param>
+    public AboutView(AboutViewModel viewModel, IContentDialogService dialogService) : this()
     {
         DataContext = viewModel;
+        _dialogService = dialogService;
+    }
+
+    private void OnCopyClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        _ = this.CopyAsync(((AboutViewModel)DataContext!).Report);
+    }
+
+    private void OnLinkClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        this.OpenPage(((AboutLink)((Control)sender!).DataContext!).Address);
+    }
+
+    private void OnSoftwareClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        _ = _dialogService!.ShowAsync(new ContentDialog
+        {
+            Title = "Third-party software",
+            Content = new SoftwareListView(),
+            CloseButtonText = "Close",
+            DialogMaxWidth = 600
+        });
     }
 }

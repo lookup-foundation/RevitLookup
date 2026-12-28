@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Settings;
@@ -44,6 +45,7 @@ internal static class WindowsRegistration
             services.AddSingleton<IWindowService>(provider => provider.GetRequiredService<WindowService>());
 
             services.AddScoped<INavigationPageFactory, NavigationPageFactory>();
+            services.AddScoped<IContentDialogService, ContentDialogService>();
             services.AddScoped<MainViewModel>();
             services.AddScoped<MainWindow>();
 
