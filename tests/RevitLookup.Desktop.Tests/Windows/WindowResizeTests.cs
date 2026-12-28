@@ -21,6 +21,7 @@ using RevitLookup.Desktop.RevitIni;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Tests.Reference;
 using RevitLookup.Desktop.Windows;
 using TUnit.Core.Executors;
@@ -82,9 +83,7 @@ internal sealed class WindowResizeTests
         var shrinkage = widths.Reverse().ToDictionary(width => width, width => ReadLayout(window, width, MinHeight));
 
         // Assert
-        var differences = widths.Where(width => !growth[width].SetEquals(shrinkage[width]));
-
-        await Assert.That(differences).IsEmpty();
+        await Assert.That(FindDifferences(growth, shrinkage)).IsEmpty();
     }
 
     [Test]
@@ -102,9 +101,7 @@ internal sealed class WindowResizeTests
         var shrinkage = heights.Reverse().ToDictionary(height => height, height => ReadLayout(window, MinWidth, height));
 
         // Assert
-        var differences = heights.Where(height => !growth[height].SetEquals(shrinkage[height]));
-
-        await Assert.That(differences).IsEmpty();
+        await Assert.That(FindDifferences(growth, shrinkage)).IsEmpty();
     }
 
     [Test]
@@ -146,7 +143,7 @@ internal sealed class WindowResizeTests
     private static async Task<MainWindow> RequestWindowAsync(ConnectedDesktop desktop, WindowContent content, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.WaitForSummaryAsync(cancellationToken);
+        await WaitForContentAsync(window, cancellationToken);
 
         switch (content)
         {
@@ -160,16 +157,18 @@ internal sealed class WindowResizeTests
             case WindowContent.ParametersWithPin:
                 await window.OpenParametersAsync(cancellationToken);
                 window.GetMember("Comments").TogglePinCommand.Execute(null);
+                await WaitForContentAsync(window, cancellationToken);
                 break;
             case WindowContent.Revit:
                 window.Open(Section.Revit);
                 await window.WaitForRowsAsync(cancellationToken);
                 window.Click(window.FindRows()[0]);
-                await window.WaitForMembersAsync(cancellationToken);
+                await WaitForContentAsync(window, cancellationToken);
                 break;
             case WindowContent.MembersInReference:
                 await window.OpenReferenceAsync(cancellationToken);
                 await window.OpenMembersAsync("BuiltInCategory.OST_Walls", cancellationToken);
+                await window.WaitAsync(() => window.Reference is { HasElementsOfObject: true, Elements.IsCounting: false }, cancellationToken);
                 break;
             case WindowContent.Reference:
                 await window.OpenReferenceAsync(cancellationToken);
@@ -195,6 +194,13 @@ internal sealed class WindowResizeTests
         window.Resize(MinWidth, MinHeight);
 
         return window;
+    }
+
+    // A text that appears during the resize would be a difference
+    private static async Task WaitForContentAsync(MainWindow window, CancellationToken cancellationToken)
+    {
+        await window.WaitForSummaryAsync(cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
     }
 
     private static async Task<RevitIniViewModel> OpenRevitIniAsync(MainWindow window, CancellationToken cancellationToken)
@@ -235,6 +241,11 @@ internal sealed class WindowResizeTests
         {
             throw new InvalidOperationException($"The window has the size {window.Bounds.Size} in place of {width}, {height}");
         }
+    }
+
+    private static IEnumerable<string> FindDifferences(Dictionary<int, HashSet<(string? Text, Rect Place)>> growth, Dictionary<int, HashSet<(string? Text, Rect Place)>> shrinkage)
+    {
+        return growth.SelectMany(layout => layout.Value.Except(shrinkage[layout.Key]).Concat(shrinkage[layout.Key].Except(layout.Value)).Select(text => $"{text.Text} at {layout.Key}: {text.Place}"));
     }
 
     private static HashSet<(string? Text, Rect Place)> ReadLayout(MainWindow window, int width, int height)
