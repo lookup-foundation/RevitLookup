@@ -143,17 +143,19 @@ internal sealed class InspectorViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         window.Resize(width: 1200, height: 700);
         await window.WaitForMembersAsync(cancellationToken);
+        var previousMembers = window.Members;
         SlowDown(desktop, "WorksetId");
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
-        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.VisibleRows.OfType<MemberRow>().Any() && window.VisibleRows.OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
+        await window.WaitAsync(() => !window.IsReplacing && window.Members[0] != previousMembers[0], cancellationToken);
 
         // Assert
-        var visibleMembers = window.VisibleRows.OfType<MemberRow>().ToArray();
+        var visibleMembers = window.VisibleRows.Take(window.Inspector.VisibleRowCount).OfType<MemberRow>().ToArray();
 
         using (Assert.Multiple())
         {
+            await Assert.That(visibleMembers.Where(member => member.IsUnread)).IsEmpty();
             await Assert.That(visibleMembers.Select(member => member.Name)).Contains("GetHostWallId()");
             await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("WorksetId");
             await Assert.That(window.GetMember("WorksetId").IsUnread).IsTrue();

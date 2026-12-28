@@ -108,7 +108,7 @@ internal sealed partial class MembersStep : InspectorStep
     public override string EmptyText => SelectedKind.EmptyText;
 
     /// <inheritdoc />
-    public override bool CanCancel => IsLoading || _memberReader.HasUnreadRows || _items.HasUnreadRows;
+    public override bool CanCancel => IsLoading || _memberReader.HasUnreadRows || _memberReader.HasUnreadVisibleRows || _items.HasUnreadRows;
 
     /// <inheritdoc />
     protected override string? DocumentId => InspectedObject?.Element?.DocumentId ?? base.DocumentId;
@@ -149,7 +149,9 @@ internal sealed partial class MembersStep : InspectorStep
         OnPropertyChanged(nameof(SearchPrompt));
         OnPropertyChanged(nameof(EmptyText));
 
-        _memberReader.SetQueue(_memberReader.Sort(members.Where(member => member.IsUnread)).ToArray());
+        // A slow hidden member delays each later request, and only a search requires the hidden values before the window shows the object
+        var isReadingVisible = State is StepState.Preparing && SearchText.Length == 0;
+        _memberReader.SetQueue(isReadingVisible ? [] : _memberReader.Sort(members.Where(member => member.IsUnread)).ToArray());
 
         if (HasItemRows && SearchText.Length > 0)
         {
