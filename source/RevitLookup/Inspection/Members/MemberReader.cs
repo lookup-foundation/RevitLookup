@@ -65,7 +65,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             if (IsTimeOver())
             {
                 var type = registry.GetObjectType(objectId);
-                members.AddRange(paths?.Select(path => CreatePendingMember(type, path)) ?? catalog.Get(type, new MemberFilter()));
+                members.AddRange(paths?.Select(path => CreatePendingMember(type, path)) ?? catalog.GetMembers(type, new MemberFilter()));
                 yield return null;
                 continue;
             }
@@ -89,7 +89,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         IEnumerable<InspectedMember?> ReadMembers(InspectedSource<TDocument> source)
         {
-            var type = ObjectType.Of(source.Value);
+            var type = ObjectType.FromValue(source.Value);
 
             foreach (var member in new MemberList<TDocument>(composer, source).Members)
             {
@@ -106,7 +106,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         IEnumerable<InspectedMember?> ReadPaths(InspectedSource<TDocument> source, List<IReadOnlyList<PathStep>> selectedPaths)
         {
-            var type = ObjectType.Of(source.Value);
+            var type = ObjectType.FromValue(source.Value);
             var members = new MemberList<TDocument>(composer, source);
 
             foreach (var path in selectedPaths)
@@ -128,8 +128,8 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
                 isMemberRead = true;
                 yield return reader.Member is { } member
-                    ? Convert(member, ObjectType.Of(reader.Owner.Value), reader.Owner, limits, batch)
-                    : CreateMissingMember(ObjectType.Of(reader.Owner.Value), reader.MissingStep!);
+                    ? Convert(member, ObjectType.FromValue(reader.Owner.Value), reader.Owner, limits, batch)
+                    : CreateMissingMember(ObjectType.FromValue(reader.Owner.Value), reader.MissingStep!);
             }
         }
 
@@ -152,7 +152,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         var source = registry.Resolve(request.ObjectId);
         var members = new MemberList<TDocument>(composer, source);
         var member = members.Find(request.MemberName) ?? throw new ContractException(new NotFoundError { MissingPart = request.MemberName });
-        var type = ObjectType.Of(source.Value);
+        var type = ObjectType.FromValue(source.Value);
         var call = request.Arguments.Count == 0 ? CreateCall(member) : CreateCall(members, request.MemberName, request.Arguments);
 
         if (call is null)
@@ -222,7 +222,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
     {
         var name = path[^1].ToString();
 
-        return (path.Count == 1 ? catalog.Find(type, name) : null) ?? CreateUnknownMember(typeof(object), name);
+        return (path.Count == 1 ? catalog.FindMember(type, name) : null) ?? CreateUnknownMember(typeof(object), name);
     }
 
     private static InspectedMember CreateMissingMember(ObjectType type, PathStep step)

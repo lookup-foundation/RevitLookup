@@ -26,7 +26,7 @@ internal readonly record struct ObjectType(Type Type, bool IsStatic)
     /// </summary>
     /// <param name="value">The object.</param>
     /// <returns>The runtime type of the object, or the object itself if it is a type.</returns>
-    public static ObjectType Of(object value)
+    public static ObjectType FromValue(object value)
     {
         return value is Type type ? new ObjectType(type, IsStatic: true) : new ObjectType(value.GetType(), IsStatic: false);
     }

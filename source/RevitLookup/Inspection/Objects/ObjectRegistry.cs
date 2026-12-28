@@ -176,7 +176,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
 
     private OpenObject Create(InspectedSource<TDocument> source)
     {
-        var type = ObjectType.Of(source.Value);
+        var type = ObjectType.FromValue(source.Value);
         var elementId = model.GetElementId(source.Value);
 
         var placedSource = source with

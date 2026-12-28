@@ -88,7 +88,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         return Task.FromResult(new InspectedMembers
         {
             ObjectId = request.ObjectId,
-            Members = _catalog.Get(_registry.GetObjectType(request.ObjectId), request.Filter)
+            Members = _catalog.GetMembers(_registry.GetObjectType(request.ObjectId), request.Filter)
         });
     }
 
@@ -235,7 +235,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
     private InspectedObject DescribeObject(string objectId, InspectedSource<TDocument> source)
     {
-        var type = ObjectType.Of(source.Value);
+        var type = ObjectType.FromValue(source.Value);
         var decomposedObject = _composer.ReadObject(source.Value, source.Document);
 
         if (!_catalog.Contains(type))

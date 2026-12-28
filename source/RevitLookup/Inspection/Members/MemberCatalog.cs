@@ -75,7 +75,7 @@ internal sealed class MemberCatalog
     /// <param name="filter">The filter of the members.</param>
     /// <returns>The members without their values.</returns>
     /// <remarks>If the catalog doesn't contain the type, the result has no extensions, and no member is disabled.</remarks>
-    public IReadOnlyList<InspectedMember> Get(ObjectType type, MemberFilter filter)
+    public IReadOnlyList<InspectedMember> GetMembers(ObjectType type, MemberFilter filter)
     {
         return GetMembers(type).Where(IsSelected).ToArray();
 
@@ -94,7 +94,7 @@ internal sealed class MemberCatalog
     /// <param name="type">The type.</param>
     /// <param name="name">The name of the member.</param>
     /// <returns>The member of the most derived type, or <see langword="null" /> if the type has no member with the name.</returns>
-    public InspectedMember? Find(ObjectType type, string name)
+    public InspectedMember? FindMember(ObjectType type, string name)
     {
         return GetMembers(type).LastOrDefault(member => member.Name == name);
     }
