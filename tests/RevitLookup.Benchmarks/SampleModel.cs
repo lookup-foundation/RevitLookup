@@ -16,6 +16,8 @@ using System.Reflection;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using LookupEngine.Descriptors;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Inspection;
@@ -141,6 +143,15 @@ internal sealed class SampleModel : IRevitModel<SampleDocument>
 
     /// <inheritdoc />
     public bool IsValid(object value) => true;
+
+    /// <inheritdoc />
+    public IReadOnlyList<ObjectAction> GetActions(object value, SampleDocument? document) => [];
+
+    /// <inheritdoc />
+    public PreviewKind? GetPreviewKind(Descriptor? descriptor) => null;
+
+    /// <inheritdoc />
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, SampleDocument document) => null;
 
     /// <inheritdoc />
     public InspectedValue? ConvertValue(object value) => null;

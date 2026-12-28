@@ -14,6 +14,8 @@
 
 using System.Reflection;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 
 namespace RevitLookup.Inspection;
@@ -111,6 +113,29 @@ internal interface IRevitModel<TDocument> where TDocument : class
     /// <param name="value">The object.</param>
     /// <returns><see langword="false" /> if Revit deleted the object; otherwise, <see langword="true" />.</returns>
     bool IsValid(object value);
+
+    /// <summary>
+    ///     Returns the commands of an object and checks their conditions.
+    /// </summary>
+    /// <param name="value">The object that a person selected.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The commands, or an empty list if the object has none.</returns>
+    IReadOnlyList<ObjectAction> GetActions(object value, TDocument? document);
+
+    /// <summary>
+    ///     Returns the kind of the drawing of an object.
+    /// </summary>
+    /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
+    /// <returns>The kind, or <see langword="null" /> if the object has no drawing.</returns>
+    PreviewKind? GetPreviewKind(Descriptor? descriptor);
+
+    /// <summary>
+    ///     Reads the data of the drawing of an object.
+    /// </summary>
+    /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The data, or <see langword="null" /> if the object has no drawing.</returns>
+    ObjectPreview? ReadPreview(Descriptor? descriptor, TDocument document);
 
     /// <summary>
     ///     Converts a value of a Revit type that has its own kind in the contract.

@@ -17,8 +17,11 @@ using System.Reflection;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection;
+using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
 namespace RevitLookup.Tests.Inspection.Model;
 
@@ -44,6 +47,11 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     ///     Gets the documents of the transactions with their results.
     /// </summary>
     public List<(SampleDocument Document, bool IsCommitted)> Transactions { get; } = [];
+
+    /// <summary>
+    ///     Gets the elements whose commands were checked.
+    /// </summary>
+    public List<SampleElement> CheckedElements { get; } = [];
 
     /// <inheritdoc />
     public DescriptorMap Descriptors { get; } = descriptors;
@@ -146,6 +154,34 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<ObjectAction> GetActions(object value, SampleDocument? document)
+    {
+        if (value is not SampleElement element)
+        {
+            return [];
+        }
+
+        CheckedElements.Add(element);
+
+        return [new ObjectAction { Id = "delete", Name = "Delete", CanExecute = document is { IsOpen: true }, ChangesModel = true }];
+    }
+
+    /// <inheritdoc />
+    public PreviewKind? GetPreviewKind(Descriptor? descriptor)
+    {
+        return descriptor is SampleWallTypeDescriptor ? PreviewKind.CompoundStructure : null;
+    }
+
+    /// <inheritdoc />
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, SampleDocument document)
+    {
+        return descriptor is not SampleWallTypeDescriptor { WallType: var wallType } ? null : new CompoundStructurePreview
+        {
+            Layers = wallType.Layers.ConvertAll(static layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * MillimetersInFoot })
+        };
+    }
+
+    /// <inheritdoc />
     public InspectedValue? ConvertValue(object value)
     {
         return value is SampleColor ? new ColorValue { Hex = "#336699", Text = "#336699" } : null;
@@ -202,4 +238,16 @@ internal sealed class ConfiguredDescriptor(Action<IMemberConfigurator> configure
     {
         configure.Invoke(configuration);
     }
+}
+
+/// <summary>
+///     Describes a type of walls, which has a drawing.
+/// </summary>
+/// <param name="wallType">The type of walls.</param>
+internal sealed class SampleWallTypeDescriptor(SampleWallType wallType) : Descriptor
+{
+    /// <summary>
+    ///     Gets the type of walls.
+    /// </summary>
+    public SampleWallType WallType { get; } = wallType;
 }

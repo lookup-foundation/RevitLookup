@@ -19,8 +19,11 @@ using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.Exceptions;
 using Autodesk.Revit.UI;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
+using RevitLookup.Descriptors.Previews;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
@@ -140,6 +143,24 @@ internal sealed class RevitModel(RevitSession session) : IRevitModel<Document>
         var property = _validityProperties.GetOrAdd(value.GetType(), static type => type.GetProperty(nameof(Element.IsValidObject), typeof(bool)));
 
         return property?.GetValue(value) is not false;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<ObjectAction> GetActions(object value, Document? document)
+    {
+        return [..AddinActions.Default.GetActions(value).Select(action => action.ToContract(value, document))];
+    }
+
+    /// <inheritdoc />
+    public PreviewKind? GetPreviewKind(Descriptor? descriptor)
+    {
+        return (descriptor as IDescriptorPreviewer)?.GetPreviewSource()?.Kind;
+    }
+
+    /// <inheritdoc />
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, Document document)
+    {
+        return (descriptor as IDescriptorPreviewer)?.GetPreviewSource()?.ToContract(document);
     }
 
     /// <inheritdoc />

@@ -107,8 +107,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     /// <inheritdoc />
     public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
     {
-        // TODO: https://github.com/lookup-foundation/RevitLookup/issues/503
-        throw new NotImplementedException();
+        return RunAsync(_ => GetPreview(request), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -176,7 +175,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         }
 
         yield return null;
-        yield return DescribeObject(batch.Add(reader.Source), reader.Source);
+        yield return DescribeSelectedObject(batch.Add(reader.Source), reader.Source);
     }
 
     private IEnumerable<DescribeObjectsResult?> Describe(DescribeObjectsRequest request)
@@ -185,7 +184,10 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
         foreach (var objectId in request.ObjectIds)
         {
-            objects.Add(DescribeObject(objectId, _registry.Resolve(objectId)));
+            var source = _registry.Resolve(objectId);
+
+            // A person selects one object, and a list describes several ones
+            objects.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source) : DescribeObject(objectId, source));
             yield return null;
         }
 
@@ -221,6 +223,15 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         yield return _memberReader.Evaluate(request, batch);
     }
 
+    private IEnumerable<ObjectPreview?> GetPreview(GetPreviewRequest request)
+    {
+        var source = _registry.Resolve(request.ObjectId);
+        var descriptor = _composer.ReadObject(source.Value, source.Document).Descriptor;
+        var preview = source.Document is null ? null : _model.ReadPreview(descriptor, source.Document);
+
+        yield return preview ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
+    }
+
     private InspectedSource<TDocument> CreateItem(object? item, InspectedSource<TDocument> collection, int index)
     {
         var variant = item as IVariant;
@@ -231,6 +242,11 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
             Description = variant?.Description,
             IsRedirectable = true
         };
+    }
+
+    private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source)
+    {
+        return DescribeObject(objectId, source) with { Actions = _model.GetActions(source.Value, source.Document) };
     }
 
     private InspectedObject DescribeObject(string objectId, InspectedSource<TDocument> source)
@@ -251,6 +267,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
             Description = decomposedObject.Description ?? source.Description,
             Type = type.Type.ToString(),
             BaseTypes = [..type.GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
+            PreviewKind = _model.GetPreviewKind(decomposedObject.Descriptor),
             Actions = []
         };
 
