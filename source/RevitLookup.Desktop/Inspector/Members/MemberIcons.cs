@@ -34,14 +34,9 @@ internal static class MemberIcons
     public static IValueConverter MemberName { get; } = new FuncValueConverter<InspectedMember, string?>(member => member is null ? null : FindIcon(member).Name);
 
     /// <summary>
-    ///     Gets the converter from a kind to its icon.
+    ///     Gets the converter from a kind to its icon. The members of all kinds have their own icon.
     /// </summary>
     public static IValueConverter KindSymbol { get; } = new FuncValueConverter<MemberKind?, Symbol>(FindSymbol);
-
-    /// <summary>
-    ///     Gets the converter from a kind to a value indicating whether the kind has an icon.
-    /// </summary>
-    public static IValueConverter HasSymbol { get; } = new FuncValueConverter<MemberKind?, bool>(kind => kind is not (null or MemberKind.Parameter));
 
     private static (Symbol Symbol, string Name) FindIcon(InspectedMember member)
     {
@@ -67,6 +62,7 @@ internal static class MemberIcons
     {
         return kind switch
         {
+            null => Symbol.AppsList,
             MemberKind.Method => Symbol.Cube,
             MemberKind.Event => Symbol.Flash,
             MemberKind.Extension => Symbol.CubeArrowCurveDown,

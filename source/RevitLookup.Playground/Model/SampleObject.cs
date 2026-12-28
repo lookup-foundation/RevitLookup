@@ -26,7 +26,7 @@ namespace RevitLookup.Playground.Model;
 /// <param name="name">The name of the object.</param>
 internal class SampleObject(string type, string name)
 {
-    private readonly Dictionary<string, SampleValue> _writtenValues = [];
+    private Dictionary<string, SampleValue>? _writtenValues;
 
     /// <summary>
     ///     Gets the full name of the class.
@@ -109,7 +109,7 @@ internal class SampleObject(string type, string name)
     /// <returns>The value, or <see langword="null" /> if the sample specifies none.</returns>
     public SampleValue? FindValue(string memberName)
     {
-        return _writtenValues.TryGetValue(memberName, out var value) ? value : GetValue(memberName);
+        return _writtenValues is not null && _writtenValues.TryGetValue(memberName, out var value) ? value : GetValue(memberName);
     }
 
     /// <summary>
@@ -119,6 +119,7 @@ internal class SampleObject(string type, string name)
     /// <param name="value">The new value.</param>
     public void Write(string memberName, SampleValue value)
     {
+        _writtenValues ??= [];
         _writtenValues[memberName] = value;
     }
 

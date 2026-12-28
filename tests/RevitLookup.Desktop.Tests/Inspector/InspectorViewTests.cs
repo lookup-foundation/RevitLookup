@@ -65,7 +65,7 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
-    public async Task ShowParameters_Wall_ArrangesThemInGroupsOfRevit(CancellationToken cancellationToken)
+    public async Task Open_ParametersOfWall_ArrangesThemInGroupsOfRevit(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -73,7 +73,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
 
         // Assert
         var rows = window.Inspector.CurrentStep!.Rows;
@@ -222,12 +222,12 @@ internal sealed class InspectorViewTests
 
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var wall = GetWalls(desktop)[0];
-        wall.Write("Parameters", CreateParameters(itemCount));
+        wall.Write("GetDependentElements", CreateElements(itemCount));
         var window = await desktop.RequestWindowAsync(cancellationToken, wall);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        window.GetMember("Parameters").OpenCommand.Execute(null);
+        window.GetMember("GetDependentElements()").OpenCommand.Execute(null);
         await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any() && window.VisibleRows.OfType<ItemRow>().All(item => !item.IsUnread), cancellationToken);
         var scrollViewer = window.RowList.FindVisible<ScrollViewer>().First();
         var firstNames = window.VisibleRows.Take(2).Select(row => row.Name).ToArray();
@@ -241,8 +241,8 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(scrollViewer.Extent.Height).IsEqualTo(itemCount * rowHeight + 2 * listPadding);
-            await Assert.That(firstNames).IsEquivalentTo(["Parameter 1", "Parameter 2"], CollectionOrdering.Matching);
-            await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("Parameter 5000");
+            await Assert.That(firstNames).IsEquivalentTo(["Element 1", "Element 2"], CollectionOrdering.Matching);
+            await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("Element 5000");
             await Assert.That(items.Count(item => !item.IsUnread)).IsLessThan(200).Because("the list reads only the visible items");
         }
     }
@@ -253,18 +253,18 @@ internal sealed class InspectorViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var wall = GetWalls(desktop)[0];
-        wall.Write("Parameters", CreateParameters(5_000));
+        wall.Write("GetDependentElements", CreateElements(5_000));
         var window = await desktop.RequestWindowAsync(cancellationToken, wall);
         await window.WaitForMembersAsync(cancellationToken);
-        window.GetMember("Parameters").OpenCommand.Execute(null);
+        window.GetMember("GetDependentElements()").OpenCommand.Execute(null);
         await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any(), cancellationToken);
 
         // Act
-        window.Inspector.CurrentStep!.SearchText = "parameter 5000";
+        window.Inspector.CurrentStep!.SearchText = "element 5000";
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Rows.Count > 0 && window.Inspector.CurrentStep!.Status.Length == 0, cancellationToken);
 
         // Assert
-        await Assert.That(window.Inspector.CurrentStep!.Rows.Select(row => row.Name)).IsEquivalentTo(["Parameter 5000"]);
+        await Assert.That(window.Inspector.CurrentStep!.Rows.Select(row => row.Name)).IsEquivalentTo(["Element 5000"]);
     }
 
     [Test]
@@ -481,7 +481,7 @@ internal sealed class InspectorViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
         var path = GetFireCompartments(window)[position].Path;
 
         // Act
@@ -496,7 +496,7 @@ internal sealed class InspectorViewTests
         {
             await Assert.That(window.Members.Where(static member => member.IsPinned).Select(static member => member.Path)).IsEquivalentTo([path]);
             await Assert.That(((MemberRow)window.Inspector.CurrentStep!.Rows[1]).Path).IsEqualTo(path);
-            await Assert.That(GetFireCompartments(window)).Count().IsEqualTo(2);
+            await Assert.That(GetFireCompartments(window)).HasSingleItem();
         }
     }
 
@@ -507,7 +507,7 @@ internal sealed class InspectorViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => WritePinnedParameters(desktop, "Comments", "Mark"));
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
         var pinnedBefore = window.Members.Where(static member => member.IsPinned).Select(static member => member.Name).ToArray();
 
         // Act
@@ -528,7 +528,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
 
         // Assert
         await Assert.That(window.Members.Count(static member => member.Name == "Mark")).IsEqualTo(1);
@@ -1100,9 +1100,9 @@ internal sealed class InspectorViewTests
         };
     }
 
-    private static SampleCollection CreateParameters(int count)
+    private static SampleCollection CreateElements(int count)
     {
-        return new SampleCollection(count, () => Enumerable.Range(1, count).Select(number => new SampleObject("Autodesk.Revit.DB.Parameter", $"Parameter {number}")));
+        return new SampleCollection(count, () => Enumerable.Range(1, count).Select(number => new SampleObject("Autodesk.Revit.DB.Element", $"Element {number}")));
     }
 
     private static MemberRow[] GetFireCompartments(MainWindow window)

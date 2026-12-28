@@ -371,10 +371,10 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         return (row, step) switch
         {
             (_, { Failure: not null }) => null,
-            (MemberRow member, MembersStep { Target: ObjectTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, PreviousText = member.PreviousText, HasCutText = member.HasCutText },
+            (MemberRow member, MembersStep { Target: MembersTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, PreviousText = member.PreviousText, HasCutText = member.HasCutText },
             (ItemRow { Item: { } item }, _) => new ObjectSubject { Object = item, IsListItem = true },
             (null, MembersStep { InspectedObject: { } inspectedObject }) => new ObjectSubject { Object = inspectedObject },
-            (null, { Target: CollectionTarget target }) => new CollectionSubject(target),
+            (null, { Target: CollectionTarget or ParametersTarget }) => new CollectionSubject(step.Target),
             (null, { Target: SelectionTarget target }) => new SelectionSubject(target),
             _ => null
         };

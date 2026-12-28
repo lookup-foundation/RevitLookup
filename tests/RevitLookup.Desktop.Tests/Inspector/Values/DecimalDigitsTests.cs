@@ -95,16 +95,15 @@ internal sealed class DecimalDigitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(static kind => kind.Kind is MemberKind.Parameter);
-        await window.WaitForMembersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
         await window.ShowMemberAsync("Volume", cancellationToken);
 
         // Act
         SetDigitCount(desktop, 1);
 
         // Assert
-        await Assert.That(window.Facts["Value"]).IsEqualTo("2.6 m³");
-        await Assert.That(window.Facts["Internal units"]).IsEqualTo("91.1");
+        await Assert.That(window.Facts["Value"]).IsEqualTo("4.4 m³");
+        await Assert.That(window.Facts["Internal units"]).IsEqualTo("156.1");
     }
 
     [Test]

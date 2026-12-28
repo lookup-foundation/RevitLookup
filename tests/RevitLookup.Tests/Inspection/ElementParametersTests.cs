@@ -78,6 +78,76 @@ internal sealed class ElementParametersTests : IDisposable
     }
 
     [Test]
+    public async Task GetMembers_OpenCollectionOfParameters_ContainsParametersOfItsElement(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wall = await _client.OpenAsync("42", cancellationToken);
+        var collection = await _client.OpenAsync("42.ParameterSet", cancellationToken);
+
+        // Act
+        var parametersOfWall = await GetParametersAsync(wall.ObjectId);
+        var parametersOfCollection = await GetParametersAsync(collection.ObjectId);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(parametersOfCollection).Count().IsEqualTo(5);
+            await Assert.That(parametersOfCollection).IsEquivalentTo(parametersOfWall, CollectionOrdering.Matching);
+            await Assert.That(_readParameters).IsEmpty();
+        }
+
+        async Task<InspectedMember[]> GetParametersAsync(string objectId)
+        {
+            var result = await _client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = objectId, Filter = new MemberFilter() }, cancellationToken);
+
+            return result.Members.Where(static member => member.Kind is MemberKind.Parameter).ToArray();
+        }
+    }
+
+    [Test]
+    public async Task GetMembers_CollectionAfterItsItems_ContainsParameters(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wall = await _client.OpenAsync("42", cancellationToken);
+        var collection = (CollectionValue)(await _client.ReadAsync(wall.ObjectId, ["ParameterSet"], cancellationToken))[0].Value!;
+
+        // Act
+        var countBefore = await CountParametersAsync();
+        await _client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = collection.ObjectId }, cancellationToken));
+        var countAfter = await CountParametersAsync();
+
+        // Assert
+        await Assert.That((countBefore, countAfter)).IsEqualTo((0, 5));
+
+        async Task<int> CountParametersAsync()
+        {
+            var result = await _client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = collection.ObjectId, Filter = new MemberFilter() }, cancellationToken);
+
+            return result.Members.Count(static member => member.Kind is MemberKind.Parameter);
+        }
+    }
+
+    [Test]
+    public async Task Read_ParameterOfCollection_ReturnsPathOfItsValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        Add("Layer", new SampleLayer("Core", 0.5), "WALL_LAYER");
+        var collection = await _client.OpenAsync("42.ParameterSet", cancellationToken);
+
+        // Act
+        var members = await _client.ReadAsync(collection.ObjectId, ["Parameters[\"CURVE_ELEM_LENGTH\"]", "Parameters[\"WALL_LAYER\"]"], cancellationToken);
+        var layer = (ObjectValue)members[1].Value!;
+        var result = await _client.SendAsync(inspection => inspection.DescribeAsync(new() { ObjectIds = [layer.ObjectId] }, cancellationToken));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(members[0].Value!.Text).IsEqualTo("3048 mm");
+            await Assert.That(result.Objects[0].Path).IsEqualTo("42.ParameterSet[\"WALL_LAYER\"]");
+        }
+    }
+
+    [Test]
     [Arguments("Parameters[\"CURVE_ELEM_LENGTH\"]", "Length", "3048 mm")]
     [Arguments("Parameters[\"ALL_MODEL_MARK\"]", "Mark", "W-1")]
     [Arguments("Parameters[\"Mark\"]", "Mark", "Shared mark")]

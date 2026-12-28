@@ -71,7 +71,10 @@ public partial interface IInspection
     ///     A task that represents the asynchronous read operation.
     ///     The task result contains the members without their values.
     /// </returns>
-    /// <remarks>The call doesn't wait for the Revit thread.</remarks>
+    /// <remarks>
+    ///     <para>The call doesn't wait for the Revit thread.</para>
+    ///     <para>After <see cref="OpenAsync" />, <see cref="GetItemsAsync" />, or a <see cref="DescribeAsync" /> that requests only this object, the result also contains the parameters of an element or of a collection with the parameters of one element.</para>
+    /// </remarks>
     [JsonRpcMethod("inspection/getMembers")]
     Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken);
 

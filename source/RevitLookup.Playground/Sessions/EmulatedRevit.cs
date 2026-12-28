@@ -111,13 +111,32 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
-    ///     Gets or sets the theme of the user interface.
+    ///     Gets or sets the theme in the options of Revit.
     /// </summary>
-    public RevitTheme Theme
+    public ThemeOption ThemeOption
     {
         get;
         set => ChangeState(ref field, value);
     }
+
+    /// <summary>
+    ///     Gets or sets the theme of the operating system.
+    /// </summary>
+    public RevitTheme SystemTheme
+    {
+        get;
+        set => ChangeState(ref field, value);
+    }
+
+    /// <summary>
+    ///     Gets the theme of the user interface.
+    /// </summary>
+    public RevitTheme Theme => ThemeOption switch
+    {
+        ThemeOption.Light => RevitTheme.Light,
+        ThemeOption.Dark => RevitTheme.Dark,
+        _ => SystemTheme
+    };
 
     /// <summary>
     ///     Gets or sets a value indicating whether the document is open.

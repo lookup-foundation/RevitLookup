@@ -182,19 +182,23 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     /// <inheritdoc />
     public IReadOnlyList<object> GetParameters(object value)
     {
-        return value is Element element && GetElementId(element) is not null ? RevitParameters.GetAll(element) : [];
+        return value switch
+        {
+            Element element => GetElementId(element) is null ? [] : RevitParameters.GetAll(element),
+            _ => RevitParameters.GetAllInCollection(value)
+        };
     }
 
     /// <inheritdoc />
     public object? FindParameter(object value, string key)
     {
-        return value is Element element ? RevitParameters.Find(element, key) : null;
+        return value is Element element ? RevitParameters.Find(element, key) : RevitParameters.FindInCollection(value, key);
     }
 
     /// <inheritdoc />
-    public InspectedMember DescribeParameter(object parameter, object element)
+    public InspectedMember DescribeParameter(object parameter, object owner)
     {
-        return RevitParameters.Describe((Parameter)parameter, (Element)element);
+        return RevitParameters.Describe((Parameter)parameter, owner as Element ?? ((Parameter)parameter).Element);
     }
 
     /// <inheritdoc />

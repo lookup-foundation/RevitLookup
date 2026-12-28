@@ -75,9 +75,9 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ];
 
     /// <summary>
-    ///     Gets the themes of Revit.
+    ///     Gets the themes in the options of Revit.
     /// </summary>
-    public IReadOnlyList<RevitTheme> Themes { get; } = [RevitTheme.Light, RevitTheme.Dark];
+    public IReadOnlyList<ThemeOption> Themes { get; } = Enum.GetValues<ThemeOption>();
 
     /// <summary>
     ///     Gets or sets the year in the name of the version.
@@ -106,11 +106,20 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public partial TimeSpan GeometryDuration { get; set; }
 
     /// <summary>
-    ///     Gets or sets the theme of the user interface.
+    ///     Gets or sets the theme in the options of Revit.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VisibleTheme))]
-    public partial RevitTheme Theme { get; set; }
+    public partial ThemeOption Theme { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the theme of the operating system.
+    /// </summary>
+    public RevitTheme SystemTheme
+    {
+        get => _revit.SystemTheme;
+        set => _revit.SystemTheme = value;
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether a dialog blocks Revit.
@@ -142,9 +151,9 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public bool HasThemes => EmulatedSession.GetCapabilities(Version).Contains(RevitCapability.Theme);
 
     /// <summary>
-    ///     Gets the theme of the control panel and of the window, or <see langword="null" /> for the theme of the system.
+    ///     Gets the theme of the control panel.
     /// </summary>
-    public RevitTheme? VisibleTheme => HasThemes ? Theme : null;
+    public ThemeOption VisibleTheme => HasThemes ? Theme : ThemeOption.System;
 
     /// <summary>
     ///     Gets the text about the size of the document.
@@ -188,7 +197,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _revit.MemberDurations = new Dictionary<string, TimeSpan> { [GeometryMember] = value };
     }
 
-    partial void OnThemeChanged(RevitTheme value)
+    partial void OnThemeChanged(ThemeOption value)
     {
         _session.ChangeTheme(value);
     }
@@ -232,7 +241,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     {
         Delay = _revit.Delay;
         GeometryDuration = _revit.MemberDurations.GetValueOrDefault(GeometryMember);
-        Theme = _revit.Theme;
+        Theme = _revit.ThemeOption;
         IsDialogOpen = _revit.IsDialogOpen;
         IsCommandActive = _revit.IsCommandActive;
         ShouldRejectTransactions = _revit.ShouldRejectTransactions;

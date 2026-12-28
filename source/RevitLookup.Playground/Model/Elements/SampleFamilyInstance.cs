@@ -12,6 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Playground.Model.Building;
+using RevitLookup.Playground.Model.Geometry;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements;
@@ -25,6 +28,8 @@ namespace RevitLookup.Playground.Model.Elements;
 /// <param name="id">The ID of the instance.</param>
 internal sealed class SampleFamilyInstance(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id, category.ElementClass)
 {
+    private SampleWall? _host;
+
     /// <summary>
     ///     Gets a value indicating whether the instance cuts an opening in a wall.
     /// </summary>
@@ -32,15 +37,18 @@ internal sealed class SampleFamilyInstance(SampleDocument document, SampleCatego
 
     /// <inheritdoc />
     /// <remarks>A door and a window have a mark, which schedules and drawings contain.</remarks>
-    public override string Description => IsOpening && Parameters.First(static parameter => parameter.Name == "Mark").ValueText is { Length: > 0 } mark ? mark : base.Description;
+    public override string Description => IsOpening && Mark is { Length: > 0 } mark ? mark : base.Description;
+
+    /// <inheritdoc />
+    public override string? OriginalMark => IsOpening ? $"{Index + 1}" : null;
 
     /// <summary>
     ///     Finds the wall that contains the instance.
     /// </summary>
     /// <returns>The wall, or <see langword="null" /> if the instance has no host.</returns>
-    public SampleElement? FindHost()
+    public SampleWall? FindHost()
     {
-        return IsOpening && Document.Walls is { Count: > 0 } walls ? walls[Index * 3 % walls.Count] : null;
+        return IsOpening && Name != OpeningLayout.SkylightType ? _host ??= FindSuitableWall() : null;
     }
 
     /// <inheritdoc />
@@ -51,8 +59,9 @@ internal sealed class SampleFamilyInstance(SampleDocument document, SampleCatego
             "Symbol" => ElementType is { } elementType ? elementType : NullObject,
             "Host" => FindHost() is { } host ? host : NullObject,
             "Room" or "ToRoom" when Category.Name is "Doors" or "Furniture" && Document.GetElements("Rooms") is { Count: > 0 } rooms => rooms[Index % rooms.Count],
-            "HandOrientation" => Index % 2 == 0 ? Vector(1, 0, 0) : Vector(0, 1, 0),
-            "FacingOrientation" => Index % 2 == 0 ? Vector(0, 1, 0) : Vector(-1, 0, 0),
+            "HandOrientation" => GetOrientation(Geometry!.QuarterTurns),
+            "FacingOrientation" => GetOrientation(Geometry!.QuarterTurns + 1),
+            "HostParameter" => FindHost()?.Geometry!.Axis is { } axis ? SampleGeometry.ToFeet(axis.GetDistance(Geometry!.Position!.Value)) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The family instance has no host."),
             "HandFlipped" => Index % 3 == 1,
             "FacingFlipped" => Index % 5 == 2,
             "CanFlipHand" or "CanFlipFacing" => IsOpening,
@@ -71,6 +80,27 @@ internal sealed class SampleFamilyInstance(SampleDocument document, SampleCatego
             "HasSpatialElementCalculationPoint" => false,
             "GetSpatialElementCalculationPoint" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The family instance has no spatial element calculation point."),
             _ => base.GetValue(memberName)
+        };
+    }
+
+    /// <summary>
+    ///     Finds the next wall that can contain the opening. The openings start from different walls.
+    /// </summary>
+    private SampleWall? FindSuitableWall()
+    {
+        var walls = Document.Walls;
+
+        return Enumerable.Range(0, walls.Count).Select(offset => walls[(Index * 3 + offset) % walls.Count]).FirstOrDefault(wall => OpeningLayout.CanContain(wall, this));
+    }
+
+    private static VectorValue GetOrientation(int quarterTurns)
+    {
+        return (quarterTurns % 4) switch
+        {
+            0 => Vector(1, 0, 0),
+            1 => Vector(0, 1, 0),
+            2 => Vector(-1, 0, 0),
+            _ => Vector(0, -1, 0)
         };
     }
 }

@@ -30,15 +30,16 @@ using StreamJsonRpc;
 namespace RevitLookup.Desktop.Inspector.Members;
 
 /// <summary>
-///     Represents the members of one object.
+///     Represents the members of one object or the parameters that a member of an element returned.
 /// </summary>
 internal sealed partial class MembersStep : InspectorStep
 {
     private const string ItemsGroupName = "Items";
 
+    private static readonly MemberKindFilter ParameterFilter = new(MemberKind.Parameter, "Parameters");
+
     private readonly HashSet<string> _collapsedGroups = [];
     private readonly SettingsFile<GeneralSettings> _generalSettings;
-    private readonly bool _isParameter;
     private readonly ItemList _items;
     private readonly ILogger _logger;
     private readonly MemberReader _memberReader;
@@ -47,6 +48,7 @@ internal sealed partial class MembersStep : InspectorStep
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly MemberListOptions _options;
+    private readonly ParametersTarget? _parameters;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly RevitSession _session;
     private readonly UpdateThrottle _summaryUpdates;
@@ -59,7 +61,7 @@ internal sealed partial class MembersStep : InspectorStep
     /// <summary>
     ///     Initializes a new instance of the <see cref="MembersStep" /> class.
     /// </summary>
-    /// <param name="target">The object.</param>
+    /// <param name="target">The object or the parameters.</param>
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="options">The filter and the order of the members.</param>
@@ -69,10 +71,10 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="session">The session with the open documents.</param>
     /// <param name="timeProvider">The clock that measures the responses and the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
+    public MembersStep(MembersTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
     {
         _objectId = target.ObjectId;
-        _isParameter = target.IsParameter;
+        _parameters = target as ParametersTarget;
         _objectReader = objectReader;
         _openObjects = openObjects;
         _options = options;
@@ -92,7 +94,12 @@ internal sealed partial class MembersStep : InspectorStep
     }
 
     /// <summary>
-    ///     Gets the description of the object, or <see langword="null" /> if Revit hasn't returned it.
+    ///     Gets a value indicating whether a person selects the kind of the members.
+    /// </summary>
+    public bool HasKinds => _parameters is null;
+
+    /// <summary>
+    ///     Gets the description of the object, or <see langword="null" /> if Revit hasn't returned it or the list contains parameters.
     /// </summary>
     [ObservableProperty]
     public partial InspectedObject? InspectedObject { get; private set; }
@@ -136,6 +143,9 @@ internal sealed partial class MembersStep : InspectorStep
     public override string EmptyText => SelectedKind.EmptyText;
 
     /// <inheritdoc />
+    public override string CountText => _parameters is null ? string.Empty : ItemsStep.FormatCount(_members.Count);
+
+    /// <inheritdoc />
     public override bool CanCancel => HasUnreadMembers || _items.HasUnreadRows;
 
     /// <inheritdoc />
@@ -146,8 +156,9 @@ internal sealed partial class MembersStep : InspectorStep
 
     private bool HasUnreadMembers => IsLoading || _memberReader.HasUnreadRows || _memberReader.HasUnreadVisibleRows;
 
-    // A parameter has no parameters, and its list opens with the members of all kinds
-    private MemberKindFilter SelectedKind => _isParameter && !IsVisible ? _options.Kinds[0] : _options.SelectedKind;
+    private MemberKindFilter SelectedKind => HasKinds ? _options.SelectedKind : ParameterFilter;
+
+    private IEnumerable<MemberRow> ListedMembers => HasKinds ? _members.Where(_options.Kinds[0].Contains) : _members;
 
     // The list of one kind contains only the members of this kind
     private bool HasItemRows => SelectedKind.Kind is null;
@@ -159,15 +170,17 @@ internal sealed partial class MembersStep : InspectorStep
     ///     The list also contains the members that a filter hides.
     ///     While Revit reads the members, the property notifies about a change at most once in <see cref="InspectorViewModel.ReplacementDelay" />.
     /// </remarks>
-    public IReadOnlyList<MemberRow> EvaluatedMembers => _members.Where(member => member.Member.ComputationMilliseconds is not null).ToArray();
+    public IReadOnlyList<MemberRow> EvaluatedMembers => ListedMembers.Where(member => member.Member.ComputationMilliseconds is not null).ToArray();
 
     /// <inheritdoc />
     public override void Arrange()
     {
+        UpdatePins();
+
         var members = _members.Where(_options.Contains).ToArray();
 
         // The window shows the numbers of the previous object until Revit returns the names of the members
-        if (IsVisible && IsLoaded)
+        if (HasKinds && IsVisible && IsLoaded)
         {
             foreach (var kind in _options.Kinds)
             {
@@ -207,11 +220,6 @@ internal sealed partial class MembersStep : InspectorStep
     /// <inheritdoc />
     public override void Start()
     {
-        if (_isParameter && !IsVisible)
-        {
-            _options.SelectedKind = _options.Kinds[0];
-        }
-
         if (!IsVisible)
         {
             UpdateSummary();
@@ -236,7 +244,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         Stop();
 
-        foreach (var member in _members)
+        foreach (var member in ListedMembers)
         {
             member.Skip();
         }
@@ -255,7 +263,11 @@ internal sealed partial class MembersStep : InspectorStep
     /// <inheritdoc />
     public override void ShowAll()
     {
-        _options.SelectedKind = _options.Kinds[0];
+        if (HasKinds)
+        {
+            _options.SelectedKind = _options.Kinds[0];
+        }
+
         base.ShowAll();
     }
 
@@ -279,7 +291,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         SelectedRow = member;
 
-        if (InspectorTarget.Create(member.Member, GetCode(member)) is { } target)
+        if (InspectorTarget.Create(member.Member, GetCode(member), GetSource()) is { } target)
         {
             OpenTarget(target with { HasPath = HasPath(member) }, isNewWindow);
         }
@@ -332,7 +344,7 @@ internal sealed partial class MembersStep : InspectorStep
             return await new ObjectCopier(_objectReader).CreateAsync(format, CreateCopiedItems(), cancellationToken);
         }
 
-        if (InspectedObject is null)
+        if (HasKinds && InspectedObject is null)
         {
             await LoadObjectAsync(cancellationToken);
         }
@@ -383,7 +395,11 @@ internal sealed partial class MembersStep : InspectorStep
             SearchText = string.Empty;
         }
 
-        _options.Include(member);
+        if (HasKinds)
+        {
+            _options.Include(member);
+        }
+
         _collapsedGroups.Remove(CreateGroups([member]).Single().Name);
 
         Arrange();
@@ -446,6 +462,13 @@ internal sealed partial class MembersStep : InspectorStep
     /// <remarks>The names appear before Revit reads the object, because only the type of the object is necessary for them.</remarks>
     protected override async Task LoadAsync(CancellationToken cancellationToken)
     {
+        if (_parameters is not null)
+        {
+            ShowMembers(IsLoaded ? await ReadParametersAsync(cancellationToken) : _parameters.Parameters);
+            OnPropertyChanged(nameof(CountText));
+            return;
+        }
+
         await Task.WhenAll(LoadMembersAsync(cancellationToken), LoadObjectAsync(cancellationToken));
 
         // Revit finds the extensions of a type and the parameters of an element when it reads the object
@@ -476,6 +499,13 @@ internal sealed partial class MembersStep : InspectorStep
         _openObjects.Release(_members.Select(member => member.MarkUnread()).OfType<string>().ToArray());
         _items.MarkUnread();
         Arrange();
+    }
+
+    private async Task<IReadOnlyList<InspectedMember>> ReadParametersAsync(CancellationToken cancellationToken)
+    {
+        await _objectReader.DescribeAsync([_objectId], cancellationToken);
+
+        return await _objectReader.GetParametersAsync(_objectId, cancellationToken);
     }
 
     private async Task LoadMembersAsync(CancellationToken cancellationToken)
@@ -535,10 +565,10 @@ internal sealed partial class MembersStep : InspectorStep
 
         try
         {
-            var owner = InspectedObject ?? (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
+            var owner = _parameters?.Element.Content ?? InspectedObject ?? (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
             var value = await _objectReader.OpenAsync($"{owner.Path}.{member.Path}", DocumentId, cancellationToken);
 
-            OpenTarget(new ObjectTarget { ObjectId = value.ObjectId, Name = member.Name, Code = GetCode(member), HasPath = HasPath(member), IsParameter = member.IsParameter }, isNewWindow);
+            OpenTarget(new ObjectTarget { ObjectId = value.ObjectId, Name = member.Name, Code = GetCode(member), HasPath = HasPath(member) }, isNewWindow);
             Release(value.ObjectId);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -579,7 +609,8 @@ internal sealed partial class MembersStep : InspectorStep
 
     private CopiedObject? GetSource()
     {
-        return InspectedObject is { } inspectedObject ? CopiedObject.Create(inspectedObject, _session, DocumentId, Target.HasPath, Target.Code) : null;
+        return _parameters is not null ? _parameters.Element
+            : InspectedObject is { } inspectedObject ? CopiedObject.Create(inspectedObject, _session, DocumentId, Target.HasPath, Target.Code) : null;
     }
 
     private MemberCopier? CreateMemberCopier()
@@ -613,15 +644,26 @@ internal sealed partial class MembersStep : InspectorStep
 
     private IEnumerable<InspectorRow> CreateRows(IReadOnlyList<MemberRow> members)
     {
-        var pinnedMembers = _pinnedMembers.Current.Find(members).ToHashSet();
-        foreach (var member in members)
-        {
-            member.IsPinned = pinnedMembers.Contains(member);
-        }
-
         var foundMembers = SearchText.Length == 0 ? members : members.Where(IsFound).ToArray();
 
         return CreateGroups(foundMembers).SelectMany(group => CreateGroupRows(group.Name, group.Members));
+    }
+
+    private void UpdatePins()
+    {
+        var pinnedMembers = _pinnedMembers.Current.Find(_members).ToHashSet();
+        var changedMembers = _members.Where(member => member.IsPinned != pinnedMembers.Contains(member)).ToArray();
+
+        foreach (var member in changedMembers)
+        {
+            member.IsPinned = !member.IsPinned;
+        }
+
+        // The list of an element contains only the pinned parameters
+        if (HasKinds && changedMembers.Any(member => member is { IsParameter: true, Member.State: MemberState.Evaluated or MemberState.Failed }))
+        {
+            UpdateSummary();
+        }
     }
 
     private IEnumerable<InspectorRow> CreateGroupRows(string name, IReadOnlyList<InspectorRow> rows)
@@ -633,12 +675,17 @@ internal sealed partial class MembersStep : InspectorStep
 
     private IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateGroups(IReadOnlyList<MemberRow> members)
     {
-        return new MemberArrangement(_options, _pinnedMembers.Current).CreateGroups(members);
+        return new MemberArrangement(_options, SelectedKind, _pinnedMembers.Current).CreateGroups(members);
     }
 
     private bool IsFound(MemberRow member)
     {
-        return member.Name.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase) || member.Text is { } text && text.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase);
+        return Contains(member.Name) || Contains(member.Text) || Contains(member.Declaration.Identifier);
+
+        bool Contains(string? text)
+        {
+            return text?.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase) is true;
+        }
     }
 
     private void ToggleGroup(GroupRow group)
@@ -689,13 +736,13 @@ internal sealed partial class MembersStep : InspectorStep
 
     private void UpdateSummary()
     {
-        var failures = _members.Where(member => member.Member.State is MemberState.Failed).ToArray();
+        var failures = ListedMembers.Where(member => member.Member.State is MemberState.Failed).ToArray();
         if (!failures.SequenceEqual(Failures))
         {
             Failures = failures;
         }
 
-        var times = _members.Select(member => member.Member.ComputationMilliseconds).OfType<double>().ToArray();
+        var times = ListedMembers.Select(member => member.Member.ComputationMilliseconds).OfType<double>().ToArray();
         Status = times.Length == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{times.Length:N0} evaluated, {PerformanceText.FormatTime(times.Sum())}");
         OnPropertyChanged(nameof(EvaluatedMembers));
     }

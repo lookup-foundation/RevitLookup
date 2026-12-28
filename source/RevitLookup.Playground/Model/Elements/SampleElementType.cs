@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Geometry;
 using static RevitLookup.Playground.Model.SampleValues;
 

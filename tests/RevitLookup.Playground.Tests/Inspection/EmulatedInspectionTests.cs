@@ -42,7 +42,7 @@ internal sealed class EmulatedInspectionTests
     [Arguments("575211.Color", "Autodesk.Revit.DB.Color", "#AA5C46")]
     [Arguments($"{Wall}.Orientation", "Autodesk.Revit.DB.XYZ", "0, -1, 0")]
     [Arguments($"{Wall}.Parameters[\"Length\"].GetUnitTypeId()", "Autodesk.Revit.DB.ForgeTypeId", "Millimeters")]
-    [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[1]", "Autodesk.Revit.DB.PlanarFace", "Interior")]
+    [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[2]", "Autodesk.Revit.DB.PlanarFace", "Interior")]
     [Arguments($"{Room}.Level", "Autodesk.Revit.DB.Level", "Level 1")]
     [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Floor Plan: Level 1")]
     [Arguments("Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Autodesk.Windows.RibbonButton", "Wall")]
@@ -459,7 +459,7 @@ internal sealed class EmulatedInspectionTests
         {
             await Assert.That(wallPreview.Layers.Sum(static layer => layer.WidthMillimeters)).IsEqualTo(((QuantityValue)width[0].Value!).Value);
             await Assert.That(wallPreview.Layers.Select(static layer => layer.MaterialElement)).DoesNotContain(static material => material is null);
-            await Assert.That(roomPreview.Loops.Single().Segments).Count().IsEqualTo(6);
+            await Assert.That(roomPreview.Loops.Single().Segments).Count().IsEqualTo(4);
         }
     }
 
@@ -545,6 +545,62 @@ internal sealed class EmulatedInspectionTests
             await Assert.That((sharedParameter.Group, sharedParameter.BuiltInParameter)).IsEqualTo(("Structural", null));
             await Assert.That(parameters.Select(static member => member.Group!).Distinct()).IsEquivalentTo(["Constraints", "Construction", "Structural", "Dimensions", "Identity Data", "IFC Parameters", "Other"], CollectionOrdering.Matching);
             await Assert.That(result.Members.Where(static member => member.Kind is not MemberKind.Parameter && (member.Group ?? member.BuiltInParameter) is not null)).IsEmpty();
+        }
+    }
+
+    [Test]
+    [Arguments("Parameters", 29)]
+    [Arguments("ParametersMap", 29)]
+    [Arguments("GetOrderedParameters()", 17)]
+    public async Task GetMembers_OpenCollectionOfParameters_ContainsThemInOrderOfElement(string member, int expectedCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var collection = await connection.OpenAsync($"{Wall}.{member}", cancellationToken);
+
+        // Act
+        var pathsOfWall = await GetParameterPathsAsync(wall.ObjectId);
+        var pathsOfCollection = await GetParameterPathsAsync(collection.ObjectId);
+        var values = await connection.ReadAsync(collection.ObjectId, cancellationToken, "Parameters[\"WALL_USER_HEIGHT_PARAM\"]");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(pathsOfCollection).Count().IsEqualTo(expectedCount);
+            await Assert.That(pathsOfCollection).IsEquivalentTo(pathsOfWall.Intersect(pathsOfCollection), CollectionOrdering.Matching);
+            await Assert.That((values[0].Name, values[0].Value?.Text)).IsEqualTo(("Unconnected Height", "3100 mm"));
+        }
+
+        async Task<string[]> GetParameterPathsAsync(string objectId)
+        {
+            var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = objectId, Filter = new MemberFilter() }, cancellationToken);
+
+            return result.Members.Where(static parameter => parameter.Kind is MemberKind.Parameter).Select(InspectionPath.CreateMemberPath).ToArray();
+        }
+    }
+
+    [Test]
+    public async Task GetMembers_CollectionAfterItsItems_ContainsParameters(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var collection = (CollectionValue)(await connection.ReadAsync(wall.ObjectId, cancellationToken, "Parameters"))[0].Value!;
+
+        // Act
+        var countBefore = await CountParametersAsync();
+        await connection.Client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = collection.ObjectId }, cancellationToken);
+        var countAfter = await CountParametersAsync();
+
+        // Assert
+        await Assert.That((countBefore, countAfter)).IsEqualTo((0, 29));
+
+        async Task<int> CountParametersAsync()
+        {
+            var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = collection.ObjectId, Filter = new MemberFilter() }, cancellationToken);
+
+            return result.Members.Count(static member => member.Kind is MemberKind.Parameter);
         }
     }
 

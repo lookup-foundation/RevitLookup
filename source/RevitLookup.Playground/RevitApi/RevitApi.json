@@ -441,6 +441,23 @@
     ]
   },
   {
+    "name": "Autodesk.Revit.DB.Arc",
+    "baseType": "Autodesk.Revit.DB.Curve",
+    "members": [
+      {"kind":"property","name":"Radius","returnType":"System.Double"},
+      {"kind":"property","name":"YDirection","returnType":"Autodesk.Revit.DB.XYZ"},
+      {"kind":"property","name":"XDirection","returnType":"Autodesk.Revit.DB.XYZ"},
+      {"kind":"property","name":"Normal","returnType":"Autodesk.Revit.DB.XYZ"},
+      {"kind":"property","name":"Center","returnType":"Autodesk.Revit.DB.XYZ"},
+      {"kind":"method","name":"Create","returnType":"Autodesk.Revit.DB.Arc","isStatic":true,"parameters":[{"name":"end0","type":"Autodesk.Revit.DB.XYZ"},{"name":"end1","type":"Autodesk.Revit.DB.XYZ"},{"name":"pointOnArc","type":"Autodesk.Revit.DB.XYZ"}]},
+      {"kind":"method","name":"Create","returnType":"Autodesk.Revit.DB.Arc","isStatic":true,"parameters":[{"name":"plane","type":"Autodesk.Revit.DB.Plane"},{"name":"radius","type":"System.Double"},{"name":"startAngle","type":"System.Double"},{"name":"endAngle","type":"System.Double"}]},
+      {"kind":"method","name":"Create","returnType":"Autodesk.Revit.DB.Arc","isStatic":true,"parameters":[{"name":"center","type":"Autodesk.Revit.DB.XYZ"},{"name":"radius","type":"System.Double"},{"name":"startAngle","type":"System.Double"},{"name":"endAngle","type":"System.Double"},{"name":"xAxis","type":"Autodesk.Revit.DB.XYZ"},{"name":"yAxis","type":"Autodesk.Revit.DB.XYZ"}]},
+      {"kind":"method","name":"getGArc","returnType":".GArc*","isPrivate":true},
+      {"kind":"method","name":"getGArcForWrite","returnType":".GArc*","isPrivate":true},
+      {"kind":"method","name":"getProxyAsArcProxy","returnType":"Autodesk.Revit.Proxy.DB.ArcProxy","isPrivate":true}
+    ]
+  },
+  {
     "name": "Autodesk.Revit.DB.Architecture.Room",
     "baseType": "Autodesk.Revit.DB.SpatialElement",
     "members": [
@@ -6107,6 +6124,17 @@
     "members": [
       {"kind":"field","name":"Simple","since":2026},
       {"kind":"field","name":"Detailed","since":2026}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.CylindricalFace",
+    "baseType": "Autodesk.Revit.DB.Face",
+    "members": [
+      {"kind":"property","name":"Radius","returnType":"Autodesk.Revit.DB.XYZ","parameters":[{"name":"index","type":"System.Int32"}]},
+      {"kind":"property","name":"Axis","returnType":"Autodesk.Revit.DB.XYZ"},
+      {"kind":"property","name":"Origin","returnType":"Autodesk.Revit.DB.XYZ"},
+      {"kind":"method","name":"getProxyAsCylindricalFaceProxy","returnType":"Autodesk.Revit.Proxy.DB.CylindricalFaceProxy","isPrivate":true},
+      {"kind":"method","name":"getCylinder","returnType":".CylSurf*","isPrivate":true}
     ]
   },
   {

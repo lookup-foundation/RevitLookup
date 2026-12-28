@@ -199,7 +199,7 @@ internal sealed class RowFinderTests
     }
 
     [Test]
-    public async Task Paste_PathThroughLink_SelectsRowOfLinkAndShowsParameters(CancellationToken cancellationToken)
+    public async Task Paste_PathThroughLink_SelectsRowOfLinkAndOpensParameters(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
@@ -213,7 +213,7 @@ internal sealed class RowFinderTests
         await window.SearchAsync($"{link.Id}.GetLinkDocument().{linkedWall.Id}", cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
         var rowObjects = await window.Explorer.DescribeSelectionAsync();
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -225,7 +225,7 @@ internal sealed class RowFinderTests
     }
 
     [Test]
-    public async Task Click_ElementOfTree_ShowsItsParameters(CancellationToken cancellationToken)
+    public async Task Open_ParametersOfElementInTree_ShowsThemWithValues(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -238,7 +238,7 @@ internal sealed class RowFinderTests
         // Act
         await window.SelectAsync(level, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
 
         // Assert
         using (Assert.Multiple())

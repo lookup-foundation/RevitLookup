@@ -137,6 +137,6 @@ internal sealed class SampleDocumentTests
 
     private static string Describe(SampleElement element)
     {
-        return $"{element.Text} {element.Type} {element.UniqueId} {element.Level?.Name} {BuildingLayout.GetFootprint(element)} {string.Join(';', element.Parameters.Select(static parameter => $"{parameter.Name}={parameter.ValueText}"))}";
+        return $"{element.Text} {element.Type} {element.UniqueId} {element.Level?.Name} {element.Geometry?.Box} {(element.Category.Name == "Sheets" ? SheetLayout.CreatePreview(element) : null)} {string.Join(';', element.Parameters.Select(static parameter => $"{parameter.Name}={parameter.ValueText}"))}";
     }
 }

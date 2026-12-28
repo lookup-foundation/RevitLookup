@@ -27,31 +27,23 @@ namespace RevitLookup.Playground.Model.Elements;
 /// <param name="id">The ID of the room.</param>
 internal sealed class SampleRoom(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id, category.ElementClass)
 {
-    private const double ColumnSize = 0.6;
-
     /// <inheritdoc />
     public override PreviewKind? PreviewKind => Contracts.Inspection.Previews.PreviewKind.RoomBoundary;
 
     /// <summary>
-    ///     Gets the area of the room.
+    ///     Gets the solid of the room.
     /// </summary>
-    public double AreaSquareMeters => Footprint.Width * Footprint.Depth - ColumnSize * ColumnSize;
-
-    /// <summary>
-    ///     Gets the length of the boundary.
-    /// </summary>
-    public double PerimeterMeters => (Footprint.Width + Footprint.Depth) * 2;
-
-    private Footprint Footprint => BuildingLayout.GetFootprint(this)!.Value;
+    public SampleSolid Solid => Geometry!.Solid!;
 
     /// <inheritdoc />
-    /// <remarks>A structural column cuts a corner of the room.</remarks>
     public override ObjectPreview CreatePreview()
     {
-        var points = GetCorners().Select(static corner => new BoundaryPoint { XMillimeters = corner.X * 1000, YMillimeters = corner.Y * 1000 }).ToArray();
-        var segments = points.Select((point, index) => new BoundarySegment { Points = [point, points[(index + 1) % points.Length]] });
+        return new RoomBoundaryPreview
+        {
+            Loops = [.. Solid.Section.Loops.Select(static loop => new BoundaryLoop { Segments = [.. loop.Select(static curve => new BoundarySegment { Points = [.. curve.Points.Select(CreatePoint)] })] })]
+        };
 
-        return new RoomBoundaryPreview { Loops = [new BoundaryLoop { Segments = segments.ToArray() }] };
+        static BoundaryPoint CreatePoint(PlanPoint point) => new() { XMillimeters = Math.Round(point.X * 1000, 3), YMillimeters = Math.Round(point.Y * 1000, 3) };
     }
 
     /// <inheritdoc />
@@ -60,33 +52,17 @@ internal sealed class SampleRoom(SampleDocument document, SampleCategory categor
         return memberName switch
         {
             "Number" => SampleCategory.GetRoomNumber(Index),
-            "Area" => SampleGeometry.ToSquareFeet(AreaSquareMeters),
-            "Perimeter" => SampleGeometry.ToFeet(PerimeterMeters),
-            "Volume" => Math.Round(SampleGeometry.ToSquareFeet(AreaSquareMeters) * SampleGeometry.ToFeet(Footprint.Height), 10),
+            "Area" => SampleGeometry.ToSquareFeet(Solid.Section.Area),
+            "Perimeter" => SampleGeometry.ToFeet(Solid.Section.Perimeter),
+            "Volume" => SampleGeometry.ToCubicFeet(Solid.Volume),
             "BaseOffset" => 0,
-            "LimitOffset" => SampleGeometry.ToFeet(Footprint.Height),
+            "LimitOffset" => SampleGeometry.ToFeet(Solid.Length),
             "Level" or "UpperLimit" => FindLevel() is { } level ? level : NullObject,
+            "GetDefaultLocation" => SampleGeometry.CreatePoint(Geometry!.Position!.Value),
             "SpatialElementType" => Enumeration("Room"),
-            "UnboundedHeight" => SampleGeometry.ToFeet(Footprint.Height),
-            "GetBoundarySegments" => new SampleCollection(1, () => [new SampleObject("System.Collections.Generic.IList`1[Autodesk.Revit.DB.BoundarySegment]", "Finish") { Description = $"{GetCorners().Count} segments" }]) { Unit = "variants" },
+            "UnboundedHeight" => SampleGeometry.ToFeet(Solid.Length),
+            "GetBoundarySegments" => new SampleCollection(1, () => [new SampleObject("System.Collections.Generic.IList`1[Autodesk.Revit.DB.BoundarySegment]", "Finish") { Description = $"{Solid.Section.Outline.Count} segments" }]) { Unit = "variants" },
             _ => base.GetValue(memberName)
         };
-    }
-
-    private IReadOnlyList<(double X, double Y)> GetCorners()
-    {
-        var footprint = Footprint;
-        var right = footprint.X + footprint.Width;
-        var top = footprint.Y + footprint.Depth;
-
-        return
-        [
-            (footprint.X + ColumnSize, footprint.Y),
-            (right, footprint.Y),
-            (right, top),
-            (footprint.X, top),
-            (footprint.X, footprint.Y + ColumnSize),
-            (footprint.X + ColumnSize, footprint.Y + ColumnSize)
-        ];
     }
 }

@@ -168,7 +168,7 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public object? FindParameter(object value, string key) => null;
 
     /// <inheritdoc />
-    public InspectedMember DescribeParameter(object parameter, object element) => throw new NotSupportedException();
+    public InspectedMember DescribeParameter(object parameter, object owner) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public object ReadParameter(object parameter) => throw new NotSupportedException();

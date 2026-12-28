@@ -63,18 +63,27 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     /// <inheritdoc />
     public Task<GetItemsResult> GetItemsAsync(GetItemsRequest request, CancellationToken cancellationToken)
     {
-        return queue.RunAsync(() => new GetItemsResult { ObjectIds = reader.OpenItems(GetObject(request.ObjectId)).Select(static item => item.Id).ToArray() }, cancellationToken);
+        return queue.RunAsync(() =>
+        {
+            var collection = GetObject(request.ObjectId);
+            objects.SetParametersFound(collection.Id);
+
+            return new GetItemsResult { ObjectIds = reader.OpenItems(collection).Select(static item => item.Id).ToArray() };
+        }, cancellationToken);
     }
 
     /// <inheritdoc />
-    /// <remarks>The result contains the parameters of an element after <see cref="OpenAsync" /> or a <see cref="DescribeAsync" /> that requests only this element.</remarks>
+    /// <remarks>
+    ///     The result contains the parameters of an element after <see cref="OpenAsync" /> or a <see cref="DescribeAsync" /> that requests only this element.
+    ///     The result for a collection of the parameters of one element also contains them after <see cref="GetItemsAsync" />.
+    /// </remarks>
     public Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         var result = revit.Run(() =>
         {
-            var hasParameters = objects.IsDescribed(request.ObjectId);
+            var hasParameters = objects.HasFoundParameters(request.ObjectId);
 
             return new InspectedMembers
             {
@@ -146,7 +155,7 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
 
     private InspectedObject DescribeSelected(OpenObject openObject)
     {
-        objects.SetDescribed(openObject.Id);
+        objects.SetParametersFound(openObject.Id);
 
         return reader.Describe(openObject);
     }

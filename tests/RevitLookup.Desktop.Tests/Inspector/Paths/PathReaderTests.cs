@@ -38,8 +38,7 @@ internal sealed class PathReaderTests
         // Act
         await walk.VisitAsync(async rows =>
         {
-            // The path of a parameter in a collection selects the row with its value
-            foreach (var row in rows.Where(row => row is not ItemRow { Item.Type: "Autodesk.Revit.DB.Parameter" }))
+            foreach (var row in rows)
             {
                 if (await walk.CopyAsync(CopyFormat.Path, row) is not [var text])
                 {

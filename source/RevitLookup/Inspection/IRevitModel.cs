@@ -137,7 +137,8 @@ internal interface IRevitModel<TDocument> where TDocument : class
     ///     Returns the parameters of an object.
     /// </summary>
     /// <param name="value">The object.</param>
-    /// <returns>The parameters in the order of the Properties palette and then the ones that the palette doesn't show. An object that isn't an element has none.</returns>
+    /// <returns>The parameters in the order of the Properties palette and then the ones that the palette doesn't show.</returns>
+    /// <remarks>An element and a collection of the parameters of one element have parameters. The list of another object is empty.</remarks>
     IReadOnlyList<object> GetParameters(object value);
 
     /// <summary>
@@ -145,16 +146,16 @@ internal interface IRevitModel<TDocument> where TDocument : class
     /// </summary>
     /// <param name="value">The object.</param>
     /// <param name="key">The name of the <c>BuiltInParameter</c>, the GUID, or the name of the parameter.</param>
-    /// <returns>The parameter, or <see langword="null" /> if the object isn't an element or has no such parameter.</returns>
+    /// <returns>The parameter, or <see langword="null" /> if the object has no such parameter.</returns>
     object? FindParameter(object value, string key);
 
     /// <summary>
     ///     Describes the declaration of a parameter.
     /// </summary>
     /// <param name="parameter">The parameter.</param>
-    /// <param name="element">The element with the parameter.</param>
+    /// <param name="owner">The object that <see cref="GetParameters" /> or <see cref="FindParameter" /> received.</param>
     /// <returns>The pending member without its value.</returns>
-    InspectedMember DescribeParameter(object parameter, object element);
+    InspectedMember DescribeParameter(object parameter, object owner);
 
     /// <summary>
     ///     Reads the value of a parameter.

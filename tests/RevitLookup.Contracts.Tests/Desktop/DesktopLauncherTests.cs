@@ -24,6 +24,16 @@ namespace RevitLookup.Contracts.Tests.Desktop;
 
 internal sealed class DesktopLauncherTests
 {
+    private readonly TestProductFolder _productFolder = new();
+    private DesktopLauncher? _launcher;
+
+    [After(Test)]
+    public async Task DeleteProductFolderAsync()
+    {
+        using var process = TestProductFolder.FindProcess(_launcher?.ProcessId);
+        await _productFolder.DeleteAsync(process);
+    }
+
     [Test]
     public async Task StartAsync_RunningProcess_StartsNoOtherProcess(CancellationToken cancellationToken)
     {
@@ -148,12 +158,15 @@ internal sealed class DesktopLauncherTests
         await Assert.That(await failure.WaitAsync(cancellationToken)).IsSameReferenceAs(mismatch);
     }
 
-    private static DesktopLauncher CreateLauncher(string executablePath, FakeSession? session = null, TimeSpan? connectTimeout = null)
+    private DesktopLauncher CreateLauncher(string executablePath, FakeSession? session = null, TimeSpan? connectTimeout = null)
     {
-        return new DesktopLauncher(executablePath, () => new AddinContracts { Session = session ?? new FakeSession() }, TimeProvider.System, NullLogger.Instance)
+        _launcher = new DesktopLauncher(executablePath, () => new AddinContracts { Session = session ?? new FakeSession() }, TimeProvider.System, NullLogger.Instance)
         {
-            ConnectTimeout = connectTimeout ?? TimeSpan.FromSeconds(30)
+            ConnectTimeout = connectTimeout ?? TimeSpan.FromSeconds(30),
+            ProductFolderName = _productFolder.Name
         };
+
+        return _launcher;
     }
 
     private static Task<Exception> ObserveFailure(DesktopLauncher launcher)

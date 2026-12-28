@@ -68,7 +68,7 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
         var quantity = (QuantityValue)window.GetMember("Length").Member.Value!;
 
         // Act
@@ -352,8 +352,8 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Details.FindVisible<BoundaryDrawing>().Single().Picture).IsTypeOf<BoundaryPicture>();
-            await Assert.That(window.Facts["Area"]).IsEqualTo("47.64 m²");
-            await Assert.That(window.Facts["Segments"]).IsEqualTo("6");
+            await Assert.That(window.Facts["Area"]).IsEqualTo("12.71 m²");
+            await Assert.That(window.Facts["Segments"]).IsEqualTo("4");
         }
     }
 
@@ -476,7 +476,7 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
 
         // Act
         await window.ShowMemberAsync("Length", cancellationToken);

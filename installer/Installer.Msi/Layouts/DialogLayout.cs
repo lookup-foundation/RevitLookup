@@ -1,5 +1,4 @@
 using WixSharp;
-using WixSharp.CommonTasks;
 using WixSharp.Controls;
 
 namespace Installer.Msi.Layouts;
@@ -18,15 +17,17 @@ public static class DialogLayout
     extension(Project project)
     {
         /// <summary>
-        ///     Adds the welcome dialog, the selection of the installation folder, and the images to the package.
+        ///     Adds the welcome dialog, the tree of the features, and the images to the package.
         /// </summary>
         /// <remarks>The method requires Windows, because WixSharp creates the fonts of the dialogs with GDI+.</remarks>
         public void AddDialogs()
         {
-            project.UI = WUI.WixUI_InstallDir;
+            project.UI = WUI.WixUI_FeatureTree;
             project.BannerImage = Path.Combine(IconsDirectory, "BannerImage.png");
             project.BackgroundImage = Path.Combine(IconsDirectory, "BackgroundImage.png");
-            project.RemoveDialogsBetween(NativeDialogs.WelcomeDlg, NativeDialogs.InstallDirDlg);
+            project.CustomUI = new DialogSequence()
+                .On(NativeDialogs.WelcomeDlg, Buttons.Next, new ShowDialog(NativeDialogs.CustomizeDlg, Condition.NOT_Installed))
+                .On(NativeDialogs.CustomizeDlg, Buttons.Back, new ShowDialog(NativeDialogs.WelcomeDlg, Condition.NOT_Installed));
         }
     }
 }

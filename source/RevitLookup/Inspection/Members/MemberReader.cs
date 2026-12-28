@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using System.Reflection;
 using LookupEngine.Abstractions;
 using RevitLookup.Contracts.Errors;
@@ -153,7 +154,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                         continue;
                     }
 
-                    // The object isn't an element, or the collection has no such item
+                    // The object has no parameters, or the collection has no such item
                     reader = new PathReader<TDocument>(model, composer, members, path);
 
                     while (reader.ReadNext())
@@ -269,7 +270,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             return declaration with
             {
                 State = MemberState.Evaluated,
-                Value = value as InspectedValue ?? _converter.Convert(composer.ReadValue(value, owner.Document), member: null, $".{InspectionPath.CreateMemberPath(declaration)}", owner, limits, batch),
+                Value = value as InspectedValue ?? _converter.Convert(composer.ReadValue(value, owner.Document), member: null, CreateParameterStep(declaration, owner.Value), owner, limits, batch),
                 ComputationMilliseconds = computationTime,
                 AllocatedBytes = allocatedBytes
             };
@@ -278,6 +279,17 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         {
             return declaration with { State = MemberState.Failed, Exception = CreateException(exception) };
         }
+    }
+
+    /// <summary>
+    ///     Creates the text that leads from an element or from a collection to the value of a parameter.
+    /// </summary>
+    /// <remarks>The path of a collection already contains the member that returned the parameters.</remarks>
+    private string CreateParameterStep(InspectedMember parameter, object owner)
+    {
+        var path = InspectionPath.CreateMemberPath(parameter);
+
+        return owner is IEnumerable && model.GetElementId(owner) is null ? path[path.IndexOf('[')..] : $".{path}";
     }
 
     /// <summary>

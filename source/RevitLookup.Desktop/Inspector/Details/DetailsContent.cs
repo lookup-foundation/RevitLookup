@@ -130,7 +130,7 @@ internal sealed record DetailsContent
         };
     }
 
-    private static DetailsContent Create(CollectionTarget target, DetailsSupplement? supplement, int? decimalDigitCount)
+    private static DetailsContent Create(InspectorTarget target, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return supplement?.Object is { } collection
             ? Create(collection, supplement, decimalDigitCount) with { Title = target.Name }
