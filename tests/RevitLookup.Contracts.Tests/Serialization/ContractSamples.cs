@@ -103,7 +103,7 @@ internal static class ContractSamples
         yield return (new GetPreviewRequest { ObjectId = "o:42" }, """{"objectId":"o:42"}""");
         yield return (new ReleaseObjectsRequest { ObjectIds = ["o:41", "o:42"] }, """{"objectIds":["o:41","o:42"]}""");
 
-        yield return (new FindElementsRequest { DocumentId = "d:1", Text = "Partition", Category = "Walls", Class = "Wall", Level = "Level 1", Conditions = ["Length = 5000"], Skip = 0, Take = 20 }, """{"documentId":"d:1","text":"Partition","category":"Walls","class":"Wall","level":"Level 1","conditions":["Length = 5000"],"skip":0,"take":20}""");
+        yield return (new FindElementsRequest { DocumentId = "d:1", Text = "Partition", Category = "Walls", Class = "Wall", Level = "Level 1", Parameter = "ALL_MODEL_MARK", Conditions = ["Length = 5000"], Skip = 0, Take = 20 }, """{"documentId":"d:1","text":"Partition","category":"Walls","class":"Wall","level":"Level 1","parameter":"ALL_MODEL_MARK","conditions":["Length = 5000"],"skip":0,"take":20}""");
         yield return (new FindElementsResult { Objects = [Wall], Skip = 0, TotalCount = 1 }, $$"""{"objects":[{{WallJson}}],"skip":0,"totalCount":1}""");
 
         yield return (new WriteMembersRequest { Changes = [new MemberChange { ObjectId = "o:41", MemberPath = "WallType", Value = "6515" }] }, """{"changes":[{"objectId":"o:41","memberPath":"WallType","value":"6515"}]}""");
@@ -127,6 +127,9 @@ internal static class ContractSamples
         yield return (new RecordedEvent { Name = "Autodesk.Revit.UI.UIApplication.Idling", RaisedAt = new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero), ObjectId = "o:70", CalledFrom = "Tower.Tools.Command.Execute" }, """{"name":"Autodesk.Revit.UI.UIApplication.Idling","raisedAt":"2026-12-28T09:30:00+00:00","objectId":"o:70","calledFrom":"Tower.Tools.Command.Execute"}""");
 
         yield return (new GetModulesResult { Modules = [new LoadedModule { Name = "RevitAPI", Version = "27.0.4.0", FullName = "RevitAPI, Version=27.0.4.0", LoadContext = "Default", Path = "RevitAPI.dll" }] }, """{"modules":[{"name":"RevitAPI","version":"27.0.4.0","fullName":"RevitAPI, Version=27.0.4.0","loadContext":"Default","path":"RevitAPI.dll"}]}""");
+        yield return (new GetIdentifiersResult { Classes = [new IdentifierClass { Name = "BuiltInParameter", Identifiers = [new ApiIdentifier { Name = "ALL_MODEL_MARK", Value = "-1001203" }] }] }, """{"classes":[{"name":"BuiltInParameter","identifiers":[{"name":"ALL_MODEL_MARK","value":"-1001203"}]}]}""");
+        yield return (new ReadIdentifiersRequest { Class = "UnitTypeId" }, """{"class":"UnitTypeId"}""");
+        yield return (new IdentifierClass { Name = "UnitTypeId", Identifiers = [new ApiIdentifier { Name = "Millimeters", Value = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters" }] }, """{"name":"UnitTypeId","identifiers":[{"name":"Millimeters","value":"autodesk.unit.unit:millimeters-1.0.1","label":"Millimeters"}]}""");
         yield return (new RevitConfiguration { Path = "Revit.ini", DefaultPath = "UserDataCache/Revit.ini", JournalPath = "journal.0042.txt" }, """{"path":"Revit.ini","defaultPath":"UserDataCache/Revit.ini","journalPath":"journal.0042.txt"}""");
         yield return (new RunActionRequest { ObjectId = "o:41", ActionId = "delete" }, """{"objectId":"o:41","actionId":"delete"}""");
         yield return (new RunActionResult { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
