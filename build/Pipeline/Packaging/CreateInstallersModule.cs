@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Build.Pipeline.Compilation.Executables;
 using Build.Pipeline.Compilation.Revit;
 using Build.Pipeline.Versioning;
 using Installer.Msi.Abstractions.Installation;
@@ -18,6 +19,7 @@ namespace Build.Pipeline.Packaging;
 /// <param name="buildOptions">The options that locate the output directory.</param>
 /// <param name="installerOptions">The options that contain the upgrade codes.</param>
 [DependsOn<IncludeExecutablesModule>]
+[DependsOn<PublishNativeExecutablesModule>]
 public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, IOptions<InstallerOptions> installerOptions) : Module<InstallerPackage[]>
 {
     private const string ManifestFileName = "installer.manifest.json";
@@ -26,6 +28,7 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
     protected override async Task<InstallerPackage[]> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         var addinsResult = await context.GetModule<IncludeExecutablesModule>();
+        var executablesResult = await context.GetModule<PublishNativeExecutablesModule>();
         var repository = await context.Tools.Git.Information.GetRequiredInfoAsync(cancellationToken);
         var outputFolder = repository.Root.CreateFolder(buildOptions.Value.OutputDirectory);
         var packages = new List<InstallerPackage>();
@@ -35,7 +38,7 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
         foreach (var publishedAddin in addinsResult.Value)
         {
             var addin = publishedAddin.Addin;
-            var manifest = CreateManifest(addin, installerOptions.Value.UpgradeCodes[addin.Configuration], publishedAddin.Directory.Name, outputFolder.Path);
+            var manifest = CreateManifest(addin, installerOptions.Value.UpgradeCodes[addin.Configuration], publishedAddin.Directory.Name, executablesResult.Value.CustomActionsLibrary.Path, outputFolder.Path);
             var manifestFile = publishedAddin.Directory.Parent!.GetFile(ManifestFileName);
             await manifestFile.WriteAsync(JsonSerializer.Serialize(manifest, InstallerJsonContext.Default.InstallerManifest), cancellationToken);
 
@@ -63,8 +66,9 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
     /// <param name="addin">The version of the add-in.</param>
     /// <param name="upgradeCode">The upgrade code of the version of Revit.</param>
     /// <param name="contentPath">The path to the published add-in relative to the directory of the manifest.</param>
+    /// <param name="customActionsLibrary">The absolute path to the library of the custom actions.</param>
     /// <param name="outputDirectory">The absolute path to the output directory of the packages.</param>
-    internal static InstallerManifest CreateManifest(AddinVersion addin, Guid upgradeCode, string contentPath, string outputDirectory)
+    internal static InstallerManifest CreateManifest(AddinVersion addin, Guid upgradeCode, string contentPath, string customActionsLibrary, string outputDirectory)
     {
         return new InstallerManifest
         {
@@ -72,6 +76,7 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
             Version = addin.Version,
             UpgradeCode = upgradeCode,
             OutputDirectory = outputDirectory,
+            CustomActionsLibrary = customActionsLibrary,
             Files =
             [
                 new InstallerManifest.FileSet

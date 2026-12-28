@@ -53,7 +53,7 @@ internal sealed class InstallerManifestTests
     public async Task Deserialize_ManifestWithoutUpgradeCode_ThrowsJsonException()
     {
         // Arrange
-        const string json = """{ "revitVersion": 2027, "version": "2027.0.4", "outputDirectory": "output", "files": [] }""";
+        const string json = """{ "revitVersion": 2027, "version": "2027.0.4", "outputDirectory": "output", "customActionsLibrary": "Installer.Msi.CustomActions.dll", "files": [] }""";
 
         // Act and Assert
         await Assert.That(() => JsonSerializer.Deserialize(json, InstallerJsonContext.Default.InstallerManifest)).Throws<JsonException>();
@@ -67,6 +67,7 @@ internal sealed class InstallerManifestTests
             Version = "2027.0.4",
             UpgradeCode = new Guid("8CCB4872-7F50-43C9-B3FE-50FEF55F96F4"),
             OutputDirectory = "output",
+            CustomActionsLibrary = "Installer.Msi.CustomActions.dll",
             Files =
             [
                 new InstallerManifest.FileSet

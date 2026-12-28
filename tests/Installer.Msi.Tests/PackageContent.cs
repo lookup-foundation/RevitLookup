@@ -94,6 +94,7 @@ internal sealed class PackageContent : IDisposable
             Version = version,
             UpgradeCode = UpgradeCodes[revitVersion],
             OutputDirectory = Root.FullName,
+            CustomActionsLibrary = "Installer.Msi.CustomActions.dll",
             Files = files
         };
     }

@@ -24,7 +24,10 @@ public static class PackageLayout
         /// <returns>The project that builds the package.</returns>
         /// <exception cref="DirectoryNotFoundException">The base directory of a file set doesn't exist.</exception>
         /// <exception cref="InvalidDataException">A file set matches no files.</exception>
-        /// <remarks>A prerelease and its release have the same product version, therefore the package also replaces a product with the same version.</remarks>
+        /// <remarks>
+        ///     A prerelease and its release have the same product version, therefore the package also replaces a product with the same version.
+        ///     The package turns off the <see href="https://learn.microsoft.com/windows/win32/msi/using-windows-installer-with-restart-manager">Restart Manager</see>, which closes an open Revit in a quiet installation. The custom actions check the open Revit.
+        /// </remarks>
         public Project CreatePackageLayout(DirectoryInfo contentRoot, InstallationMode mode)
         {
             var scope = mode switch
@@ -54,6 +57,7 @@ public static class PackageLayout
                     AllowSameVersionUpgrades = true,
                     DowngradeErrorMessage = MajorUpgrade.Default.DowngradeErrorMessage
                 },
+                Properties = [new Property("MSIRESTARTMANAGERCONTROL", "Disable")],
                 ControlPanelInfo =
                 {
                     Manufacturer = "Lookup Foundation",
@@ -67,6 +71,7 @@ public static class PackageLayout
 
             project.ShareLauncher(scope);
             project.SeparateComponents();
+            project.AddCustomActions(manifest.CustomActionsLibrary, manifest.AddinDirectoryId, scope);
 
             return project;
         }

@@ -41,6 +41,11 @@ public sealed record InstallerManifest
     public required string OutputDirectory { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the absolute path to the published library of the custom actions.
+    /// </summary>
+    public required string CustomActionsLibrary { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the file sets that the packages install.
     /// </summary>
     /// <remarks>The file sets are installed in the order in which their roles first appear in the manifest.</remarks>
