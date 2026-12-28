@@ -149,7 +149,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the text about the size of the document.
     /// </summary>
-    public string ModelText => string.Create(CultureInfo.InvariantCulture, $"{SampleCategory.GetTotalElementCount(ModelSize):N0} elements");
+    public string ModelText => string.Create(CultureInfo.InvariantCulture, $"{SampleCategory.GetModelElementCount(ModelSize):N0} model elements");
 
     /// <summary>
     ///     Gets the text about the effect of the theme.

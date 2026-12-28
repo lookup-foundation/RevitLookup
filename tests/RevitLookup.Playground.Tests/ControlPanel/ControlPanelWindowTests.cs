@@ -106,8 +106,9 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
-    [Arguments(ModelSize.Empty, "12 elements")]
-    [Arguments(ModelSize.Large, "300,000 elements")]
+    [Arguments(ModelSize.Empty, "0 model elements")]
+    [Arguments(ModelSize.Medium, "5,000 model elements")]
+    [Arguments(ModelSize.Large, "300,000 model elements")]
     public async Task ModelText_ModelSize_ContainsNumberOfGenerator(ModelSize modelSize, string expectedText)
     {
         // Act
@@ -212,6 +213,27 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(document.SelectedElements.Count).IsGreaterThan(1);
             await Assert.That(document.SelectedElements.Select(static element => (element.Category.Name, element.Level)).Distinct()).HasSingleItem();
             await Assert.That(document.SelectionText).IsEqualTo($"Doors: {document.SelectedElements.Count} elements");
+        }
+    }
+
+    [Test]
+    public async Task Document_ProjectWithoutDoors_DisablesCommandsOfDoors()
+    {
+        // Arrange
+        var document = ViewModel.Document;
+        var hadDoors = document.SelectDoorsCommand.CanExecute(null) && document.RenumberDoorsCommand.CanExecute(null);
+
+        // Act
+        ViewModel.Revit.ModelSize = ModelSize.Empty;
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(hadDoors).IsTrue();
+            await Assert.That(document.SelectDoorsCommand.CanExecute(null)).IsFalse();
+            await Assert.That(document.RenumberDoorsCommand.CanExecute(null)).IsFalse();
+            await Assert.That(document.SelectNextElementCommand.CanExecute(null)).IsTrue();
         }
     }
 

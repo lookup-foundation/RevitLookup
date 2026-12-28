@@ -36,7 +36,7 @@ internal sealed class EmulatedTreeTests
             await Assert.That(roots.Rows[0].Name).IsEqualTo("Level 1");
             await Assert.That(roots.Rows[0].Description).IsEqualTo("Active view");
             await Assert.That(roots.Rows.Single(static row => row.Name == "Walls").Description).IsEqualTo("412");
-            await Assert.That(roots.Rows.Single(static row => row.Name == "Curtain Panels").Description).IsEqualTo("2,212");
+            await Assert.That(roots.Rows.Single(static row => row.Name == "Curtain Panels").Description).IsEqualTo("1,567");
             await Assert.That(roots.Rows[^2].Name).IsEqualTo("Windows");
             await Assert.That(roots.Rows[^1].Name).IsEqualTo("Autodesk Revit 2027");
             await Assert.That(roots.TotalCount).IsEqualTo(roots.Rows.Count);
