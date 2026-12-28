@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.Explorer.ExplorerView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:explorer="using:RevitLookup.Desktop.Explorer"
     xmlns:ui="https://github.com/lookup-foundation"
     x:Name="View"
@@ -25,6 +26,7 @@
                         Text="{Binding Description}" />
                     <TextBlock
                         VerticalAlignment="Center"
+                        appearance:TrimmedText.HasToolTip="True"
                         Text="{Binding Name}"
                         TextTrimming="CharacterEllipsis" />
                 </DockPanel>
@@ -49,6 +51,12 @@
                     <ui:EqualPanel Spacing="{DynamicResource SegmentedItemSpacing}" />
                 </ItemsPanelTemplate>
             </ui:Segmented.ItemsPanel>
+            <ui:Segmented.Styles>
+                <!-- The names fit into the narrowest island, where the panel gives each of them its own width -->
+                <Style Selector="ui|SegmentedItem">
+                    <Setter Property="Padding" Value="3,0" />
+                </Style>
+            </ui:Segmented.Styles>
             <ui:SegmentedItem Content="Category" />
             <ui:SegmentedItem Content="Level" />
             <ui:SegmentedItem Content="Class" />

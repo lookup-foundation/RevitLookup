@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.RevitIni.RevitIniView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:revitIni="using:RevitLookup.Desktop.RevitIni"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -28,8 +29,7 @@
                     VerticalAlignment="Center"
                     Text="{Binding FilePath}"
                     TextTrimming="PathSegmentEllipsis"
-                    ToolTip.Tip="{Binding FilePath}"
-                    ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                    appearance:TrimmedText.HasToolTip="True" />
                 <Button x:Name="NewEntryButton" Grid.Column="1" Click="OnNewEntryClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ui:SymbolIcon Symbol="Add" />
@@ -207,8 +207,7 @@
                                         Classes.secondary="{Binding !State.IsEnabled}"
                                         Theme="{StaticResource DataGridCellTextBlockTheme}"
                                         Text="{Binding State.Key.Section}"
-                                        ToolTip.Tip="{Binding State.Key.Section}"
-                                        ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                                        appearance:TrimmedText.HasToolTip="True" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -226,8 +225,7 @@
                                         Classes.secondary="{Binding !State.IsEnabled}"
                                         Theme="{StaticResource DataGridCellTextBlockTheme}"
                                         Text="{Binding State.Key.Name}"
-                                        ToolTip.Tip="{Binding State.Key.Name}"
-                                        ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                                        appearance:TrimmedText.HasToolTip="True" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -243,8 +241,7 @@
                                             Classes.secondary="{Binding !State.IsEnabled}"
                                             Theme="{StaticResource DataGridCellTextBlockTheme}"
                                             Text="{Binding State.Value}"
-                                            ToolTip.Tip="{Binding State.Value}"
-                                            ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                                            appearance:TrimmedText.HasToolTip="True" />
                                         <ui:Badge
                                             HorizontalAlignment="Right"
                                             Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
@@ -253,8 +250,7 @@
                                             <TextBlock
                                                 Text="{Binding State.Note}"
                                                 TextTrimming="CharacterEllipsis"
-                                                ToolTip.Tip="{Binding State.Note}"
-                                                ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                                                appearance:TrimmedText.HasToolTip="True" />
                                         </ui:Badge>
                                     </UniformGrid>
                                 </DataTemplate>
@@ -277,8 +273,7 @@
                                         Classes="secondary"
                                         Theme="{StaticResource DataGridCellTextBlockTheme}"
                                         Text="{Binding State.DefaultValue}"
-                                        ToolTip.Tip="{Binding State.DefaultValue}"
-                                        ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                                        appearance:TrimmedText.HasToolTip="True" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

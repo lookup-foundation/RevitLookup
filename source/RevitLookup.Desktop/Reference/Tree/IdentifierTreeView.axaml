@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.Reference.Tree.IdentifierTreeView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:tree="using:RevitLookup.Desktop.Reference.Tree"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="tree:IdentifierTreeViewModel">
@@ -21,6 +22,7 @@
                     Text="{Binding CountText}" />
                 <TextBlock
                     VerticalAlignment="Center"
+                    appearance:TrimmedText.HasToolTip="True"
                     Text="{Binding Name}"
                     TextTrimming="CharacterEllipsis" />
             </DockPanel>
