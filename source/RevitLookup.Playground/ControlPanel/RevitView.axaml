@@ -47,7 +47,7 @@
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
-            <ui:SettingsGroup Header="Speed">
+            <ui:SettingsGroup Header="Performance">
                 <ui:SettingsCard Header="Response delay" Description="The time before Revit processes each request of the window.">
                     <ComboBox
                         MinWidth="160"
@@ -76,9 +76,9 @@
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
-            <ui:SettingsGroup Header="Blocked Requests" Description="The requests of the window wait for the end of a dialog and of a command. After 30 seconds, a request fails.">
-                <ui:SettingsCard Header="Open dialog">
-                    <ToggleSwitch AutomationProperties.Name="Open dialog" IsChecked="{Binding IsDialogOpen}" />
+            <ui:SettingsGroup Header="Request Timeout" Description="A modal dialog or an active command blocks the requests of the window. A request fails after 30 seconds.">
+                <ui:SettingsCard Header="Modal dialog">
+                    <ToggleSwitch AutomationProperties.Name="Modal dialog" IsChecked="{Binding IsDialogOpen}" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Active command">
                     <ToggleSwitch AutomationProperties.Name="Active command" IsChecked="{Binding IsCommandActive}" />
@@ -86,8 +86,8 @@
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Failures">
-                <ui:SettingsCard Header="Reject changes" Description="Revit rolls back the changes of the window and of other add-ins. The window shows the message of Revit.">
-                    <ToggleSwitch AutomationProperties.Name="Reject changes" IsChecked="{Binding ShouldRejectTransactions}" />
+                <ui:SettingsCard Header="Roll back changes" Description="Each transaction of the window and of other add-ins fails. The window shows the message of Revit.">
+                    <ToggleSwitch AutomationProperties.Name="Roll back changes" IsChecked="{Binding ShouldRejectTransactions}" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
         </StackPanel>

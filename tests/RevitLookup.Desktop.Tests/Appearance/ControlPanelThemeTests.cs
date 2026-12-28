@@ -81,7 +81,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     }
 
     [Test]
-    public async Task Theme_WindowWithDarkTheme_IgnoresRevitUntilSettingThatPanelNames(CancellationToken cancellationToken)
+    public async Task Theme_WindowWithDarkTheme_IgnoresRevitUntilSync(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin);
@@ -103,7 +103,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
         {
             await Assert.That(chosenTheme).IsEqualTo(ThemeVariant.Dark);
             await Assert.That(window.ActualThemeVariant).IsEqualTo(ThemeVariant.Light);
-            await Assert.That(_panel.ThemeText).Contains($"\"{page.SystemThemeName}\"");
+            await Assert.That(_panel.ThemeText).Contains("\"Sync with Revit\"");
         }
     }
 

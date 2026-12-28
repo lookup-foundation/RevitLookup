@@ -18,7 +18,7 @@
                 IsVisible="{Binding HasRejection}"
                 Message="{Binding RejectionMessage}"
                 Severity="Error"
-                Title="Revit rejected the change" />
+                Title="Revit rolled back the change" />
 
             <ui:SettingsGroup Header="Document">
                 <ui:SettingsCard Header="Open document" Description="Turn it off to see the window without a document.">
@@ -33,7 +33,7 @@
                         <Button Command="{Binding DeleteSelectionCommand}" Content="Delete" />
                     </StackPanel>
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Several elements" Description="Selects the doors of one level.">
+                <ui:SettingsCard Header="Multiple elements" Description="Selects the doors of one level.">
                     <Button Command="{Binding SelectDoorsCommand}" Content="Select" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Pick for the window" Description="{Binding PickText}">
@@ -45,7 +45,7 @@
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Changes">
-                <ui:SettingsCard Header="Command of another add-in" Description="Renumbers the doors in a transaction. The event DocumentChanged reports the change.">
+                <ui:SettingsCard Header="External command" Description="Another add-in renumbers the doors in a transaction. The event DocumentChanged reports the change.">
                     <Button Command="{Binding RenumberDoorsCommand}" Content="Run" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Save" Description="Raises the events DocumentSaving and DocumentSaved.">

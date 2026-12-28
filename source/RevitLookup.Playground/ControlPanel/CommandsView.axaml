@@ -59,7 +59,7 @@
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
-            <ui:SettingsGroup Header="Window Process">
+            <ui:SettingsGroup Header="Process">
                 <ui:SettingsCard Header="Process ID" Description="{Binding ProcessText}">
                     <SelectableTextBlock AutomationProperties.Name="Process ID" Text="{Binding ProcessId}" />
                 </ui:SettingsCard>

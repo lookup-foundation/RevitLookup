@@ -143,7 +143,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ///     Gets the text about the effect of the theme.
     /// </summary>
     public string ThemeText => HasThemes
-        ? "The window follows Revit only with the theme \"Same as Revit\". Select this theme in the settings of the window, on the page General."
+        ? "The window follows Revit only with the theme \"Sync with Revit\". Select this theme in the settings of the window, on the page General."
         : "Revit has a dark theme since version 2024.";
 
     /// <inheritdoc />
