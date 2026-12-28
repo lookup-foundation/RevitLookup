@@ -74,7 +74,7 @@ internal sealed class EmulatedGeometry : IGeometry
         var shape = _shapes.Find(shape => shape.Object.Id == request.ObjectId);
         if (shape is null)
         {
-            var openObject = _objects.Get(request.ObjectId, _revit.Session.Document);
+            var openObject = _objects.Get(request.ObjectId);
             if (openObject.Item.Shape is not { } sampleShape || _revit.Session.Document is null)
             {
                 throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
@@ -107,7 +107,7 @@ internal sealed class EmulatedGeometry : IGeometry
 
     private void OnRevitStateChanged()
     {
-        Remove(shape => shape.ViewDocument != _revit.Session.Document);
+        Remove(shape => shape.ViewDocument.IsClosed);
         FailShapes();
     }
 
@@ -148,7 +148,7 @@ internal sealed class EmulatedGeometry : IGeometry
                 ShapeKind = shape.Shape.Kind,
                 DocumentId = shape.Object.Document?.Id ?? shape.ViewDocument.Id,
                 Path = shape.Object.Path,
-                Name = shape.Object.Item.Name,
+                Name = shape.Object.Item.Title,
                 ErrorMessage = shape.ErrorMessage
             })
         });

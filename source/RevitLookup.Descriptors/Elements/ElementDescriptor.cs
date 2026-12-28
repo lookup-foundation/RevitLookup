@@ -32,7 +32,8 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
     public ElementDescriptor(Element element)
     {
         _element = element;
-        Name = element.Name == string.Empty ? $"ID{element.Id}" : $"{element.Name}, ID{element.Id}";
+        var name = GetName(element);
+        Name = name.Length == 0 ? $"ID{element.Id}" : $"{name}, ID{element.Id}";
     }
 
     /// <inheritdoc />
@@ -44,6 +45,17 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
 
     /// <inheritdoc />
     public string? Summary => null;
+
+    /// <summary>
+    ///     Returns the name of an element without its ID.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The title of a view with its type, for example <c>Floor Plan: Level 1</c>, or the name of another element. The name can be empty.</returns>
+    /// <remarks>Views of different types can have the same name.</remarks>
+    public static string GetName(Element element)
+    {
+        return element is View view ? view.Title : element.Name;
+    }
 
     /// <inheritdoc />
     public virtual PreviewSource? GetPreviewSource()

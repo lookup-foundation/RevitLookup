@@ -85,6 +85,7 @@ internal sealed class RevitEntryPoints(RunningRevit revit) : IRevitEntryPoints
                 Value = revit.PerformanceAdviser,
                 Alias = nameof(PerformanceAdviser),
                 ChildLabel = "rule",
+                ChildPath = RulesStart,
                 GetChildren = GetRules
             },
             new EntryPoint("Updaters", UpdatersStart) { GetChildren = GetUpdaters },

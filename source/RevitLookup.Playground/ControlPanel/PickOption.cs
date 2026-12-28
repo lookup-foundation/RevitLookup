@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Selection;
 
 namespace RevitLookup.Playground.ControlPanel;
@@ -31,6 +32,11 @@ internal sealed record PickOption(PickKind Kind)
     ///     Gets the text of the button on the ribbon.
     /// </summary>
     public string Name => $"Pick {ObjectName}";
+
+    /// <summary>
+    ///     Gets or initializes the icon of the button on the ribbon.
+    /// </summary>
+    public required Symbol Icon { get; init; }
 
     /// <summary>
     ///     Gets or initializes the tooltip of the button on the ribbon.

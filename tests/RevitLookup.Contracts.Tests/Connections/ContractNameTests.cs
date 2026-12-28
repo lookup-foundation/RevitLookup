@@ -32,7 +32,7 @@ internal sealed class ContractNameTests
 {
     [Test]
     [Arguments(typeof(ISession), "initialize", "session/stateChanged", "session/windowRequested")]
-    [Arguments(typeof(ITree), "tree/getRoots", "tree/getChildren", "tree/find")]
+    [Arguments(typeof(ITree), "tree/getRoots", "tree/getChildren", "tree/getBranches", "tree/find")]
     [Arguments(typeof(IInspection), "inspection/open", "inspection/describe", "inspection/getItems", "inspection/getMembers", "inspection/read", "inspection/evaluate", "inspection/getPreview", "inspection/release")]
     [Arguments(typeof(ISearch), "search/find")]
     [Arguments(typeof(IEditing), "editing/write", "editing/delete")]

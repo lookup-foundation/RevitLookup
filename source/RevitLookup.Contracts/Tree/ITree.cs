@@ -49,6 +49,18 @@ public partial interface ITree
     Task<TreeRows> GetChildrenAsync(GetChildrenRequest request, CancellationToken cancellationToken);
 
     /// <summary>
+    ///     Finds the places of objects in the tree.
+    /// </summary>
+    /// <param name="request">The objects and the grouping of the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous search operation.
+    ///     The task result contains the rows from the first level to the row of each object.
+    /// </returns>
+    [JsonRpcMethod("tree/getBranches")]
+    Task<GetBranchesResult> GetBranchesAsync(GetBranchesRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Finds the rows of the whole document that match a text.
     /// </summary>
     /// <param name="request">The text and the part of the result.</param>

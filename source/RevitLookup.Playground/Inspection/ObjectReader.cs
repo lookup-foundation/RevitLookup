@@ -56,11 +56,17 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// <summary>
     ///     Opens the object at a path.
     /// </summary>
-    /// <param name="path">The path.</param>
+    /// <param name="path">The path. The path of an object in a linked document starts in the linked document or with the ID of the link.</param>
+    /// <param name="document">The document with the elements, or <see langword="null" /> if no document is open.</param>
     /// <returns>The open object.</returns>
     /// <exception cref="ContractException">A part of the path has no object.</exception>
-    public OpenObject Open(string path)
+    public OpenObject Open(string path, SampleDocument? document)
     {
+        if (document?.Link is not null && path.StartsWith(document.Key!, StringComparison.Ordinal))
+        {
+            document = document.Host;
+        }
+
         if (!ObjectPath.TryParse(path, out var objectPath))
         {
             throw NotFound(path);
@@ -69,7 +75,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         // The key of a ribbon panel contains the key of its tab, therefore the longest key is the right one
         for (var partCount = objectPath.Parts.Length; partCount > 0; partCount--)
         {
-            if (FindRoot(objectPath.GetStart(partCount)) is { } root)
+            if (FindRoot(objectPath.GetStart(partCount), document) is { } root)
             {
                 return Follow(objects.Open(root), objectPath.Parts.Skip(partCount));
             }
@@ -89,7 +95,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         {
             ObjectId = openObject.Id,
             Path = openObject.Path,
-            Name = openObject.Item.Name,
+            Name = openObject.Item.Title,
             Description = openObject.Item.Description,
             Type = openObject.Item.Type,
             BaseTypes = members.GetBaseTypes(openObject.Item.Type),
@@ -160,7 +166,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     {
         return Resolve(openObject, path, () =>
         {
-            if (ObjectPath.TryParse(path, out var objectPath) && objectPath.Parts is [.., { Index: not null } itemPart])
+            if (ObjectPath.TryParse(path, out var objectPath) && objectPath.Parts is [.., var itemPart] && (itemPart.Index is not null || itemPart.ElementId is not null))
             {
                 return CreateResult(Follow(openObject, objectPath.Parts), itemPart);
             }
@@ -278,11 +284,11 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         }
     }
 
-    private SampleObject? FindRoot(string key)
+    private SampleObject? FindRoot(string key, SampleDocument? document)
     {
-        if (session.Document is { } document)
+        if (document is not null)
         {
-            if (key == document.Key)
+            if (key == SampleDocument.RootKey)
             {
                 return document;
             }
@@ -293,7 +299,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             }
         }
 
-        return session.Roots.FirstOrDefault(root => root.Key == key) ?? session.Identifiers.Find(key, session.Document);
+        return session.Roots.FirstOrDefault(root => root.Key == key) ?? session.Identifiers.Find(key, document);
     }
 
     private OpenObject Follow(OpenObject start, IEnumerable<PathPart> parts)
@@ -309,6 +315,11 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
 
     private OpenObject OpenMember(OpenObject owner, PathPart part)
     {
+        if (owner.Item is SampleDocument document && part.ElementId is { } elementId)
+        {
+            return objects.Open(document.FindElement(elementId) ?? throw NotFound(part.Text));
+        }
+
         var member = FindMember(owner.Item, part.Name);
         if (member.State is not MemberState.Pending)
         {

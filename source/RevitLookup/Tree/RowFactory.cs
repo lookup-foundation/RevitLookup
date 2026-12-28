@@ -129,8 +129,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRev
 
         return new TreeRow
         {
-            // A branch has no such identifier, because the names in it have no number sign
-            RowId = $"{parentId}#{id}",
+            RowId = TreeRowId.AppendElement(parentId, elementId),
             Name = hasDistinctName ? name : id,
             Description = hasDistinctName ? id : elements.GetMark(element) is { Length: > 0 } mark ? mark : null,
             ObjectId = batch.Add(objects.CreateSource(element, index.Document)),

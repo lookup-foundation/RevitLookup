@@ -41,6 +41,29 @@ internal sealed class FindCommandTests
     }
 
     [Test]
+    public async Task Find_View_PrintsSameNameAsGet(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["find", "Floor Plan", "--limit", "1"], cancellationToken);
+        var valueResult = await table.RunAsync(["get", "Document", "--json", "ActiveView"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Output).IsEqualTo("""
+                ID      NAME                 CLASS
+                850211  Floor Plan: Level 1  ViewPlan
+
+                """.ReplaceLineEndings());
+            await Assert.That(valueResult.Output).Contains("Floor Plan: Level 1, ID850211");
+        }
+    }
+
+    [Test]
     public async Task Find_SeveralConditions_ReturnsElementsThatMeetAll(CancellationToken cancellationToken)
     {
         // Arrange

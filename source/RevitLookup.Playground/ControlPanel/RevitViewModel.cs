@@ -149,12 +149,12 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the text about the size of the document.
     /// </summary>
-    public string ModelText => string.Create(CultureInfo.InvariantCulture, $"{SampleCategory.GetTotalElementCount(ModelSize):N0} elements");
+    public string ModelText => string.Create(CultureInfo.InvariantCulture, $"{SampleCategory.GetModelElementCount(ModelSize):N0} model elements");
 
     /// <summary>
     ///     Gets the text about the effect of the theme.
     /// </summary>
-    public string ThemeText => HasThemes ? "Changes the theme of Revit and of the window." : "Before Revit 2024, the window has the theme of the system.";
+    public string ThemeText => HasThemes ? "Changes the theme of Revit and the window." : "Before Revit 2024, the window follows the system theme.";
 
     /// <inheritdoc />
     public void Dispose()

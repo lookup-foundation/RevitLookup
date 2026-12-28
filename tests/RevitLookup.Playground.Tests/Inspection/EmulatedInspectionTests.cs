@@ -38,7 +38,7 @@ internal sealed class EmulatedInspectionTests
     [Arguments($"{Wall}.Parameters[\"Length\"].GetUnitTypeId()", "Autodesk.Revit.DB.ForgeTypeId", "Millimeters")]
     [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[1]", "Autodesk.Revit.DB.PlanarFace", "Interior")]
     [Arguments($"{Room}.Level", "Autodesk.Revit.DB.Level", "Level 1")]
-    [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Level 1")]
+    [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Floor Plan: Level 1")]
     [Arguments("Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Autodesk.Windows.RibbonButton", "Wall")]
     [Arguments("Commands[\"ArchitecturalWall\"]", "Autodesk.Revit.UI.RevitCommandId", "Architectural Wall")]
     public async Task Open_Path_ReturnsObject(string path, string expectedType, string expectedName, CancellationToken cancellationToken)
@@ -466,5 +466,50 @@ internal sealed class EmulatedInspectionTests
 
         // Assert
         await Assert.That(error).IsEqualTo(new ObjectDeletedError());
+    }
+
+    [Test]
+    public async Task Open_ElementOfLinkedDocument_ReturnsPathThroughLink(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var link = connection.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var linkedDocument = await connection.OpenAsync($"{link.Id}.GetLinkDocument()", cancellationToken);
+
+        // Act
+        var linkedWall = await connection.OpenAsync($"{linkedDocument.Path}.{Wall}", cancellationToken);
+        var linkedType = await connection.OpenAsync($"{linkedWall.Path}.WallType", cancellationToken);
+        var sameWall = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = Wall, DocumentId = linkedWall.Element!.DocumentId }, cancellationToken);
+        var pathWithDocument = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = linkedWall.Path, DocumentId = linkedWall.Element.DocumentId }, cancellationToken);
+        var readWall = await connection.ReadAsync(linkedDocument.ObjectId, cancellationToken, Wall);
+        var hostWall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(linkedDocument.Path).IsEqualTo($"{link.Id}.GetLinkDocument()");
+            await Assert.That(linkedWall.Path).IsEqualTo($"{link.Id}.GetLinkDocument().{Wall}");
+            await Assert.That(linkedType.Path).StartsWith($"{link.Id}.GetLinkDocument().");
+            await Assert.That(sameWall.Path).IsEqualTo(linkedWall.Path);
+            await Assert.That(pathWithDocument.Element).IsEqualTo(linkedWall.Element);
+            await Assert.That(readWall[0].Value).IsTypeOf<ObjectValue>();
+            await Assert.That(hostWall.Element!.DocumentId).IsNotEqualTo(linkedWall.Element.DocumentId);
+        }
+    }
+
+    [Test]
+    public async Task Read_ObjectOfClosedLink_IsRejected(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var link = connection.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var linkedWall = await connection.OpenAsync($"{link.Id}.GetLinkDocument().{Wall}", cancellationToken);
+
+        // Act
+        connection.Addin.Revit.IsDocumentOpen = false;
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.ReadAsync(linkedWall.ObjectId, cancellationToken));
+
+        // Assert
+        await Assert.That(error).IsEqualTo(new DocumentClosedError());
     }
 }

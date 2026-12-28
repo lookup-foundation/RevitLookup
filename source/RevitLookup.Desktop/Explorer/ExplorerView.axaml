@@ -82,6 +82,7 @@
             KeyDown="OnTreeKeyDown"
             RowClearing="OnTreeRowClearing"
             RowPrepared="OnTreeRowPrepared"
+            Tapped="OnTreeTapped"
             TextInput="OnTreeTextInput" />
 
         <ui:EmptyState

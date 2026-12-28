@@ -65,7 +65,7 @@ internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, Ope
     {
         return queue.RunAsync(() =>
         {
-            var openObject = objects.Get(request.ObjectId, revit.Session.Document);
+            var openObject = objects.Get(request.ObjectId);
             if (reader.Describe(openObject).Actions.All(action => action.Id != request.ActionId))
             {
                 throw new ContractException(new NotFoundError { MissingPart = request.ActionId });

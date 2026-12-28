@@ -23,12 +23,14 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
+using RevitLookup.Descriptors.Elements;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Identifiers;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
+using RevitLookup.Inspection.Paths;
 using RevitLookup.Inspection.Values;
 using RevitLookup.Sessions;
 
@@ -44,6 +46,8 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
 {
     private const string DocumentStart = "Document";
     private const string ApplicationStart = "Application";
+
+    private readonly DocumentLinks _links = new(session);
 
     // The table doesn't prevent the unload of the types that a script declares
     private readonly ConditionalWeakTable<Type, Func<object, bool>> _validityChecks = new();
@@ -77,6 +81,17 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     public bool IsOpen(Document document)
     {
         return document.IsValidObject;
+    }
+
+    /// <inheritdoc />
+    public Document GetHostDocument(Document document)
+    {
+        while (_links.Find(document) is { } link)
+        {
+            document = link.Host;
+        }
+
+        return document;
     }
 
     /// <inheritdoc />
@@ -131,9 +146,10 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     {
         return value switch
         {
-            Document => DocumentStart,
+            Document document => GetLinkPath(document) ?? DocumentStart,
             Autodesk.Revit.ApplicationServices.Application => ApplicationStart,
-            _ => GetElementId(value)?.ToString(CultureInfo.InvariantCulture)
+            Element element when GetElementId(element) is { } elementId => GetLinkPath(element.Document) is { } linkPath ? $"{linkPath}.{ValueText.Format(elementId)}" : ValueText.Format(elementId),
+            _ => null
         };
     }
 
@@ -152,7 +168,7 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     /// <inheritdoc />
     public string GetElementName(object element)
     {
-        return ((Element)element).Name;
+        return ElementDescriptor.GetName((Element)element);
     }
 
     /// <inheritdoc />
@@ -246,6 +262,11 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     public void RunInTransaction(Document document, string name, Func<bool> call)
     {
         MemberTransaction.Run(document, name, call);
+    }
+
+    private string? GetLinkPath(Document document)
+    {
+        return _links.Find(document) is { } link ? $"{GetPathStart(link.Host.GetElement(link.LinkId))}.{nameof(RevitLinkInstance.GetLinkDocument)}()" : null;
     }
 
     private static Func<object, bool> CreateValidityCheck(Type type)

@@ -18,6 +18,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model.Elements;
 
@@ -84,6 +85,31 @@ internal static class ExplorerExtensions
         public Task WaitForRowsAsync(CancellationToken cancellationToken)
         {
             return window.WaitAsync(() => window.FindRows() is { Count: > 0 } rows && rows.All(row => row.IsLoaded), cancellationToken);
+        }
+
+        /// <summary>
+        ///     Waits until the list shows all values of the open object and the tree has its row.
+        /// </summary>
+        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        public async Task WaitForObjectAsync(CancellationToken cancellationToken)
+        {
+            await window.WaitForMembersAsync(cancellationToken);
+            await window.WaitForRowsAsync(cancellationToken);
+            await window.WaitAsync(() => !window.Explorer.IsFindingRows, cancellationToken);
+            ConnectedDesktop.Settle();
+        }
+
+        /// <summary>
+        ///     Waits until the tree marks several open objects and Revit describes all of them.
+        /// </summary>
+        /// <param name="selectedRowCount">The number of the rows that the tree selects.</param>
+        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        public async Task WaitForSelectionAsync(int selectedRowCount, CancellationToken cancellationToken)
+        {
+            await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == selectedRowCount && window.Explorer.SelectedObjects.Count == window.Explorer.ObjectIds.Count, cancellationToken);
+            await window.WaitForRowsAsync(cancellationToken);
         }
 
         /// <summary>

@@ -84,6 +84,19 @@ internal sealed class RevitSearchTests : IDisposable
     }
 
     [Test]
+    public async Task Find_View_ReturnsTitleWithType(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleView { Id = 501, Name = "Level 1", Category = "Views" });
+
+        // Act
+        var result = await FindAsync(new FindElementsRequest { Text = "floor plan", Conditions = [], Skip = 0, Take = 100 }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects.Select(static view => view.Name)).IsEquivalentTo(["Floor Plan: Level 1"]);
+    }
+
+    [Test]
     [Arguments("Length > 5000", "201")]
     [Arguments("Length = 6000", "201")]
     [Arguments("Length <= 4500", "202")]
@@ -120,7 +133,7 @@ internal sealed class RevitSearchTests : IDisposable
         var search = new RevitSearch<SampleDocument>(treeClient.Connection.Objects, treeClient.Elements);
         SampleBuilding.AddTo(treeClient.Document);
         treeClient.Document.Add(new SampleElement { Id = 205, Name = "Wall opening", Category = "Walls" });
-        var walls = (await treeClient.GetRootsAsync(TreeGrouping.Category, cancellationToken)).Single(static row => row.Name == "Walls");
+        var walls = (await treeClient.GetGroupsAsync(TreeGrouping.Category, cancellationToken)).Single(static row => row.Name == "Walls");
 
         // Act
         var result = await treeClient.Connection.CompleteAsync(search.FindAsync(new FindElementsRequest { Category = "OST_Walls", Conditions = [], Skip = 0, Take = 100 }, cancellationToken));

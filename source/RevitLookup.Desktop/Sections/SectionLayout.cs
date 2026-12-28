@@ -28,6 +28,7 @@ namespace RevitLookup.Desktop.Sections;
 /// <remarks>
 ///     <para>The content is in the middle. A section adds a side island, an island with details, both, or none of them.</para>
 ///     <para>The details hide in a narrow window. The control remembers the choice of a person separately for a wide and a narrow window.</para>
+///     <para>If a person opens the details in a narrow window, both islands at the sides become narrower in proportion to their widths.</para>
 /// </remarks>
 [TemplatePart(RootPartName, typeof(Grid))]
 [TemplatePart(SidePresenterPartName, typeof(ContentPresenter))]
@@ -270,8 +271,8 @@ internal sealed partial class SectionLayout : ContentControl
             return;
         }
 
-        var sideWidth = Side is null ? 0 : _side.Width;
-        _isNarrow = Bounds.Width < sideWidth + SufficientContentWidth + _details.Width;
+        var sideWidth = Side is null ? 0 : _side.ChosenWidth;
+        _isNarrow = Bounds.Width < sideWidth + SufficientContentWidth + _details.ChosenWidth;
 
         UpdateDetailsVisibility();
     }
@@ -312,11 +313,25 @@ internal sealed partial class SectionLayout : ContentControl
             return;
         }
 
+        if (_isNarrow && _side.IsVisible && _details.IsVisible)
+        {
+            ShareWidth(_side, _details, Bounds.Width - SufficientContentWidth - _side.GapWidth - _details.GapWidth);
+            return;
+        }
+
         var detailsWidth = _details.IsVisible ? MinIslandWidth + _details.GapWidth : 0;
         _side.SetMaxWidth(Bounds.Width - MinIslandWidth - _side.GapWidth - detailsWidth);
 
         var sideWidth = _side.IsVisible ? _side.Width + _side.GapWidth : 0;
         _details.SetMaxWidth(Bounds.Width - MinIslandWidth - _details.GapWidth - sideWidth);
+    }
+
+    private static void ShareWidth(Island side, Island details, double width)
+    {
+        var sideWidth = Math.Min(width * side.ChosenWidth / (side.ChosenWidth + details.ChosenWidth), width - MinIslandWidth);
+
+        side.SetMaxWidth(sideWidth);
+        details.SetMaxWidth(width - Math.Max(sideWidth, MinIslandWidth));
     }
 
     /// <summary>
@@ -335,9 +350,14 @@ internal sealed partial class SectionLayout : ContentControl
         public bool IsVisible { get; private set; } = true;
 
         /// <summary>
+        ///     Gets the width that a person chose, which can be larger than the visible one.
+        /// </summary>
+        public double ChosenWidth => IsVisible ? column.Width.Value : _width.Value;
+
+        /// <summary>
         ///     Gets the width of the visible island.
         /// </summary>
-        public double Width => Math.Min(IsVisible ? column.Width.Value : _width.Value, column.MaxWidth);
+        public double Width => Math.Min(ChosenWidth, column.MaxWidth);
 
         /// <summary>
         ///     Gets the width of the visible gap.
