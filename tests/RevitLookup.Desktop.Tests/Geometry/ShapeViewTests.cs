@@ -15,8 +15,13 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
@@ -137,8 +142,7 @@ internal sealed class ShapeViewTests
         await window.WaitForMembersAsync(cancellationToken);
         await window.ShowMemberAsync("Point", cancellationToken);
         window.Press(PhysicalKey.Enter);
-        await window.WaitForMembersAsync(cancellationToken);
-        await window.WaitForDetailsAsync(cancellationToken);
+        await window.WaitAsync(() => window.Inspector.Details.Picture is ShapeViewModel, cancellationToken);
         window.Click(window.ShowButton);
         await desktop.WaitForShapesAsync(2, cancellationToken);
         var textBefore = window.ShapesText;
@@ -245,6 +249,103 @@ internal sealed class ShapeViewTests
             await Assert.That(style.Parts!.Where(static part => !part.IsVisible).Select(static part => part.Part)).IsEquivalentTo([ShapePart.Edges]);
             await Assert.That(options.FindVisible<TextBlock>().Select(static text => text.Text)).Contains("30 %");
         }
+    }
+
+    [Test]
+    public async Task Picture_NextShape_ReplacesPreviousOneInOneStep(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        SelectFace(window, 0);
+        await window.WaitForDetailsAsync(cancellationToken);
+        var details = window.Inspector.Details;
+        var previousPicture = details.Picture;
+        var pictures = new List<object?>();
+        details.PropertyChanged += (_, eventArgs) =>
+        {
+            if (eventArgs.PropertyName is nameof(details.Picture))
+            {
+                pictures.Add(details.Picture);
+            }
+        };
+
+        // Act
+        SelectFace(window, 1);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(previousPicture).IsTypeOf<ShapeViewModel>();
+        await Assert.That(pictures.Single()).IsTypeOf<ShapeViewModel>();
+    }
+
+    [Test]
+    public async Task Picture_SlowRevit_ShowsPreviousShapeUntilClearDelay(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        SelectFace(window, 0);
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        await window.WaitForDetailsAsync(cancellationToken);
+        var details = window.Inspector.Details;
+        var previousPicture = details.Picture;
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        SelectFace(window, 1);
+        timeProvider.Advance(DetailsViewModel.ClearDelay - TimeSpan.FromMilliseconds(1));
+        ConnectedDesktop.Settle();
+        var pictureBeforeDelay = details.Picture;
+        timeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        await window.WaitAsync(() => details.Picture is PendingPicture, cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await window.WaitAsync(() => details.Picture is ShapeViewModel, cancellationToken);
+
+        // Assert
+        await Assert.That(previousPicture).IsTypeOf<ShapeViewModel>();
+        await Assert.That(pictureBeforeDelay).IsSameReferenceAs(previousPicture);
+    }
+
+    [Test]
+    public async Task Picture_NextSelection_CancelsReadingOfPreviousShape(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        var (describeCount, previewCount, cancelCount) = (desktop.Requests!.Count("inspection/describe"), desktop.Requests.Count("inspection/getPreview"), desktop.Requests.Count("$/cancelRequest"));
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        SelectFace(window, 0);
+        await window.WaitAsync(() => desktop.Requests.Count("inspection/describe") > describeCount, cancellationToken);
+        SelectFace(window, 1);
+        await window.WaitAsync(() => desktop.Requests.Count("$/cancelRequest") > cancelCount, cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.Details.Picture).IsTypeOf<ShapeViewModel>();
+        await Assert.That(desktop.Requests.Count("inspection/getPreview") - previewCount).IsEqualTo(1).Because("the window doesn't read the shape of the first face");
+    }
+
+    private static async Task<MainWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    {
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.GetMember("GetSideFaces()").Find();
+        window.Press(PhysicalKey.Enter);
+        await window.WaitAsync(() => window.RowList.Items.OfType<ItemRow>().Any(static row => row.Item is not null), cancellationToken);
+
+        return window;
+    }
+
+    private static void SelectFace(MainWindow window, int index)
+    {
+        window.RowList.SelectedItem = window.RowList.Items.OfType<ItemRow>().ElementAt(index);
+        ConnectedDesktop.Settle();
     }
 
     private static async Task HideAllAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)

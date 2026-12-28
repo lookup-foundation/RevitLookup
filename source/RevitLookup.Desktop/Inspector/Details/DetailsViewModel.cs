@@ -58,7 +58,6 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private InspectorRow? _row;
     private InspectorStep? _step;
     private (DetailsSubject Subject, DetailsSupplement? Supplement)? _shownData;
-    private ShapeViewModel? _shape;
     private DetailsSubject? _subject;
 
     /// <summary>
@@ -96,13 +95,14 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     ///     Gets the texts and the picture, or <see langword="null" /> if no object is open.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Picture))]
     public partial DetailsContent? Content { get; private set; }
 
     /// <summary>
     ///     Gets the <see cref="Pictures.Picture" />, the <see cref="ShapeViewModel" /> of a geometry that Revit can draw, or <see langword="null" />.
     /// </summary>
-    public object? Picture => _shape ?? (object?)Content?.Picture;
+    /// <remarks>The picture of the previous row is visible until Revit returns the data of the next one, but not longer than <see cref="ClearDelay" />.</remarks>
+    [ObservableProperty]
+    public partial object? Picture { get; private set; }
 
     /// <summary>
     ///     Gets the shapes in the views of Revit.
@@ -159,7 +159,8 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _settings.Changed -= OnSettingsChanged;
         _generalSettings.Changed -= OnGeneralSettingsChanged;
         Show(null);
-        _shape?.Dispose();
+        (Picture as IDisposable)?.Dispose();
+        ClearPictureCommand.Cancel();
         RunActionCommand.Cancel();
     }
 
@@ -187,6 +188,21 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         {
             Show(subject, supplement);
         }
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task ClearPictureAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(ClearDelay, _timeProvider, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        ShowPicture();
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -324,8 +340,28 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     partial void OnContentChanged(DetailsContent? value)
     {
-        _shape?.Dispose();
-        _shape = value?.Picture is ShapePicture picture && _geometryOptions.Find(picture.Kind) is { } options ? new ShapeViewModel(picture, options, Shapes, _logger) : null;
+        if (Picture is not null && value is { Picture: null or PendingPicture } && _shownData is { Supplement: null })
+        {
+            if (ClearPictureCommand is { IsRunning: false } or { IsCancellationRequested: true })
+            {
+                ClearPictureCommand.Execute(null);
+            }
+        }
+        else
+        {
+            ShowPicture();
+        }
+    }
+
+    partial void OnPictureChanged(object? oldValue, object? newValue)
+    {
+        (oldValue as IDisposable)?.Dispose();
+    }
+
+    private void ShowPicture()
+    {
+        ClearPictureCommand.Cancel();
+        Picture = Content?.Picture is ShapePicture picture && _geometryOptions.Find(picture.Kind) is { } options ? new ShapeViewModel(picture, options, Shapes, _logger) : Content?.Picture;
     }
 
     partial void OnIsVisibleChanged(bool value)
