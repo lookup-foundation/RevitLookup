@@ -1,0 +1,70 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.InspectorView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="inspector:InspectorViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <ui:BreadcrumbBar
+            Margin="16,12,16,4"
+            AutomationProperties.Name="Path"
+            IsVisible="{Binding HasPath}"
+            ItemsSource="{Binding Path}"
+            ItemClicked="OnPathItemClicked">
+            <ui:BreadcrumbBar.ItemTemplate>
+                <DataTemplate x:DataType="inspector:InspectorStep">
+                    <TextBlock Text="{Binding Target.Name}" />
+                </DataTemplate>
+            </ui:BreadcrumbBar.ItemTemplate>
+        </ui:BreadcrumbBar>
+        <ui:InfoBar
+            Grid.Row="1"
+            Margin="16,8"
+            IsClosable="False"
+            IsOpen="{Binding IsWaiting, Mode=OneWay}"
+            IsVisible="{Binding IsWaiting}"
+            Message="Revit returns the values after the active tool or dialog closes."
+            Severity="Warning"
+            Title="Waiting for Revit" />
+        <inspector:RowListView
+            x:Name="RowList"
+            Grid.Row="2"
+            DataContext="{Binding CurrentStep}"
+            HasIcons="{Binding $parent[inspector:InspectorView].((inspector:InspectorViewModel)DataContext).HasMemberIcons}"
+            IsVisible="{Binding Failure, Converter={x:Static ObjectConverters.IsNull}, FallbackValue=False}" />
+        <ui:EmptyState
+            Grid.Row="2"
+            Margin="24"
+            Description="{Binding CurrentStep.Failure.Reason}"
+            Header="{Binding CurrentStep.Failure.Title}"
+            IsVisible="{Binding CurrentStep.Failure, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="ErrorCircle" />
+            </ui:EmptyState.Icon>
+            <Button Command="{Binding RefreshCommand}" Content="Try Again" />
+        </ui:EmptyState>
+        <ui:EmptyState
+            Grid.Row="2"
+            Margin="24"
+            Header="{Binding CurrentStep.EmptyText}"
+            IsVisible="{Binding CurrentStep.IsEmpty, FallbackValue=False}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="Search" />
+            </ui:EmptyState.Icon>
+            <Button Command="{Binding ShowAllCommand}" Content="Show All" />
+        </ui:EmptyState>
+        <ui:EmptyState
+            Grid.Row="2"
+            Margin="24"
+            Description="RevitLookup shows the members of the object that you select in Revit."
+            Header="Select an object"
+            IsVisible="{Binding CurrentStep, Converter={x:Static ObjectConverters.IsNull}}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="CursorClick" />
+            </ui:EmptyState.Icon>
+        </ui:EmptyState>
+    </Grid>
+
+</UserControl>

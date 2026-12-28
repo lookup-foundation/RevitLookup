@@ -1,0 +1,76 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Members.MemberFilterView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="members:MemberListOptions">
+
+    <UserControl.Styles>
+        <Style Selector="ui|Segmented">
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate>
+                    <UniformGrid ColumnSpacing="2" Rows="1" />
+                </ItemsPanelTemplate>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Width="320" Spacing="12">
+        <Grid MinHeight="32" ColumnDefinitions="*,Auto">
+            <TextBlock
+                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                VerticalAlignment="Center"
+                Text="Filter" />
+            <Button
+                Classes="subtle"
+                Grid.Column="1"
+                Command="{Binding ResetCommand}"
+                Content="Reset"
+                IsVisible="{Binding IsChanged}" />
+        </Grid>
+        <Grid
+            ColumnDefinitions="80,*"
+            RowDefinitions="Auto,Auto"
+            RowSpacing="12">
+            <TextBlock VerticalAlignment="Center" Text="Sort by" />
+            <ui:Segmented
+                Grid.Column="1"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="Sort by"
+                SelectedIndex="{Binding IsAlphabetical, Converter={x:Static members:BooleanIndexConverter.Instance}}">
+                <ui:SegmentedItem Content="Original" />
+                <ui:SegmentedItem Content="Alphabetical" />
+            </ui:Segmented>
+            <TextBlock
+                Grid.Row="1"
+                VerticalAlignment="Center"
+                Text="Order" />
+            <ui:Segmented
+                Grid.Row="1"
+                Grid.Column="1"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="Order"
+                SelectedIndex="{Binding IsReversed, Converter={x:Static members:BooleanIndexConverter.Instance}}">
+                <ui:SegmentedItem AutomationProperties.Name="From the first to the last" ToolTip.Tip="From the first to the last">
+                    <ui:SegmentedItem.Icon>
+                        <ui:SymbolIcon Symbol="ArrowDown" />
+                    </ui:SegmentedItem.Icon>
+                </ui:SegmentedItem>
+                <ui:SegmentedItem AutomationProperties.Name="From the last to the first" ToolTip.Tip="From the last to the first">
+                    <ui:SegmentedItem.Icon>
+                        <ui:SymbolIcon Symbol="ArrowUp" />
+                    </ui:SegmentedItem.Icon>
+                </ui:SegmentedItem>
+            </ui:Segmented>
+        </Grid>
+        <StackPanel>
+            <CheckBox Content="Static members" IsChecked="{Binding HasStaticMembers}" />
+            <CheckBox Content="Methods with parameters" IsChecked="{Binding HasMethodsWithParameters}" />
+            <CheckBox Content="Non-public members" IsChecked="{Binding HasPrivateMembers}" />
+            <CheckBox Content="Fields" IsChecked="{Binding HasFields}" />
+            <CheckBox Content="Members of System.Object" IsChecked="{Binding HasRootMembers}" />
+        </StackPanel>
+    </StackPanel>
+
+</UserControl>

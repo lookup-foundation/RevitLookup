@@ -100,19 +100,19 @@ internal sealed class MainWindowTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var tops = new List<double>();
-        var bottoms = new List<double>();
+        var bottomCounts = new List<int>();
 
         // Act
         foreach (var section in GetSections())
         {
             window.Open(section);
             tops.AddRange(window.FindIslands().Select(island => island.Top));
-            bottoms.AddRange(window.FindIslands().Select(island => island.Bottom));
+            bottomCounts.Add(window.FindIslands().Select(island => island.Bottom).Distinct().Count());
         }
 
         // Assert
         await Assert.That(tops.Distinct()).HasSingleItem();
-        await Assert.That(bottoms.Distinct()).HasSingleItem();
+        await Assert.That(bottomCounts).All(count => count == 1).Because("only a section with a footer has shorter islands");
         await Assert.That(tops).Count().IsGreaterThan(GetSections().Count());
     }
 

@@ -1,0 +1,361 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.ComponentModel;
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Inspection;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Sections;
+
+namespace RevitLookup.Desktop.Inspector;
+
+/// <summary>
+///     Represents the list of the members of an object or the items of a collection.
+/// </summary>
+/// <remarks>The view reports the visible rows to its <see cref="InspectorStep" />, which reads them first.</remarks>
+internal sealed partial class RowListView : UserControl
+{
+    /// <summary>
+    ///     Identifies the <see cref="NameWidth" /> property.
+    /// </summary>
+    public static readonly DirectProperty<RowListView, double> NameWidthProperty = AvaloniaProperty.RegisterDirect<RowListView, double>(nameof(NameWidth), view => view.NameWidth);
+
+    /// <summary>
+    ///     Identifies the <see cref="HasIcons" /> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> HasIconsProperty = AvaloniaProperty.Register<RowListView, bool>(nameof(HasIcons), defaultValue: true);
+
+    /// <summary>
+    ///     The width of the first column for short names.
+    /// </summary>
+    /// <remarks>Almost three of four public members of the Revit API without parameters are narrower.</remarks>
+    private const double MinNameWidth = 160;
+
+    /// <summary>
+    ///     The largest width of the first column that the names set.
+    /// </summary>
+    /// <remarks>The longest name is narrower in 98 of 100 classes of the Revit API.</remarks>
+    private const double MaxNameWidth = 300;
+
+    /// <summary>
+    ///     The width of the values that the names don't occupy.
+    /// </summary>
+    /// <remarks>The view of an <see cref="InvalidOperationException" /> with the mark of an outdated row is narrower.</remarks>
+    private const double MinValueWidth = 184;
+
+    // The list, its items, and the template of a row have these paddings
+    private const double RowStart = 36;
+    private const double RowEnd = 28;
+    private const double IconWidth = 24;
+    private const double GapWidth = 16;
+
+    private double? _chosenNameWidth;
+    private bool _isNewWindowClick;
+    private bool _isUpdatingRows;
+    private double _longestNameWidth;
+    private InspectorStep? _step;
+    private Range? _visibleRange;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="RowListView" /> class.
+    /// </summary>
+    public RowListView()
+    {
+        InitializeComponent();
+
+        List.LayoutUpdated += OnListLayoutUpdated;
+        AddHandler(PointerReleasedEvent, OnPointerReleasedPreview, RoutingStrategies.Tunnel);
+        AddHandler(Button.ClickEvent, OnButtonClick, RoutingStrategies.Bubble);
+        AddHandler(DoubleTappedEvent, OnRowDoubleTapped, RoutingStrategies.Bubble);
+        AddHandler(KeyDownEvent, OnKeyDownPreview, RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>
+    ///     Gets the width of the first column.
+    /// </summary>
+    public double NameWidth { get; private set => SetAndRaise(NameWidthProperty, ref field, value); } = MinNameWidth;
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the rows show the kinds of the members.
+    /// </summary>
+    public bool HasIcons
+    {
+        get => GetValue(HasIconsProperty);
+        set => SetValue(HasIconsProperty, value);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDataContextChanged(EventArgs eventArgs)
+    {
+        base.OnDataContextChanged(eventArgs);
+
+        if (_step is not null)
+        {
+            _step.ScrollOffset = List.Scroll?.Offset.Y ?? 0;
+            _step.PropertyChanged -= OnStepPropertyChanged;
+        }
+
+        _step = DataContext as InspectorStep;
+        _longestNameWidth = 0;
+
+        ShowRows();
+        if (_step is null)
+        {
+            return;
+        }
+
+        _step.PropertyChanged += OnStepPropertyChanged;
+        UpdateLongestName();
+        ScrollTo(_step.ScrollOffset);
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == BoundsProperty || change.Property == HasIconsProperty)
+        {
+            UpdateNameWidth();
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The first letter starts the search.</remarks>
+    protected override void OnTextInput(TextInputEventArgs eventArgs)
+    {
+        base.OnTextInput(eventArgs);
+
+        if (eventArgs.Handled || string.IsNullOrWhiteSpace(eventArgs.Text) || this.FindAncestorOfType<SectionLayout>() is not { SearchBox: { } searchBox } layout)
+        {
+            return;
+        }
+
+        layout.FocusSearch();
+        searchBox.RaiseEvent(new TextInputEventArgs { RoutedEvent = TextInputEvent, Source = searchBox, Text = eventArgs.Text });
+        eventArgs.Handled = true;
+    }
+
+    private void ShowRows()
+    {
+        var hasFocus = List.IsKeyboardFocusWithin;
+
+        _isUpdatingRows = true;
+        List.ItemsSource = _step?.Rows;
+        List.SelectedItem = _step?.SelectedRow;
+        _isUpdatingRows = false;
+        _visibleRange = null;
+
+        // The focused row can be absent from the new rows
+        if (hasFocus)
+        {
+            List.Focus();
+        }
+    }
+
+    private void ScrollTo(double offset)
+    {
+        if (List.Scroll is not ScrollViewer scrollViewer)
+        {
+            return;
+        }
+
+        // The extent of the new rows limits the offset
+        scrollViewer.Offset = default;
+        List.UpdateLayout();
+        scrollViewer.Offset = new Vector(0, offset);
+    }
+
+    private void UpdateLongestName()
+    {
+        var typeface = new Typeface(FontFamily);
+        var widths = _step!.LongestNames.Select(name => new FormattedText(name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, FontSize, foreground: null).WidthIncludingTrailingWhitespace);
+        _longestNameWidth = Math.Ceiling(widths.Append(_longestNameWidth).Max());
+
+        UpdateNameWidth();
+    }
+
+    private void UpdateNameWidth()
+    {
+        var nameStart = RowStart + (HasIcons ? IconWidth : 0);
+        var maxWidth = Math.Max(Bounds.Width - nameStart - GapWidth - MinValueWidth - RowEnd, MinNameWidth);
+        var width = _chosenNameWidth ?? Math.Clamp(_longestNameWidth, MinNameWidth, MaxNameWidth);
+
+        NameWidth = Math.Clamp(width, MinNameWidth / 2, maxWidth);
+        NameSplitter.Margin = new Thickness(nameStart + NameWidth + (GapWidth - NameSplitter.Width) / 2, 0, 0, 0);
+    }
+
+    private void OnListLayoutUpdated(object? sender, EventArgs eventArgs)
+    {
+        if (_step is null || List.ItemsPanelRoot is not VirtualizingStackPanel panel)
+        {
+            return;
+        }
+
+        var range = panel.FirstRealizedIndex < 0 ? default : panel.FirstRealizedIndex..(panel.LastRealizedIndex + 1);
+        if (range.Equals(_visibleRange))
+        {
+            return;
+        }
+
+        _visibleRange = range;
+        _step.SetVisibleRange(range);
+    }
+
+    private void OnStepPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        switch (eventArgs.PropertyName)
+        {
+            case nameof(InspectorStep.Rows):
+                ShowRows();
+                break;
+            case nameof(InspectorStep.LongestNames):
+                UpdateLongestName();
+                break;
+            case nameof(InspectorStep.SelectedRow) when !_isUpdatingRows:
+                List.SelectedItem = _step!.SelectedRow;
+                break;
+        }
+    }
+
+    private void OnListSelectionChanged(object? sender, SelectionChangedEventArgs eventArgs)
+    {
+        if (!_isUpdatingRows && _step is not null)
+        {
+            _step.SelectedRow = List.SelectedItem as InspectorRow;
+        }
+    }
+
+    // The click of a button has no modifiers, and the release of the pointer before it has them
+    private void OnPointerReleasedPreview(object? sender, PointerReleasedEventArgs eventArgs)
+    {
+        _isNewWindowClick = eventArgs.KeyModifiers is KeyModifiers.Control;
+    }
+
+    private void OnButtonClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (_isNewWindowClick && eventArgs.Source is Button { Command: not null } button && (button.DataContext is LinkValue || button.DataContext is ItemRow))
+        {
+            eventArgs.Handled = OpenInNewWindow(FindRow(button));
+        }
+
+        _isNewWindowClick = false;
+    }
+
+    private void OnRowDoubleTapped(object? sender, TappedEventArgs eventArgs)
+    {
+        if (eventArgs.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is null)
+        {
+            eventArgs.Handled = Open(FindRow(source));
+        }
+    }
+
+    private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
+    {
+        eventArgs.Handled = (eventArgs.KeyModifiers, eventArgs.Key) switch
+        {
+            (KeyModifiers.None, Key.Enter) => Open(_step?.SelectedRow) || Evaluate(_step?.SelectedRow),
+            (KeyModifiers.Shift, Key.Enter) => OpenInNewWindow(_step?.SelectedRow),
+            (KeyModifiers.None, Key.F8) => Repeat(_step?.SelectedRow),
+            (KeyModifiers.Alt, Key.F8) => EvaluateInTransaction(_step?.SelectedRow),
+            _ => false
+        };
+    }
+
+    private static InspectorRow? FindRow(Visual source)
+    {
+        return source.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.Content as InspectorRow;
+    }
+
+    private static bool Open(InspectorRow? row)
+    {
+        switch (row)
+        {
+            case GroupRow group:
+                group.ToggleCommand.Execute(null);
+                return true;
+            case MemberRow { CanOpen: true } member:
+                member.OpenCommand.Execute(null);
+                return true;
+            case ItemRow { CanOpen: true } item:
+                item.OpenCommand.Execute(null);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool OpenInNewWindow(InspectorRow? row)
+    {
+        switch (row)
+        {
+            case MemberRow { CanOpen: true } member:
+                member.OpenInNewWindow();
+                return true;
+            case ItemRow { CanOpen: true } item:
+                item.OpenInNewWindow();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool Evaluate(InspectorRow? row)
+    {
+        return row is MemberRow { CanEvaluate: true } && Repeat(row);
+    }
+
+    private static bool Repeat(InspectorRow? row)
+    {
+        if (row is not MemberRow { CanRepeat: true } member)
+        {
+            return false;
+        }
+
+        member.EvaluateCommand.Execute(null);
+
+        return true;
+    }
+
+    private static bool EvaluateInTransaction(InspectorRow? row)
+    {
+        if (row is not MemberRow { CanRepeat: true } member)
+        {
+            return false;
+        }
+
+        member.EvaluateInTransaction();
+
+        return true;
+    }
+
+    private void OnNameSplitterDragDelta(object? sender, VectorEventArgs eventArgs)
+    {
+        _chosenNameWidth = NameWidth + eventArgs.Vector.X;
+        UpdateNameWidth();
+    }
+
+    private void OnNameSplitterDoubleTapped(object? sender, TappedEventArgs eventArgs)
+    {
+        _chosenNameWidth = null;
+        UpdateNameWidth();
+    }
+}

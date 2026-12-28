@@ -18,6 +18,8 @@ using Avalonia.Controls.Chrome;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Model;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
 
@@ -28,6 +30,23 @@ namespace RevitLookup.Desktop.Tests;
 /// </summary>
 internal static class WindowExtensions
 {
+    /// <summary>
+    ///     Defines extensions for <see cref="Control" />.
+    /// </summary>
+    /// <param name="control">The window or a part of it.</param>
+    extension(Control control)
+    {
+        /// <summary>
+        ///     Finds the visible controls of a type.
+        /// </summary>
+        /// <typeparam name="TControl">The type of the controls.</typeparam>
+        /// <returns>The controls in the order of the visual tree.</returns>
+        public IEnumerable<TControl> FindVisible<TControl>() where TControl : Control
+        {
+            return control.GetVisualDescendants().OfType<TControl>().Where(descendant => descendant.IsEffectivelyVisible);
+        }
+    }
+
     /// <summary>
     ///     Defines extensions for <see cref="MainWindow" />.
     /// </summary>
@@ -45,14 +64,9 @@ internal static class WindowExtensions
         public SectionLayout Layout => window.FindVisible<SectionLayout>().Single();
 
         /// <summary>
-        ///     Finds the visible controls of a type.
+        ///     Gets the content of the section Model.
         /// </summary>
-        /// <typeparam name="TControl">The type of the controls.</typeparam>
-        /// <returns>The controls in the order of the visual tree.</returns>
-        public IEnumerable<TControl> FindVisible<TControl>() where TControl : Control
-        {
-            return window.GetVisualDescendants().OfType<TControl>().Where(control => control.IsEffectivelyVisible);
-        }
+        public InspectorViewModel Inspector => ((ModelViewModel)window.ViewModel.GetSection(Section.Model)).Inspector;
 
         /// <summary>
         ///     Finds the visible islands of the section.

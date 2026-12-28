@@ -28,6 +28,7 @@ internal sealed partial class ModelView : UserControl
     public ModelView()
     {
         InitializeComponent();
+        Layout.SearchBox = InspectorTools.SearchBox;
     }
 
     /// <summary>

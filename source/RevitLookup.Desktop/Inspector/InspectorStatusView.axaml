@@ -1,0 +1,32 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.InspectorStatusView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="inspector:InspectorViewModel">
+
+    <StackPanel
+        MinHeight="40"
+        Margin="0,0,12,0"
+        HorizontalAlignment="Right"
+        Orientation="Horizontal"
+        Spacing="12">
+        <Button
+            Classes="subtle"
+            VerticalAlignment="Center"
+            Command="{Binding RefreshCommand}"
+            IsVisible="{Binding CurrentStep.IsOutdated, FallbackValue=False}"
+            ToolTip.Tip="Refresh (F5)">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ui:SymbolIcon Symbol="ArrowClockwise" />
+                <TextBlock VerticalAlignment="Center" Text="The model changed" />
+            </StackPanel>
+        </Button>
+        <TextBlock
+            VerticalAlignment="Center"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="{Binding CurrentStep.Status}" />
+    </StackPanel>
+
+</UserControl>

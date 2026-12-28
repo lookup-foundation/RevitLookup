@@ -89,7 +89,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, and the queue in a real Revit.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
-* `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the keys, the themes, the settings, and the place of the window.
+* `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the keys, the themes, the settings, and the place of the window.
 * `tests/RevitLookup.Playground.Tests` — the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.

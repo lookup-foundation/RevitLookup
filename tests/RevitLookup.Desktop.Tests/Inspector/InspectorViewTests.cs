@@ -1,0 +1,799 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Sessions;
+using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Sessions;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Inspector;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class InspectorViewTests
+{
+    [Test]
+    public async Task Open_Wall_ShowsMembersInGroupsOfTheirClasses(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        var groups = window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Select(group => group.Name);
+        var firstMembers = window.Members.Take(3).Select(member => member.Name);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(groups).IsEquivalentTo(["Wall", "HostObject", "Element"], CollectionOrdering.Matching);
+            await Assert.That(firstMembers).IsEquivalentTo(["CrossSection", "CurtainGrid", "Flipped"], CollectionOrdering.Matching);
+            await Assert.That(window.Inspector.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
+            await Assert.That(window.FindVisible<Skeleton>()).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Open_VisibleMemberTakesTenSeconds_ShowsValuesOfPropertiesBefore(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        SlowDown(desktop, "GetHostWallId");
+
+        // Act
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().Count(member => !member.IsUnread) > 10, cancellationToken);
+
+        // Assert
+        var visibleProperties = window.VisibleRows.OfType<MemberRow>().Where(member => member.Key.Kind is MemberKind.Property).ToArray();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(visibleProperties).IsNotEmpty();
+            await Assert.That(visibleProperties).All(member => !member.IsPending);
+            await Assert.That(window.GetMember("GetHostWallId()").IsPending).IsTrue();
+        }
+
+        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        await window.WaitForMembersAsync(cancellationToken);
+        await Assert.That(window.GetMember("GetHostWallId()").IsPending).IsFalse();
+    }
+
+    [Test]
+    public async Task Open_FirstMethodTakesTenSeconds_ShowsValuesOfNextPropertiesBefore(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.GetMember("GetHostWallId()").TogglePinCommand.Execute(null);
+        SlowDown(desktop, "GetHostWallId");
+
+        // Act
+        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
+        await window.WaitAsync(() => window.Inspector.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Any(member => member.Name == "Width" && !member.IsUnread), cancellationToken);
+
+        // Assert
+        await Assert.That(window.Members[0].Name).IsEqualTo("GetHostWallId()");
+        await Assert.That(window.Members[0].IsPending).IsTrue();
+    }
+
+    [Test]
+    public async Task Open_KnownMemberTakesTenSeconds_ShowsAllOtherValuesBefore(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        SlowDown(desktop, "Flipped");
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitAsync(() => window.Members.Count > 0, cancellationToken);
+        await window.WaitAsync(() =>
+        {
+            timeProvider.Advance(TimeSpan.FromSeconds(10));
+
+            return window.Members.All(member => !member.IsUnread);
+        }, cancellationToken);
+
+        // Act
+        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
+        await window.WaitAsync(() => window.Inspector.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Count(member => member.IsUnread) == 1, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Members.Single(member => member.IsUnread).Name).IsEqualTo("Flipped");
+    }
+
+    [Test]
+    public async Task Open_HiddenMemberTakesTenSeconds_ShowsVisibleValuesBefore(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        SlowDown(desktop, "AssemblyInstanceId");
+
+        // Act
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        window.Resize(width: 1200, height: 700);
+        await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().Any() && window.VisibleRows.OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
+
+        // Assert
+        var visibleMembers = window.VisibleRows.OfType<MemberRow>().ToArray();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(visibleMembers.Select(member => member.Name)).Contains("GetHostWallId()");
+            await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("AssemblyInstanceId");
+            await Assert.That(window.GetMember("AssemblyInstanceId").IsUnread).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Open_MemberThrows_ShowsTypeOfExceptionAndOtherValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        wall.Write("Orientation", new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The wall has no orientation."));
+
+        // Act
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        var badge = window.FindRow("Orientation").FindVisible<Badge>().Single();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(badge.Content).IsEqualTo("InvalidOperationException");
+            await Assert.That(ToolTip.GetTip(badge)).IsEqualTo("The wall has no orientation.");
+            await Assert.That(window.FindRow("StructuralUsage").FindVisible<TextBlock>().Select(text => text.Text)).Contains("NonBearing");
+        }
+    }
+
+    [Test]
+    public async Task Open_CollectionOfFiveThousandItems_ShowsScrollBarForAllRows(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const int itemCount = 5_000;
+        const double rowHeight = 32;
+        const double listPadding = 4;
+
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        wall.Write("Parameters", CreateParameters(itemCount));
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        window.GetMember("Parameters").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any() && window.VisibleRows.OfType<ItemRow>().All(item => !item.IsUnread), cancellationToken);
+        var scrollViewer = window.RowList.FindVisible<ScrollViewer>().First();
+        var firstNames = window.VisibleRows.Take(2).Select(row => row.Name).ToArray();
+
+        scrollViewer.ScrollToEnd();
+        await window.WaitAsync(() => window.VisibleRows[^1] is ItemRow { IsUnread: false }, cancellationToken);
+
+        // Assert
+        var items = window.Inspector.CurrentStep!.Rows.Cast<ItemRow>().ToArray();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(scrollViewer.Extent.Height).IsEqualTo(itemCount * rowHeight + 2 * listPadding);
+            await Assert.That(firstNames).IsEquivalentTo(["Parameter 1", "Parameter 2"], CollectionOrdering.Matching);
+            await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("Parameter 5000");
+            await Assert.That(items.Count(item => !item.IsUnread)).IsLessThan(200).Because("the list reads only the visible items");
+        }
+    }
+
+    [Test]
+    public async Task Search_Collection_ReadsAllItemsAndFindsLastOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        wall.Write("Parameters", CreateParameters(5_000));
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.GetMember("Parameters").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any(), cancellationToken);
+
+        // Act
+        window.Inspector.CurrentStep!.SearchText = "parameter 5000";
+        await window.WaitAsync(() => window.Inspector.CurrentStep!.Rows.Count > 0 && window.Inspector.CurrentStep!.Status.Length == 0, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep!.Rows.Select(row => row.Name)).IsEquivalentTo(["Parameter 5000"]);
+    }
+
+    [Test]
+    public async Task Refresh_ModelChanged_ReadsOutdatedRowsAgain(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        Change(desktop, wall, "Flipped", value: false);
+        await window.WaitAsync(() => window.Inspector.CurrentStep!.IsOutdated, cancellationToken);
+        var isOutdated = window.GetMember("Flipped").IsOutdated;
+        var textBeforeRefresh = window.GetMember("Flipped").Text;
+
+        window.Press(PhysicalKey.F5);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isOutdated).IsTrue();
+            await Assert.That(textBeforeRefresh).IsEqualTo("true");
+            await Assert.That(window.Inspector.CurrentStep!.IsOutdated).IsFalse();
+            await Assert.That(window.Members).All(member => !member.IsOutdated);
+            await Assert.That(window.GetMember("Flipped").Text).IsEqualTo("false");
+            await Assert.That(window.GetMember("Flipped").PreviousText).IsEqualTo("true");
+            await Assert.That(window.GetMember("Width").PreviousText).IsNull();
+        }
+    }
+
+    [Test]
+    public async Task Refresh_FirstMemberTakesTenSeconds_ShowsVisibleValuesAtEndOfListBefore(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.RowList.FindVisible<ScrollViewer>().First().ScrollToEnd();
+        ConnectedDesktop.Settle();
+        SlowDown(desktop, "CrossSection");
+
+        // Act
+        window.Press(PhysicalKey.F5);
+        await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
+
+        // Assert
+        await Assert.That(window.VisibleRows[^1]).IsEqualTo(window.Inspector.CurrentStep!.Rows[^1]);
+        await Assert.That(window.GetMember("CrossSection").IsUnread).IsTrue();
+    }
+
+    [Test]
+    public async Task Scroll_SlowMembers_ShowsVisibleValuesBeforeHiddenSlowOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["CurtainGrid"] = TimeSpan.FromSeconds(10), ["AssemblyInstanceId"] = TimeSpan.FromSeconds(10) };
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        window.Resize(width: 1200, height: 700);
+        await window.WaitAsync(() => window.Members is { Count: > 0 } && !window.GetMember("CrossSection").IsUnread, cancellationToken);
+
+        // Act
+        window.RowList.FindVisible<ScrollViewer>().First().ScrollToEnd();
+        ConnectedDesktop.Settle();
+        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
+
+        // Assert
+        await Assert.That(window.VisibleRows[^1]).IsEqualTo(window.Inspector.CurrentStep!.Rows[^1]);
+        await Assert.That(window.GetMember("AssemblyInstanceId").IsUnread).IsTrue();
+    }
+
+    [Test]
+    public async Task Open_OtherObject_CancelsReadingOfPreviousOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        SlowDown(desktop, "CurtainGrid");
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitAsync(() => window.Members is { Count: > 0 } && !window.GetMember("CrossSection").IsUnread, cancellationToken);
+        var previousMembers = window.Members;
+
+        // Act
+        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Document]);
+        await window.WaitAsync(() => window.Members.Count > 0 && window.Members[0] != previousMembers[0], cancellationToken);
+        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Inspector.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Document");
+            await Assert.That(previousMembers.Single(member => member.Name == "CurtainGrid").IsUnread).IsTrue().Because("the canceled request can't change a row");
+            await Assert.That(previousMembers.Single(member => member.Name == "AssemblyInstanceId").IsUnread).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Open_ClickOnValue_AddsStepAndBreadcrumbReturns(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        window.Click(window.FindRow("WallType").FindVisible<Button>().First(button => button.Command == window.GetMember("WallType").OpenCommand));
+        await window.WaitForMembersAsync(cancellationToken);
+        var openedType = window.Inspector.OpenedObject!.Type;
+        var path = window.Inspector.Path.Select(step => step.Target.Name).ToArray();
+
+        window.Click(window.FindVisible<TextBlock>().First(text => text.Text == $"Wall {wall.Id}"));
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(openedType).IsEqualTo("Autodesk.Revit.DB.WallType");
+            await Assert.That(path).IsEquivalentTo([$"Wall {wall.Id}", "WallType"], CollectionOrdering.Matching);
+            await Assert.That(window.Inspector.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
+            await Assert.That(window.Inspector.HasPath).IsFalse();
+            await Assert.That(window.Inspector.CurrentStep!.SelectedRow).IsEqualTo(window.GetMember("WallType"));
+        }
+    }
+
+    [Test]
+    public async Task Press_EnterAndBackspace_OpensValueAndReturns(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        window.Select("WallType");
+        window.Press(PhysicalKey.Enter);
+        await window.WaitForMembersAsync(cancellationToken);
+        var openedType = window.Inspector.OpenedObject!.Type;
+        window.Press(PhysicalKey.Backspace);
+
+        // Assert
+        await Assert.That(openedType).IsEqualTo("Autodesk.Revit.DB.WallType");
+        await Assert.That(window.Inspector.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Open_NewWindow_ShowsValueInOtherWindow(bool isClick, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        if (isClick)
+        {
+            window.Click(window.FindRow("WallType").FindVisible<Button>().First(button => button.Command == window.GetMember("WallType").OpenCommand), RawInputModifiers.Control);
+        }
+        else
+        {
+            window.Select("WallType");
+            window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        }
+
+        await window.WaitAsync(() => desktop.Windows.Count == 2, cancellationToken);
+        await desktop.Windows[1].WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Inspector.Path).HasSingleItem();
+            await Assert.That(desktop.Windows[1].Inspector.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.WallType");
+            await Assert.That(desktop.Windows[1].Inspector.Path).Count().IsEqualTo(2);
+        }
+    }
+
+    [Test]
+    public async Task TogglePin_Member_ShowsItFirstForEachObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        window.GetMember("UniqueId").TogglePinCommand.Execute(null);
+        ConnectedDesktop.Settle();
+        var firstRows = window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name).ToArray();
+
+        desktop.Addin.Session.RequestWindow([GetDocument(desktop).ActiveView]);
+        await window.WaitAsync(() => window.Inspector.OpenedObject?.Element?.ElementId == GetDocument(desktop).ActiveView.Id, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(firstRows).IsEquivalentTo(["Pinned", "UniqueId"], CollectionOrdering.Matching);
+            await Assert.That(window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name)).IsEquivalentTo(["Pinned", "UniqueId"], CollectionOrdering.Matching);
+            await Assert.That(window.Members.Count(member => member.Name == "UniqueId")).IsEqualTo(1);
+            await Assert.That(await File.ReadAllTextAsync(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "PinnedMembers.json"), cancellationToken)).Contains("UniqueId");
+        }
+    }
+
+    [Test]
+    public async Task Click_PinButtonOfSelectedRow_PinsMember(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var buttonsBefore = window.FindRow("Flipped").FindVisible<Button>().Count();
+
+        // Act
+        window.Select("Flipped");
+        window.Click(window.FindRow("Flipped").FindVisible<Button>().Single());
+
+        // Assert
+        await Assert.That(buttonsBefore).IsEqualTo(0);
+        await Assert.That(window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name)).IsEquivalentTo(["Pinned", "Flipped"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Press_EnterOnGroup_HidesItsMembersAndSelectsGroup(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("Wall");
+
+        // Act
+        window.Press(PhysicalKey.Enter);
+        var namesOfCollapsed = window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name).ToArray();
+        var selectedName = window.Inspector.CurrentStep!.SelectedRow?.Name;
+        window.Press(PhysicalKey.Enter);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(namesOfCollapsed).IsEquivalentTo(["Wall", "HostObject"], CollectionOrdering.Matching);
+            await Assert.That(selectedName).IsEqualTo("Wall");
+            await Assert.That(window.Inspector.CurrentStep!.Rows[1].Name).IsEqualTo("CrossSection");
+        }
+    }
+
+    [Test]
+    [Arguments(900)]
+    [Arguments(1200)]
+    [Arguments(1800)]
+    public async Task Resize_Window_ShowsCompleteTypeOfException(int width, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        wall.Write("Orientation", new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The wall has no orientation."));
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+
+        // Act
+        window.Resize(width, height: 800);
+        await window.WaitForMembersAsync(cancellationToken);
+        Change(desktop, wall, "Flipped", value: false);
+        await window.WaitAsync(() => window.GetMember("Orientation").IsOutdated, cancellationToken);
+
+        // Assert
+        await Assert.That(IsCut(window.FindRow("Orientation").FindVisible<TextBlock>().Single(text => text.Text == "InvalidOperationException"))).IsFalse();
+    }
+
+    [Test]
+    public async Task Resize_WideWindow_ShowsCompleteNames(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+
+        // Act
+        window.Resize(width: 1800, height: 800);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        var names = window.VisibleRows.OfType<MemberRow>().Select(member => member.Name).ToHashSet();
+        var cutNames = window.RowList.FindVisible<TextBlock>().Where(text => names.Contains(text.Text ?? string.Empty) && IsCut(text)).Select(text => text.Text);
+
+        await Assert.That(names).Contains("GetValidWrappingLocationIndices()");
+        await Assert.That(cutNames).IsEmpty();
+    }
+
+    [Test]
+    public async Task Search_KindOfMembers_FindsNamesAndValuesOfKind(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var options = window.Inspector.Options;
+
+        // Act
+        options.SelectedKind = options.Kinds.First(kind => kind.Kind is MemberKind.Property);
+        window.FindVisible<TextBox>().Single().Text = "partition";
+        ConnectedDesktop.Settle();
+        var foundByValue = window.Members.Select(member => member.Name).ToArray();
+
+        window.FindVisible<TextBox>().Single().Text = "stacked";
+        ConnectedDesktop.Settle();
+        var foundByName = window.Members.Select(member => member.Name).ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(foundByValue).IsEquivalentTo(["WallType", "Name"], CollectionOrdering.Matching);
+            await Assert.That(foundByName).IsEquivalentTo(["IsStackedWall", "IsStackedWallMember", "StackedWallOwnerId"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Search_NoMemberFound_ShowsAllAfterClick(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var memberCount = window.Members.Count;
+
+        // Act
+        window.Inspector.CurrentStep!.SearchText = "Nothing has this name";
+        ConnectedDesktop.Settle();
+        var emptyState = window.FindVisible<EmptyState>().Single();
+        window.Click(emptyState.FindVisible<Button>().Single());
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(emptyState.Header).IsEqualTo("No members found");
+            await Assert.That(window.Members).Count().IsEqualTo(memberCount);
+            await Assert.That(window.Inspector.CurrentStep!.SearchText).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Press_Letter_StartsSearch(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("Flipped");
+
+        // Act
+        window.KeyTextInput("w");
+        ConnectedDesktop.Settle();
+        window.KeyTextInput("i");
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep!.SearchText).IsEqualTo("wi");
+        await Assert.That(window.FindVisible<TextBox>().Single().IsFocused).IsTrue();
+    }
+
+    [Test]
+    public async Task Press_AltF8OnDeferredMember_EvaluatesItInTransaction(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var stateBefore = window.GetMember("Flip()").Member.State;
+
+        // Act
+        window.Select("Flip()");
+        window.Press(PhysicalKey.F8, RawInputModifiers.Alt);
+        await window.WaitAsync(() => window.GetMember("Flip()") is { CanEvaluate: false, IsPending: false } && window.Inspector.CurrentStep!.IsOutdated, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(stateBefore).IsEqualTo(MemberState.Deferred);
+            await Assert.That(window.FindRow("Flip()").FindVisible<TextBlock>().Select(text => text.Text)).Contains("No return value");
+            await Assert.That(window.GetMember("Flipped").IsOutdated).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Refresh_DeletedElement_ShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var document = GetDocument(desktop);
+        var wall = document.Walls[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = document.Delete([wall]) });
+        await window.WaitAsync(() => window.Inspector.CurrentStep!.IsOutdated, cancellationToken);
+        window.Press(PhysicalKey.F5);
+        await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null, cancellationToken);
+
+        // Assert
+        await Assert.That(window.FindVisible<EmptyState>().Single().Header).IsEqualTo("The object is deleted");
+        await Assert.That(window.FindVisible<RowListView>()).IsEmpty();
+    }
+
+    [Test]
+    public async Task Refresh_ClosedDocument_ShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        desktop.Addin.Revit.IsDocumentOpen = false;
+        window.Press(PhysicalKey.F5);
+        await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null, cancellationToken);
+
+        // Assert
+        await Assert.That(window.FindVisible<EmptyState>().Single().Header).IsEqualTo("The document is closed");
+        await Assert.That(window.Inspector.CurrentStep!.Status).IsEmpty();
+    }
+
+    [Test]
+    public async Task Open_DialogBlocksRevitLongerThanTimeLimit_ShowsValuesAfterDialog(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitAsync(() => window.Members.Count > 0 && window.Inspector.IsWaiting, cancellationToken);
+        timeProvider.Advance(RequestQueue.TimeLimit);
+        ConnectedDesktop.Settle();
+        var infoBar = window.FindVisible<InfoBar>().Single();
+        var unreadCount = window.Members.Count(member => member.IsUnread);
+
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(infoBar.Title).IsEqualTo("Waiting for Revit");
+            await Assert.That(unreadCount).IsGreaterThan(0);
+            await Assert.That(window.Inspector.IsWaiting).IsFalse();
+            await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Press_Escape_StopsReading(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        SlowDown(desktop, "CurtainGrid");
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitAsync(() => window.Members.Count > 0 && !window.GetMember("CrossSection").IsUnread, cancellationToken);
+
+        // Act
+        window.Press(PhysicalKey.Escape);
+        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.GetMember("CrossSection").Text).IsEqualTo("Vertical");
+            await Assert.That(window.GetMember("Flipped").CanEvaluate).IsTrue();
+            await Assert.That(window.Members).All(member => !member.IsPending);
+        }
+    }
+
+    [Test]
+    public async Task Open_RequestWithoutObjects_OpensSelectionOfRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var header = window.FindVisible<EmptyState>().Single().Header;
+
+        // Act
+        desktop.Addin.Selection.Select([wall]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(header).IsEqualTo("Select an object");
+        await Assert.That(window.Inspector.OpenedObject!.Element!.ElementId).IsEqualTo(wall.Id);
+    }
+
+    [Test]
+    public async Task Open_SeveralObjects_ShowsThemAsItems(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = GetWalls(desktop);
+
+        // Act
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls[0], walls[1]);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 2, cancellationToken);
+
+        // Assert
+        await Assert.That(window.VisibleRows.Select(row => row.Name)).IsEquivalentTo([walls[0].Name, walls[1].Name], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Open_OtherObject_ReleasesObjectsOfPreviousOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var openObjects = desktop.GetService<OpenObjects>();
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var countOfWall = openObjects.Count;
+
+        // Act
+        for (var index = 1; index <= 3; index++)
+        {
+            var wall = GetWalls(desktop)[index];
+            desktop.Addin.Session.RequestWindow([wall]);
+            await window.WaitAsync(() => window.Inspector.OpenedObject?.Element?.ElementId == wall.Id, cancellationToken);
+            await window.WaitForMembersAsync(cancellationToken);
+        }
+
+        // Assert
+        await Assert.That(countOfWall).IsGreaterThan(1);
+        await Assert.That(openObjects.Count).IsBetween(countOfWall - 5, countOfWall + 5).Because("the walls have almost the same number of values with an identifier");
+    }
+
+    private static bool IsCut(TextBlock text)
+    {
+        return text.TextLayout.TextLines.Any(line => line.HasCollapsed);
+    }
+
+    private static SampleDocument GetDocument(ConnectedDesktop desktop)
+    {
+        return desktop.Addin.Revit.Session.Document!;
+    }
+
+    private static IReadOnlyList<SampleElement> GetWalls(ConnectedDesktop desktop)
+    {
+        return GetDocument(desktop).Walls;
+    }
+
+    private static void SlowDown(ConnectedDesktop desktop, string memberName)
+    {
+        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { [memberName] = TimeSpan.FromSeconds(10) };
+    }
+
+    private static void Change(ConnectedDesktop desktop, SampleElement element, string memberName, SampleValue value)
+    {
+        desktop.Addin.Revit.Commit(() =>
+        {
+            element.Write(memberName, value);
+
+            return new ModelTransaction { Name = "Modify element attributes", ModifiedElements = [element] };
+        });
+    }
+
+    private static SampleCollection CreateParameters(int count)
+    {
+        return new SampleCollection(count, () => Enumerable.Range(1, count).Select(number => new SampleObject("Autodesk.Revit.DB.Parameter", $"Parameter {number}")));
+    }
+}
