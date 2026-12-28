@@ -357,6 +357,7 @@ internal sealed class ShapeViewTests
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
+        await window.WaitAsync(() => window.Members.Any(static member => member.Name == "GetSideFaces()"), cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         window.GetMember("GetSideFaces()").Find();
         window.Press(PhysicalKey.Enter);

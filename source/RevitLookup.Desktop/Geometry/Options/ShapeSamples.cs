@@ -28,9 +28,9 @@ internal static class ShapeSamples
     public static ShapePreview Box { get; } = Create(ShapeKind.BoundingBox, [(0, 0, 0), (4, 3, 2)]);
 
     /// <summary>
-    ///     Gets a vertical face of two triangles.
+    ///     Gets a vertical face of 1200 × 900 mm with two triangles.
     /// </summary>
-    public static ShapePreview Face { get; } = Create(ShapeKind.Face, [(0, 0, 0), (4, 0, 0), (4, 0, 3), (0, 0, 3)]) with
+    public static ShapePreview Face { get; } = Create(ShapeKind.Face, [(0, 0, 0), (4, 0, 0), (4, 0, 3), (0, 0, 3)], unitMillimeters: 300) with
     {
         Triangles =
         [
@@ -40,7 +40,7 @@ internal static class ShapeSamples
     };
 
     /// <summary>
-    ///     Gets a terrain of 18 triangles.
+    ///     Gets a terrain of 1350 × 1350 mm with 18 triangles.
     /// </summary>
     public static ShapePreview Mesh { get; } = Create(
         ShapeKind.Mesh,
@@ -49,7 +49,8 @@ internal static class ShapeSamples
             (0, 1.5, 0.3), (1.5, 1.5, 1), (3, 1.5, 0.7), (4.5, 1.5, 0.2),
             (0, 3, 0.15), (1.5, 3, 0.65), (3, 3, 1.1), (4.5, 3, 0.35),
             (0, 4.5, 0), (1.5, 4.5, 0.2), (3, 4.5, 0.4), (4.5, 4.5, 0.1)
-        ]) with
+        ],
+        unitMillimeters: 300) with
     {
         Triangles =
         [
@@ -100,17 +101,17 @@ internal static class ShapeSamples
     };
 
     /// <summary>
-    ///     Gets a curve of three segments.
+    ///     Gets a curve of three segments with a length of 2.6 m.
     /// </summary>
-    public static ShapePreview Curve { get; } = Create(ShapeKind.Curve, [(0, 0, 0), (3, 1, 0), (4, 4, 0), (8, 4, 0)]) with
+    public static ShapePreview Curve { get; } = Create(ShapeKind.Curve, [(0, 0, 0), (3, 1, 0), (4, 4, 0), (8, 4, 0)], unitMillimeters: 250) with
     {
         Lines = [[0, 1, 2, 3]]
     };
 
     /// <summary>
-    ///     Gets a closed chain of four curves.
+    ///     Gets a closed chain of four curves of 900 × 600 mm.
     /// </summary>
-    public static ShapePreview CurveLoop { get; } = Create(ShapeKind.CurveLoop, [(0, 0, 0), (6, 0, 0), (6, 4, 0), (0, 4, 0)]) with
+    public static ShapePreview CurveLoop { get; } = Create(ShapeKind.CurveLoop, [(0, 0, 0), (6, 0, 0), (6, 4, 0), (0, 4, 0)], unitMillimeters: 150) with
     {
         Lines = [[0, 1, 2, 3, 0]]
     };
@@ -120,14 +121,14 @@ internal static class ShapeSamples
     /// </summary>
     public static ShapePreview Point { get; } = Create(ShapeKind.Point, [(0, 0, 0)]);
 
-    private static ShapePreview Create(ShapeKind kind, IEnumerable<(double X, double Y, double Z)> points)
+    private static ShapePreview Create(ShapeKind kind, IEnumerable<(double X, double Y, double Z)> points, double unitMillimeters = 1000)
     {
         return new ShapePreview
         {
             ShapeKind = kind,
             DocumentId = string.Empty,
             Path = string.Empty,
-            Points = points.Select(static point => new ShapePoint { XMillimeters = point.X * 1000, YMillimeters = point.Y * 1000, ZMillimeters = point.Z * 1000 }).ToArray()
+            Points = points.Select(point => new ShapePoint { XMillimeters = point.X * unitMillimeters, YMillimeters = point.Y * unitMillimeters, ZMillimeters = point.Z * unitMillimeters }).ToArray()
         };
     }
 }

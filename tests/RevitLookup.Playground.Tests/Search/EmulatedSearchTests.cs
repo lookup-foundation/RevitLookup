@@ -100,8 +100,8 @@ internal sealed class EmulatedSearchTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var roots = await connection.Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken);
-        var group = roots.Rows.Single(row => row.Name == groupName);
+        var groups = await connection.GetGroupsAsync(cancellationToken);
+        var group = groups.Single(row => row.Name == groupName);
 
         // Act
         var result = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = builtInCategory, Conditions = [], Skip = 0, Take = int.MaxValue }, cancellationToken);
@@ -113,11 +113,11 @@ internal sealed class EmulatedSearchTests
 
         async Task<IEnumerable<long>> ReadElementIdsAsync(TreeRow row)
         {
-            var children = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = row.RowId, Skip = 0, Take = int.MaxValue }, cancellationToken);
-            var elements = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [.. children.Rows.Where(static child => child.ChildCount == 0).Select(static child => child.ObjectId!)] }, cancellationToken);
+            var children = await connection.GetChildrenAsync(row, cancellationToken);
+            var elements = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [.. children.Where(static child => child.ChildCount == 0).Select(static child => child.ObjectId!)] }, cancellationToken);
             var elementIds = elements.Objects.Select(static item => item.Element!.ElementId).ToList();
 
-            foreach (var child in children.Rows.Where(static child => child.ChildCount > 0))
+            foreach (var child in children.Where(static child => child.ChildCount > 0))
             {
                 elementIds.AddRange(await ReadElementIdsAsync(child));
             }

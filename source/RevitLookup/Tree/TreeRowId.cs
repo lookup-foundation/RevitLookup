@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Inspection.Values;
 
 namespace RevitLookup.Tree;
 
@@ -68,6 +69,17 @@ internal static class TreeRowId
     public static string Append(string rowId, string name)
     {
         return $"{rowId}{Separator}{Uri.EscapeDataString(name)}";
+    }
+
+    /// <summary>
+    ///     Creates the identifier of the row of an element.
+    /// </summary>
+    /// <param name="rowId">The identifier of the parent.</param>
+    /// <param name="elementId">The ID of the element.</param>
+    /// <returns>The identifier of the element. No branch has the same one, because the names in it have no number sign.</returns>
+    public static string AppendElement(string rowId, long elementId)
+    {
+        return $"{rowId}#{ValueText.Format(elementId)}";
     }
 
     /// <summary>

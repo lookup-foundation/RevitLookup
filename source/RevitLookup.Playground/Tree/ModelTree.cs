@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Session;
@@ -20,7 +21,7 @@ using RevitLookup.Playground.Model.Session;
 namespace RevitLookup.Playground.Tree;
 
 /// <summary>
-///     Represents the rows of the document and of the running Revit at one moment.
+///     Represents the rows of the documents and of the running Revit at one moment.
 /// </summary>
 internal sealed class ModelTree
 {
@@ -29,38 +30,26 @@ internal sealed class ModelTree
     /// <summary>
     ///     Initializes a new instance of the <see cref="ModelTree" /> class.
     /// </summary>
-    /// <param name="session">The session with the document.</param>
+    /// <param name="session">The session with the documents.</param>
     /// <param name="grouping">The property that groups the elements.</param>
     public ModelTree(SampleSession session, TreeGrouping grouping)
     {
         var id = $"r:{grouping}";
-        var rows = new List<TreeChild>();
 
-        if (session.Document is { } document)
-        {
-            Groups = CreateGroups(id, document, grouping);
-            rows.Add(CreateViewBranch(id, document));
-
-            foreach (var group in Groups)
-            {
-                rows.Add(group);
-            }
-        }
-
+        Documents = [..session.Documents.Select(document => CreateDocumentBranch(id, document, grouping))];
         Revit = CreateRevitBranch(id, session);
-        rows.Add(Revit);
-        Root = new TreeBranch(id, string.Empty, rows);
+        Root = new TreeBranch(id, string.Empty, [..Documents.Select(TreeChild (document) => document.Branch), Revit]);
     }
 
     /// <summary>
-    ///     Gets the branch with the active view, the groups of the elements, and the running Revit.
+    ///     Gets the branch with the open documents and the running Revit.
     /// </summary>
     public TreeBranch Root { get; }
 
     /// <summary>
-    ///     Gets the groups of the elements, or an empty list if no document is open.
+    ///     Gets the open documents with the branches of the active view and of the groups.
     /// </summary>
-    public IReadOnlyList<TreeBranch> Groups { get; } = [];
+    public IReadOnlyList<(SampleDocument Document, TreeBranch Branch)> Documents { get; }
 
     /// <summary>
     ///     Gets the branch with the objects that the Revit API starts from.
@@ -77,13 +66,89 @@ internal sealed class ModelTree
         return _branches.GetValueOrDefault(id);
     }
 
+    /// <summary>
+    ///     Finds the place of each object, or of the element, the link, or the document that its path starts with.
+    /// </summary>
+    /// <param name="openObjects">The objects. A missing object is <see langword="null" />.</param>
+    /// <returns>The rows from the first level, or an empty list if the tree contains neither.</returns>
+    public IReadOnlyList<ObjectBranch> FindBranches(IReadOnlyList<OpenObject?> openObjects)
+    {
+        var owners = openObjects.Select(FindOwner).ToArray();
+        var rows = owners.OfType<SampleObject>().Distinct().ToDictionary(static owner => owner, static _ => (IReadOnlyList<BranchRow>)[]);
+        AddRows(Root, [], rows, static branch => branch.Item);
+
+        // In a grouping by category or level, an element type has no row, and the group with its elements replaces it
+        if (rows.Any(static row => row is { Key: SampleElementType, Value.Count: 0 }))
+        {
+            AddRows(Root, [], rows, static branch => branch.ElementType);
+        }
+
+        return [..owners.Select(owner => new ObjectBranch { Rows = owner is null ? [] : rows[owner] })];
+    }
+
+    private SampleObject? FindOwner(OpenObject? openObject)
+    {
+        if (openObject is null or { IsFromEvent: true })
+        {
+            return null;
+        }
+
+        return openObject.Document?.HostLink ?? openObject.Element ?? openObject.Document ?? GetObjects(Revit)
+            .Where(item => item.Key is { } key && openObject.Path.StartsWith(key, StringComparison.Ordinal) && (openObject.Path.Length == key.Length || openObject.Path[key.Length] is '.' or '['))
+            .MaxBy(static item => item.Key!.Length);
+    }
+
+    /// <summary>
+    ///     Adds the first place of each object below a branch.
+    /// </summary>
+    /// <remarks>The elements of the active view have their places in the groups.</remarks>
+    private static void AddRows(TreeBranch parent, IReadOnlyList<BranchRow> parentRows, Dictionary<SampleObject, IReadOnlyList<BranchRow>> rows, Func<TreeBranch, SampleObject?> getObject)
+    {
+        foreach (var (index, child) in parent.Children.Index())
+        {
+            var item = child switch
+            {
+                TreeBranch childBranch => getObject.Invoke(childBranch),
+                SampleObject childItem => childItem
+            };
+
+            if (item is not null && rows.TryGetValue(item, out var itemRows) && itemRows.Count == 0)
+            {
+                rows[item] = CreateRows();
+            }
+
+            if (child is TreeBranch { Item: not SampleElement } branch)
+            {
+                AddRows(branch, CreateRows(), rows, getObject);
+            }
+
+            IReadOnlyList<BranchRow> CreateRows() => [..parentRows, new BranchRow { Index = index, RowId = parent.GetRowId(child) }];
+        }
+    }
+
+    private static IEnumerable<SampleObject> GetObjects(TreeChild child)
+    {
+        return child switch
+        {
+            TreeBranch branch => [..branch.Item is { } item ? [item] : (IEnumerable<SampleObject>)[], ..branch.Children.SelectMany(GetObjects)],
+            SampleObject item => [item]
+        };
+    }
+
+    private (SampleDocument Document, TreeBranch Branch) CreateDocumentBranch(string parentId, SampleDocument document, TreeGrouping grouping)
+    {
+        var id = $"{parentId}/{document.Id}";
+
+        return (document, Add(new TreeBranch(id, document.Name, [CreateViewBranch(id, document), ..CreateGroups(id, document, grouping).Select(TreeChild (group) => group)]) { Item = document }));
+    }
+
     private TreeBranch CreateViewBranch(string parentId, SampleDocument document)
     {
         var id = $"{parentId}/view";
         var view = document.ActiveView;
         var visibleElements = document.Elements.Where(element => element.Level?.Name == view.Name);
 
-        return Add(new TreeBranch(id, view.Name, [..CreateCategories(id, visibleElements).Select(TreeChild (category) => category)])
+        return Add(new TreeBranch(id, view.Title, [..CreateCategories(id, visibleElements).Select(TreeChild (category) => category)])
         {
             Description = "Active view",
             Item = view
@@ -145,16 +210,16 @@ internal sealed class ModelTree
             .Select(TreeChild (type) => CreateType(id, type.Key!, [..type.OrderBy(static element => element.Id)]));
 
         var elementsWithoutType = elementsByType[null]
-            .OrderBy(static element => element.Name, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(static element => element.Title, StringComparer.OrdinalIgnoreCase)
             .ThenBy(static element => element.Id)
             .Select(TreeChild (element) => element);
 
         return Add(new TreeBranch(id, name, [..types, ..elementsWithoutType]) { Description = TreeBranch.FormatCount(elements.Count) });
     }
 
-    private TreeBranch CreateType(string parentId, string name, IReadOnlyList<TreeChild> elements)
+    private TreeBranch CreateType(string parentId, string name, IReadOnlyList<SampleElement> elements)
     {
-        return Add(new TreeBranch($"{parentId}/{name}", name, elements) { Description = TreeBranch.FormatCount(elements.Count) });
+        return Add(new TreeBranch($"{parentId}/{name}", name, [..elements.Select(TreeChild (element) => element)]) { Description = TreeBranch.FormatCount(elements.Count), ElementType = elements[0].ElementType });
     }
 
     private TreeBranch CreateRevitBranch(string parentId, SampleSession session)

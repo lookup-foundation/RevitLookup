@@ -14,6 +14,8 @@
 
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Inspection.Objects;
+using RevitLookup.Sessions;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Descriptors.Tests.Tree;
 
@@ -35,22 +37,80 @@ internal sealed class RevitTreeTests : ContractsTest
 
         // Act
         var roots = await Task.Run(() => Tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, cancellationToken), cancellationToken);
-        var rows = roots.Rows;
+        var documentRow = roots.Rows.Single(row => row.Name == RevitSession.GetName(Document));
+        var documentRows = await GetChildrenAsync(documentRow, cancellationToken);
+        var rows = documentRows;
 
         foreach (var branchName in branchNames)
         {
-            var branch = rows.Last(row => row.Name == branchName);
-            var children = await Task.Run(() => Tree.GetChildrenAsync(new GetChildrenRequest { RowId = branch.RowId, Skip = 0, Take = 100 }, cancellationToken), cancellationToken);
-            rows = children.Rows;
+            rows = await GetChildrenAsync(rows.Last(row => row.Name == branchName), cancellationToken);
         }
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(roots.Rows[0].Name).IsEqualTo(Document.ActiveView.Name);
-            await Assert.That(roots.Rows[0].Description).IsEqualTo("Active view");
+            await Assert.That(documentRows[0].Name).IsEqualTo(Document.ActiveView.Title);
+            await Assert.That(documentRows[0].Description).IsEqualTo("Active view");
             await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo([$"{Wall.Id.ToInt64()}"]);
         }
+    }
+
+    [Test]
+    [Arguments(TreeGrouping.Category)]
+    [Arguments(TreeGrouping.Level)]
+    [Arguments(TreeGrouping.Class)]
+    public async Task GetBranches_Wall_ReturnsPlacesOfItsRows(TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
+        var roots = await Task.Run(() => Tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, cancellationToken), cancellationToken);
+
+        // Act
+        var result = await Task.Run(() => Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [wall.ObjectId], Grouping = grouping }, cancellationToken), cancellationToken);
+
+        // Assert
+        var rows = roots.Rows;
+        var branch = result.Branches.Single();
+
+        using (Assert.Multiple())
+        {
+            foreach (var place in branch.Rows)
+            {
+                await Assert.That(rows[place.Index].RowId).IsEqualTo(place.RowId);
+                rows = place == branch.Rows[^1] ? [rows[place.Index]] : await GetChildrenAsync(rows[place.Index], cancellationToken);
+            }
+
+            await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo([$"{Wall.Id.ToInt64()}"]);
+        }
+    }
+
+    [Test]
+    [Arguments(TreeGrouping.Category)]
+    [Arguments(TreeGrouping.Level)]
+    public async Task GetBranches_WallType_ReturnsGroupWithItsWall(TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
+        var wallType = await OpenAsync($"{Wall.WallType.Id.ToInt64()}", cancellationToken);
+
+        // Act
+        var result = await Task.Run(() => Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [wall.ObjectId, wallType.ObjectId], Grouping = grouping }, cancellationToken), cancellationToken);
+
+        // Assert
+        await Assert.That(result.Branches[1].Rows).IsEquivalentTo(result.Branches[0].Rows.SkipLast(1), CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task GetBranches_ActiveView_ReturnsFirstRowOfDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var view = await OpenAsync($"{Document.ActiveView.Id.ToInt64()}", cancellationToken);
+
+        // Act
+        var result = await Task.Run(() => Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [view.ObjectId], Grouping = TreeGrouping.Category }, cancellationToken), cancellationToken);
+
+        // Assert
+        await Assert.That(result.Branches.Single().Rows.Skip(1).Select(static row => row.Index)).IsEquivalentTo([0]);
     }
 
     [Test]
@@ -118,10 +178,10 @@ internal sealed class RevitTreeTests : ContractsTest
         var roots = await Task.Run(() => Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken), cancellationToken);
 
         // Act
-        var children = await Task.Run(() => Tree.GetChildrenAsync(new GetChildrenRequest { RowId = roots.Rows[^1].RowId, Skip = 0, Take = 100 }, cancellationToken), cancellationToken);
+        var rows = await GetChildrenAsync(roots.Rows[^1], cancellationToken);
 
         // Assert
-        await Assert.That(string.Join(", ", children.Rows.Select(static row => row.Name))).IsEqualTo("Application, UIApplication, UIControlledApplication, UI components, Commands, Performance adviser, Updaters, Schemas, External services");
+        await Assert.That(string.Join(", ", rows.Select(static row => row.Name))).IsEqualTo("Application, UIApplication, UIControlledApplication, UI components, Commands, Performance adviser, Updaters, Schemas, External services");
     }
 
     [Test]
@@ -135,6 +195,13 @@ internal sealed class RevitTreeTests : ContractsTest
 
         // Assert
         await Assert.That(description.Type).IsEqualTo(expectedType);
+    }
+
+    private async Task<IReadOnlyList<TreeRow>> GetChildrenAsync(TreeRow row, CancellationToken cancellationToken)
+    {
+        var children = await Task.Run(() => Tree.GetChildrenAsync(new GetChildrenRequest { RowId = row.RowId, Skip = 0, Take = 100 }, cancellationToken), cancellationToken);
+
+        return children.Rows;
     }
 
     private Task<TreeRows> FindAsync(string text, CancellationToken cancellationToken)

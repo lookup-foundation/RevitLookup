@@ -43,7 +43,7 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
-    ///     An event that is raised when the document opens or closes, when Revit starts or stops processing the requests, and when the theme changes.
+    ///     An event that is raised when a document opens or closes, when Revit starts or stops processing the requests, and when the theme changes.
     /// </summary>
     public event EventHandler? StateChanged;
 
@@ -125,27 +125,16 @@ internal sealed class EmulatedRevit
     public bool IsDocumentOpen
     {
         get => Session.Document is not null;
-        set
-        {
-            lock (_lock)
-            {
-                if (value == IsDocumentOpen)
-                {
-                    return;
-                }
+        set => ChangeDocuments(value, () => IsDocumentOpen, Session.OpenDocument, Session.CloseDocument);
+    }
 
-                if (value)
-                {
-                    Session.OpenDocument();
-                }
-                else
-                {
-                    Session.CloseDocument();
-                }
-
-                StateChanged?.Invoke(this, EventArgs.Empty);
-            }
-        }
+    /// <summary>
+    ///     Gets or sets a value indicating whether a new project is open together with the document.
+    /// </summary>
+    public bool IsNewProjectOpen
+    {
+        get => Session.NewProject is not null;
+        set => ChangeDocuments(value, () => IsNewProjectOpen, Session.OpenNewProject, Session.CloseNewProject);
     }
 
     /// <summary>
@@ -210,6 +199,20 @@ internal sealed class EmulatedRevit
     public void ReportChange(ModelTransaction transaction)
     {
         TransactionCommitted?.Invoke(this, transaction);
+    }
+
+    private void ChangeDocuments(bool shouldBeOpen, Func<bool> isOpen, Action open, Action close)
+    {
+        lock (_lock)
+        {
+            if (shouldBeOpen == isOpen.Invoke())
+            {
+                return;
+            }
+
+            (shouldBeOpen ? open : close).Invoke();
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void ChangeState<TValue>(ref TValue field, TValue value)

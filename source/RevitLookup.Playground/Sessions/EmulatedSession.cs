@@ -115,7 +115,7 @@ internal sealed class EmulatedSession : ISession
     {
         return new SessionState
         {
-            Documents = _revit.Session.Document is { } document ? [new OpenDocument { Id = document.Id, Name = document.Name }] : [],
+            Documents = [.._revit.Session.Documents.Select(static document => new OpenDocument { Id = document.Id, Name = document.Name })],
             WaitReason = _revit.WaitReason,
             Theme = GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.Theme) ? _revit.Theme : null
         };

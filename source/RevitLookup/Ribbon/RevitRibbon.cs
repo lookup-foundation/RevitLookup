@@ -29,7 +29,7 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
     private const string PanelName = "RevitLookup";
     private const string SelectionShortcut = "Fn12";
     private const string SelectionText = "Inspect Selection";
-    private const string SelectionToolTip = "Shows the properties and methods of the selected elements. If the selection is empty, the window shows the active view.";
+    private const string SelectionToolTip = "Shows the properties and methods of the selected elements, or of the active view if the selection is empty.";
 
     private RibbonPanel? _modifyPanel;
 
@@ -43,7 +43,7 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
 
         var openButton = button.AddPushButton<OpenWindowCommand>("Open RevitLookup").SetAvailabilityController<AlwaysAvailableController>();
         SetProductIcon(openButton);
-        openButton.SetToolTip("Opens the window or brings it to the front.");
+        openButton.SetToolTip("Shows the RevitLookup window.");
 
         var selectionButton = AddCommand<OpenSelectionCommand>(button, SelectionText, "Selection", SelectionToolTip);
         AddCommand<OpenActiveViewCommand>(button, "Inspect Active View", "ActiveView", "Shows the properties and methods of the active view.");

@@ -193,7 +193,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// <inheritdoc />
     public string GetElementName(object element)
     {
-        return ((SampleElement)element).Name;
+        return element is SampleView view ? $"Floor Plan: {view.Name}" : ((SampleElement)element).Name;
     }
 
     /// <inheritdoc />

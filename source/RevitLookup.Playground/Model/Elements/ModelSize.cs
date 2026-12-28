@@ -15,12 +15,12 @@
 namespace RevitLookup.Playground.Model.Elements;
 
 /// <summary>
-///     Determines the number of the elements in the sample document.
+///     Determines the number of the model elements in the sample document.
 /// </summary>
 internal enum ModelSize
 {
     /// <summary>
-    ///     A project without a building: two levels with their views.
+    ///     A project without model elements: two levels, their views, and materials.
     /// </summary>
     Empty,
 
@@ -30,7 +30,7 @@ internal enum ModelSize
     Medium,
 
     /// <summary>
-    ///     A project that repeats the elements of the office building.
+    ///     A project that repeats the model elements of the office building.
     /// </summary>
     Large
 }

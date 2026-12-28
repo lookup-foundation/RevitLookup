@@ -39,9 +39,14 @@ internal class SampleObject(string type, string name)
     public string Name => name;
 
     /// <summary>
+    ///     Gets the name that the clients show.
+    /// </summary>
+    public virtual string Title => Name;
+
+    /// <summary>
     ///     Gets the text of a value that refers to the object.
     /// </summary>
-    public virtual string Text => Name;
+    public virtual string Text => Title;
 
     /// <summary>
     ///     Gets or initializes the name in the Revit API, which also finds the object, or <see langword="null" /> if it equals <see cref="Name" />.

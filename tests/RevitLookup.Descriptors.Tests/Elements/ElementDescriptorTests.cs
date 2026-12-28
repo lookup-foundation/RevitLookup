@@ -35,6 +35,27 @@ internal sealed class ElementDescriptorTests : DocumentTest
     }
 
     [Test]
+    [Arguments(ViewType.FloorPlan)]
+    [Arguments(ViewType.DrawingSheet)]
+    [Arguments(ViewType.Schedule)]
+    [Arguments(ViewType.Undefined)]
+    public async Task Decompose_View_HasTitleWithId(ViewType viewType)
+    {
+        // Arrange
+        var view = Change(() => CreateView(viewType));
+
+        // Act
+        var decomposition = Decompose(view);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(decomposition.Name).IsEqualTo($"{view.Title}, ID{view.Id}");
+            await Assert.That(view.Title).Contains(view.Name).And.IsNotEqualTo(view.Name);
+        }
+    }
+
+    [Test]
     public async Task Decompose_Wall_HasExtensionsOfEachDescribedType()
     {
         // Arrange
@@ -166,5 +187,26 @@ internal sealed class ElementDescriptorTests : DocumentTest
     private static string? GetRowText(Element element)
     {
         return ((IDescriptorAnnotator)RevitDescriptors.Default.GetDescriptor(element)!).RowText;
+    }
+
+    /// <summary>
+    ///     Creates a view of a type, or a template from a floor plan if the type is <see cref="ViewType.Undefined" />.
+    /// </summary>
+    private View CreateView(ViewType viewType)
+    {
+        if (viewType is ViewType.DrawingSheet)
+        {
+            return ViewSheet.Create(Document, ElementId.InvalidElementId);
+        }
+
+        if (viewType is ViewType.Schedule)
+        {
+            return ViewSchedule.CreateSchedule(Document, new ElementId(BuiltInCategory.OST_Walls));
+        }
+
+        var familyType = new FilteredElementCollector(Document).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>().First(static familyType => familyType.ViewFamily == ViewFamily.FloorPlan);
+        var plan = ViewPlan.Create(Document, familyType.Id, Level.Create(Document, elevation: 0).Id);
+
+        return viewType is ViewType.Undefined ? plan.CreateViewTemplate() : plan;
     }
 }

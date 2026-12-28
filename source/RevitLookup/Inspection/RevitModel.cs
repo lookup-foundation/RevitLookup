@@ -24,6 +24,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
+using RevitLookup.Descriptors.Elements;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection.Elements;
@@ -169,7 +170,7 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     /// <inheritdoc />
     public string GetElementName(object element)
     {
-        return ((Element)element).Name;
+        return ElementDescriptor.GetName((Element)element);
     }
 
     /// <inheritdoc />

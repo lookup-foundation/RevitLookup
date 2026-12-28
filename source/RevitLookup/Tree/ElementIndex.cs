@@ -112,10 +112,9 @@ internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TD
 
         foreach (var entry in GetEntries(scope))
         {
-            // An element type belongs to no level, and its category contains the elements of the type
-            if (!entry.Properties.IsType || scope.Grouping is TreeGrouping.Class)
+            if (IsGrouped(entry, scope))
             {
-                Add(entry, root, scope.Grouping);
+                GetBranch(entry, root, scope.Grouping).Add(entry);
             }
 
             yield return null;
@@ -132,6 +131,35 @@ internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TD
     public ElementBranch GetGroups(GroupScope scope)
     {
         return _groups[scope];
+    }
+
+    /// <summary>
+    ///     Finds the place of an element in the groups of a scope.
+    /// </summary>
+    /// <param name="elementId">The ID of the element.</param>
+    /// <param name="scope">The elements and the property of the first level.</param>
+    /// <returns>The element and the branch that contains it, or <see langword="null" /> if the groups don't contain the element.</returns>
+    public (ElementEntry Entry, ElementBranch Branch)? Find(long elementId, GroupScope scope)
+    {
+        return _entries.TryGetValue(elementId, out var entry) && IsGrouped(entry, scope) ? (entry, GetBranch(entry, _groups[scope], scope.Grouping)) : null;
+    }
+
+    /// <summary>
+    ///     Finds the group with the elements of a type.
+    /// </summary>
+    /// <param name="typeId">The ID of the element type.</param>
+    /// <param name="scope">The elements and the property of the first level.</param>
+    /// <returns>The first group in the order of the rows, or <see langword="null" /> if the scope contains no element of the type.</returns>
+    public ElementBranch? FindTypeBranch(long typeId, GroupScope scope)
+    {
+        if (!_entries.TryGetValue(typeId, out var elementType) || !elementType.Properties.IsType)
+        {
+            return null;
+        }
+
+        var name = GetName(elementType);
+
+        return _groups[scope].GetDescendants().FirstOrDefault(branch => branch.IsElementType && branch.Key == name && branch.Elements.Any(entry => entry.Properties.TypeId == typeId));
     }
 
     /// <summary>
@@ -219,7 +247,13 @@ internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TD
         _changedTypes.Clear();
     }
 
-    private void Add(ElementEntry entry, ElementBranch root, TreeGrouping grouping)
+    private static bool IsGrouped(ElementEntry entry, GroupScope scope)
+    {
+        // An element type belongs to no level, and its category contains the elements of the type
+        return !entry.Properties.IsType || scope.Grouping is TreeGrouping.Class;
+    }
+
+    private ElementBranch GetBranch(ElementEntry entry, ElementBranch root, TreeGrouping grouping)
     {
         var branch = grouping switch
         {
@@ -228,7 +262,7 @@ internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TD
             _ => GetCategoryBranch(entry, root)
         };
 
-        GetTypeBranch(entry, branch).Add(entry);
+        return GetTypeBranch(entry, branch);
     }
 
     private ElementBranch GetCategoryBranch(ElementEntry entry, ElementBranch parent)

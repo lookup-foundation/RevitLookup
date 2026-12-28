@@ -56,19 +56,8 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// <summary>
     ///     Opens the object at a path.
     /// </summary>
-    /// <param name="path">The path.</param>
-    /// <returns>The open object.</returns>
-    /// <exception cref="ContractException">A part of the path has no object.</exception>
-    public OpenObject Open(string path)
-    {
-        return Open(path, session.Document);
-    }
-
-    /// <summary>
-    ///     Opens the object at a path in a document.
-    /// </summary>
     /// <param name="path">The path. The path of an object in a linked document starts in the linked document or with the ID of the link.</param>
-    /// <param name="document">The document, or <see langword="null" /> if no document is open.</param>
+    /// <param name="document">The document with the elements, or <see langword="null" /> if no document is open.</param>
     /// <returns>The open object.</returns>
     /// <exception cref="ContractException">A part of the path has no object.</exception>
     public OpenObject Open(string path, SampleDocument? document)
@@ -106,7 +95,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         {
             ObjectId = openObject.Id,
             Path = openObject.Path,
-            Name = openObject.Item.Name,
+            Name = openObject.Item.Title,
             Description = openObject.Item.Description,
             Summary = openObject.Item.Summary,
             Type = openObject.Item.Type,
