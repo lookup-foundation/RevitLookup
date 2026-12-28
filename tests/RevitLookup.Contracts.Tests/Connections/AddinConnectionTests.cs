@@ -226,6 +226,8 @@ internal sealed class AddinConnectionTests
         await Assert.That(request.ObjectIds).IsEquivalentTo(["o:41"]);
     }
 
+#if NET
+    // Only the versions of Revit on .NET run a script
     [Test]
     public async Task RunScript_SeveralOutputs_ArriveInOrder(CancellationToken cancellationToken)
     {
@@ -276,6 +278,7 @@ internal sealed class AddinConnectionTests
         // Assert
         await Assert.That(exception!.DeserializedErrorData).IsEqualTo(new DocumentClosedError());
     }
+#endif
 
     /// <summary>
     ///     Returns the errors with their codes.
