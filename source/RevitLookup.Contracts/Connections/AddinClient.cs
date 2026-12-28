@@ -32,7 +32,7 @@ namespace RevitLookup.Contracts.Connections;
 /// </summary>
 /// <remarks>
 ///     <para>If the add-in rejects a request, its task fails with <see cref="RemoteInvocationException" />.</para>
-///     <para>If the connection closes before the response, the task fails with <see cref="ConnectionLostException" />.</para>
+///     <para>If the connection closes before the response, the task fails with <see cref="ConnectionLostException" /> or <see cref="IOException" />.</para>
 /// </remarks>
 public sealed class AddinClient : IDisposable
 {

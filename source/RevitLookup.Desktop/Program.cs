@@ -34,7 +34,7 @@ try
 
     return 0;
 }
-catch (ConnectionLostException)
+catch (Exception exception) when (exception is ConnectionLostException or IOException)
 {
     // Revit closed during the handshake
     return 0;
