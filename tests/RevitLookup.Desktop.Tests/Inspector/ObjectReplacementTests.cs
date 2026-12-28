@@ -86,6 +86,46 @@ internal sealed class ObjectReplacementTests
     }
 
     [Test]
+    public async Task IsFindingRows_OpenObject_ReadsHiddenMembersAfterTree(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var objectReader = desktop.GetService<ObjectReader>();
+        var previousWall = await objectReader.OpenAsync($"{desktop.Walls[2].Id}", documentId: null, cancellationToken);
+        var nextWall = await objectReader.OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
+        desktop.Addin.Revit.Delay = InspectorViewModel.ReplacementDelay;
+        window.Inspector.Open([previousWall.ObjectId]);
+        await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
+        window.Inspector.IsFindingRows = true;
+
+        // Act
+        window.Inspector.Open([nextWall.ObjectId]);
+        Advance(responseCount: 10);
+        var hasUnreadVisibleRow = window.VisibleRows.Any(row => row.IsUnread);
+        var hasUnreadHiddenMember = window.Members.Any(member => member.IsUnread);
+        window.Inspector.IsFindingRows = false;
+        Advance(responseCount: 10);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(hasUnreadVisibleRow).IsFalse();
+            await Assert.That(hasUnreadHiddenMember).IsTrue().Because("the requests of the tree precede the hidden members");
+            await Assert.That(window.Members.Any(member => member.IsUnread)).IsFalse();
+        }
+
+        void Advance(int responseCount)
+        {
+            for (var index = 0; index < responseCount; index++)
+            {
+                _timeProvider.Advance(desktop.Addin.Revit.Delay);
+                ConnectedDesktop.Settle();
+            }
+        }
+    }
+
+    [Test]
     public async Task Open_ValueAndReturn_ShowsNoEmptyContent(CancellationToken cancellationToken)
     {
         // Arrange

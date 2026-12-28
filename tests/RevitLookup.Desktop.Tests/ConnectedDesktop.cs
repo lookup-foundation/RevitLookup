@@ -21,6 +21,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows;
@@ -41,7 +42,7 @@ internal sealed class ConnectedDesktop : IDisposable
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
     private readonly List<MainWindow> _windows = [];
 
-    private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolders? folders, bool isInspectionDirect)
+    private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolders? folders, bool isDirect)
     {
         Folders = folders ?? new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
         ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
@@ -53,9 +54,10 @@ internal sealed class ConnectedDesktop : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
         builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
 
-        if (isInspectionDirect)
+        if (isDirect)
         {
             builder.Services.Replace(ServiceDescriptor.Singleton<IInspection>(new DirectInspection(Addin.Contracts.Inspection!)));
+            builder.Services.Replace(ServiceDescriptor.Singleton<ITree>(new DirectTree(Addin.Contracts.Tree!)));
         }
 
         _host = builder.Build();
@@ -102,15 +104,15 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <param name="timeProvider">The clock of both processes, or <see langword="null" /> for the clock of the system.</param>
     /// <param name="addin">The add-in, or <see langword="null" /> for a new one with the specified version and model.</param>
     /// <param name="folders">The folders that the caller deletes, or <see langword="null" /> for separate ones.</param>
-    /// <param name="isInspectionDirect"><see langword="true" /> to read the objects through <see cref="DirectInspection" />; <see langword="false" /> to read them through the connection.</param>
+    /// <param name="isDirect"><see langword="true" /> to read the objects and the tree through <see cref="DirectInspection" /> and <see cref="DirectTree" />; <see langword="false" /> to read them through the connection.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the window process.
     /// </returns>
-    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null, ModelSize modelSize = ModelSize.Medium, TimeProvider? timeProvider = null, EmulatedAddin? addin = null, ProductFolders? folders = null, bool isInspectionDirect = false)
+    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null, ModelSize modelSize = ModelSize.Medium, TimeProvider? timeProvider = null, EmulatedAddin? addin = null, ProductFolders? folders = null, bool isDirect = false)
     {
         timeProvider ??= TimeProvider.System;
-        var desktop = new ConnectedDesktop(addin ?? new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLogger.Instance), timeProvider, folders, isInspectionDirect);
+        var desktop = new ConnectedDesktop(addin ?? new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLogger.Instance), timeProvider, folders, isDirect);
         prepare?.Invoke(desktop);
 
         await desktop._host.StartAsync(cancellationToken);

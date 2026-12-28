@@ -33,37 +33,37 @@ internal sealed class DirectInspection(IInspection inspection) : IInspection
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
     {
-        return SendAsync(() => inspection.OpenAsync(request, cancellationToken));
+        return DirectRequest.SendAsync(() => inspection.OpenAsync(request, cancellationToken));
     }
 
     /// <inheritdoc />
     public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
     {
-        return SendAsync(() => inspection.DescribeAsync(request, cancellationToken));
+        return DirectRequest.SendAsync(() => inspection.DescribeAsync(request, cancellationToken));
     }
 
     /// <inheritdoc />
     public Task<GetItemsResult> GetItemsAsync(GetItemsRequest request, CancellationToken cancellationToken)
     {
-        return SendAsync(() => inspection.GetItemsAsync(request, cancellationToken));
+        return DirectRequest.SendAsync(() => inspection.GetItemsAsync(request, cancellationToken));
     }
 
     /// <inheritdoc />
     public Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken)
     {
-        return SendAsync(() => inspection.GetMembersAsync(request, cancellationToken));
+        return DirectRequest.SendAsync(() => inspection.GetMembersAsync(request, cancellationToken));
     }
 
     /// <inheritdoc />
     public Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken)
     {
-        return SendAsync(() => inspection.ReadAsync(request, cancellationToken));
+        return DirectRequest.SendAsync(() => inspection.ReadAsync(request, cancellationToken));
     }
 
     /// <inheritdoc />
     public Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken)
     {
-        return SendAsync(() => inspection.EvaluateAsync(request, cancellationToken));
+        return DirectRequest.SendAsync(() => inspection.EvaluateAsync(request, cancellationToken));
     }
 
     /// <inheritdoc />
@@ -71,20 +71,12 @@ internal sealed class DirectInspection(IInspection inspection) : IInspection
     {
         PreviewRequestCount++;
 
-        return SendAsync(() => inspection.GetPreviewAsync(request, cancellationToken));
+        return DirectRequest.SendAsync(() => inspection.GetPreviewAsync(request, cancellationToken));
     }
 
     /// <inheritdoc />
     public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
     {
         return inspection.ReleaseAsync(request, cancellationToken);
-    }
-
-    // The caller continues before the request starts, as after a request to another process
-    private static async Task<TResult> SendAsync<TResult>(Func<Task<TResult>> send)
-    {
-        await Task.Yield();
-
-        return await send();
     }
 }

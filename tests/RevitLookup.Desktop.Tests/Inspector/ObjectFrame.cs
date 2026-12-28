@@ -13,19 +13,51 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Desktop.Profiler;
+using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
 
 /// <summary>
-///     Represents the content of the list, the status bar, and the profiler in one frame.
+///     Represents the content of the tree, the list, the details, the status bar, and the profiler in one frame.
 /// </summary>
-/// <param name="Step">The last name in the breadcrumbs.</param>
-/// <param name="UnreadRowCount">The number of the visible rows without a value.</param>
-/// <param name="Status">The text of the status bar.</param>
-/// <param name="ProfiledMembers">The names and the times in the order of the profiler.</param>
-internal sealed record ObjectFrame(string Step, int UnreadRowCount, string Status, string ProfiledMembers)
+internal sealed record ObjectFrame
 {
+    /// <summary>
+    ///     Gets the names in the breadcrumbs.
+    /// </summary>
+    public required string Path { get; init; }
+
+    /// <summary>
+    ///     Gets the name of the marked row in the tree, or an empty text.
+    /// </summary>
+    public required string MarkedRow { get; init; }
+
+    /// <summary>
+    ///     Gets the number of all members in the menu with the kinds.
+    /// </summary>
+    public required int MemberCount { get; init; }
+
+    /// <summary>
+    ///     Gets the number of the visible rows without a value.
+    /// </summary>
+    public required int UnreadRowCount { get; init; }
+
+    /// <summary>
+    ///     Gets the title and the names of the facts in the details.
+    /// </summary>
+    public required string Details { get; init; }
+
+    /// <summary>
+    ///     Gets the text of the status bar.
+    /// </summary>
+    public required string Status { get; init; }
+
+    /// <summary>
+    ///     Gets the names and the times in the order of the profiler.
+    /// </summary>
+    public required string ProfiledMembers { get; init; }
+
     /// <summary>
     ///     Reads the content of a window.
     /// </summary>
@@ -34,8 +66,17 @@ internal sealed record ObjectFrame(string Step, int UnreadRowCount, string Statu
     /// <returns>The content.</returns>
     public static ObjectFrame Create(MainWindow window, ProfilerViewModel profiler)
     {
-        var step = window.Inspector.CurrentStep!;
+        var details = window.Inspector.Details.Content;
 
-        return new ObjectFrame(step.Target.Name, window.VisibleRows.Count(row => row.IsUnread), step.Status, string.Join(", ", profiler.Members.Select(member => $"{member.Name} {member.TimeText}")));
+        return new ObjectFrame
+        {
+            Path = string.Join(" › ", window.Inspector.Path.Select(step => step.Target.Name)),
+            MarkedRow = window.Explorer.Tree.SelectedRows.SingleOrDefault()?.Name ?? string.Empty,
+            MemberCount = window.Inspector.Options.Kinds[0].Count,
+            UnreadRowCount = window.VisibleRows.Count(row => row.IsUnread),
+            Details = details is null ? string.Empty : $"{details.Title}: {string.Join(", ", details.Facts.Select(fact => fact.Name))}",
+            Status = window.Inspector.CurrentStep!.Status,
+            ProfiledMembers = string.Join(", ", profiler.Members.Select(member => $"{member.Name} {member.TimeText}"))
+        };
     }
 }

@@ -20,6 +20,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Navigation;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Workspace;
 using TUnit.Core.Executors;
@@ -30,6 +31,8 @@ namespace RevitLookup.Desktop.Tests.Windows;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class WindowAlignmentTests
 {
+    private const double FooterHeight = 34;
+
     [Test]
     [MatrixDataSource]
     public async Task Header_EachSection_HasOneCenterLine([Matrix(WindowState.Normal, WindowState.Maximized)] WindowState state, [Matrix(true, false)] bool isPaneOpen, CancellationToken cancellationToken)
@@ -149,6 +152,39 @@ internal sealed class WindowAlignmentTests
             await Assert.That(focusRectangle.Height).IsGreaterThan(button.Bounds.Height);
             await Assert.That(focusRectangle.Top).IsGreaterThanOrEqualTo(window.FindIslands()[0].Bottom);
             await Assert.That(focusRectangle.Bottom).IsLessThanOrEqualTo(window.Bounds.Height);
+        }
+    }
+
+    [Test]
+    [MatrixDataSource]
+    public async Task Footer_OpenObject_ShowsWholeStatus([Matrix(900, 1200)] double width, [Matrix(true, false)] bool isOutdated, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        if (isOutdated)
+        {
+            window.Inspector.CurrentStep!.MarkOutdated();
+        }
+
+        // Act
+        window.Resize(width, height: 800);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var footer = FindFooter(window);
+        var status = footer.FindVisible<TextBlock>().Single(text => text.Text == window.Inspector.CurrentStep!.Status);
+        var place = window.GetPlace(status);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(status.Text).StartsWith($"{window.Members.Count(member => member.Member.ComputationMilliseconds is not null)} evaluated, ");
+            await Assert.That(status.TextLayout.Width).IsLessThanOrEqualTo(status.Bounds.Width);
+            await Assert.That(place.Left).IsGreaterThan(footer.FindVisible<Button>().Max(button => window.GetPlace(button).Right));
+            await Assert.That(place.Right).IsLessThanOrEqualTo(width);
+            await Assert.That(window.Bounds.Height - window.FindIslands()[0].Bottom).IsEqualTo(FooterHeight);
         }
     }
 

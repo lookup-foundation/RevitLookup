@@ -41,7 +41,7 @@ internal sealed class DetailsFrameTests
     public async Task Open_NextObject_ShowsPreviousAndCompleteNextOne(int responseMilliseconds, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isInspectionDirect: true);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var nextWall = desktop.Walls[1];
         var nextObject = await desktop.GetService<ObjectReader>().OpenAsync($"{nextWall.Id}", documentId: null, cancellationToken);
@@ -65,7 +65,7 @@ internal sealed class DetailsFrameTests
     public async Task Open_FirstObjectWithSlowDescription_ShowsItAtOnce(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isInspectionDirect: true);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 1000);
         var firstObject = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}", documentId: null, cancellationToken);
@@ -92,7 +92,7 @@ internal sealed class DetailsFrameTests
     public async Task Select_NextMember_ShowsPreviousAndCompleteNextOne(int responseMilliseconds, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isInspectionDirect: true);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         await SelectAsync(window, "Location", cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
@@ -114,7 +114,7 @@ internal sealed class DetailsFrameTests
     public async Task Select_MemberWithSlowObject_ShowsListDataAfterDelay(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isInspectionDirect: true);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         await SelectAsync(window, "Location", cancellationToken);
         desktop.Addin.Revit.Delay = 2 * RecordingDuration;
@@ -135,7 +135,7 @@ internal sealed class DetailsFrameTests
     public async Task Select_MembersWithPressedKey_ShowsCurrentMemberAfterDelay(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isInspectionDirect: true);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         foreach (var memberName in new[] { "CrossSection", "CurtainGrid", "Flipped", "IsStackedWall" })
         {
             desktop.Walls[0].Write(memberName, new SampleObject("Autodesk.Revit.DB.ElementId", memberName));
@@ -167,7 +167,7 @@ internal sealed class DetailsFrameTests
     public async Task Open_ObjectWithSlowPicture_PreservesPositionsOfFacts(string category, int index, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isInspectionDirect: true);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var elements = desktop.Addin.Revit.Session.Document!.GetElements(category);
         var objectReader = desktop.GetService<ObjectReader>();
@@ -196,7 +196,7 @@ internal sealed class DetailsFrameTests
     public async Task Open_ObjectWithSlowPicture_RequestsPictureOnce(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isInspectionDirect: true);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var inspection = (DirectInspection)desktop.GetService<IInspection>();
         var objectReader = desktop.GetService<ObjectReader>();

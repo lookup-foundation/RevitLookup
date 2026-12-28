@@ -95,7 +95,7 @@ internal sealed class EventsViewTests
     {
         // Arrange
         var timeProvider = new FakeTimeProvider();
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isInspectionDirect: true);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var (events, nextRow) = await RecordTwoOperationsAsync(desktop, window, timeProvider, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
@@ -113,7 +113,7 @@ internal sealed class EventsViewTests
     {
         // Arrange
         var timeProvider = new FakeTimeProvider();
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isInspectionDirect: true);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var (events, nextRow) = await RecordTwoOperationsAsync(desktop, window, timeProvider, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
