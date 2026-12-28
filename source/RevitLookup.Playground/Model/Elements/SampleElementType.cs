@@ -40,7 +40,7 @@ internal sealed class SampleElementType(SampleDocument document, SampleCategory 
     /// <inheritdoc />
     public override ObjectPreview? CreatePreview()
     {
-        return PreviewKind is null ? null : WallStructure.CreatePreview(Name);
+        return PreviewKind is null ? null : WallStructure.CreatePreview(Document, Name);
     }
 
     /// <inheritdoc />
@@ -69,7 +69,7 @@ internal sealed class SampleElementType(SampleDocument document, SampleCategory 
             "GetCompoundStructure" => layers.Count > 0 ? WallStructure.CreateObject(Document, Name) : NullObject,
             "GetSimilarTypes" => Collection(Document.GetElementTypes(Category.Name)),
             "GetDependentElements" => Collection([this]),
-            "GetPreviewImage" => Image(128, 128),
+            "GetPreviewImage" => Image("System.Drawing.Bitmap", 128, 128),
             _ => base.GetValue(memberName)
         };
     }

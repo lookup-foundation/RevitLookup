@@ -91,7 +91,7 @@ internal sealed class SampleDocumentTests
         var parameters = SampleCategory.All.SelectMany(category => document.GetElements(category.Name).Take(1).Concat(document.GetElementTypes(category.Name))).SelectMany(static element => element.Parameters);
 
         // Assert
-        await Assert.That(parameters.Select(static parameter => parameter.BuiltInParameter).Distinct().Except(names)).IsEmpty();
+        await Assert.That(parameters.Select(static parameter => parameter.BuiltInParameter).OfType<string>().Distinct().Except(names)).IsEmpty();
     }
 
     [Test]

@@ -69,13 +69,19 @@ internal sealed partial class ObjectPath
     private static string GetName(Match match)
     {
         return match.Groups["member"].Success ? match.Groups["member"].Value
-            : match.Groups["key"].Success ? match.Groups["key"].Value
+            : match.Groups["key"].Success ? EscapePattern.Replace(match.Groups["key"].Value, "$1")
             : match.Groups["index"].Value;
     }
 
     /// <summary>
     ///     Matches a member with optional empty parentheses, a key in quotes, or a number in brackets.
     /// </summary>
-    [GeneratedRegex("""\G(?:\.?(?<member>[^.\[\]()"]+)(?:\(\))?|\["(?<key>[^"]*)"\]|\[(?<index>\d+)\])""", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("""\G(?:\.?(?<member>[^.\[\]()"]+)(?:\(\))?|\["(?<key>(?:[^"\\]|\\.)*)"\]|\[(?<index>\d+)\])""", RegexOptions.CultureInvariant)]
     private static partial Regex PartPattern { get; }
+
+    /// <summary>
+    ///     Matches a character of a key with the backslash before it.
+    /// </summary>
+    [GeneratedRegex("""\\(.)""", RegexOptions.CultureInvariant)]
+    private static partial Regex EscapePattern { get; }
 }

@@ -31,9 +31,6 @@ namespace RevitLookup.Playground.Inspection;
 /// <param name="defaultValues">The values of the members that the sample doesn't specify.</param>
 internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members, ObjectReader reader, DefaultValues defaultValues)
 {
-    // The request has no limits for the value, therefore the response contains the whole text and the identifier of a collection
-    private static readonly ReadLimits Limits = new(0, int.MaxValue);
-
     /// <summary>
     ///     Calls a member.
     /// </summary>
@@ -43,8 +40,10 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
     /// <exception cref="ContractException">The object has no such member, or Revit rolled back the transaction.</exception>
     public InspectedMember Evaluate(OpenObject owner, EvaluateMemberRequest request)
     {
-        var member = members.GetMembers(owner.Item).FirstOrDefault(member => member.Declaration.Name == request.MemberName && HasArguments(member, request.Arguments.Count))
+        var member = members.GetMembers(owner.Item).FirstOrDefault(member => member.Parameter is null && member.Declaration.Name == request.MemberName && HasArguments(member, request.Arguments.Count))
                      ?? throw new ContractException(new NotFoundError { MissingPart = $"{request.MemberName}({string.Join(", ", request.Arguments)})" });
+
+        var limits = new ReadLimits(request.MaxItemCount, request.MaxTextLength);
 
         if (member.State is MemberState.Disabled || (member.ChangesDocument && !request.IsInTransaction))
         {
@@ -53,7 +52,7 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
 
         if (member.State is MemberState.Pending && request.Arguments.Count == 0)
         {
-            return reader.Read(owner, member, Limits);
+            return reader.Read(owner, member, limits);
         }
 
         if (request.IsInTransaction && owner.Element is { } element)
@@ -66,7 +65,7 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
             });
         }
 
-        return reader.CreateResult(owner, member, defaultValues.Create(owner.Item, member.Declaration), Limits);
+        return reader.CreateResult(owner, member, defaultValues.Create(owner.Item, member.Declaration), limits);
     }
 
     private static bool HasArguments(ObjectMember member, int count)

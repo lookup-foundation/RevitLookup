@@ -12,12 +12,17 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
+using Avalonia.Media.Imaging;
+using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Model.Elements;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Tests.Inspection;
 
@@ -33,6 +38,7 @@ internal sealed class EmulatedInspectionTests
     [Arguments($"{Wall}.WallType.GetCompoundStructure()", "Autodesk.Revit.DB.CompoundStructure", "CompoundStructure")]
     [Arguments($"{Wall}.Parameters[\"Length\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
     [Arguments($"{Wall}.Parameters[\"CURVE_ELEM_LENGTH\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
+    [Arguments($"{Wall}.Parameters[\"Studs at 16\\\"\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Studs at 16\"")]
     [Arguments("575211.Color", "Autodesk.Revit.DB.Color", "#AA5C46")]
     [Arguments($"{Wall}.Orientation", "Autodesk.Revit.DB.XYZ", "0, -1, 0")]
     [Arguments($"{Wall}.Parameters[\"Length\"].GetUnitTypeId()", "Autodesk.Revit.DB.ForgeTypeId", "Millimeters")]
@@ -354,9 +360,9 @@ internal sealed class EmulatedInspectionTests
         var wall = await connection.OpenAsync(Wall, cancellationToken);
 
         // Act
-        var deferredMember = await connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "Flip", Arguments = [], IsInTransaction = false }, cancellationToken);
+        var deferredMember = await connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "Flip", Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
         var valuesBefore = await connection.ReadAsync(wall.ObjectId, cancellationToken, "Flipped", "Orientation");
-        var evaluatedMember = await connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "Flip", Arguments = [], IsInTransaction = true }, cancellationToken);
+        var evaluatedMember = await connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "Flip", Arguments = [], IsInTransaction = true, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
         var valuesAfter = await connection.ReadAsync(wall.ObjectId, cancellationToken, "Flipped", "Orientation");
 
         // Assert
@@ -377,12 +383,26 @@ internal sealed class EmulatedInspectionTests
         var wall = await connection.OpenAsync(Wall, cancellationToken);
 
         // Act
-        var member = await connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "LookupParameter", Arguments = ["Length"], IsInTransaction = false }, cancellationToken);
-        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "LookupParameter", Arguments = [], IsInTransaction = false }, cancellationToken));
+        var member = await connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "LookupParameter", Arguments = ["Length"], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "LookupParameter", Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken));
 
         // Assert
         await Assert.That(member.State).IsEqualTo(MemberState.Evaluated);
         await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = "LookupParameter()" });
+    }
+
+    [Test]
+    public async Task Evaluate_NameOfParameter_IsNotFound(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "Length", Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken));
+
+        // Assert
+        await Assert.That(error).IsTypeOf<NotFoundError>();
     }
 
     [Test]
@@ -402,7 +422,8 @@ internal sealed class EmulatedInspectionTests
         using (Assert.Multiple())
         {
             await Assert.That(wallPreview.Layers.Sum(static layer => layer.WidthMillimeters)).IsEqualTo(((QuantityValue)width[0].Value!).Value);
-            await Assert.That(roomPreview.Loops.Single().Points.Count).IsEqualTo(6);
+            await Assert.That(wallPreview.Layers.Select(static layer => layer.MaterialElement)).DoesNotContain(static material => material is null);
+            await Assert.That(roomPreview.Loops.Single().Segments).Count().IsEqualTo(6);
         }
     }
 
@@ -466,5 +487,188 @@ internal sealed class EmulatedInspectionTests
 
         // Assert
         await Assert.That(error).IsEqualTo(new ObjectDeletedError());
+    }
+
+    [Test]
+    public async Task GetMembers_Wall_ContainsGroupsAndIdentifiersOfParameters(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
+        var parameters = result.Members.Where(static member => member.Kind is MemberKind.Parameter).ToArray();
+        var length = parameters.Single(static member => member.Name == "Length");
+        var sharedParameter = parameters.Single(static member => member.BuiltInParameter is null);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((length.Group, length.BuiltInParameter)).IsEqualTo(("Dimensions", "CURVE_ELEM_LENGTH"));
+            await Assert.That((sharedParameter.Name, sharedParameter.Group)).IsEqualTo(("Studs at 16\"", "Structural"));
+            await Assert.That(parameters.Select(static member => member.Group!).Distinct()).IsEquivalentTo(["Constraints", "Structural", "Dimensions", "Identity Data", "IFC Parameters", "Other"], CollectionOrdering.Matching);
+            await Assert.That(result.Members.Where(static member => member.Kind is not MemberKind.Parameter && (member.Group ?? member.BuiltInParameter) is not null)).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task GetMembers_ElementOfList_ContainsParametersAfterItsDescription(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var doors = (CollectionValue)(await connection.ReadAsync(wall.ObjectId, cancellationToken, "FindInserts"))[0].Value!;
+        var doorId = (await connection.Client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = doors.ObjectId }, cancellationToken)).ObjectIds[0];
+
+        // Act
+        var hasParameters = await HasParametersAsync();
+        await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [doorId] }, cancellationToken);
+        var hasParametersAfterDescription = await HasParametersAsync();
+
+        // Assert
+        await Assert.That((hasParameters, hasParametersAfterDescription)).IsEqualTo((false, true));
+
+        async Task<bool> HasParametersAsync()
+        {
+            var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = doorId, Filter = new MemberFilter() }, cancellationToken);
+
+            return result.Members.Any(static member => member.Kind is MemberKind.Parameter);
+        }
+    }
+
+    [Test]
+    [Arguments(Wall, null)]
+    [Arguments($"{Wall}.WallType.GetCompoundStructure().GetLayers()", 3)]
+    [Arguments($"{Wall}.Geometry[0]", 1)]
+    public async Task Open_Object_ContainsItemCountOfCollection(string path, int? expectedCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var openObject = await connection.OpenAsync(path, cancellationToken);
+
+        // Assert
+        await Assert.That(openObject.ItemCount).IsEqualTo(expectedCount);
+    }
+
+    [Test]
+    [Arguments("Rules[\"Overlapping walls\"]")]
+    [Arguments("Updaters[\"Door Mark Updater\"]")]
+    [Arguments("Services[\"IFCExporterService\"]")]
+    public async Task Open_RegisteredObject_ContainsSummary(string path, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var openObject = await connection.OpenAsync(path, cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(openObject.Summary).IsNotNullOrWhiteSpace();
+            await Assert.That(wall.Summary).IsNull();
+        }
+    }
+
+    [Test]
+    public async Task GetPreview_SheetAndMaterial_ReturnsViewsAndColor(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var document = connection.Addin.Revit.Session.Document!;
+        var sheet = await connection.OpenAsync(document.GetElements("Sheets")[0].Key, cancellationToken);
+        var material = await connection.OpenAsync(document.GetElements("Materials")[0].Key, cancellationToken);
+
+        // Act
+        var sheetPreview = (SheetPreview)await connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = sheet.ObjectId }, cancellationToken);
+        var materialPreview = (ColorPreview)await connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = material.ObjectId }, cancellationToken);
+        var viewports = (CollectionValue)(await connection.ReadAsync(sheet.ObjectId, cancellationToken, "GetAllViewports"))[0].Value!;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((sheet.PreviewKind, material.PreviewKind)).IsEqualTo((PreviewKind.Sheet, PreviewKind.Color));
+            await Assert.That((sheetPreview.WidthMillimeters, sheetPreview.HeightMillimeters)).IsEqualTo((841, 594));
+            await Assert.That(sheetPreview.Viewports).Count().IsEqualTo(3);
+            await Assert.That(sheetPreview.Viewports.Select(static viewport => viewport.Name)).IsEquivalentTo(viewports.FirstItems);
+            await Assert.That(materialPreview.Color).IsEqualTo("#AA5C46");
+        }
+    }
+
+    [Test]
+    [TestExecutor<HeadlessTestExecutor>]
+    [Arguments(null, null, 32, 32)]
+    [Arguments(556, 316, 32, 32)]
+    [Arguments(100, 16, 16, 16)]
+    public async Task GetPreview_Image_ReturnsPixelsWithinLimits(int? maxWidth, int? maxHeight, int expectedWidth, int expectedHeight, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var button = await connection.OpenAsync("""Ribbon["Architecture"]["Build"]["Wall"]""", cancellationToken);
+        var image = (ImageValue)(await connection.ReadAsync(button.ObjectId, cancellationToken, "LargeImage"))[0].Value!;
+
+        // Act
+        var preview = (ImagePreview)await connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = image.ObjectId, MaxWidthPixels = maxWidth, MaxHeightPixels = maxHeight }, cancellationToken);
+
+        // Assert
+        using var content = new MemoryStream(preview.Content);
+        using var bitmap = new Bitmap(content);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That((image.Width, image.Height)).IsEqualTo((32, 32));
+            await Assert.That(preview.MediaType).IsEqualTo("image/png");
+            await Assert.That(bitmap.PixelSize).IsEqualTo(new PixelSize(expectedWidth, expectedHeight));
+        }
+    }
+
+    [Test]
+    public async Task Open_ElementOfLinkedDocument_ReturnsPathThroughLink(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var link = connection.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var linkedDocument = await connection.OpenAsync($"{link.Id}.GetLinkDocument()", cancellationToken);
+
+        // Act
+        var linkedWall = await connection.OpenAsync($"{linkedDocument.Path}.{Wall}", cancellationToken);
+        var linkedType = await connection.OpenAsync($"{linkedWall.Path}.WallType", cancellationToken);
+        var sameWall = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = Wall, DocumentId = linkedWall.Element!.DocumentId }, cancellationToken);
+        var pathWithDocument = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = linkedWall.Path, DocumentId = linkedWall.Element.DocumentId }, cancellationToken);
+        var readWall = await connection.ReadAsync(linkedDocument.ObjectId, cancellationToken, Wall);
+        var hostWall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(linkedDocument.Path).IsEqualTo($"{link.Id}.GetLinkDocument()");
+            await Assert.That(linkedWall.Path).IsEqualTo($"{link.Id}.GetLinkDocument().{Wall}");
+            await Assert.That(linkedType.Path).StartsWith($"{link.Id}.GetLinkDocument().");
+            await Assert.That(sameWall.Path).IsEqualTo(linkedWall.Path);
+            await Assert.That(pathWithDocument.Element).IsEqualTo(linkedWall.Element);
+            await Assert.That(readWall[0].Value).IsTypeOf<ObjectValue>();
+            await Assert.That(hostWall.Element!.DocumentId).IsNotEqualTo(linkedWall.Element.DocumentId);
+        }
+    }
+
+    [Test]
+    public async Task Evaluate_LongText_ReturnsStartAndFullLength(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const int length = 2000;
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        await connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Comments\"]", Value = new string('a', length) }], MaxItemCount = 0, MaxTextLength = 0 }, cancellationToken);
+        var comments = await connection.OpenAsync($"{Wall}.Parameters[\"Comments\"]", cancellationToken);
+
+        // Act
+        var member = await connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = comments.ObjectId, MemberName = "AsString", Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
+
+        // Assert
+        await Assert.That(member.Value).IsEqualTo(new TextValue { Text = new string('a', 1000), Length = length });
     }
 }

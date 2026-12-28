@@ -85,12 +85,13 @@ internal static class SampleValues
     /// <summary>
     ///     Creates an image.
     /// </summary>
+    /// <param name="type">The full name of the class.</param>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <returns>The value.</returns>
-    public static ImageValue Image(int width, int height)
+    public static SampleImage Image(string type, int width, int height)
     {
-        return new ImageValue { Width = width, Height = height, Text = $"{width} x {height} pixels" };
+        return new SampleImage(type, width, height);
     }
 
     /// <summary>

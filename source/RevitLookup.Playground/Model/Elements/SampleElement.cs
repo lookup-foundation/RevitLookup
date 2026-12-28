@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Geometry;
 using static RevitLookup.Playground.Model.SampleValues;
 
@@ -77,7 +78,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     public bool IsDeleted { get; set; }
 
     /// <inheritdoc />
-    public override string Key => $"{id}";
+    public override string Key => document.Link is null ? $"{id}" : $"{document.Key}.{id}";
 
     /// <inheritdoc />
     public override string Text => $"{Name}, ID{id}";
@@ -95,10 +96,18 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <summary>
     ///     Gets a value indicating whether Revit permits the deletion of the element.
     /// </summary>
-    public bool CanBeDeleted => this != document.ActiveView;
+    public bool CanBeDeleted => this != document.ActiveView && document.Link is null;
+
+    /// <inheritdoc />
+    public override PreviewKind? PreviewKind => category.Name switch
+    {
+        "Materials" => Contracts.Inspection.Previews.PreviewKind.Color,
+        "Sheets" => Contracts.Inspection.Previews.PreviewKind.Sheet,
+        _ => base.PreviewKind
+    };
 
     /// <summary>
-    ///     Gets the parameters in the order of their names.
+    ///     Gets the parameters in the order of their groups and their names.
     /// </summary>
     public IReadOnlyList<SampleParameter> Parameters => field ??= ElementParameters.Create(this);
 
@@ -111,6 +120,17 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     ///     Gets the type of the element, or <see langword="null" /> if the element has none.
     /// </summary>
     public virtual SampleElement? ElementType => document.GetElementTypes(category.Name).FirstOrDefault(elementType => elementType.Index == category.GetTypeIndex(index));
+
+    /// <inheritdoc />
+    public override ObjectPreview? CreatePreview()
+    {
+        return category.Name switch
+        {
+            "Materials" => new ColorPreview { Color = MaterialColor },
+            "Sheets" => SheetLayout.CreatePreview(this),
+            _ => null
+        };
+    }
 
     /// <summary>
     ///     Selects the elements that the document deletes together with this one.
@@ -145,6 +165,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
             "CreatedPhaseId" when category.HasLevel => new SampleObject("Autodesk.Revit.DB.Phase", "New Construction"),
             "GetTypeId" => ElementType is { } elementType ? elementType : InvalidElementId,
             "WorksetId" => new SampleObject("Autodesk.Revit.DB.WorksetId", "0"),
+            SampleDocument.LinkMember when category.Name == "RVT Links" => document.GetLinkedDocument(this),
             "Pinned" => category.Name is "Grids" or "Levels" or "RVT Links",
             "IsValidObject" or "IsModifiable" or "ArePhasesModifiable" or "IsCategorySupportedByElementIntersectsFilter" or "IsSupportedByElementIntersectsFilter" => true,
             "CanBeDeleted" => CanBeDeleted,
@@ -158,11 +179,13 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
             "EvaluateAllParameterValues" => new SampleCollection(Parameters.Count, () => Parameters.Select(static parameter => new SampleObject("Autodesk.Revit.DB.EvaluatedParameter", parameter.Name) { Description = parameter.Description })),
             "GetDependentElements" => Collection(GetDependents().Prepend(this).ToArray()),
             "GetMaterialIds" => Variants("System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId]", ("Paint materials", "0 items"), ("Geometry and compound structure materials", $"{GetMaterials().Count} items")),
+            "GetAllPlacedViews" when category.Name == "Sheets" => Collection(SheetLayout.GetViews(this)),
+            "GetAllViewports" when category.Name == "Sheets" => Collection(SheetLayout.GetViews(this).Select(static view => new SampleObject("Autodesk.Revit.DB.Viewport", view.Name)).ToArray()),
             "GetMaterialArea" or "GetMaterialVolume" => Collection(GetMaterials()),
             "GetExternalFileReference" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "This Element does not represent an external file."),
             "GetCheckoutStatus" => Enumeration("NotOwned"),
             "GetModelUpdatesStatus" => Enumeration("CurrentWithCentral"),
-            "Color" when category.Name == "Materials" => Color(MaterialColors[index % MaterialColors.Length]),
+            "Color" when category.Name == "Materials" => Color(MaterialColor),
             "Transparency" when category.Name == "Materials" => Name.StartsWith("Glass", StringComparison.Ordinal) ? 75 : 0,
             "MaterialClass" => Name.Split(',', ' ')[0],
             "Elevation" or "ProjectElevation" when category.Name == "Levels" => SampleGeometry.ToFeet(BuildingLayout.Levels[index].ElevationMeters),
@@ -192,6 +215,8 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     {
         return [];
     }
+
+    private string MaterialColor => MaterialColors[index % MaterialColors.Length];
 
     private SampleValue? GetGeometryValue(string memberName, Footprint footprint)
     {
