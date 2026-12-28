@@ -36,6 +36,7 @@ internal sealed partial class RevitIniEditor(ITools tools, TimeProvider timeProv
     private IReadOnlyDictionary<EntryKey, string> _defaultValues = new Dictionary<EntryKey, string>();
     private IniDocument _document = IniDocument.Empty;
     private IniFile? _file;
+    private bool _hasBackup;
     private Task? _loading;
 
     // Null after a change of another program, which an exact copy of the original document loses
@@ -50,11 +51,6 @@ internal sealed partial class RevitIniEditor(ITools tools, TimeProvider timeProv
     ///     Gets the path of the file, or an empty string before the end of the loading.
     /// </summary>
     public string FilePath => _file?.Path ?? string.Empty;
-
-    /// <summary>
-    ///     Gets a value indicating whether the folder contains a copy of the file from the time before the first change.
-    /// </summary>
-    public bool HasBackup { get; private set; }
 
     /// <summary>
     ///     Gets the number of the entries that differ from the state before the session.
@@ -224,14 +220,14 @@ internal sealed partial class RevitIniEditor(ITools tools, TimeProvider timeProv
 
     private void Write(IniDocument document)
     {
-        var backupPath = HasBackup ? null : Path.Combine(Path.GetDirectoryName(FilePath)!, $"Revit_RevitLookupBackup_{timeProvider.GetLocalNow():yyyyMMddHHmmss}.ini");
+        var backupPath = _hasBackup ? null : Path.Combine(Path.GetDirectoryName(FilePath)!, $"Revit_RevitLookupBackup_{timeProvider.GetLocalNow():yyyyMMddHHmmss}.ini");
 
         _file!.Write(document, backupPath);
         _document = document;
 
         if (backupPath is not null)
         {
-            HasBackup = true;
+            _hasBackup = true;
             LogCopied(logger, backupPath);
         }
     }

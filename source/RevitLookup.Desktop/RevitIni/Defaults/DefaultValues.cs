@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Text;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Desktop.RevitIni.Format;
@@ -68,7 +67,7 @@ internal static partial class DefaultValues
         {
             return JournalOptions.FindLast(currentJournalPath);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DecoderFallbackException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
             LogSourceFailed(logger, exception, currentJournalPath);
 

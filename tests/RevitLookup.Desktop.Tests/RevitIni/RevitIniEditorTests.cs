@@ -81,6 +81,20 @@ internal sealed class RevitIniEditorTests : IDisposable
     }
 
     [Test]
+    public async Task LoadAsync_MissingSourcesOfDefaults_ReturnsEntriesOfFile()
+    {
+        // Arrange
+        var configuration = _configuration with { DefaultPath = Path.Combine(_folder.FullName, "Missing", "Revit.ini"), JournalPath = string.Empty };
+        var editor = new RevitIniEditor(new FakeTools(configuration), TimeProvider.System, NullLogger<RevitIniEditor>.Instance);
+
+        // Act
+        await editor.LoadAsync();
+
+        // Assert
+        await Assert.That(editor.GetEntries().Keys).IsEquivalentTo([AntiAliasing, Shadows, PressAndDrag]);
+    }
+
+    [Test]
     public async Task Set_UnknownLines_ChangesOnlyTheEntry(CancellationToken cancellationToken)
     {
         // Act
@@ -98,7 +112,6 @@ internal sealed class RevitIniEditorTests : IDisposable
     public async Task Set_SeveralChanges_CopiesTheOriginalFileOnce(CancellationToken cancellationToken)
     {
         // Act
-        var hadBackup = _editor.HasBackup;
         _editor.Set(new IniEntry(AntiAliasing, "2", IsEnabled: true));
         _editor.Set(new IniEntry(AntiAliasing, "3", IsEnabled: true));
 
@@ -109,8 +122,6 @@ internal sealed class RevitIniEditorTests : IDisposable
 
         using (Assert.Multiple())
         {
-            await Assert.That(hadBackup).IsFalse();
-            await Assert.That(_editor.HasBackup).IsTrue();
             await Assert.That(files).IsEquivalentTo(["Revit.ini", "Revit_RevitLookupBackup_20261228093015.ini"]);
             await Assert.That(copy).IsEquivalentTo(expectedCopy, CollectionOrdering.Matching);
         }
