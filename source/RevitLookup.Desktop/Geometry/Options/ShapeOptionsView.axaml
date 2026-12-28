@@ -28,7 +28,7 @@
                             VerticalAlignment="Center"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             IsVisible="{Binding !HasColor}"
-                            Text="Colors of the axes" />
+                            Text="Inherited from axes" />
                     </Grid>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -66,7 +66,7 @@
             Classes="subtle"
             HorizontalAlignment="Right"
             Command="{Binding ResetCommand}"
-            Content="Reset" />
+            Content="Restore Defaults" />
     </StackPanel>
 
 </UserControl>

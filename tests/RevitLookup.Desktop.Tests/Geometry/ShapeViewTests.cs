@@ -196,7 +196,7 @@ internal sealed class ShapeViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(title).IsEqualTo("The drawing failed");
+            await Assert.That(title).IsEqualTo("Drawing failed");
             await Assert.That(message).IsEqualTo("The vertex buffer is invalid.");
             await Assert.That(isChecked).IsFalse();
             await Assert.That(text).IsEqualTo("0 shapes in Revit");
@@ -231,7 +231,7 @@ internal sealed class ShapeViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
-        var button = window.FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Colors and visible parts");
+        var button = window.FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Graphic Display Options");
         window.Click(button);
 
         // Act

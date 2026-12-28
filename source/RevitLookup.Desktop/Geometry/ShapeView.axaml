@@ -29,8 +29,8 @@
             <Button
                 Classes="subtle icon"
                 Grid.Column="1"
-                AutomationProperties.Name="Colors and visible parts"
-                ToolTip.Tip="Colors and visible parts">
+                AutomationProperties.Name="Graphic Display Options"
+                ToolTip.Tip="Graphic Display Options">
                 <ui:SymbolIcon Symbol="Options" />
                 <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedRight">
@@ -52,7 +52,7 @@
             IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
             Message="{Binding ErrorMessage}"
             Severity="Error"
-            Title="The drawing failed" />
+            Title="Drawing failed" />
     </StackPanel>
 
 </UserControl>

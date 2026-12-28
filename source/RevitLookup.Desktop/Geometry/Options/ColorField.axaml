@@ -59,7 +59,7 @@
             CornerRadius="0"
             IsAlphaEnabled="False"
             IsAlphaVisible="False"
-            ToolTip.Tip="Select a color">
+            ToolTip.Tip="Choose Color">
             <ColorPicker.Content>
                 <!-- The negative margin covers the padding of the button beside its hidden arrow -->
                 <Border x:Name="ColorBorder" Margin="0,0,-10,0" Background="{Binding #Field.Color, Converter={x:Static options:ColorField.ToBrush}}">

@@ -41,7 +41,7 @@
                                 VerticalAlignment="Center"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                 IsVisible="{Binding !HasColor}"
-                                Text="Colors of the axes" />
+                                Text="Inherited from axes" />
                         </Panel>
                     </ui:SettingsCard>
                 </DataTemplate>
