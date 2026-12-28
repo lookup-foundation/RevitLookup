@@ -208,7 +208,7 @@ internal sealed class SearchStripTests
         await Assert.That(filterButton.Bounds.Width).IsEqualTo(filterButton.DesiredSize.Width);
     }
 
-    // The open menu of the sections leaves no space for the text box
+    // With the open menu of the sections, the header is too narrow for the text box
     private static async Task<MainWindow> RequestNarrowWindowAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
