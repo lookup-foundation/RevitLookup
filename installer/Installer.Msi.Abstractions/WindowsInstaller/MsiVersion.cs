@@ -6,8 +6,8 @@ namespace Installer.Msi.Abstractions.WindowsInstaller;
 ///     Provides the conversion of a version of RevitLookup to the product version that Windows Installer compares on an upgrade.
 /// </summary>
 /// <remarks>
-///     The major number of a <see href="https://learn.microsoft.com/windows/win32/msi/productversion">product version</see> is at most 255, and the major number of RevitLookup is the version of Revit.
-///     The conversion ignores the prerelease label, therefore a prerelease and its release have the same product version.
+///     The major number of a <see href="https://learn.microsoft.com/windows/win32/msi/productversion">product version</see> is at most 255. The major number of RevitLookup is the version of Revit.
+///     The conversion ignores the prerelease label. A prerelease and its release have the same product version.
 /// </remarks>
 public static class MsiVersion
 {

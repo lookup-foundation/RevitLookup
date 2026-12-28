@@ -12,7 +12,7 @@ public static class FileSetRoles
     public const string Payload = "payload";
 
     /// <summary>
-    ///     The add-in manifest that Revit loads, installed after the payload it refers to.
+    ///     The add-in manifest that Revit loads, installed after the payload.
     /// </summary>
     public const string AddinManifest = "addin";
 }

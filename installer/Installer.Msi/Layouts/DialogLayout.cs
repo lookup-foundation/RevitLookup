@@ -20,7 +20,7 @@ public static class DialogLayout
         /// <summary>
         ///     Adds the welcome dialog, the selection of the installation folder, and the images to the package.
         /// </summary>
-        /// <remarks>WixSharp creates the fonts of the dialogs with GDI+, therefore the method requires Windows.</remarks>
+        /// <remarks>The method requires Windows, because WixSharp creates the fonts of the dialogs with GDI+.</remarks>
         public void AddDialogs()
         {
             project.UI = WUI.WixUI_InstallDir;
