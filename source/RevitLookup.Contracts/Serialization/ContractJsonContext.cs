@@ -77,7 +77,6 @@ namespace RevitLookup.Contracts.Serialization;
 [JsonSerializable(typeof(RecordedEvent))]
 [JsonSerializable(typeof(GetModulesResult))]
 [JsonSerializable(typeof(RevitConfiguration))]
-[JsonSerializable(typeof(WriteConfigurationRequest))]
 [JsonSerializable(typeof(RunActionRequest))]
 [JsonSerializable(typeof(RunActionResult))]
 [JsonSerializable(typeof(RunScriptRequest))]

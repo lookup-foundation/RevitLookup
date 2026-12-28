@@ -126,9 +126,8 @@ internal static class ContractSamples
         yield return (new SubscribeRequest { Names = ["Autodesk.Revit.UI.UIApplication.Idling"] }, """{"names":["Autodesk.Revit.UI.UIApplication.Idling"]}""");
         yield return (new RecordedEvent { Name = "Autodesk.Revit.UI.UIApplication.Idling", RaisedAt = new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero), ObjectId = "o:70", CalledFrom = "Tower.Tools.Command.Execute" }, """{"name":"Autodesk.Revit.UI.UIApplication.Idling","raisedAt":"2026-12-28T09:30:00+00:00","objectId":"o:70","calledFrom":"Tower.Tools.Command.Execute"}""");
 
-        yield return (new GetModulesResult { Modules = [new LoadedModule { Name = "RevitAPI", Version = "27.0.4.0", LoadContext = "Default", Path = "RevitAPI.dll" }] }, """{"modules":[{"name":"RevitAPI","version":"27.0.4.0","loadContext":"Default","path":"RevitAPI.dll"}]}""");
-        yield return (new RevitConfiguration { Path = "Revit.ini", Entries = [new ConfigurationEntry { Section = "Graphics", Name = "Tooltips", Value = "0", DefaultValue = "1", IsEnabled = true }] }, """{"path":"Revit.ini","entries":[{"section":"Graphics","name":"Tooltips","value":"0","defaultValue":"1","isEnabled":true}]}""");
-        yield return (new WriteConfigurationRequest { Entries = [new ConfigurationEntry { Section = "Graphics", Name = "Tooltips", Value = "0", IsEnabled = false }] }, """{"entries":[{"section":"Graphics","name":"Tooltips","value":"0","isEnabled":false}]}""");
+        yield return (new GetModulesResult { Modules = [new LoadedModule { Name = "RevitAPI", Version = "27.0.4.0", FullName = "RevitAPI, Version=27.0.4.0", LoadContext = "Default", Path = "RevitAPI.dll" }] }, """{"modules":[{"name":"RevitAPI","version":"27.0.4.0","fullName":"RevitAPI, Version=27.0.4.0","loadContext":"Default","path":"RevitAPI.dll"}]}""");
+        yield return (new RevitConfiguration { Path = "Revit.ini", DefaultPath = "UserDataCache/Revit.ini", JournalPath = "journal.0042.txt" }, """{"path":"Revit.ini","defaultPath":"UserDataCache/Revit.ini","journalPath":"journal.0042.txt"}""");
         yield return (new RunActionRequest { ObjectId = "o:41", ActionId = "delete" }, """{"objectId":"o:41","actionId":"delete"}""");
         yield return (new RunActionResult { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
 
