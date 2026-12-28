@@ -127,6 +127,22 @@ internal sealed class TomlFormatTests
     }
 
     [Test]
+    [Arguments("[mcp_servers.\"revitlookup.files\"]\ncommand = \"npx\"\n")]
+    [Arguments("[mcp_servers.revitlookup-files]\ncommand = \"npx\"\n")]
+    public async Task Remove_ServerWithSimilarName_PreservesServer(string content)
+    {
+        // Arrange
+        var format = new TomlFormat();
+
+        // Act
+        var text = format.Remove(content);
+
+        // Assert
+        await Assert.That(format.Read(content)).IsNull();
+        await Assert.That(text).IsEqualTo(content);
+    }
+
+    [Test]
     public async Task Remove_TableBetweenTables_RemovesOnlyEntry()
     {
         // Arrange

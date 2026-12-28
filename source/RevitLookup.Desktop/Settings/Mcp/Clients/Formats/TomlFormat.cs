@@ -23,7 +23,6 @@ namespace RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
 internal sealed class TomlFormat : IClientFormat
 {
     private const string ServersName = "mcp_servers";
-    private const string ServerName = $"{ServersName}.{ServerEntry.Name}";
     private const string CommandKey = "command";
     private const string ArgumentsKey = "args";
 
@@ -45,7 +44,7 @@ internal sealed class TomlFormat : IClientFormat
     public string Write(string text, ServerEntry entry)
     {
         var document = Parse(text);
-        if (document.KeyValues.Any(static item => GetName(item.Key) == ServersName))
+        if (document.KeyValues.Any(static item => GetPath(item.Key) is [ServersName]))
         {
             throw new FormatException($"The settings file defines '{ServersName}' in one line. Replace the line with a table for each server and configure the client again.");
         }
@@ -67,7 +66,7 @@ internal sealed class TomlFormat : IClientFormat
             _ => $"{newLine}{newLine}"
         };
 
-        return $"{text}{separator}[{ServerName}]{newLine}{CommandKey} = {command}{newLine}{ArgumentsKey} = {arguments}{newLine}";
+        return $"{text}{separator}[{ServersName}.{ServerEntry.Name}]{newLine}{CommandKey} = {command}{newLine}{ArgumentsKey} = {arguments}{newLine}";
     }
 
     /// <inheritdoc />
@@ -126,33 +125,33 @@ internal sealed class TomlFormat : IClientFormat
 
     private static TableSyntax? FindServerTable(DocumentSyntax document)
     {
-        return document.Tables.OfType<TableSyntax>().FirstOrDefault(static table => GetName(table.Name) == ServerName);
+        return document.Tables.OfType<TableSyntax>().FirstOrDefault(static table => GetPath(table.Name) is [ServersName, ServerEntry.Name]);
     }
 
     private static KeyValueSyntax? FindItem(TableSyntax table, string key)
     {
-        return table.Items.FirstOrDefault(item => GetName(item.Key) == key);
+        return table.Items.FirstOrDefault(item => GetPath(item.Key) is [var name] && name == key);
     }
 
     // The entry is a table with its nested tables, dotted keys, or an inline table
     private static IEnumerable<SyntaxNode> FindServerNodes(DocumentSyntax document)
     {
-        var rootItems = document.KeyValues.Where(static item => IsServer(GetName(item.Key)));
+        var rootItems = document.KeyValues.Where(static item => IsServer(GetPath(item.Key)));
         var serversItems = document.Tables.OfType<TableSyntax>()
-            .Where(static table => GetName(table.Name) == ServersName)
+            .Where(static table => GetPath(table.Name) is [ServersName])
             .SelectMany(static table => table.Items)
-            .Where(static item => IsServer($"{ServersName}.{GetName(item.Key)}"));
+            .Where(static item => IsServer([ServersName, ..GetPath(item.Key)]));
 
-        return [..rootItems, ..serversItems, ..document.Tables.Where(static table => IsServer(GetName(table.Name)))];
+        return [..rootItems, ..serversItems, ..document.Tables.Where(static table => IsServer(GetPath(table.Name)))];
     }
 
-    private static bool IsServer(string name)
+    private static bool IsServer(string?[] path)
     {
-        return name == ServerName || name.StartsWith($"{ServerName}.", StringComparison.Ordinal);
+        return path is [ServersName, ServerEntry.Name, ..];
     }
 
-    private static string GetName(KeySyntax? key)
+    private static string?[] GetPath(KeySyntax? key)
     {
-        return key is null ? "" : string.Join('.', key.DotKeys.Select(static item => item.Key).Prepend(key.Key).Select(static part => part is StringValueSyntax text ? text.Value : (part as BareKeySyntax)?.Key?.Text));
+        return key is null ? [] : [..key.DotKeys.Select(static item => item.Key).Prepend(key.Key).Select(static part => part is StringValueSyntax text ? text.Value : (part as BareKeySyntax)?.Key?.Text)];
     }
 }
