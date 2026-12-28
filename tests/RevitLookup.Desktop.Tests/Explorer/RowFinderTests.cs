@@ -519,7 +519,7 @@ internal sealed class RowFinderTests
     public async Task Follow_ClassWithKnownMembers_MarksRowBeforeLastVisibleMember(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var nextWall = desktop.Addin.Revit.Session.Document!.GetElements("Walls")[^1];
         desktop.Addin.Revit.Delay = RequestDelay;
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
@@ -542,7 +542,7 @@ internal sealed class RowFinderTests
     public async Task Open_ValueWithKnownMembers_MarksRowBeforeLastVisibleMember(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
         await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0]);
