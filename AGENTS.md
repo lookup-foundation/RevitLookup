@@ -1,65 +1,81 @@
 # RevitLookup
 
-RevitLookup is a public open-source Revit add-in that decomposes any element, type, or document at runtime and shows every member in the UI.
-It runs in two hosts from one shared codebase: the production add-in inside `Revit.exe`, and a standalone Playground that mocks the Revit layer; UI work needs no running Revit.
+RevitLookup is a public open-source tool that shows every member of an element, a type, or a document of Revit.
+The add-in reads the Revit API inside `Revit.exe`.
+The window and the command line are separate processes that exchange data with the add-in through the contracts.
 
-## Non-negotiables
+## Architecture
 
-* The two hosts stay in sync. Every shared contract the add-in implements against the Revit API has a matching Playground mock; a Revit-backed service, view model, or descriptor ships with its Playground counterpart in the same change.
-* The Revit API stays out of the shared layers. `RevitLookup.Abstractions`, `RevitLookup.ServiceDefaults`, and `RevitLookup.UI.Framework` never reference the Revit API; Revit access lives in the `RevitLookup` add-in project alone.
-* Touch the Revit API only on the Revit thread. Marshal cross-thread Revit work through the `[ExternalEvent]` source generator; never call the Revit API from a background thread or through `Dispatcher.Invoke`.
-* Extend through LookupEngine descriptors, never a special case elsewhere.
-* Every type compiles under every supported Revit configuration.
-* A change ships with a TUnit test; UI changes are exercised in the Playground.
-* Confirm an unfamiliar Revit or .NET API before use through official docs or `gh` (`gh api`, `gh search code`).
-* A user-facing change updates `CHANGELOG.md`, the wiki, and the affected XML docs in the same commit.
-* A registration extension is named for its net effect on the container: `Add*` when something resolves after the call that did not before, `Configure*` when the call only supplies settings. Split a registration by phase, never by verb.
-* The file suffix of an extension class follows the host phase, never the verb of the method inside. `*Registration.cs` holds everything that runs before `Build()`, whether the method reads `Add*` or `Configure*`. A class that carries a second phase is split into a second file.
-* `*Configuration.cs` names a type that configures something — an `IConfigureOptions<T>` or an equivalent configurator — and never an extension class. `*Extensions.cs` names ordinary extension methods over a domain or framework type.
-* An extension method is declared inside an `extension` block, never with a `this` parameter.
-* The installer manifest carries what changes from release to release. The installer project carries what stays the same across releases.
+* Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
+* No project references WPF. The exception is `RevitLookup`, for the types that the Revit API requires for the images of the ribbon.
+* `RevitLookup` references `RevitLookup.Descriptors` and `RevitLookup.Contracts`. `RevitLookup.Desktop`, `RevitLookup.Cli`, and `RevitLookup.Playground` reference only `RevitLookup.Contracts`. The descriptors and the contracts reference no project of the solution.
+* Add a case to `RevitLookup.Architecture.Tests` in the commit that adds a project to `source`.
+* Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
+* Call the Revit API only on the Revit thread, through the single queue of the add-in.
+* Never open a transaction to read a member.
+* Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
+* Version the contracts. A test fixes the names of their methods and fields.
+* Never check for a type of the Revit API outside a descriptor.
+* `RevitLookup.Desktop` and `RevitLookup.Cli` compile with Native AOT and without warnings. Use a source generator in place of reflection.
+* Every type of the add-in and the descriptors compiles for every supported version of Revit.
 
-## Architecture layout
+## Code
 
-* Name a folder by what it is **about**, never by the form of the class it holds (`Services/`, `Utils/`) and never as a catch-all (`Common/`, `Core/`). Class-name suffixes are exempt; the rule governs folders.
+* Confirm an unfamiliar Revit or .NET API before use through the official documentation or `gh` (`gh api`, `gh search code`).
+* Declare an extension method inside an `extension` block, never with a `this` parameter.
+* Name a registration extension for its net effect on the container: `Add*` when something resolves after the call that did not before, `Configure*` when the call only supplies settings. Split a registration by phase, never by verb.
+* The file suffix of an extension class follows the phase of the host, never the verb of the method. `*Registration.cs` contains everything that runs before `Build()`. A class with a second phase is split into a second file.
+* `*Configuration.cs` names a type that configures something, for example an `IConfigureOptions<T>`, and never an extension class. `*Extensions.cs` names ordinary extension methods over a domain or framework type.
+* A change of the behavior includes a TUnit test.
+* A user-facing change updates `CHANGELOG.md`, the wiki, and the affected XML documentation in the same commit.
+
+## Tests
+
+* A project with logic has the test project `tests/<Project>.Tests`. The commit that adds the first logic to a project adds its test project.
+* A test that doesn't require Revit runs on Linux and Windows.
+
+## Folders
+
+* Name a folder by what it is **about**, never by the form of the class in it (`Services/`, `Utils/`) and never as a catch-all (`Common/`, `Core/`). The rule applies to folders, not to the suffixes of class names.
 * A folder may name a role only when the role is defined in the architecture **and admits exactly one kind of member**.
-* Always consider the purpose of a file or folder in a broader context and not just in the current task context before deciding where to create it.
+* Choose the place of a file or a folder by its purpose in the whole project, not in the current task.
 * Depth equals rank. A root folder is something you would name when describing what the project does; a root file is a project-wide thing with no parts.
-* Try not to place all files with different purposes in a single directory; analyze whether they can be grouped with other files within the same rank.
-* A helper with no standing of its own lives with its consumer and never earns a folder for being a helper. Two consumers move it to the nearest common parent, never to the root.
-* A governing subject or a distinct technology keeps its own folder at its own rank, whoever consumes it. Do not collapse *subject* into *consumer*.
-* The root of a capability holds its shared vocabulary; subfolders hold its halves. Nest one capability under another only when the product already says so — same data, same route, same name.
-* Co-locate what changes together: an options type, its service, and its registration live in one folder.
-* One subject keeps one name in every project, and a library puts its front door at its root.
-* Every entry point lives in one folder, split by purpose and not by feature.
+* Group the files of one directory by purpose when they have different purposes.
+* A helper with one consumer is next to its consumer and has no separate folder. A helper with two consumers moves to the nearest common parent, never to the root.
+* A governing subject or a distinct technology has its own folder at its own rank, whoever consumes it. Do not collapse *subject* into *consumer*.
+* The root of a capability contains its shared vocabulary, and each subfolder contains one half. Nest one capability under another only when the product already says so: same data, same route, same name.
+* Co-locate what changes together: an options type, its service, and its registration are in one folder.
+* One subject has one name in every project, and the entry API of a library is at its root.
+* Every entry point is in one folder, split by purpose and not by feature.
 * If a folder cannot be named without inventing a word, the grouping is wrong. A folder named after a type inside it does not compile from child namespaces.
+
+## Compatibility
+
+The new version replaces an installed one.
+Never change the following identifiers:
+
+| Identifier             | Value                                                                                                                                       |
+|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| Add-in                 | `AddInId`, `VendorId`, and `FullClassName` in [RevitLookup.addin](source/RevitLookup/RevitLookup.addin)                                      |
+| Installer              | `UpgradeCodes` in [build/appsettings.json](build/appsettings.json), a separate one for each version of Revit                                 |
+| Files of a release     | `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi`. The released version finds its update by these names       |
+| Version                | The major number is the version of Revit. `Versions` in [build/appsettings.json](build/appsettings.json) lists the last released versions   |
+| Packages of WinGet     | `LookupFoundation.RevitLookup.<version of Revit>`                                                                                           |
+| Folder of the settings | `%APPDATA%\RevitLookup\<version of Revit>\Settings`                                                                                         |
 
 ## Repository map
 
-### Production services and libraries
-
-* `source/RevitLookup` — the main application distributed to users. It runs within a Revit process.
-* `source/RevitLookup.Abstractions` — common contracts for the RevitLookup, the local Playground application, and tests
-* `source/RevitLookup.ServiceDefaults` — hosting concerns common to all desktop applications.
-* `source/RevitLookup.UI.Framework` — цindows, dialogs, and custom controls used to build the RevitLookup interface.
-* `source/LookupEngine` — git submodule with the decomposition engine.
-* `source/LookupEngine.UI` — git submodule with Wpf.Ui controls and themes.
-
-### Local development
-
-* `source/RevitLookup.UI.Playground` — a WPF host for local development. A full set of windows with mock data for complex UI testing without running Revit.
-
-### Tests
-
-* `tests/RevitLookup.Tests` — integration Revit API tests inside a Revit process using Nice3point.TUnit.Revit.
-
-### Pipeline
-
-* `build` — ModularPipelines build. Builds the bundle/installer, and publishes the release to GitHub and Winget.
-* `install` — WiX# builder that turns the installer manifest written by the pipeline into the MSI packages.
+* `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, and the geometry in the views.
+* `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll`.
+* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, and the handshake.
+* `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
+* `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
+* `source/RevitLookup.Playground` — the emulator of the add-in with a generated model.
+* `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects.
+* `build` — the build pipeline.
 
 ## Build and verify
 
-* Build: `dotnet build --project source/RevitLookup/RevitLookup.csproj -c Release.R##`, where the `R##` suffix is the Revit year (`R27` targets Revit 2027).
-* Build the Playground: `dotnet run --project source/RevitLookup.UI.Playground -c Debug`.
-* Test: `dotnet test -c Release.R##`; requires a matching licensed Revit installation.
+* Build every project: `dotnet build`. For another version of Revit, add `-c Debug.R##`, where `R27` is Revit 2027.
+* Test: `dotnet test`.
+* Before a push, compile every version of Revit and run the tests: `dotnet run --project build -c Release -- compile test`.
