@@ -1,0 +1,348 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+namespace RevitLookup.Desktop.Inspector;
+
+/// <summary>
+///     Reads the content of the rows: first of the visible rows, then of the others in portions.
+/// </summary>
+/// <typeparam name="TRow">The type of the rows.</typeparam>
+/// <remarks>
+///     <para>Revit processes the requests one after another. A row that scrolls out of view cancels its request, and the visible rows take its turn.</para>
+///     <para>The user interface thread calls the methods and receives the events.</para>
+/// </remarks>
+internal abstract class RowReader<TRow> where TRow : InspectorRow
+{
+    private int _position;
+    private TRow[] _queue = [];
+    private Run? _run;
+    private IReadOnlyList<TRow>? _visibleRows;
+
+    /// <summary>
+    ///     An event that is raised after each response.
+    /// </summary>
+    public event EventHandler? RowsRead;
+
+    /// <summary>
+    ///     An event that is raised when a failed request stops the reading.
+    /// </summary>
+    public event EventHandler<Exception>? Failed;
+
+    /// <summary>
+    ///     Gets the rows that the list shows.
+    /// </summary>
+    protected IReadOnlyList<TRow> VisibleRows => _visibleRows ?? [];
+
+    /// <summary>
+    ///     Replaces the rows to read.
+    /// </summary>
+    /// <param name="rows">The rows in the order of the reading.</param>
+    /// <remarks>The reading starts after the first call of <see cref="SetVisibleRows" />, because the visible rows are the first ones.</remarks>
+    public void SetQueue(TRow[] rows)
+    {
+        _queue = rows;
+        _position = 0;
+
+        Read();
+    }
+
+    /// <summary>
+    ///     Reads the visible rows before the others.
+    /// </summary>
+    /// <param name="rows">The visible rows.</param>
+    public void SetVisibleRows(IReadOnlyList<TRow> rows)
+    {
+        _visibleRows = rows;
+        _run?.CancelHiddenRows(rows);
+
+        Read();
+    }
+
+    /// <summary>
+    ///     Cancels the requests.
+    /// </summary>
+    /// <remarks>The next call of <see cref="SetVisibleRows" /> continues the reading.</remarks>
+    public void Stop()
+    {
+        _run?.Cancel();
+        _run = null;
+        _visibleRows = null;
+    }
+
+    /// <summary>
+    ///     Reads rows and changes their content.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous reading.</returns>
+    protected abstract Task ReadAsync(IReadOnlyList<TRow> rows, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Splits the visible rows into requests.
+    /// </summary>
+    /// <param name="rows">The visible rows without content.</param>
+    /// <returns>The rows of each request in the order of the reading.</returns>
+    protected abstract IEnumerable<TRow[]> SplitVisibleRows(TRow[] rows);
+
+    /// <summary>
+    ///     Selects the next portion of the other rows.
+    /// </summary>
+    /// <param name="rows">The rows without content in the order of the queue.</param>
+    /// <returns>The portion, which is empty if <paramref name="rows" /> is empty.</returns>
+    protected abstract TRow[] SelectNextRows(IEnumerable<TRow> rows);
+
+    private void Read()
+    {
+        if (_visibleRows is null)
+        {
+            return;
+        }
+
+        var run = _run ??= new Run();
+        ReadVisibleRows(run);
+
+        if (!run.IsReadingQueue)
+        {
+            _ = ReadQueueAsync(run);
+        }
+    }
+
+    private void ReadVisibleRows(Run run)
+    {
+        var rows = VisibleRows.Where(run.IsWaiting).ToArray();
+        foreach (var part in SplitVisibleRows(rows))
+        {
+            _ = ReadPartAsync(run, part);
+        }
+    }
+
+    private async Task ReadPartAsync(Run run, TRow[] rows)
+    {
+        using var request = run.Start(rows);
+        await ReadAsync(run, rows, request.Token);
+    }
+
+    private async Task ReadQueueAsync(Run run)
+    {
+        run.IsReadingQueue = true;
+
+        while (await run.WaitForVisibleRowsAsync() && SelectNextRows(EnumerateQueue(run)) is { Length: > 0 } rows)
+        {
+            run.Reserve(rows);
+            await ReadAsync(run, rows, run.Token);
+            run.Free(rows);
+
+            // The response can lack a row that became visible after the request
+            if (!run.IsCanceled)
+            {
+                ReadVisibleRows(run);
+            }
+        }
+
+        run.IsReadingQueue = false;
+    }
+
+    private async Task ReadAsync(Run run, TRow[] rows, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ReadAsync(rows, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            if (!run.IsCanceled)
+            {
+                Stop();
+                Failed?.Invoke(this, exception);
+            }
+
+            return;
+        }
+
+        if (!run.IsCanceled)
+        {
+            RowsRead?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private IEnumerable<TRow> EnumerateQueue(Run run)
+    {
+        while (_position < _queue.Length && !_queue[_position].IsUnread)
+        {
+            _position++;
+        }
+
+        return _queue.Skip(_position).Where(run.IsWaiting);
+    }
+
+    /// <summary>
+    ///     Represents the requests between two calls of <see cref="Stop" />.
+    /// </summary>
+    private sealed class Run
+    {
+        private readonly CancellationTokenSource _cancellation = new();
+        private readonly List<Request> _requests = [];
+        private readonly HashSet<TRow> _reservedRows = [];
+
+        /// <summary>
+        ///     Gets the token that cancels each request.
+        /// </summary>
+        public CancellationToken Token => _cancellation.Token;
+
+        /// <summary>
+        ///     Gets a value indicating whether the reading ended.
+        /// </summary>
+        public bool IsCanceled => _cancellation.IsCancellationRequested;
+
+        /// <summary>
+        ///     Gets or sets a value indicating whether the reading of the queue is active.
+        /// </summary>
+        public bool IsReadingQueue { get; set; }
+
+        /// <summary>
+        ///     Determines whether a row has neither content nor an active request.
+        /// </summary>
+        /// <param name="row">The row.</param>
+        /// <returns><see langword="true" /> if the row requires a request; otherwise, <see langword="false" />.</returns>
+        public bool IsWaiting(TRow row)
+        {
+            return row.IsUnread && !_reservedRows.Contains(row);
+        }
+
+        /// <summary>
+        ///     Excludes rows from the other requests.
+        /// </summary>
+        /// <param name="rows">The rows.</param>
+        public void Reserve(TRow[] rows)
+        {
+            _reservedRows.UnionWith(rows);
+        }
+
+        /// <summary>
+        ///     Returns rows to the other requests.
+        /// </summary>
+        /// <param name="rows">The rows.</param>
+        public void Free(TRow[] rows)
+        {
+            _reservedRows.ExceptWith(rows);
+        }
+
+        /// <summary>
+        ///     Starts a request for visible rows.
+        /// </summary>
+        /// <param name="rows">The rows.</param>
+        /// <returns>The request, whose disposal ends it.</returns>
+        public Request Start(TRow[] rows)
+        {
+            var request = new Request(this, rows);
+            _requests.Add(request);
+            Reserve(rows);
+
+            return request;
+        }
+
+        /// <summary>
+        ///     Waits until the requests for visible rows end.
+        /// </summary>
+        /// <returns>
+        ///     A task that represents the asynchronous operation.
+        ///     The task result is <see langword="true" /> if the reading continues; otherwise, <see langword="false" />.
+        /// </returns>
+        public async Task<bool> WaitForVisibleRowsAsync()
+        {
+            while (_requests.Count > 0)
+            {
+                await _requests[^1].Completion;
+            }
+
+            return !IsCanceled;
+        }
+
+        /// <summary>
+        ///     Removes a completed request.
+        /// </summary>
+        /// <param name="request">The request.</param>
+        public void End(Request request)
+        {
+            _requests.Remove(request);
+            Free(request.Rows);
+        }
+
+        /// <summary>
+        ///     Cancels the requests without a visible row.
+        /// </summary>
+        /// <param name="visibleRows">The visible rows.</param>
+        public void CancelHiddenRows(IReadOnlyList<TRow> visibleRows)
+        {
+            foreach (var request in _requests.Where(request => !request.Rows.Any(visibleRows.Contains)).ToArray())
+            {
+                request.Cancel();
+            }
+        }
+
+        /// <summary>
+        ///     Cancels each request.
+        /// </summary>
+        public void Cancel()
+        {
+            _cancellation.Cancel();
+        }
+    }
+
+    /// <summary>
+    ///     Represents a request for visible rows.
+    /// </summary>
+    /// <param name="run">The reading with the request.</param>
+    /// <param name="rows">The rows.</param>
+    private sealed class Request(Run run, TRow[] rows) : IDisposable
+    {
+        private readonly CancellationTokenSource _cancellation = CancellationTokenSource.CreateLinkedTokenSource(run.Token);
+        private readonly TaskCompletionSource _completion = new();
+
+        /// <summary>
+        ///     Gets the rows.
+        /// </summary>
+        public TRow[] Rows => rows;
+
+        /// <summary>
+        ///     Gets the token that cancels the request.
+        /// </summary>
+        public CancellationToken Token => _cancellation.Token;
+
+        /// <summary>
+        ///     Gets the task that completes after the end of the request.
+        /// </summary>
+        public Task Completion => _completion.Task;
+
+        /// <summary>
+        ///     Cancels the request.
+        /// </summary>
+        public void Cancel()
+        {
+            _cancellation.Cancel();
+        }
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            run.End(this);
+            _cancellation.Dispose();
+            _completion.SetResult();
+        }
+    }
+}

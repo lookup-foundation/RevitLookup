@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows.Placement;
 
@@ -23,5 +24,6 @@ namespace RevitLookup.Desktop.Settings;
 /// </summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(GeneralSettings))]
+[JsonSerializable(typeof(PinnedMembers))]
 [JsonSerializable(typeof(WindowPlacement))]
 internal sealed partial class SettingsJsonContext : JsonSerializerContext;

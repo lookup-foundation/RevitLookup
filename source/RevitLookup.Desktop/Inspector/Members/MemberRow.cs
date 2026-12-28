@@ -1,0 +1,225 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+
+namespace RevitLookup.Desktop.Inspector.Members;
+
+/// <summary>
+///     Represents a member of an object with its value.
+/// </summary>
+internal sealed partial class MemberRow : InspectorRow
+{
+    private readonly MembersStep _step;
+    private string? _lastText;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="MemberRow" /> class.
+    /// </summary>
+    /// <param name="step">The step with the object.</param>
+    /// <param name="declaration">The member without a value.</param>
+    public MemberRow(MembersStep step, InspectedMember declaration)
+    {
+        _step = step;
+        Declaration = declaration;
+        Key = declaration.Key;
+        Name = declaration.DisplayName;
+        Member = declaration;
+        IsUnread = declaration.State is MemberState.Pending;
+    }
+
+    /// <inheritdoc />
+    public override string Name { get; }
+
+    /// <summary>
+    ///     Gets the identifier of the member among the members of all types.
+    /// </summary>
+    public MemberKey Key { get; }
+
+    /// <summary>
+    ///     Gets the member without a value.
+    /// </summary>
+    public InspectedMember Declaration { get; }
+
+    /// <summary>
+    ///     Gets the member with its last value.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Content), nameof(IsPending), nameof(CanOpen), nameof(CanEvaluate))]
+    [NotifyCanExecuteChangedFor(nameof(OpenCommand), nameof(EvaluateCommand))]
+    public partial InspectedMember Member { get; private set; }
+
+    /// <summary>
+    ///     Gets the value before the last reading if it was different, or <see langword="null" />.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? PreviousText { get; private set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the member is first in the list of each object.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsPinned { get; set; }
+
+    /// <summary>
+    ///     Gets the member and the command that opens its value.
+    /// </summary>
+    public MemberContent Content => new(Member, OpenCommand);
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit hasn't returned the value.
+    /// </summary>
+    public bool IsPending => Member.State is MemberState.Pending;
+
+    /// <summary>
+    ///     Gets a value indicating whether the value is an object or a collection with items.
+    /// </summary>
+    public bool CanOpen => Member.Value is ObjectValue or CollectionValue { ItemCount: > 0 };
+
+    /// <summary>
+    ///     Gets a value indicating whether the member waits for a person.
+    /// </summary>
+    public bool CanEvaluate => Member.State is MemberState.Deferred;
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit can evaluate the member without arguments.
+    /// </summary>
+    public bool CanRepeat => Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
+
+    /// <summary>
+    ///     Gets the declaration in the notation of C#.
+    /// </summary>
+    public string Signature => Declaration.Signature;
+
+    /// <summary>
+    ///     Gets the path from the object to the member.
+    /// </summary>
+    public string Path => Declaration.Path;
+
+    /// <summary>
+    ///     Gets the text of the value or the type of the exception, or <see langword="null" /> if the member has neither.
+    /// </summary>
+    public string? Text => Member.Value?.Text ?? Member.Exception?.Type;
+
+    /// <summary>
+    ///     Shows the member after a reading or an evaluation.
+    /// </summary>
+    /// <param name="member">The member with its value or its exception.</param>
+    /// <returns>The identifier of the replaced value, or <see langword="null" />.</returns>
+    /// <remarks>A path contains only the name. Revit returns the first member if several members have the same name.</remarks>
+    public string? Show(InspectedMember member)
+    {
+        var isSameMember = member.Key == Key;
+        var unusedId = isSameMember ? Member.Value?.ObjectId : member.Value?.ObjectId;
+        var previousText = _lastText;
+
+        Member = isSameMember ? member : Declaration with { State = MemberState.Deferred };
+        PreviousText = previousText is not null && Text is not null && previousText != Text ? previousText : null;
+        _lastText = Text;
+        IsUnread = false;
+        IsOutdated = false;
+
+        return unusedId;
+    }
+
+    /// <summary>
+    ///     Marks the value as unread.
+    /// </summary>
+    /// <returns>The identifier of the removed value, or <see langword="null" />.</returns>
+    /// <remarks>The row shows a value that Revit reads itself until the next reading. The value of an evaluation disappears.</remarks>
+    public string? MarkUnread()
+    {
+        IsUnread = Declaration.State is MemberState.Pending;
+
+        if (IsUnread)
+        {
+            Member = Member.State is MemberState.Deferred ? Declaration : Member;
+
+            return null;
+        }
+
+        var removedId = Member.Value?.ObjectId;
+        Member = Declaration;
+        PreviousText = null;
+        IsOutdated = false;
+        _lastText = null;
+
+        return removedId;
+    }
+
+    /// <summary>
+    ///     Marks a member that a person doesn't want to read.
+    /// </summary>
+    public void Skip()
+    {
+        IsUnread = false;
+
+        if (IsPending)
+        {
+            Member = Declaration with { State = MemberState.Deferred };
+        }
+    }
+
+    /// <summary>
+    ///     Shows that Revit evaluates the member.
+    /// </summary>
+    /// <returns>The identifier of the removed value, or <see langword="null" />.</returns>
+    public string? ShowEvaluation()
+    {
+        var removedId = Member.Value?.ObjectId;
+        Member = Declaration with { State = MemberState.Pending };
+
+        return removedId;
+    }
+
+    /// <summary>
+    ///     Opens the value in a new window.
+    /// </summary>
+    public void OpenInNewWindow()
+    {
+        _step.Open(this, isNewWindow: true);
+    }
+
+    /// <summary>
+    ///     Evaluates the member in a transaction.
+    /// </summary>
+    public void EvaluateInTransaction()
+    {
+        _ = _step.EvaluateAsync(this, isInTransaction: true);
+    }
+
+    /// <summary>
+    ///     Evaluates the member.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRepeat))]
+    private void Evaluate()
+    {
+        _ = _step.EvaluateAsync(this, isInTransaction: false);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanOpen))]
+    private void Open()
+    {
+        _step.Open(this, isNewWindow: false);
+    }
+
+    [RelayCommand]
+    private void TogglePin()
+    {
+        _step.TogglePin(this);
+    }
+}

@@ -1,0 +1,78 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection.Members;
+
+namespace RevitLookup.Desktop.Inspector.Members;
+
+/// <summary>
+///     Contains extension members for <see cref="InspectedMember" />.
+/// </summary>
+internal static class InspectedMemberExtensions
+{
+    /// <summary>
+    ///     Defines extensions for <see cref="InspectedMember" />.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    extension(InspectedMember member)
+    {
+        /// <summary>
+        ///     Gets the name with the types of the parameters, for example <c>GetMaterialIds(bool)</c>.
+        /// </summary>
+        public string Title => member.Kind switch
+        {
+            MemberKind.Method or MemberKind.Extension => $"{member.Name}({member.ParameterTypes})",
+            MemberKind.Property when member.HasParameters => $"{member.Name}[{member.ParameterTypes}]",
+            _ => member.Name
+        };
+
+        /// <summary>
+        ///     Gets the name that the list shows.
+        /// </summary>
+        /// <remarks>The types of the parameters are visible only if a person assigns the arguments.</remarks>
+        public string DisplayName => member is { Kind: MemberKind.Method or MemberKind.Extension, State: not MemberState.ArgumentsRequired } ? $"{member.Name}()" : member.Title;
+
+        /// <summary>
+        ///     Gets the declaration in the notation of C#.
+        /// </summary>
+        public string Signature => $"{TypeName.Shorten(member.ReturnType)} {TypeName.Shorten(member.DeclaringType)}.{member.Title}";
+
+        /// <summary>
+        ///     Gets the path from the object to the member.
+        /// </summary>
+        public string Path => member.Kind is MemberKind.Parameter ? $"Parameters[\"{member.Name}\"]" : member.Name;
+
+        /// <summary>
+        ///     Gets the identifier of the member.
+        /// </summary>
+        public MemberKey Key => new() { Kind = member.Kind, DeclaringType = member.DeclaringType, Title = member.Title };
+
+        /// <summary>
+        ///     Gets a value indicating whether the member has parameters.
+        /// </summary>
+        public bool HasParameters => member.Parameters is { Count: > 0 };
+
+        /// <summary>
+        ///     Determines whether the member has an attribute.
+        /// </summary>
+        /// <param name="attribute">The attribute.</param>
+        /// <returns><see langword="true" /> if the member has the attribute; otherwise, <see langword="false" />.</returns>
+        public bool Has(MemberAttribute attribute)
+        {
+            return member.Attributes is { } attributes && attributes.Contains(attribute);
+        }
+
+        private string ParameterTypes => string.Join(", ", (member.Parameters ?? []).Select(parameter => TypeName.Shorten(parameter.Type)));
+    }
+}

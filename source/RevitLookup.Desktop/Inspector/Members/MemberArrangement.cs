@@ -1,0 +1,81 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection.Members;
+
+namespace RevitLookup.Desktop.Inspector.Members;
+
+/// <summary>
+///     Arranges members into groups.
+/// </summary>
+/// <param name="options">The order of the members.</param>
+/// <param name="pinnedMembers">The members of the first group.</param>
+internal sealed class MemberArrangement(MemberListOptions options, PinnedMembers pinnedMembers)
+{
+    private const string PinnedGroupName = "Pinned";
+
+    /// <summary>
+    ///     Arranges members into groups.
+    /// </summary>
+    /// <param name="members">The members in the order of the classes, from the class of the object to its base classes.</param>
+    /// <returns>The groups with their names and members.</returns>
+    public IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateGroups(IReadOnlyList<MemberRow> members)
+    {
+        var pinned = pinnedMembers.Members.SelectMany(key => members.Where(member => member.Key == key)).ToArray();
+        var others = members.Except(pinned);
+        var groups = options.IsAlphabetical ? CreateAlphabeticalGroup(others) : CreateClassGroups(others);
+
+        if (options.IsReversed)
+        {
+            groups = groups.Reverse();
+        }
+
+        return groups.Prepend((PinnedGroupName, pinned)).Where(group => group.Members.Count > 0);
+    }
+
+    private IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateAlphabeticalGroup(IEnumerable<MemberRow> members)
+    {
+        var sortedMembers = members.OrderBy(member => member.Name, StringComparer.OrdinalIgnoreCase);
+
+        yield return (options.SelectedKind.Name, options.IsReversed ? sortedMembers.Reverse().ToArray() : sortedMembers.ToArray());
+    }
+
+    private static IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateClassGroups(IEnumerable<MemberRow> members)
+    {
+        return members.GroupBy(member => member.Key.DeclaringType).Select(group => (TypeName.Shorten(group.Key), SortClassMembers(group)));
+    }
+
+    private static IReadOnlyList<MemberRow> SortClassMembers(IEnumerable<MemberRow> members)
+    {
+        return members
+            .OrderBy(member => GetRank(member.Key.Kind))
+            .ThenBy(member => member.Declaration.Has(MemberAttribute.Static))
+            .ThenBy(member => member.Declaration.Has(MemberAttribute.Private))
+            .ThenBy(member => member.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private static int GetRank(MemberKind kind)
+    {
+        return kind switch
+        {
+            MemberKind.Field => 0,
+            MemberKind.Property => 1,
+            MemberKind.Method => 2,
+            MemberKind.Extension => 3,
+            MemberKind.Event => 4,
+            _ => 5
+        };
+    }
+}

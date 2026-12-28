@@ -1,0 +1,186 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Sessions;
+
+namespace RevitLookup.Desktop.Inspector;
+
+/// <summary>
+///     Reads the objects of Revit, their members, and their items.
+/// </summary>
+/// <param name="inspection">The contract of the add-in.</param>
+/// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
+/// <param name="openObjects">The objects that the windows opened.</param>
+/// <remarks>The caller owns the objects of a response and releases them through <see cref="OpenObjects" />.</remarks>
+internal sealed class ObjectReader(IInspection inspection, RevitRequests requests, OpenObjects openObjects)
+{
+    /// <summary>
+    ///     The number of the first items that describe a collection in one row.
+    /// </summary>
+    private const int MaxItemCount = 3;
+
+    /// <summary>
+    ///     The number of the characters that the view of a text shows in one row.
+    /// </summary>
+    private const int MaxTextLength = 1000;
+
+    private static readonly MemberFilter AllMembers = new()
+    {
+        IncludeFields = true,
+        IncludePrivateMembers = true,
+        IncludeStaticMembers = true,
+        IncludeUnsupported = true
+    };
+
+    /// <summary>
+    ///     The time that one request can occupy the thread of Revit.
+    /// </summary>
+    /// <remarks>An application that works for 50 milliseconds at most responds to an input within <see href="https://web.dev/articles/rail">100 milliseconds</see>.</remarks>
+    public static TimeSpan PortionTime { get; } = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>
+    ///     An event that is raised when <see cref="IsWaiting" /> changes.
+    /// </summary>
+    public event EventHandler? IsWaitingChanged
+    {
+        add => requests.IsWaitingChanged += value;
+        remove => requests.IsWaitingChanged -= value;
+    }
+
+    /// <summary>
+    ///     Gets a value indicating whether a request waits for the end of a dialog or a command in Revit.
+    /// </summary>
+    public bool IsWaiting => requests.IsWaiting;
+
+    /// <summary>
+    ///     Reads the names, the descriptions, and the types of objects.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the objects in the order of <paramref name="objectIds" />.
+    /// </returns>
+    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    {
+        var request = new DescribeObjectsRequest { ObjectIds = objectIds };
+        var result = await requests.SendAsync(token => inspection.DescribeAsync(request, token), cancellationToken);
+
+        return result.Objects;
+    }
+
+    /// <summary>
+    ///     Reads the declarations of the members of an object.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the members without values, first of the class of the object and then of its base classes.
+    /// </returns>
+    public async Task<IReadOnlyList<InspectedMember>> GetMembersAsync(string objectId, CancellationToken cancellationToken)
+    {
+        var request = new GetMembersRequest { ObjectId = objectId, Filter = AllMembers };
+        var result = await requests.SendAsync(token => inspection.GetMembersAsync(request, token), cancellationToken);
+
+        return result.Members;
+    }
+
+    /// <summary>
+    ///     Reads the identifiers of the items of a collection.
+    /// </summary>
+    /// <param name="objectId">The identifier of the collection.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the identifiers of all items.
+    /// </returns>
+    public async Task<IReadOnlyList<string>> GetItemsAsync(string objectId, CancellationToken cancellationToken)
+    {
+        var request = new GetItemsRequest { ObjectId = objectId };
+        var result = await requests.SendAsync(token => inspection.GetItemsAsync(request, token), cancellationToken);
+        Receive(result.ObjectIds, cancellationToken);
+
+        return result.ObjectIds;
+    }
+
+    /// <summary>
+    ///     Reads the values of members within <see cref="PortionTime" />.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="memberPaths">The paths from the object to the members.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the members in the order of <paramref name="memberPaths" />.
+    /// </returns>
+    /// <remarks>Revit reads at least one member. The members after the end of the time have the state <see cref="MemberState.Pending" />.</remarks>
+    public async Task<IReadOnlyList<InspectedMember>> ReadAsync(string objectId, IReadOnlyList<string> memberPaths, CancellationToken cancellationToken)
+    {
+        var request = new ReadMembersRequest
+        {
+            ObjectIds = [objectId],
+            MemberPaths = memberPaths,
+            MaxItemCount = MaxItemCount,
+            MaxTextLength = MaxTextLength,
+            TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds
+        };
+        var result = await requests.SendAsync(token => inspection.ReadAsync(request, token), cancellationToken);
+        var members = result.Objects[0].Members;
+        Receive(members.Select(member => member.Value?.ObjectId).OfType<string>().ToArray(), cancellationToken);
+
+        return members;
+    }
+
+    /// <summary>
+    ///     Evaluates a member without arguments.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="memberName">The name of the member.</param>
+    /// <param name="isInTransaction"><see langword="true" /> to evaluate the member in a transaction; otherwise, <see langword="false" />.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous evaluation.
+    ///     The task result contains the member with its value or its exception.
+    /// </returns>
+    public async Task<InspectedMember> EvaluateAsync(string objectId, string memberName, bool isInTransaction, CancellationToken cancellationToken)
+    {
+        var request = new EvaluateMemberRequest
+        {
+            ObjectId = objectId,
+            MemberName = memberName,
+            Arguments = [],
+            IsInTransaction = isInTransaction
+        };
+        var member = await requests.SendAsync(token => inspection.EvaluateAsync(request, token), cancellationToken);
+        Receive(member.Value?.ObjectId is { } valueId ? [valueId] : [], cancellationToken);
+
+        return member;
+    }
+
+    // A response can arrive after the cancellation, and its objects have no owner then
+    private void Receive(IReadOnlyCollection<string> objectIds, CancellationToken cancellationToken)
+    {
+        openObjects.Add(objectIds);
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            openObjects.Release(objectIds);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+    }
+}

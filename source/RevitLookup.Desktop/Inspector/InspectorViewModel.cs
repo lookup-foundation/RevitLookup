@@ -1,0 +1,295 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.ComponentModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Settings;
+
+namespace RevitLookup.Desktop.Inspector;
+
+/// <summary>
+///     Represents the open object with the path that leads to it.
+/// </summary>
+internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
+{
+    private readonly ObjectReader _objectReader;
+    private readonly OpenObjects _openObjects;
+    private readonly SettingsFile<PinnedMembers> _pinnedMembers;
+    private readonly RevitSession _session;
+    private readonly SlowMembers _slowMembers;
+    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
+    private readonly TimeProvider _timeProvider;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="InspectorViewModel" /> class.
+    /// </summary>
+    /// <param name="objectReader">The requests to Revit.</param>
+    /// <param name="openObjects">The objects that the windows opened.</param>
+    /// <param name="session">The session with the changes of the model.</param>
+    /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
+    /// <param name="slowMembers">The members that are read after all others.</param>
+    /// <param name="timeProvider">The clock that measures the responses.</param>
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, TimeProvider timeProvider)
+    {
+        _objectReader = objectReader;
+        _openObjects = openObjects;
+        _session = session;
+        _pinnedMembers = pinnedMembers;
+        _slowMembers = slowMembers;
+        _timeProvider = timeProvider;
+
+        session.ModelChanged += OnSessionModelChanged;
+        objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
+        Options.PropertyChanged += OnOptionsPropertyChanged;
+        pinnedMembers.Changed += OnPinnedMembersChanged;
+    }
+
+    /// <summary>
+    ///     An event that is raised when a person opens a value in a new window.
+    /// </summary>
+    public event EventHandler<IReadOnlyList<InspectorTarget>>? NewWindowRequested;
+
+    /// <summary>
+    ///     Gets the filter and the order of the members.
+    /// </summary>
+    public MemberListOptions Options { get; } = new();
+
+    /// <summary>
+    ///     Gets the path from the first object to the open one.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentStep), nameof(HasPath), nameof(HasMembers), nameof(HasMemberIcons))]
+    [NotifyCanExecuteChangedFor(nameof(GoBackCommand))]
+    public partial IReadOnlyList<InspectorStep> Path { get; private set; } = [];
+
+    /// <summary>
+    ///     Gets the object that a person opened, or <see langword="null" /> for a list of objects and until Revit describes the object.
+    /// </summary>
+    [ObservableProperty]
+    public partial InspectedObject? OpenedObject { get; private set; }
+
+    /// <summary>
+    ///     Gets the open step, or <see langword="null" /> if the window has no object.
+    /// </summary>
+    public InspectorStep? CurrentStep => Path.Count == 0 ? null : Path[^1];
+
+    /// <summary>
+    ///     Gets a value indicating whether the open object is a value of another one.
+    /// </summary>
+    public bool HasPath => Path.Count > 1;
+
+    /// <summary>
+    ///     Gets a value indicating whether the list contains members of an object.
+    /// </summary>
+    public bool HasMembers => CurrentStep is null or MembersStep;
+
+    /// <summary>
+    ///     Gets a value indicating whether the rows show the kinds of the members.
+    /// </summary>
+    /// <remarks>The members of one kind have no icons, because the list of the kinds shows this kind.</remarks>
+    public bool HasMemberIcons => HasMembers && Options.SelectedKind.Kind is null;
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit waits for the end of a dialog or a command.
+    /// </summary>
+    public bool IsWaiting => _objectReader.IsWaiting;
+
+    /// <summary>
+    ///     Opens objects in place of the current ones.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects. A single object opens with its members.</param>
+    /// <remarks>The search text of the members remains for the next object.</remarks>
+    public void Open(IReadOnlyList<string> objectIds)
+    {
+        if (objectIds.Count == 0)
+        {
+            return;
+        }
+
+        InspectorTarget target = objectIds is [var objectId] ? new ObjectTarget { ObjectId = objectId } : new SelectionTarget { ObjectIds = objectIds, Name = string.Create(CultureInfo.InvariantCulture, $"{objectIds.Count:N0} objects") };
+        var searchText = CurrentStep is MembersStep ? CurrentStep.SearchText : string.Empty;
+
+        Show([CreateStep(target)]);
+        if (CurrentStep is MembersStep)
+        {
+            CurrentStep.SearchText = searchText;
+        }
+    }
+
+    /// <summary>
+    ///     Opens the last value of a path in place of the current object.
+    /// </summary>
+    /// <param name="path">The path from the first object to the value.</param>
+    public void Open(IReadOnlyList<InspectorTarget> path)
+    {
+        if (path.Count > 0)
+        {
+            Show(path.Select(CreateStep).ToArray());
+        }
+    }
+
+    /// <summary>
+    ///     Returns to a step of the path.
+    /// </summary>
+    /// <param name="step">The step.</param>
+    public void GoTo(InspectorStep step)
+    {
+        Show(Path.TakeWhile(other => other != step).Append(step).ToArray());
+    }
+
+    /// <summary>
+    ///     Reads the open object again.
+    /// </summary>
+    [RelayCommand]
+    public void Refresh()
+    {
+        CurrentStep?.Refresh();
+    }
+
+    /// <summary>
+    ///     Cancels the reading of the open object.
+    /// </summary>
+    public void Cancel()
+    {
+        CurrentStep?.Cancel();
+    }
+
+    /// <summary>
+    ///     Opens the same path as another window.
+    /// </summary>
+    /// <param name="source">The content of the window.</param>
+    /// <param name="path">The path from the first object to the open one.</param>
+    public void CopyFrom(InspectorViewModel source, IReadOnlyList<InspectorTarget> path)
+    {
+        Options.CopyFrom(source.Options);
+        Open(path);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _session.ModelChanged -= OnSessionModelChanged;
+        _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
+        Options.PropertyChanged -= OnOptionsPropertyChanged;
+        _pinnedMembers.Changed -= OnPinnedMembersChanged;
+
+        foreach (var step in Path)
+        {
+            step.Dispose();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasPath))]
+    private void GoBack()
+    {
+        GoTo(Path[^2]);
+    }
+
+    [RelayCommand]
+    private void ShowAll()
+    {
+        CurrentStep?.ShowAll();
+    }
+
+    private InspectorStep CreateStep(InspectorTarget target)
+    {
+        return target switch
+        {
+            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _slowMembers),
+            ItemsTarget items => new ItemsStep(items, _objectReader, _openObjects, _timeProvider)
+        };
+    }
+
+    private void Show(IReadOnlyList<InspectorStep> path)
+    {
+        var previousPath = Path;
+        if (CurrentStep is { } previousStep)
+        {
+            previousStep.Stop();
+            previousStep.PropertyChanged -= OnCurrentStepPropertyChanged;
+            previousStep.TargetOpened -= OnCurrentStepTargetOpened;
+        }
+
+        var step = path[^1];
+        step.PropertyChanged += OnCurrentStepPropertyChanged;
+        step.TargetOpened += OnCurrentStepTargetOpened;
+
+        Path = path;
+        OpenedObject = (step as MembersStep)?.InspectedObject;
+        step.Start();
+
+        foreach (var removedStep in previousPath.Except(path))
+        {
+            removedStep.Dispose();
+        }
+    }
+
+    private void OnCurrentStepPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(MembersStep.InspectedObject))
+        {
+            OpenedObject = ((MembersStep)sender!).InspectedObject;
+        }
+    }
+
+    private void OnCurrentStepTargetOpened(object? sender, TargetOpenedEventArgs eventArgs)
+    {
+        if (eventArgs.IsNewWindow)
+        {
+            NewWindowRequested?.Invoke(this, [.. Path.Select(step => step.Target), eventArgs.Target]);
+        }
+        else
+        {
+            Show([.. Path, CreateStep(eventArgs.Target)]);
+        }
+    }
+
+    private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
+    {
+        _synchronizationContext.Post(_ => MarkOutdated(), null);
+    }
+
+    private void MarkOutdated()
+    {
+        foreach (var step in Path)
+        {
+            step.MarkOutdated();
+        }
+    }
+
+    private void OnObjectReaderIsWaitingChanged(object? sender, EventArgs eventArgs)
+    {
+        OnPropertyChanged(nameof(IsWaiting));
+    }
+
+    private void OnOptionsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is not nameof(MemberListOptions.IsChanged))
+        {
+            OnPropertyChanged(nameof(HasMemberIcons));
+            CurrentStep?.Arrange();
+        }
+    }
+
+    private void OnPinnedMembersChanged(object? sender, EventArgs eventArgs)
+    {
+        CurrentStep?.Arrange();
+    }
+}
