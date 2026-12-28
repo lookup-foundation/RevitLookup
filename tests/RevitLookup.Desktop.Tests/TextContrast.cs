@@ -15,6 +15,7 @@
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -48,10 +49,10 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
             .Select(text => Measure(text, GetColor(frame, window.GetPlace(text).TopLeft)))
             .ToArray();
 
-        // A table creates the row after the last visible one
+        // A table and a tree create the row after the last visible one
         bool IsBelowWindow(TextBlock text)
         {
-            return text.FindAncestorOfType<DataGridRow>() is not null && window.GetPlace(text).Top >= window.ClientSize.Height;
+            return text.GetVisualAncestors().Any(static visual => visual is DataGridRow or TreeDataGridRow) && window.GetPlace(text).Top >= window.ClientSize.Height;
         }
     }
 
