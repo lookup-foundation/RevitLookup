@@ -20,6 +20,8 @@ using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Model.Elements;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
@@ -47,12 +49,7 @@ internal sealed class ObjectFrameTests
         var nextWall = await objectReader.OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
         window.Inspector.Open([previousWall.ObjectId]);
-        await window.WaitAsync(() =>
-        {
-            _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
-
-            return window is { IsReplacing: false, Inspector: { CurrentStep.CanCancel: false, Details.ReadCommand.IsRunning: false } };
-        }, cancellationToken);
+        await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
         var recorder = CreateRecorder(window, profiler);
 
         // Act
@@ -67,6 +64,43 @@ internal sealed class ObjectFrameTests
             await Assert.That(recorder.Frames[^1].Content.UnreadRowCount).IsEqualTo(0);
             await Assert.That(recorder.Frames[^1].Content.Status).StartsWith($"{profiler.Members.Count} evaluated, ");
             await Assert.That(profiler.Members).Count().IsEqualTo(window.Members.Count(member => member.Member.ComputationMilliseconds is not null));
+        }
+    }
+
+    [Test]
+    [Arguments(1)]
+    [Arguments(10)]
+    [Arguments(100)]
+    public async Task Follow_NextObjectOfKnownClass_ShowsPreviousAndCompleteNextOne(int responseMilliseconds, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isInspectionDirect: true);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var profiler = window.OpenProfiler();
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
+        await SelectAsync(desktop.Walls[2]);
+        await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
+        var recorder = CreateRecorder(window, profiler);
+
+        // Act
+        await SelectAsync(desktop.Walls[1]);
+        recorder.Record(RecordingDuration, () => { });
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(recorder.Frames.Select(frame => frame.Content.Step)).IsEquivalentTo([$"Wall {desktop.Walls[2].Id}", $"Wall {desktop.Walls[1].Id}"], CollectionOrdering.Matching);
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[^1].Content.UnreadRowCount).IsEqualTo(0);
+            await Assert.That(recorder.Frames[^1].Content.Status).StartsWith($"{profiler.Members.Count} evaluated, ");
+        }
+
+        // The notification passes the connection without the clock of the test
+        async Task SelectAsync(SampleElement element)
+        {
+            var previousStep = window.Inspector.CurrentStep;
+            desktop.Addin.Selection.Select([element]);
+            await window.WaitAsync(() => window.IsReplacing || window.Inspector.CurrentStep != previousStep, cancellationToken);
         }
     }
 

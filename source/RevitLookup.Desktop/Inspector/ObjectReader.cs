@@ -32,8 +32,9 @@ namespace RevitLookup.Desktop.Inspector;
 /// <param name="selection">The contract that changes the selection in Revit.</param>
 /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
+/// <param name="descriptions">The descriptions of the objects.</param>
 /// <remarks>The caller owns the objects of a response and releases them through <see cref="OpenObjects" />.</remarks>
-internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelection selection, RevitRequests requests, OpenObjects openObjects)
+internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelection selection, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions)
 {
     /// <summary>
     ///     The number of the first items that describe a collection in one row.
@@ -101,12 +102,9 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the objects in the order of <paramref name="objectIds" />.
     /// </returns>
-    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
     {
-        var request = new DescribeObjectsRequest { ObjectIds = objectIds };
-        var result = await requests.SendAsync(token => inspection.DescribeAsync(request, token), cancellationToken);
-
-        return result.Objects;
+        return requests.SendAsync(token => descriptions.ReadAsync(objectIds, token), cancellationToken);
     }
 
     /// <summary>

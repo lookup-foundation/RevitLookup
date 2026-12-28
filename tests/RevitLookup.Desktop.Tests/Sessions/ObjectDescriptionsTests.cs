@@ -1,0 +1,112 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Tests.Inspector;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Sessions;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class ObjectDescriptionsTests
+{
+    [Test]
+    public async Task ReadAsync_TwoCallsOfOneTurn_SendsOneRequest(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var descriptions = desktop.GetService<ObjectDescriptions>();
+        var wall = await OpenAsync(desktop, cancellationToken);
+        var previousCount = desktop.Requests!.Count("inspection/describe");
+
+        // Act
+        var results = await Task.WhenAll(descriptions.ReadAsync([wall.ObjectId], cancellationToken), descriptions.ReadAsync([wall.ObjectId], cancellationToken));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(results.Select(objects => objects.Single().Name)).IsEquivalentTo([wall.Name, wall.Name]);
+            await Assert.That(desktop.Requests.Count("inspection/describe") - previousCount).IsEqualTo(1);
+        }
+    }
+
+    [Test]
+    public async Task ReadAsync_CallAfterResponse_SendsAnotherRequest(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var descriptions = desktop.GetService<ObjectDescriptions>();
+        var wall = await OpenAsync(desktop, cancellationToken);
+        var previousCount = desktop.Requests!.Count("inspection/describe");
+
+        // Act
+        await descriptions.ReadAsync([wall.ObjectId], cancellationToken);
+        await descriptions.ReadAsync([wall.ObjectId], cancellationToken);
+
+        // Assert
+        await Assert.That(desktop.Requests.Count("inspection/describe") - previousCount).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task ReadAsync_FirstCallIsCanceled_ReturnsObjectsToSecondCall(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var descriptions = desktop.GetService<ObjectDescriptions>();
+        var wall = await OpenAsync(desktop, cancellationToken);
+        using var cancellation = new CancellationTokenSource();
+        desktop.Addin.Revit.IsDialogOpen = true;
+        var canceledReading = descriptions.ReadAsync([wall.ObjectId], cancellation.Token);
+        var reading = descriptions.ReadAsync([wall.ObjectId], cancellationToken);
+
+        // Act
+        cancellation.Cancel();
+        desktop.Addin.Revit.IsDialogOpen = false;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((await reading).Single().Name).IsEqualTo(wall.Name);
+            await Assert.That(async () => await canceledReading).Throws<OperationCanceledException>();
+        }
+    }
+
+    [Test]
+    public async Task ReadAsync_EachCallIsCanceled_CancelsRequest(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var descriptions = desktop.GetService<ObjectDescriptions>();
+        var wall = await OpenAsync(desktop, cancellationToken);
+        var previousCount = desktop.Requests!.Count("$/cancelRequest");
+        using var cancellation = new CancellationTokenSource();
+        desktop.Addin.Revit.IsDialogOpen = true;
+        var readings = new[] { descriptions.ReadAsync([wall.ObjectId], cancellation.Token), descriptions.ReadAsync([wall.ObjectId], cancellation.Token) };
+
+        // Act
+        cancellation.Cancel();
+        await ConnectedDesktop.WaitAsync(() => readings.All(reading => reading.IsCanceled), cancellationToken);
+
+        // Assert
+        await ConnectedDesktop.WaitAsync(() => desktop.Requests.Count("$/cancelRequest") > previousCount, cancellationToken);
+    }
+
+    private static Task<InspectedObject> OpenAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    {
+        return desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}", documentId: null, cancellationToken);
+    }
+}

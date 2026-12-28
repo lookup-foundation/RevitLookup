@@ -26,11 +26,11 @@ namespace RevitLookup.Desktop.Explorer;
 /// </summary>
 /// <param name="section">The section. The running Revit is the only root of the section Revit, and the section Model has the other roots.</param>
 /// <param name="tree">The contract that reads the rows.</param>
-/// <param name="inspection">The contract that describes the objects.</param>
+/// <param name="descriptions">The descriptions of the objects.</param>
 /// <param name="requests">The requests of the view model.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <remarks>The caller owns the objects of the returned rows.</remarks>
-internal sealed class ExplorerReader(Section section, ITree tree, IInspection inspection, RevitRequests requests, OpenObjects openObjects)
+internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescriptions descriptions, RevitRequests requests, OpenObjects openObjects)
 {
     /// <summary>
     ///     The number of rows or objects in one request.
@@ -137,9 +137,7 @@ internal sealed class ExplorerReader(Section section, ITree tree, IInspection in
     {
         try
         {
-            var result = await requests.SendAsync(token => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
-
-            return result.Objects;
+            return await requests.SendAsync(token => descriptions.ReadAsync(objectIds, token), cancellationToken);
         }
         catch (RemoteRpcException exception) when (IsMissing(exception))
         {

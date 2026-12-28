@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
@@ -146,5 +147,26 @@ internal static class InspectorExtensions
         ///     Gets the walls of the active document.
         /// </summary>
         public IReadOnlyList<SampleElement> Walls => desktop.Addin.Revit.Session.Document!.GetElements("Walls");
+
+        /// <summary>
+        ///     Advances the clock until the list and the details of the next object are complete.
+        /// </summary>
+        /// <param name="window">The window that opens the object.</param>
+        /// <param name="timeProvider">The clock of the window and the emulated Revit.</param>
+        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        /// <remarks>The window measures the time of a response with the same clock, therefore one step of the clock is one response of the emulated Revit.</remarks>
+        public async Task WaitForNextObjectAsync(MainWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
+        {
+            var minStep = InspectorViewModel.ReplacementDelay / 30;
+            var step = desktop.Addin.Revit.Delay > minStep ? desktop.Addin.Revit.Delay : minStep;
+            await window.WaitAsync(() =>
+            {
+                timeProvider.Advance(step);
+
+                return window is { IsReplacing: false, Inspector: { CurrentStep.CanCancel: false, Details.ReadCommand.IsRunning: false } };
+            }, cancellationToken);
+            ConnectedDesktop.Settle();
+        }
     }
 }

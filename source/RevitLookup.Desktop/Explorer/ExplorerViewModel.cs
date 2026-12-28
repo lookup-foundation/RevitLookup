@@ -95,9 +95,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="session">The session with the documents and the selection of Revit.</param>
     /// <param name="requests">The requests of this view model.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
+    /// <param name="descriptions">The descriptions of the objects.</param>
     /// <param name="timeProvider">The clock of the search delay.</param>
     /// <param name="logger">The logger of the failed requests.</param>
-    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, ITools tools, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
+    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, ITools tools, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
     {
         _section = section;
         _selection = selection;
@@ -106,8 +107,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _openObjects = openObjects;
         _timeProvider = timeProvider;
         _logger = logger;
-        _reader = new ExplorerReader(section, tree, inspection, requests, openObjects);
-        _objectReader = new ObjectReader(inspection, tools, selection, requests, openObjects);
+        _reader = new ExplorerReader(section, tree, descriptions, requests, openObjects);
+        _objectReader = new ObjectReader(inspection, tools, selection, requests, openObjects, descriptions);
         _pathReader = new PathReader(_objectReader, openObjects, session);
         _documentIds = GetDocumentIds();
 

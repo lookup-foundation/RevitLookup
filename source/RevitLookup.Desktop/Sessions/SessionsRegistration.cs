@@ -51,6 +51,7 @@ internal static class SessionsRegistration
 
             services.AddTransient<RevitRequests>();
             services.AddSingleton<OpenObjects>();
+            services.AddSingleton<ObjectDescriptions>();
 
             return services;
         }
