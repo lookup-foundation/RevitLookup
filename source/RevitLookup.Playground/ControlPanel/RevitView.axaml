@@ -16,6 +16,9 @@
         <StackPanel Margin="16,24" Spacing="24">
             <ui:SettingsGroup Header="Application">
                 <ui:SettingsCard Header="Version" Description="Each version has its own API and features.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Tag" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Version"
@@ -23,6 +26,9 @@
                         SelectedItem="{Binding Version}" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Model" Description="{Binding ModelText}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Building" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Model"
@@ -36,6 +42,9 @@
                     </ComboBox>
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Theme" Description="{Binding ThemeText}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="DarkTheme" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Theme"
@@ -47,6 +56,9 @@
 
             <ui:SettingsGroup Header="Performance">
                 <ui:SettingsCard Header="Response delay" Description="Delays each response of Revit.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="HourglassHalf" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Response delay"
@@ -60,6 +72,9 @@
                     </ComboBox>
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Geometry delay" Description="Delays the reading of element geometry.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Cube" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Geometry delay"
@@ -76,18 +91,30 @@
 
             <ui:SettingsGroup Header="Request Timeout">
                 <ui:SettingsCard Header="Modal dialog" Description="Opens a dialog that blocks Revit.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="WindowMultiple" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ToggleSwitch AutomationProperties.Name="Modal dialog" IsChecked="{Binding IsDialogOpen}" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Active command" Description="Runs a command that blocks Revit.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="PlayCircle" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ToggleSwitch AutomationProperties.Name="Active command" IsChecked="{Binding IsCommandActive}" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Failures">
                 <ui:SettingsCard Header="Roll back changes" Description="Rejects every change to the document.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="ArrowUndo" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ToggleSwitch AutomationProperties.Name="Roll back changes" IsChecked="{Binding ShouldRejectTransactions}" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Failed drawing" Description="Revit can't draw the shapes in its views.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="EyeOff" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ToggleSwitch AutomationProperties.Name="Failed drawing" IsChecked="{Binding ShouldFailDrawing}" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>

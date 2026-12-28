@@ -14,6 +14,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Desktop;
@@ -47,11 +48,11 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     /// </summary>
     public IReadOnlyList<PickOption> Picks { get; } =
     [
-        new(PickKind.Face) { ObjectName = "Face", Description = "Select a face in the view to see its properties and methods." },
-        new(PickKind.Edge) { ObjectName = "Edge", Description = "Select an edge in the view to see its properties and methods." },
-        new(PickKind.Point) { ObjectName = "Point", Description = "Select a point on an element to see its coordinates." },
-        new(PickKind.SubElement) { ObjectName = "Subelement", Description = "Select a subelement in the view to see its properties and methods." },
-        new(PickKind.LinkedElement) { ObjectName = "Linked Element", Description = "Select a linked element to see its properties and methods." }
+        new(PickKind.Face) { ObjectName = "Face", Icon = Symbol.Square, Description = "Select a face in the view to see its properties and methods." },
+        new(PickKind.Edge) { ObjectName = "Edge", Icon = Symbol.Line, Description = "Select an edge in the view to see its properties and methods." },
+        new(PickKind.Point) { ObjectName = "Point", Icon = Symbol.Location, Description = "Select a point on an element to see its coordinates." },
+        new(PickKind.SubElement) { ObjectName = "Subelement", Icon = Symbol.SquaresNested, Description = "Select a subelement in the view to see its properties and methods." },
+        new(PickKind.LinkedElement) { ObjectName = "Linked Element", Icon = Symbol.Link, Description = "Select a linked element to see its properties and methods." }
     ];
 
     /// <summary>

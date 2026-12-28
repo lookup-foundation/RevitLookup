@@ -172,7 +172,7 @@ Its window stores the files in the folder `RevitLookup.Playground`:
 To select another folder for the playground or for your build of the add-in, set its name in the `ProductFolder__Name` environment variable before the start.
 A released RevitLookup ignores this variable.
 
-The **Commands** tab has the commands of the ribbon with the same tooltips.
+The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
 You can change the state of Revit while the window runs:
 
 | Tab      | Group           | Setting             | Effect                                                                                                                                                                                                               |

@@ -25,23 +25,42 @@
                     Header="Open RevitLookup"
                     Description="Shows the RevitLookup window."
                     IsClickEnabled="True"
-                    Command="{Binding OpenWindowCommand}" />
+                    Command="{Binding OpenWindowCommand}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:ImageIcon Source="/Assets/RevitLookup32.png" />
+                    </ui:SettingsCard.HeaderIcon>
+                </ui:SettingsCard>
                 <ui:SettingsCard
                     Header="Inspect Selection"
                     Description="Shows the properties and methods of the selected elements, or of the active view if the selection is empty."
                     IsClickEnabled="True"
-                    Command="{Binding OpenSelectionCommand}" />
+                    Command="{Binding OpenSelectionCommand}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Cursor" />
+                    </ui:SettingsCard.HeaderIcon>
+                </ui:SettingsCard>
                 <ui:SettingsCard
                     Header="Inspect Active View"
                     Description="Shows the properties and methods of the active view."
                     IsClickEnabled="True"
-                    Command="{Binding OpenActiveViewCommand}" />
+                    Command="{Binding OpenActiveViewCommand}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Eye" />
+                    </ui:SettingsCard.HeaderIcon>
+                </ui:SettingsCard>
                 <ui:SettingsCard
                     Header="Inspect Document"
                     Description="Shows the properties and methods of the active document."
                     IsClickEnabled="True"
-                    Command="{Binding OpenDocumentCommand}" />
+                    Command="{Binding OpenDocumentCommand}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Document" />
+                    </ui:SettingsCard.HeaderIcon>
+                </ui:SettingsCard>
                 <ui:SettingsCard Header="{Binding SelectedPick.Name}" Description="{Binding SelectedPick.Description}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="{Binding SelectedPick.Icon}" />
+                    </ui:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ComboBox
                             MinWidth="140"
@@ -50,9 +69,17 @@
                             SelectedItem="{Binding SelectedPick}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="controlPanel:PickOption">
-                                    <TextBlock Text="{Binding ObjectName}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <ui:SymbolIcon FontSize="16" Symbol="{Binding Icon}" />
+                                        <TextBlock Text="{Binding ObjectName}" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
+                            <ComboBox.SelectionBoxItemTemplate>
+                                <DataTemplate x:DataType="controlPanel:PickOption">
+                                    <TextBlock Text="{Binding ObjectName}" />
+                                </DataTemplate>
+                            </ComboBox.SelectionBoxItemTemplate>
                         </ComboBox>
                         <Button Command="{Binding PickCommand}" Content="Pick" />
                     </StackPanel>
@@ -61,9 +88,15 @@
 
             <ui:SettingsGroup Header="Process">
                 <ui:SettingsCard Header="Process ID" Description="{Binding ProcessText}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Bug" />
+                    </ui:SettingsCard.HeaderIcon>
                     <SelectableTextBlock AutomationProperties.Name="Process ID" Text="{Binding ProcessId}" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Crash" Description="Ends the window process.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="ErrorCircle" />
+                    </ui:SettingsCard.HeaderIcon>
                     <Button Command="{Binding CrashWindowCommand}" Content="Crash" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
