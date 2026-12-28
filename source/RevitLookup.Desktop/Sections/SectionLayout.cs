@@ -128,10 +128,10 @@ internal sealed partial class SectionLayout : ContentControl
     public partial bool IsDetailsVisibleInWideWindow { get; set; }
 
     /// <summary>
-    ///     Gets the half that contains the keyboard focus.
+    ///     Gets the part that contains the keyboard focus.
     /// </summary>
     /// <value><see cref="SectionPart.Content" /> if no control has the focus.</value>
-    public SectionPart FocusedPart => _sidePresenters.Any(presenter => presenter is { IsKeyboardFocusWithin: true }) ? SectionPart.Side : SectionPart.Content;
+    public SectionPart FocusedPart => _bottomPresenter is { IsKeyboardFocusWithin: true } ? SectionPart.Bottom : _sidePresenters.Any(presenter => presenter is { IsKeyboardFocusWithin: true }) ? SectionPart.Side : SectionPart.Content;
 
     /// <summary>
     ///     Shows or hides the island at the right.
@@ -209,6 +209,7 @@ internal sealed partial class SectionLayout : ContentControl
         _details = columns is null ? null : new Island(columns[4], columns[3]);
 
         UpdateIslands();
+        ApplyBottomTemplate(eventArgs.NameScope);
     }
 
     /// <inheritdoc />
@@ -220,6 +221,11 @@ internal sealed partial class SectionLayout : ContentControl
         {
             UpdateIsNarrow();
             LimitIslands();
+            LimitBottom();
+        }
+        else if (change.Property == BottomProperty || change.Property == IsBottomVisibleProperty || change.Property == BottomHeightProperty)
+        {
+            UpdateBottom();
         }
         else if (change.Property == IsSideSearchOpenProperty)
         {
