@@ -43,6 +43,11 @@ internal sealed class ShapeLayer(ShapePart part, bool isSurface, Func<LayerGeome
     public bool IsSurface => isSurface;
 
     /// <summary>
+    ///     Gets the number of the vertices of one triangle or one line.
+    /// </summary>
+    public int PrimitiveSize => isSurface ? 3 : 2;
+
+    /// <summary>
     ///     Calculates the vertices.
     /// </summary>
     /// <returns>The triangles or the lines.</returns>

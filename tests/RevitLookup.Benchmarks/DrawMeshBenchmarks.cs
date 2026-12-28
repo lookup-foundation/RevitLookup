@@ -27,19 +27,20 @@ using XYZ = RevitLookup.Tests.Geometry.Released.XYZ;
 namespace RevitLookup.Benchmarks;
 
 // BenchmarkDotNet v0.15.8, Linux CachyOS
-// AMD Ryzen 9 9950X3D 0.62GHz, 1 CPU, 32 logical and 16 physical cores
+// AMD Ryzen 9 9950X3D 4.98GHz, 1 CPU, 32 logical and 16 physical cores
 // .NET SDK 11.0.101
 //   [Host] : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
 //
 // Job=InProcess  Toolchain=InProcessEmitToolchain
+// Other programs used the processor during the measurement
 //
 // | Method       | TriangleCount | Mean         | Error       | StdDev      | Ratio | RatioSD | Gen0      | Gen1      | Gen2      | Allocated | Alloc Ratio |
 // |------------- |-------------- |-------------:|------------:|------------:|------:|--------:|----------:|----------:|----------:|----------:|------------:|
-// | DrawReleased | 1800          |     241.5 us |     2.72 us |     2.27 us |  1.00 |    0.01 |   58.5938 |   29.2969 |   29.2969 |   1.77 MB |        1.00 |
-// | Draw         | 1800          |     225.0 us |     4.47 us |     9.13 us |  0.93 |    0.04 |   88.1348 |   88.1348 |   88.1348 |   1.31 MB |        0.74 |
+// | DrawReleased | 1800          |     284.2 us |     4.80 us |     4.25 us |  1.00 |    0.02 |   58.5938 |   29.2969 |   29.2969 |   1.77 MB |        1.00 |
+// | Draw         | 1800          |     302.4 us |     6.69 us |    19.73 us |  1.06 |    0.07 |   87.8906 |   87.8906 |   87.8906 |   1.31 MB |        0.74 |
 // |              |               |              |             |             |       |         |           |           |           |           |             |
-// | DrawReleased | 320000        | 149,216.2 us | 1,983.45 us | 1,855.32 us |  1.00 |    0.02 | 7500.0000 | 5750.0000 | 1750.0000 | 305.92 MB |        1.00 |
-// | Draw         | 320000        |  74,364.9 us |   991.97 us |   927.89 us |  0.50 |    0.01 | 4571.4286 | 4000.0000 | 1714.2857 | 225.27 MB |        0.74 |
+// | DrawReleased | 320000        | 174,764.6 us | 3,314.53 us | 4,753.60 us |  1.00 |    0.04 | 7000.0000 | 5000.0000 | 1333.3333 | 305.92 MB |        1.00 |
+// | Draw         | 320000        | 119,540.6 us | 3,089.28 us | 8,962.56 us |  0.68 |    0.05 | 5800.0000 | 5200.0000 | 2600.0000 | 330.02 MB |        1.08 |
 
 /// <summary>
 ///     Measures the time that a new size of a mesh takes in the drawing of a view.
@@ -94,10 +95,12 @@ public class DrawMeshBenchmarks
 
         foreach (var layer in drawing.Layers)
         {
-            var (vertices, indices) = layer.CreateGeometry();
-            FillVertices(vertices);
-            FillIndices(indices, layer.IsSurface);
-            bufferCount++;
+            foreach (var (vertices, indices) in layer.CreateGeometry().Split(layer.PrimitiveSize))
+            {
+                FillVertices(vertices);
+                FillIndices(indices, layer.IsSurface);
+                bufferCount++;
+            }
         }
 
         return bufferCount;

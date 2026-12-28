@@ -24,14 +24,10 @@ namespace RevitLookup.Geometry.Rendering;
 /// <remarks>Revit permits the creation of the buffers only during the drawing of a view.</remarks>
 internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
 {
+    private readonly List<PrimitiveBuffer> _buffers = [];
     private EffectInstance? _effect;
-    private IndexBuffer? _indexBuffer;
-    private int _indexCount;
     private bool _isEffectOutdated = true;
     private LayerLook _look;
-    private int _primitiveCount;
-    private VertexBuffer? _vertexBuffer;
-    private int _vertexCount;
     private VertexFormat? _vertexFormat;
 
     /// <summary>
@@ -71,14 +67,9 @@ internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
             return;
         }
 
-        if (_vertexBuffer?.IsValid() is not true || _indexBuffer?.IsValid() is not true || _vertexFormat?.IsValid() is not true)
+        if (_vertexFormat?.IsValid() is not true || !_buffers.TrueForAll(static buffer => buffer.IsValid))
         {
-            CreateBuffers(layer.CreateGeometry());
-        }
-
-        if (_primitiveCount == 0)
-        {
-            return;
+            CreateBuffers();
         }
 
         if (_isEffectOutdated || _effect?.IsValid() is not true)
@@ -86,7 +77,10 @@ internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
             UpdateEffect();
         }
 
-        DrawContext.FlushBuffer(_vertexBuffer, _vertexCount, _indexBuffer, _indexCount, _vertexFormat, _effect, layer.IsSurface ? PrimitiveType.TriangleList : PrimitiveType.LineList, 0, _primitiveCount);
+        foreach (var buffer in _buffers)
+        {
+            buffer.Draw(_vertexFormat!, _effect!);
+        }
     }
 
     /// <inheritdoc />
@@ -97,61 +91,18 @@ internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
         _effect = null;
     }
 
-    private void CreateBuffers(LayerGeometry geometry)
+    private void CreateBuffers()
     {
         DisposeBuffers();
 
-        _primitiveCount = geometry.Indices.Length / (layer.IsSurface ? 3 : 2);
-        if (_primitiveCount == 0)
+        foreach (var geometry in layer.CreateGeometry().Split(layer.PrimitiveSize).Where(static geometry => geometry.Indices.Length > 0))
         {
-            return;
+            var buffer = new PrimitiveBuffer(layer.IsSurface);
+            _buffers.Add(buffer);
+            buffer.Write(geometry);
         }
 
-        CreateVertexBuffer(geometry.Vertices);
-        CreateIndexBuffer(geometry.Indices);
         _vertexFormat = new VertexFormat(VertexFormatBits.Position);
-    }
-
-    private void CreateVertexBuffer(ModelVector[] vertices)
-    {
-        var size = vertices.Length * VertexPosition.GetSizeInFloats();
-        _vertexCount = vertices.Length;
-        _vertexBuffer = new VertexBuffer(size);
-        _vertexBuffer.Map(size);
-
-        var stream = _vertexBuffer.GetVertexStreamPosition();
-        foreach (var vertex in vertices)
-        {
-            stream.AddVertex(new VertexPosition(new XYZ(vertex.X, vertex.Y, vertex.Z)));
-        }
-
-        _vertexBuffer.Unmap();
-    }
-
-    private void CreateIndexBuffer(int[] indices)
-    {
-        _indexCount = _primitiveCount * (layer.IsSurface ? IndexTriangle.GetSizeInShortInts() : IndexLine.GetSizeInShortInts());
-        _indexBuffer = new IndexBuffer(_indexCount);
-        _indexBuffer.Map(_indexCount);
-
-        if (layer.IsSurface)
-        {
-            var stream = _indexBuffer.GetIndexStreamTriangle();
-            for (var i = 0; i < indices.Length; i += 3)
-            {
-                stream.AddTriangle(new IndexTriangle(indices[i], indices[i + 1], indices[i + 2]));
-            }
-        }
-        else
-        {
-            var stream = _indexBuffer.GetIndexStreamLine();
-            for (var i = 0; i < indices.Length; i += 2)
-            {
-                stream.AddLine(new IndexLine(indices[i], indices[i + 1]));
-            }
-        }
-
-        _indexBuffer.Unmap();
     }
 
     private void UpdateEffect()
@@ -174,10 +125,8 @@ internal sealed class LayerBuffer(ShapeLayer layer) : IDisposable
 
     private void DisposeBuffers()
     {
-        _vertexBuffer?.Dispose();
-        _vertexBuffer = null;
-        _indexBuffer?.Dispose();
-        _indexBuffer = null;
+        _buffers.ForEach(static buffer => buffer.Dispose());
+        _buffers.Clear();
         _vertexFormat?.Dispose();
         _vertexFormat = null;
     }
