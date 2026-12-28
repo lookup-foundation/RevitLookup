@@ -128,6 +128,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public abstract bool CanCancel { get; }
 
     /// <summary>
+    ///     Gets the identifier of the document with the content, or <see langword="null" /> if the content belongs to the application.
+    /// </summary>
+    protected virtual string? DocumentId => Target.DocumentId;
+
+    /// <summary>
     ///     Gets a value indicating whether Revit returned the content.
     /// </summary>
     protected bool IsLoaded { get; private set; }
@@ -263,7 +268,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <param name="isNewWindow"><see langword="true" /> to open the value in a new window; otherwise, <see langword="false" />.</param>
     protected void OpenTarget(InspectorTarget target, bool isNewWindow)
     {
-        TargetOpened?.Invoke(this, new TargetOpenedEventArgs(target, isNewWindow));
+        TargetOpened?.Invoke(this, new TargetOpenedEventArgs(target with { DocumentId = target.DocumentId ?? DocumentId }, isNewWindow));
     }
 
     /// <summary>

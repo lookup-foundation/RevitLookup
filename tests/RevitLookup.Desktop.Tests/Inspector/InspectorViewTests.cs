@@ -913,6 +913,26 @@ internal sealed class InspectorViewTests
         await Assert.That(window.VisibleRows[0].Name).IsEqualTo("GeometryElement");
     }
 
+    [Test]
+    [Arguments("Color", "Materials", "Autodesk.Revit.DB.Color")]
+    [Arguments("Orientation", "Walls", "Autodesk.Revit.DB.XYZ")]
+    public async Task Open_ValueWithMembers_ShowsThem(string memberName, string category, string type, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetDocument(desktop).GetElements(category)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        window.GetMember(memberName).OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.OpenedObject?.Type == type, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.Path.Select(step => step.Target.Name).Last()).IsEqualTo(memberName);
+        await Assert.That(window.Members).IsNotEmpty();
+    }
+
     private static bool IsCut(TextBlock text)
     {
         return text.TextLayout.TextLines.Any(line => line.HasCollapsed);

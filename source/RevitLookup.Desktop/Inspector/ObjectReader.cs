@@ -67,6 +67,25 @@ internal sealed class ObjectReader(IInspection inspection, RevitRequests request
     public bool IsWaiting => requests.IsWaiting;
 
     /// <summary>
+    ///     Opens the object at a path.
+    /// </summary>
+    /// <param name="path">The path, for example <c>850211.Category.LineColor</c>.</param>
+    /// <param name="documentId">The identifier of the document, or <see langword="null" /> for the active document.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous opening.
+    ///     The task result contains the object.
+    /// </returns>
+    public async Task<InspectedObject> OpenAsync(string path, string? documentId, CancellationToken cancellationToken)
+    {
+        var request = new OpenObjectRequest { Path = path, DocumentId = documentId };
+        var inspectedObject = await requests.SendAsync(token => inspection.OpenAsync(request, token), cancellationToken);
+        Receive([inspectedObject.ObjectId], cancellationToken);
+
+        return inspectedObject;
+    }
+
+    /// <summary>
     ///     Reads the names, the descriptions, and the types of objects.
     /// </summary>
     /// <param name="objectIds">The identifiers of the objects.</param>

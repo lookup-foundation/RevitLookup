@@ -71,6 +71,12 @@ internal sealed partial class MembersStep : InspectorStep
         _items.Failed += OnReaderFailed;
     }
 
+    /// <summary>
+    ///     Gets the description of the object, or <see langword="null" /> if Revit hasn't returned it.
+    /// </summary>
+    [ObservableProperty]
+    public partial InspectedObject? InspectedObject { get; private set; }
+
     /// <inheritdoc />
     public override string SearchPrompt => _options.SelectedKind.SearchPrompt;
 
@@ -79,6 +85,9 @@ internal sealed partial class MembersStep : InspectorStep
 
     /// <inheritdoc />
     public override bool CanCancel => IsLoading || _memberReader.HasUnreadRows || _items.HasUnreadRows;
+
+    /// <inheritdoc />
+    protected override string? DocumentId => InspectedObject?.Element?.DocumentId ?? base.DocumentId;
 
     // The list of one kind contains only the members of this kind
     private bool HasItemRows => _options.SelectedKind.Kind is null;
@@ -149,6 +158,9 @@ internal sealed partial class MembersStep : InspectorStep
                 break;
             case CollectionValue value:
                 OpenTarget(new CollectionTarget { ObjectId = value.ObjectId, Name = string.Create(CultureInfo.InvariantCulture, $"{member.Name} ({value.ItemCount:N0})") }, isNewWindow);
+                break;
+            case not null when member.HasValueWithPath:
+                _ = OpenPathAsync(member, isNewWindow);
                 break;
         }
     }
@@ -287,10 +299,32 @@ internal sealed partial class MembersStep : InspectorStep
     private async Task LoadObjectAsync(CancellationToken cancellationToken)
     {
         var inspectedObject = (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
+        InspectedObject = inspectedObject;
 
         if (Target.Name.Length == 0)
         {
             Target = Target with { Name = inspectedObject.Element is { } element ? $"{TypeName.Shorten(inspectedObject.Type)} {element.ElementId}" : inspectedObject.Name };
+        }
+    }
+
+    private async Task OpenPathAsync(MemberRow member, bool isNewWindow)
+    {
+        var cancellationToken = _evaluations.Token;
+
+        try
+        {
+            var owner = InspectedObject ?? (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
+            var value = await _objectReader.OpenAsync($"{owner.Path}.{member.Path}", DocumentId, cancellationToken);
+
+            OpenTarget(new ObjectTarget { ObjectId = value.ObjectId, Name = member.Name }, isNewWindow);
+            Release(value.ObjectId);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            Fail(exception);
         }
     }
 

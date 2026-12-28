@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Model.Session;
 
 namespace RevitLookup.Playground.Inspection;
@@ -261,6 +262,8 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             SampleObject item => objects.Open(item, GetPath(owner, member), owner),
             SampleCollection collection => OpenCollection(owner, member, collection),
             InspectedValue and ColorValue color => objects.Open(new SampleColor(color), GetPath(owner, member), owner),
+            InspectedValue and VectorValue vector => objects.Open(SampleGeometry.CreatePointObject(vector.Text, vector), GetPath(owner, member), owner),
+            InspectedValue and ForgeTypeIdValue typeId => objects.Open(CreateTypeId(typeId), GetPath(owner, member), owner),
             _ => throw NotFound(part.Text)
         };
     }
@@ -308,6 +311,19 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     private OpenObject OpenCollection(OpenObject owner, ObjectMember member, SampleCollection collection)
     {
         return objects.Open(new OpenCollection(member.Declaration.ReturnType!, collection), GetPath(owner, member), owner);
+    }
+
+    private static SampleObject CreateTypeId(ForgeTypeIdValue typeId)
+    {
+        return new SampleObject("Autodesk.Revit.DB.ForgeTypeId", typeId.Text)
+        {
+            Description = typeId.Id,
+            Values = memberName => memberName switch
+            {
+                "TypeId" => typeId.Id,
+                _ => default(SampleValue?)
+            }
+        };
     }
 
     private static string GetPath(OpenObject owner, ObjectMember member)
