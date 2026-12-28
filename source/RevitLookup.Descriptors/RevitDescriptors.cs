@@ -34,6 +34,7 @@ using RevitLookup.Descriptors.Spaces;
 using RevitLookup.Descriptors.Storage;
 using RevitLookup.Descriptors.Structure;
 using RevitLookup.Descriptors.Systems;
+using RevitLookup.Descriptors.Views;
 
 namespace RevitLookup.Descriptors;
 
@@ -158,5 +159,13 @@ public static class RevitDescriptors
         .Add<RebarShape>(static rebarShape => new RebarShapeDescriptor(rebarShape))
         .Add<StructuralSettings>(static structuralSettings => new StructuralSettingsDescriptor(structuralSettings))
         .Add<AnalyticalLinkType>(static analyticalLinkType => new AnalyticalLinkTypeDescriptor(analyticalLinkType))
+
+        // Views
+        .Add<View>(static view => new ViewDescriptor(view))
+        .Add<ElevationMarker>(static elevationMarker => new ElevationMarkerDescriptor(elevationMarker))
+        .Add<SunAndShadowSettings>(static settings => new SunAndShadowSettingsDescriptor(settings))
+        .Add<PlanViewRange>(static viewRange => new PlanViewRangeDescriptor(viewRange))
+        .Add<IndependentTag>(static tag => new IndependentTagDescriptor(tag))
+        .Add<DatumPlane>(static datumPlane => new DatumPlaneDescriptor(datumPlane))
         .Build();
 }
