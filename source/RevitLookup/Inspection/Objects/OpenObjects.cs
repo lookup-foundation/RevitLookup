@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Inspection.Members;
@@ -149,6 +150,25 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     public InspectedSource<TDocument> CreateSource(object element, TDocument document)
     {
         return new InspectedSource<TDocument>(element, document, Model.GetPathStart(element)!);
+    }
+
+    /// <summary>
+    ///     Creates the source of an item of a collection.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <param name="collection">The collection.</param>
+    /// <param name="index">The position of the item in the collection.</param>
+    /// <returns>The item with the path that opens it.</returns>
+    public InspectedSource<TDocument> CreateItem(object? item, InspectedSource<TDocument> collection, int index)
+    {
+        var variant = item as IVariant;
+        var value = variant is null ? item : variant.Value;
+
+        return new InspectedSource<TDocument>(value ?? NullItem, collection.Document, $"{collection.Path}[{ValueText.Format(index)}]")
+        {
+            Description = variant?.Description,
+            IsRedirectable = true
+        };
     }
 
     /// <summary>

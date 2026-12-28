@@ -29,6 +29,10 @@ using RevitLookup.Selection;
 using RevitLookup.Sessions;
 using RevitLookup.Threading;
 using RevitLookup.Tree;
+#if REVIT2025_OR_GREATER
+using Autodesk.Revit.UI;
+using RevitLookup.Scripts;
+#endif
 
 namespace RevitLookup;
 
@@ -79,7 +83,10 @@ public sealed class Application : ExternalApplication
                 Tree = new RevitTree<Document>(objects, elements, entryPoints),
                 Inspection = new RevitInspection<Document>(objects, TimeProvider.System),
                 Search = new RevitSearch<Document>(objects, elements),
-                Selection = new RevitSelection<Document>(objects, selection)
+                Selection = new RevitSelection<Document>(objects, selection),
+#if REVIT2025_OR_GREATER
+                Scripts = new RevitScripts<Document>(objects, new RevitTransactions(session), RevitContext.Application.VersionNumber, typeof(Document).Assembly, typeof(UIApplication).Assembly)
+#endif
             };
         }
     }
