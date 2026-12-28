@@ -19,10 +19,21 @@
         <PackageVersion Include="Nice3point.Revit.Toolkit" Version="2025.2.5" Condition="$(RevitVersion) == '2025'"/>
         <PackageVersion Include="Nice3point.Revit.Toolkit" Version="2026.1.5" Condition="$(RevitVersion) == '2026'"/>
         <PackageVersion Include="Nice3point.Revit.Toolkit" Version="2027.0.5" Condition="$(RevitVersion) == '2027'"/>
+
+        <PackageVersion Include="Nice3point.Revit.Logging" Version="$(RevitVersion).0.0" Condition="$(RevitVersion) != ''"/>
     </ItemGroup>
 
     <!-- Core dependencies -->
     <ItemGroup>
+        <!-- Communication -->
+        <PackageVersion Include="StreamJsonRpc" Version="2.26.154"/>
+        <PackageVersion Include="System.Text.Json" Version="11.0.1"/>
+
+        <!-- Hosting -->
+        <PackageVersion Include="Microsoft.Bcl.TimeProvider" Version="11.0.1"/>
+        <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
+        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
+
         <!-- Build automation -->
         <PackageVersion Include="Sourcy.DotNet" Version="1.1.1"/>
         <PackageVersion Include="ModularPipelines" Version="4.2.1"/>
@@ -33,10 +44,13 @@
 
         <!-- Testing -->
         <PackageVersion Include="TUnit" Version="1.95.10"/>
+        <PackageVersion Include="BenchmarkDotNet" Version="0.15.8"/>
+        <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0"/>
     </ItemGroup>
 
     <!-- Development dependencies -->
     <ItemGroup>
+        <GlobalPackageReference Include="Polyfill" Version="12.2.0"/>
         <GlobalPackageReference Include="JetBrains.Annotations.Sources" Version="2026.2.0"/>
     </ItemGroup>
 
