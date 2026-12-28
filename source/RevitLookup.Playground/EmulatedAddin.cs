@@ -15,12 +15,14 @@
 using Microsoft.Extensions.Logging;
 using Nerdbank.Streams;
 using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Events;
 using RevitLookup.Playground.Geometry;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Scripts;
 using RevitLookup.Playground.Search;
 using RevitLookup.Playground.Selection;
 using RevitLookup.Playground.Sessions;
@@ -122,7 +124,8 @@ internal sealed class EmulatedAddin
             Session = CommandSession,
             Inspection = new EmulatedInspection(Revit, _queue, objects, _members, reader, new MemberEvaluator(Revit, _members, reader, _defaultValues)),
             Search = new EmulatedSearch(Revit, _queue, objects, reader),
-            Editing = new EmulatedEditing(Revit, _queue, objects, reader)
+            Editing = new EmulatedEditing(Revit, _queue, objects, reader),
+            Scripts = EmulatedSession.GetCapabilities(Revit.Session.RevitVersion).Contains(RevitCapability.Scripts) ? new EmulatedScripts(Revit, _queue, objects, reader, _members) : null
         };
     }
 
