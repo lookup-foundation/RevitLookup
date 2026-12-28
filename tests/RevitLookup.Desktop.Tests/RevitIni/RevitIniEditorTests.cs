@@ -246,8 +246,8 @@ internal sealed class RevitIniEditorTests : IDisposable
         {
             await Assert.That(entries[smoothing].Note).IsEqualTo("was Graphics, AntiAliasing");
             await Assert.That(entries[AntiAliasing].Note).IsNull();
-            await Assert.That(entries[Shadows].Note).IsEqualTo("was off");
-            await Assert.That(entries[PressAndDrag].Note).IsEqualTo("was on");
+            await Assert.That(entries[Shadows].Note).IsEqualTo("was disabled");
+            await Assert.That(entries[PressAndDrag].Note).IsEqualTo("was enabled");
             await Assert.That(entries[TextSize].Note).IsEqualTo("was 8");
             await Assert.That(entries[background].Note).IsEqualTo("new");
         }

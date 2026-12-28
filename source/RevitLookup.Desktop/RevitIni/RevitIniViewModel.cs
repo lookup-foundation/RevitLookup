@@ -145,7 +145,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     }
 
     /// <summary>
-    ///     Changes the value of an entry and turns it on.
+    ///     Changes the value of an entry and enables it.
     /// </summary>
     /// <param name="row">The entry.</param>
     /// <param name="value">The value.</param>
@@ -158,7 +158,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     }
 
     /// <summary>
-    ///     Turns entries on or off.
+    ///     Enables or disables entries.
     /// </summary>
     /// <param name="rows">The entries.</param>
     /// <param name="isEnabled"><see langword="true" /> to let Revit read the entries; otherwise, <see langword="false" />.</param>
@@ -168,12 +168,12 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     }
 
     /// <summary>
-    ///     Returns entries to their default values.
+    ///     Reverts entries to their default values.
     /// </summary>
     /// <param name="rows">The entries. An entry with an unknown default value is the same after the call.</param>
-    public void SetDefault(IReadOnlyCollection<EntryRow> rows)
+    public void RevertToDefault(IReadOnlyCollection<EntryRow> rows)
     {
-        Change(() => _editor.Set([..rows.Where(static row => row.State.CanSetDefault).Select(static row => new IniEntry(row.State.Key, row.State.DefaultValue!, IsEnabled: true))]));
+        Change(() => _editor.Set([..rows.Where(static row => row.State.CanRevertToDefault).Select(static row => new IniEntry(row.State.Key, row.State.DefaultValue!, IsEnabled: true))]));
     }
 
     /// <summary>
@@ -368,7 +368,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
         var isShown = (ShownEntries)ShownIndex switch
         {
             ShownEntries.Enabled => row.State.IsEnabled,
-            ShownEntries.Changed => row.State.IsChanged,
+            ShownEntries.Modified => row.State.IsModified,
             _ => true
         };
 
