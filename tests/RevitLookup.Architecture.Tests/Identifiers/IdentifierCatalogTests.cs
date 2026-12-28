@@ -50,6 +50,21 @@ internal sealed class IdentifierCatalogTests
     }
 
     [Test]
+    [MethodDataSource<CompiledProject>(nameof(CompiledProject.FindRevitVersions))]
+    public async Task Classes_RevitVersion_HaveNamespaceOfDocumentation(int revitVersion)
+    {
+        // Arrange
+        using var context = CreateContext(revitVersion);
+        var assembly = context.LoadFromAssemblyPath(FindRevitApi(revitVersion));
+
+        // Act
+        var classes = new IdentifierCatalog(assembly).Classes;
+
+        // Assert
+        await Assert.That(classes.Where(item => assembly.GetType($"Autodesk.Revit.DB.{item.Name}") is null)).IsEmpty().Because("the window opens the page of the class in this namespace");
+    }
+
+    [Test]
     public async Task Classes_Revit2027_HaveKnownCounts()
     {
         // Arrange
