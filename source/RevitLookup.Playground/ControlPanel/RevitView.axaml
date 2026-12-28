@@ -6,6 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controlPanel="using:RevitLookup.Playground.ControlPanel"
     xmlns:elements="using:RevitLookup.Playground.Model.Elements"
+    xmlns:sessions="using:RevitLookup.Playground.Sessions"
     xmlns:system="using:System"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="controlPanel:RevitViewModel"
@@ -50,7 +51,13 @@
                         AutomationProperties.Name="Theme"
                         IsVisible="{Binding HasThemes}"
                         ItemsSource="{Binding Themes}"
-                        SelectedItem="{Binding Theme}" />
+                        SelectedItem="{Binding Theme}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="sessions:ThemeOption">
+                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ThemeOptionToText}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
