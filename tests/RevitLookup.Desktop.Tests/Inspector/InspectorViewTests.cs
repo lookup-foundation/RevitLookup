@@ -90,7 +90,8 @@ internal sealed class InspectorViewTests
     public async Task Open_FirstMethodTakesTenSeconds_ShowsValuesOfNextPropertiesBefore(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
         window.GetMember("GetHostWallId()").TogglePinCommand.Execute(null);
@@ -98,7 +99,9 @@ internal sealed class InspectorViewTests
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
-        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Any(member => member.Name == "Width" && !member.IsUnread), cancellationToken);
+        await window.WaitAsync(() => window.IsReplacing, cancellationToken);
+        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        await window.WaitAsync(() => !window.IsReplacing && window.Members.Any(member => member.Name == "Width" && !member.IsUnread), cancellationToken);
 
         // Assert
         await Assert.That(window.Members[0].Name).IsEqualTo("GetHostWallId()");
@@ -313,7 +316,7 @@ internal sealed class InspectorViewTests
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Document]);
-        await window.WaitAsync(() => window.Members.Count > 0 && window.Members[0] != previousMembers[0], cancellationToken);
+        await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(10));
         await window.WaitForMembersAsync(cancellationToken);
 

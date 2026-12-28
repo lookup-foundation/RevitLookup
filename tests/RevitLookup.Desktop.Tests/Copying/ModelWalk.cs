@@ -105,6 +105,7 @@ internal sealed class ModelWalk : IDisposable
 
     private async Task VisitStepAsync(Func<IReadOnlyList<InspectorRow>, Task> visit, CancellationToken cancellationToken)
     {
+        await ConnectedDesktop.WaitAsync(() => Inspector.RequestedPath == Inspector.Path, cancellationToken);
         var step = Inspector.CurrentStep!;
         await ConnectedDesktop.WaitAsync(() => step.Rows.Count > 0 || step.IsEmpty || step.Failure is not null, cancellationToken);
 
@@ -126,7 +127,7 @@ internal sealed class ModelWalk : IDisposable
         foreach (var open in items.Select(item => item.OpenCommand).Concat(members.Where(member => member.CanOpen).Select(member => member.OpenCommand)))
         {
             open.Execute(null);
-            await ConnectedDesktop.WaitAsync(() => Inspector.CurrentStep != step, cancellationToken);
+            await ConnectedDesktop.WaitAsync(() => Inspector.RequestedPath[^1] != step, cancellationToken);
             await VisitStepAsync(visit, cancellationToken);
             Inspector.GoTo(step);
         }

@@ -85,7 +85,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     public override void CopyFrom(SectionViewModel source)
     {
         var workspace = (WorkspaceViewModel)source;
-        CopyFrom(workspace, [..workspace.Inspector.Path.Select(step => step.Target)]);
+        CopyFrom(workspace, [..workspace.Inspector.RequestedPath.Select(step => step.Target)]);
     }
 
     /// <inheritdoc />

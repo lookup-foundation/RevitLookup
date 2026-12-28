@@ -63,6 +63,9 @@ internal sealed class ItemsStep : InspectorStep
     /// </summary>
     public string CountText => _items.Rows.Count == 1 ? "1 item" : string.Create(CultureInfo.InvariantCulture, $"{_items.Rows.Count:N0} items");
 
+    /// <inheritdoc />
+    protected override bool HasUnreadVisibleRows => _items.HasUnreadVisibleRows;
+
     // The objects that a person selected don't have a common path
     private bool HasPath => _target is CollectionTarget && Target.HasPath;
 
@@ -182,6 +185,8 @@ internal sealed class ItemsStep : InspectorStep
         {
             Arrange();
         }
+
+        CompletePreparation();
     }
 
     private void OnItemsFailed(object? sender, Exception exception)

@@ -223,6 +223,25 @@
             SelectionMode="Multiple"
             ContextRequested="OnListContextRequested"
             SelectionChanged="OnListSelectionChanged" />
+        <ItemsControl
+            x:Name="PendingRows"
+            Margin="8,4"
+            IsHitTestVisible="False"
+            IsVisible="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:Int32">
+                    <Grid
+                        Height="32"
+                        Margin="28,0"
+                        ColumnDefinitions="Auto,*">
+                        <Panel Width="{Binding $parent[inspector:RowListView].NameWidth}" Margin="0,0,16,0">
+                            <ui:Skeleton Width="{Binding Converter={x:Static values:ContentConverters.PendingRowWidth}}" />
+                        </Panel>
+                        <ui:Skeleton Grid.Column="1" Width="{Binding Converter={x:Static values:ContentConverters.PendingRowWidth}}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <Thumb
             x:Name="NameSplitter"
             Classes="splitter"

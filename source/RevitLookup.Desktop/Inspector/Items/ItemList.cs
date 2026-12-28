@@ -74,6 +74,11 @@ internal sealed class ItemList : IDisposable
     public bool HasUnreadRows => _itemReader.HasUnreadRows;
 
     /// <summary>
+    ///     Gets a value indicating whether a visible object has no texts.
+    /// </summary>
+    public bool HasUnreadVisibleRows => _itemReader.HasUnreadVisibleRows;
+
+    /// <summary>
     ///     Requests the objects of a collection.
     /// </summary>
     /// <param name="collectionId">The identifier of the collection.</param>

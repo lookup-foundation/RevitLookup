@@ -104,7 +104,7 @@ internal sealed class WorkspaceViewTests
         foreach (var row in rows[..4])
         {
             window.Click(row);
-            steps.Add(window.Inspector.CurrentStep!);
+            steps.Add(window.Inspector.RequestedPath[^1]);
         }
 
         desktop.Addin.Revit.Delay = ResponseDelay.None;
