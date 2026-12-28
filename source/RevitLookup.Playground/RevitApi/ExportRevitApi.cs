@@ -30,7 +30,7 @@ const int lastVersion = 2027;
 
 string[] packageNames = ["nice3point.revit.api.revitapi", "nice3point.revit.api.revitapiui", "nice3point.revit.api.adwindows"];
 
-// The base classes of these types and the enumerations of their members follow automatically
+// The base classes of these types, the arguments of their events, and the enumerations of their members follow automatically
 string[] typeNames =
 [
     "Autodesk.Revit.ApplicationServices.Application",
@@ -46,14 +46,6 @@ string[] typeNames =
     "Autodesk.Revit.DB.Edge",
     "Autodesk.Revit.DB.ElementId",
     "Autodesk.Revit.DB.EvaluatedParameter",
-    "Autodesk.Revit.DB.Events.DocumentChangedEventArgs",
-    "Autodesk.Revit.DB.Events.DocumentClosedEventArgs",
-    "Autodesk.Revit.DB.Events.DocumentOpenedEventArgs",
-    "Autodesk.Revit.DB.Events.DocumentSavedEventArgs",
-    "Autodesk.Revit.DB.Events.DocumentSavingEventArgs",
-    "Autodesk.Revit.DB.Events.FailuresProcessingEventArgs",
-    "Autodesk.Revit.DB.Events.FileExportedEventArgs",
-    "Autodesk.Revit.DB.Events.FileExportingEventArgs",
     "Autodesk.Revit.DB.ExtensibleStorage.Field",
     "Autodesk.Revit.DB.ExtensibleStorage.Schema",
     "Autodesk.Revit.DB.ExternalService.ExternalService",
@@ -95,9 +87,6 @@ string[] typeNames =
     "Autodesk.Revit.DB.Wall",
     "Autodesk.Revit.DB.WallType",
     "Autodesk.Revit.DB.XYZ",
-    "Autodesk.Revit.UI.Events.IdlingEventArgs",
-    "Autodesk.Revit.UI.Events.SelectionChangedEventArgs",
-    "Autodesk.Revit.UI.Events.ViewActivatedEventArgs",
     "Autodesk.Revit.UI.PostableCommand",
     "Autodesk.Revit.UI.RevitCommandId",
     "Autodesk.Revit.UI.UIApplication",
@@ -140,7 +129,7 @@ for (var version = firstVersion; version <= lastVersion; version++)
             pendingNames.Enqueue(type.BaseType);
         }
 
-        foreach (var typeName in type.Members.SelectMany(member => member.ReferencedTypes).Where(api.IsEnumeration))
+        foreach (var typeName in type.Members.SelectMany(member => member.ReferencedTypes).Where(api.IsEnumeration).Concat(type.Members.Select(member => member.ArgumentsType).OfType<string>()))
         {
             pendingNames.Enqueue(typeName);
         }
@@ -238,6 +227,8 @@ internal sealed record ApiParameter(string Name, string Type, string? DefaultVal
 internal sealed record ApiMember(string Kind, string Name, string? ReturnType, bool CanWrite, bool IsStatic, bool IsPrivate, IReadOnlyList<ApiParameter> Parameters)
 {
     public string Signature => $"{(IsPrivate ? "private " : string.Empty)}{Kind} {ReturnType} {Name}({string.Join(", ", Parameters.Select(parameter => parameter.Type))})";
+
+    public string? ArgumentsType => Kind is "event" && ReturnType?.Split('[', ']') is ["System.EventHandler`1", var argumentsType, ..] ? argumentsType : null;
 
     public IEnumerable<string> ReferencedTypes => ReturnType is null ? [] : Parameters.Select(parameter => parameter.Type).Append(ReturnType);
 

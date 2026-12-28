@@ -19,6 +19,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Workspace;
 using RevitLookup.Playground.Editing;
+using RevitLookup.Playground.Events;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -40,7 +41,7 @@ internal sealed class EventRecorderTests
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
 
         // Act
-        desktop.Addin.Events.Idle(1_000);
+        RaiseIdling(desktop, count: 1_000);
         desktop.Addin.Events.SaveDocument(isCanceled: false);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
 
@@ -105,11 +106,11 @@ internal sealed class EventRecorderTests
         await window.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Contains(Idling), cancellationToken);
 
         // Act
-        desktop.Addin.Events.Idle(3);
+        RaiseIdling(desktop, count: 3);
         await window.WaitForEventsAsync(count: 1, cancellationToken);
-        desktop.Addin.Events.Idle(2);
+        RaiseIdling(desktop, count: 2);
         desktop.Addin.Events.SaveDocument(isCanceled: false);
-        desktop.Addin.Events.Idle(1);
+        RaiseIdling(desktop, count: 1);
         await window.WaitForEventsAsync(count: 4, cancellationToken);
 
         // Assert
@@ -131,7 +132,7 @@ internal sealed class EventRecorderTests
         var openObjectCount = openObjects.Count;
 
         // Act
-        desktop.Addin.Events.Idle(5);
+        RaiseIdling(desktop, count: 5);
         await window.WaitAsync(() => events.Rows is [{ Count: 5 }], cancellationToken);
 
         // Assert
@@ -291,5 +292,13 @@ internal sealed class EventRecorderTests
 
         // Assert
         await ConnectedDesktop.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Count == 0, cancellationToken);
+    }
+
+    private static void RaiseIdling(ConnectedDesktop desktop, int count)
+    {
+        for (var index = 0; index < count; index++)
+        {
+            desktop.Addin.Events.Raise(new EmulatedEvent(Idling));
+        }
     }
 }

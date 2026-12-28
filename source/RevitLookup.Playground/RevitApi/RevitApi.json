@@ -9,6 +9,27 @@
     ]
   },
   {
+    "name": "Autodesk.Internal.Windows.HostEventArgs",
+    "members": [
+      {"kind":"field","name":"mOriginalSender","returnType":"System.Object","isPrivate":true},
+      {"kind":"field","name":"mOriginalEventArgs","returnType":"System.EventArgs","isPrivate":true},
+      {"kind":"field","name":"mnTarget","returnType":"Autodesk.Internal.Windows.RibbonHostEventTargets","isPrivate":true},
+      {"kind":"field","name":"MBStopIfHandled","returnType":"System.Boolean","isPrivate":true},
+      {"kind":"property","name":"OriginalSender","returnType":"System.Object","canWrite":true},
+      {"kind":"property","name":"OriginalEventArgs","returnType":"System.EventArgs","canWrite":true},
+      {"kind":"property","name":"Target","returnType":"Autodesk.Internal.Windows.RibbonHostEventTargets","canWrite":true},
+      {"kind":"property","name":"StopIfHandled","returnType":"System.Boolean"}
+    ]
+  },
+  {
+    "name": "Autodesk.Internal.Windows.ResourceDictionaryGettingValueEventArgs",
+    "members": [
+      {"kind":"property","name":"ResourceDictionary","returnType":"System.Windows.ResourceDictionary","since":2022},
+      {"kind":"property","name":"Key","returnType":"System.Object","since":2022},
+      {"kind":"property","name":"Value","returnType":"System.Object","canWrite":true,"since":2022}
+    ]
+  },
+  {
     "name": "Autodesk.Internal.Windows.RibbonAutoHideMode",
     "baseType": "System.Enum",
     "members": [
@@ -26,6 +47,21 @@
       {"kind":"field","name":"HideToTabs"},
       {"kind":"field","name":"HideToPanelTitles"},
       {"kind":"field","name":"HideToPanelButtons"}
+    ]
+  },
+  {
+    "name": "Autodesk.Internal.Windows.RibbonContextMenuEventArgs",
+    "members": [
+      {"kind":"field","name":"mContextMenu","returnType":"System.Windows.Controls.ContextMenu","isPrivate":true},
+      {"kind":"field","name":"mnTarget","returnType":"Autodesk.Internal.Windows.RibbonContextMenuTarget","isPrivate":true},
+      {"kind":"field","name":"mTab","returnType":"Autodesk.Windows.RibbonTab","isPrivate":true},
+      {"kind":"field","name":"mRibbonPanel","returnType":"Autodesk.Windows.RibbonPanel","isPrivate":true},
+      {"kind":"field","name":"mRibbonItem","returnType":"Autodesk.Windows.RibbonItem","isPrivate":true},
+      {"kind":"property","name":"ContextMenu","returnType":"System.Windows.Controls.ContextMenu"},
+      {"kind":"property","name":"Target","returnType":"Autodesk.Internal.Windows.RibbonContextMenuTarget"},
+      {"kind":"property","name":"Tab","returnType":"Autodesk.Windows.RibbonTab"},
+      {"kind":"property","name":"Panel","returnType":"Autodesk.Windows.RibbonPanel"},
+      {"kind":"property","name":"Item","returnType":"Autodesk.Windows.RibbonItem"}
     ]
   },
   {
@@ -59,6 +95,43 @@
     ]
   },
   {
+    "name": "Autodesk.Internal.Windows.RibbonHostEventTargets",
+    "baseType": "System.Enum",
+    "members": [
+      {"kind":"field","name":"Visited"},
+      {"kind":"field","name":"Active"},
+      {"kind":"field","name":"Visible"}
+    ]
+  },
+  {
+    "name": "Autodesk.Internal.Windows.RibbonItemAddedToQuickAccessToolBarEventArgs",
+    "members": [
+      {"kind":"field","name":"mRibbonItem","returnType":"Autodesk.Windows.RibbonItem","isPrivate":true},
+      {"kind":"field","name":"mPanel","returnType":"Autodesk.Windows.RibbonPanel","isPrivate":true},
+      {"kind":"field","name":"mTab","returnType":"Autodesk.Windows.RibbonTab","isPrivate":true},
+      {"kind":"field","name":"mItemHost","returnType":"Autodesk.Internal.Windows.RibbonItemHost","isPrivate":true},
+      {"kind":"property","name":"Item","returnType":"Autodesk.Windows.RibbonItem","canWrite":true},
+      {"kind":"property","name":"ItemHost","returnType":"Autodesk.Internal.Windows.RibbonItemHost","canWrite":true},
+      {"kind":"property","name":"Panel","returnType":"Autodesk.Windows.RibbonPanel","canWrite":true},
+      {"kind":"property","name":"Tab","returnType":"Autodesk.Windows.RibbonTab","canWrite":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Internal.Windows.RibbonItemExecutedEventArgs",
+    "members": [
+      {"kind":"field","name":"mRibbonItem","returnType":"Autodesk.Windows.RibbonItem","isPrivate":true},
+      {"kind":"field","name":"mParent","returnType":"Autodesk.Windows.RibbonItem","isPrivate":true},
+      {"kind":"field","name":"mPanel","returnType":"Autodesk.Windows.RibbonPanel","isPrivate":true},
+      {"kind":"field","name":"mTab","returnType":"Autodesk.Windows.RibbonTab","isPrivate":true},
+      {"kind":"field","name":"mItemHost","returnType":"Autodesk.Internal.Windows.RibbonItemHost","isPrivate":true},
+      {"kind":"property","name":"Item","returnType":"Autodesk.Windows.RibbonItem","canWrite":true},
+      {"kind":"property","name":"ItemHost","returnType":"Autodesk.Internal.Windows.RibbonItemHost","canWrite":true},
+      {"kind":"property","name":"Parent","returnType":"Autodesk.Windows.RibbonItem","canWrite":true},
+      {"kind":"property","name":"Panel","returnType":"Autodesk.Windows.RibbonPanel","canWrite":true},
+      {"kind":"property","name":"Tab","returnType":"Autodesk.Windows.RibbonTab","canWrite":true}
+    ]
+  },
+  {
     "name": "Autodesk.Internal.Windows.RibbonItemHost",
     "baseType": "System.Enum",
     "members": [
@@ -87,6 +160,15 @@
       {"kind":"field","name":"None"},
       {"kind":"field","name":"RedFade"},
       {"kind":"field","name":"GreenFade"}
+    ]
+  },
+  {
+    "name": "Autodesk.Internal.Windows.RibbonQuickAccessToolbarDragDropEventArgs",
+    "members": [
+      {"kind":"field","name":"mPayload","returnType":"System.Collections.Generic.List`1[System.Tuple`2[System.String,System.String]]","isPrivate":true,"since":2027},
+      {"kind":"field","name":"mItems","returnType":"Autodesk.Windows.RibbonItemCollection","isPrivate":true,"since":2027},
+      {"kind":"property","name":"Payload","returnType":"System.Collections.Generic.List`1[System.Tuple`2[System.String,System.String]]","since":2027},
+      {"kind":"property","name":"Items","returnType":"Autodesk.Windows.RibbonItemCollection","since":2027}
     ]
   },
   {
@@ -5914,6 +5996,18 @@
     ]
   },
   {
+    "name": "Autodesk.Revit.DB.ConnectorDomainType",
+    "baseType": "System.Enum",
+    "members": [
+      {"kind":"field","name":"Undefined"},
+      {"kind":"field","name":"Hvac"},
+      {"kind":"field","name":"Electrical"},
+      {"kind":"field","name":"Piping"},
+      {"kind":"field","name":"CableTrayConduit"},
+      {"kind":"field","name":"StructuralAnalytical"}
+    ]
+  },
+  {
     "name": "Autodesk.Revit.DB.ConnectorProfileType",
     "baseType": "System.Enum",
     "members": [
@@ -6608,6 +6702,18 @@
     ]
   },
   {
+    "name": "Autodesk.Revit.DB.DocumentType",
+    "baseType": "System.Enum",
+    "members": [
+      {"kind":"field","name":"Project"},
+      {"kind":"field","name":"Family"},
+      {"kind":"field","name":"Template"},
+      {"kind":"field","name":"IFC"},
+      {"kind":"field","name":"BuildingComponent"},
+      {"kind":"field","name":"Other"}
+    ]
+  },
+  {
     "name": "Autodesk.Revit.DB.Edge",
     "baseType": "Autodesk.Revit.DB.GeometryObject",
     "members": [
@@ -6970,6 +7076,13 @@
     ]
   },
   {
+    "name": "Autodesk.Revit.DB.Events.ApplicationInitializedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"method","name":"getProxyAsApplicationInitializedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ApplicationInitializedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
     "name": "Autodesk.Revit.DB.Events.DocumentChangedEventArgs",
     "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
     "members": [
@@ -6993,10 +7106,86 @@
     ]
   },
   {
+    "name": "Autodesk.Revit.DB.Events.DocumentClosingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"DocumentId","returnType":"System.Int32"},
+      {"kind":"method","name":"getProxyAsDocumentClosingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentClosingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentCreatedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"method","name":"getProxyAsDocumentCreatedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentCreatedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentCreatingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreEventArgs",
+    "members": [
+      {"kind":"property","name":"DocumentType","returnType":"Autodesk.Revit.DB.DocumentType"},
+      {"kind":"property","name":"Template","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsDocumentCreatingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentCreatingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
     "name": "Autodesk.Revit.DB.Events.DocumentOpenedEventArgs",
     "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
     "members": [
       {"kind":"method","name":"getProxyAsDocumentOpenedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentOpenedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentOpeningEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreEventArgs",
+    "members": [
+      {"kind":"property","name":"DocumentType","returnType":"Autodesk.Revit.DB.DocumentType"},
+      {"kind":"property","name":"PathName","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsDocumentOpeningEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentOpeningEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentPrintedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"method","name":"GetPrintedViewElementIds","returnType":"System.Collections.Generic.IList`1[Autodesk.Revit.DB.ElementId]"},
+      {"kind":"method","name":"GetFailedViewElementIds","returnType":"System.Collections.Generic.IList`1[Autodesk.Revit.DB.ElementId]"},
+      {"kind":"method","name":"getProxyAsDocumentPrintedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentPrintedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentPrintingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"method","name":"GetViewElementIds","returnType":"System.Collections.Generic.IList`1[Autodesk.Revit.DB.ElementId]"},
+      {"kind":"method","name":"GetSettings","returnType":"Autodesk.Revit.DB.IPrintSetting"},
+      {"kind":"method","name":"getProxyAsDocumentPrintingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentPrintingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentReloadedLatestEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"Location","returnType":"System.String","canWrite":true},
+      {"kind":"method","name":"getProxyAsDocumentReloadedLatestEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentReloadedLatestEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentReloadingLatestEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"method","name":"getProxyAsDocumentReloadingLatestEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentReloadingLatestEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentSavedAsEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"IsSavingAsMasterFile","returnType":"System.Boolean","until":2021},
+      {"kind":"property","name":"IsSavingAsCentralFile","returnType":"System.Boolean"},
+      {"kind":"property","name":"OriginalPath","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsDocumentSavedAsEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentSavedAsEventArgsProxy","isPrivate":true}
     ]
   },
   {
@@ -7007,10 +7196,124 @@
     ]
   },
   {
+    "name": "Autodesk.Revit.DB.Events.DocumentSavingAsEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"IsSavingAsMasterFile","returnType":"System.Boolean","until":2021},
+      {"kind":"property","name":"IsSavingAsCentralFile","returnType":"System.Boolean"},
+      {"kind":"property","name":"PathName","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsDocumentSavingAsEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentSavingAsEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
     "name": "Autodesk.Revit.DB.Events.DocumentSavingEventArgs",
     "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
     "members": [
       {"kind":"method","name":"getProxyAsDocumentSavingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentSavingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentSynchronizedWithCentralEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"method","name":"getProxyAsDocumentSynchronizedWithCentralEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentSynchronizedWithCentralEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentSynchronizingWithCentralEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"Options","returnType":"Autodesk.Revit.DB.SynchronizeWithCentralOptions"},
+      {"kind":"property","name":"Comments","returnType":"System.String"},
+      {"kind":"property","name":"Location","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsDocumentSynchronizingWithCentralEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentSynchronizingWithCentralEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentWorksharingEnabledEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"method","name":"GetDocument","returnType":"Autodesk.Revit.DB.Document"},
+      {"kind":"method","name":"getProxyAsDocumentWorksharingEnabledEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentWorksharingEnabledEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ElementTypeDuplicatedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"NewElementTypeId","returnType":"Autodesk.Revit.DB.ElementId"},
+      {"kind":"property","name":"NewName","returnType":"System.String"},
+      {"kind":"property","name":"OriginalElementTypeId","returnType":"Autodesk.Revit.DB.ElementId"},
+      {"kind":"method","name":"getProxyAsElementTypeDuplicatedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ElementTypeDuplicatedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ElementTypeDuplicatingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"ElementTypeId","returnType":"Autodesk.Revit.DB.ElementId"},
+      {"kind":"method","name":"getProxyAsElementTypeDuplicatingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ElementTypeDuplicatingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ExternalDataInstanceAddedIntoDocumentEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"NewInstanceId","returnType":"Autodesk.Revit.DB.ElementId","since":2023,"until":2025},
+      {"kind":"property","name":"ItemId","returnType":"System.String","since":2023,"until":2025},
+      {"kind":"property","name":"ProjectId","returnType":"System.String","since":2023,"until":2025},
+      {"kind":"property","name":"TypeId","returnType":"Autodesk.Revit.DB.ElementId","since":2023,"until":2025},
+      {"kind":"method","name":"getProxyAsExternalDataInstanceAddedIntoDocumentEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ExternalDataInstanceAddedIntoDocumentEventArgsProxy","isPrivate":true,"since":2023,"until":2025}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ExternalDataInstanceAddingIntoDocumentEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"TypeId","returnType":"Autodesk.Revit.DB.ElementId","since":2023,"until":2025},
+      {"kind":"method","name":"getProxyAsExternalDataInstanceAddingIntoDocumentEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ExternalDataInstanceAddingIntoDocumentEventArgsProxy","isPrivate":true,"since":2023,"until":2025}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ExternalDataInstanceRemovedFromDocumentEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"TypeId","returnType":"Autodesk.Revit.DB.ElementId","since":2023,"until":2025},
+      {"kind":"method","name":"getProxyAsExternalDataInstanceRemovedFromDocumentEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ExternalDataInstanceRemovedFromDocumentEventArgsProxy","isPrivate":true,"since":2023,"until":2025}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ExternalDataInstanceRemovingFromDocumentEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"InstanceId","returnType":"Autodesk.Revit.DB.ElementId","since":2023,"until":2025},
+      {"kind":"property","name":"TypeId","returnType":"Autodesk.Revit.DB.ElementId","since":2023,"until":2025},
+      {"kind":"method","name":"getProxyAsExternalDataInstanceRemovingFromDocumentEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ExternalDataInstanceRemovingFromDocumentEventArgsProxy","isPrivate":true,"since":2023,"until":2025}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ExternalDataTypeServerFailureResolutionExecutingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"method","name":"getProxyAsExternalDataTypeServerFailureResolutionExecutingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ExternalDataTypeServerFailureResolutionExecutingEventArgsProxy","isPrivate":true,"since":2023,"until":2025}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ExternalDataTypeUpdatedDataSourceIntoDocumentEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"ItemId","returnType":"System.String","since":2025,"until":2025},
+      {"kind":"property","name":"ProjectId","returnType":"System.String","since":2025,"until":2025},
+      {"kind":"property","name":"TypeId","returnType":"Autodesk.Revit.DB.ElementId","since":2025,"until":2025},
+      {"kind":"method","name":"getProxyAsExternalDataTypeUpdatedDataSourceIntoDocumentEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ExternalDataTypeUpdatedDataSourceIntoDocumentEventArgsProxy","isPrivate":true,"since":2025,"until":2025}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ExternalDataTypeUpdatingDataSourceIntoDocumentEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"TypeId","returnType":"Autodesk.Revit.DB.ElementId","since":2025,"until":2025},
+      {"kind":"method","name":"getProxyAsExternalDataTypeUpdatingDataSourceIntoDocumentEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ExternalDataTypeUpdatingDataSourceIntoDocumentEventArgsProxy","isPrivate":true,"since":2025,"until":2025}
     ]
   },
   {
@@ -7021,6 +7324,26 @@
       {"kind":"method","name":"GetProcessingResult","returnType":"Autodesk.Revit.DB.FailureProcessingResult"},
       {"kind":"method","name":"GetFailuresAccessor","returnType":"Autodesk.Revit.DB.FailuresAccessor"},
       {"kind":"method","name":"getProxyAsFailuresProcessingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.FailuresProcessingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.FamilyLoadedIntoDocumentEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"NewFamilyId","returnType":"Autodesk.Revit.DB.ElementId"},
+      {"kind":"property","name":"OriginalFamilyId","returnType":"Autodesk.Revit.DB.ElementId"},
+      {"kind":"property","name":"FamilyPath","returnType":"System.String"},
+      {"kind":"property","name":"FamilyName","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsFamilyLoadedIntoDocumentEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.FamilyLoadedIntoDocumentEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.FamilyLoadingIntoDocumentEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"FamilyPath","returnType":"System.String"},
+      {"kind":"property","name":"FamilyName","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsFamilyLoadingIntoDocumentEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.FamilyLoadingIntoDocumentEventArgsProxy","isPrivate":true}
     ]
   },
   {
@@ -7041,6 +7364,78 @@
       {"kind":"property","name":"Path","returnType":"System.String"},
       {"kind":"method","name":"getProxyAsFileExportingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.FileExportingEventArgsProxy","isPrivate":true},
       {"kind":"property","name":"BackgroundOperation","returnType":"System.Boolean","since":2025}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.FileImportedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"ImportedInstanceId","returnType":"Autodesk.Revit.DB.ElementId"},
+      {"kind":"property","name":"Format","returnType":"Autodesk.Revit.DB.ImportExportFileFormat"},
+      {"kind":"property","name":"Path","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsFileImportedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.FileImportedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.FileImportingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"Format","returnType":"Autodesk.Revit.DB.ImportExportFileFormat"},
+      {"kind":"property","name":"Path","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsFileImportingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.FileImportingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.LinkedResourceOpenedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"LinkedResourcePathName","returnType":"System.String"},
+      {"kind":"property","name":"ResourceType","returnType":"Autodesk.Revit.DB.ExternalResourceType"},
+      {"kind":"method","name":"getProxyAsLinkedResourceOpenedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.LinkedResourceOpenedEventArgsProxy","isPrivate":true},
+      {"kind":"property","name":"ResourceTypeId","returnType":"Autodesk.Revit.DB.ElementId","since":2023}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.LinkedResourceOpeningEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"LinkedResourcePathName","returnType":"System.String"},
+      {"kind":"property","name":"ResourceType","returnType":"Autodesk.Revit.DB.ExternalResourceType"},
+      {"kind":"method","name":"getProxyAsLinkedResourceOpeningEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.LinkedResourceOpeningEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ProgressChangedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"property","name":"Caption","returnType":"System.String"},
+      {"kind":"property","name":"UpperRange","returnType":"System.Int32"},
+      {"kind":"property","name":"LowerRange","returnType":"System.Int32"},
+      {"kind":"property","name":"Position","returnType":"System.Int32"},
+      {"kind":"property","name":"Stage","returnType":"Autodesk.Revit.DB.Events.ProgressStage"},
+      {"kind":"method","name":"Cancel","returnType":"System.Void"},
+      {"kind":"method","name":"getProxyAsProgressChangedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ProgressChangedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ProgressStage",
+    "baseType": "System.Enum",
+    "members": [
+      {"kind":"field","name":"Started"},
+      {"kind":"field","name":"RangeChanged"},
+      {"kind":"field","name":"PositionChanged"},
+      {"kind":"field","name":"CaptionChanged"},
+      {"kind":"field","name":"Unchanged"},
+      {"kind":"field","name":"Finished"}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ProjectBrowserDataChangedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"property","name":"IsStatusChanged","returnType":"System.Boolean","isPrivate":true,"since":2024,"until":2025},
+      {"kind":"property","name":"ShouldScroll","returnType":"System.Boolean","isPrivate":true,"since":2024,"until":2025},
+      {"kind":"method","name":"getProxyAsProjectBrowserDataChangedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ProjectBrowserDataChangedEventArgsProxy","isPrivate":true,"since":2024,"until":2025}
     ]
   },
   {
@@ -7115,6 +7510,68 @@
       {"kind":"field","name":"TransactionGroupRolledBack"},
       {"kind":"field","name":"TransactionUndone"},
       {"kind":"field","name":"TransactionRedone"}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ViewExportedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"ViewId","returnType":"Autodesk.Revit.DB.ElementId"},
+      {"kind":"method","name":"getProxyAsViewExportedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ViewExportedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ViewExportingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"ViewId","returnType":"Autodesk.Revit.DB.ElementId"},
+      {"kind":"method","name":"getProxyAsViewExportingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ViewExportingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ViewPrintedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"View","returnType":"Autodesk.Revit.DB.View"},
+      {"kind":"property","name":"TotalViews","returnType":"System.Int32"},
+      {"kind":"property","name":"Index","returnType":"System.Int32"},
+      {"kind":"method","name":"getProxyAsViewPrintedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ViewPrintedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ViewPrintingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"View","returnType":"Autodesk.Revit.DB.View"},
+      {"kind":"property","name":"TotalViews","returnType":"System.Int32"},
+      {"kind":"property","name":"Index","returnType":"System.Int32"},
+      {"kind":"method","name":"GetSettings","returnType":"Autodesk.Revit.DB.IPrintSetting"},
+      {"kind":"method","name":"getProxyAsViewPrintingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ViewPrintingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ViewsExportedByContextEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"method","name":"GetViewIds","returnType":"System.Collections.Generic.IList`1[Autodesk.Revit.DB.ElementId]"},
+      {"kind":"method","name":"getProxyAsViewsExportedByContextEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ViewsExportedByContextEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.ViewsExportingByContextEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"method","name":"GetViewIds","returnType":"System.Collections.Generic.IList`1[Autodesk.Revit.DB.ElementId]"},
+      {"kind":"method","name":"getProxyAsViewsExportingByContextEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.ViewsExportingByContextEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.WorksharedOperationProgressChangedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"property","name":"Status","returnType":"Autodesk.Revit.DB.Events.RevitAPIEventStatus"},
+      {"kind":"property","name":"Location","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsWorksharedOperationProgressChangedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.WorksharedOperationProgressChangedEventArgsProxy","isPrivate":true}
     ]
   },
   {
@@ -9413,11 +9870,130 @@
     ]
   },
   {
+    "name": "Autodesk.Revit.UI.Events.ApplicationClosingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreEventArgs",
+    "members": [
+      {"kind":"method","name":"getProxyAsApplicationClosingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.ApplicationClosingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.DialogBoxShowingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreEventArgs",
+    "members": [
+      {"kind":"property","name":"DialogId","returnType":"System.String"},
+      {"kind":"property","name":"Result","returnType":"System.Int32","isPrivate":true},
+      {"kind":"method","name":"OverrideResult","returnType":"System.Boolean","parameters":[{"name":"resultCode","type":"System.Int32"}]},
+      {"kind":"method","name":"getProxyAsDialogBoxShowingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.DialogBoxShowingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.DisplayingOptionsDialogEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreEventArgs",
+    "members": [
+      {"kind":"property","name":"PagesCount","returnType":"System.Int32"},
+      {"kind":"method","name":"AddTab","returnType":"System.Void","parameters":[{"name":"newTabName","type":"System.String"},{"name":"tabbedDialogExtension","type":"Autodesk.Revit.UI.TabbedDialogExtension"}]},
+      {"kind":"method","name":"getProxyAsDisplayingOptionsDialogEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.DisplayingOptionsDialogEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.DockableFrameFocusChangedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"property","name":"PaneId","returnType":"Autodesk.Revit.UI.DockablePaneId"},
+      {"kind":"property","name":"FocusGained","returnType":"System.Boolean"},
+      {"kind":"method","name":"getProxyAsDockableFrameFocusChangedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.DockableFrameFocusChangedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.DockableFrameVisibilityChangedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"property","name":"PaneId","returnType":"Autodesk.Revit.UI.DockablePaneId"},
+      {"kind":"property","name":"DockableFrameShown","returnType":"System.Boolean"},
+      {"kind":"method","name":"getProxyAsDockableFrameVisibilityChangedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.DockableFrameVisibilityChangedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.ExternalDataManagerChangedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"method","name":"getProxyAsExternalDataManagerChangedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.ExternalDataManagerChangedEventArgsProxy","isPrivate":true,"since":2025,"until":2025}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.FabricationPartBrowserChangedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"property","name":"NumberOfSolutions","returnType":"System.Int32"},
+      {"kind":"property","name":"ServiceId","returnType":"System.Int32"},
+      {"kind":"property","name":"Operation","returnType":"Autodesk.Revit.UI.Events.FabricationPartBrowserOperation"},
+      {"kind":"method","name":"GetFabricationPartTypeIds","returnType":"System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]"},
+      {"kind":"method","name":"GetRequiredFabricationPartTypeIds","returnType":"System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]"},
+      {"kind":"method","name":"GetFilteredSolutionsPartsTypeCounts","returnType":"System.Collections.Generic.IDictionary`2[Autodesk.Revit.DB.ElementId,System.Int32]"},
+      {"kind":"method","name":"GetAllSolutionsPartsTypeCounts","returnType":"System.Collections.Generic.IDictionary`2[Autodesk.Revit.DB.ElementId,System.Int32]"},
+      {"kind":"method","name":"GetCurrentSolutionPartTypeIds","returnType":"System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]"},
+      {"kind":"method","name":"GetServiceSwapOutServiceIds","returnType":"System.Collections.Generic.ISet`1[System.Int32]","isPrivate":true},
+      {"kind":"method","name":"GetServiceSwapOutPartTypeMappings","returnType":"System.Collections.Generic.IDictionary`2[Autodesk.Revit.DB.ElementId,System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]]","isPrivate":true},
+      {"kind":"method","name":"GetServiceSwapOutSizeMappings","returnType":"System.Collections.Generic.IDictionary`2[Autodesk.Revit.DB.Fabrication.FabricationPartSizeMap,System.Collections.Generic.ISet`1[Autodesk.Revit.DB.Fabrication.FabricationPartSizeMap]]","isPrivate":true},
+      {"kind":"method","name":"GetServiceSwapOutDomain","returnType":"Autodesk.Revit.DB.ConnectorDomainType","isPrivate":true},
+      {"kind":"method","name":"GetServiceSwapOutProfiles","returnType":"System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ConnectorProfileType]","isPrivate":true},
+      {"kind":"method","name":"SwitchToInlineFittingsTab","returnType":"System.Void","isPrivate":true},
+      {"kind":"method","name":"GetServiceSwapOutInitialSizes","returnType":"System.Collections.Generic.ISet`1[Autodesk.Revit.DB.Fabrication.FabricationPartSizeMap]","isPrivate":true},
+      {"kind":"method","name":"getProxyAsFabricationPartBrowserChangedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.FabricationPartBrowserChangedEventArgsProxy","isPrivate":true},
+      {"kind":"method","name":"GetDefaultTypeMappings","returnType":"System.Collections.Generic.IDictionary`2[Autodesk.Revit.DB.ElementId,Autodesk.Revit.DB.ElementId]","isPrivate":true,"since":2022},
+      {"kind":"property","name":"DeleteFailuresState","returnType":"System.Boolean","isPrivate":true,"since":2025},
+      {"kind":"property","name":"MappingState","returnType":"System.Boolean","isPrivate":true,"since":2025},
+      {"kind":"method","name":"DisplayPartBrowserForCurrentViewport","returnType":"System.Void","isPrivate":true,"since":2026}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.FabricationPartBrowserOperation",
+    "baseType": "System.Enum",
+    "members": [
+      {"kind":"field","name":"UnknownOperation"},
+      {"kind":"field","name":"ShowBrowser"},
+      {"kind":"field","name":"HideBrowser"},
+      {"kind":"field","name":"ShowService"},
+      {"kind":"field","name":"StartRoutingSolutionMode"},
+      {"kind":"field","name":"CreatedRoutingSolutions"},
+      {"kind":"field","name":"RoutingSolutionChanged"},
+      {"kind":"field","name":"FinishRoutingSolutionMode"},
+      {"kind":"field","name":"StartMPRoutingMode"},
+      {"kind":"field","name":"FinishMPRoutingMode"},
+      {"kind":"field","name":"StartServiceSwapOutMode"},
+      {"kind":"field","name":"FinishServiceSwapOutMode"},
+      {"kind":"field","name":"UpdateServiceSwapOutPartTypes"},
+      {"kind":"field","name":"UpdateServiceSwapOutSizes"},
+      {"kind":"field","name":"StartSizeSwapOutMode"},
+      {"kind":"field","name":"FinishSizeSwapOutMode"},
+      {"kind":"field","name":"SwitchToInlineFittingsTab"},
+      {"kind":"field","name":"DisplayPartBrowserForCurrentViewport","since":2026}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.FormulaEditingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreEventArgs",
+    "members": [
+      {"kind":"property","name":"Formula","returnType":"System.String"},
+      {"kind":"property","name":"ParameterId","returnType":"Autodesk.Revit.DB.ElementId"},
+      {"kind":"property","name":"CurrentDocument","returnType":"Autodesk.Revit.DB.Document"},
+      {"kind":"method","name":"Apply","returnType":"System.Void","parameters":[{"name":"formula","type":"System.String"}]},
+      {"kind":"method","name":"getProxyAsFormulaEditingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.FormulaEditingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
     "name": "Autodesk.Revit.UI.Events.IdlingEventArgs",
     "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreEventArgs",
     "members": [
       {"kind":"method","name":"SetRaiseWithoutDelay","returnType":"System.Void"},
       {"kind":"method","name":"getProxyAsIdlingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.IdlingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.MacroUpdatedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"method","name":"getProxyAsMacroUpdatedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.MacroUpdatedEventArgsProxy","isPrivate":true,"since":2025}
     ]
   },
   {
@@ -9431,12 +10007,50 @@
     ]
   },
   {
+    "name": "Autodesk.Revit.UI.Events.ThemeChangedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"property","name":"ThemeChangedType","returnType":"Autodesk.Revit.UI.ThemeType","since":2024},
+      {"kind":"method","name":"getProxyAsThemeChangedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.ThemeChangedEventArgsProxy","isPrivate":true,"since":2024}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.TransferredProjectStandardsEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"property","name":"TargetDocument","returnType":"Autodesk.Revit.DB.Document"},
+      {"kind":"property","name":"SourceDocument","returnType":"Autodesk.Revit.DB.Document"},
+      {"kind":"method","name":"GetSelectedExternalItems","returnType":"System.Collections.Generic.IDictionary`2[System.Guid,System.String]"},
+      {"kind":"method","name":"getProxyAsTransferredProjectStandardsEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.TransferredProjectStandardsEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.TransferringProjectStandardsEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"TargetDocument","returnType":"Autodesk.Revit.DB.Document"},
+      {"kind":"property","name":"SourceDocument","returnType":"Autodesk.Revit.DB.Document"},
+      {"kind":"method","name":"GetExternalItems","returnType":"System.Collections.Generic.IDictionary`2[System.Guid,System.String]"},
+      {"kind":"method","name":"SetExternalItems","returnType":"System.Void","parameters":[{"name":"externalItems","type":"System.Collections.Generic.IDictionary`2[System.Guid,System.String]"}]},
+      {"kind":"method","name":"getProxyAsTransferringProjectStandardsEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.TransferringProjectStandardsEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
     "name": "Autodesk.Revit.UI.Events.ViewActivatedEventArgs",
     "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
     "members": [
       {"kind":"property","name":"PreviousActiveView","returnType":"Autodesk.Revit.DB.View"},
       {"kind":"property","name":"CurrentActiveView","returnType":"Autodesk.Revit.DB.View"},
       {"kind":"method","name":"getProxyAsViewActivatedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.ViewActivatedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.Events.ViewActivatingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"CurrentActiveView","returnType":"Autodesk.Revit.DB.View"},
+      {"kind":"property","name":"NewActiveView","returnType":"Autodesk.Revit.DB.View"},
+      {"kind":"method","name":"getProxyAsViewActivatingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.UI.Events.ViewActivatingEventArgsProxy","isPrivate":true}
     ]
   },
   {
@@ -10113,6 +10727,14 @@
     "members": [
       {"kind":"field","name":"AddIns"},
       {"kind":"field","name":"Analyze"}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.UI.ThemeType",
+    "baseType": "System.Enum",
+    "members": [
+      {"kind":"field","name":"CanvasTheme","since":2024},
+      {"kind":"field","name":"UITheme","since":2024}
     ]
   },
   {
@@ -10936,6 +11558,13 @@
     ]
   },
   {
+    "name": "Autodesk.Windows.RibbonItemEventArgs",
+    "members": [
+      {"kind":"field","name":"mRibbonItem","returnType":"Autodesk.Windows.RibbonItem","isPrivate":true},
+      {"kind":"property","name":"Item","returnType":"Autodesk.Windows.RibbonItem","canWrite":true}
+    ]
+  },
+  {
     "name": "Autodesk.Windows.RibbonItemHostControls",
     "baseType": "System.Enum",
     "members": [
@@ -11368,6 +11997,15 @@
     "members": [
       {"kind":"field","name":"AboveRibbon"},
       {"kind":"field","name":"BelowRibbon"}
+    ]
+  },
+  {
+    "name": "Autodesk.Windows.UIElementActivatedEventArgs",
+    "members": [
+      {"kind":"field","name":"mUiElement","returnType":"System.Windows.UIElement","isPrivate":true},
+      {"kind":"field","name":"mItem","returnType":"Autodesk.Windows.RibbonItem","isPrivate":true},
+      {"kind":"property","name":"UiElement","returnType":"System.Windows.UIElement","canWrite":true},
+      {"kind":"property","name":"Item","returnType":"Autodesk.Windows.RibbonItem","canWrite":true}
     ]
   }
 ]

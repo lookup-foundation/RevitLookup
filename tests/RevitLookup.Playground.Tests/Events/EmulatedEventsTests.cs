@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Playground.Events;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
 
@@ -49,6 +50,7 @@ internal sealed class EmulatedEventsTests
         {
             await Assert.That(result.Names).Contains(DocumentChanged);
             await Assert.That(result.Names).HasDistinctItems();
+            await Assert.That(result.Names).DoesNotContain("Autodesk.Revit.ApplicationServices.Application.PositionsSaved").Because("the event is internal");
             await Assert.That(result.Names.Contains(SelectionChanged)).IsEqualTo(hasSelectionChanged);
         }
     }
@@ -103,8 +105,9 @@ internal sealed class EmulatedEventsTests
         var events = await SubscribeAsync(connection, [Idling], cancellationToken);
 
         // Act
-        connection.Addin.Events.Idle(count: 3);
-        var recordedEvents = new[] { await events.ReadAsync(cancellationToken), await events.ReadAsync(cancellationToken), await events.ReadAsync(cancellationToken) };
+        connection.Addin.Events.Raise(new EmulatedEvent(Idling));
+        connection.Addin.Events.Raise(new EmulatedEvent(Idling));
+        var recordedEvents = new[] { await events.ReadAsync(cancellationToken), await events.ReadAsync(cancellationToken) };
         var members = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = recordedEvents[0].ObjectId, Filter = new MemberFilter() }, cancellationToken);
         var baseType = members.Members[^1].DeclaringType;
 

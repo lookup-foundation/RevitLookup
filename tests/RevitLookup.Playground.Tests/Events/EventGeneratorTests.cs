@@ -1,0 +1,169 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Threading.Channels;
+using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Contracts.Events;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Playground.Events;
+using RevitLookup.Playground.Model.Elements;
+using TUnit.Assertions.Enums;
+
+namespace RevitLookup.Playground.Tests.Events;
+
+internal sealed class EventGeneratorTests
+{
+    private const int Seed = 1;
+
+    [Test]
+    public async Task Create_SameSeed_ReturnsSameEvents()
+    {
+        // Act
+        var events = CreateEvents(Seed);
+        var repeatedEvents = CreateEvents(Seed);
+        var otherEvents = CreateEvents(seed: 2);
+
+        // Assert
+        await Assert.That(repeatedEvents).IsEquivalentTo(events, CollectionOrdering.Matching);
+        await Assert.That(otherEvents.SequenceEqual(events)).IsFalse();
+    }
+
+    [Test]
+    [Arguments(2021, ModelSize.Small)]
+    [Arguments(2022, ModelSize.Small)]
+    [Arguments(2023, ModelSize.Small)]
+    [Arguments(2024, ModelSize.Small)]
+    [Arguments(2025, ModelSize.Small)]
+    [Arguments(2026, ModelSize.Small)]
+    [Arguments(2027, ModelSize.Small)]
+    [Arguments(2027, ModelSize.Empty)]
+    public async Task Create_ManyEvents_ReturnsEachEventWithReadableArguments(int revitVersion, ModelSize modelSize, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken, revitVersion, modelSize);
+        var events = Channel.CreateUnbounded<RecordedEvent>();
+        connection.Client.Events.Raised += (_, recordedEvent) => events.Writer.TryWrite(recordedEvent);
+        var names = (await connection.Client.Events.GetNamesAsync(cancellationToken)).Names;
+        await connection.Client.Events.SubscribeAsync(new SubscribeRequest { Names = names }, cancellationToken);
+        var generator = new EventGenerator(connection.Addin.Revit, connection.Addin.Events.ArgumentTypes, Seed);
+
+        // Act
+        const int eventCount = 1_000;
+        for (var index = 0; index < eventCount; index++)
+        {
+            connection.Addin.Events.Raise(generator.Create(connection.Addin.Events.SubscribedNames)!);
+        }
+
+        var recordedEvents = await events.Reader.ReadAllAsync(cancellationToken).Take(eventCount).ToArrayAsync(cancellationToken);
+        var members = new List<InspectedMember>();
+        foreach (var recordedEvent in recordedEvents.DistinctBy(static recordedEvent => recordedEvent.Name))
+        {
+            members.AddRange(await connection.ReadAsync(recordedEvent.ObjectId, cancellationToken));
+        }
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(recordedEvents.Select(static recordedEvent => recordedEvent.Name).Distinct()).IsEquivalentTo(names);
+            await Assert.That(members.Where(static member => member.State is MemberState.Failed)).IsEmpty();
+            await Assert.That(members.Where(static member => member is { ReturnType: "Autodesk.Revit.DB.Document", Value: NullValue })).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Create_FileExported_PathHasExtensionOfFormat()
+    {
+        // Act
+        var fileExported = CreateEvent("Autodesk.Revit.ApplicationServices.Application.FileExported");
+
+        // Assert
+        await Assert.That(GetText(fileExported, "Path")).EndsWith($".{GetText(fileExported, "Format")}", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Test]
+    public async Task Create_FamilyLoading_PathContainsNameOfFamily()
+    {
+        // Act
+        var familyLoading = CreateEvent("Autodesk.Revit.ApplicationServices.Application.FamilyLoadingIntoDocument");
+
+        // Assert
+        await Assert.That(GetText(familyLoading, "FamilyPath")).Contains(GetText(familyLoading, "FamilyName"));
+    }
+
+    [Test]
+    public async Task Create_DocumentChanged_DescribesTransaction()
+    {
+        // Act
+        var documentChanged = CreateEvent(EmulatedEvent.DocumentChanged);
+
+        // Assert
+        await Assert.That(documentChanged.Description).StartsWith($"{GetText(documentChanged, "GetTransactionNames")}: ");
+    }
+
+    [Test]
+    public async Task Create_ClosedDocument_ReturnsOnlyEventsOfApplication()
+    {
+        // Arrange
+        using var addin = CreateAddin();
+        var generator = new EventGenerator(addin.Revit, addin.Events.ArgumentTypes, Seed);
+        addin.Revit.IsDocumentOpen = false;
+
+        // Act
+        var names = Enumerable.Range(0, 1_000).Select(_ => generator.Create(addin.Events.ArgumentTypes.Keys.ToHashSet())!.Name).ToHashSet();
+        var documentEvent = generator.Create(new HashSet<string> { EmulatedEvent.DocumentChanged });
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(names).Contains("Autodesk.Revit.UI.UIApplication.Idling");
+            await Assert.That(names).DoesNotContain("Autodesk.Revit.ApplicationServices.Application.DocumentSaved");
+            await Assert.That(documentEvent).IsNull();
+        }
+    }
+
+    private static EmulatedAddin CreateAddin()
+    {
+        return new EmulatedAddin(revitVersion: 2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+    }
+
+    private static EmulatedEvent CreateEvent(string name)
+    {
+        using var addin = CreateAddin();
+
+        return new EventGenerator(addin.Revit, addin.Events.ArgumentTypes, Seed).Create(new HashSet<string> { name })!;
+    }
+
+    private static string[] CreateEvents(int seed)
+    {
+        using var addin = CreateAddin();
+        var names = addin.Events.ArgumentTypes.Keys.ToHashSet();
+        var generator = new EventGenerator(addin.Revit, addin.Events.ArgumentTypes, seed);
+
+        return Enumerable.Range(0, 100)
+            .Select(_ => generator.Create(names)!)
+            .Select(randomEvent => $"{randomEvent.Name}, {randomEvent.CalledFrom}, {randomEvent.Description}, {GetText(randomEvent, "Status")}, {GetText(randomEvent, "Path")}")
+            .ToArray();
+    }
+
+    private static string GetText(EmulatedEvent randomEvent, string memberName)
+    {
+        return randomEvent.Values(memberName) switch
+        {
+            string text => text,
+            InspectedValue value => value.Text,
+            _ => string.Empty
+        };
+    }
+}
