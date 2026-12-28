@@ -167,6 +167,12 @@ internal sealed class ConnectedDesktop : IDisposable
         _openHandler.Dispose();
         _host.Dispose();
 
+        // The main window cancels its closing, and Avalonia references each open window
+        foreach (var window in _windows.ToArray())
+        {
+            window.PlatformImpl?.Dispose();
+        }
+
         if (Directory.Exists(_path))
         {
             Directory.Delete(_path, recursive: true);
