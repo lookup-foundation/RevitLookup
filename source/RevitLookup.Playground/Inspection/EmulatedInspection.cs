@@ -123,7 +123,7 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     /// <inheritdoc />
     public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
     {
-        return queue.RunAsync(() => GetObject(request.ObjectId).Item.CreatePreview() ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId }), cancellationToken);
+        return queue.RunAsync(() => CreatePreview(GetObject(request.ObjectId)), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -132,6 +132,29 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
         objects.Release(request.ObjectIds);
 
         return Task.CompletedTask;
+    }
+
+    private ObjectPreview CreatePreview(OpenObject openObject)
+    {
+        if (openObject.Item.CreatePreview() is { } preview)
+        {
+            return preview;
+        }
+
+        if (openObject.Item.Shape is { } shape && (openObject.Document ?? revit.Session.Document) is { } document)
+        {
+            return new ShapePreview
+            {
+                ShapeKind = shape.Kind,
+                DocumentId = document.Id,
+                Path = openObject.Path,
+                Points = shape.Points,
+                Triangles = shape.Triangles,
+                Lines = shape.Lines
+            };
+        }
+
+        throw new ContractException(new NotFoundError { MissingPart = openObject.Id });
     }
 
     private InspectedMember ApplyDuration(InspectedMember member)

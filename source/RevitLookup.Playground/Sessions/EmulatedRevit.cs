@@ -84,6 +84,15 @@ internal sealed class EmulatedRevit
     public bool ShouldRejectTransactions { get; set; }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
+    /// </summary>
+    public bool ShouldFailDrawing
+    {
+        get;
+        set => ChangeState(ref field, value);
+    }
+
+    /// <summary>
     ///     Gets or sets a value indicating whether a dialog blocks Revit.
     /// </summary>
     public bool IsDialogOpen

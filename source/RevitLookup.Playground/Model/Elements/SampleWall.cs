@@ -50,12 +50,12 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
     public double WidthMillimeters => WallStructure.GetWidth(Name);
 
     /// <inheritdoc />
-    public override PreviewKind? PreviewKind => WallStructure.GetLayers(Name).Count > 0 ? Contracts.Inspection.Previews.PreviewKind.CompoundStructure : null;
+    public override PreviewKind? PreviewKind => WallStructure.GetLayers(Name).Count > 0 ? Contracts.Inspection.Previews.PreviewKind.CompoundStructure : base.PreviewKind;
 
     /// <inheritdoc />
     public override ObjectPreview? CreatePreview()
     {
-        return PreviewKind is null ? null : WallStructure.CreatePreview(Name);
+        return PreviewKind is Contracts.Inspection.Previews.PreviewKind.CompoundStructure ? WallStructure.CreatePreview(Name) : null;
     }
 
     /// <inheritdoc />

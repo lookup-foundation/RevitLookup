@@ -66,6 +66,12 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     public partial bool ShouldRejectTransactions { get; set; }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ShouldFailDrawing { get; set; }
+
+    /// <summary>
     ///     Gets the selected element, or <see langword="null" /> if the selection is empty.
     /// </summary>
     [ObservableProperty]
@@ -133,6 +139,11 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         _addin.Revit.ShouldRejectTransactions = value;
         RejectionMessage = null;
+    }
+
+    partial void OnShouldFailDrawingChanged(bool value)
+    {
+        _addin.Revit.ShouldFailDrawing = value;
     }
 
     [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
@@ -247,6 +258,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         IsDocumentOpen = _addin.Revit.IsDocumentOpen;
         ShouldRejectTransactions = _addin.Revit.ShouldRejectTransactions;
+        ShouldFailDrawing = _addin.Revit.ShouldFailDrawing;
         SelectedElement = _addin.Selection.SelectedElements.FirstOrDefault();
         ActivePickKind = _addin.Selection.ActivePickKind;
     }

@@ -139,6 +139,20 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    public async Task Document_FailedDrawing_AppliesToRunningRevit()
+    {
+        // Arrange
+        var document = ViewModel.Document;
+
+        // Act
+        document.ShouldFailDrawing = true;
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        await Assert.That(Session.Addin.Revit.ShouldFailDrawing).IsTrue();
+    }
+
+    [Test]
     public async Task Document_RejectedTransaction_ShowsMessageAndChangesNothing()
     {
         // Arrange

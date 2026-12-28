@@ -86,6 +86,10 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     public override string Description => $"{id}";
 
     /// <inheritdoc />
+    /// <remarks>The shape of an element is the box around it.</remarks>
+    public override SampleShape? Shape => BuildingLayout.GetFootprint(this) is { } footprint ? SampleShape.CreateBox(footprint) : null;
+
+    /// <inheritdoc />
     public override IReadOnlyList<ObjectAction> Actions => [new ObjectAction { Id = DeleteActionId, Name = "Delete", Shortcut = "Delete", CanExecute = CanBeDeleted, ChangesModel = true }];
 
     /// <summary>

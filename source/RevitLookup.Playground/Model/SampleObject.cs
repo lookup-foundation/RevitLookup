@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.RevitApi;
 
 namespace RevitLookup.Playground.Model;
@@ -75,12 +76,17 @@ internal class SampleObject(string type, string name)
     /// <summary>
     ///     Gets the kind of the drawing, or <see langword="null" /> if the object has none.
     /// </summary>
-    public virtual PreviewKind? PreviewKind => null;
+    public virtual PreviewKind? PreviewKind => Shape is null ? null : Contracts.Inspection.Previews.PreviewKind.Shape;
 
     /// <summary>
-    ///     Creates the data of the drawing.
+    ///     Gets or initializes the geometry that Revit draws in its views, or <see langword="null" /> if the object has none.
     /// </summary>
-    /// <returns>The data, or <see langword="null" /> if the object has no drawing.</returns>
+    public virtual SampleShape? Shape { get; init; }
+
+    /// <summary>
+    ///     Creates the data of a drawing that isn't the shape of the object.
+    /// </summary>
+    /// <returns>The data, or <see langword="null" /> if the object has no other drawing.</returns>
     public virtual ObjectPreview? CreatePreview()
     {
         return null;

@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Playground.Geometry;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
@@ -201,7 +201,7 @@ internal sealed class EmulatedSelection : ISelection
     {
         var openObject = _objects.Get(id, _revit.Session.Document);
         var canSelect = openObject.Item is SampleElement
-                        || (openObject.Element is not null && EmulatedSession.GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.GeometrySelection) && EmulatedGeometry.IsGeometry(openObject.Item));
+                        || (openObject.Element is not null && EmulatedSession.GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.GeometrySelection) && openObject.Item.Shape is { Kind: ShapeKind.Curve or ShapeKind.CurveLoop or ShapeKind.Face or ShapeKind.Solid });
 
         return canSelect ? openObject : throw new ContractException(new NotFoundError { MissingPart = id });
     }

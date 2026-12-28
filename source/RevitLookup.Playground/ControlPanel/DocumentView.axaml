@@ -67,6 +67,15 @@
                     OffContent="Commit"
                     OnContent="Reject" />
             </ui:SettingsCard>
+            <ui:SettingsCard Header="Drawing" Description="Revit draws the shapes in its views, or the drawing of each shape fails.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Cube" />
+                </ui:SettingsCard.HeaderIcon>
+                <ToggleSwitch
+                    IsChecked="{Binding ShouldFailDrawing}"
+                    OffContent="Draw"
+                    OnContent="Fail" />
+            </ui:SettingsCard>
             <ui:SettingsCard Header="Files" Description="Raises the events of a save, a canceled save, or a failed export.">
                 <ui:SettingsCard.HeaderIcon>
                     <ui:SymbolIcon Symbol="Save" />

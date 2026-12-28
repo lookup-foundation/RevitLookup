@@ -69,6 +69,7 @@ internal sealed class EmulatedAddin : IDisposable
         Session = new EmulatedSession(Revit, objects);
         Selection = new EmulatedSelection(Revit, _queue, objects, reader);
         Events = new EmulatedEvents(Revit, Selection, objects, timeProvider);
+        Geometry = new EmulatedGeometry(Revit, _queue, objects);
         Contracts = new AddinContracts
         {
             Session = Session,
@@ -77,7 +78,7 @@ internal sealed class EmulatedAddin : IDisposable
             Search = new EmulatedSearch(Revit, _queue, objects, reader),
             Editing = new EmulatedEditing(Revit, _queue, objects, reader),
             Selection = Selection,
-            Geometry = new EmulatedGeometry(Revit, _queue, objects),
+            Geometry = Geometry,
             Events = Events,
             Tools = new EmulatedTools(Revit, _queue, objects, _folders)
         };
@@ -102,6 +103,11 @@ internal sealed class EmulatedAddin : IDisposable
     ///     Gets the selection in Revit.
     /// </summary>
     public EmulatedSelection Selection { get; }
+
+    /// <summary>
+    ///     Gets the shapes in the views of Revit.
+    /// </summary>
+    public EmulatedGeometry Geometry { get; }
 
     /// <summary>
     ///     Gets the events of Revit.

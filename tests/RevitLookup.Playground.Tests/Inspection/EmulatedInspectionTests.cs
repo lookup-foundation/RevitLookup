@@ -392,17 +392,17 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
-    public async Task GetPreview_Door_IsNotFound(CancellationToken cancellationToken)
+    public async Task GetPreview_Category_IsNotFound(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var door = await connection.OpenAsync(Door, cancellationToken);
+        var category = await connection.OpenAsync($"{Door}.Category", cancellationToken);
 
         // Act
-        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = door.ObjectId }, cancellationToken));
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = category.ObjectId }, cancellationToken));
 
         // Assert
-        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = door.ObjectId });
+        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = category.ObjectId });
     }
 
     [Test]
