@@ -42,4 +42,15 @@ internal sealed record SettingState(EntryKey Key, string Value)
     ///     Gets or initializes the state before the changes of the session, for example <c>was 2</c>, or <see langword="null" /> if the entry is the same.
     /// </summary>
     public string? Note { get; init; }
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit uses another value than a new installation.
+    /// </summary>
+    /// <remarks>An enabled entry with an unknown default value counts as another value.</remarks>
+    public bool IsChanged => IsEnabled && Value != DefaultValue;
+
+    /// <summary>
+    ///     Gets a value indicating whether the entry can return to its default value.
+    /// </summary>
+    public bool CanSetDefault => IsChanged && DefaultValue is not null;
 }
