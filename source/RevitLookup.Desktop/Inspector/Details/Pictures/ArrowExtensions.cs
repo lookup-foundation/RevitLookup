@@ -158,6 +158,16 @@ internal static class ArrowExtensions
     }
 
     /// <summary>
+    ///     Gets the length of the shortest line that has a head in its middle.
+    /// </summary>
+    /// <param name="thickness">The thickness of a shaft for the head.</param>
+    /// <returns>The length, which is twice the length of the head.</returns>
+    public static double GetMinLineLength(double thickness)
+    {
+        return 2 * GetHeadLength(thickness);
+    }
+
+    /// <summary>
     ///     Gets the length of an arrow that shows only a direction.
     /// </summary>
     /// <param name="thickness">The thickness of the shaft.</param>

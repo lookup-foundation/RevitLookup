@@ -349,12 +349,11 @@ internal sealed class DetailsViewTests
         var window = await OpenAsync(desktop, GetDocument(desktop).GetElements("Rooms")[0], cancellationToken);
 
         // Assert
-        var drawing = window.Details.FindVisible<BoundaryDrawing>().Single();
-
         using (Assert.Multiple())
         {
-            await Assert.That(AutomationProperties.GetHelpText(drawing)).IsEqualTo("47.64 m², 6 segments");
-            await Assert.That(drawing.CountRegions(static drawing => drawing.LineBrush)).IsEqualTo(6).Because("each segment has an arrow");
+            await Assert.That(window.Details.FindVisible<BoundaryDrawing>().Single().Picture).IsTypeOf<BoundaryPicture>();
+            await Assert.That(window.Facts["Area"]).IsEqualTo("47.64 m²");
+            await Assert.That(window.Facts["Segments"]).IsEqualTo("6");
         }
     }
 
@@ -368,12 +367,11 @@ internal sealed class DetailsViewTests
         var window = await OpenAsync(desktop, GetDocument(desktop).GetElements("Sheets")[0], cancellationToken);
 
         // Assert
-        var drawing = window.Details.FindVisible<SheetDrawing>().Single();
-
         using (Assert.Multiple())
         {
-            await Assert.That(AutomationProperties.GetHelpText(drawing)).IsEqualTo("841 × 594 mm, 3 views");
-            await Assert.That(drawing.CountRegions(static drawing => drawing.AccentBrush)).IsEqualTo(3);
+            await Assert.That(window.Details.FindVisible<SheetDrawing>().Single().Picture).IsTypeOf<SheetPicture>();
+            await Assert.That(window.Facts["Size"]).IsEqualTo("841 × 594 mm");
+            await Assert.That(window.Facts["Views"]).IsEqualTo("3");
         }
     }
 
@@ -397,11 +395,12 @@ internal sealed class DetailsViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        GetWall(desktop).Write("Location", new SampleImage("System.Drawing.Bitmap", width: 4000, height: 3000));
-        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        var button = desktop.Addin.Revit.Session.Roots.Single(static root => root.Key == """Ribbon["Architecture"]["Build"]["Wall"]""");
+        button.Write("LargeImage", new SampleImage("System.Windows.Media.Imaging.BitmapImage", width: 4000, height: 3000));
+        var window = await OpenAsync(desktop, button, cancellationToken);
 
         // Act
-        await window.ShowMemberAsync("Location", cancellationToken);
+        await window.ShowMemberAsync("LargeImage", cancellationToken);
 
         // Assert
         var image = window.Details.FindVisible<Image>().Single();

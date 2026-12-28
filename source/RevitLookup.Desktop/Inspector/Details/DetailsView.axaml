@@ -66,12 +66,12 @@
         </DataTemplate>
         <DataTemplate DataType="pictures:BoundaryPicture">
             <Border Classes="picture" Height="208">
-                <pictures:BoundaryDrawing AutomationProperties.HelpText="{Binding Caption}" AutomationProperties.Name="Boundary" Picture="{Binding}" />
+                <pictures:BoundaryDrawing AutomationProperties.Name="Boundary" Picture="{Binding}" />
             </Border>
         </DataTemplate>
         <DataTemplate DataType="pictures:SheetPicture">
             <Border Classes="picture" Height="208">
-                <pictures:SheetDrawing AutomationProperties.HelpText="{Binding Caption}" AutomationProperties.Name="Sheet" Picture="{Binding}" />
+                <pictures:SheetDrawing AutomationProperties.Name="Sheet" Picture="{Binding}" />
             </Border>
         </DataTemplate>
         <DataTemplate DataType="pictures:ImagePicture">

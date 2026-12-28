@@ -24,10 +24,14 @@ namespace RevitLookup.Desktop.Geometry.Options;
 /// </summary>
 internal sealed record ShapeDefinition
 {
+    /// <summary>
+    ///     The default color of the arrows.
+    /// </summary>
+    public static readonly Color ArrowColor = Color.FromRgb(0xFF, 0x59, 0x1E);
+
     private static readonly Color Blue = Color.FromRgb(0x1E, 0x90, 0xFF);
     private static readonly Color DarkBlue = Color.FromRgb(0x1E, 0x51, 0xFF);
     private static readonly Color LightBlue = Color.FromRgb(0x1E, 0xE3, 0xFF);
-    private static readonly Color Orange = Color.FromRgb(0xFF, 0x59, 0x1E);
 
     /// <summary>
     ///     Gets the kinds in the order of the settings.
@@ -43,7 +47,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Edges, "Edges", DarkBlue),
-                new PartDefinition(ShapePart.Axes, "Axes", Orange)
+                new PartDefinition(ShapePart.Axes, "Axes", ArrowColor)
             ],
             Sizes = [SizeDefinition.Transparency with { DefaultValue = 60 }],
             Sample = ShapeSamples.Box,
@@ -59,7 +63,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue),
-                new PartDefinition(ShapePart.Normals, "Normal", Orange)
+                new PartDefinition(ShapePart.Normals, "Normal", ArrowColor)
             ],
             Sizes =
             [
@@ -79,7 +83,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue),
-                new PartDefinition(ShapePart.Normals, "Normals", Orange)
+                new PartDefinition(ShapePart.Normals, "Normals", ArrowColor)
             ],
             Sizes =
             [
@@ -118,7 +122,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Curve, "Curve", DarkBlue),
-                new PartDefinition(ShapePart.Direction, "Direction", Orange)
+                new PartDefinition(ShapePart.Direction, "Direction", ArrowColor)
             ],
             Sizes =
             [
@@ -138,7 +142,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Curve, "Curves", DarkBlue),
-                new PartDefinition(ShapePart.Direction, "Direction", Orange)
+                new PartDefinition(ShapePart.Direction, "Direction", ArrowColor)
             ],
             Sizes =
             [

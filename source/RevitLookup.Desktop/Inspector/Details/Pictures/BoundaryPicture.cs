@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using RevitLookup.Contracts.Inspection.Previews;
 
 namespace RevitLookup.Desktop.Inspector.Details.Pictures;
@@ -43,11 +42,6 @@ internal sealed record BoundaryPicture : Picture
     /// </summary>
     /// <remarks>The largest loop is the outline of the room, and the others are the holes in it.</remarks>
     public required double SquareMeters { get; init; }
-
-    /// <summary>
-    ///     Gets the text below the drawing.
-    /// </summary>
-    public string Caption => string.Create(CultureInfo.InvariantCulture, $"{SquareMeters:0.##} m², {Segments.Count:N0} {(Segments.Count == 1 ? "segment" : "segments")}");
 
     /// <summary>
     ///     Creates a <see cref="BoundaryPicture" /> from the data of a descriptor.

@@ -105,6 +105,23 @@ internal static class MemberFacts
         }
     }
 
+    /// <summary>
+    ///     Creates a fact with a number that the window calculates.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="number">The number.</param>
+    /// <param name="unit">The text after the number.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The fact.</returns>
+    public static Fact CreateConversion(string name, double number, string unit, int? decimalDigitCount)
+    {
+        // A double has up to 15 digits of precision, and the multiplication changes the digits after them
+        // https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double
+        var text = number.ToString("G15", CultureInfo.InvariantCulture);
+
+        return CreateRounded(name, $"{text}{unit}", $"{NumberText.Round(text, decimalDigitCount)}{unit}");
+    }
+
     private static IEnumerable<Fact> CreateResult(InspectedMember member, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return member switch
@@ -126,21 +143,21 @@ internal static class MemberFacts
             ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(parsedColor),
             FileValue file => CreatePath(new PathValue(file.Path)),
             ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
-            ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(supplement)],
+            ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(supplement, decimalDigitCount)],
             TextValue { IsLong: true } text => [CreateNumber("Length", $"{text.FullLength:N0} characters")],
-            ObjectValue => [.. CreateText("Value", value.Text), .. CreateClass(supplement)],
+            ObjectValue => [.. CreateText("Value", value.Text), .. CreateClass(supplement, decimalDigitCount)],
             CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateText("Contains", FormatItems(collection))],
             _ => [new Fact { Name = "Value", Text = value.Text }]
         };
     }
 
     // The declared type is often a base class, and a cast in the code requires the class of the object
-    private static IEnumerable<Fact> CreateClass(DetailsSupplement? supplement)
+    private static IEnumerable<Fact> CreateClass(DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return supplement switch
         {
             null => [new Fact { Name = "Class", Text = null }],
-            { Object: { } inspectedObject } => [.. CreateText("Class", TypeName.Format(inspectedObject.Type)), .. ShapeFacts.Create(inspectedObject, supplement)],
+            { Object: { } inspectedObject } => [.. CreateText("Class", TypeName.Format(inspectedObject.Type)), .. ShapeFacts.Create(inspectedObject, supplement, decimalDigitCount)],
             _ => []
         };
     }
@@ -197,15 +214,6 @@ internal static class MemberFacts
         var text = quantity.InternalValue.ToString(CultureInfo.InvariantCulture);
 
         return CreateRounded("Internal units", text, NumberText.Round(text, decimalDigitCount));
-    }
-
-    private static Fact CreateConversion(string name, double number, string unit, int? decimalDigitCount)
-    {
-        // A double has up to 15 digits of precision, and the multiplication changes the digits after them
-        // https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double
-        var text = number.ToString("G15", CultureInfo.InvariantCulture);
-
-        return CreateRounded(name, $"{text}{unit}", $"{NumberText.Round(text, decimalDigitCount)}{unit}");
     }
 
     private static Fact CreateRounded(string name, string completeText, string text)

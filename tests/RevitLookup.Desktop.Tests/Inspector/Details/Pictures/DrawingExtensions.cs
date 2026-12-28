@@ -47,6 +47,42 @@ internal static class DrawingExtensions
 
             return bitmap.ReadPixels();
         }
+
+        /// <summary>
+        ///     Draws the picture and counts its separate shapes.
+        /// </summary>
+        /// <param name="size">The size of the drawing.</param>
+        /// <returns>The number of the groups of adjacent pixels.</returns>
+        public int CountRegions(PixelSize size)
+        {
+            var colors = drawing.ReadPixels(size);
+            var pixels = Enumerable.Range(0, colors.Length).Where(index => colors[index].A > 0).Select(index => (X: index % size.Width, Y: index / size.Width)).ToHashSet();
+            var regionCount = 0;
+
+            while (pixels.Count > 0)
+            {
+                var region = new Stack<(int X, int Y)>([pixels.First()]);
+                regionCount++;
+
+                while (region.TryPop(out var pixel))
+                {
+                    if (!pixels.Remove(pixel))
+                    {
+                        continue;
+                    }
+
+                    for (var x = pixel.X - 1; x <= pixel.X + 1; x++)
+                    {
+                        for (var y = pixel.Y - 1; y <= pixel.Y + 1; y++)
+                        {
+                            region.Push((x, y));
+                        }
+                    }
+                }
+            }
+
+            return regionCount;
+        }
     }
 
     /// <summary>

@@ -294,6 +294,80 @@ internal sealed class DetailsContentTests
         await Assert.That(content.Facts.Select(static fact => fact.Name)).DoesNotContain("Bounding box");
     }
 
+    [Test]
+    public async Task Create_ParameterWithGuid_ShowsItUnderName()
+    {
+        // Arrange
+        var parameter = CreateMember(new TextValue { Text = "FC-01" }) with { Kind = MemberKind.Parameter, ReturnType = "System.String", Guid = Guid.Parse("8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94") };
+
+        // Act
+        var content = Create(parameter);
+
+        // Assert
+        await Assert.That(content.Subtitle).IsEqualTo("string parameter 8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94");
+    }
+
+    [Test]
+    [Arguments(null, "Area: 47.641234 m²")]
+    [Arguments(2, "Area: 47.64 m²")]
+    public async Task Create_Room_HasAreaAndNumberOfSegments(int? decimalDigitCount, string expectedArea)
+    {
+        // Arrange
+        var supplement = new DetailsSupplement { Preview = new RoomBoundaryPreview { Loops = [CreateSquare(Math.Sqrt(47_641_234))] } };
+
+        // Act
+        var content = DetailsContent.Create(new ObjectSubject { Object = CreateObject(PreviewKind.RoomBoundary) }, supplement, decimalDigitCount);
+
+        // Assert
+        await Assert.That(GetFacts(content)).Contains(expectedArea).And.Contains("Segments: 4");
+    }
+
+    [Test]
+    public async Task Create_Sheet_HasSizeAndNumberOfViews()
+    {
+        // Arrange
+        var supplement = new DetailsSupplement
+        {
+            Preview = new SheetPreview
+            {
+                WidthMillimeters = 279.4,
+                HeightMillimeters = 215.9,
+                Viewports = [new SheetViewport { Name = "Level 1", XMillimeters = 10, YMillimeters = 10, WidthMillimeters = 100, HeightMillimeters = 100 }]
+            }
+        };
+
+        // Act
+        var content = DetailsContent.Create(new ObjectSubject { Object = CreateObject(PreviewKind.Sheet) }, supplement, decimalDigitCount: null);
+
+        // Assert
+        await Assert.That(GetFacts(content)).Contains("Size: 279.4 × 215.9 mm").And.Contains("Views: 1");
+    }
+
+    [Test]
+    [Arguments(PreviewKind.RoomBoundary, new[] { "Area", "Segments" })]
+    [Arguments(PreviewKind.Sheet, new[] { "Size", "Views" })]
+    public async Task Create_ObjectWithDrawing_HasPlacesForFactsOnlyBeforeResponse(PreviewKind previewKind, string[] names)
+    {
+        // Arrange
+        var subject = new ObjectSubject { Object = CreateObject(previewKind) };
+
+        // Act
+        var pendingContent = DetailsContent.Create(subject, supplement: null, decimalDigitCount: null);
+        var failedContent = DetailsContent.Create(subject, DetailsSupplement.Empty, decimalDigitCount: null);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(pendingContent.Facts.Where(static fact => fact.Text is null).Select(static fact => fact.Name)).IsEquivalentTo(names, CollectionOrdering.Matching);
+            await Assert.That(failedContent.Facts.Select(static fact => fact.Name).Intersect(names)).IsEmpty();
+        }
+    }
+
+    private static InspectedObject CreateObject(PreviewKind previewKind)
+    {
+        return CreateElement() with { PreviewKind = previewKind };
+    }
+
     private static InspectedObject CreateElement()
     {
         return InspectedObject with

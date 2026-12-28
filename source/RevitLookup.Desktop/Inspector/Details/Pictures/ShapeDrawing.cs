@@ -317,8 +317,8 @@ internal sealed partial class ShapeDrawing : PictureDrawing
     private static void DrawDirections(DrawingContext context, IBrush brush, Vector3D[] line)
     {
         var points = Array.ConvertAll(line, static place => place.ToPoint());
-        var headLength = ArrowExtensions.GetHeadLength(ArrowExtensions.VectorThickness);
-        var segments = points.Zip(points.Skip(1)).Where(segment => Point.Distance(segment.First, segment.Second) >= 2 * headLength).ToArray();
+        var minLength = ArrowExtensions.GetMinLineLength(ArrowExtensions.VectorThickness);
+        var segments = points.Zip(points.Skip(1)).Where(segment => Point.Distance(segment.First, segment.Second) >= minLength).ToArray();
 
         if (segments.Length == 0)
         {

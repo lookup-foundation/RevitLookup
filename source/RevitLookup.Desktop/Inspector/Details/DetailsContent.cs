@@ -96,8 +96,8 @@ internal sealed record DetailsContent
         return subject switch
         {
             MemberSubject member => Create(member, supplement, decimalDigitCount),
-            ObjectSubject item => Create(supplement?.Object ?? item.Object, supplement),
-            CollectionSubject collection => Create(collection.Target, supplement),
+            ObjectSubject item => Create(supplement?.Object ?? item.Object, supplement, decimalDigitCount),
+            CollectionSubject collection => Create(collection.Target, supplement, decimalDigitCount),
             SelectionSubject selection => new DetailsContent { Title = selection.Target.Name }
         };
     }
@@ -116,7 +116,7 @@ internal sealed record DetailsContent
         };
     }
 
-    private static DetailsContent Create(InspectedObject inspectedObject, DetailsSupplement? supplement)
+    private static DetailsContent Create(InspectedObject inspectedObject, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return new DetailsContent
         {
@@ -126,14 +126,14 @@ internal sealed record DetailsContent
             Picture = CreatePicture(inspectedObject, supplement),
             ObjectId = inspectedObject.ObjectId,
             Actions = inspectedObject.Actions.Where(action => action is { Shortcut: null, ChangesModel: false }).ToArray(),
-            Facts = [.. CreateFacts(inspectedObject), .. ShapeFacts.Create(inspectedObject, supplement)]
+            Facts = [.. CreateFacts(inspectedObject), .. ShapeFacts.Create(inspectedObject, supplement, decimalDigitCount)]
         };
     }
 
-    private static DetailsContent Create(CollectionTarget target, DetailsSupplement? supplement)
+    private static DetailsContent Create(CollectionTarget target, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return supplement?.Object is { } collection
-            ? Create(collection, supplement) with { Title = target.Name }
+            ? Create(collection, supplement, decimalDigitCount) with { Title = target.Name }
             : new DetailsContent { Title = target.Name };
     }
 

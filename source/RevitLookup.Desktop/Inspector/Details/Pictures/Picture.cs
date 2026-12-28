@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using RevitLookup.Contracts.Inspection;
@@ -126,13 +125,7 @@ internal sealed record LayersPicture(IReadOnlyList<LayerItem> Layers) : Picture;
 ///     Represents a sheet and the views on it.
 /// </summary>
 /// <param name="Sheet">The size of the sheet and the places of the views.</param>
-internal sealed record SheetPicture(SheetPreview Sheet) : Picture
-{
-    /// <summary>
-    ///     Gets the text below the drawing.
-    /// </summary>
-    public string Caption => string.Create(CultureInfo.InvariantCulture, $"{Sheet.WidthMillimeters:0} × {Sheet.HeightMillimeters:0} mm, {Sheet.Viewports.Count:N0} {(Sheet.Viewports.Count == 1 ? "view" : "views")}");
-}
+internal sealed record SheetPicture(SheetPreview Sheet) : Picture;
 
 /// <summary>
 ///     Represents the pixels of an image.

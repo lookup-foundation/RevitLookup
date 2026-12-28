@@ -22,8 +22,7 @@ namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 /// </summary>
 internal sealed class SheetDrawing : PictureDrawing
 {
-    private const double HorizontalPadding = 20;
-    private const double TopPadding = 12;
+    private const double Padding = 20;
     private const double FillOpacity = 0.5;
     private const double SheetOpacity = 0.4;
 
@@ -36,7 +35,7 @@ internal sealed class SheetDrawing : PictureDrawing
         }
 
         var sheet = picture.Sheet;
-        var area = new Rect(HorizontalPadding, TopPadding, Math.Max(Bounds.Width - 2 * HorizontalPadding, 0), Math.Max(Bounds.Height - 3 * TopPadding - LabelHeight, 0));
+        var area = new Rect(Padding, Padding, Math.Max(Bounds.Width - 2 * Padding, 0), Math.Max(Bounds.Height - 2 * Padding, 0));
         var scale = Math.Min(area.Width / sheet.WidthMillimeters, area.Height / sheet.HeightMillimeters);
         var frame = area.CenterRect(new Rect(0, 0, sheet.WidthMillimeters * scale, sheet.HeightMillimeters * scale));
 
@@ -54,8 +53,6 @@ internal sealed class SheetDrawing : PictureDrawing
                 DrawViewport(context, new Rect(frame.X + viewport.XMillimeters * scale, top, viewport.WidthMillimeters * scale, viewport.HeightMillimeters * scale));
             }
         }
-
-        DrawCaption(context, picture.Caption);
     }
 
     private void DrawViewport(DrawingContext context, Rect bounds)
