@@ -15,6 +15,8 @@
 using Autodesk.Revit.DB;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
+using RevitLookup.Geometry.Shapes;
+using RevitLookup.Inspection.Values;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
 namespace RevitLookup.Inspection;
@@ -37,21 +39,25 @@ internal static class PreviewSourceExtensions
         {
             CompoundStructureSource => PreviewKind.CompoundStructure,
             BoundarySource => PreviewKind.RoomBoundary,
-            SheetSource or ColorSource or DimensionsSource or ShapeSource => null
+            DimensionsSource or ShapeSource => PreviewKind.Shape,
+            SheetSource or ColorSource => null
         };
 
         /// <summary>
         ///     Reads the data of the drawing and converts them to the contract.
         /// </summary>
-        /// <param name="document">The document that contains the materials of the layers.</param>
-        /// <returns>The data of the drawing, or <see langword="null" /> if the contract has no such kind.</returns>
-        public ObjectPreview? ToContract(Document document)
+        /// <param name="document">The document of the object.</param>
+        /// <param name="documentId">The identifier of the document.</param>
+        /// <param name="path">The path that opens the object.</param>
+        /// <returns>The data of the drawing, or <see langword="null" /> if the contract has no such kind or the geometry is empty.</returns>
+        public ObjectPreview? ToContract(Document document, string documentId, string path)
         {
             return source switch
             {
                 CompoundStructureSource structure => new CompoundStructurePreview { Layers = [.. structure.Structure.GetLayers().Select(layer => ConvertLayer(layer, document))] },
                 BoundarySource boundary => new RoomBoundaryPreview { Loops = [.. boundary.Element.GetBoundarySegments(new SpatialElementBoundaryOptions()).Select(ConvertLoop)] },
-                SheetSource or ColorSource or DimensionsSource or ShapeSource => null
+                DimensionsSource or ShapeSource => RevitShapes.Convert(source) is { } shape ? ShapePreviews.Create(shape, documentId, path) : null,
+                SheetSource or ColorSource => null
             };
         }
     }

@@ -165,7 +165,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     {
         var source = _objects.Registry.Resolve(request.ObjectId);
         var descriptor = _objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
-        var preview = source.Document is null ? null : _model.ReadPreview(descriptor, source.Document);
+        var preview = source.Document is null ? null : _model.ReadPreview(descriptor, source.Document, source.Path);
 
         yield return preview ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
     }

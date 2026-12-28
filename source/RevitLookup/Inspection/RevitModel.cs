@@ -24,6 +24,7 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
 using RevitLookup.Descriptors.Previews;
+using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
@@ -184,9 +185,21 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, Document document)
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, Document document, string path)
     {
-        return (descriptor as IDescriptorPreviewer)?.GetPreviewSource()?.ToContract(document);
+        return (descriptor as IDescriptorPreviewer)?.GetPreviewSource()?.ToContract(document, session.GetDocumentId(document), path);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The shape of an element is the box around it.</remarks>
+    public ShapeModel? ReadShape(Descriptor? descriptor, object value)
+    {
+        if (value is Element element)
+        {
+            return element.get_BoundingBox(null) is { } box ? RevitShapes.Convert(box) : null;
+        }
+
+        return (descriptor as IDescriptorPreviewer)?.GetPreviewSource() is { } source ? RevitShapes.Convert(source) : null;
     }
 
     /// <inheritdoc />

@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
@@ -206,12 +207,18 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, SampleDocument document)
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, SampleDocument document, string path)
     {
         return descriptor is not SampleWallTypeDescriptor { WallType: var wallType } ? null : new CompoundStructurePreview
         {
             Layers = wallType.Layers.ConvertAll(static layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * MillimetersInFoot })
         };
+    }
+
+    /// <inheritdoc />
+    public ShapeModel? ReadShape(Descriptor? descriptor, object value)
+    {
+        return (value as SampleElement)?.Shape;
     }
 
     /// <inheritdoc />
