@@ -19,6 +19,7 @@ using Autodesk.Revit.DB.Lighting;
 using Autodesk.Revit.DB.Mechanical;
 using Autodesk.Revit.DB.Plumbing;
 using Autodesk.Revit.DB.PointClouds;
+using Autodesk.Revit.DB.Structure;
 using Autodesk.Revit.DB.Visual;
 using RevitLookup.Descriptors.Appearance;
 using RevitLookup.Descriptors.Elements;
@@ -31,6 +32,7 @@ using RevitLookup.Descriptors.Measurement;
 using RevitLookup.Descriptors.Parameters;
 using RevitLookup.Descriptors.Spaces;
 using RevitLookup.Descriptors.Storage;
+using RevitLookup.Descriptors.Structure;
 using RevitLookup.Descriptors.Systems;
 
 namespace RevitLookup.Descriptors;
@@ -150,5 +152,11 @@ public static class RevitDescriptors
         .Add<Wire>(static wire => new WireDescriptor(wire))
         .Add<Connector>(static connector => new ConnectorDescriptor(connector))
         .Add<ConnectorManager>(static connectorManager => new ConnectorManagerDescriptor(connectorManager))
+
+        // Structure
+        .Add<Rebar>(static rebar => new RebarDescriptor(rebar))
+        .Add<RebarShape>(static rebarShape => new RebarShapeDescriptor(rebarShape))
+        .Add<StructuralSettings>(static structuralSettings => new StructuralSettingsDescriptor(structuralSettings))
+        .Add<AnalyticalLinkType>(static analyticalLinkType => new AnalyticalLinkTypeDescriptor(analyticalLinkType))
         .Build();
 }
