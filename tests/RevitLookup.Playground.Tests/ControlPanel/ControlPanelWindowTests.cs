@@ -13,16 +13,22 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.ControlPanel;
 using RevitLookup.Playground.Desktop;
 using RevitLookup.Playground.Model.Elements;
-using RevitLookup.Playground.Sessions;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Tests.ControlPanel;
@@ -43,9 +49,9 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
-    [Arguments(0, "Crash of the window")]
-    [Arguments(1, "Transactions")]
-    [Arguments(2, "Delay")]
+    [Arguments(0, "Process ID")]
+    [Arguments(1, "Random events")]
+    [Arguments(2, "Response delay")]
     public async Task Show_EachTab_ContainsItsCards(int tabIndex, string expectedHeader)
     {
         // Arrange
@@ -53,7 +59,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         window.Show();
 
         // Act
-        window.GetVisualDescendants().OfType<TabControl>().Single().SelectedIndex = tabIndex;
+        window.GetVisualDescendants().OfType<Segmented>().Single().SelectedIndex = tabIndex;
         Dispatcher.UIThread.RunJobs();
         var texts = window.GetVisualDescendants().OfType<TextBlock>().Select(static textBlock => textBlock.Text).ToArray();
         window.Close();
@@ -64,6 +70,42 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    public async Task Show_CommandsTab_HasNamesAndToolTipsOfRibbon(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var window = _services.GetRequiredService<ControlPanelWindow>();
+        var toolTips = await ReadRibbonToolTipsAsync(cancellationToken);
+
+        // Act
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var commands = window.GetVisualDescendants().OfType<SettingsCard>().Where(static card => card.IsClickEnabled).Select(static card => ($"{card.Header}", $"{card.Description}")).ToArray();
+        window.Close();
+
+        // Assert
+        await Assert.That(commands.Concat(ViewModel.Commands.Picks.Select(static pick => (pick.Name, pick.Description)))).IsEquivalentTo(toolTips, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Show_ThemeOfRevitChanges_ChangesThemeOfPanel()
+    {
+        // Arrange
+        var window = _services.GetRequiredService<ControlPanelWindow>();
+        window.Show();
+
+        // Act
+        ViewModel.Revit.Theme = RevitTheme.Dark;
+        var darkTheme = window.ActualThemeVariant;
+        ViewModel.Revit.Version = 2023;
+        var themeOfVersionWithoutThemes = window.ActualThemeVariant;
+        window.Close();
+
+        // Assert
+        await Assert.That(darkTheme).IsEqualTo(ThemeVariant.Dark);
+        await Assert.That(themeOfVersionWithoutThemes).IsEqualTo(ThemeVariant.Light);
+    }
+
+    [Test]
     public async Task RevitSettings_Changes_ApplyToRunningRevit()
     {
         // Arrange
@@ -71,22 +113,24 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         var revit = Session.Addin.Revit;
 
         // Act
-        settings.Delay = ResponseDelay.Long;
+        settings.Delay = TimeSpan.FromSeconds(1);
         settings.Theme = RevitTheme.Dark;
         settings.IsDialogOpen = true;
         settings.IsCommandActive = true;
-        settings.IsGeometrySlow = true;
+        settings.GeometryDuration = TimeSpan.FromMilliseconds(100);
+        settings.ShouldRejectTransactions = true;
         Dispatcher.UIThread.RunJobs();
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(Session.Addin.Revit).IsSameReferenceAs(revit);
-            await Assert.That(revit.Delay).IsEqualTo(ResponseDelay.Long);
+            await Assert.That(revit.Delay).IsEqualTo(TimeSpan.FromSeconds(1));
             await Assert.That(revit.Theme).IsEqualTo(RevitTheme.Dark);
             await Assert.That(revit.IsDialogOpen).IsTrue();
             await Assert.That(revit.IsCommandActive).IsTrue();
-            await Assert.That(revit.MemberDurations["Geometry"]).IsEqualTo(TimeSpan.FromSeconds(10));
+            await Assert.That(revit.MemberDurations["Geometry"]).IsEqualTo(TimeSpan.FromMilliseconds(100));
+            await Assert.That(revit.ShouldRejectTransactions).IsTrue();
         }
     }
 
@@ -132,10 +176,50 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         using (Assert.Multiple())
         {
             await Assert.That(selectionText).IsEqualTo("Doors: Single Flush 900 x 2100, ID 350211");
-            await Assert.That(document.SelectedElement).IsNull();
+            await Assert.That(document.SelectedElements).IsEmpty();
             await Assert.That(document.DeleteSelectionCommand.CanExecute(null)).IsFalse();
             await Assert.That(Session.Addin.Revit.Session.Document!.FindElement(350211)).IsNull();
         }
+    }
+
+    [Test]
+    public async Task Document_SelectDoors_SelectsDoorsOfOneLevel()
+    {
+        // Arrange
+        var document = ViewModel.Document;
+
+        // Act
+        document.SelectDoorsCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(document.SelectedElements.Count).IsGreaterThan(1);
+            await Assert.That(document.SelectedElements.Select(static element => (element.Category.Name, element.Level)).Distinct()).HasSingleItem();
+            await Assert.That(document.SelectionText).IsEqualTo($"Doors: {document.SelectedElements.Count} elements");
+        }
+    }
+
+    [Test]
+    [Arguments(1)]
+    [Arguments(10_000)]
+    public async Task Document_RaiseEvents_RaisesSelectedNumber(int eventCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var document = ViewModel.Document;
+        var events = Session.Addin.Events;
+        await events.SubscribeAsync(new SubscribeRequest { Names = [.. events.ArgumentTypes.Keys] }, cancellationToken);
+        var raisedCount = 0;
+        events.Raised += (_, _) => raisedCount++;
+
+        // Act
+        document.EventCount = eventCount;
+        document.RaiseEventsCommand.Execute(null);
+
+        // Assert
+        await Assert.That(raisedCount).IsEqualTo(eventCount);
+        await Assert.That(document.EventCounts).Contains(eventCount);
     }
 
     [Test]
@@ -143,13 +227,15 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     {
         // Arrange
         var document = ViewModel.Document;
-        document.ShouldRejectTransactions = true;
+        ViewModel.Revit.ShouldRejectTransactions = true;
 
         // Act
         document.RenumberDoorsCommand.Execute(null);
         var rejectionMessage = document.RejectionMessage;
+        document.CloseRejectionCommand.Execute(null);
+        var hasRejectionAfterClosing = document.HasRejection;
         var descriptionAfterRejection = Session.Addin.Revit.Session.Document!.FindElement(350211)!.Description;
-        document.ShouldRejectTransactions = false;
+        ViewModel.Revit.ShouldRejectTransactions = false;
         document.RenumberDoorsCommand.Execute(null);
 
         // Assert
@@ -157,6 +243,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         {
             await Assert.That(rejectionMessage).IsEqualTo("Can't keep elements joined.");
             await Assert.That(descriptionAfterRejection).IsEqualTo("1");
+            await Assert.That(hasRejectionAfterClosing).IsFalse();
             await Assert.That(document.HasRejection).IsFalse();
             await Assert.That(Session.Addin.Revit.Session.Document!.FindElement(350211)!.Description).IsEqualTo("101");
         }
@@ -188,6 +275,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         // Act
         Dispatcher.UIThread.RunJobs();
         var pickText = document.PickText;
+        var selectedTabIndex = ViewModel.SelectedTabIndex;
         document.PickCommand.Execute(null);
         var result = await pick;
         Dispatcher.UIThread.RunJobs();
@@ -197,7 +285,9 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         using (Assert.Multiple())
         {
             await Assert.That(pickText).IsEqualTo("The window waits for a face.");
+            await Assert.That(selectedTabIndex).IsEqualTo(1);
             await Assert.That(document.IsPickActive).IsFalse();
+            await Assert.That(document.PickCommand.CanExecute(null)).IsFalse();
             await Assert.That(pickedObjects.Objects.Single().Type).IsEqualTo("Autodesk.Revit.DB.PlanarFace");
         }
     }
@@ -231,6 +321,26 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    [Arguments(PickKind.Face, "Autodesk.Revit.DB.PlanarFace")]
+    [Arguments(PickKind.LinkedElement, "Autodesk.Revit.DB.RevitLinkInstance")]
+    public async Task Commands_Pick_OpensObjectOfSelectedKind(PickKind kind, string expectedType, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var commands = ViewModel.Commands;
+        var requests = new List<WindowRequest>();
+        Session.Addin.Session.WindowRequested += (_, request) => requests.Add(request);
+
+        // Act
+        commands.SelectedPick = commands.Picks.Single(pick => pick.Kind == kind);
+        await commands.PickCommand.ExecuteAsync(null);
+        var pickedObjects = await Session.Addin.Contracts.Inspection!.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests.Single().ObjectIds }, cancellationToken);
+
+        // Assert
+        await Assert.That(pickedObjects.Objects.Single().Type).IsEqualTo(expectedType);
+        await Assert.That(commands.ProcessId).IsEqualTo(Session.ProcessId);
+    }
+
+    [Test]
     public async Task Commands_ThirdCrash_ShowsFailure(CancellationToken cancellationToken)
     {
         // Arrange
@@ -250,5 +360,32 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
 
         // Assert
         await Assert.That(commands.FailureMessage).Contains("The window process ended unexpectedly.");
+    }
+
+    /// <summary>
+    ///     Reads the texts of the buttons with their tooltips from the source of the ribbon.
+    /// </summary>
+    private static async Task<IReadOnlyList<(string Name, string ToolTip)>> ReadRibbonToolTipsAsync(CancellationToken cancellationToken)
+    {
+        await using var source = typeof(ControlPanelWindowTests).Assembly.GetManifestResourceStream("RevitRibbon.cs")!;
+        var root = await CSharpSyntaxTree.ParseText(SourceText.From(source), cancellationToken: cancellationToken).GetRootAsync(cancellationToken);
+        var constants = root.DescendantNodes().OfType<VariableDeclaratorSyntax>().Where(static variable => variable.Initializer is { Value: LiteralExpressionSyntax }).ToDictionary(static variable => variable.Identifier.Text, static variable => GetText(variable.Initializer!.Value));
+        var create = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(static method => method.Identifier.Text == "Create");
+
+        return create.DescendantNodes().OfType<InvocationExpressionSyntax>()
+            .Select(call => (Method: call.Expression, Arguments: call.ArgumentList.Arguments.Select(argument => constants.GetValueOrDefault($"{argument.Expression}") ?? GetText(argument.Expression)).ToArray()))
+            .Select(static call => call switch
+            {
+                { Method: GenericNameSyntax { Identifier.Text: "AddCommand" }, Arguments: [_, var name, _, var toolTip] } => (name, toolTip),
+                { Method: MemberAccessExpressionSyntax { Name.Identifier.Text: "SetToolTip" }, Arguments: [var toolTip] } => ("RevitLookup", toolTip),
+                _ => default
+            })
+            .Where(static command => command != default)
+            .ToArray();
+
+        static string GetText(ExpressionSyntax expression)
+        {
+            return expression is LiteralExpressionSyntax literal ? literal.Token.ValueText : $"{expression}";
+        }
     }
 }

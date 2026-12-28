@@ -3,26 +3,41 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controlPanel="using:RevitLookup.Playground.ControlPanel"
+    xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="controlPanel:ControlPanelViewModel"
     Width="560"
     Height="640"
-    MinWidth="480"
+    MinWidth="560"
     MinHeight="480"
     Title="{Binding Revit.Version, StringFormat='Revit {0}'}"
     Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    RequestedThemeVariant="{Binding Revit.VisibleTheme, Converter={x:Static controlPanel:ControlPanelConverters.RevitThemeToVariant}}"
     WindowStartupLocation="CenterScreen">
 
-    <TabControl Margin="16,16,0,0">
-        <TabItem Header="Commands">
+    <Window.Styles>
+        <!-- The header of a card states what the switch turns on -->
+        <Style Selector="ui|SettingsCard ToggleSwitch">
+            <Setter Property="OnContent" Value="{x:Null}" />
+            <Setter Property="OffContent" Value="{x:Null}" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*">
+        <ui:Segmented
+            Margin="16,16,16,0"
+            HorizontalAlignment="Center"
+            AutomationProperties.Name="Tabs"
+            SelectedIndex="{Binding SelectedTabIndex}">
+            <ui:SegmentedItem Content="Commands" />
+            <ui:SegmentedItem Content="Document" />
+            <ui:SegmentedItem Content="Revit" />
+        </ui:Segmented>
+        <Carousel Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}">
             <controlPanel:CommandsView DataContext="{Binding Commands}" />
-        </TabItem>
-        <TabItem Header="Document">
             <controlPanel:DocumentView DataContext="{Binding Document}" />
-        </TabItem>
-        <TabItem Header="Revit">
             <controlPanel:RevitView DataContext="{Binding Revit}" />
-        </TabItem>
-    </TabControl>
+        </Carousel>
+    </Grid>
 
 </Window>

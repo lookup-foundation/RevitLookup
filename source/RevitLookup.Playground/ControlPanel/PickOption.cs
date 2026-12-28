@@ -12,25 +12,23 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Sessions;
+using RevitLookup.Contracts.Selection;
+
+namespace RevitLookup.Playground.ControlPanel;
 
 /// <summary>
-///     Determines how long the emulated Revit processes a request.
+///     Represents a command on the ribbon that opens a picked object.
 /// </summary>
-internal enum ResponseDelay
+/// <param name="Kind">The kind of the object.</param>
+internal sealed record PickOption(PickKind Kind)
 {
     /// <summary>
-    ///     Processes a request at once.
+    ///     Gets or initializes the text of the button on the ribbon.
     /// </summary>
-    None,
+    public required string Name { get; init; }
 
     /// <summary>
-    ///     Delays the response to the time that a person perceives as instant.
+    ///     Gets or initializes the tooltip of the button on the ribbon.
     /// </summary>
-    Short,
-
-    /// <summary>
-    ///     Delays the response to the time that interrupts the thoughts of a person.
-    /// </summary>
-    Long
+    public required string Description { get; init; }
 }

@@ -120,6 +120,16 @@ internal sealed class EmulatedSelection : ISelection
     }
 
     /// <summary>
+    ///     Picks an object as a person does in a view of Revit.
+    /// </summary>
+    /// <param name="kind">The kind of the object.</param>
+    /// <returns>The first object of the kind, or <see langword="null" /> if the document has none.</returns>
+    public OpenObject? Pick(PickKind kind)
+    {
+        return _revit.Run(() => CreatePickedObject(kind));
+    }
+
+    /// <summary>
     ///     Ends the active pick.
     /// </summary>
     /// <param name="isCanceled"><see langword="true" /> to cancel the pick; otherwise, <see langword="false" /> to pick an object of the requested kind.</param>
@@ -127,7 +137,7 @@ internal sealed class EmulatedSelection : ISelection
     {
         if (_pick is { } pick)
         {
-            EndPick(pick, isCanceled ? null : _revit.Run(() => CreatePickedObject(pick.Kind)));
+            EndPick(pick, isCanceled ? null : Pick(pick.Kind));
         }
     }
 

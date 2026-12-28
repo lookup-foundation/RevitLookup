@@ -239,7 +239,7 @@ internal sealed class ExplorerViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var explorer = window.Explorer;
-        desktop.Addin.Revit.Delay = ResponseDelay.Long;
+        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
 
         // Act
         explorer.SearchText = "Wall";
@@ -249,7 +249,7 @@ internal sealed class ExplorerViewTests
         explorer.SearchText = "Door";
         await previousSearch.WaitAsync(cancellationToken);
         var rowsAfterCancellation = window.FindRows().Select(row => row.Name).ToArray();
-        desktop.Addin.Revit.Delay = ResponseDelay.None;
+        desktop.Addin.Revit.Delay = TimeSpan.Zero;
         timeProvider.Advance(ExplorerViewModel.SearchDelay);
         await explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();

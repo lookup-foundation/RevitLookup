@@ -103,18 +103,6 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
     }
 
     /// <summary>
-    ///     Raises the event that Revit repeats while no command is active.
-    /// </summary>
-    /// <param name="count">The number of the events.</param>
-    public void Idle(int count)
-    {
-        for (var i = 0; i < count; i++)
-        {
-            Raise(new EmulatedEvent("Autodesk.Revit.UI.UIApplication.Idling"));
-        }
-    }
-
-    /// <summary>
     ///     Raises an event if the client subscribed to it.
     /// </summary>
     /// <param name="emulatedEvent">The event.</param>

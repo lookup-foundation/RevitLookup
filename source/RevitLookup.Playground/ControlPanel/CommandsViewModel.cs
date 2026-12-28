@@ -15,6 +15,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Desktop;
+using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Desktop;
 using RevitLookup.Playground.Model;
 
@@ -35,10 +36,29 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     public CommandsViewModel(DesktopSession session)
     {
         _session = session;
+        SelectedPick = Picks[0];
 
         session.Restarted += OnSessionRestarted;
         session.Failed += OnSessionFailed;
     }
+
+    /// <summary>
+    ///     Gets the commands that open a picked object.
+    /// </summary>
+    public IReadOnlyList<PickOption> Picks { get; } =
+    [
+        new(PickKind.Face) { Name = "Face", Description = "Select a face in the view to see its properties and methods." },
+        new(PickKind.Edge) { Name = "Edge", Description = "Select an edge in the view to see its properties and methods." },
+        new(PickKind.Point) { Name = "Point", Description = "Select a point on an element to see its coordinates." },
+        new(PickKind.SubElement) { Name = "Nested Element", Description = "Select a nested element in the view to see its properties and methods." },
+        new(PickKind.LinkedElement) { Name = "Linked Element", Description = "Select an element of a link to see its properties and methods." }
+    ];
+
+    /// <summary>
+    ///     Gets or sets the command that <see cref="PickCommand" /> runs.
+    /// </summary>
+    [ObservableProperty]
+    public partial PickOption SelectedPick { get; set; }
 
     /// <summary>
     ///     Gets the identifier of the window process, or <see langword="null" /> if no command started it.
@@ -61,9 +81,9 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     public bool HasFailed => FailureMessage is not null;
 
     /// <summary>
-    ///     Gets the text about the window process.
+    ///     Gets the text about the identifier of the window process.
     /// </summary>
-    public string ProcessText => ProcessId is { } processId ? $"Ends the process {processId}. The next command starts the window again." : "Select a command to start the window.";
+    public string ProcessText => ProcessId is null ? "The next command starts the process." : "Attach the debugger to the process with this identifier.";
 
     private bool CanCrashWindow => ProcessId is not null;
 
@@ -98,6 +118,12 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
         return OpenAsync(_session.Addin.Revit.Session.Document is { } document ? [document] : [], cancellationToken);
     }
 
+    [RelayCommand]
+    private Task PickAsync(CancellationToken cancellationToken)
+    {
+        return RunAsync(_session.OpenPickedObjectAsync(SelectedPick.Kind, cancellationToken));
+    }
+
     [RelayCommand(CanExecute = nameof(CanCrashWindow))]
     private async Task CrashWindowAsync(CancellationToken cancellationToken)
     {
@@ -105,13 +131,18 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
         ProcessId = null;
     }
 
-    private async Task OpenAsync(IReadOnlyCollection<SampleObject> items, CancellationToken cancellationToken)
+    private Task OpenAsync(IReadOnlyCollection<SampleObject> items, CancellationToken cancellationToken)
+    {
+        return RunAsync(_session.OpenWindowAsync(items, cancellationToken));
+    }
+
+    private async Task RunAsync(Task<bool> command)
     {
         FailureMessage = null;
 
         try
         {
-            var isOpen = await _session.OpenWindowAsync(items, cancellationToken);
+            var isOpen = await command;
             ProcessId = isOpen ? _session.ProcessId : null;
             FailureMessage ??= isOpen ? null : "The window process didn't start. The console contains the cause.";
         }

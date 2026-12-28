@@ -70,7 +70,9 @@ internal sealed class DesktopSessionTests
         // Arrange
         await using var services = CreateServices();
         var session = services.GetRequiredService<DesktopSession>();
-        session.Addin.Revit.Delay = ResponseDelay.Short;
+        var memberDurations = new Dictionary<string, TimeSpan> { ["Geometry"] = TimeSpan.FromMilliseconds(100) };
+        session.Addin.Revit.Delay = TimeSpan.FromMilliseconds(1);
+        session.Addin.Revit.MemberDurations = memberDurations;
         session.Addin.Revit.Theme = RevitTheme.Dark;
         session.Addin.Revit.ShouldRejectTransactions = true;
         await session.OpenWindowAsync([], cancellationToken);
@@ -87,7 +89,8 @@ internal sealed class DesktopSessionTests
             await Assert.That(isOpen).IsTrue();
             await Assert.That(session.Addin.Revit.Session.RevitVersion).IsEqualTo(2023);
             await Assert.That(session.Addin.Revit.ModelSize).IsEqualTo(ModelSize.Empty);
-            await Assert.That(session.Addin.Revit.Delay).IsEqualTo(ResponseDelay.Short);
+            await Assert.That(session.Addin.Revit.Delay).IsEqualTo(TimeSpan.FromMilliseconds(1));
+            await Assert.That(session.Addin.Revit.MemberDurations).IsSameReferenceAs(memberDurations);
             await Assert.That(session.Addin.Revit.Theme).IsEqualTo(RevitTheme.Dark);
             await Assert.That(session.Addin.Revit.ShouldRejectTransactions).IsTrue();
         }

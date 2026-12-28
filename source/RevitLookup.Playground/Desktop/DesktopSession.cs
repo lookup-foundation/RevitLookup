@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Desktop;
+using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 
@@ -72,7 +73,7 @@ internal sealed class DesktopSession : IDisposable
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <param name="modelSize">The size of the document.</param>
-    /// <remarks>The next Revit has the delay, the theme, and the rejection of the transactions of the previous one.</remarks>
+    /// <remarks>The next Revit has the delay, the times of the members, the theme, and the rejection of the transactions of the previous one.</remarks>
     public void Restart(int revitVersion, ModelSize modelSize)
     {
         _launcher.Dispose();
@@ -81,6 +82,7 @@ internal sealed class DesktopSession : IDisposable
         Addin.Dispose();
         Addin = CreateAddin(revitVersion, modelSize);
         Addin.Revit.Delay = previousRevit.Delay;
+        Addin.Revit.MemberDurations = previousRevit.MemberDurations;
         Addin.Revit.Theme = previousRevit.Theme;
         Addin.Revit.ShouldRejectTransactions = previousRevit.ShouldRejectTransactions;
         _launcher = CreateLauncher();
@@ -97,17 +99,30 @@ internal sealed class DesktopSession : IDisposable
     ///     A task that represents the asynchronous open operation.
     ///     The task result is <see langword="true" /> if the window process received the request; otherwise, <see langword="false" />.
     /// </returns>
-    public async Task<bool> OpenWindowAsync(IReadOnlyCollection<SampleObject> items, CancellationToken cancellationToken)
+    public Task<bool> OpenWindowAsync(IReadOnlyCollection<SampleObject> items, CancellationToken cancellationToken)
     {
-        var addin = Addin;
-        if (!await _launcher.StartAsync(cancellationToken))
+        return RequestWindowAsync(addin => addin.Session.RequestWindow(items), cancellationToken);
+    }
+
+    /// <summary>
+    ///     Picks an object and opens it in the window as a command on the ribbon does.
+    /// </summary>
+    /// <param name="kind">The kind of the object.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous open operation.
+    ///     The task result is <see langword="true" /> if the window process is connected; otherwise, <see langword="false" />.
+    /// </returns>
+    /// <remarks>If the document has no object of the kind, the window process receives no request.</remarks>
+    public Task<bool> OpenPickedObjectAsync(PickKind kind, CancellationToken cancellationToken)
+    {
+        return RequestWindowAsync(addin =>
         {
-            return false;
-        }
-
-        addin.Session.RequestWindow(items);
-
-        return true;
+            if (addin.Selection.Pick(kind) is { } pickedObject)
+            {
+                addin.Session.RequestWindow(pickedObject);
+            }
+        }, cancellationToken);
     }
 
     /// <summary>
@@ -125,6 +140,19 @@ internal sealed class DesktopSession : IDisposable
     {
         _launcher.Dispose();
         Addin.Dispose();
+    }
+
+    private async Task<bool> RequestWindowAsync(Action<EmulatedAddin> request, CancellationToken cancellationToken)
+    {
+        var addin = Addin;
+        if (!await _launcher.StartAsync(cancellationToken))
+        {
+            return false;
+        }
+
+        request(addin);
+
+        return true;
     }
 
     private EmulatedAddin CreateAddin(int revitVersion, ModelSize modelSize)
