@@ -31,10 +31,10 @@ namespace RevitLookup.Desktop.Benchmarks;
 //
 // | Method       | Mean          | Error       | StdDev        | Gen0      | Gen1      | Gen2     | Allocated   |
 // |------------- |--------------:|------------:|--------------:|----------:|----------:|---------:|------------:|
-// | OpenDocument | 41,394.397 us | 824.5066 us | 1,307.7550 us | 1461.5385 | 1384.6154 | 461.5385 |  71774.6 KB |
-// | CreateTree   | 48,590.243 us | 959.1901 us | 1,753.9336 us | 1181.8182 |  727.2727 | 363.6364 | 59094.94 KB |
-// | ReadRows     |      1.914 us |   0.0085 us |     0.0080 us |    0.0629 |         - |        - |      3.1 KB |
-// | OpenElements |      6.003 us |   0.0805 us |     0.0753 us |    0.3809 |    0.0098 |        - |    18.75 KB |
+// | OpenDocument | 41,234.902 us | 813.5564 us | 1,605.8811 us | 1538.4615 | 1461.5385 | 538.4615 | 70238.07 KB |
+// | CreateTree   | 46,949.775 us | 933.8479 us | 1,730.9471 us | 1000.0000 |  636.3636 | 363.6364 | 53031.09 KB |
+// | ReadRows     |      1.843 us |   0.0172 us |     0.0143 us |    0.0629 |         - |        - |      3.1 KB |
+// | OpenElements |     29.944 us |   0.2241 us |     0.1872 us |    0.5859 |         - |        - |    29.14 KB |
 
 /// <summary>
 ///     Measures the time and the memory of the emulated Revit with the model of 300,000 elements.
