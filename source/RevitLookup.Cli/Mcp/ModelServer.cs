@@ -38,6 +38,7 @@ internal static class ModelServer
         Limit = $"'{ModelTool.LimitArgument}'",
         Fields = $"'{ModelTool.FieldsArgument}'",
         ListFields = $"Call '{GetTool.Name}' without '{ModelTool.FieldsArgument}'",
+        Commit = "'commit'",
         HasAlignedColumns = false
     };
 
