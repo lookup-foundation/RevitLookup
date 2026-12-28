@@ -106,7 +106,6 @@ internal sealed partial class ItemRow : InspectorRow
         Content = content;
         IsPending = false;
         IsUnread = false;
-        IsOutdated = false;
     }
 
     [RelayCommand(CanExecute = nameof(CanOpen))]

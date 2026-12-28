@@ -207,11 +207,6 @@
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Content="{Binding PreviousText, StringFormat='was {0}'}"
                         IsVisible="{Binding PreviousText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <ui:SymbolIcon
-                        Classes="muted small"
-                        IsVisible="{Binding IsOutdated}"
-                        Symbol="History"
-                        ToolTip.Tip="The model changed after the reading" />
                     <ContentControl Classes="actions" Content="{Binding}" />
                 </StackPanel>
             </Grid>
@@ -220,7 +215,7 @@
         <DataTemplate DataType="items:ItemRow">
             <Grid
                 Margin="24,0,0,0"
-                ColumnDefinitions="Auto,*,Auto,Auto"
+                ColumnDefinitions="Auto,*,Auto"
                 Background="Transparent">
                 <Panel Width="{Binding $parent[inspector:RowListView].NameWidth}" Margin="0,0,16,0">
                     <ui:Skeleton Width="{Binding ObjectId, Converter={x:Static values:ContentConverters.PendingWidth}}" IsVisible="{Binding IsPending}" />
@@ -241,16 +236,9 @@
                     MaxLines="1"
                     Text="{Binding Content, Converter={x:Static values:ContentConverters.Item}}"
                     TextTrimming="CharacterEllipsis" />
-                <ui:SymbolIcon
-                    Classes="muted small"
-                    Grid.Column="2"
-                    Margin="8,0"
-                    IsVisible="{Binding IsOutdated}"
-                    Symbol="History"
-                    ToolTip.Tip="The model changed after the reading" />
                 <Button
                     Theme="{StaticResource RowButtonTheme}"
-                    Grid.Column="3"
+                    Grid.Column="2"
                     Width="32"
                     HorizontalContentAlignment="Center"
                     AutomationProperties.Name="Open"

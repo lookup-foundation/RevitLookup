@@ -196,15 +196,6 @@ internal sealed partial class MembersStep : InspectorStep
         Arrange();
     }
 
-    /// <inheritdoc />
-    protected override void MarkRowsOutdated()
-    {
-        foreach (var member in _members)
-        {
-            member.IsOutdated = member.Text is not null;
-        }
-    }
-
     private async Task LoadMembersAsync(CancellationToken cancellationToken)
     {
         ShowMembers(await _objectReader.GetMembersAsync(_objectId, cancellationToken));

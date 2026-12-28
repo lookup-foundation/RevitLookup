@@ -186,17 +186,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Marks the rows after a change of the model.
+    ///     Marks the content after a change of the model.
     /// </summary>
     public void MarkOutdated()
     {
-        if (!IsLoaded)
-        {
-            return;
-        }
-
-        IsOutdated = true;
-        MarkRowsOutdated();
+        IsOutdated = IsLoaded;
     }
 
     /// <summary>
@@ -250,11 +244,6 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Marks the content of the rows as unread.
     /// </summary>
     protected abstract void MarkUnread();
-
-    /// <summary>
-    ///     Marks each row whose value the model can change.
-    /// </summary>
-    protected abstract void MarkRowsOutdated();
 
     /// <summary>
     ///     Opens a value.

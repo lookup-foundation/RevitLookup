@@ -137,15 +137,6 @@ internal sealed class ItemsStep : InspectorStep
         }
     }
 
-    /// <inheritdoc />
-    protected override void MarkRowsOutdated()
-    {
-        foreach (var item in _items)
-        {
-            item.IsOutdated = item.Content is not null;
-        }
-    }
-
     // Revit returns other identifiers for the same items after each request
     private void ShowItems(IReadOnlyList<string> itemIds)
     {
