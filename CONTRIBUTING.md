@@ -231,7 +231,8 @@ The client starts this command and exchanges messages with it through the standa
 
 4. Ask the client for the walls of the open model.
 
-The client calls the tools `sessions`, `find`, `get`, and `set`, which run the same code as the commands.
+The client calls the tools `sessions`, `find`, `get`, and `set`.
+They run the same code as the commands.
 Never start the server with `dotnet run`: the messages of the build go to the standard output and break the protocol.
 
 In an installed RevitLookup, the page **Settings | MCP Server** of the window adds the server to the clients.
