@@ -18,6 +18,7 @@ using Build.Pipeline.Publishing;
 using Build.Pipeline.Publishing.Changelog;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ModularPipelines;
 using ModularPipelines.Exceptions;
 using ModularPipelines.Options;
@@ -67,6 +68,33 @@ internal sealed class ReleaseGuardTests
 
         await Assert.That(commands).IsEquivalentTo([.. Enumerable.Repeat("dotnet build", versions.Count), "dotnet test"], CollectionOrdering.Matching).Because("the solution compiles for each version of Revit, and the failed test stops the release");
         await Assert.That(publishingStatuses).IsEquivalentTo([ModuleStatus.DependencyFailed, ModuleStatus.DependencyFailed]);
+    }
+
+    [Test]
+    [Arguments("2027.0.99", "https://contoso.vault.azure.net", "2027.0.99")]
+    [Arguments("2027.0.4", "", "VaultUri")]
+    public async Task Publish_InvalidOptions_StartsNoStep(string version, string vaultUri, string invalidValue, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var recorder = new CommandRecorder(_ => CommandResult.Fail());
+        var builder = TestPipeline.CreateBuilder(recorder, new Dictionary<string, string?>
+        {
+            ["Publish:Version"] = version,
+            ["Signing:VaultUri"] = vaultUri,
+            ["Signing:TenantId"] = "tenant",
+            ["Signing:ClientId"] = "client",
+            ["Signing:ClientSecret"] = "secret",
+            ["Signing:CertificateName"] = "certificate"
+        });
+
+        builder.AddStages(["publish"]);
+
+        // Act
+        async Task RunAsync() => await builder.RunAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(RunAsync).Throws<OptionsValidationException>().WithMessageContaining(invalidValue);
+        await Assert.That(recorder.Commands).IsEmpty();
     }
 
     [Test]
