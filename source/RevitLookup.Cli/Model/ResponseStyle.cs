@@ -15,33 +15,32 @@
 namespace RevitLookup.Cli.Model;
 
 /// <summary>
-///     Represents the names of the commands and the options in the messages.
+///     Represents the differences between the output of the command line and the responses of the MCP server.
 /// </summary>
-/// <remarks>The command line and the MCP server have the same commands and write their names differently.</remarks>
-internal sealed record CommandNames
+internal sealed record ResponseStyle
 {
     /// <summary>
-    ///     Gets or initializes the command that finds elements.
+    ///     Gets or initializes the name of the command that finds elements.
     /// </summary>
     public required string Find { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the command that reads an element.
+    ///     Gets or initializes the name of the command that reads an element.
     /// </summary>
     public required string Get { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the option that selects a session.
+    ///     Gets or initializes the name of the option that selects a session.
     /// </summary>
     public required string Session { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the option that limits the number of the results.
+    ///     Gets or initializes the name of the option that limits the number of the results.
     /// </summary>
     public required string Limit { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the option that selects the fields.
+    ///     Gets or initializes the name of the option that selects the fields.
     /// </summary>
     public required string Fields { get; init; }
 
@@ -49,4 +48,10 @@ internal sealed record CommandNames
     ///     Gets or initializes the action that lists the available fields.
     /// </summary>
     public required string ListFields { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether spaces align the columns of a table.
+    /// </summary>
+    /// <value>If the value is <see langword="false" />, a tab separates the columns.</value>
+    public required bool HasAlignedColumns { get; init; }
 }

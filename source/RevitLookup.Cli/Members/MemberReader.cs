@@ -30,8 +30,8 @@ namespace RevitLookup.Cli.Members;
 /// </summary>
 /// <param name="client">The connection to the add-in.</param>
 /// <param name="maxItemCount">The maximum number of items of a list.</param>
-/// <param name="names">The names of the commands and the options in the messages.</param>
-internal sealed class MemberReader(AddinClient client, int maxItemCount, CommandNames names)
+/// <param name="style">The names in the messages and the form of the tables.</param>
+internal sealed class MemberReader(AddinClient client, int maxItemCount, ResponseStyle style)
 {
     /// <summary>
     ///     The maximum number of characters in a cell of a table.
@@ -84,7 +84,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Command
     {
         if (value.ObjectId is null)
         {
-            var target = await FindObjectAsync(value.Path, documentId, cancellationToken) ?? throw new CommandException($"'{value.Path}' is a value without members. Remove {names.Fields} to read it.");
+            var target = await FindObjectAsync(value.Path, documentId, cancellationToken) ?? throw new CommandException($"'{value.Path}' is a value without members. Remove {style.Fields} to read it.");
 
             return [target];
         }
@@ -128,7 +128,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Command
         {
             if (result.Count > 0 && result.All(target => IsMissing(target.Members[i])))
             {
-                throw new CommandException($"The field '{fields[i]}' is unknown. {names.ListFields} to see the fields.");
+                throw new CommandException($"The field '{fields[i]}' is unknown. {style.ListFields} to see the fields.");
             }
         }
 
@@ -160,7 +160,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Command
 
         var result = await ReadAsync([value.ObjectId], memberPaths: null, MaxCellLength, cancellationToken);
 
-        return TextTable.Format(["MEMBER", "TYPE", "VALUE"], result[0].Members.Select(static member => new[] { PathText.CreateMemberPath(member), TypeName.Shorten(member.ReturnType), GetCell(member) }));
+        return TextTable.Format(["MEMBER", "TYPE", "VALUE"], result[0].Members.Select(static member => new[] { PathText.CreateMemberPath(member), TypeName.Shorten(member.ReturnType), GetCell(member) }), style.HasAlignedColumns);
     }
 
     private static PathValue CreateValue(string path, InspectedMember member)

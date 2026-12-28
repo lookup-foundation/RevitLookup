@@ -34,6 +34,7 @@ internal sealed class CommandLineTests
               get         Read an object by its path
               set         Write the parameters of elements
               session     List the open Revit sessions
+              mcp         Start the MCP server for an AI client
 
             FLAGS
               -s, --session <id>       Use this Revit session, such as 2027

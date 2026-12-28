@@ -12,6 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics;
+using System.Text.Json;
+using RevitLookup.Cli.Sessions;
+using RevitLookup.Cli.Tests.Mcp;
+
 namespace RevitLookup.Cli.Tests;
 
 internal sealed class CliExecutableTests
@@ -44,6 +49,67 @@ internal sealed class CliExecutableTests
             await Assert.That(wrongCommand.Output).IsEmpty();
             await Assert.That(missingElement.ExitCode).IsEqualTo(1);
             await Assert.That(missingElement.Output).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Mcp_SeparateProcess_ReadsAndChangesModel(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.StartAsync(table.RevitVersion, cancellationToken);
+
+        // Act
+        var change = await agent.CallForTextsAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-12" } }""", cancellationToken);
+        var mark = await agent.CallForTextsAsync("get", """{ "paths": ["875267.Parameters[\"Mark\"]"] }""", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(change.IsError).IsFalse();
+            await Assert.That(mark.Texts).IsEquivalentTo(["W-12"]);
+        }
+    }
+
+    [Test]
+    public async Task Mcp_ClosedInput_EndsAndPrintsOnlyMessagesOfProtocol(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var startInfo = new ProcessStartInfo(CliExecutable.Path, ["mcp"])
+        {
+            Environment = { [InstalledRevit.VersionVariable] = "2027-closed" },
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+
+        using var process = Process.Start(startInfo)!;
+        var output = process.StandardOutput;
+
+        // Act
+        await process.StandardInput.WriteLineAsync("""{ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": { "name": "test", "version": "1.0" } } }""".AsMemory(), cancellationToken);
+        await process.StandardInput.FlushAsync(cancellationToken);
+        var initializeResponse = await output.ReadLineAsync(cancellationToken);
+        await process.StandardInput.WriteLineAsync("""{ "jsonrpc": "2.0", "method": "notifications/initialized" }""".AsMemory(), cancellationToken);
+        await process.StandardInput.WriteLineAsync("""{ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "sessions" } }""".AsMemory(), cancellationToken);
+        await process.StandardInput.FlushAsync(cancellationToken);
+        var callResponse = await output.ReadLineAsync(cancellationToken);
+        process.StandardInput.Close();
+        var rest = await output.ReadToEndAsync(cancellationToken);
+        await process.WaitForExitAsync(cancellationToken);
+
+        // Assert
+        using var initialize = JsonDocument.Parse(initializeResponse!);
+        using var call = JsonDocument.Parse(callResponse!);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(initialize.RootElement.GetProperty("result").GetProperty("serverInfo").GetProperty("name").GetString()).IsEqualTo("revitlookup");
+            await Assert.That(call.RootElement.GetProperty("id").GetInt32()).IsEqualTo(2);
+            await Assert.That(rest).IsEmpty();
+            await Assert.That(await process.StandardError.ReadToEndAsync(cancellationToken)).IsEmpty();
+            await Assert.That(process.ExitCode).IsEqualTo(0);
         }
     }
 }

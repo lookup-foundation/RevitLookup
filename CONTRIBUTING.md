@@ -211,6 +211,29 @@ The variable replaces this version.
 The playground and the add-in start `RevitLookup.Cli` as a background process.
 It contains the table of the open Revit processes and ends five minutes after the last connection.
 
+### Connecting an AI client without Revit
+
+The command `mcp` starts the server for an AI client.
+The client starts this command and exchanges messages with it through the standard input and output.
+
+1. Start the `RevitLookup.Playground` project.
+2. Build the command line:
+
+   ```shell
+   dotnet build source/RevitLookup.Cli
+   ```
+
+3. Add the server to a project of Claude Code, for example in bash:
+
+   ```shell
+   claude mcp add revitlookup --env REVITLOOKUP_REVIT=2027 -- "$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli" mcp
+   ```
+
+4. Ask the client for the walls of the open model.
+
+The client calls the tools `sessions`, `find`, `get`, and `set`, which run the same code as the commands.
+Never start the server with `dotnet run`: the messages of the build go to the standard output and break the protocol.
+
 ### Running the add-in
 
 You need Windows and an installed Revit.
@@ -279,7 +302,8 @@ In the preceding code:
 - `Revit` contains the state that the test changes.
 
 `RevitLookup.Cli.Tests` runs the commands against the emulated Revit.
-Several tests start the real executable as a command and as the background process.
+A test of the MCP server calls its tools through a real client of the protocol in the same process.
+Several tests start the real executable as a command, as the background process, and as the MCP server.
 
 `RevitLookup.Desktop.Tests` checks the window with an emulated Revit.
 Avalonia draws the window in memory, and these tests need no display.

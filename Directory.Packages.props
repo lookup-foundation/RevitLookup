@@ -40,6 +40,7 @@
         <PackageVersion Include="LookupEngine" Version="3.0.0-preview.1"/>
 
         <!-- Communication -->
+        <PackageVersion Include="ModelContextProtocol.Core" Version="2.5.0"/>
         <PackageVersion Include="StreamJsonRpc" Version="2.26.154"/>
         <PackageVersion Include="System.CommandLine" Version="3.0.1"/>
         <PackageVersion Include="System.Text.Json" Version="11.0.1"/>
