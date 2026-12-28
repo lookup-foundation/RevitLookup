@@ -142,7 +142,7 @@ internal sealed record DetailsContent
         return supplement switch
         {
             { Preview: { } preview, Object: { } value } => Picture.Create(preview, value),
-            null when member.Value is ImageValue => new PendingPicture(),
+            null when member.Value is ImageValue => new PendingPicture(PreviewKind.Image),
             _ => Picture.Create(member, supplement?.Text)
         };
     }
@@ -152,7 +152,7 @@ internal sealed record DetailsContent
         return supplement switch
         {
             { Preview: { } preview } => Picture.Create(preview, inspectedObject),
-            null when inspectedObject.PreviewKind is not (null or PreviewKind.UnknownFutureValue) => new PendingPicture(),
+            null when inspectedObject.PreviewKind is { } kind and not PreviewKind.UnknownFutureValue => new PendingPicture(kind),
             _ => null
         };
     }

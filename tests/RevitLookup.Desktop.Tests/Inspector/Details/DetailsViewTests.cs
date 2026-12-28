@@ -578,7 +578,7 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(titleBeforeRequest).IsEqualTo("IsStackedWall").Because("the data of the list appears at once");
+            await Assert.That(titleBeforeRequest).IsEqualTo(GetWall(desktop).Name).Because("the previous description is visible until the next one is complete");
             await Assert.That(countDuringMovement).IsEqualTo(countBefore);
             await Assert.That(desktop.Requests.Count("inspection/describe")).IsEqualTo(countBefore + 1);
             await Assert.That(window.Facts["Class"]).IsEqualTo("Autodesk.Revit.DB.ElementId");
@@ -668,7 +668,7 @@ internal sealed class DetailsViewTests
     }
 
     [Test]
-    public async Task Show_NextObject_ShowsPreviousObjectUntilClearDelay(CancellationToken cancellationToken)
+    public async Task Show_NextObject_ShowsPreviousObjectUntilReplacementDelay(CancellationToken cancellationToken)
     {
         // Arrange
         var timeProvider = new FakeTimeProvider();
@@ -683,12 +683,13 @@ internal sealed class DetailsViewTests
 
         // Act
         window.Inspector.Open([typeId]);
-        timeProvider.Advance(DetailsViewModel.ClearDelay - TimeSpan.FromMilliseconds(1));
+        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var titleBeforeDelay = window.Inspector.Details.Content?.Title;
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => window.Inspector.Details.Content is null, cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = false;
+        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         await window.WaitAsync(() => window.Inspector.Details.Content is not null, cancellationToken);
 
         // Assert

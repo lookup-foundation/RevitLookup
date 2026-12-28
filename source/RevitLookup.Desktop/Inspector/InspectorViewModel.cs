@@ -557,7 +557,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         try
         {
             await nextStep.PrepareAsync(VisibleRowCount, waiting.Token);
-            await Task.WhenAll(Details.PrepareAsync(nextStep, waiting.Token), nextStep.PrepareHiddenRowsAsync(waiting.Token));
+            await Task.WhenAll(Details.PrepareAsync(nextStep, replacement.Token), nextStep.PrepareHiddenRowsAsync(waiting.Token)).WaitAsync(waiting.Token);
             await pause.WaitAsync(waiting.Token);
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested)

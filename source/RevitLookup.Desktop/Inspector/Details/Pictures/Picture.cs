@@ -80,7 +80,32 @@ internal closed record Picture
 /// <summary>
 ///     Represents the place of a picture that Revit hasn't returned.
 /// </summary>
-internal sealed record PendingPicture : Picture;
+/// <param name="Kind">The kind of the picture.</param>
+internal sealed record PendingPicture(PreviewKind Kind) : Picture
+{
+    private const double RowSpacing = 8;
+    private const double CommandHeight = 32;
+
+    /// <summary>
+    ///     Gets the expected number of the layers below the picture.
+    /// </summary>
+    public int LayerCount { get; init; }
+
+    /// <summary>
+    ///     Gets the height of the frame around the picture.
+    /// </summary>
+    public double FrameHeight => Kind is PreviewKind.Shape or PreviewKind.RoomBoundary or PreviewKind.Sheet ? 208 : 160;
+
+    /// <summary>
+    ///     Gets the height of the frame and the rows below it: the commands of a geometry or the layers.
+    /// </summary>
+    public double Height => Kind switch
+    {
+        PreviewKind.Shape => FrameHeight + RowSpacing + CommandHeight,
+        PreviewKind.CompoundStructure when LayerCount > 0 => FrameHeight + RowSpacing + LayerCount * LayersPicture.LayerHeight,
+        _ => FrameHeight
+    };
+}
 
 /// <summary>
 ///     Represents a unit vector.
@@ -119,7 +144,13 @@ internal sealed record TextPicture(string Text) : Picture;
 ///     Represents the layers of a wall, a floor, a roof, or a ceiling.
 /// </summary>
 /// <param name="Layers">The layers from the exterior side to the interior side.</param>
-internal sealed record LayersPicture(IReadOnlyList<LayerItem> Layers) : Picture;
+internal sealed record LayersPicture(IReadOnlyList<LayerItem> Layers) : Picture
+{
+    /// <summary>
+    ///     The height of the row of a layer.
+    /// </summary>
+    public const double LayerHeight = 30;
+}
 
 /// <summary>
 ///     Represents a sheet and the views on it.

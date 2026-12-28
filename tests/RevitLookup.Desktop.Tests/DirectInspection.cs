@@ -25,6 +25,11 @@ namespace RevitLookup.Desktop.Tests;
 /// <remarks>All requests run on the thread of the test in the order of their calls, therefore the clock of the test determines the moment of each response.</remarks>
 internal sealed class DirectInspection(IInspection inspection) : IInspection
 {
+    /// <summary>
+    ///     Gets the number of the requested pictures.
+    /// </summary>
+    public int PreviewRequestCount { get; private set; }
+
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
     {
@@ -64,6 +69,8 @@ internal sealed class DirectInspection(IInspection inspection) : IInspection
     /// <inheritdoc />
     public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
     {
+        PreviewRequestCount++;
+
         return SendAsync(() => inspection.GetPreviewAsync(request, cancellationToken));
     }
 

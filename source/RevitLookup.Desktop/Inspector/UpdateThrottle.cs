@@ -69,6 +69,15 @@ internal sealed class UpdateThrottle(TimeProvider timeProvider, Action update)
     }
 
     /// <summary>
+    ///     Shows the content at once.
+    /// </summary>
+    public void Update()
+    {
+        Restart();
+        update();
+    }
+
+    /// <summary>
     ///     Cancels the next update.
     /// </summary>
     public void Stop()
@@ -77,12 +86,6 @@ internal sealed class UpdateThrottle(TimeProvider timeProvider, Action update)
         _waiting = null;
         _isReplacing = false;
         waiting?.Cancel();
-    }
-
-    private void Update()
-    {
-        Restart();
-        update();
     }
 
     private async Task UpdateAfterDelayAsync()

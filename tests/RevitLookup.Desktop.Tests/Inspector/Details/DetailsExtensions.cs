@@ -14,6 +14,9 @@
 
 using Avalonia.Controls;
 using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details;
@@ -66,9 +69,12 @@ internal static class DetailsExtensions
         /// <returns>A task that represents the asynchronous operation.</returns>
         public Task WaitForDetailsAsync(CancellationToken cancellationToken)
         {
-            var details = window.Inspector.Details;
+            var inspector = window.Inspector;
 
-            return window.WaitAsync(() => details is { Content: not null, ReadCommand.IsRunning: false, ClearCommand.IsRunning: false }, cancellationToken);
+            return window.WaitAsync(() => inspector.Details is { Content: { } content, ReadCommand.IsRunning: false } details
+                && details.Source == (inspector.CurrentStep!.SelectedRow is MemberRow or ItemRow ? inspector.CurrentStep.SelectedRow : (object)inspector.CurrentStep)
+                && content.Picture is not PendingPicture
+                && content.Facts.All(fact => fact.Text is not null), cancellationToken);
         }
     }
 }

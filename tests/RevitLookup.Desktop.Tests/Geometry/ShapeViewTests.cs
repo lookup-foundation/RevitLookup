@@ -19,6 +19,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
@@ -303,7 +304,7 @@ internal sealed class ShapeViewTests
     }
 
     [Test]
-    public async Task Picture_SlowRevit_ShowsPreviousShapeUntilClearDelay(CancellationToken cancellationToken)
+    public async Task Picture_SlowRevit_ShowsPreviousShapeUntilReplacementDelay(CancellationToken cancellationToken)
     {
         // Arrange
         var timeProvider = new FakeTimeProvider();
@@ -318,12 +319,13 @@ internal sealed class ShapeViewTests
 
         // Act
         SelectFace(window, 1);
-        timeProvider.Advance(DetailsViewModel.ClearDelay - TimeSpan.FromMilliseconds(1));
+        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var pictureBeforeDelay = details.Picture;
         timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => details.Picture is PendingPicture, cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = false;
+        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         await window.WaitAsync(() => details.Picture is ShapeViewModel, cancellationToken);
 
         // Assert

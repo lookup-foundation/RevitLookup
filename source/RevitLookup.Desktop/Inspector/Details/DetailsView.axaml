@@ -50,7 +50,9 @@
         </DataTemplate>
 
         <DataTemplate DataType="pictures:PendingPicture">
-            <ui:Skeleton Height="160" HorizontalAlignment="Stretch" />
+            <Panel Height="{Binding Height}">
+                <Border Classes="picture" Height="{Binding FrameHeight}" VerticalAlignment="Top" />
+            </Panel>
         </DataTemplate>
         <DataTemplate DataType="pictures:DirectionPicture">
             <Border Classes="picture" Height="160">
@@ -96,6 +98,7 @@
                             <Panel Background="Transparent" ToolTip.Tip="{Binding Function}">
                                 <Button
                                     Classes="subtle"
+                                    Height="{x:Static pictures:LayersPicture.LayerHeight}"
                                     Margin="-9,0"
                                     Padding="8,4"
                                     HorizontalAlignment="Stretch"
