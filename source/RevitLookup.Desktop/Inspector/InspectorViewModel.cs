@@ -57,6 +57,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
+    ///     The time between <see cref="Pause" /> and <see cref="Resume" />, or <see langword="null" />.
+    /// </summary>
+    private TaskCompletionSource? _pause;
+
+    /// <summary>
     ///     The cancellation of the waiting for the next object, or <see langword="null" />.
     /// </summary>
     private CancellationTokenSource? _replacement;
@@ -179,7 +184,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Opens objects in place of the current ones.
     /// </summary>
     /// <param name="objectIds">The identifiers of the objects. A single object opens with its members, and an empty list closes the current objects.</param>
-    /// <remarks>The next object opens with the search text of the last members. If the objects are still visible, their path remains open.</remarks>
+    /// <remarks>
+    ///     The next object opens with the search text of the last members.
+    ///     If the objects are still visible, their path remains open.
+    ///     After <see cref="Pause" />, the previous object is visible until the call of <see cref="Resume" />, but at most during <see cref="ReplacementDelay" />.
+    /// </remarks>
     public void Open(IReadOnlyList<string> objectIds)
     {
         if (RequestedPath != Path && objectIds.SequenceEqual(GetObjectIds(Path)))
@@ -205,7 +214,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             nextStep.SearchText = _searchText;
         }
 
-        Show(path);
+        Show(path, _pause?.Task ?? Task.CompletedTask);
     }
 
     /// <summary>
@@ -322,6 +331,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </summary>
     public void Pause()
     {
+        _pause ??= new TaskCompletionSource();
+
         if (CurrentStep is { State: StepState.Open } step)
         {
             step.Stop(StepState.Paused);
@@ -333,10 +344,15 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </summary>
     public void Resume()
     {
+        var pause = _pause;
+        _pause = null;
+
         if (CurrentStep is { State: StepState.Paused } step)
         {
             step.Start();
         }
+
+        pause?.SetResult();
     }
 
     /// <summary>
@@ -493,10 +509,15 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         };
     }
 
-    /// <summary>
-    ///     Opens a path. The visible step remains until the last step of the path has its first content.
-    /// </summary>
     private void Show(IReadOnlyList<InspectorStep> path)
+    {
+        Show(path, Task.CompletedTask);
+    }
+
+    /// <summary>
+    ///     Opens a path. The visible step remains until the last step of the path has its first content and the pause is over.
+    /// </summary>
+    private void Show(IReadOnlyList<InspectorStep> path, Task pause)
     {
         CancelReplacement();
 
@@ -515,7 +536,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (CurrentStep is { HasContent: true } step && path is [.., { HasContent: false } nextStep])
         {
             step.Stop(StepState.Replaced);
-            _ = ReplaceAsync(step, nextStep);
+            _ = ReplaceAsync(step, nextStep, pause);
         }
         else
         {
@@ -523,7 +544,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task ReplaceAsync(InspectorStep previousStep, InspectorStep nextStep)
+    private async Task ReplaceAsync(InspectorStep previousStep, InspectorStep nextStep, Task pause)
     {
         var searchText = previousStep.SearchText;
 
@@ -536,6 +557,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             await nextStep.PrepareAsync(VisibleRowCount, waiting.Token);
             await Details.PrepareAsync(nextStep, waiting.Token);
+            await pause.WaitAsync(waiting.Token);
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested)
         {

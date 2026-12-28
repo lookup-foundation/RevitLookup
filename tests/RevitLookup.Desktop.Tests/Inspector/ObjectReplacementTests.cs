@@ -310,6 +310,28 @@ internal sealed class ObjectReplacementTests
     }
 
     [Test]
+    public async Task Open_NextObjectDuringPause_ShowsItAfterPause(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var previousStep = window.Inspector.CurrentStep;
+        var nextWall = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
+
+        // Act
+        window.Inspector.Pause();
+        window.Inspector.Open([nextWall.ObjectId]);
+        await window.WaitAsync(() => window.Inspector.RequestedPath is [{ HasContent: true, CanCancel: false }], cancellationToken);
+        var stepDuringPause = window.Inspector.CurrentStep;
+        window.Inspector.Resume();
+        await window.WaitAsync(() => !window.IsReplacing, cancellationToken);
+
+        // Assert
+        await Assert.That(stepDuringPause).IsSameReferenceAs(previousStep);
+        await Assert.That(window.Inspector.ObjectIds).IsEquivalentTo([nextWall.ObjectId]);
+    }
+
+    [Test]
     public async Task Follow_NextObject_DoesNotWaitForValuesOfPreviousOne(CancellationToken cancellationToken)
     {
         // Arrange

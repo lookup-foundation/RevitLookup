@@ -154,7 +154,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     public partial IReadOnlyList<InspectedObject> SelectedObjects { get; private set; } = [];
 
     /// <summary>
-    ///     Gets a value indicating whether the view model requests the objects that replace <see cref="ObjectIds" />.
+    ///     Gets a value indicating whether the view model requests the objects that replace <see cref="ObjectIds" />, or compares them with the open ones.
     /// </summary>
     /// <remarks>The section reads the open objects after these requests.</remarks>
     [ObservableProperty]
@@ -518,7 +518,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     ///     Opens the selection of Revit.
     /// </summary>
     /// <remarks>
-    ///     The section opens the objects before Revit describes them.
+    ///     The section reads the objects before Revit describes them.
     ///     If the descriptions show that the selection is the same, the section returns to its open path.
     /// </remarks>
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -532,17 +532,16 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
             try
             {
+                IsFindingObjects = true;
+                var reading = ReadObjectsAsync(objectIds, token);
+
                 // Revit also reports the selection that a window requested, and the path to the selected object remains open
-                if (_session.IsSelectionRequested)
-                {
-                    IsFindingObjects = true;
-                }
-                else
+                if (!_session.IsSelectionRequested)
                 {
                     ObjectIds = objectIds;
                 }
 
-                var objects = await ReadObjectsAsync(objectIds, token);
+                var objects = await reading;
 
                 if (previousObjects is not null && HasSameObjects(objects, previousObjects))
                 {
@@ -554,6 +553,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
                     SelectedObjects = objects;
                 }
 
+                IsFindingObjects = false;
                 await SelectOnlyLoadedRowsAsync(token);
             }
             finally
@@ -590,6 +590,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
             var objectRows = rows.Where(row => row.Content?.ObjectId is not null).ToArray();
             ObjectIds = [..objectRows.Select(row => row.Content!.ObjectId!)];
+            IsFindingObjects = false;
 
             var objects = await ReadObjectsAsync(ObjectIds, token);
             SetObjects(objectRows, objects);
