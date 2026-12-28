@@ -99,6 +99,12 @@ internal sealed partial class MembersStep : InspectorStep
     // The list of one kind contains only the members of this kind
     private bool HasItemRows => _options.SelectedKind.Kind is null;
 
+    /// <summary>
+    ///     Gets the members with a measured time.
+    /// </summary>
+    /// <remarks>The list also contains the members that a filter hides.</remarks>
+    public IReadOnlyList<MemberRow> EvaluatedMembers => _members.Where(member => member.Member.ComputationMilliseconds is not null).ToArray();
+
     /// <inheritdoc />
     public override void Arrange()
     {
@@ -424,6 +430,7 @@ internal sealed partial class MembersStep : InspectorStep
 
         var times = _members.Select(member => member.Member.ComputationMilliseconds).OfType<double>().ToArray();
         Status = times.Length == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{times.Length:N0} {(times.Length == 1 ? "member" : "members")}, {times.Sum():N1} ms");
+        OnPropertyChanged(nameof(EvaluatedMembers));
     }
 
     private void OnMemberReaderRowsRead(object? sender, EventArgs eventArgs)
