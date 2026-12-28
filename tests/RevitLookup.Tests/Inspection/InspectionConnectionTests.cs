@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Tests.Inspection.Model;
+using RevitLookup.Tests.Sessions;
 
 namespace RevitLookup.Tests.Inspection;
 
@@ -109,32 +110,6 @@ internal sealed class InspectionConnectionTests : IDisposable
         while (_addin.Objects.Registry.Count > 0)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
-        }
-    }
-
-    /// <summary>
-    ///     Represents a session without documents.
-    /// </summary>
-    private sealed class FakeSession : ISession
-    {
-        /// <inheritdoc />
-        public event EventHandler<SessionState>? StateChanged
-        {
-            add { }
-            remove { }
-        }
-
-        /// <inheritdoc />
-        public event EventHandler<WindowRequest>? WindowRequested
-        {
-            add { }
-            remove { }
-        }
-
-        /// <inheritdoc />
-        public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
         }
     }
 }
