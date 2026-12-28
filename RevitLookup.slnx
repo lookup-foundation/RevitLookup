@@ -65,6 +65,12 @@
       <BuildType Solution="Release.R26|*" Project="Release"/>
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
+    <Project Path="tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj">
+      <BuildType Solution="Debug|*" Project="Debug.R27"/>
+      <BuildType Solution="Release|*" Project="Release.R27"/>
+      <Build Solution="Debug|*" Project="false"/>
+      <Build Solution="Release|*" Project="false"/>
+    </Project>
   </Folder>
   <Project Path="source/RevitLookup/RevitLookup.csproj">
     <BuildType Solution="Debug|*" Project="Debug.R27"/>

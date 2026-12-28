@@ -20,6 +20,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup"/>
+        <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
     </ItemGroup>
 
 </Project>

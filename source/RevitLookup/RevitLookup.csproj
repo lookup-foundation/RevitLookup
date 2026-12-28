@@ -28,4 +28,8 @@
         <ProjectReference Include="..\RevitLookup.Descriptors\RevitLookup.Descriptors.csproj"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
+    </ItemGroup>
+
 </Project>
