@@ -47,27 +47,28 @@ internal sealed class LayersDrawingTests
         using (Assert.Multiple())
         {
             await Assert.That(places).Count().IsEqualTo(3);
-            await Assert.That(places[1].X - places[0].Right).IsGreaterThan(LabelSpacing - Tolerance);
-            await Assert.That(places[2].X - places[1].Right).IsGreaterThan(LabelSpacing - Tolerance);
+            await Assert.That(places[2].X - places[0].Right).IsGreaterThan(LabelSpacing - Tolerance);
+            await Assert.That(places[1].Y > places[0].Y || places[1].X - places[0].Right > LabelSpacing - Tolerance && places[2].X - places[1].Right > LabelSpacing - Tolerance).IsTrue().Because("the thickness has its own line or the space between the other labels");
             await Assert.That(places[0].X).IsGreaterThan(0);
             await Assert.That(places[2].Right).IsLessThan(NarrowSize.Width);
         }
     }
 
     [Test]
-    [Arguments(124, true)]
-    [Arguments(LongThickness, false)]
-    public async Task CreateLabels_NarrowPane_ShowsCompleteShortThickness(double thickness, bool isComplete)
+    [Arguments(180, 124)]
+    [Arguments(180, LongThickness)]
+    [Arguments(136, 124)]
+    public async Task CreateLabels_NarrowPane_ShowsCompleteThickness(double width, double thickness)
     {
         // Arrange
         var drawing = CreateDrawing(thickness, WindowFont);
 
         // Act
-        var narrowWidth = drawing.CreateLabels(NarrowSize.ToSize(1))[1].Text.Width;
+        var narrowWidth = drawing.CreateLabels(new Size(width, NarrowSize.Height))[1].Text.Width;
         var completeWidth = drawing.CreateLabels(WideSize.ToSize(1))[1].Text.Width;
 
         // Assert
-        await Assert.That(completeWidth - narrowWidth < Tolerance).IsEqualTo(isComplete);
+        await Assert.That(narrowWidth).IsEqualTo(completeWidth).Within(Tolerance);
     }
 
     [Test]

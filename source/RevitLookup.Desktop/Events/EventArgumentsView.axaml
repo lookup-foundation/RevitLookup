@@ -22,12 +22,28 @@
 
         <!-- The text of a button without a background starts on the line of the other values -->
         <Style Selector="ItemsControl.items Button">
-            <Setter Property="Margin" Value="-6,0,0,0" />
+            <Setter Property="Padding" Value="0,2" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
+
+        <Style Selector="StackPanel.value">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+
+        <!-- The longest name, "GetSelectedElements()", is 142 wide. In a narrower column, the value is below the name. -->
+        <ContainerQuery Name="Arguments" Query="max-width:337">
+            <Style Selector="Panel.name">
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+            </Style>
+            <Style Selector="StackPanel.value">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+            </Style>
+        </ContainerQuery>
     </UserControl.Styles>
 
-    <Panel>
+    <Panel Container.Name="Arguments" Container.Sizing="Width">
         <ScrollViewer>
             <ItemsControl Margin="16,8" ItemsSource="{Binding Content.Members}">
                 <ItemsControl.ItemTemplate>
@@ -35,8 +51,12 @@
                         <Grid
                             MinHeight="32"
                             ColumnDefinitions="200*,208*"
-                            ColumnSpacing="16">
-                            <Panel Height="32" VerticalAlignment="Top">
+                            ColumnSpacing="16"
+                            RowDefinitions="Auto,Auto">
+                            <Panel
+                                Classes="name"
+                                Height="32"
+                                VerticalAlignment="Top">
                                 <TextBlock
                                     Classes="muted"
                                     VerticalAlignment="Center"
@@ -44,7 +64,7 @@
                                     TextTrimming="CharacterEllipsis"
                                     ToolTip.Tip="{Binding Signature}" />
                             </Panel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <StackPanel Classes="value" VerticalAlignment="Center">
                                 <ui:Skeleton
                                     Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}"
                                     HorizontalAlignment="Left"

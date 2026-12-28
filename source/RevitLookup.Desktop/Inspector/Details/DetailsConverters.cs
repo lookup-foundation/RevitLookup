@@ -45,6 +45,7 @@ internal static class DetailsConverters
             .Replace(".", $".{LineBreak}")
             .Replace("\\", $"\\{LineBreak}")
             .Replace("/", $"/{LineBreak}")
+            .Replace("_", $"_{LineBreak}")
             .Replace("(", $"({LineBreak}")
             .Replace($"({LineBreak})", "()");
     }

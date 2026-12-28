@@ -108,15 +108,18 @@
                             Binding="{Binding Name}"
                             CustomSortComparer="{x:Static reference:IdentifierRow.NameComparer}"
                             Header="Name" />
+                        <!-- The longest name of a class, "ParameterTypeId", is 105 wide, and the padding of a cell is 24 -->
                         <DataGridTextColumn
-                            Width="144"
+                            Width="130"
                             x:DataType="reference:IdentifierRow"
                             Binding="{Binding ClassName}"
                             CustomSortComparer="{x:Static reference:IdentifierRow.ClassComparer}"
                             Header="Class"
                             IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasSeveralClasses}" />
+                        <!-- The smallest width fits the header with the icon of the sorting -->
                         <DataGridTemplateColumn
                             Width="3*"
+                            MinWidth="80"
                             x:DataType="reference:IdentifierRow"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static reference:IdentifierRow.LabelComparer}"
