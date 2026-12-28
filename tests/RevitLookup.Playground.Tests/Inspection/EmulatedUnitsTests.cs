@@ -50,6 +50,26 @@ internal sealed class EmulatedUnitsTests
     }
 
     [Test]
+    [Arguments("Parameters")]
+    [Arguments("ParametersMap")]
+    [Arguments("GetOrderedParameters()")]
+    public async Task Read_ParameterOfCollection_HasRequestedUnits(string member, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var collection = await connection.OpenAsync($"{Wall}.{member}", cancellationToken);
+        var request = new ReadMembersRequest { ObjectIds = [collection.ObjectId], MemberPaths = [Height], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = UnitSystem.Imperial };
+
+        // Act
+        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+        var conversions = await connection.Client.Inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = collection.ObjectId, Value = 1, Units = UnitSystem.Imperial }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo("10' - 2 1/16\"");
+        await Assert.That(conversions.Length.Text).IsEqualTo("1' - 0\"");
+    }
+
+    [Test]
     public async Task GetPreview_ImperialUnits_AddsThemToFixedMillimeters(CancellationToken cancellationToken)
     {
         // Arrange

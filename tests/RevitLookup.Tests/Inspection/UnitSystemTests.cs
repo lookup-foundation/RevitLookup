@@ -64,6 +64,20 @@ internal sealed class UnitSystemTests : IDisposable
     }
 
     [Test]
+    public async Task Read_ParameterOfCollection_HasTheUnitsOfTheRequest(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var collection = await _client.OpenAsync("42.ParameterSet", cancellationToken);
+        var request = InspectionClient.CreateReadRequest([collection.ObjectId], ["Parameters[\"Length\"]"]) with { Units = UnitSystem.Imperial };
+
+        // Act
+        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+
+        // Assert
+        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo("10 ft");
+    }
+
+    [Test]
     public async Task Evaluate_MemberWithUnit_HasTheUnitsOfTheRequest(CancellationToken cancellationToken)
     {
         // Arrange
