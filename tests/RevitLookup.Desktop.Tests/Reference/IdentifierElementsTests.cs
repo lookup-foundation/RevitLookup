@@ -16,6 +16,8 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Reference.Elements;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
@@ -94,9 +96,17 @@ internal sealed class IdentifierElementsTests
     public async Task Count_BlockedRevit_ShowsPlaceAndPermitsSelection(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        await window.OpenReferenceAsync(cancellationToken);
+        var opening = window.OpenReferenceAsync(cancellationToken);
+        await window.WaitAsync(() =>
+        {
+            timeProvider.Advance(DetailsViewModel.RequestDelay);
+
+            return opening.IsCompleted;
+        }, cancellationToken);
+        await opening;
         window.Reference.SearchText = "OST_Walls, OST_Doors";
         ConnectedDesktop.Settle();
         var requestCount = desktop.Requests!.Count("search/find");
@@ -105,6 +115,7 @@ internal sealed class IdentifierElementsTests
         // Act
         window.ClickTableRow("OST_Walls");
         window.ClickTableRow("OST_Doors");
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitAsync(() => desktop.Requests.Count("search/find") > requestCount, cancellationToken);
         var skeletonCount = window.FindVisible<ElementsView>().Single().FindVisible<Skeleton>().Count();
         var selectedName = window.Reference.SelectedRow!.Name;
