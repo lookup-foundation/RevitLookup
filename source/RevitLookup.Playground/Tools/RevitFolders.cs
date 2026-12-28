@@ -47,7 +47,18 @@ internal sealed class RevitFolders(int revitVersion) : IDisposable
     {
         lock (_lock)
         {
-            _root?.Delete(recursive: true);
+            if (_root is null)
+            {
+                return;
+            }
+
+            // Windows can't delete a read-only file
+            foreach (var file in _root.EnumerateFiles("*", SearchOption.AllDirectories))
+            {
+                file.Attributes = FileAttributes.Normal;
+            }
+
+            _root.Delete(recursive: true);
             _root = null;
             _configuration = null;
         }
