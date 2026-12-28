@@ -39,7 +39,7 @@ internal sealed class ReleaseGuardTests
             _ => CommandResult.Ok()
         });
 
-        var builder = CreateBuilder(recorder, new Dictionary<string, string?>
+        var builder = TestPipeline.CreateBuilder(recorder, new Dictionary<string, string?>
         {
             ["Publish:Version"] = versions.Values.Last(),
             ["Publish:WinGetToken"] = "token",
@@ -75,7 +75,7 @@ internal sealed class ReleaseGuardTests
     public async Task GenerateChangelog_Release_RequiresSectionOfVersion(string version, bool isPublished, CancellationToken cancellationToken)
     {
         // Arrange
-        var builder = CreateBuilder(new CommandRecorder(_ => null), new Dictionary<string, string?>
+        var builder = TestPipeline.CreateBuilder(new CommandRecorder(_ => null), new Dictionary<string, string?>
         {
             ["Publish:Version"] = version
         });
@@ -113,7 +113,7 @@ internal sealed class ReleaseGuardTests
             _ => null
         });
 
-        var builder = CreateBuilder(recorder, new Dictionary<string, string?>
+        var builder = TestPipeline.CreateBuilder(recorder, new Dictionary<string, string?>
         {
             ["Publish:Version"] = "2027.0.4"
         });
@@ -134,15 +134,5 @@ internal sealed class ReleaseGuardTests
         {
             await Assert.That(RunAsync).Throws<RequirementNotMetException>();
         }
-    }
-
-    private static PipelineBuilder CreateBuilder(CommandRecorder recorder, Dictionary<string, string?> settings)
-    {
-        var builder = ModularPipelines.Pipeline.CreateBuilder();
-        builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
-        builder.Configuration.AddInMemoryCollection(settings);
-        builder.AddCommandInterceptor(recorder);
-
-        return builder;
     }
 }

@@ -37,12 +37,13 @@ internal sealed class ResolveVersioningTests
             _ => null
         });
 
-        var builder = ModularPipelines.Pipeline.CreateBuilder();
-        builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
-        builder.Configuration.AddInMemoryCollection([new KeyValuePair<string, string?>("Publish:Version", tag)]);
+        var builder = TestPipeline.CreateBuilder(recorder, new Dictionary<string, string?>
+        {
+            ["Publish:Version"] = tag
+        });
+
         builder.Services.AddOptions<BuildOptions>().Bind(builder.Configuration.GetSection(BuildOptions.ConfigurationSectionName));
         builder.Services.AddOptions<PublishOptions>().Bind(builder.Configuration.GetSection(PublishOptions.ConfigurationSectionName));
-        builder.AddCommandInterceptor(recorder);
         builder.AddModule<ResolveVersioningModule>();
 
         // Act
