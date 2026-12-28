@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Contracts.Connections;
 
 namespace RevitLookup.Desktop.Sessions;
 
@@ -28,17 +29,29 @@ internal static class SessionsRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the session and the connection that fills it to the specified <see cref="IServiceCollection" />.
+        ///     Adds the session, the connection that fills it, and the contracts of the add-in to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <param name="connect">The function that opens the stream to the add-in.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
+        /// <remarks>The contracts resolve after the start of the host.</remarks>
         public IServiceCollection AddSession(Func<CancellationToken, Task<Stream>> connect)
         {
             services.AddSingleton(connect);
             services.AddSingleton<RevitSession>();
-            services.AddHostedService<AddinConnection>();
+            services.AddSingleton<AddinConnection>();
+            services.AddHostedService(provider => provider.GetRequiredService<AddinConnection>());
+
+            services.AddContract(client => client.Inspection);
+
+            services.AddTransient<RevitRequests>();
+            services.AddSingleton<OpenObjects>();
 
             return services;
+        }
+
+        private void AddContract<TContract>(Func<AddinClient, TContract> select) where TContract : class
+        {
+            services.AddSingleton(provider => select(provider.GetRequiredService<AddinConnection>().Client));
         }
     }
 }

@@ -16,6 +16,9 @@ using System.IO.Pipes;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts.Events;
+using RevitLookup.Contracts.Inspection;
+using StreamJsonRpc;
 using Windows.Win32;
 
 namespace RevitLookup.Desktop.Sessions;
@@ -29,7 +32,15 @@ namespace RevitLookup.Desktop.Sessions;
 /// <param name="logger">The logger of the connection.</param>
 internal sealed partial class AddinConnection(Func<CancellationToken, Task<Stream>> connect, RevitSession session, IHostApplicationLifetime lifetime, ILogger<AddinConnection> logger) : IHostedService, IDisposable
 {
+    private const string DocumentChangedEvent = "Autodesk.Revit.ApplicationServices.Application.DocumentChanged";
+
     private AddinClient? _client;
+
+    /// <summary>
+    ///     Gets the client with the contracts of the add-in.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The connection isn't open.</exception>
+    public AddinClient Client => _client ?? throw new InvalidOperationException("The connection to the add-in isn't open.");
 
     /// <inheritdoc />
     /// <remarks>The task completes after the handshake.</remarks>
@@ -45,11 +56,14 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
         // Revit can send an event before the response of the handshake
         client.Session.StateChanged += (_, state) => session.Update(state);
         client.Session.WindowRequested += (_, request) => session.RequestWindow(request);
+        client.Selection.Changed += (_, selection) => session.Update(selection);
+        client.Events.Raised += (_, revitEvent) => OnEventRaised(client, revitEvent);
 
         var revit = await client.InitializeAsync(cancellationToken);
         session.Initialize(revit, processId);
         LogConnected(logger, revit.RevitVersion, revit.ProductVersion);
 
+        _ = SubscribeToModelChangesAsync(client);
         _ = StopAfterAsync(client.Completion);
     }
 
@@ -65,6 +79,41 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
     public void Dispose()
     {
         _client?.Dispose();
+    }
+
+    private async Task SubscribeToModelChangesAsync(AddinClient client)
+    {
+        try
+        {
+            await client.Events.SubscribeAsync(new SubscribeRequest { Names = [DocumentChangedEvent] }, lifetime.ApplicationStopping);
+        }
+        catch (Exception exception) when (exception is RemoteRpcException or IOException or OperationCanceledException)
+        {
+            LogSubscriptionFailed(logger, exception);
+        }
+    }
+
+    private void OnEventRaised(AddinClient client, RecordedEvent revitEvent)
+    {
+        if (revitEvent.Name is not DocumentChangedEvent)
+        {
+            return;
+        }
+
+        session.ReportModelChange();
+        _ = ReleaseArgumentsAsync(client, revitEvent);
+    }
+
+    private async Task ReleaseArgumentsAsync(AddinClient client, RecordedEvent revitEvent)
+    {
+        try
+        {
+            await client.Inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = [revitEvent.ObjectId] }, lifetime.ApplicationStopping);
+        }
+        catch (Exception exception) when (exception is RemoteRpcException or IOException or OperationCanceledException)
+        {
+            LogReleaseFailed(logger, exception);
+        }
     }
 
     private async Task StopAfterAsync(Task completion)
@@ -87,6 +136,12 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
 
     [LoggerMessage(LogLevel.Information, "Connected to Revit {RevitVersion} with RevitLookup {ProductVersion}")]
     private static partial void LogConnected(ILogger logger, string revitVersion, string productVersion);
+
+    [LoggerMessage(LogLevel.Warning, "The window receives no changes of the model")]
+    private static partial void LogSubscriptionFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(LogLevel.Debug, "The arguments of an event remain open in Revit")]
+    private static partial void LogReleaseFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(LogLevel.Information, "Revit closed the connection")]
     private static partial void LogDisconnected(ILogger logger);
