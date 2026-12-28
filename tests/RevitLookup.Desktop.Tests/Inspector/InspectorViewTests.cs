@@ -135,7 +135,7 @@ internal sealed class InspectorViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
-        SlowDown(desktop, "AssemblyInstanceId");
+        SlowDown(desktop, "WorksetId");
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
@@ -148,8 +148,8 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(visibleMembers.Select(member => member.Name)).Contains("GetHostWallId()");
-            await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("AssemblyInstanceId");
-            await Assert.That(window.GetMember("AssemblyInstanceId").IsUnread).IsTrue();
+            await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("WorksetId");
+            await Assert.That(window.GetMember("WorksetId").IsUnread).IsTrue();
         }
     }
 
@@ -323,7 +323,7 @@ internal sealed class InspectorViewTests
         {
             await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Document");
             await Assert.That(previousMembers.Single(member => member.Name == "GetHostWallId()").IsUnread).IsTrue().Because("the canceled request can't change a row");
-            await Assert.That(previousMembers.Single(member => member.Name == "AssemblyInstanceId").IsUnread).IsTrue();
+            await Assert.That(previousMembers.Single(member => member.Name == "WorksetId").IsUnread).IsTrue();
         }
     }
 
