@@ -100,16 +100,16 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     }
 
     /// <summary>
-    ///     Gets or sets the time of a download and of an installation.
+    ///     Gets or sets the time of each step of the update.
     /// </summary>
     public TimeSpan Delay
     {
-        get => _releases.DownloadDelay;
-        set => _releases.DownloadDelay = value;
+        get => _releases.Delay;
+        set => _releases.Delay = value;
     }
 
     /// <summary>
-    ///     Gets or sets the failure of the next step.
+    ///     Gets or sets the failure of the update.
     /// </summary>
     public UpdateErrorOption Error
     {
@@ -130,7 +130,7 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
         if (revitVersion != _revitVersion)
         {
             _revitVersion = revitVersion;
-            _releases = new EmulatedReleases(revitVersion, _timeProvider) { HasNewVersion = _releases.HasNewVersion, DownloadDelay = _releases.DownloadDelay, Error = _releases.Error };
+            _releases = new EmulatedReleases(revitVersion, _timeProvider) { HasNewVersion = _releases.HasNewVersion, Delay = _releases.Delay, Error = _releases.Error };
             isInstalling = false;
         }
 

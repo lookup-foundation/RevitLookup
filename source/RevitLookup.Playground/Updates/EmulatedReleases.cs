@@ -22,7 +22,7 @@ namespace RevitLookup.Playground.Updates;
 ///     Represents the releases on GitHub without a connection.
 /// </summary>
 /// <param name="revitVersion">The year in the name of the Revit version.</param>
-/// <param name="timeProvider">The clock of the downloads.</param>
+/// <param name="timeProvider">The clock of the delays.</param>
 internal sealed class EmulatedReleases(int revitVersion, TimeProvider timeProvider) : IReleaseSource
 {
     private const string RepositoryUrl = "https://github.com/lookup-foundation/RevitLookup/releases";
@@ -30,7 +30,7 @@ internal sealed class EmulatedReleases(int revitVersion, TimeProvider timeProvid
     private const string NewNotes = """
                                     ## New window
 
-                                    One window works with every open Revit.
+                                    The window opens in a separate process next to Revit.
 
                                     ## Command line and MCP
 
@@ -54,19 +54,19 @@ internal sealed class EmulatedReleases(int revitVersion, TimeProvider timeProvid
     public bool HasNewVersion { get; set; }
 
     /// <summary>
-    ///     Gets or sets the time of a download.
+    ///     Gets or sets the time of a request and of a complete download.
     /// </summary>
-    public TimeSpan DownloadDelay { get; set; }
+    public TimeSpan Delay { get; set; }
 
     /// <summary>
-    ///     Gets or sets the failure of the next request.
+    ///     Gets or sets the failure of the update.
     /// </summary>
     public UpdateErrorOption Error { get; set; }
 
     /// <inheritdoc />
     public async IAsyncEnumerable<IReadOnlyList<PublishedRelease>> ReadPagesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await Task.CompletedTask;
+        await Task.Delay(Delay, timeProvider, cancellationToken);
         ThrowIfDisconnected();
 
         var firstRelease = CreateRelease("2027.0.4", FirstVersion, notes: string.Empty);
@@ -79,7 +79,7 @@ internal sealed class EmulatedReleases(int revitVersion, TimeProvider timeProvid
     {
         ThrowIfDisconnected();
 
-        return Task.FromResult<Stream>(new EmulatedPackage(() => DownloadDelay, Error is UpdateErrorOption.DamagedFile, timeProvider));
+        return Task.FromResult<Stream>(new EmulatedPackage(() => Delay, Error is UpdateErrorOption.DamagedFile, timeProvider));
     }
 
     private void ThrowIfDisconnected()

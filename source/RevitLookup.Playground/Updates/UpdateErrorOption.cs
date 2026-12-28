@@ -15,7 +15,7 @@
 namespace RevitLookup.Playground.Updates;
 
 /// <summary>
-///     Determines the failure of the next step of the update.
+///     Determines which step of the update fails.
 /// </summary>
 internal enum UpdateErrorOption
 {
