@@ -76,11 +76,26 @@ internal sealed partial class MainWindow : Window
             case (KeyModifiers.Control, >= Key.D1 and <= Key.D7):
                 _viewModel.Section = (Section)(eventArgs.Key - Key.D1);
                 break;
+            case (KeyModifiers.Control, Key.K):
+                FindLayout(_viewModel.Section)?.OpenSideSearch();
+                break;
             case (KeyModifiers.Control, Key.F):
                 FindLayout(_viewModel.Section)?.FocusSearch();
                 break;
             case (KeyModifiers.None, Key.F4):
                 FindLayout(_viewModel.Section)?.ToggleDetails();
+                break;
+            case (KeyModifiers.None, Key.F5):
+                _viewModel.Explorer?.RefreshCommand.Execute(null);
+                break;
+            case (KeyModifiers.None, Key.F6):
+                _viewModel.Explorer?.SelectInRevitCommand.Execute(null);
+                break;
+            case (KeyModifiers.None, Key.F7):
+                _viewModel.Explorer?.ShowInRevitCommand.Execute(null);
+                break;
+            case (KeyModifiers.None, Key.Escape):
+                _viewModel.Explorer?.PickCommand.Cancel();
                 break;
             case (KeyModifiers.Shift, Key.Enter):
                 _viewModel.OpenNewWindowCommand.Execute(null);
@@ -127,6 +142,8 @@ internal sealed partial class MainWindow : Window
 
     private SectionLayout? FindLayout(Section section)
     {
-        return _views[section].FindDescendantOfType<SectionLayout>();
+        return _views[section].GetVisualDescendants()
+            .OfType<SectionLayout>()
+            .FirstOrDefault(layout => layout.IsVisible);
     }
 }

@@ -1,0 +1,69 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Explorer.ExplorerTools"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:explorer="using:RevitLookup.Desktop.Explorer"
+    xmlns:selection="using:RevitLookup.Contracts.Selection"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="explorer:ExplorerViewModel">
+
+    <StackPanel Orientation="Horizontal" Spacing="8">
+        <Border
+            Padding="2"
+            Background="{DynamicResource SegmentedBackground}"
+            CornerRadius="{DynamicResource ControlCornerRadius}"
+            IsVisible="{Binding HasRevitSelection}">
+            <Border.Resources>
+                <!-- The buttons and the padding of the group are as high as the search button -->
+                <x:Double x:Key="IconButtonSize">28</x:Double>
+            </Border.Resources>
+            <StackPanel Orientation="Horizontal" Spacing="2">
+                <ToggleButton
+                    Classes="subtle icon"
+                    AutomationProperties.Name="Follow the selection of Revit"
+                    IsChecked="{Binding IsFollowing}"
+                    ToolTip.Tip="Follow the selection of Revit">
+                    <ui:SymbolIcon Symbol="Target" />
+                </ToggleButton>
+                <Button
+                    Classes="subtle icon"
+                    AutomationProperties.Name="Pick in Revit"
+                    ToolTip.Tip="Pick a face, an edge, a point, or a nested element in Revit">
+                    <ui:SymbolIcon Symbol="CursorClick" />
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                            <MenuItem
+                                Header="Face"
+                                Command="{Binding PickCommand}"
+                                CommandParameter="{x:Static selection:PickKind.Face}" />
+                            <MenuItem
+                                Header="Edge"
+                                Command="{Binding PickCommand}"
+                                CommandParameter="{x:Static selection:PickKind.Edge}" />
+                            <MenuItem
+                                Header="Point"
+                                Command="{Binding PickCommand}"
+                                CommandParameter="{x:Static selection:PickKind.Point}" />
+                            <MenuItem
+                                Header="Nested Element"
+                                Command="{Binding PickCommand}"
+                                CommandParameter="{x:Static selection:PickKind.SubElement}" />
+                            <MenuItem
+                                Header="Element of a Link"
+                                Command="{Binding PickCommand}"
+                                CommandParameter="{x:Static selection:PickKind.LinkedElement}" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
+        </Border>
+        <Button
+            Classes="subtle icon"
+            AutomationProperties.Name="Search"
+            Command="{Binding OpenSearchCommand}"
+            ToolTip.Tip="Search (Ctrl+K)">
+            <ui:SymbolIcon Symbol="Search" />
+        </Button>
+    </StackPanel>
+
+</UserControl>

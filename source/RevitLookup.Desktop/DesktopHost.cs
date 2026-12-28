@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Logging;
 using RevitLookup.Desktop.Model;
 using RevitLookup.Desktop.Modules;
@@ -89,6 +90,7 @@ internal static class DesktopHost
         builder.Services.AddSettings();
         builder.Services.AddAppearance();
         builder.Services.AddWindows();
+        builder.Services.AddExplorer();
 
         builder.Services.AddSection<ModelView, ModelViewModel>();
         builder.Services.AddSection<RevitView, RevitViewModel>();

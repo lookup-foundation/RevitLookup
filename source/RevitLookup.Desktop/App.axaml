@@ -25,6 +25,7 @@
 
     <Application.Styles>
         <StyleInclude Source="avares://LookupFoundation.UI.Avalonia/Styles/Styles.axaml" />
+        <StyleInclude Source="avares://LookupFoundation.UI.Avalonia.TreeDataGrid/Styles/Styles.axaml" />
         <StyleInclude Source="/Appearance/Controls.axaml" />
     </Application.Styles>
 

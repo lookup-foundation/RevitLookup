@@ -1,0 +1,36 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection;
+
+namespace RevitLookup.Desktop.Explorer;
+
+/// <summary>
+///     Contains extension members for <see cref="InspectedObject" /> to compare the objects of two responses.
+/// </summary>
+internal static class InspectedObjectExtensions
+{
+    /// <summary>
+    ///     Defines extensions for <see cref="InspectedObject" />.
+    /// </summary>
+    /// <param name="inspectedObject">The object.</param>
+    extension(InspectedObject inspectedObject)
+    {
+        /// <summary>
+        ///     Gets the value that is equal for the same object of Revit in two responses.
+        /// </summary>
+        /// <remarks>Each response can contain another <see cref="InspectedObject.ObjectId" /> for the same object.</remarks>
+        public object Identity => (object?)inspectedObject.Element ?? inspectedObject.Path;
+    }
+}
