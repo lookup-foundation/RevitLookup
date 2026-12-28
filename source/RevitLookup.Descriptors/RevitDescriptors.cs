@@ -13,8 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
+using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Electrical;
 using Autodesk.Revit.DB.ExtensibleStorage;
+using Autodesk.Revit.DB.ExternalService;
 using Autodesk.Revit.DB.Lighting;
 using Autodesk.Revit.DB.Mechanical;
 using Autodesk.Revit.DB.Plumbing;
@@ -22,6 +24,9 @@ using Autodesk.Revit.DB.PointClouds;
 using Autodesk.Revit.DB.Structure;
 using Autodesk.Revit.DB.Visual;
 using RevitLookup.Descriptors.Appearance;
+using RevitLookup.Descriptors.Documents;
+using RevitLookup.Descriptors.Documents.Failures;
+using RevitLookup.Descriptors.Documents.Links;
 using RevitLookup.Descriptors.Elements;
 using RevitLookup.Descriptors.Families;
 using RevitLookup.Descriptors.Geometry;
@@ -36,6 +41,7 @@ using RevitLookup.Descriptors.Storage;
 using RevitLookup.Descriptors.Structure;
 using RevitLookup.Descriptors.Systems;
 using RevitLookup.Descriptors.Views;
+using CreationDocument = Autodesk.Revit.Creation.Document;
 
 namespace RevitLookup.Descriptors;
 
@@ -176,5 +182,24 @@ public static class RevitDescriptors
         .Add<TableSectionData>(static section => new TableSectionDataDescriptor(section))
         .Add<ScheduleDefinition>(static scheduleDefinition => new ScheduleDefinitionDescriptor(scheduleDefinition))
         .Add<SchedulableField>(static field => new SchedulableFieldDescriptor(field))
+
+        // Documents
+        .Add<Application>(static application => new ApplicationDescriptor(application))
+        .Add<Document>(static document => new DocumentDescriptor(document))
+        .Add<CreationDocument>(static _ => new DocumentCreationDescriptor())
+        .Add<ModelPath>(static modelPath => new ModelPathDescriptor(modelPath))
+        .Add<Workset>(static workset => new WorksetDescriptor(workset))
+        .Add<WorksetTable>(static worksetTable => new WorksetTableDescriptor(worksetTable))
+        .Add<PrintManager>(static printManager => new PrintManagerDescriptor(printManager))
+        .Add<PaperSize>(static paperSize => new PaperSizeDescriptor(paperSize))
+        .Add<City>(static city => new CityDescriptor(city))
+        .Add<UpdaterInfo>(static info => new UpdaterInfoDescriptor(info))
+        .Add<PerformanceAdviser>(static adviser => new PerformanceAdviserDescriptor(adviser))
+        .Add<RevitLinkType>(static linkType => new RevitLinkTypeDescriptor(linkType))
+        .Add<ExternalResourceReference>(static reference => new ExternalResourceReferenceDescriptor(reference))
+        .Add<ExternalResourceType>(static resourceType => new ExternalResourceTypeDescriptor(resourceType))
+        .Add<ExternalService>(static service => new ExternalServiceDescriptor(service))
+        .Add<FailureMessage>(static message => new FailureMessageDescriptor(message))
+        .Add<FailureDefinitionAccessor>(static definitionAccessor => new FailureDefinitionAccessorDescriptor(definitionAccessor))
         .Build();
 }
