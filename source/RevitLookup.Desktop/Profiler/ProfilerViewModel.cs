@@ -22,7 +22,7 @@ using RevitLookup.Desktop.Inspector.Members;
 namespace RevitLookup.Desktop.Profiler;
 
 /// <summary>
-///     Represents the evaluated members of the open object, from the slowest to the fastest.
+///     Represents the evaluated members of the open object, by default from the slowest to the fastest.
 /// </summary>
 /// <remarks>The list of the members evaluates each member. The profiler reads only the results.</remarks>
 internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
@@ -49,6 +49,18 @@ internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
     public ObservableCollection<ProfiledMember> Members { get; } = [];
 
     /// <summary>
+    ///     Gets the column that determines the order of the members.
+    /// </summary>
+    [ObservableProperty]
+    public partial ProfilerColumn SortColumn { get; private set; } = ProfilerColumn.Time;
+
+    /// <summary>
+    ///     Gets a value indicating whether the largest value is the first one.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsDescending { get; private set; } = true;
+
+    /// <summary>
     ///     Gets or sets the selected member.
     /// </summary>
     [ObservableProperty]
@@ -59,6 +71,18 @@ internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
     ///     Gets a value indicating whether Revit read the open object and evaluated no member.
     /// </summary>
     public bool IsEmpty => Members.Count == 0 && _step is not { CanCancel: true };
+
+    /// <summary>
+    ///     Sorts the members by a column, or reverses their order if the column already determines it.
+    /// </summary>
+    /// <param name="column">The column. The first order of the numbers is descending, and the one of the names is ascending.</param>
+    public void Sort(ProfilerColumn column)
+    {
+        IsDescending = column == SortColumn ? !IsDescending : column is not ProfilerColumn.Member;
+        SortColumn = column;
+
+        ShowMembers();
+    }
 
     /// <inheritdoc />
     public void Dispose()
@@ -93,8 +117,8 @@ internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
     private void ShowMembers()
     {
         var selectedRow = SelectedMember?.Row;
-        var rows = _step?.EvaluatedMembers.OrderByDescending(row => row.Member.ComputationMilliseconds).ToArray() ?? [];
-        var slowestTime = rows.FirstOrDefault()?.Member.ComputationMilliseconds ?? 0;
+        var rows = _step is null ? [] : SortRows(_step.EvaluatedMembers).ToArray();
+        var slowestTime = rows.Max(row => row.Member.ComputationMilliseconds) ?? 0;
         var totalTime = rows.Sum(row => row.Member.ComputationMilliseconds) ?? 0;
 
         for (var position = 0; position < rows.Length; position++)
@@ -116,6 +140,18 @@ internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
 
         SelectedMember = Members.FirstOrDefault(member => member.Row == selectedRow);
         OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    // Revit on .NET Framework doesn't measure the memory, and a member without a size is always at the end
+    private IOrderedEnumerable<MemberRow> SortRows(IEnumerable<MemberRow> rows)
+    {
+        return SortColumn switch
+        {
+            ProfilerColumn.Member when IsDescending => rows.OrderByDescending(row => row.Name, StringComparer.OrdinalIgnoreCase),
+            ProfilerColumn.Member => rows.OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase),
+            ProfilerColumn.AllocatedSize => rows.OrderBy(row => row.Member.AllocatedBytes is null).ThenBy(row => IsDescending ? -row.Member.AllocatedBytes : row.Member.AllocatedBytes),
+            _ => rows.OrderBy(row => IsDescending ? -row.Member.ComputationMilliseconds : row.Member.ComputationMilliseconds)
+        };
     }
 
     private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

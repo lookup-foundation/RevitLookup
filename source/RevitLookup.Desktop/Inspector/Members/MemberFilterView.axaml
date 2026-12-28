@@ -7,16 +7,6 @@
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="inspector:InspectorViewModel">
 
-    <UserControl.Styles>
-        <Style Selector="ui|Segmented">
-            <Setter Property="ItemsPanel">
-                <ItemsPanelTemplate>
-                    <UniformGrid ColumnSpacing="2" Rows="1" />
-                </ItemsPanelTemplate>
-            </Setter>
-        </Style>
-    </UserControl.Styles>
-
     <StackPanel Width="320" Spacing="12">
         <Grid MinHeight="32" ColumnDefinitions="*,Auto">
             <TextBlock

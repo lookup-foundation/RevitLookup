@@ -12,7 +12,7 @@
             <StackPanel Spacing="4">
                 <TextBlock
                     Theme="{StaticResource BodyLargeStrongTextBlockStyle}"
-                    Text="{Binding DescribedIdentifier.Name}"
+                    Text="{Binding DescribedIdentifier.Name, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
                 <TextBlock
                     Theme="{StaticResource CaptionTextBlockStyle}"

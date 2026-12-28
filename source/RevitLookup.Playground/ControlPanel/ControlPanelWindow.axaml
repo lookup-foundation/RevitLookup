@@ -29,6 +29,11 @@
             HorizontalAlignment="Center"
             AutomationProperties.Name="Tabs"
             SelectedIndex="{Binding SelectedTabIndex}">
+            <ui:Segmented.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ui:EqualPanel HorizontalAlignment="Center" Spacing="{DynamicResource SegmentedItemSpacing}" />
+                </ItemsPanelTemplate>
+            </ui:Segmented.ItemsPanel>
             <ui:SegmentedItem Content="Commands">
                 <ui:SegmentedItem.Icon>
                     <ui:SymbolIcon Symbol="Play" />

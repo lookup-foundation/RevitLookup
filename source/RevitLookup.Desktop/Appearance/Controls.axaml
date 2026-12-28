@@ -10,6 +10,10 @@
                 <ListBoxItem Content="Selected row" />
                 <ListBoxItem Content="Row" />
             </ListBox>
+            <ui:Segmented>
+                <ui:SegmentedItem Content="Day" />
+                <ui:SegmentedItem Content="Month" />
+            </ui:Segmented>
             <ui:SettingsGroup Header="Group">
                 <ui:SettingsCard Header="Setting" />
                 <ui:SettingsCard Header="Setting" Description="Description" />
@@ -44,6 +48,15 @@
         <Setter Property="AccentBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         <Setter Property="LabelBrush" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         <Setter Property="LineBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+
+    <!-- Each segment is as wide as the longest one. A stretched control divides its width equally. -->
+    <Style Selector="ui|Segmented">
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <ui:EqualPanel HorizontalAlignment="{Binding $parent[ui:Segmented].HorizontalAlignment}" Spacing="{DynamicResource SegmentedItemSpacing}" />
+            </ItemsPanelTemplate>
+        </Setter>
     </Style>
 
     <!-- One fill under the cards and their separators -->

@@ -81,6 +81,27 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    public async Task Show_SmallestWindow_HasTabsOfEqualWidth()
+    {
+        // Arrange
+        var window = _playground.GetService<ControlPanelWindow>();
+        window.Width = window.MinWidth;
+
+        // Act
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var tabs = window.GetVisualDescendants().OfType<SegmentedItem>().ToArray();
+        var widths = tabs.Select(static tab => tab.Bounds.Width).ToArray();
+        var hasWholeTexts = tabs.SelectMany(static tab => tab.GetVisualDescendants().OfType<TextBlock>()).Where(static text => text.Text is "Commands" or "Document" or "Revit").Select(static text => !text.TextLayout.TextLines[0].HasCollapsed).ToArray();
+        window.Close();
+
+        // Assert
+        await Assert.That(widths).Count().IsEqualTo(3);
+        await Assert.That(widths.Distinct()).Count().IsEqualTo(1);
+        await Assert.That(hasWholeTexts).IsEquivalentTo([true, true, true]);
+    }
+
+    [Test]
     public async Task Show_CommandsTab_HasNamesAndToolTipsOfRibbon(CancellationToken cancellationToken)
     {
         // Arrange

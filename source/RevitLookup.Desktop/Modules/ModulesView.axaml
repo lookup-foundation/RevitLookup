@@ -11,6 +11,9 @@
         <Style Selector="TextBlock.secondary">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
+        <Style Selector="StackPanel.details > :is(Control)">
+            <Setter Property="Margin" Value="12,0" />
+        </Style>
         <Style Selector="Grid.facts > TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -19,7 +22,10 @@
     <sections:SectionLayout Header="Modules" SearchBox="{Binding #SearchBox}">
         <sections:SectionLayout.Details>
             <ScrollViewer IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <StackPanel Margin="16" Spacing="16">
+                <StackPanel
+                    Classes="details"
+                    Margin="4,16"
+                    Spacing="16">
                     <TextBlock Theme="{StaticResource BodyLargeStrongTextBlockStyle}" Text="{Binding SelectedRow.Module.Name}" TextWrapping="Wrap" />
                     <Grid
                         Classes="facts"
@@ -38,14 +44,19 @@
                         <TextBlock Classes="secondary" Grid.Row="4" Text="Full name" />
                         <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding SelectedRow.Module.FullName}" />
                     </Grid>
-                    <StackPanel IsVisible="{Binding Copies.Count}" Spacing="4">
-                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding CopiesHeader}" />
+                    <StackPanel
+                        Margin="0"
+                        IsVisible="{Binding Copies.Count}"
+                        Spacing="4">
+                        <TextBlock
+                            Theme="{StaticResource BodyStrongTextBlockStyle}"
+                            Margin="12,0"
+                            Text="{Binding CopiesHeader}" />
                         <ItemsControl ItemsSource="{Binding Copies}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="modules:ModuleRow">
                                     <Button
                                         Classes="subtle"
-                                        Margin="-12,0"
                                         HorizontalAlignment="Stretch"
                                         HorizontalContentAlignment="Stretch"
                                         Click="OnCopyClick">
@@ -73,7 +84,8 @@
                 <TextBox
                     x:Name="SearchBox"
                     Classes="clearButton"
-                    PlaceholderText="Search by name, version, or path"
+                    AutomationProperties.Name="Search modules"
+                    PlaceholderText="Name, version, or path"
                     Text="{Binding SearchText}">
                     <TextBox.InnerLeftContent>
                         <ui:SymbolIcon Symbol="Search" />

@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.Reference.ReferenceView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:elements="using:RevitLookup.Desktop.Reference.Elements"
     xmlns:explorer="using:RevitLookup.Desktop.Explorer"
@@ -20,15 +21,6 @@
         IsDetailsVisible="{Binding Inspector.Details.IsVisible, Mode=OneWayToSource}"
         IsDetailsVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
         IsSideSearchOpen="{Binding Tree.IsSearchOpen}">
-        <sections:SectionLayout.SideTools>
-            <Button
-                Classes="subtle icon"
-                AutomationProperties.Name="Search"
-                Command="{Binding Tree.OpenSearchCommand}"
-                ToolTip.Tip="Search (Ctrl+K)">
-                <ui:SymbolIcon Symbol="Search" />
-            </Button>
-        </sections:SectionLayout.SideTools>
         <sections:SectionLayout.SideSearchBox>
             <explorer:ExplorerSearchBox DataContext="{Binding Tree}" Tree="{Binding #Tree}" />
         </sections:SectionLayout.SideSearchBox>
@@ -40,26 +32,24 @@
         </sections:SectionLayout.Side>
         <sections:SectionLayout.Tools>
             <Panel>
-                <Grid
-                    ColumnDefinitions="*,240"
-                    ColumnSpacing="8"
-                    IsVisible="{Binding !IsInspecting}">
+                <sections:SearchStrip IsVisible="{Binding !IsInspecting}" SearchTip="Search (Ctrl+F)">
+                    <sections:SearchStrip.SearchBox>
+                        <TextBox
+                            x:Name="SearchBox"
+                            Classes="clearButton"
+                            AutomationProperties.Name="Search"
+                            PlaceholderText="Search identifiers"
+                            Text="{Binding SearchText}">
+                            <TextBox.InnerLeftContent>
+                                <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+                    </sections:SearchStrip.SearchBox>
                     <TextBlock
-                        Margin="4,0,0,0"
+                        Margin="12,0,0,0"
                         VerticalAlignment="Center"
                         Text="{Binding CountText}" />
-                    <TextBox
-                        x:Name="SearchBox"
-                        Classes="clearButton"
-                        Grid.Column="1"
-                        AutomationProperties.Name="Search"
-                        PlaceholderText="Search identifiers"
-                        Text="{Binding SearchText}">
-                        <TextBox.InnerLeftContent>
-                            <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
-                        </TextBox.InnerLeftContent>
-                    </TextBox>
-                </Grid>
+                </sections:SearchStrip>
                 <inspector:InspectorToolsView
                     x:Name="MemberTools"
                     DataContext="{Binding Inspector}"
@@ -105,29 +95,41 @@
                     Classes="subtle"
                     Grid.Row="2"
                     AutoGenerateColumns="False"
+                    CanUserResizeColumns="True"
                     GridLinesVisibility="None"
-                    HorizontalScrollBarVisibility="Disabled"
                     IsReadOnly="True"
                     IsVisible="{Binding !IsEmpty}"
                     SelectedItem="{Binding SelectedRow}"
                     ContextRequested="OnTableContextRequested"
                     DoubleTapped="OnTableDoubleTapped">
                     <DataGrid.Columns>
-                        <DataGridTextColumn
-                            Width="5*"
+                        <!-- The smallest widths of Name, Class, and Label fit the headers with the icon of the sorting -->
+                        <DataGridTemplateColumn
+                            Width="*"
+                            MinWidth="81"
                             x:DataType="reference:IdentifierRow"
-                            Binding="{Binding Name}"
+                            CanUserSort="True"
                             CustomSortComparer="{x:Static reference:IdentifierRow.NameComparer}"
-                            Header="Name" />
+                            Header="Name">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="reference:IdentifierRow">
+                                    <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Name}" appearance:TrimmedText.HasToolTip="True" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <!-- The longest name of a class, "ParameterTypeId", is 105 wide, and the padding of a cell is 24 -->
                         <DataGridTextColumn
-                            Width="144"
+                            Width="130"
+                            MinWidth="79"
                             x:DataType="reference:IdentifierRow"
                             Binding="{Binding ClassName}"
                             CustomSortComparer="{x:Static reference:IdentifierRow.ClassComparer}"
                             Header="Class"
                             IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasSeveralClasses}" />
+                        <!-- The table is 398 wide in a small window with the open details or the open menu. The column fills the place beside Class, Value, and the smallest Name. -->
                         <DataGridTemplateColumn
-                            Width="3*"
+                            Width="102"
+                            MinWidth="79"
                             x:DataType="reference:IdentifierRow"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static reference:IdentifierRow.LabelComparer}"
@@ -135,7 +137,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="reference:IdentifierRow">
                                     <Panel>
-                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Label}" appearance:TrimmedText.HasToolTip="True" />
                                         <ui:Skeleton
                                             Width="80"
                                             Margin="12,0"
@@ -146,9 +148,9 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The smallest width fits a number of BuiltInParameter and the header with the icon of the sorting. A type ID is longer than the column. -->
+                        <!-- The longest number of BuiltInParameter is 61 wide, and the padding of a cell is 24. A type ID is longer than the column. -->
                         <DataGridTemplateColumn
-                            Width="2*"
+                            Width="85"
                             MinWidth="85"
                             x:DataType="reference:IdentifierRow"
                             CanUserSort="True"
@@ -157,7 +159,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="reference:IdentifierRow">
                                     <Panel>
-                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Value}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Value}" appearance:TrimmedText.HasToolTip="True" />
                                         <ui:Skeleton
                                             Width="80"
                                             Margin="12,0"
