@@ -244,7 +244,7 @@ internal sealed class CopyTests
         desktop.Addin.Session.RequestWindow([desktop.Walls[1]]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == desktop.Walls[1].Id, cancellationToken);
         await window.SearchAsync(path, cancellationToken);
-        await window.WaitAsync(() => window.Inspector.CurrentStep is { Rows.Count: > 0 }, cancellationToken);
+        await window.WaitAsync(() => !window.IsReplacing && window.Inspector.CurrentStep is { Rows.Count: > 0 }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())

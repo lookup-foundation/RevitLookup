@@ -136,6 +136,29 @@ internal sealed class RevitSelectionTests : IDisposable
     }
 
     [Test]
+    public async Task Changed_WaitingRequest_ReadsSelectionBeforeIt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var openCount = 0;
+        var waitingRequest = _client.Objects.RunAsync(_ => CountOpenObjects(), cancellationToken);
+
+        // Act
+        _window.Change(_client.Document, 201, 301);
+        _client.RevitThread.RunAll();
+        await waitingRequest;
+
+        // Assert
+        await Assert.That(openCount).IsEqualTo(2);
+        return;
+
+        IEnumerable<string?> CountOpenObjects()
+        {
+            openCount = _client.Objects.Registry.Count;
+            yield return "Completed";
+        }
+    }
+
+    [Test]
     public async Task Changed_TwoSelectionsBeforeRead_RaisesOnlyLast(CancellationToken cancellationToken)
     {
         // Arrange

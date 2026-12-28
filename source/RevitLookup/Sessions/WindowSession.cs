@@ -55,7 +55,7 @@ internal sealed class WindowSession<TDocument>(ISession session, OpenObjects<TDo
     /// <exception cref="Contracts.Errors.ContractException">The document of an object is closed, Revit deleted an object, or Revit didn't start the request within its time limit.</exception>
     public Task<IReadOnlyList<string>> OpenAsync(IEnumerable<InspectedSource<TDocument>> sources, CancellationToken cancellationToken)
     {
-        return objects.RunAsync(batch => Open(sources, batch), cancellationToken);
+        return objects.RunFirstAsync(batch => Open(sources, batch), cancellationToken);
     }
 
     /// <summary>
