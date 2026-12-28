@@ -230,8 +230,8 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     private async Task<DetailsSupplement> ReadAfterDelayAsync(DetailsDescription description, CancellationToken cancellationToken)
     {
-        // Only a new selection can follow within the delay
-        if (description.Source != _visibleDescription?.Source)
+        // A person can select the next row within the delay, but a change of the units applies to the same row
+        if (description.Source != _visibleDescription?.Source || description.Subject!.UnitsRevision == _visibleDescription?.Subject?.UnitsRevision)
         {
             await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
         }
