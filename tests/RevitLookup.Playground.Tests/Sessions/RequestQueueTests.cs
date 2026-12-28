@@ -138,7 +138,7 @@ internal sealed class RequestQueueTests
         // Arrange
         var queue = new RequestQueue(_revit, _timeProvider);
         using var cancellation = new CancellationTokenSource();
-        _revit.Delay = ResponseDelay.Long;
+        _revit.Delay = TimeSpan.FromSeconds(1);
         var canceledRequests = Enumerable.Range(0, 10).Select(_ => queue.RunAsync(static () => 1, cancellation.Token)).ToArray();
 
         // Act
