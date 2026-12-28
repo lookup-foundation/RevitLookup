@@ -111,7 +111,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         await desktop.RequestWindowAsync(cancellationToken, walls[1]);
-        await window.Explorer.OpenCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.WaitAsync(() => window.SelectedElementIds.Contains(walls[1].Id), cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Assert
