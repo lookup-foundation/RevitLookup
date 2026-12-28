@@ -84,6 +84,7 @@
                 <TextBox
                     x:Name="SearchBox"
                     Classes="clearButton"
+                    AutomationProperties.Name="Search modules"
                     PlaceholderText="Name, version, or path"
                     Text="{Binding SearchText}">
                     <TextBox.InnerLeftContent>
