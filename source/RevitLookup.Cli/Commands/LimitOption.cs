@@ -44,16 +44,4 @@ internal sealed class LimitOption : Option<int>
             }
         });
     }
-
-    /// <summary>
-    ///     Formats the message about an output that is cut or empty.
-    /// </summary>
-    /// <param name="count">The number of the printed results.</param>
-    /// <param name="totalCount">The number of all results.</param>
-    /// <param name="results">The name of the results in the plural.</param>
-    /// <returns>The message.</returns>
-    public static string FormatCount(int count, int totalCount, string results)
-    {
-        return totalCount == 0 ? $"0 {results} found." : $"Showing {count} of {totalCount} {results}. Set '--limit' to see more.";
-    }
 }

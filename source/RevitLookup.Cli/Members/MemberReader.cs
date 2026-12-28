@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Cli.Commands;
+using RevitLookup.Cli.Model;
 using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Paths;
 using RevitLookup.Contracts.Connections;
@@ -29,7 +30,8 @@ namespace RevitLookup.Cli.Members;
 /// </summary>
 /// <param name="client">The connection to the add-in.</param>
 /// <param name="maxItemCount">The maximum number of items of a list.</param>
-internal sealed class MemberReader(AddinClient client, int maxItemCount)
+/// <param name="names">The names of the commands and the options in the messages.</param>
+internal sealed class MemberReader(AddinClient client, int maxItemCount, CommandNames names)
 {
     /// <summary>
     ///     The maximum number of characters in a cell of a table.
@@ -82,7 +84,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount)
     {
         if (value.ObjectId is null)
         {
-            var target = await FindObjectAsync(value.Path, documentId, cancellationToken) ?? throw new CommandException($"'{value.Path}' is a value without members. Remove '--json' to read it.");
+            var target = await FindObjectAsync(value.Path, documentId, cancellationToken) ?? throw new CommandException($"'{value.Path}' is a value without members. Remove {names.Fields} to read it.");
 
             return [target];
         }
@@ -117,7 +119,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount)
         {
             var lists = await Task.WhenAll(objects.Select(target => client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = target.ObjectId, Filter = new MemberFilter() }, cancellationToken)));
 
-            return string.Join(Environment.NewLine, lists.SelectMany(static list => list.Members).Select(PathText.CreateMemberPath).Distinct());
+            return $"{string.Join(Environment.NewLine, lists.SelectMany(static list => list.Members).Select(PathText.CreateMemberPath).Distinct())}{Environment.NewLine}";
         }
 
         var result = await ReadAsync([..objects.Select(static target => target.ObjectId)], [..fields.Select(PathText.Normalize)], int.MaxValue, cancellationToken);
@@ -126,11 +128,13 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount)
         {
             if (result.Count > 0 && result.All(target => IsMissing(target.Members[i])))
             {
-                throw new CommandException($"The field '{fields[i]}' is unknown. Run the command with '--json' and no value to see the fields.");
+                throw new CommandException($"The field '{fields[i]}' is unknown. {names.ListFields} to see the fields.");
             }
         }
 
-        return JsonText.FormatDocument([..objects.Zip(result, (target, read) => JsonText.FormatObject(fields.Zip(read.Members, static (field, member) => (field, JsonText.FormatMember(member))).Prepend(("$path", JsonText.FormatText(target.Path)))))]);
+        var document = JsonText.FormatDocument([..objects.Zip(result, (target, read) => JsonText.FormatObject(fields.Zip(read.Members, static (field, member) => (field, JsonText.FormatMember(member))).Prepend(("$path", JsonText.FormatText(target.Path)))))]);
+
+        return $"{document}{Environment.NewLine}";
     }
 
     /// <summary>

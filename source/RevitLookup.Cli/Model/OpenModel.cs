@@ -1,0 +1,218 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Cli.Commands;
+using RevitLookup.Cli.Members;
+using RevitLookup.Cli.Output;
+using RevitLookup.Cli.Paths;
+using RevitLookup.Cli.Sessions;
+using RevitLookup.Contracts.Background;
+using RevitLookup.Contracts.Editing;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Search;
+using RevitLookup.Contracts.Sessions;
+
+namespace RevitLookup.Cli.Model;
+
+/// <summary>
+///     Reads and changes the model that is open in Revit.
+/// </summary>
+/// <param name="connector">The connector to the open Revit processes.</param>
+/// <param name="names">The names of the commands and the options in the messages.</param>
+internal sealed class OpenModel(RevitConnector connector, CommandNames names)
+{
+    /// <summary>
+    ///     Lists the open Revit processes and their documents.
+    /// </summary>
+    /// <param name="fields">The fields of the JSON, an empty list for the available fields, or <see langword="null" /> for a table.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the processes, or the message about a closed Revit.
+    /// </returns>
+    public async Task<ModelResponse> ListSessionsAsync(IReadOnlyList<string>? fields, CancellationToken cancellationToken)
+    {
+        if (fields is [])
+        {
+            return new ModelResponse($"{string.Join(Environment.NewLine, SessionFields.Names)}{Environment.NewLine}", []);
+        }
+
+        var sessions = await connector.GetSessionsAsync(cancellationToken);
+        var table = sessions.Count > 0 ? FormatSessions(sessions) : "";
+        var text = fields is null ? table : $"{SessionFields.Format(sessions, fields)}{Environment.NewLine}";
+
+        return new ModelResponse(text, sessions.Count > 0 ? [] : [connector.ClosedMessage]);
+    }
+
+    /// <summary>
+    ///     Finds elements.
+    /// </summary>
+    /// <param name="query">The conditions and the form of the result.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous search operation.
+    ///     The task result contains the elements.
+    /// </returns>
+    /// <exception cref="CommandException">The query selects no Revit or no document, or a field is unknown.</exception>
+    public async Task<ModelResponse> FindAsync(ElementQuery query, CancellationToken cancellationToken)
+    {
+        using var revit = await ConnectAsync(query.Selection, cancellationToken);
+        var result = await revit.Client.Search.FindAsync(new FindElementsRequest
+        {
+            DocumentId = revit.DocumentId,
+            Text = query.Text,
+            Category = query.Category,
+            Class = query.Class,
+            Level = query.Level,
+            Conditions = query.Conditions,
+            Skip = 0,
+            Take = query.Limit
+        }, cancellationToken);
+
+        var text = "";
+        if (query.Fields is { } fields)
+        {
+            text = await new MemberReader(revit.Client, query.Limit, names).FormatJsonAsync(result.Objects, fields, cancellationToken);
+        }
+        else if (result.Objects.Count > 0)
+        {
+            text = TextTable.Format(["ID", "NAME", "CLASS"], result.Objects.Select(static element => new[] { element.Path, element.Name, TypeName.Shorten(element.Type) }));
+        }
+
+        return new ModelResponse(text, [..GetCountMessages(result.Objects.Count, result.TotalCount, "elements")]);
+    }
+
+    /// <summary>
+    ///     Reads objects and values by their paths.
+    /// </summary>
+    /// <param name="query">The paths and the form of the result.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the objects and the values in the order of the paths.
+    /// </returns>
+    /// <exception cref="CommandException">The query selects no Revit or no document, the add-in can't read a member, or a field is unknown.</exception>
+    public async Task<ModelResponse> GetAsync(ObjectQuery query, CancellationToken cancellationToken)
+    {
+        using var revit = await ConnectAsync(query.Selection, cancellationToken);
+        var members = new MemberReader(revit.Client, query.Limit, names);
+        var values = await Task.WhenAll(query.Paths.Select(path => members.ReadPathAsync(PathText.Normalize(path), revit.DocumentId, cancellationToken)));
+        var messages = values.SelectMany(value => value.Value is CollectionValue { ItemCount: var itemCount } ? GetCountMessages(Math.Min(itemCount, query.Limit), itemCount, "items").Select(message => $"{value.Path}: {message}") : []);
+
+        if (query.Fields is { } fields)
+        {
+            var objects = await Task.WhenAll(values.Select(value => members.GetObjectsAsync(value, revit.DocumentId, cancellationToken)));
+
+            return new ModelResponse(await members.FormatJsonAsync([..objects.SelectMany(static items => items)], fields, cancellationToken), [..messages]);
+        }
+
+        var texts = await Task.WhenAll(values.Select(value => members.FormatTextAsync(value, cancellationToken)));
+
+        return new ModelResponse(string.Concat(texts), [..messages]);
+    }
+
+    /// <summary>
+    ///     Writes the parameters of elements in one transaction.
+    /// </summary>
+    /// <param name="assignment">The elements and the values.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous write operation.
+    ///     The task result contains the values after the transaction and the warnings of Revit.
+    /// </returns>
+    /// <exception cref="CommandException">The assignment selects no Revit or no document.</exception>
+    public async Task<ModelResponse> SetAsync(ParameterAssignment assignment, CancellationToken cancellationToken)
+    {
+        using var revit = await ConnectAsync(assignment.Selection, cancellationToken);
+        var elements = await Task.WhenAll(assignment.ElementIds.Distinct().Select(id => revit.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = PathText.Normalize(id), DocumentId = revit.DocumentId }, cancellationToken)));
+
+        var result = await revit.Client.Editing.WriteAsync(new WriteMembersRequest
+        {
+            Changes = [..elements.SelectMany(_ => assignment.Values, static (element, value) => new MemberChange { ObjectId = element.ObjectId, MemberPath = PathText.CreateParameterPath(value.Key), Value = value.Value })]
+        }, cancellationToken);
+
+        var paths = elements.ToDictionary(static element => element.ObjectId, static element => element.Path);
+        var rows = result.Objects.SelectMany(static element => element.Members, (element, member) => new[] { paths[element.ObjectId], member.Name, member.Value?.Text ?? "" });
+
+        return new ModelResponse(TextTable.Format(["ID", "PARAMETER", "VALUE"], rows), [..result.Warnings.Select(static warning => $"Warning: {warning}")]);
+    }
+
+    private static string FormatSessions(IEnumerable<OpenSession> sessions)
+    {
+        return TextTable.Format(["ID", "REVIT", "DOCUMENTS"], sessions.Select(static session => new[] { $"{session.ProcessId}", session.RevitVersion, string.Join(", ", session.Documents.Select(static document => document.Name)) }));
+    }
+
+    private static OpenDocument? SelectDocument(IReadOnlyList<OpenDocument> documents, string? title)
+    {
+        if (title is null)
+        {
+            return null;
+        }
+
+        return documents.FirstOrDefault(document => document.Name.Equals(title, StringComparison.OrdinalIgnoreCase))
+               ?? documents.FirstOrDefault(document => Path.GetFileNameWithoutExtension(document.Name).Equals(title, StringComparison.OrdinalIgnoreCase))
+               ?? throw new CommandException($"The document '{title}' is closed. Open it in Revit, or select an open one: {string.Join(", ", documents.Select(static document => $"'{document.Name}'"))}.");
+    }
+
+    private async Task<ConnectedRevit> ConnectAsync(ModelSelection selection, CancellationToken cancellationToken)
+    {
+        var client = await connector.ConnectAsync(sessions => SelectSession(sessions, selection.Session), cancellationToken);
+
+        try
+        {
+            var state = await client.InitializeAsync(cancellationToken);
+
+            return new ConnectedRevit(client, SelectDocument(state.Documents, selection.Document)?.Id);
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
+    private OpenSession SelectSession(IReadOnlyList<OpenSession> sessions, string? id)
+    {
+        if (id is null)
+        {
+            return sessions is [var onlySession] ? onlySession : throw new CommandException($"{FormatSessions(sessions)}{Environment.NewLine}Several Revit sessions are open. Select one with {names.Session}.");
+        }
+
+        if (sessions.FirstOrDefault(session => $"{session.ProcessId}" == id) is { } session)
+        {
+            return session;
+        }
+
+        // The version is unique if one Revit is open
+        return sessions.Where(openSession => openSession.RevitVersion == id).ToArray() switch
+        {
+            [var onlySession] => onlySession,
+            [] => throw new CommandException($"{FormatSessions(sessions)}{Environment.NewLine}The session '{id}' is closed. Select an open one with {names.Session}."),
+            _ => throw new CommandException($"{FormatSessions(sessions)}{Environment.NewLine}Several sessions of Revit {id} are open. Select one with {names.Session}.")
+        };
+    }
+
+    private IEnumerable<string> GetCountMessages(int count, int totalCount, string results)
+    {
+        if (totalCount == 0)
+        {
+            yield return $"0 {results} found.";
+        }
+        else if (count < totalCount)
+        {
+            yield return $"Showing {count} of {totalCount} {results}. Set {names.Limit} to see more.";
+        }
+    }
+}
