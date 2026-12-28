@@ -68,6 +68,7 @@ internal sealed class DecimalDigitsTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
+        await window.WaitForSummaryAsync(cancellationToken);
         var slowestMember = profiler.Members[0];
         await window.ShowMemberAsync(slowestMember.Name, cancellationToken);
         var textsBefore = ReadPerformance();

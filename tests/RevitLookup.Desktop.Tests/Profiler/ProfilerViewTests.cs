@@ -111,7 +111,7 @@ internal sealed class ProfilerViewTests
         // Act
         desktop.Addin.Selection.Select([level]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == level.Id, cancellationToken);
-        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitForSummaryAsync(cancellationToken);
 
         // Assert
         await Assert.That(profiler.Members.Select(member => member.Row)).IsEquivalentTo(window.Members.Where(member => member.Member.ComputationMilliseconds is not null));
@@ -134,7 +134,7 @@ internal sealed class ProfilerViewTests
     private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Walls")[0]);
-        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitForSummaryAsync(cancellationToken);
 
         return window;
     }

@@ -55,7 +55,8 @@ internal sealed class ObjectDescriptions(IInspection inspection)
         {
             request.CallCount--;
 
-            if (request.CallCount == 0)
+            // A fast response can arrive before the second call of the turn
+            if (request is { CallCount: 0, Reading.IsCompleted: false })
             {
                 request.Cancellation.Cancel();
             }

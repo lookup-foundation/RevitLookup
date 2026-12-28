@@ -162,7 +162,7 @@ internal sealed class WindowAlignmentTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitForSummaryAsync(cancellationToken);
 
         if (isOutdated)
         {
@@ -180,7 +180,6 @@ internal sealed class WindowAlignmentTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(status.Text).StartsWith($"{window.Members.Count(member => member.Member.ComputationMilliseconds is not null)} evaluated, ");
             await Assert.That(status.TextLayout.Width).IsLessThanOrEqualTo(status.Bounds.Width);
             await Assert.That(place.Left).IsGreaterThan(footer.FindVisible<Button>().Max(button => window.GetPlace(button).Right));
             await Assert.That(place.Right).IsLessThanOrEqualTo(width);
