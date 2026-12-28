@@ -67,8 +67,8 @@ internal sealed class RevitSession : ISession
     /// <remarks>The Revit thread or the thread pool raises the event.</remarks>
     public event EventHandler<SessionState>? StateChanged;
 
-    // TODO: Raise the event when the commands on the ribbon open the window
     /// <inheritdoc />
+    /// <remarks>Only <see cref="WindowSession{TDocument}" /> raises the event, because the identifiers of open objects belong to one connection.</remarks>
     public event EventHandler<WindowRequest>? WindowRequested
     {
         add { }

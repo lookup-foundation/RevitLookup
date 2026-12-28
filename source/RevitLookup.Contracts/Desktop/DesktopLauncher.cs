@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Processes;
+using Windows.Win32;
 
 namespace RevitLookup.Contracts.Desktop;
 
@@ -34,7 +35,7 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
     private DesktopProcess? _process;
 
     /// <summary>
-    ///     An event that is raised after the third failure within five minutes and after a handshake with a different major version of the protocol.
+    ///     An event that is raised after the third failure within five minutes, after a handshake with a different major version of the protocol, and after a failed start that a person requested.
     /// </summary>
     /// <remarks>The thread pool raises the event.</remarks>
     public event EventHandler<DesktopFailedEventArgs>? Failed;
@@ -58,7 +59,21 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
     ///     The task result is <see langword="true" /> if the process is connected; otherwise, <see langword="false" />.
     /// </returns>
     /// <remarks>The log contains the cause of a failed start.</remarks>
-    public async Task<bool> StartAsync(CancellationToken cancellationToken)
+    public Task<bool> StartAsync(CancellationToken cancellationToken)
+    {
+        return StartAsync(isRequestedByPerson: false, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Starts the window process if it isn't running.
+    /// </summary>
+    /// <param name="isRequestedByPerson"><see langword="true" /> to raise <see cref="Failed" /> after any failed start; otherwise, <see langword="false" />.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous start operation.
+    ///     The task result is <see langword="true" /> if the process is connected; otherwise, <see langword="false" />.
+    /// </returns>
+    internal async Task<bool> StartAsync(bool isRequestedByPerson, CancellationToken cancellationToken)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdown.Token);
         await _gate.WaitAsync(cancellation.Token).ConfigureAwait(false);
@@ -99,13 +114,29 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
                 throw;
             }
 
-            RecordFailure(exception);
+            RecordFailure(exception, isRequestedByPerson);
 
             return false;
         }
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>
+    ///     Permits the window process to take the focus.
+    /// </summary>
+    /// <remarks>
+    ///     Windows accepts the permission from a process that can take the focus itself, for example from the active Revit.
+    ///     The permission ends with the next input of the person in another process.
+    ///     See <see href="https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-allowsetforegroundwindow">AllowSetForegroundWindow</see>.
+    /// </remarks>
+    internal void AllowForeground()
+    {
+        if (OperatingSystem.IsWindowsVersionAtLeast(5) && ProcessId is { } processId)
+        {
+            PInvoke.AllowSetForegroundWindow((uint)processId);
         }
     }
 
@@ -143,15 +174,15 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
 
         if (!_shutdown.IsCancellationRequested)
         {
-            RecordFailure(new InvalidOperationException("The window process ended unexpectedly."));
+            RecordFailure(new InvalidOperationException("The window process ended unexpectedly."), isRequestedByPerson: false);
         }
     }
 
-    private void RecordFailure(Exception exception)
+    private void RecordFailure(Exception exception, bool isRequestedByPerson)
     {
         LogFailure(exception);
 
-        if (_restartPolicy.RecordFailure())
+        if (_restartPolicy.RecordFailure() || isRequestedByPerson)
         {
             Failed?.Invoke(this, new DesktopFailedEventArgs { Exception = exception });
         }

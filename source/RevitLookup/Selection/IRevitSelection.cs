@@ -31,6 +31,12 @@ internal interface IRevitSelection<TDocument> where TDocument : class
     event EventHandler<SelectedReferences<TDocument>>? Changed;
 
     /// <summary>
+    ///     Returns the selection of the active document.
+    /// </summary>
+    /// <returns>The references and their document, or <see langword="null" /> if no document is open.</returns>
+    SelectedReferences<TDocument>? GetSelection();
+
+    /// <summary>
     ///     Finds the object that a reference selects.
     /// </summary>
     /// <param name="document">The document of the reference.</param>

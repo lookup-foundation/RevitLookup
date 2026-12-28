@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Tests.Inspection.Model;
+using RevitLookup.Tests.Sessions;
 
 namespace RevitLookup.Tests.Inspection;
 
