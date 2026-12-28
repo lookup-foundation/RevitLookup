@@ -31,6 +31,12 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
 {
     private AddinClient? _client;
 
+    /// <summary>
+    ///     Gets the client with the contracts of the add-in.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The connection isn't open.</exception>
+    public AddinClient Client => _client ?? throw new InvalidOperationException("The connection to the add-in isn't open.");
+
     /// <inheritdoc />
     /// <remarks>The task completes after the handshake.</remarks>
     public async Task StartAsync(CancellationToken cancellationToken)
