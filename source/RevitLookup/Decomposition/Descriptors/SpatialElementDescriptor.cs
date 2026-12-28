@@ -56,22 +56,22 @@ public sealed class SpatialElementDescriptor(SpatialElement spatialElement) : El
                 .Add(spatialElement.GetBoundarySegments(new SpatialElementBoundaryOptions
                 {
                     SpatialElementBoundaryLocation = SpatialElementBoundaryLocation.Center,
-                    StoreFreeBoundaryFaces = true
+                    StoreFreeBoundaryFaces = false
                 }), "Center")
                 .Add(spatialElement.GetBoundarySegments(new SpatialElementBoundaryOptions
                 {
                     SpatialElementBoundaryLocation = SpatialElementBoundaryLocation.CoreBoundary,
-                    StoreFreeBoundaryFaces = true
+                    StoreFreeBoundaryFaces = false
                 }), "Core boundary")
                 .Add(spatialElement.GetBoundarySegments(new SpatialElementBoundaryOptions
                 {
                     SpatialElementBoundaryLocation = SpatialElementBoundaryLocation.Finish,
-                    StoreFreeBoundaryFaces = true
+                    StoreFreeBoundaryFaces = false
                 }), "Finish")
                 .Add(spatialElement.GetBoundarySegments(new SpatialElementBoundaryOptions
                 {
                     SpatialElementBoundaryLocation = SpatialElementBoundaryLocation.CoreCenter,
-                    StoreFreeBoundaryFaces = true
+                    StoreFreeBoundaryFaces = false
                 }), "Core center")
                 .Consume();
         }
