@@ -24,7 +24,7 @@ using StreamJsonRpc;
 namespace RevitLookup.Desktop.Geometry;
 
 /// <summary>
-///     Represents the shapes in the views of Revit, which are the same in all windows.
+///     Represents the shapes in the views of Revit that all windows show.
 /// </summary>
 /// <remarks>
 ///     <para>The add-in determines the list. A change of the settings changes the look of the visible shapes.</para>

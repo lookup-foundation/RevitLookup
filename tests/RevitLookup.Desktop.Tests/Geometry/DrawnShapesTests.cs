@@ -91,7 +91,7 @@ internal sealed class DrawnShapesTests
     }
 
     [Test]
-    public async Task Look_HiddenShape_StaysHidden(CancellationToken cancellationToken)
+    public async Task Look_HiddenShape_AddsNoShape(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);

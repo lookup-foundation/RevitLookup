@@ -210,7 +210,7 @@ internal sealed class RevitGeometryTests : IDisposable
     }
 
     [Test]
-    public async Task Hide_OneShape_LeavesOther(CancellationToken cancellationToken)
+    public async Task Hide_OneShape_PreservesOther(CancellationToken cancellationToken)
     {
         // Arrange
         var wall = await DrawAsync(await OpenAsync("201", cancellationToken), BlueStyle, cancellationToken);
