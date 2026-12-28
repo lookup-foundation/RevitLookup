@@ -60,6 +60,7 @@ internal sealed class IdentifierElementsTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.OpenReferenceAsync(cancellationToken);
         await window.OpenMembersAsync("BuiltInParameter.WALL_USER_HEIGHT_PARAM", cancellationToken);
+        await window.WaitForElementsAsync(cancellationToken);
 
         // Act
         var button = FindButton(window)!;
