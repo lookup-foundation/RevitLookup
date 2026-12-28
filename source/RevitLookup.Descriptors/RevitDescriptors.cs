@@ -18,6 +18,7 @@ using Autodesk.Revit.DB.Lighting;
 using RevitLookup.Descriptors.Elements;
 using RevitLookup.Descriptors.Families;
 using RevitLookup.Descriptors.Hosts;
+using RevitLookup.Descriptors.Parameters;
 using RevitLookup.Descriptors.Storage;
 
 namespace RevitLookup.Descriptors;
@@ -77,6 +78,19 @@ public static class RevitDescriptors
         .Add<FamilySizeTableColumn>(static column => new FamilySizeTableColumnDescriptor(column))
         .Add<LightFamily>(static lightFamily => new LightFamilyDescriptor(lightFamily))
         .Add<ReferencePoint>(static referencePoint => new ReferencePointDescriptor(referencePoint))
+
+        // Parameters
+        .Add<Parameter>(static parameter => new ParameterDescriptor(parameter))
+        .Add<FamilyParameter>(static familyParameter => new FamilyParameterDescriptor(familyParameter))
+        .Add<GlobalParameter>(static globalParameter => new GlobalParameterDescriptor(globalParameter))
+#if REVIT2024_OR_GREATER
+        .Add<EvaluatedParameter>(static parameter => new EvaluatedParameterDescriptor(parameter))
+#endif
+        .Add<Definition>(static definition => new DefinitionDescriptor(definition))
+        .Add<ExternalDefinition>(static externalDefinition => new ExternalDefinitionDescriptor(externalDefinition))
+        .Add<DefinitionFile>(static definitionFile => new DefinitionFileDescriptor(definitionFile))
+        .Add<DefinitionGroup>(static definitionGroup => new DefinitionGroupDescriptor(definitionGroup))
+        .Add<DefinitionBindingMapIterator>(static iterator => new DefinitionBindingMapIteratorDescriptor(iterator))
 
         // Extensible Storage
         .Add<Entity>(static entity => new EntityDescriptor(entity))
