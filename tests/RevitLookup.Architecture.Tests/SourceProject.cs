@@ -49,6 +49,7 @@ internal sealed record SourceProject(string Name, HashSet<string> References)
             .SelectMany(output => output.EnumerateDirectories($"{configuration}*"))
             .SelectMany(output => output.EnumerateFiles($"{name}.references.txt", SearchOption.AllDirectories))
             .SelectMany(file => File.ReadLines(file.FullName))
+            .Select(path => Path.GetFileNameWithoutExtension(path))
             .ToHashSet();
 
         if (references.Count == 0)

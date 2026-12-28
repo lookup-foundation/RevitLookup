@@ -7,7 +7,7 @@ The window and the command line are separate processes that exchange data with t
 ## Architecture
 
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
-* No project references WPF. The exception is `RevitLookup`, for the types that the Revit API requires for the images of the ribbon.
+* No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
 * `RevitLookup` references `RevitLookup.Descriptors` and `RevitLookup.Contracts`. `RevitLookup.Desktop`, `RevitLookup.Cli`, and `RevitLookup.Playground` reference only `RevitLookup.Contracts`. The descriptors and the contracts reference no project of the solution.
 * Add a case to `RevitLookup.Architecture.Tests` in the commit that adds a project to `source`.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
@@ -16,6 +16,7 @@ The window and the command line are separate processes that exchange data with t
 * Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
 * Version the contracts. A test fixes the names of their methods and fields.
 * Never check for a type of the Revit API outside a descriptor.
+* A descriptor disables a member only if the member waits for the user, closes the document, changes the document, or invalidates the object.
 * `RevitLookup.Desktop` and `RevitLookup.Cli` compile with Native AOT and without warnings. Use a source generator in place of reflection.
 * Every type of the add-in and the descriptors compiles for every supported version of Revit.
 
@@ -33,6 +34,7 @@ The window and the command line are separate processes that exchange data with t
 
 * A project with logic has the test project `tests/<Project>.Tests`. The commit that adds the first logic to a project adds its test project.
 * A test that doesn't require Revit runs on Linux and Windows.
+* The solution and the workflow never start a test that requires Revit.
 
 ## Folders
 
@@ -73,14 +75,19 @@ Never change the following identifiers:
 
 * `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, and the geometry in the views.
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll`.
-* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, and the handshake.
+* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, and the start of the window process.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Playground` — the emulator of the add-in with a generated model.
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages.
-* `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects.
-* `tests/<Project>.Tests` — the tests of one project.
+* `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, and the types that the descriptors describe.
+* `tests/RevitLookup.Descriptors.Tests` — the descriptors in a real Revit.
+* `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
+* `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
+* `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.
+* `tests/Installer.Msi.Tests` — the identity, the folders, and the features of the MSI packages.
+* `tests/Installer.Msi.Abstractions.Tests` — the manifest, the names of the packages, and the product version.
 * `build` — the build pipeline: the compilation, the tests, the packages, the signatures, and the release.
 
 ## Build and verify

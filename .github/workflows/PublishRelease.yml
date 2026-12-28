@@ -13,6 +13,7 @@ concurrency:
 permissions:
   contents: write
   discussions: write
+  packages: read
 
 jobs:
   windows:
@@ -34,7 +35,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'nuget.config') }}
           restore-keys: ${{ runner.os }}-nuget-
 
       - name: Publish release
@@ -42,6 +43,7 @@ jobs:
         working-directory: "build"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NuGetPackageSourceCredentials_lookup-foundation: Username=token;Password=${{ github.token }}
           Publish__Version: ${{ github.ref_name }}
           Publish__WinGetToken: ${{ secrets.WINGET_TOKEN }}
           Signing__VaultUri: ${{ secrets.AZURE_VAULT_URI }}
