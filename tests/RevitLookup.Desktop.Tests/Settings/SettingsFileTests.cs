@@ -41,7 +41,9 @@ internal sealed class SettingsFileTests
                                                                      "background": "mica",
                                                                      "hasWindowsAccentColor": true,
                                                                      "isAboveRevit": true,
-                                                                     "isWindowSizeRemembered": false
+                                                                     "isWindowSizeRemembered": false,
+                                                                     "hasModifyTabButton": false,
+                                                                     "decimalDigitCount": null
                                                                    }
                                                                    """.ReplaceLineEndings("\n"));
     }

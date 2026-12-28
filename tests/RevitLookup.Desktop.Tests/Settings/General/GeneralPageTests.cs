@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
@@ -38,7 +39,8 @@ internal sealed class GeneralPageTests
 
         // Act
         window.FindVisible<ListBox>().Single(list => list.Classes.Contains("tiles")).SelectedIndex = 2;
-        window.FindVisible<Segmented>().Single().SelectedIndex = 3;
+        FindSegmented(window, "Background").SelectedIndex = 3;
+        FindSegmented(window, "Digits after the point").SelectedIndex = 2;
         foreach (var toggle in window.FindVisible<ToggleSwitch>())
         {
             toggle.IsChecked = !toggle.IsChecked;
@@ -51,8 +53,29 @@ internal sealed class GeneralPageTests
             Background = WindowBackground.Mica,
             HasWindowsAccentColor = false,
             IsAboveRevit = false,
-            IsWindowSizeRemembered = true
+            IsWindowSizeRemembered = true,
+            HasModifyTabButton = true,
+            DecimalDigitCount = 3
         });
+    }
+
+    [Test]
+    [Arguments(0, "Example: 0.4101049869")]
+    [Arguments(1, "Example: 0.41. Copy takes 0.4101049869.")]
+    [Arguments(3, "Example: 0.410105. Copy takes 0.4101049869.")]
+    public async Task DecimalDigits_Item_ShowsExample(int index, string expectedDescription, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Settings);
+
+        // Act
+        FindSegmented(window, "Digits after the point").SelectedIndex = index;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(window.FindVisible<SettingsCard>().Single(static card => card.Header is "Digits after the point").Description).IsEqualTo(expectedDescription);
     }
 
     [Test]
@@ -78,8 +101,13 @@ internal sealed class GeneralPageTests
         await Assert.That(settings.Current).IsEqualTo(new GeneralSettings());
     }
 
+    private static Segmented FindSegmented(MainWindow window, string name)
+    {
+        return window.FindVisible<Segmented>().Single(segmented => AutomationProperties.GetName(segmented) == name);
+    }
+
     private static (int ThemeIndex, int BackgroundIndex) GetIndexes(MainWindow window)
     {
-        return (window.FindVisible<ListBox>().Single(list => list.Classes.Contains("tiles")).SelectedIndex, window.FindVisible<Segmented>().Single().SelectedIndex);
+        return (window.FindVisible<ListBox>().Single(list => list.Classes.Contains("tiles")).SelectedIndex, FindSegmented(window, "Background").SelectedIndex);
     }
 }

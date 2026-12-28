@@ -22,6 +22,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -47,6 +48,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     public static readonly TimeSpan ClearDelay = TimeSpan.FromMilliseconds(300);
 
     private readonly DetailsReader _detailsReader;
+    private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ILogger<DetailsViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
@@ -54,6 +56,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private readonly TimeProvider _timeProvider;
     private InspectorRow? _row;
     private InspectorStep? _step;
+    private (DetailsSubject Subject, DetailsSupplement? Supplement)? _shownData;
     private DetailsSubject? _subject;
 
     /// <summary>
@@ -62,18 +65,21 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="settings">The choice of a person for the pane.</param>
+    /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public DetailsViewModel(ObjectReader objectReader, OpenObjects openObjects, SettingsFile<DetailsSettings> settings, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
+    public DetailsViewModel(ObjectReader objectReader, OpenObjects openObjects, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
     {
         _detailsReader = new DetailsReader(objectReader);
         _objectReader = objectReader;
         _openObjects = openObjects;
         _settings = settings;
+        _generalSettings = generalSettings;
         _timeProvider = timeProvider;
         _logger = logger;
 
         settings.Changed += OnSettingsChanged;
+        generalSettings.Changed += OnGeneralSettingsChanged;
     }
 
     /// <summary>
@@ -136,6 +142,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _settings.Changed -= OnSettingsChanged;
+        _generalSettings.Changed -= OnGeneralSettingsChanged;
         Show(null);
         RunActionCommand.Cancel();
     }
@@ -283,7 +290,8 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         ClearCommand.Cancel();
         Source = (object?)_row ?? _step;
         ActionFailure = null;
-        Content = DetailsContent.Create(subject, supplement);
+        _shownData = (subject, supplement);
+        Content = DetailsContent.Create(subject, supplement, _generalSettings.Current.DecimalDigitCount);
     }
 
     private void Clear()
@@ -291,6 +299,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         ClearCommand.Cancel();
         Source = null;
         ActionFailure = null;
+        _shownData = null;
         Content = null;
         Failures = [];
     }
@@ -343,6 +352,14 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(IsVisibleInWideWindow));
+    }
+
+    private void OnGeneralSettingsChanged(object? sender, EventArgs eventArgs)
+    {
+        if (_shownData is var (subject, supplement))
+        {
+            Content = DetailsContent.Create(subject, supplement, _generalSettings.Current.DecimalDigitCount);
+        }
     }
 
     [LoggerMessage(LogLevel.Warning, "A request of the details failed")]

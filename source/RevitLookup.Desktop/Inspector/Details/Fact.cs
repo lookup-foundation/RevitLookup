@@ -28,4 +28,9 @@ internal sealed record Fact
     ///     Gets the text, or <see langword="null" /> if Revit hasn't returned it.
     /// </summary>
     public required string? Text { get; init; }
+
+    /// <summary>
+    ///     Gets the text with all digits, or <see langword="null" /> if <see cref="Text" /> contains no rounded number.
+    /// </summary>
+    public string? CompleteText { get; init; }
 }

@@ -45,4 +45,16 @@ internal sealed record GeneralSettings
     ///     Gets or initializes a value indicating whether the window opens with the place and the size of its last use.
     /// </summary>
     public bool IsWindowSizeRemembered { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether the tab Modify of Revit has the button Selection.
+    /// </summary>
+    /// <remarks>The add-in reads the value from the file and changes the tab.</remarks>
+    public bool HasModifyTabButton { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the number of digits after the point, or <see langword="null" /> for all digits.
+    /// </summary>
+    /// <remarks>A <see cref="double" /> has <see href="https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double">up to 15 decimal digits of precision</see>. The property returns <see langword="null" /> for a number outside the range from 0 to 15.</remarks>
+    public int? DecimalDigitCount { get; init => field = value is >= 0 and <= 15 ? value : null; }
 }

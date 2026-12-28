@@ -100,7 +100,7 @@ internal sealed class DetailsContentTests
         var member = CreateMember(new NumberValue { Value = 2, Text = "2" });
 
         // Act
-        var content = DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member, PreviousText = "1" }, DetailsSupplement.Empty);
+        var content = DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member, PreviousText = "1" }, DetailsSupplement.Empty, decimalDigitCount: null);
 
         // Assert
         await Assert.That(GetFacts(content)).Contains("Before: 1");
@@ -212,7 +212,7 @@ internal sealed class DetailsContentTests
         };
 
         // Act
-        var content = DetailsContent.Create(new ObjectSubject { Object = inspectedObject }, DetailsSupplement.Empty);
+        var content = DetailsContent.Create(new ObjectSubject { Object = inspectedObject }, DetailsSupplement.Empty, decimalDigitCount: null);
 
         // Assert
         using (Assert.Multiple())
@@ -224,7 +224,7 @@ internal sealed class DetailsContentTests
 
     private static DetailsContent Create(InspectedMember member)
     {
-        return DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member with { State = MemberState.Pending, Value = null } }, DetailsSupplement.Empty);
+        return DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member with { State = MemberState.Pending, Value = null } }, DetailsSupplement.Empty, decimalDigitCount: null);
     }
 
     private static InspectedMember CreateMember(InspectedValue? value)

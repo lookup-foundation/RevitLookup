@@ -102,6 +102,20 @@
             <ui:SettingsCard Header="Remember the window size">
                 <ToggleSwitch AutomationProperties.Name="Remember the window size" IsChecked="{Binding IsWindowSizeRemembered}" />
             </ui:SettingsCard>
+            <ui:SettingsCard Header="Button on the Modify tab">
+                <ToggleSwitch AutomationProperties.Name="Button on the Modify tab" IsChecked="{Binding HasModifyTabButton}" />
+            </ui:SettingsCard>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup Header="Values">
+            <ui:SettingsCard Header="Digits after the point" Description="{Binding DecimalDigitExample}">
+                <ui:Segmented AutomationProperties.Name="Digits after the point" SelectedIndex="{Binding DecimalDigitIndex}">
+                    <ui:SegmentedItem Content="All" />
+                    <ui:SegmentedItem Content="2" />
+                    <ui:SegmentedItem Content="3" />
+                    <ui:SegmentedItem Content="6" />
+                </ui:Segmented>
+            </ui:SettingsCard>
         </ui:SettingsGroup>
     </StackPanel>
 

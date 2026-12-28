@@ -205,7 +205,7 @@
                         VerticalAlignment="Center"
                         Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Content="{Binding PreviousText, StringFormat='was {0}'}"
+                        Content="{Binding RoundedPreviousText, StringFormat='was {0}'}"
                         IsVisible="{Binding PreviousText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <ui:SymbolIcon
                         Classes="muted small"

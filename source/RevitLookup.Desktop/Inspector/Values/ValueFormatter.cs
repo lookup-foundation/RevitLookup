@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Windows.Input;
 using Avalonia.Media;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -42,7 +41,7 @@ internal static class ValueFormatter
     /// <summary>
     ///     Converts a member to the value that its row shows.
     /// </summary>
-    /// <param name="content">The member and the command that opens its value.</param>
+    /// <param name="content">The member, the command that opens its value, and the number of digits.</param>
     /// <returns>The value.</returns>
     public static FormattedValue Format(MemberContent content)
     {
@@ -51,7 +50,7 @@ internal static class ValueFormatter
         return member.State switch
         {
             MemberState.Pending => Pending,
-            MemberState.Evaluated when member.Value is not null => Format(member.Value, content.OpenCommand),
+            MemberState.Evaluated when member.Value is not null => Format(member.Value, content),
             MemberState.Deferred => Deferred,
             MemberState.ArgumentsRequired => ArgumentsRequired,
             MemberState.Disabled => Disabled,
@@ -81,7 +80,7 @@ internal static class ValueFormatter
         return state?.Reason;
     }
 
-    private static FormattedValue Format(InspectedValue value, ICommand openCommand)
+    private static FormattedValue Format(InspectedValue value, MemberContent content)
     {
         return value switch
         {
@@ -89,9 +88,9 @@ internal static class ValueFormatter
             VoidValue => Void,
             Contracts.Inspection.Values.TextValue text => new TextValue(text.Length > text.Text.Length ? $"{text.Text}…" : text.Text),
             BooleanValue boolean => new FlagValue(boolean.Value),
-            NumberValue number => new TextValue(number.Text),
-            Contracts.Inspection.Values.QuantityValue quantity => FormatQuantity(quantity),
-            Contracts.Inspection.Values.VectorValue vector => FormatVector(vector),
+            NumberValue number => new TextValue(NumberText.Round(number, number.Text, content.DecimalDigitCount)),
+            Contracts.Inspection.Values.QuantityValue quantity => FormatQuantity(quantity, NumberText.Round(quantity, quantity.Text, content.DecimalDigitCount)),
+            Contracts.Inspection.Values.VectorValue vector => FormatVector(NumberText.Round(vector, vector.Text, content.DecimalDigitCount)),
             Contracts.Inspection.Values.ColorValue color => Color.TryParse(color.Hex, out var parsedColor) ? new ColorValue(parsedColor) : new TextValue(color.Text),
             EnumValue enumeration => new TextValue(enumeration.Text),
             FileValue file => new PathValue(file.Path),
@@ -99,9 +98,9 @@ internal static class ValueFormatter
             ForgeTypeIdValue typeId => new TextValue(typeId.Id),
             InvalidElementIdValue elementId => new AbsentValue { Name = "no element", Detail = $"ElementId.InvalidElementId ({elementId.Text})" },
             ImageValue image => new PictureValue { Width = image.Width, Height = image.Height },
-            ObjectValue item => new LinkValue(item.Text, Detail: null, openCommand),
+            ObjectValue item => new LinkValue(item.Text, Detail: null, content.OpenCommand),
             CollectionValue { ItemCount: 0 } => new AbsentValue { Name = value.Text },
-            CollectionValue collection => new LinkValue(collection.Text, string.Join(", ", collection.FirstItems), openCommand),
+            CollectionValue collection => new LinkValue(collection.Text, string.Join(", ", collection.FirstItems), content.OpenCommand),
             UnknownValue unknown => new TextValue(unknown.Text)
         };
     }
@@ -117,15 +116,15 @@ internal static class ValueFormatter
     }
 
     // The notation of some units contains no separate number, for example feet and fractional inches
-    private static FormattedValue FormatQuantity(Contracts.Inspection.Values.QuantityValue quantity)
+    private static FormattedValue FormatQuantity(Contracts.Inspection.Values.QuantityValue quantity, string text)
     {
         var unit = $" {quantity.Unit}";
 
-        return quantity.Text.EndsWith(unit, StringComparison.Ordinal) ? new QuantityValue(quantity.Text[..^unit.Length], quantity.Unit) : new TextValue(quantity.Text);
+        return text.EndsWith(unit, StringComparison.Ordinal) ? new QuantityValue(text[..^unit.Length], quantity.Unit) : new TextValue(text);
     }
 
-    private static FormattedValue FormatVector(Contracts.Inspection.Values.VectorValue vector)
+    private static FormattedValue FormatVector(string text)
     {
-        return vector.Text.Split(", ") is [var x, var y, var z] ? new VectorValue(x, y, z) : new TextValue(vector.Text);
+        return text.Split(", ") is [var x, var y, var z] ? new VectorValue(x, y, z) : new TextValue(text);
     }
 }

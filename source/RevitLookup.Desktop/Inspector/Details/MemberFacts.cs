@@ -18,9 +18,11 @@ using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Values;
 using ColorValue = RevitLookup.Contracts.Inspection.Values.ColorValue;
 using QuantityValue = RevitLookup.Contracts.Inspection.Values.QuantityValue;
 using TextValue = RevitLookup.Contracts.Inspection.Values.TextValue;
+using VectorValue = RevitLookup.Contracts.Inspection.Values.VectorValue;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -40,15 +42,16 @@ internal static class MemberFacts
     /// </summary>
     /// <param name="subject">The member.</param>
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The facts.</returns>
-    public static IEnumerable<Fact> Create(MemberSubject subject, DetailsSupplement? supplement)
+    public static IEnumerable<Fact> Create(MemberSubject subject, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         var member = subject.Member;
 
         return
         [
-            .. CreateResult(member, supplement),
-            .. CreateText("Before", subject.PreviousText),
+            .. CreateResult(member, supplement, decimalDigitCount),
+            .. CreatePreviousValue(member, subject.PreviousText, decimalDigitCount),
             .. CreateDeclaration(member),
             .. CreateCost(member)
         ];
@@ -76,23 +79,24 @@ internal static class MemberFacts
         ];
     }
 
-    private static IEnumerable<Fact> CreateResult(InspectedMember member, DetailsSupplement? supplement)
+    private static IEnumerable<Fact> CreateResult(InspectedMember member, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return member switch
         {
             { State: MemberState.Pending } => [new Fact { Name = "Value", Text = null }],
             { State: MemberState.Failed, Exception: { } exception } => [.. CreateText("Exception", TypeName.Format(exception.Type)), .. CreateText("Message", exception.Message)],
-            { State: MemberState.Evaluated, Value: { } value } => CreateValue(value, supplement),
+            { State: MemberState.Evaluated, Value: { } value } => CreateValue(value, supplement, decimalDigitCount),
             _ => []
         };
     }
 
-    private static IEnumerable<Fact> CreateValue(InspectedValue value, DetailsSupplement? supplement)
+    private static IEnumerable<Fact> CreateValue(InspectedValue value, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return value switch
         {
             VoidValue => [],
-            QuantityValue quantity => [.. CreateText("Value", quantity.Text), CreateNumber("Internal", $"{quantity.InternalValue}")],
+            NumberValue or VectorValue => [CreateRounded("Value", value.Text, NumberText.Round(value, value.Text, decimalDigitCount))],
+            QuantityValue quantity => [CreateRounded("Value", quantity.Text, NumberText.Round(quantity, quantity.Text, decimalDigitCount)), CreateInternalValue(quantity, decimalDigitCount)],
             ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(parsedColor),
             FileValue file => CreatePath(new PathValue(file.Path)),
             ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
@@ -175,6 +179,23 @@ internal static class MemberFacts
             >= BytesPerKilobyte => CreateNumber("Memory", $"{(double)bytes / BytesPerKilobyte:0.#} KB"),
             _ => CreateNumber("Memory", $"{bytes} B")
         };
+    }
+
+    private static IEnumerable<Fact> CreatePreviousValue(InspectedMember member, string? text, int? decimalDigitCount)
+    {
+        return member.Value is { } value && text is not null ? [CreateRounded("Before", text, NumberText.RoundPrevious(value, text, decimalDigitCount))] : CreateText("Before", text);
+    }
+
+    private static Fact CreateInternalValue(QuantityValue quantity, int? decimalDigitCount)
+    {
+        var text = quantity.InternalValue.ToString(CultureInfo.InvariantCulture);
+
+        return CreateRounded("Internal", text, NumberText.Round(text, decimalDigitCount));
+    }
+
+    private static Fact CreateRounded(string name, string completeText, string text)
+    {
+        return new Fact { Name = name, Text = text, CompleteText = text == completeText ? null : completeText };
     }
 
     private static IEnumerable<Fact> CreateText(string name, string? text)
