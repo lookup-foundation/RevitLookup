@@ -181,6 +181,12 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
                 // The list shows why Revit didn't return an object
                 Inspector.Refresh();
                 break;
+            case nameof(ExplorerViewModel.IsFindingObjects) when Explorer.IsFindingObjects:
+                Inspector.Pause();
+                break;
+            case nameof(ExplorerViewModel.IsFindingObjects):
+                Inspector.Resume();
+                break;
             case nameof(ExplorerViewModel.IsWaiting):
                 OnPropertyChanged(nameof(IsWaiting));
                 break;
