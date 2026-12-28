@@ -21,11 +21,11 @@ namespace RevitLookup.Playground.Inspection;
 /// <summary>
 ///     Represents the objects with the identifiers that the clients received.
 /// </summary>
-/// <remarks>An object with the same path in the same document has one identifier. The identifier refers to the last value of the path.</remarks>
+/// <remarks>Each response contains another identifier for the same object, as in the add-in. An identifier refers to the last value of its path in the document.</remarks>
 internal sealed class OpenObjects
 {
-    private readonly Dictionary<string, OpenObject> _objects = [];
-    private readonly Dictionary<(string? DocumentId, string Path), OpenObject> _objectsByPath = [];
+    private readonly Dictionary<(string? DocumentId, string Path), OpenObject> _objects = [];
+    private readonly Dictionary<string, (string? DocumentId, string Path)> _keys = [];
     private readonly Lock _lock = new();
     private int _lastNumber;
 
@@ -57,17 +57,17 @@ internal sealed class OpenObjects
         var element = item as SampleElement ?? (item.Key is null ? owner?.Element : null);
         var document = element?.Document ?? item as SampleDocument ?? (item.Key is null ? owner?.Document : null);
 
-        lock (_lock)
-        {
-            var key = (document?.Id, item.Key ?? path);
-            var id = _objectsByPath.TryGetValue(key, out var previousObject) ? previousObject.Id : $"o:{++_lastNumber}";
-            var openObject = new OpenObject { Id = id, Path = item.Key ?? path, Item = item, Document = document, Element = element };
+        return Add(new OpenObject { Id = CreateId(), Path = item.Key ?? path, Item = item, Document = document, Element = element });
+    }
 
-            _objects[id] = openObject;
-            _objectsByPath[key] = openObject;
-
-            return openObject;
-        }
+    /// <summary>
+    ///     Opens an object that has another identifier.
+    /// </summary>
+    /// <param name="openObject">The open object.</param>
+    /// <returns>The same object with a new identifier.</returns>
+    public OpenObject Open(OpenObject openObject)
+    {
+        return Add(openObject with { Id = CreateId() });
     }
 
     /// <summary>
@@ -82,7 +82,7 @@ internal sealed class OpenObjects
         OpenObject? openObject;
         lock (_lock)
         {
-            openObject = _objects.GetValueOrDefault(id);
+            openObject = _keys.TryGetValue(id, out var key) ? _objects[key] with { Id = id } : null;
         }
 
         return openObject switch
@@ -104,10 +104,7 @@ internal sealed class OpenObjects
         {
             foreach (var id in ids)
             {
-                if (_objects.Remove(id, out var openObject))
-                {
-                    _objectsByPath.Remove((openObject.Document?.Id, openObject.Path));
-                }
+                _keys.Remove(id);
             }
         }
     }
@@ -119,10 +116,28 @@ internal sealed class OpenObjects
     {
         lock (_lock)
         {
+            _keys.Clear();
             _objects.Clear();
-            _objectsByPath.Clear();
         }
 
         Cleared?.Invoke(this, EventArgs.Empty);
+    }
+
+    private string CreateId()
+    {
+        return $"o:{Interlocked.Increment(ref _lastNumber)}";
+    }
+
+    private OpenObject Add(OpenObject openObject)
+    {
+        var key = (openObject.Document?.Id, openObject.Path);
+
+        lock (_lock)
+        {
+            _keys.Add(openObject.Id, key);
+            _objects[key] = openObject;
+        }
+
+        return openObject;
     }
 }

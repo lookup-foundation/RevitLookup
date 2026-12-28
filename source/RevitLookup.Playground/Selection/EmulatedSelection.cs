@@ -76,7 +76,7 @@ internal sealed class EmulatedSelection : ISelection
     {
         return _queue.RunAsync(() =>
         {
-            var selectedObjects = request.ObjectIds.Select(GetSelectableObject).ToArray();
+            var selectedObjects = request.ObjectIds.Select(id => _objects.Open(GetSelectableObject(id))).ToArray();
             Select(selectedObjects);
 
             return selectedObjects.Length;
@@ -208,7 +208,7 @@ internal sealed class EmulatedSelection : ISelection
 
     private void Select(IReadOnlyList<OpenObject> selectedObjects)
     {
-        if (!_selectedObjects.SequenceEqual(selectedObjects))
+        if (_selectedObjects.Count != selectedObjects.Count || !_selectedObjects.Zip(selectedObjects).All(static pair => pair.First.IsSame(pair.Second)))
         {
             _selectedObjects = selectedObjects;
             Changed?.Invoke(this, new SelectionState { ObjectIds = selectedObjects.Select(static selectedObject => selectedObject.Id).ToArray() });

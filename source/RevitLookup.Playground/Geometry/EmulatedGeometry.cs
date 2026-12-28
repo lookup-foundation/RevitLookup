@@ -74,7 +74,7 @@ internal sealed class EmulatedGeometry : IGeometry
                 throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
             }
 
-            var shapeId = _shapes.Find(shape => shape.Object.Id == openObject.Id).Id;
+            var shapeId = _shapes.Find(shape => shape.Object.IsSame(openObject)).Id;
             if (shapeId is null)
             {
                 shapeId = $"s:{++_lastShapeNumber}";

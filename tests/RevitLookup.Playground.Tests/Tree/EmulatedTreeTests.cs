@@ -87,7 +87,7 @@ internal sealed class EmulatedTreeTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(portion.Rows).IsEquivalentTo(materials.Skip(100));
+            await Assert.That(portion.Rows.Select(row => row.RowId)).IsEquivalentTo(materials.Skip(100).Select(row => row.RowId));
             await Assert.That(portion.Skip).IsEqualTo(100);
             await Assert.That(portion.TotalCount).IsEqualTo(131);
         }

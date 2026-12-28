@@ -48,6 +48,16 @@ internal sealed record OpenObject
     public SampleElement? Element { get; init; }
 
     /// <summary>
+    ///     Determines whether another identifier refers to the same object.
+    /// </summary>
+    /// <param name="other">The object with the other identifier.</param>
+    /// <returns><see langword="true" /> if both objects have the same path in the same document; otherwise, <see langword="false" />.</returns>
+    public bool IsSame(OpenObject other)
+    {
+        return Path == other.Path && Document == other.Document;
+    }
+
+    /// <summary>
     ///     Determines whether Revit contains the object.
     /// </summary>
     /// <param name="activeDocument">The document that is open in Revit, or <see langword="null" /> if no document is open.</param>

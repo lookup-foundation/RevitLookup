@@ -382,6 +382,23 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    public async Task Release_OneOfTwoIdentifiers_PreservesOther(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var releasedWall = await connection.OpenAsync(Wall, cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        await connection.Client.Inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = [releasedWall.ObjectId] }, cancellationToken);
+        var result = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+
+        // Assert
+        await Assert.That(wall.ObjectId).IsNotEqualTo(releasedWall.ObjectId);
+        await Assert.That(result.Objects.Single().Element).IsEqualTo(releasedWall.Element);
+    }
+
+    [Test]
     public async Task Read_DeletedElement_IsRejected(CancellationToken cancellationToken)
     {
         // Arrange

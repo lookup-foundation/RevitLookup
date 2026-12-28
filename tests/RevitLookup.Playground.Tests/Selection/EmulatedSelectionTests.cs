@@ -35,9 +35,10 @@ internal sealed class EmulatedSelectionTests
         // Act
         await connection.Client.Selection.SelectAsync(new SelectObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
         var state = await changedState.Task.WaitAsync(cancellationToken);
+        var selection = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = state.ObjectIds }, cancellationToken);
 
         // Assert
-        await Assert.That(state.ObjectIds).IsEquivalentTo([wall.ObjectId]);
+        await Assert.That(selection.Objects.Single().Element).IsEqualTo(wall.Element);
         await Assert.That(connection.Addin.Selection.SelectedElements.Single().Id).IsEqualTo(875211);
     }
 
