@@ -442,7 +442,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         try
         {
-            await _items.LoadAsync(_objectId, cancellationToken);
+            await _items.LoadAsync(_objectId, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
         }
         catch (RemoteRpcException exception)
         {

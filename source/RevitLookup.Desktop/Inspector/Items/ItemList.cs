@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;
@@ -27,6 +28,8 @@ internal sealed class ItemList : IDisposable
     private readonly ObjectReader _objectReader;
     private readonly Action<ItemRow, bool> _open;
     private readonly OpenObjects _openObjects;
+    private readonly TimeProvider _timeProvider;
+    private int _firstVisibleIndex;
     private IReadOnlyList<string> _receivedIds = [];
     private IReadOnlyList<ItemRow> _replacedRows = [];
 
@@ -42,6 +45,7 @@ internal sealed class ItemList : IDisposable
         _objectReader = objectReader;
         _openObjects = openObjects;
         _open = open;
+        _timeProvider = timeProvider;
         _itemReader = new ItemReader(objectReader, timeProvider);
     }
 
@@ -82,13 +86,29 @@ internal sealed class ItemList : IDisposable
     ///     Requests the objects of a collection.
     /// </summary>
     /// <param name="collectionId">The identifier of the collection.</param>
+    /// <param name="rowCount">The number of the rows that fit into the list, or <see langword="null" /> if a search requires the texts of all objects.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous read operation.</returns>
-    public async Task LoadAsync(string collectionId, CancellationToken cancellationToken)
+    /// <remarks>If the number of the objects changed, <see cref="Rows" /> contains the previous objects until Revit returns the texts of the next ones, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.</remarks>
+    public async Task LoadAsync(string collectionId, int? rowCount, CancellationToken cancellationToken)
     {
         var itemIds = await _objectReader.GetItemsAsync(collectionId, cancellationToken);
+        var rows = CreateRows(itemIds);
 
-        Show(itemIds);
+        try
+        {
+            if (Rows.Count > 0 && Rows.Count != rows.Length)
+            {
+                await PrepareAsync(rowCount is { } count ? [..rows.Skip(Math.Min(_firstVisibleIndex, rows.Length - count)).Take(count)] : rows, cancellationToken);
+            }
+        }
+        catch
+        {
+            _openObjects.Release(itemIds);
+            throw;
+        }
+
+        Show(rows);
         _openObjects.Release(_receivedIds);
         _receivedIds = itemIds;
     }
@@ -100,32 +120,27 @@ internal sealed class ItemList : IDisposable
     /// <remarks>Revit returns other identifiers for the same objects after each request. If the number of the objects is the same, the rows show the previous texts until Revit returns the current ones.</remarks>
     public void Show(IReadOnlyList<string> itemIds)
     {
-        _replacedRows = Rows.Count == itemIds.Count ? Rows : [];
-
-        Rows = itemIds.Select((itemId, index) => new ItemRow(index, itemId, index < _replacedRows.Count ? _replacedRows[index].Content : null, _open)).ToArray();
+        Show(CreateRows(itemIds));
     }
 
     /// <summary>
     ///     Finds the current row of an object after the last change of <see cref="Rows" />.
     /// </summary>
     /// <param name="previousRow">The row before the change.</param>
-    /// <returns>The row at the same position, or <see langword="null" /> if the number of the objects changed or the list didn't contain the row.</returns>
+    /// <returns>The row at the same position. If the number of the objects changed, the row of the same object, or <see langword="null" /> if Revit hasn't returned this object.</returns>
     public ItemRow? FindCurrent(InspectorRow? previousRow)
     {
-        if (previousRow is ItemRow row && Rows.Contains(row))
+        if (previousRow is not ItemRow row || Rows.Contains(row))
         {
-            return row;
+            return previousRow as ItemRow;
         }
 
-        for (var index = 0; index < _replacedRows.Count; index++)
+        if (_replacedRows.Contains(row))
         {
-            if (_replacedRows[index] == previousRow)
-            {
-                return Rows[index];
-            }
+            return Rows[row.Index];
         }
 
-        return null;
+        return Rows.FirstOrDefault(currentRow => currentRow.Item is { } item && item.Identity.Equals(row.Item?.Identity));
     }
 
     /// <summary>
@@ -195,7 +210,10 @@ internal sealed class ItemList : IDisposable
     /// <param name="rows">The visible rows of the list.</param>
     public void SetVisibleRows(IEnumerable<InspectorRow> rows)
     {
-        _itemReader.SetVisibleRows(rows.OfType<ItemRow>().ToArray());
+        var visibleRows = rows.OfType<ItemRow>().ToArray();
+
+        _firstVisibleIndex = visibleRows is [var firstRow, ..] ? firstRow.Index : 0;
+        _itemReader.SetVisibleRows(visibleRows);
     }
 
     /// <summary>
@@ -237,5 +255,35 @@ internal sealed class ItemList : IDisposable
     public void Dispose()
     {
         _openObjects.Release(_receivedIds);
+    }
+
+    private ItemRow[] CreateRows(IReadOnlyList<string> itemIds)
+    {
+        var previousRows = Rows.Count == itemIds.Count ? Rows : [];
+
+        return itemIds.Select((itemId, index) => new ItemRow(index, itemId, index < previousRows.Count ? previousRows[index].Content : null, _open)).ToArray();
+    }
+
+    private void Show(ItemRow[] rows)
+    {
+        _replacedRows = Rows.Count == rows.Length ? Rows : [];
+        Rows = rows;
+    }
+
+    /// <summary>
+    ///     Reads the texts of rows before the list shows them.
+    /// </summary>
+    private async Task PrepareAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    {
+        using var delay = new CancellationTokenSource(InspectorViewModel.ReplacementDelay, _timeProvider);
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, delay.Token);
+
+        try
+        {
+            await _itemReader.ReadUnreadAsync(rows, waiting.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+        }
     }
 }

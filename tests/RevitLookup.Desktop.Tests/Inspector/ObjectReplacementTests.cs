@@ -31,6 +31,7 @@ using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Workspace;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Sessions;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
@@ -68,7 +69,7 @@ internal sealed class ObjectReplacementTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width: 1400, height: 860);
+        window.Resize(width: 1400, height: 1100);
         await window.WaitForRowsAsync(cancellationToken);
         var branch = window.FindRow("Levels");
         await window.ExpandAsync(branch, cancellationToken);
@@ -365,6 +366,65 @@ internal sealed class ObjectReplacementTests
     }
 
     [Test]
+    [Arguments(2)]
+    [Arguments(5)]
+    public async Task Refresh_CollectionWithOtherCount_ShowsNoEmptyRow(int nextCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var items = desktop.Walls.Take(3).ToList<SampleObject>();
+        var window = await OpenItemsAsync(desktop, items, cancellationToken);
+        var step = window.Inspector.CurrentStep!;
+        step.SelectedRow = GetItems(step)[1];
+        var lists = new List<string> { string.Join(", ", items.Select(item => item.Name)) };
+
+        // Act
+        items.Clear();
+        items.AddRange(desktop.Walls.Skip(1).Take(nextCount));
+        window.Inspector.RefreshCommand.Execute(null);
+        await window.WaitAsync(() =>
+        {
+            lists.Add(string.Join(", ", GetItems(step).Select(row => row.Name)));
+
+            return GetItems(step).Length == nextCount && !step.IsLoading;
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(lists.Distinct()).IsEquivalentTo([lists[0], string.Join(", ", items.Select(item => item.Name))], CollectionOrdering.Matching);
+        await Assert.That(step.SelectedRow).IsEqualTo(GetItems(step)[0]).Because("the wall has another position in the collection");
+    }
+
+    [Test]
+    public async Task Refresh_CollectionWithoutTexts_ShowsNextObjectsAfterDelay(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var requestDuration = TimeSpan.FromSeconds(1);
+        var timeProvider = new DelayTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var items = desktop.Walls.Take(3).ToList<SampleObject>();
+        var window = await OpenItemsAsync(desktop, items, cancellationToken);
+        var step = window.Inspector.CurrentStep!;
+        desktop.Addin.Revit.Delay = requestDuration;
+
+        // Act
+        items.RemoveAt(0);
+        window.Inspector.RefreshCommand.Execute(null);
+        await window.WaitAsync(() => timeProvider.HasStarted(requestDuration), cancellationToken);
+        var requestCount = desktop.Requests!.Count("inspection/describe");
+        timeProvider.Advance(requestDuration);
+        await window.WaitAsync(() => desktop.Requests.Count("inspection/describe") > requestCount, cancellationToken);
+        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        ConnectedDesktop.Settle();
+        var itemCountBeforeDelay = GetItems(step).Length;
+        timeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        await window.WaitAsync(() => GetItems(step).Length == 2, cancellationToken);
+
+        // Assert
+        await Assert.That(itemCountBeforeDelay).IsEqualTo(3);
+        await Assert.That(GetItems(step)).All(row => row.IsUnread);
+    }
+
+    [Test]
     public async Task OpenParameter_ListOfParameters_RemainsUntilParameterOpens(CancellationToken cancellationToken)
     {
         // Arrange
@@ -393,6 +453,29 @@ internal sealed class ObjectReplacementTests
         await WaitForContentAsync(window, cancellationToken);
 
         return window;
+    }
+
+    /// <summary>
+    ///     Opens an object that contains the specified items during each request.
+    /// </summary>
+    private static async Task<MainWindow> OpenItemsAsync(ConnectedDesktop desktop, IReadOnlyList<SampleObject> items, CancellationToken cancellationToken)
+    {
+        var geometry = new SampleObject("Autodesk.Revit.DB.GeometryElement", "Geometry")
+        {
+            Key = "Geometry",
+            Values = memberName => memberName is "GetEnumerator" ? new SampleCollection(items.Count, () => items) : default(SampleValue?)
+        };
+
+        var window = await desktop.RequestWindowAsync(cancellationToken, geometry);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == items.Count, cancellationToken);
+
+        return window;
+    }
+
+    private static ItemRow[] GetItems(InspectorStep step)
+    {
+        return [..step.Rows.OfType<ItemRow>()];
     }
 
     private async Task WaitForContentAsync(MainWindow window, CancellationToken cancellationToken)
