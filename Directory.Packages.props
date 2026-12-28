@@ -41,6 +41,7 @@
 
         <!-- Communication -->
         <PackageVersion Include="StreamJsonRpc" Version="2.26.154"/>
+        <PackageVersion Include="System.CommandLine" Version="3.0.1"/>
         <PackageVersion Include="System.Text.Json" Version="11.0.1"/>
 
         <!-- User interface -->
