@@ -373,7 +373,7 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="member">The member.</param>
     public void TogglePin(MemberRow member)
     {
-        _pinnedMembers.Update(pinnedMembers => pinnedMembers.Toggle(member.Key));
+        _pinnedMembers.Update(pinnedMembers => pinnedMembers.Toggle(member));
     }
 
     /// <inheritdoc />
@@ -509,7 +509,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private void FindRequestedMember()
     {
-        if (IsVisible && _requestedMember is { } requestedMember && _members.FirstOrDefault(member => member.Key == requestedMember.Key && member.Path == requestedMember.Path) is { } member)
+        if (IsVisible && _requestedMember is { } requestedMember && _members.FirstOrDefault(member => member.Key == requestedMember.Key) is { } member)
         {
             _requestedMember = null;
             Find(member);
@@ -552,10 +552,10 @@ internal sealed partial class MembersStep : InspectorStep
 
     private IEnumerable<InspectorRow> CreateRows(IReadOnlyList<MemberRow> members)
     {
-        var pinnedKeys = _pinnedMembers.Current.Members;
+        var pinnedMembers = _pinnedMembers.Current.Find(members).ToHashSet();
         foreach (var member in members)
         {
-            member.IsPinned = pinnedKeys.Contains(member.Key);
+            member.IsPinned = pinnedMembers.Contains(member);
         }
 
         var foundMembers = SearchText.Length == 0 ? members : members.Where(IsFound).ToArray();

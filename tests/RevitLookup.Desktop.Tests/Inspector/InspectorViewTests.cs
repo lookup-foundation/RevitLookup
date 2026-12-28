@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -24,6 +25,7 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
@@ -465,6 +467,69 @@ internal sealed class InspectorViewTests
             await Assert.That(window.Members.Count(member => member.Name == "UniqueId")).IsEqualTo(1);
             await Assert.That(await File.ReadAllTextAsync(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "PinnedMembers.json"), cancellationToken)).Contains("UniqueId");
         }
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(1)]
+    public async Task TogglePin_ParameterWithRepeatedName_PinsOnlyIt(int position, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowParametersAsync(cancellationToken);
+        var path = GetFireCompartments(window)[position].Path;
+
+        // Act
+        GetFireCompartments(window)[position].TogglePinCommand.Execute(null);
+        ConnectedDesktop.Settle();
+        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
+        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Members.Where(static member => member.IsPinned).Select(static member => member.Path)).IsEquivalentTo([path]);
+            await Assert.That(((MemberRow)window.Inspector.CurrentStep!.Rows[1]).Path).IsEqualTo(path);
+            await Assert.That(GetFireCompartments(window)).Count().IsEqualTo(2);
+        }
+    }
+
+    [Test]
+    public async Task TogglePin_ParameterFromFileWithNames_RemovesItsPin(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => WritePinnedParameters(desktop, "Comments", "Mark"));
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowParametersAsync(cancellationToken);
+        var pinnedBefore = window.Members.Where(static member => member.IsPinned).Select(static member => member.Name).ToArray();
+
+        // Act
+        window.GetMember("Mark").TogglePinCommand.Execute(null);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(pinnedBefore).IsEquivalentTo(["Comments", "Mark"], CollectionOrdering.Matching);
+        await Assert.That(window.Members.Where(static member => member.IsPinned).Select(static member => member.Name)).IsEquivalentTo(["Comments"]);
+    }
+
+    [Test]
+    public async Task PinnedMembers_NameAndPathOfParameter_ShowItOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => WritePinnedParameters(desktop, "Mark", """Parameters["ALL_MODEL_MARK"]"""));
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await window.ShowParametersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Members.Count(static member => member.Name == "Mark")).IsEqualTo(1);
+        await Assert.That(window.GetMember("Mark").IsPinned).IsTrue();
     }
 
     [Test]
@@ -1032,5 +1097,17 @@ internal sealed class InspectorViewTests
     private static SampleCollection CreateParameters(int count)
     {
         return new SampleCollection(count, () => Enumerable.Range(1, count).Select(number => new SampleObject("Autodesk.Revit.DB.Parameter", $"Parameter {number}")));
+    }
+
+    private static MemberRow[] GetFireCompartments(MainWindow window)
+    {
+        return window.Members.Where(static member => member.Name == "Fire Compartment").OrderBy(static member => member.Path, StringComparer.Ordinal).ToArray();
+    }
+
+    private static void WritePinnedParameters(ConnectedDesktop desktop, params string[] titles)
+    {
+        var members = titles.Select(static title => new JsonObject { ["kind"] = "parameter", ["declaringType"] = "Autodesk.Revit.DB.Wall", ["title"] = title });
+        var folder = Directory.CreateDirectory(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings"));
+        File.WriteAllText(Path.Combine(folder.FullName, "PinnedMembers.json"), new JsonObject { ["members"] = new JsonArray([.. members]) }.ToJsonString());
     }
 }
