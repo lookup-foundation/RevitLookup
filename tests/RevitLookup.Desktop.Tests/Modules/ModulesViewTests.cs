@@ -139,6 +139,28 @@ internal sealed class ModulesViewTests
     }
 
     [Test]
+    public async Task OpenNewWindow_SearchAndSelection_ShowsSameModules(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        var viewModel = GetViewModel(window);
+        viewModel.SearchText = "Newtonsoft";
+        viewModel.SelectedRow = viewModel.Rows[2];
+        window.FindVisible<DataGrid>().Single().Focus();
+
+        // Act
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        await ConnectedDesktop.WaitAsync(() => desktop.Windows is [_, { IsVisible: true }], cancellationToken);
+        ConnectedDesktop.Settle();
+        var secondViewModel = GetViewModel(desktop.Windows[1]);
+
+        // Assert
+        await Assert.That(secondViewModel.Rows).IsEquivalentTo(viewModel.Rows);
+        await Assert.That(secondViewModel.SelectedRow).IsEqualTo(viewModel.SelectedRow);
+    }
+
+    [Test]
     [Arguments(2024, "Domain", false)]
     [Arguments(2025, "Load context", true)]
     public async Task Section_RevitVersion_NamesPlaceOfModules(int revitVersion, string header, bool hasFilter, CancellationToken cancellationToken)

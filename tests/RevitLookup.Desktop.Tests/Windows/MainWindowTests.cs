@@ -56,7 +56,8 @@ internal sealed class MainWindowTests
         window.Open(section);
 
         // Assert
-        var texts = window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.Text)).ToArray();
+        // The cell of a table trims a long text
+        var texts = window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.Text) && text.FindAncestorOfType<DataGridCell>() is null).ToArray();
         var contentWidth = window.FindIslands()[window.Layout.Side is null ? 0 : 1].Width;
 
         using (Assert.Multiple())
@@ -272,7 +273,8 @@ internal sealed class MainWindowTests
         window.Open(section);
 
         // Assert
-        var iconButtons = window.FindVisible<Button>().Where(button => button is not SettingsCard && button.Content is not (null or string)).ToArray();
+        // A stack panel puts a text beside the icon
+        var iconButtons = window.FindVisible<Button>().Where(button => button is not (SettingsCard or RepeatButton) && button.Content is not (null or string or StackPanel)).ToArray();
 
         await Assert.That(iconButtons).IsNotEmpty();
         await Assert.That(iconButtons).All(button => !string.IsNullOrEmpty(AutomationProperties.GetName(button)) && ToolTip.GetTip(button) is string);
