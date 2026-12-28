@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
@@ -157,6 +158,21 @@ internal sealed class RowFinderTests
     }
 
     [Test]
+    public async Task Open_Document_ShowsTitleOfActiveViewInValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var document = desktop.Addin.Revit.Session.Document!;
+
+        // Act
+        var window = await desktop.RequestWindowAsync(cancellationToken, document);
+        await window.WaitForObjectAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.GetMember("ActiveView").Text).IsEqualTo($"Floor Plan: Level 1, ID{document.ActiveView.Id}");
+    }
+
+    [Test]
     public async Task Pick_LinkedElement_SelectsRowOfLink(CancellationToken cancellationToken)
     {
         // Arrange
@@ -179,6 +195,57 @@ internal sealed class RowFinderTests
             await Assert.That(row.Object!.Element!.ElementId).IsEqualTo(link.Id).Because("the commands of the row concern the link");
             await Assert.That(linkedWall.Path).IsEqualTo($"{link.Id}.GetLinkDocument().{linkedWall.Element!.ElementId}");
             await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"RevitLinkInstance {link.Id}", $"Wall {linkedWall.Element.ElementId}"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Paste_PathThroughLink_SelectsRowOfLinkAndShowsParameters(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var document = desktop.Addin.Revit.Session.Document!;
+        var link = document.GetElements("RVT Links")[0];
+        var linkedWall = document.GetLinkedDocument(link).GetElements("Walls")[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[1]);
+        await window.WaitForObjectAsync(cancellationToken);
+
+        // Act
+        await window.SearchAsync($"{link.Id}.GetLinkDocument().{linkedWall.Id}", cancellationToken);
+        await window.WaitForObjectAsync(cancellationToken);
+        var rowObjects = await window.Explorer.DescribeSelectionAsync();
+        await window.ShowParametersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(rowObjects.Select(static rowObject => rowObject.Element?.ElementId)).IsEquivalentTo(new long?[] { link.Id });
+            await Assert.That((window.OpenedObject!.Element!.DocumentId, window.OpenedObject!.Element!.ElementId)).IsEqualTo((linkedWall.Document.Id, linkedWall.Id));
+            await Assert.That(window.Members.Select(static member => member.Name)).Contains("Length");
+        }
+    }
+
+    [Test]
+    public async Task Click_ElementOfTree_ShowsItsParameters(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        var category = window.FindRow("Levels");
+        await window.ExpandAsync(category, cancellationToken);
+        var level = window.FindRows().First(row => row.Parent == category);
+
+        // Act
+        await window.SelectAsync(level, cancellationToken);
+        await window.WaitForObjectAsync(cancellationToken);
+        await window.ShowParametersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.OpenedObject!.Element!.ElementId.ToString(CultureInfo.InvariantCulture)).IsEqualTo(level.Description);
+            await Assert.That(window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Select(static group => group.Name)).Contains("Identity Data");
+            await Assert.That(window.GetMember("Category").Text).IsEqualTo("Levels");
         }
     }
 
