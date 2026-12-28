@@ -67,7 +67,7 @@ internal sealed class ModelTree
     }
 
     /// <summary>
-    ///     Finds the place of each object, or of the element or the document that its path starts with.
+    ///     Finds the place of each object, or of the element, the link, or the document that its path starts with.
     /// </summary>
     /// <param name="openObjects">The objects. A missing object is <see langword="null" />.</param>
     /// <returns>The rows from the first level, or an empty list if the tree contains neither.</returns>
@@ -75,7 +75,13 @@ internal sealed class ModelTree
     {
         var owners = openObjects.Select(FindOwner).ToArray();
         var rows = owners.OfType<SampleObject>().Distinct().ToDictionary(static owner => owner, static _ => (IReadOnlyList<BranchRow>)[]);
-        AddRows(Root, [], rows);
+        AddRows(Root, [], rows, static branch => branch.Item);
+
+        // In a grouping by category or level, an element type has no row, and the group with its elements replaces it
+        if (rows.Any(static row => row is { Key: SampleElementType, Value.Count: 0 }))
+        {
+            AddRows(Root, [], rows, static branch => branch.ElementType);
+        }
 
         return [..owners.Select(owner => new ObjectBranch { Rows = owner is null ? [] : rows[owner] })];
     }
@@ -87,7 +93,7 @@ internal sealed class ModelTree
             return null;
         }
 
-        return openObject.Element ?? openObject.Document ?? GetObjects(Revit)
+        return openObject.Document?.HostLink ?? openObject.Element ?? openObject.Document ?? GetObjects(Revit)
             .Where(item => item.Key is { } key && openObject.Path.StartsWith(key, StringComparison.Ordinal) && (openObject.Path.Length == key.Length || openObject.Path[key.Length] is '.' or '['))
             .MaxBy(static item => item.Key!.Length);
     }
@@ -96,13 +102,13 @@ internal sealed class ModelTree
     ///     Adds the first place of each object below a branch.
     /// </summary>
     /// <remarks>The elements of the active view have their places in the groups.</remarks>
-    private static void AddRows(TreeBranch parent, IReadOnlyList<BranchRow> parentRows, Dictionary<SampleObject, IReadOnlyList<BranchRow>> rows)
+    private static void AddRows(TreeBranch parent, IReadOnlyList<BranchRow> parentRows, Dictionary<SampleObject, IReadOnlyList<BranchRow>> rows, Func<TreeBranch, SampleObject?> getObject)
     {
         foreach (var (index, child) in parent.Children.Index())
         {
             var item = child switch
             {
-                TreeBranch childBranch => childBranch.Item,
+                TreeBranch childBranch => getObject.Invoke(childBranch),
                 SampleObject childItem => childItem
             };
 
@@ -113,7 +119,7 @@ internal sealed class ModelTree
 
             if (child is TreeBranch { Item: not SampleElement } branch)
             {
-                AddRows(branch, CreateRows(), rows);
+                AddRows(branch, CreateRows(), rows, getObject);
             }
 
             IReadOnlyList<BranchRow> CreateRows() => [..parentRows, new BranchRow { Index = index, RowId = parent.GetRowId(child) }];
@@ -211,9 +217,9 @@ internal sealed class ModelTree
         return Add(new TreeBranch(id, name, [..types, ..elementsWithoutType]) { Description = TreeBranch.FormatCount(elements.Count) });
     }
 
-    private TreeBranch CreateType(string parentId, string name, IReadOnlyList<TreeChild> elements)
+    private TreeBranch CreateType(string parentId, string name, IReadOnlyList<SampleElement> elements)
     {
-        return Add(new TreeBranch($"{parentId}/{name}", name, elements) { Description = TreeBranch.FormatCount(elements.Count) });
+        return Add(new TreeBranch($"{parentId}/{name}", name, [..elements.Select(TreeChild (element) => element)]) { Description = TreeBranch.FormatCount(elements.Count), ElementType = elements[0].ElementType });
     }
 
     private TreeBranch CreateRevitBranch(string parentId, SampleSession session)

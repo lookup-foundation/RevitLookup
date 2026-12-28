@@ -77,12 +77,11 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     public bool IsDeleted { get; set; }
 
     /// <inheritdoc />
-    public override string Key => $"{id}";
+    public override string Key => document.Link is null ? $"{id}" : $"{document.Key}.{id}";
 
-    /// <summary>
-    ///     Gets the kind and the name of a view, or the name of another element.
-    /// </summary>
-    public string Title => category.Name switch
+    /// <inheritdoc />
+    /// <value>The type and the name of a view, or the name of another element.</value>
+    public override string Title => category.Name switch
     {
         "Views" => $"Floor Plan: {Name}",
         "Schedules" => $"Schedule: {Name}",
@@ -91,7 +90,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     };
 
     /// <inheritdoc />
-    public override string Text => $"{Name}, ID{id}";
+    public override string Text => $"{Title}, ID{id}";
 
     /// <inheritdoc />
     public override string Description => $"{id}";
@@ -106,7 +105,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <summary>
     ///     Gets a value indicating whether Revit permits the deletion of the element.
     /// </summary>
-    public bool CanBeDeleted => this != document.ActiveView;
+    public bool CanBeDeleted => this != document.ActiveView && document.Link is null;
 
     /// <summary>
     ///     Gets the parameters in the order of their names.
@@ -156,6 +155,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
             "CreatedPhaseId" when category.HasLevel => new SampleObject("Autodesk.Revit.DB.Phase", "New Construction"),
             "GetTypeId" => ElementType is { } elementType ? elementType : InvalidElementId,
             "WorksetId" => new SampleObject("Autodesk.Revit.DB.WorksetId", "0"),
+            SampleDocument.LinkMember when category.Name == "RVT Links" => document.GetLinkedDocument(this),
             "Pinned" => category.Name is "Grids" or "Levels" or "RVT Links",
             "IsValidObject" or "IsModifiable" or "ArePhasesModifiable" or "IsCategorySupportedByElementIntersectsFilter" or "IsSupportedByElementIntersectsFilter" => true,
             "CanBeDeleted" => CanBeDeleted,

@@ -50,7 +50,7 @@ internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, Op
 
     private bool IsMatch(SampleElement element, FindElementsRequest request)
     {
-        return (request.Text is null || element.Name.Contains(request.Text, StringComparison.OrdinalIgnoreCase))
+        return (request.Text is null || element.Title.Contains(request.Text, StringComparison.OrdinalIgnoreCase))
                && (request.Category is null || element.Category.Name.Equals(request.Category, StringComparison.OrdinalIgnoreCase) || element.Category.BuiltInCategory.Equals(request.Category, StringComparison.OrdinalIgnoreCase))
                && (request.Level is null || string.Equals(element.Level?.Name, request.Level, StringComparison.OrdinalIgnoreCase))
                && (request.Class is null || reader.IsInstance(element, request.Class))

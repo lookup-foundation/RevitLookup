@@ -145,6 +145,6 @@ internal sealed class FoundTree
 
     private static bool IsMatch(SampleObject item, SearchText search)
     {
-        return search.MatchesName(item.Name) || (item.Alias is { } alias && search.MatchesName(alias));
+        return search.MatchesName(item.Title) || (item.Alias is { } alias && search.MatchesName(alias));
     }
 }

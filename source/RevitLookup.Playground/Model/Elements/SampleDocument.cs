@@ -26,6 +26,11 @@ internal sealed class SampleDocument : SampleObject
     /// </summary>
     public const string RootKey = "Document";
 
+    /// <summary>
+    ///     The member of a link that returns its document.
+    /// </summary>
+    public const string LinkMember = "GetLinkDocument";
+
     private const long FirstElementId = 300_211;
     private const long ElementIdStep = 7;
     private const long CategoryIdStep = 25_000;
@@ -37,6 +42,7 @@ internal sealed class SampleDocument : SampleObject
     private readonly Dictionary<string, List<SampleElement>> _elements = [];
     private readonly Dictionary<long, SampleElement> _elementsById;
     private readonly Dictionary<string, List<SampleElement>> _elementTypes = [];
+    private readonly Dictionary<SampleElement, SampleDocument> _linkedDocuments = [];
     private ILookup<SampleElement?, SampleElement>? _openings;
 
     /// <summary>
@@ -46,10 +52,12 @@ internal sealed class SampleDocument : SampleObject
     /// <param name="name">The name of the file, or the title of a document without a file.</param>
     /// <param name="size">The size of the model.</param>
     /// <param name="application">The application that opened the document.</param>
-    public SampleDocument(string id, string name, ModelSize size, SampleObject application) : base("Autodesk.Revit.DB.Document", name)
+    /// <param name="link">The element of another document that links this one, or <see langword="null" /> if a person opened the document.</param>
+    public SampleDocument(string id, string name, ModelSize size, SampleObject application, SampleElement? link = null) : base("Autodesk.Revit.DB.Document", name)
     {
         Id = id;
-        Key = RootKey;
+        Link = link;
+        Key = link is null ? RootKey : $"{link.Key}.{LinkMember}()";
         _application = application;
 
         foreach (var (categoryIndex, category) in SampleCategory.All.Index())
@@ -74,6 +82,21 @@ internal sealed class SampleDocument : SampleObject
     ///     Gets the identifier of the document.
     /// </summary>
     public string Id { get; }
+
+    /// <summary>
+    ///     Gets the element of another document that links this one, or <see langword="null" /> if a person opened the document.
+    /// </summary>
+    public SampleElement? Link { get; }
+
+    /// <summary>
+    ///     Gets the document that a person opened.
+    /// </summary>
+    public SampleDocument Host => Link?.Document.Host ?? this;
+
+    /// <summary>
+    ///     Gets the link in <see cref="Host" /> that contains this document, or <see langword="null" /> if a person opened the document.
+    /// </summary>
+    public SampleElement? HostLink => Link?.Document.HostLink ?? Link;
 
     /// <summary>
     ///     Gets or sets a value indicating whether Revit closed the document.
@@ -143,6 +166,32 @@ internal sealed class SampleDocument : SampleObject
     }
 
     /// <summary>
+    ///     Returns the document of a link.
+    /// </summary>
+    /// <param name="link">The element of this document.</param>
+    /// <returns>The linked document. Its elements have the same IDs as other elements of this document.</returns>
+    public SampleDocument GetLinkedDocument(SampleElement link)
+    {
+        if (!_linkedDocuments.TryGetValue(link, out var document))
+        {
+            document = new SampleDocument($"{Id}/{link.Id}", link.Name, ModelSize.Medium, _application, link);
+            _linkedDocuments.Add(link, document);
+        }
+
+        return document;
+    }
+
+    /// <summary>
+    ///     Finds this document or a document that it links.
+    /// </summary>
+    /// <param name="id">The identifier of the document.</param>
+    /// <returns>The document, or <see langword="null" /> if no open document has the identifier.</returns>
+    public SampleDocument? FindDocument(string id)
+    {
+        return id == Id ? this : _linkedDocuments.Values.Select(document => document.FindDocument(id)).FirstOrDefault(static document => document is not null);
+    }
+
+    /// <summary>
     ///     Deletes elements together with the elements that depend on them.
     /// </summary>
     /// <param name="elements">The elements.</param>
@@ -187,7 +236,8 @@ internal sealed class SampleDocument : SampleObject
             "DisplayUnitSystem" => Enumeration("METRIC"),
             "CreationGUID" => StableHash.CreateGuid(Name),
             "IsValidObject" => true,
-            "IsWorkshared" or "IsFamilyDocument" or "IsReadOnly" or "IsReadOnlyFile" or "IsLinked" or "IsModifiable" or "IsDetached" or "IsModified" or "IsModelInCloud" => false,
+            "IsLinked" => Link is not null,
+            "IsWorkshared" or "IsFamilyDocument" or "IsReadOnly" or "IsReadOnlyFile" or "IsModifiable" or "IsDetached" or "IsModified" or "IsModelInCloud" => false,
             "OwnerFamily" => NullObject,
             "FamilyManager" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The document is not a family document."),
             "FamilyCreate" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The document is not a family document."),

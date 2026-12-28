@@ -186,13 +186,13 @@ internal sealed class SampleSession
     }
 
     /// <summary>
-    ///     Finds an open document.
+    ///     Finds an open document or a document that it links.
     /// </summary>
     /// <param name="id">The identifier of the document.</param>
     /// <returns>The document, or <see langword="null" /> if no open document has the identifier.</returns>
     public SampleDocument? FindDocument(string id)
     {
-        return _documents.Find(document => document.Id == id);
+        return _documents.Select(document => document.FindDocument(id)).FirstOrDefault(static document => document is not null);
     }
 
     private SampleDocument Open(string name, ModelSize modelSize)

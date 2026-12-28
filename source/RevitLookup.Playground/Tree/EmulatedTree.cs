@@ -156,8 +156,7 @@ internal sealed class EmulatedTree : ITree
     private TreeRow CreateRow(SampleObject item, TreeBranch parent)
     {
         var element = item as SampleElement;
-        var name = element?.Title ?? item.Name;
-        var hasRepeatedName = element is not null && name.Equals(parent.Name, StringComparison.OrdinalIgnoreCase);
+        var hasRepeatedName = element is not null && item.Title.Equals(parent.Name, StringComparison.OrdinalIgnoreCase);
 
         // Only the path in the search finds an object without a key
         var openObject = item.Key is null ? _reader.Open(FoundTree.FindText(parent.Id)!, _revit.Session.Document) : _objects.Open(item);
@@ -165,7 +164,7 @@ internal sealed class EmulatedTree : ITree
         return new TreeRow
         {
             RowId = parent.GetRowId(item),
-            Name = hasRepeatedName ? element!.Key : name,
+            Name = hasRepeatedName ? element!.Key : item.Title,
             Description = hasRepeatedName ? element!.Mark : item.Description,
             ObjectId = openObject.Id,
             ChildCount = 0

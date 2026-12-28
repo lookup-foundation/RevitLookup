@@ -100,7 +100,7 @@ internal sealed class OpenObjects
         return openObject switch
         {
             null => throw new ContractException(new NotFoundError { MissingPart = id }),
-            { Document.IsClosed: true } => throw new ContractException(new DocumentClosedError()),
+            { Document.Host.IsClosed: true } => throw new ContractException(new DocumentClosedError()),
             { Element.IsDeleted: true } => throw new ContractException(new ObjectDeletedError()),
             _ => openObject
         };

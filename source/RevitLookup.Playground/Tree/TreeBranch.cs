@@ -14,6 +14,7 @@
 
 using System.Globalization;
 using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
 
 namespace RevitLookup.Playground.Tree;
 
@@ -49,6 +50,11 @@ internal sealed class TreeBranch(string id, string name, IReadOnlyList<TreeChild
     ///     Gets or initializes the object that the row opens, or <see langword="null" /> if the row only groups other rows.
     /// </summary>
     public SampleObject? Item { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the type of the elements in the branch, or <see langword="null" /> if the branch doesn't group elements by their type.
+    /// </summary>
+    public SampleElement? ElementType { get; init; }
 
     /// <summary>
     ///     Returns the identifier of a row in the branch.

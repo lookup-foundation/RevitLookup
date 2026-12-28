@@ -65,5 +65,5 @@ internal sealed record OpenObject
     /// <summary>
     ///     Gets a value indicating whether the document of the object is open and contains its element.
     /// </summary>
-    public bool Exists => Document is not { IsClosed: true } && Element is not { IsDeleted: true };
+    public bool Exists => Document?.Host is not { IsClosed: true } && Element is not { IsDeleted: true };
 }

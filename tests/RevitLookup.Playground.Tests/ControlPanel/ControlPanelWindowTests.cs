@@ -449,7 +449,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
 
     [Test]
     [Arguments(PickKind.Face, "Autodesk.Revit.DB.PlanarFace")]
-    [Arguments(PickKind.LinkedElement, "Autodesk.Revit.DB.RevitLinkInstance")]
+    [Arguments(PickKind.LinkedElement, "Autodesk.Revit.DB.Wall")]
     public async Task Commands_Pick_OpensObjectOfSelectedKind(PickKind kind, string expectedType, CancellationToken cancellationToken)
     {
         // Arrange
