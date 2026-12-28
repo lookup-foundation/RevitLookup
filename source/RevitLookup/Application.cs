@@ -16,6 +16,7 @@ using System.IO;
 using Microsoft.Extensions.Logging;
 using Nice3point.Revit.Logging;
 using Nice3point.Revit.Toolkit.External;
+using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Desktop;
@@ -31,6 +32,7 @@ public sealed class Application : ExternalApplication
 {
     private DesktopLauncher? _desktopLauncher;
     private ILoggerFactory? _loggerFactory;
+    private SessionRegistration? _sessionRegistration;
 
     /// <inheritdoc />
     public override void OnStartup()
@@ -39,21 +41,23 @@ public sealed class Application : ExternalApplication
             .AddRevitJournal(Application.ControlledApplication)
             .AddFilter<RevitJournalLoggerProvider>(category: null, LogLevel.Error));
 
-        var contracts = new AddinContracts
-        {
-            Session = new RevitSession(Application)
-        };
+        var session = new RevitSession(Application);
+        var contracts = new AddinContracts { Session = session };
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
         _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), contracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
         _desktopLauncher.Failed += DesktopFailureDialog.OnDesktopLauncherFailed;
 
         _ = Task.Run(() => _desktopLauncher.StartAsync(CancellationToken.None));
+
+        _sessionRegistration = new SessionRegistration(Path.Combine(addinDirectory, "Cli", "RevitLookup.Cli.exe"), session, () => contracts, TimeProvider.System, _loggerFactory.CreateLogger<SessionRegistration>());
+        _ = Task.Run(_sessionRegistration.RunAsync);
     }
 
     /// <inheritdoc />
     public override void OnShutdown()
     {
+        _sessionRegistration?.Dispose();
         _desktopLauncher?.Dispose();
         _loggerFactory?.Dispose();
     }
