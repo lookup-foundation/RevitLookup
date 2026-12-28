@@ -127,4 +127,44 @@ internal sealed class ElementDescriptorTests : DocumentTest
             await Assert.That(levelDescriptor).IsTypeOf<DatumPlaneDescriptor>();
         }
     }
+
+    [Test]
+    public async Task RowText_TwoWallsOfOneType_Differs()
+    {
+        // Arrange
+        var wall = CreateWall();
+        var neighbor = CreateWall();
+
+        // Act
+        var wallText = GetRowText(wall);
+        var neighborText = GetRowText(neighbor);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(neighbor.Name).IsEqualTo(wall.Name);
+            await Assert.That(wallText).IsEqualTo(wall.Id.ToString());
+            await Assert.That(neighborText).IsEqualTo(neighbor.Id.ToString());
+        }
+    }
+
+    [Test]
+    public async Task RowText_WallWithMark_ReturnsMark()
+    {
+        // Arrange
+        const string mark = "W-01";
+        var wall = CreateWall();
+        Change(() => wall.get_Parameter(BuiltInParameter.ALL_MODEL_MARK).Set(mark));
+
+        // Act
+        var rowText = GetRowText(wall);
+
+        // Assert
+        await Assert.That(rowText).IsEqualTo(mark);
+    }
+
+    private static string? GetRowText(Element element)
+    {
+        return ((IDescriptorAnnotator)RevitDescriptors.Default.GetDescriptor(element)!).RowText;
+    }
 }
