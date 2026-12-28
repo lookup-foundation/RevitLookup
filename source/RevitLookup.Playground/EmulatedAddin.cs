@@ -68,6 +68,7 @@ internal sealed class EmulatedAddin : IDisposable
         CommandSession = new EmulatedSession(Revit, new OpenObjects());
         Session = new EmulatedSession(Revit, objects);
         Selection = new EmulatedSelection(Revit, _queue, objects, reader);
+        Events = new EmulatedEvents(Revit, Selection, objects, timeProvider);
         Contracts = new AddinContracts
         {
             Session = Session,
@@ -77,7 +78,7 @@ internal sealed class EmulatedAddin : IDisposable
             Editing = new EmulatedEditing(Revit, _queue, objects, reader),
             Selection = Selection,
             Geometry = new EmulatedGeometry(Revit, _queue, objects),
-            Events = new EmulatedEvents(Revit, Selection, objects, timeProvider),
+            Events = Events,
             Tools = new EmulatedTools(Revit, _queue, objects, _folders)
         };
     }
@@ -101,6 +102,11 @@ internal sealed class EmulatedAddin : IDisposable
     ///     Gets the selection in Revit.
     /// </summary>
     public EmulatedSelection Selection { get; }
+
+    /// <summary>
+    ///     Gets the events of Revit.
+    /// </summary>
+    public EmulatedEvents Events { get; }
 
     /// <summary>
     ///     Gets the session that the commands of the command line share.

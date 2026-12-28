@@ -16,8 +16,10 @@ using System.Threading.Channels;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Sessions;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Events;
 
@@ -25,6 +27,10 @@ internal sealed class EmulatedEventsTests
 {
     private const string DocumentChanged = "Autodesk.Revit.ApplicationServices.Application.DocumentChanged";
     private const string DocumentClosed = "Autodesk.Revit.ApplicationServices.Application.DocumentClosed";
+    private const string DocumentSaved = "Autodesk.Revit.ApplicationServices.Application.DocumentSaved";
+    private const string DocumentSaving = "Autodesk.Revit.ApplicationServices.Application.DocumentSaving";
+    private const string FileExported = "Autodesk.Revit.ApplicationServices.Application.FileExported";
+    private const string Idling = "Autodesk.Revit.UI.UIApplication.Idling";
     private const string SelectionChanged = "Autodesk.Revit.UI.UIApplication.SelectionChanged";
 
     [Test]
@@ -87,6 +93,62 @@ internal sealed class EmulatedEventsTests
 
         // Assert
         await Assert.That(names.Order()).IsEquivalentTo([DocumentClosed, SelectionChanged, SelectionChanged]);
+    }
+
+    [Test]
+    public async Task Raised_IdleRevit_RepeatsEventWithoutValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var events = await SubscribeAsync(connection, [Idling], cancellationToken);
+
+        // Act
+        connection.Addin.Events.Idle(count: 3);
+        var recordedEvents = new[] { await events.ReadAsync(cancellationToken), await events.ReadAsync(cancellationToken), await events.ReadAsync(cancellationToken) };
+        var members = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = recordedEvents[0].ObjectId, Filter = new MemberFilter() }, cancellationToken);
+        var baseType = members.Members[^1].DeclaringType;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(recordedEvents.Select(static recordedEvent => recordedEvent.ObjectId)).HasDistinctItems();
+            await Assert.That(members.Members.Where(member => member.State is MemberState.Pending).Select(static member => member.DeclaringType).Distinct()).IsEquivalentTo([baseType]);
+        }
+    }
+
+    [Test]
+    public async Task Raised_CanceledSave_ReportsState(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var events = await SubscribeAsync(connection, [DocumentSaving, DocumentSaved], cancellationToken);
+
+        // Act
+        connection.Addin.Events.SaveDocument(isCanceled: true);
+        var saving = await connection.ReadAsync((await events.ReadAsync(cancellationToken)).ObjectId, cancellationToken, "IsCancelled");
+        var saved = await connection.ReadAsync((await events.ReadAsync(cancellationToken)).ObjectId, cancellationToken, "Status");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(saving[0].Value).IsEqualTo(new BooleanValue { Value = true, Text = "true" });
+            await Assert.That(saved[0].Value!.Text).IsEqualTo("Cancelled");
+        }
+    }
+
+    [Test]
+    public async Task Raised_FailedExport_ReportsState(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var events = await SubscribeAsync(connection, [FileExported], cancellationToken);
+
+        // Act
+        connection.Addin.Events.ExportView(hasFailed: true);
+        var members = await connection.ReadAsync((await events.ReadAsync(cancellationToken)).ObjectId, cancellationToken, "Status", "Format");
+
+        // Assert
+        await Assert.That(members.Select(static member => member.Value!.Text)).IsEquivalentTo(["Failed", "DWG"], CollectionOrdering.Matching);
     }
 
     [Test]
