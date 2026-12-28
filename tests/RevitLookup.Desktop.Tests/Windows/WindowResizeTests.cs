@@ -48,6 +48,7 @@ internal sealed class WindowResizeTests
         Members,
         MembersWithDetails,
         MembersWithMenu,
+        ParametersWithPin,
         Revit,
         MembersInReference,
         Reference,
@@ -61,6 +62,7 @@ internal sealed class WindowResizeTests
     [Arguments(WindowContent.Members)]
     [Arguments(WindowContent.MembersWithDetails)]
     [Arguments(WindowContent.MembersWithMenu)]
+    [Arguments(WindowContent.ParametersWithPin)]
     [Arguments(WindowContent.Revit)]
     [Arguments(WindowContent.MembersInReference)]
     [Arguments(WindowContent.Reference)]
@@ -109,6 +111,7 @@ internal sealed class WindowResizeTests
     [Arguments(WindowContent.Members, 1100)]
     [Arguments(WindowContent.MembersWithDetails, 958)]
     [Arguments(WindowContent.MembersWithMenu, 1236)]
+    [Arguments(WindowContent.ParametersWithPin, 1100)]
     [Arguments(WindowContent.Revit, 1100)]
     [Arguments(WindowContent.MembersInReference, 1100)]
     [Arguments(WindowContent.Reference, 1100)]
@@ -153,6 +156,10 @@ internal sealed class WindowResizeTests
                 break;
             case WindowContent.MembersWithMenu:
                 await OpenMenuAsync(window, cancellationToken);
+                break;
+            case WindowContent.ParametersWithPin:
+                await window.OpenParametersAsync(cancellationToken);
+                window.GetMember("Comments").TogglePinCommand.Execute(null);
                 break;
             case WindowContent.Revit:
                 window.Open(Section.Revit);
