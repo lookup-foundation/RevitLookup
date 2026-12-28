@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.UI;
-using Autodesk.Revit.UI.Selection;
 using LookupEngine;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Enums;
@@ -48,8 +47,8 @@ internal sealed class UiDocumentDescriptorTests : RevitApiUiTest
         using (Assert.Multiple())
         {
             await Assert.That(document.GetMember(nameof(UIDocument.SaveAndClose)).State).IsEqualTo(MemberState.Disabled);
-            await Assert.That(selection.GetMembers(nameof(Selection.PickPoint)).Select(static member => member.State)).All(static state => state == MemberState.Disabled);
-            await Assert.That(selection.GetMembers(nameof(Selection.PickElementsByRectangle)).Select(static member => member.State)).All(static state => state == MemberState.Disabled);
+            await Assert.That(selection.GetMembers(nameof(Autodesk.Revit.UI.Selection.Selection.PickPoint)).Select(static member => member.State)).All(static state => state == MemberState.Disabled);
+            await Assert.That(selection.GetMembers(nameof(Autodesk.Revit.UI.Selection.Selection.PickElementsByRectangle)).Select(static member => member.State)).All(static state => state == MemberState.Disabled);
         }
     }
 

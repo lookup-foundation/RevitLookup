@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.Revit.UI.Selection;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 
@@ -23,10 +22,10 @@ internal sealed class SelectionDescriptor : Descriptor, IDescriptorConfigurator
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {
-        configuration.Member(nameof(Selection.Dispose)).Disable();
+        configuration.Member(nameof(Autodesk.Revit.UI.Selection.Selection.Dispose)).Disable();
 
         // Revit waits for the user to pick in the active view
-        configuration.Member(nameof(Selection.PickPoint)).Disable();
-        configuration.Member(nameof(Selection.PickElementsByRectangle)).Disable();
+        configuration.Member(nameof(Autodesk.Revit.UI.Selection.Selection.PickPoint)).Disable();
+        configuration.Member(nameof(Autodesk.Revit.UI.Selection.Selection.PickElementsByRectangle)).Disable();
     }
 }

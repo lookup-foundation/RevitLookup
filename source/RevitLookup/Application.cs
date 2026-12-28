@@ -24,6 +24,7 @@ using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Search;
+using RevitLookup.Selection;
 using RevitLookup.Threading;
 using RevitLookup.Tree;
 using RevitSession = RevitLookup.Sessions.RevitSession;
@@ -47,11 +48,13 @@ public sealed class Application : ExternalApplication
             .AddRevitJournal(Application.ControlledApplication)
             .AddFilter<RevitJournalLoggerProvider>(category: null, LogLevel.Error));
 
-        _queue = new RevitQueue(new RevitThread(Application.MainWindowHandle), TimeProvider.System);
+        var revitThread = new RevitThread(Application.MainWindowHandle);
+        _queue = new RevitQueue(revitThread, TimeProvider.System);
         var session = new RevitSession(Application, _queue);
         var entryPoints = new RevitEntryPoints(new Inspection.EntryPoints.RevitSession(Application));
         var model = new RevitModel(session, entryPoints);
         var elements = new RevitElements(Application.ControlledApplication, session);
+        var selection = new WindowSelection(Application, revitThread, model);
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
         _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
@@ -69,7 +72,8 @@ public sealed class Application : ExternalApplication
                 Session = session,
                 Tree = new RevitTree<Document>(objects, elements, entryPoints),
                 Inspection = new RevitInspection<Document>(objects, TimeProvider.System),
-                Search = new RevitSearch<Document>(objects, elements)
+                Search = new RevitSearch<Document>(objects, elements),
+                Selection = new RevitSelection<Document>(objects, selection)
             };
         }
     }

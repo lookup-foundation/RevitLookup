@@ -32,10 +32,20 @@ internal sealed class ShowElementAction : DescriptorAction<Element, Document>
     /// <inheritdoc />
     public override string Shortcut => "F7";
 
+    /// <summary>
+    ///     Checks whether a view can contain an object.
+    /// </summary>
+    /// <param name="value">The object of a document.</param>
+    /// <returns><see langword="false" /> for a type and a family; otherwise, <see langword="true" />.</returns>
+    public static bool CanBeInView(object value)
+    {
+        return value is not (ElementType or Family);
+    }
+
     /// <inheritdoc />
     protected override bool CanExecute(Element element, Document? document)
     {
-        return element is { IsValidObject: true, Document.IsLinked: false } and not ElementType and not Family;
+        return element is { IsValidObject: true, Document.IsLinked: false } && CanBeInView(element);
     }
 
     /// <inheritdoc />
