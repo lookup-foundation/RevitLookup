@@ -118,7 +118,12 @@ internal static class CommandLine
         return Success;
     }
 
-    private static RootCommand CreateRootCommand(RevitConnector connector)
+    /// <summary>
+    ///     Creates the program with its commands.
+    /// </summary>
+    /// <param name="connector">The connection to the open Revit sessions.</param>
+    /// <returns>The root command.</returns>
+    public static RootCommand CreateRootCommand(RevitConnector connector)
     {
         var model = new OpenModel(connector, Style);
         var help = new HelpAction([ModelOptions.CreateSessionOption(), ModelOptions.CreateDocumentOption()]);

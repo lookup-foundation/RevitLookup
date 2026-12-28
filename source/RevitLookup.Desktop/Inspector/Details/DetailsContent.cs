@@ -76,19 +76,20 @@ internal sealed record DetailsContent
     /// </summary>
     /// <param name="subject">The subject.</param>
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The <see cref="DetailsContent" />.</returns>
-    public static DetailsContent Create(DetailsSubject subject, DetailsSupplement? supplement)
+    public static DetailsContent Create(DetailsSubject subject, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return subject switch
         {
-            MemberSubject member => Create(member, supplement),
+            MemberSubject member => Create(member, supplement, decimalDigitCount),
             ObjectSubject item => Create(supplement?.Object ?? item.Object, supplement),
             CollectionSubject collection => Create(collection.Target, supplement),
             SelectionSubject selection => new DetailsContent { Title = selection.Target.Name }
         };
     }
 
-    private static DetailsContent Create(MemberSubject subject, DetailsSupplement? supplement)
+    private static DetailsContent Create(MemberSubject subject, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return new DetailsContent
         {
@@ -96,7 +97,7 @@ internal sealed record DetailsContent
             Subtitle = subject.Member.Signature,
             Explanation = ValueFormatter.Explain(subject.Member),
             Picture = supplement?.Preview is { } preview ? Picture.Create(preview) : Picture.Create(subject.Member, supplement?.Text),
-            Facts = MemberFacts.Create(subject, supplement).ToArray(),
+            Facts = MemberFacts.Create(subject, supplement, decimalDigitCount).ToArray(),
             Conversions = MemberFacts.CreateConversions(subject.Member).ToArray()
         };
     }

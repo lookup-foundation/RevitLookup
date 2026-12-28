@@ -14,9 +14,11 @@
 
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Settings.Mcp;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
+using RevitLookup.Desktop.Settings.Shortcuts;
 
 namespace RevitLookup.Desktop.Settings;
 
@@ -44,6 +46,11 @@ internal static class SettingsRegistration
             services.AddSingleton(AiClientFolders.CurrentUser);
             services.AddSingleton<AiClientSettings>();
             services.AddScoped<SettingsPageViewModel, McpPageViewModel>();
+
+            services.AddSingleton(TerminalFolders.CurrentUser);
+            services.AddScoped<SettingsPageViewModel, CommandLinePageViewModel>();
+
+            services.AddScoped<SettingsPageViewModel, ShortcutsPageViewModel>();
 
             return services;
         }

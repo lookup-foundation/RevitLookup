@@ -37,7 +37,7 @@ internal sealed class ValueFormatterTests
     public async Task Format_EvaluatedMember_ReturnsViewOfValueKind(InspectedValue value, FormattedValue expectedValue)
     {
         // Act
-        var formattedValue = ValueFormatter.Format(new MemberContent(CreateMember(MemberState.Evaluated) with { Value = value }, OpenCommand));
+        var formattedValue = ValueFormatter.Format(new MemberContent(CreateMember(MemberState.Evaluated) with { Value = value }, OpenCommand, DecimalDigitCount: null));
 
         // Assert
         await Assert.That(formattedValue).IsEqualTo(expectedValue);
@@ -50,7 +50,7 @@ internal sealed class ValueFormatterTests
     public async Task Format_MemberWithoutValue_ReturnsStateWithReason(MemberState state, string expectedText)
     {
         // Act
-        var formattedValue = (StateValue)ValueFormatter.Format(new MemberContent(CreateMember(state), OpenCommand));
+        var formattedValue = (StateValue)ValueFormatter.Format(new MemberContent(CreateMember(state), OpenCommand, DecimalDigitCount: null));
 
         // Assert
         await Assert.That(formattedValue.State).IsEqualTo(expectedText);
@@ -64,7 +64,7 @@ internal sealed class ValueFormatterTests
         var exception = new MemberException { Type = "Autodesk.Revit.Exceptions.InvalidOperationException", Message = "The wall is not stacked." };
 
         // Act
-        var formattedValue = ValueFormatter.Format(new MemberContent(CreateMember(MemberState.Failed) with { Exception = exception }, OpenCommand));
+        var formattedValue = ValueFormatter.Format(new MemberContent(CreateMember(MemberState.Failed) with { Exception = exception }, OpenCommand, DecimalDigitCount: null));
 
         // Assert
         await Assert.That(formattedValue).IsEqualTo(new ErrorValue("InvalidOperationException", "The wall is not stacked."));

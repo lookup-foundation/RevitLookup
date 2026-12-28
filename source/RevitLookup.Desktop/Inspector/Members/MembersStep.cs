@@ -21,6 +21,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector.Members;
@@ -34,6 +35,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private readonly HashSet<string> _collapsedGroups = [];
     private readonly CancellationTokenSource _evaluations = new();
+    private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ItemList _items;
     private readonly ILogger _logger;
     private readonly MemberReader _memberReader;
@@ -52,16 +54,18 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="options">The filter and the order of the members.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
+    /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="slowMembers">The members that are read after all others.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
+    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, SlowMembers slowMembers, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
     {
         _objectId = target.ObjectId;
         _objectReader = objectReader;
         _openObjects = openObjects;
         _options = options;
         _pinnedMembers = pinnedMembers;
+        _generalSettings = generalSettings;
         _logger = logger;
         _memberReader = new MemberReader(target.ObjectId, objectReader, openObjects, slowMembers);
         _memberReader.RowsRead += OnMemberReaderRowsRead;
@@ -83,6 +87,11 @@ internal sealed partial class MembersStep : InspectorStep
     /// <remarks>The list also contains the members that a filter hides.</remarks>
     [ObservableProperty]
     public partial IReadOnlyList<MemberRow> Failures { get; private set; } = [];
+
+    /// <summary>
+    ///     Gets the number of digits after the point, or <see langword="null" /> for all digits.
+    /// </summary>
+    public int? DecimalDigitCount => _generalSettings.Current.DecimalDigitCount;
 
     /// <inheritdoc />
     public override string SearchPrompt => _options.SelectedKind.SearchPrompt;
@@ -153,6 +162,17 @@ internal sealed partial class MembersStep : InspectorStep
     {
         _options.SelectedKind = _options.Kinds[0];
         base.ShowAll();
+    }
+
+    /// <summary>
+    ///     Shows the numbers with the digits that the settings select.
+    /// </summary>
+    public void UpdateNumbers()
+    {
+        foreach (var member in _members)
+        {
+            member.UpdateNumbers();
+        }
     }
 
     /// <summary>

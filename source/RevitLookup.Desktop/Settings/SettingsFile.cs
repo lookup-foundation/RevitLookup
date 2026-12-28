@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Desktop.Sessions;
@@ -28,9 +29,14 @@ namespace RevitLookup.Desktop.Settings;
 /// <param name="folders">The folders of the user.</param>
 /// <param name="session">The session with the version of Revit.</param>
 /// <param name="logger">The logger of the failures.</param>
-/// <remarks>The user interface thread reads and changes the settings.</remarks>
+/// <remarks>
+///     The user interface thread reads and changes the settings.
+///     The add-in and the windows of several Revit processes use the same file. A write preserves their changes and the fields of a later version.
+/// </remarks>
 internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeInfo<TSettings> typeInfo, ProductFolders folders, RevitSession session, ILogger<SettingsFile<TSettings>> logger) where TSettings : class, new()
 {
+    private readonly List<Func<TSettings, TSettings>> _unsavedChanges = [];
+
     /// <summary>
     ///     An event that is raised after a change of the settings.
     /// </summary>
@@ -51,8 +57,11 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
     /// <summary>
     ///     Changes the settings and writes them to the file.
     /// </summary>
-    /// <param name="change">The function that creates the new settings from the current ones.</param>
-    /// <remarks>The file contains the change when the method returns, because the process ends together with Revit.</remarks>
+    /// <param name="change">The function that creates the new settings from the previous ones.</param>
+    /// <remarks>
+    ///     The file contains the change when the method returns, because the process ends together with Revit.
+    ///     If another program blocks the file, the next change also writes this one.
+    /// </remarks>
     public void Update(Func<TSettings, TSettings> change)
     {
         var settings = change(Current);
@@ -62,7 +71,8 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
         }
 
         Current = settings;
-        Write(settings);
+        _unsavedChanges.Add(change);
+        SaveChanges();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -70,35 +80,41 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
     {
         try
         {
-            using var stream = File.OpenRead(FilePath);
+            if (ReadFields() is { } fields)
+            {
+                return fields.Deserialize(typeInfo)!;
+            }
 
-            return JsonSerializer.Deserialize(stream, typeInfo) ?? new TSettings();
+            if (File.Exists(FilePath))
+            {
+                WriteFields(SerializeFields(new TSettings()));
+            }
         }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-        {
-            return new TSettings();
-        }
-        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             LogReadFailed(logger, exception, FilePath);
-            return new TSettings();
         }
+
+        return new TSettings();
     }
 
-    private void Write(TSettings settings)
+    private void SaveChanges()
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-
-            // The move replaces the file in one step. The previous file remains if the process ends during the write.
-            var temporaryPath = $"{FilePath}.{Environment.ProcessId}.tmp";
-            using (var stream = File.Create(temporaryPath))
+            if (ReadFields() is { } fields)
             {
-                JsonSerializer.Serialize(stream, settings, typeInfo);
+                var savedSettings = fields.Deserialize(typeInfo)!;
+                Current = _unsavedChanges.Aggregate(savedSettings, static (settings, change) => change(settings));
+                ReplaceFields(fields, SerializeFields(savedSettings), SerializeFields(Current));
+                WriteFields(fields);
+            }
+            else
+            {
+                WriteFields(SerializeFields(Current));
             }
 
-            File.Move(temporaryPath, FilePath, overwrite: true);
+            _unsavedChanges.Clear();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -106,9 +122,78 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
         }
     }
 
-    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be read; the defaults apply")]
+    /// <summary>
+    ///     Reads the fields of the file, including the ones of a later version.
+    /// </summary>
+    /// <returns>The fields, or <see langword="null" /> if the file is missing or damaged.</returns>
+    private JsonObject? ReadFields()
+    {
+        try
+        {
+            // The add-in and another window can replace the file during the read
+            using var stream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var fields = JsonNode.Parse(stream, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false }) as JsonObject ?? throw new JsonException("The content must be a JSON object.");
+            _ = fields.Deserialize(typeInfo);
+
+            return fields;
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+        catch (JsonException exception)
+        {
+            LogDamaged(logger, exception, FilePath);
+
+            return null;
+        }
+    }
+
+    private void WriteFields(JsonObject fields)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+
+        // The move replaces the file in one step. The previous file remains if the process ends during the write.
+        var temporaryPath = $"{FilePath}.{Environment.ProcessId}.tmp";
+        try
+        {
+            using (var stream = File.Create(temporaryPath))
+            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+            {
+                fields.WriteTo(writer);
+            }
+
+            File.Move(temporaryPath, FilePath, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporaryPath);
+        }
+    }
+
+    private JsonObject SerializeFields(TSettings settings)
+    {
+        return JsonSerializer.SerializeToNode(settings, typeInfo)!.AsObject();
+    }
+
+    // An equal field can have a value that only a later version knows
+    private static void ReplaceFields(JsonObject fields, JsonObject savedFields, JsonObject changedFields)
+    {
+        foreach (var (name, value) in changedFields)
+        {
+            if (!fields.ContainsKey(name) || !JsonNode.DeepEquals(value, savedFields[name]))
+            {
+                fields[name] = value?.DeepClone();
+            }
+        }
+    }
+
+    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be parsed; the window replaces the file")]
+    private static partial void LogDamaged(ILogger logger, Exception exception, string filePath);
+
+    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be read; the defaults apply until the next change of a setting")]
     private static partial void LogReadFailed(ILogger logger, Exception exception, string filePath);
 
-    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be written")]
+    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be written; the next change of a setting writes them again")]
     private static partial void LogWriteFailed(ILogger logger, Exception exception, string filePath);
 }

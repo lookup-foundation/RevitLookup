@@ -15,6 +15,7 @@
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Settings.General;
@@ -25,6 +26,11 @@ namespace RevitLookup.Desktop.Settings.General;
 /// <remarks>Each property reads the current settings, and a change in one window appears in the other windows.</remarks>
 internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
 {
+    // The internal units of Revit are feet: the number is a width of 125 mm with ten digits
+    private const string ExampleNumber = "0.4101049869";
+
+    private static readonly int?[] DecimalDigitCounts = [null, 2, 3, 6];
+
     private readonly SettingsFile<GeneralSettings> _settings;
 
     /// <summary>
@@ -96,6 +102,38 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     {
         get => _settings.Current.IsWindowSizeRemembered;
         set => _settings.Update(settings => settings with { IsWindowSizeRemembered = value });
+    }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the tab Modify has the button Selection.
+    /// </summary>
+    public bool HasModifyTabButton
+    {
+        get => _settings.Current.HasModifyTabButton;
+        set => _settings.Update(settings => settings with { HasModifyTabButton = value });
+    }
+
+    /// <summary>
+    ///     Gets or sets the index of the number of digits in the order all, 2, 3, 6.
+    /// </summary>
+    /// <remarks>If the file contains another number, no item is selected. A control without a selected item sends -1, and the number is unchanged.</remarks>
+    public int DecimalDigitIndex
+    {
+        get => Array.IndexOf(DecimalDigitCounts, _settings.Current.DecimalDigitCount);
+        set => _settings.Update(settings => value < 0 ? settings : settings with { DecimalDigitCount = DecimalDigitCounts[value] });
+    }
+
+    /// <summary>
+    ///     Gets a number with the selected digits.
+    /// </summary>
+    public string DecimalDigitExample
+    {
+        get
+        {
+            var number = NumberText.Round(ExampleNumber, _settings.Current.DecimalDigitCount);
+
+            return number == ExampleNumber ? $"Example: {number}" : $"Example: {number}. Copy takes {ExampleNumber}.";
+        }
     }
 
     /// <inheritdoc />

@@ -22,6 +22,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -30,6 +31,7 @@ namespace RevitLookup.Desktop.Inspector;
 /// </summary>
 internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 {
+    private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ILogger<InspectorViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
@@ -51,16 +53,18 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
+    /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="slowMembers">The members that are read after all others.</param>
     /// <param name="details">The description of the selected member or the open object.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, SlowMembers slowMembers, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _openObjects = openObjects;
         _session = session;
         _pinnedMembers = pinnedMembers;
+        _generalSettings = generalSettings;
         _slowMembers = slowMembers;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -70,6 +74,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
         Options.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
+        generalSettings.Changed += OnGeneralSettingsChanged;
     }
 
     /// <summary>
@@ -217,6 +222,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
         Options.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
+        _generalSettings.Changed -= OnGeneralSettingsChanged;
         Details.Dispose();
 
         foreach (var step in Path)
@@ -241,7 +247,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return target switch
         {
-            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _slowMembers, _timeProvider, _logger),
+            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _slowMembers, _timeProvider, _logger),
             ItemsTarget items => new ItemsStep(items, _objectReader, _openObjects, _timeProvider)
         };
     }
@@ -313,5 +319,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private void OnPinnedMembersChanged(object? sender, EventArgs eventArgs)
     {
         CurrentStep?.Arrange();
+    }
+
+    private void OnGeneralSettingsChanged(object? sender, EventArgs eventArgs)
+    {
+        (CurrentStep as MembersStep)?.UpdateNumbers();
     }
 }
