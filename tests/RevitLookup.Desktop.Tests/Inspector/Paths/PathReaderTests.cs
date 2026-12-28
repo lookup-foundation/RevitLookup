@@ -24,16 +24,14 @@ using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Paths;
 
-[NotInParallel("headless")]
-[TestExecutor<HeadlessTestExecutor>]
+[TestExecutor<SeparateThreadTestExecutor>]
 internal sealed class PathReaderTests
 {
     [Test]
     public async Task ReadAsync_CopiedPathsOfEmulatedModel_ReturnsSameValues(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        using var walk = new ModelWalk(desktop);
+        using var walk = await ModelWalk.StartAsync(cancellationToken);
         var differences = new List<string>();
         var pathCount = 0;
 

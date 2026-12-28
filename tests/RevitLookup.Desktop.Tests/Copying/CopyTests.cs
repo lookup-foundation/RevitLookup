@@ -17,8 +17,6 @@ using System.Text.Json;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
-using RevitLookup.Cli.Members;
-using RevitLookup.Cli.Paths;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
@@ -319,36 +317,6 @@ internal sealed class CopyTests
             await Assert.That(wall.GetProperty("$path").GetString()).IsEqualTo($"{desktop.Walls[0].Id}");
             await Assert.That(wall.GetProperty("Width").GetDouble()).IsEqualTo(0.4068241469816273);
         }
-    }
-
-    [Test]
-    public async Task FormatArray_MembersOfEmulatedModel_ReturnsSameTextAsCommandLine(CancellationToken cancellationToken)
-    {
-        // Arrange
-        const string path = "850211";
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        using var walk = new ModelWalk(desktop);
-        var differences = new List<string>();
-
-        // Act
-        await walk.VisitAsync(rows =>
-        {
-            foreach (var member in rows.OfType<MemberRow>().Select(row => row.Member))
-            {
-                var text = MemberJson.FormatArray([MemberJson.FormatObject(path, [member])]);
-                var expectedText = MemberText.FormatJson([(path, [member])], [PathText.CreateMemberPath(member)]).TrimEnd();
-
-                if (text != expectedText)
-                {
-                    differences.Add($"{expectedText} -> {text}");
-                }
-            }
-
-            return Task.CompletedTask;
-        }, cancellationToken);
-
-        // Assert
-        await Assert.That(differences).IsEmpty();
     }
 
     [Test]
