@@ -15,10 +15,14 @@
 using System.Collections;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.DB.Lighting;
+using Autodesk.Revit.DB.PointClouds;
 using Autodesk.Revit.DB.Visual;
 using RevitLookup.Descriptors.Appearance;
 using RevitLookup.Descriptors.Elements;
 using RevitLookup.Descriptors.Families;
+using RevitLookup.Descriptors.Geometry;
+using RevitLookup.Descriptors.Geometry.Curves;
+using RevitLookup.Descriptors.Geometry.Solids;
 using RevitLookup.Descriptors.Hosts;
 using RevitLookup.Descriptors.Measurement;
 using RevitLookup.Descriptors.Parameters;
@@ -109,5 +113,23 @@ public static class RevitDescriptors
         .Add<Color>(static color => new ColorDescriptor(color))
         .Add<AssetProperties>(static assetProperties => new AssetPropertiesDescriptor(assetProperties))
         .Add<AssetProperty>(static assetProperty => new AssetPropertyDescriptor(assetProperty))
+
+        // Geometry
+        .Add<XYZ>(static point => new XyzDescriptor(point))
+        .Add<BoundingBoxXYZ>(static box => new BoundingBoxXyzDescriptor(box))
+        .Add<GeometryObject>(static geometryObject => new GeometryObjectDescriptor(geometryObject))
+        .Add<Reference>(static reference => new ReferenceDescriptor(reference))
+        .Add<PointCloudFilter>(static _ => new PointCloudFilterDescriptor())
+        .Add<Curve>(static curve => new CurveDescriptor(curve))
+        .Add<CurveLoop>(static curveLoop => new CurveLoopDescriptor(curveLoop))
+        .Add<LocationCurve>(static locationCurve => new LocationCurveDescriptor(locationCurve))
+        .Add<Solid>(static solid => new SolidDescriptor(solid))
+        .Add<Face>(static face => new FaceDescriptor(face))
+        .Add<CylindricalFace>(static face => new CylindricalFaceDescriptor(face))
+        .Add<Edge>(static edge => new EdgeDescriptor(edge))
+        .Add<EdgeEndPoint>(static edgeEndPoint => new EdgeEndPointDescriptor(edgeEndPoint))
+        .Add<Surface>(static surface => new SurfaceDescriptor(surface))
+        .Add<Mesh>(static _ => new MeshDescriptor())
+        .Add<TriangulationInterface>(static triangulation => new TriangulationInterfaceDescriptor(triangulation))
         .Build();
 }
