@@ -13,7 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Nodes;
+using Avalonia.Styling;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using TUnit.Core.Executors;
@@ -139,6 +141,60 @@ internal sealed class SettingsFileTests
     }
 
     [Test]
+    public async Task Current_ChangeOfAnotherProcess_AppliesToWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => WriteFile(desktop, """{ "theme": "light" }"""));
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var temporaryPath = $"{GetPath(desktop, "2027")}.tmp";
+
+        // Act
+        await File.WriteAllTextAsync(temporaryPath, """{ "theme": "dark", "isAboveRevit": false }""", cancellationToken);
+        File.Move(temporaryPath, GetPath(desktop, "2027"), overwrite: true);
+        await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant == ThemeVariant.Dark, cancellationToken);
+
+        // Assert
+        await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current).IsEqualTo(new GeneralSettings { Theme = WindowTheme.Dark, IsAboveRevit = false });
+    }
+
+    [Test]
+    public async Task Changed_OwnWriteOfList_IsRaisedOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var otherDesktop = await ConnectedDesktop.StartAsync(cancellationToken, folders: desktop.Folders);
+        var settings = desktop.GetService<SettingsFile<EventSettings>>();
+        var otherSettings = otherDesktop.GetService<SettingsFile<EventSettings>>();
+        var changeCount = 0;
+        settings.Changed += (_, _) => changeCount++;
+
+        // Act
+        settings.Update(current => current.Select(["Saving"], isSelected: false));
+        await ConnectedDesktop.WaitAsync(() => otherSettings.Current.ExcludedEvents.Contains("Saving"), cancellationToken);
+        otherSettings.Update(current => current.Select(["Saved"], isSelected: false));
+        await ConnectedDesktop.WaitAsync(() => settings.Current.ExcludedEvents.Contains("Saved"), cancellationToken);
+
+        // Assert
+        await Assert.That(changeCount).IsEqualTo(2).Because("the first change is the one of this process and the second change is the one of the other process");
+    }
+
+    [Test]
+    public async Task Current_FileDamagedByAnotherProcess_PreservesValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => WriteFile(desktop, """{ "theme": "dark" }"""));
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+
+        // Act
+        WriteFile(desktop, "{ damaged");
+        await ConnectedDesktop.WaitAsync(() => ReadLog(desktop).Contains($"Settings {GetPath(desktop, "2027")} could not be read after a change; the previous values apply"), cancellationToken);
+
+        // Assert
+        await Assert.That(window.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);
+        await Assert.That(await File.ReadAllTextAsync(GetPath(desktop, "2027"), cancellationToken)).IsEqualTo("{ damaged");
+    }
+
+    [Test]
     public async Task Update_AnotherRevitVersion_ChangesOnlyItsFile(CancellationToken cancellationToken)
     {
         // Arrange
@@ -187,13 +243,23 @@ internal sealed class SettingsFileTests
         await desktop.RequestWindowAsync(cancellationToken);
 
         // Assert
-        var logPath = Directory.GetFiles(Path.Combine(desktop.Folders.LocalPath, "Logs")).Single();
-        await using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        using var reader = new StreamReader(stream);
-        var log = await reader.ReadToEndAsync(cancellationToken);
+        var log = ReadLog(desktop);
 
         await Assert.That(log).Contains($"[Warning] RevitLookup.Desktop.Settings.SettingsFile: Settings {GetPath(desktop, "2027")} could not be parsed; the window replaces the file");
         await Assert.That(log).Contains("System.Text.Json.JsonReaderException");
+    }
+
+    private static string ReadLog(ConnectedDesktop desktop)
+    {
+        if (Directory.Exists(Path.Combine(desktop.Folders.LocalPath, "Logs")) && Directory.GetFiles(Path.Combine(desktop.Folders.LocalPath, "Logs")) is [var logPath])
+        {
+            using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream);
+
+            return reader.ReadToEnd();
+        }
+
+        return "";
     }
 
     private static void WriteFile(ConnectedDesktop desktop, string text)
