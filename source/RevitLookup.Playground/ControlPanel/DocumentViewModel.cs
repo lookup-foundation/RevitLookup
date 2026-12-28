@@ -127,7 +127,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         PickKind.Point => "The window waits for a point.",
         PickKind.SubElement => "The window waits for a subelement.",
         PickKind.LinkedElement => "The window waits for an element of a link.",
-        _ => "If the window waits for a face or another object, pick it here."
+        _ => "Picks the object that the window requests."
     };
 
     private bool CanDeleteSelection => SelectedElements.Count > 0;

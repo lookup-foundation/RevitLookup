@@ -31,8 +31,8 @@ internal static class ControlPanelConverters
     public static readonly IValueConverter ModelSizeToText = new FuncValueConverter<ModelSize, string>(static modelSize => modelSize switch
     {
         ModelSize.Empty => "Empty project",
-        ModelSize.Small => "Office building",
-        ModelSize.Large => "300,000 elements",
+        ModelSize.Medium => "Medium project",
+        ModelSize.Large => "Large project",
         _ => $"{modelSize}"
     });
 

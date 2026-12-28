@@ -21,7 +21,7 @@
                 Title="Revit rolled back the change" />
 
             <ui:SettingsGroup Header="Document">
-                <ui:SettingsCard Header="Open document" Description="Turn it off to see the window without a document.">
+                <ui:SettingsCard Header="Open document" Description="Opens the document in Revit.">
                     <ToggleSwitch AutomationProperties.Name="Open document" IsChecked="{Binding IsDocumentOpen}" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
@@ -45,22 +45,22 @@
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Changes">
-                <ui:SettingsCard Header="External command" Description="Another add-in renumbers the doors in a transaction. The event DocumentChanged reports the change.">
+                <ui:SettingsCard Header="External command" Description="Another add-in changes the doors.">
                     <Button Command="{Binding RenumberDoorsCommand}" Content="Run" />
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Save" Description="Raises the events DocumentSaving and DocumentSaved.">
+                <ui:SettingsCard Header="Save" Description="Saves the document.">
                     <Button Command="{Binding SaveCommand}" Content="Save" />
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Canceled save" Description="Another add-in cancels the save. The event DocumentSaved reports the status Cancelled.">
+                <ui:SettingsCard Header="Canceled save" Description="Another add-in cancels the save.">
                     <Button Command="{Binding CancelSaveCommand}" Content="Save" />
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Failed export" Description="The export fails. The event FileExported reports the status Failed.">
+                <ui:SettingsCard Header="Failed export" Description="Revit can't write the file.">
                     <Button Command="{Binding FailExportCommand}" Content="Export" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Events">
-                <ui:SettingsCard Header="Random events" Description="Raises events with random documents, elements, and files. To see them, select Events and then Record in the window.">
+                <ui:SettingsCard Header="Random events" Description="Raises random events that the window records.">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ComboBox
                             MinWidth="100"

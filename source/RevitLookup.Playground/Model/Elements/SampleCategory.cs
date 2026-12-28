@@ -15,12 +15,12 @@
 namespace RevitLookup.Playground.Model.Elements;
 
 /// <summary>
-///     Represents a category with its elements in the small model.
+///     Represents a category with its elements in the medium project.
 /// </summary>
 /// <param name="Name">The name of the category.</param>
 /// <param name="BuiltInCategory">The name of the category in the Revit API.</param>
 /// <param name="ElementClass">The full name of the class of the elements.</param>
-/// <param name="ElementCount">The number of the elements in the small model.</param>
+/// <param name="ElementCount">The number of the elements in the medium project.</param>
 internal sealed record SampleCategory(string Name, string BuiltInCategory, string ElementClass, int ElementCount)
 {
     private const int LargeElementCount = 300_000;
@@ -61,7 +61,7 @@ internal sealed record SampleCategory(string Name, string BuiltInCategory, strin
     ];
 
     /// <summary>
-    ///     Gets or initializes the number of the elements in the empty model.
+    ///     Gets or initializes the number of the elements in the empty project.
     /// </summary>
     public int EmptyElementCount { get; init; }
 
@@ -100,7 +100,7 @@ internal sealed record SampleCategory(string Name, string BuiltInCategory, strin
     /// </summary>
     /// <param name="size">The size of the model.</param>
     /// <returns>The number of the elements.</returns>
-    /// <remarks>The large model repeats the elements with a level. The most frequent category completes its count.</remarks>
+    /// <remarks>The large project repeats the elements with a level. The most frequent category completes its count.</remarks>
     public int GetElementCount(ModelSize size)
     {
         return size switch
@@ -110,6 +110,16 @@ internal sealed record SampleCategory(string Name, string BuiltInCategory, strin
             ModelSize.Large when HasLevel => ElementCount * LargeModelScale,
             _ => ElementCount
         };
+    }
+
+    /// <summary>
+    ///     Counts the elements of all categories in a model.
+    /// </summary>
+    /// <param name="size">The size of the model.</param>
+    /// <returns>The number of the elements.</returns>
+    public static int GetTotalElementCount(ModelSize size)
+    {
+        return All.Sum(category => category.GetElementCount(size));
     }
 
     /// <summary>

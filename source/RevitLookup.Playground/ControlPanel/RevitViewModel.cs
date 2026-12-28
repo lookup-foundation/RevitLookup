@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Desktop;
@@ -89,6 +90,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ///     Gets or sets the size of the document.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ModelText))]
     public partial ModelSize ModelSize { get; set; }
 
     /// <summary>
@@ -138,6 +140,11 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <remarks>A version without a dark theme is light.</remarks>
     public RevitTheme VisibleTheme => HasThemes ? Theme : RevitTheme.Light;
+
+    /// <summary>
+    ///     Gets the text about the size of the document.
+    /// </summary>
+    public string ModelText => string.Create(CultureInfo.InvariantCulture, $"{SampleCategory.GetTotalElementCount(ModelSize):N0} elements");
 
     /// <summary>
     ///     Gets the text about the effect of the theme.

@@ -63,7 +63,7 @@
                 <ui:SettingsCard Header="Process ID" Description="{Binding ProcessText}">
                     <SelectableTextBlock AutomationProperties.Name="Process ID" Text="{Binding ProcessId}" />
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Crash" Description="Ends the process as a crash does. The next command starts it again. After the third crash within five minutes, Revit shows a message.">
+                <ui:SettingsCard Header="Crash" Description="Ends the window process.">
                     <Button Command="{Binding CrashWindowCommand}" Content="Crash" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>

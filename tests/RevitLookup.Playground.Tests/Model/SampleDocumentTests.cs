@@ -23,6 +23,7 @@ internal sealed class SampleDocumentTests
 {
     [Test]
     [Arguments(ModelSize.Empty, 12)]
+    [Arguments(ModelSize.Medium, 5_937)]
     [Arguments(ModelSize.Large, 300_000)]
     public async Task Elements_ModelSize_HasExactCount(ModelSize modelSize, int expectedCount)
     {
@@ -31,14 +32,31 @@ internal sealed class SampleDocumentTests
 
         // Assert
         await Assert.That(document.Elements.Count()).IsEqualTo(expectedCount);
+        await Assert.That(SampleCategory.GetTotalElementCount(modelSize)).IsEqualTo(expectedCount);
+    }
+
+    [Test]
+    [Arguments("Views", "Floor Plan: Level 1")]
+    [Arguments("Schedules", "Schedule: Room Finish Schedule 1")]
+    [Arguments("Sheets", "Sheet: A100 - Plan")]
+    public async Task FindValue_TitleOfView_StartsWithTypeOfView(string category, string expectedTitle)
+    {
+        // Arrange
+        var view = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!.GetElements(category)[0];
+
+        // Act
+        var title = view.FindValue("Title")?.Value;
+
+        // Assert
+        await Assert.That(title).IsEqualTo(expectedTitle);
     }
 
     [Test]
     public async Task Elements_SecondSession_AreSame()
     {
         // Act
-        var firstDocument = new SampleSession(2027, ModelSize.Small, new ApiCatalog(2027)).Document!;
-        var secondDocument = new SampleSession(2027, ModelSize.Small, new ApiCatalog(2027)).Document!;
+        var firstDocument = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!;
+        var secondDocument = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!;
 
         // Assert
         await Assert.That(firstDocument.Elements.Select(Describe)).IsEquivalentTo(secondDocument.Elements.Select(Describe), CollectionOrdering.Matching);
@@ -67,7 +85,7 @@ internal sealed class SampleDocumentTests
     {
         // Arrange
         var names = new ApiCatalog(2021).GetEnumerationNames("Autodesk.Revit.DB.BuiltInParameter")!;
-        var document = new SampleSession(2021, ModelSize.Small, new ApiCatalog(2021)).Document!;
+        var document = new SampleSession(2021, ModelSize.Medium, new ApiCatalog(2021)).Document!;
 
         // Act
         var parameters = SampleCategory.All.SelectMany(category => document.GetElements(category.Name).Take(1).Concat(document.GetElementTypes(category.Name))).SelectMany(static element => element.Parameters);
@@ -80,7 +98,7 @@ internal sealed class SampleDocumentTests
     public async Task Delete_Wall_DeletesItsOpenings()
     {
         // Arrange
-        var document = new SampleSession(2027, ModelSize.Small, new ApiCatalog(2027)).Document!;
+        var document = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!;
         var door = (SampleFamilyInstance)document.GetElements("Doors")[0];
         var wall = door.FindHost()!;
 

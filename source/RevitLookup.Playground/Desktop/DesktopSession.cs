@@ -36,14 +36,14 @@ internal sealed class DesktopSession : IDisposable
     /// <param name="executablePath">The path of <c>RevitLookup.Desktop</c>.</param>
     /// <param name="timeProvider">The clock of the emulated Revit.</param>
     /// <param name="loggerFactory">The factory of the loggers.</param>
-    /// <remarks>The session starts with the last version of Revit and the small document.</remarks>
+    /// <remarks>The session starts with the last version of Revit and the medium project.</remarks>
     public DesktopSession(string executablePath, TimeProvider timeProvider, ILoggerFactory loggerFactory)
     {
         _executablePath = executablePath;
         _timeProvider = timeProvider;
         _loggerFactory = loggerFactory;
 
-        Addin = CreateAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Small);
+        Addin = CreateAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
         _launcher = CreateLauncher();
     }
 

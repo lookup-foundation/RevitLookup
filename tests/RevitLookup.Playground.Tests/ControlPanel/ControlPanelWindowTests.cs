@@ -106,6 +106,18 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    [Arguments(ModelSize.Empty, "12 elements")]
+    [Arguments(ModelSize.Large, "300,000 elements")]
+    public async Task ModelText_ModelSize_ContainsNumberOfGenerator(ModelSize modelSize, string expectedText)
+    {
+        // Act
+        ViewModel.Revit.ModelSize = modelSize;
+
+        // Assert
+        await Assert.That(ViewModel.Revit.ModelText).IsEqualTo(expectedText);
+    }
+
+    [Test]
     public async Task RevitSettings_Changes_ApplyToRunningRevit()
     {
         // Arrange
@@ -135,7 +147,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
-    [Arguments(2023, ModelSize.Small, false)]
+    [Arguments(2023, ModelSize.Medium, false)]
     [Arguments(2024, ModelSize.Empty, true)]
     public async Task RevitSettings_VersionAndModel_StartRevitAgain(int version, ModelSize modelSize, bool hasThemes)
     {

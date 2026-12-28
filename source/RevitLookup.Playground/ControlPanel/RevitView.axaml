@@ -15,14 +15,14 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="16,24" Spacing="24">
             <ui:SettingsGroup Header="Application">
-                <ui:SettingsCard Header="Version" Description="Starts Revit again and closes the window. The window has separate settings for each version.">
+                <ui:SettingsCard Header="Version" Description="Each version of Revit has its own API and features.">
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Version"
                         ItemsSource="{Binding Versions}"
                         SelectedItem="{Binding Version}" />
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Model" Description="Starts Revit again and closes the window.">
+                <ui:SettingsCard Header="Model" Description="{Binding ModelText}">
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Model"
@@ -48,7 +48,7 @@
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Performance">
-                <ui:SettingsCard Header="Response delay" Description="The time before Revit processes each request of the window.">
+                <ui:SettingsCard Header="Response delay" Description="Delays each response of Revit.">
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Response delay"
@@ -61,7 +61,7 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Geometry" Description="The time in which Revit reads the geometry of one element. The next requests wait.">
+                <ui:SettingsCard Header="Geometry" Description="Delays the geometry of each element.">
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Geometry"
@@ -76,17 +76,17 @@
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
-            <ui:SettingsGroup Header="Request Timeout" Description="A modal dialog or an active command blocks the requests of the window. A request fails after 30 seconds.">
-                <ui:SettingsCard Header="Modal dialog">
+            <ui:SettingsGroup Header="Request Timeout">
+                <ui:SettingsCard Header="Modal dialog" Description="Blocks Revit with an open dialog.">
                     <ToggleSwitch AutomationProperties.Name="Modal dialog" IsChecked="{Binding IsDialogOpen}" />
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Active command">
+                <ui:SettingsCard Header="Active command" Description="Blocks Revit with a running command.">
                     <ToggleSwitch AutomationProperties.Name="Active command" IsChecked="{Binding IsCommandActive}" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Failures">
-                <ui:SettingsCard Header="Roll back changes" Description="Each transaction of the window and of other add-ins fails. The window shows the message of Revit.">
+                <ui:SettingsCard Header="Roll back changes" Description="Rejects each change of the document.">
                     <ToggleSwitch AutomationProperties.Name="Roll back changes" IsChecked="{Binding ShouldRejectTransactions}" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>

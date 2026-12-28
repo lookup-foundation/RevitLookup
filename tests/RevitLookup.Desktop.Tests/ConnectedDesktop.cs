@@ -99,7 +99,7 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the window process.
     /// </returns>
-    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null, ModelSize modelSize = ModelSize.Small, TimeProvider? timeProvider = null, EmulatedAddin? addin = null, ProductFolders? folders = null)
+    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null, ModelSize modelSize = ModelSize.Medium, TimeProvider? timeProvider = null, EmulatedAddin? addin = null, ProductFolders? folders = null)
     {
         timeProvider ??= TimeProvider.System;
         var desktop = new ConnectedDesktop(addin ?? new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLogger.Instance), timeProvider, folders);

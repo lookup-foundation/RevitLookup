@@ -41,13 +41,13 @@ internal sealed class EventGeneratorTests
     }
 
     [Test]
-    [Arguments(2021, ModelSize.Small)]
-    [Arguments(2022, ModelSize.Small)]
-    [Arguments(2023, ModelSize.Small)]
-    [Arguments(2024, ModelSize.Small)]
-    [Arguments(2025, ModelSize.Small)]
-    [Arguments(2026, ModelSize.Small)]
-    [Arguments(2027, ModelSize.Small)]
+    [Arguments(2021, ModelSize.Medium)]
+    [Arguments(2022, ModelSize.Medium)]
+    [Arguments(2023, ModelSize.Medium)]
+    [Arguments(2024, ModelSize.Medium)]
+    [Arguments(2025, ModelSize.Medium)]
+    [Arguments(2026, ModelSize.Medium)]
+    [Arguments(2027, ModelSize.Medium)]
     [Arguments(2027, ModelSize.Empty)]
     public async Task Create_ManyEvents_ReturnsEachEventWithReadableArguments(int revitVersion, ModelSize modelSize, CancellationToken cancellationToken)
     {
@@ -135,7 +135,7 @@ internal sealed class EventGeneratorTests
 
     private static EmulatedAddin CreateAddin()
     {
-        return new EmulatedAddin(revitVersion: 2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+        return new EmulatedAddin(revitVersion: 2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
     }
 
     private static EmulatedEvent CreateEvent(string name)

@@ -59,7 +59,7 @@ internal sealed class EmulatedConnection : IDisposable
     ///     A task that represents the asynchronous connection.
     ///     The task result contains the connection.
     /// </returns>
-    public static async Task<EmulatedConnection> OpenAsync(CancellationToken cancellationToken, int revitVersion = 2027, ModelSize modelSize = ModelSize.Small)
+    public static async Task<EmulatedConnection> OpenAsync(CancellationToken cancellationToken, int revitVersion = 2027, ModelSize modelSize = ModelSize.Medium)
     {
         var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero));
         var addin = new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLogger.Instance);
