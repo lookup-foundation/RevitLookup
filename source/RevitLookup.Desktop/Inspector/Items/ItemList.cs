@@ -1,0 +1,194 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Desktop.Sessions;
+
+namespace RevitLookup.Desktop.Inspector.Items;
+
+/// <summary>
+///     Represents the objects of one collection in the list of a step.
+/// </summary>
+internal sealed class ItemList : IDisposable
+{
+    private readonly ItemReader _itemReader;
+    private readonly ObjectReader _objectReader;
+    private readonly Action<ItemRow, bool> _open;
+    private readonly OpenObjects _openObjects;
+    private IReadOnlyList<string> _receivedIds = [];
+    private IReadOnlyList<ItemRow> _replacedRows = [];
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="ItemList" /> class.
+    /// </summary>
+    /// <param name="objectReader">The requests to Revit.</param>
+    /// <param name="openObjects">The objects that the windows opened.</param>
+    /// <param name="timeProvider">The clock that measures the responses.</param>
+    /// <param name="open">A function that opens an object. The second argument is <see langword="true" /> for a new window.</param>
+    public ItemList(ObjectReader objectReader, OpenObjects openObjects, TimeProvider timeProvider, Action<ItemRow, bool> open)
+    {
+        _objectReader = objectReader;
+        _openObjects = openObjects;
+        _open = open;
+        _itemReader = new ItemReader(objectReader, timeProvider);
+    }
+
+    /// <summary>
+    ///     An event that is raised when Revit returns the texts of objects.
+    /// </summary>
+    public event EventHandler? RowsRead
+    {
+        add => _itemReader.RowsRead += value;
+        remove => _itemReader.RowsRead -= value;
+    }
+
+    /// <summary>
+    ///     An event that is raised when Revit rejects a request.
+    /// </summary>
+    public event EventHandler<Exception>? Failed
+    {
+        add => _itemReader.Failed += value;
+        remove => _itemReader.Failed -= value;
+    }
+
+    /// <summary>
+    ///     Gets the objects in the order of the collection.
+    /// </summary>
+    public IReadOnlyList<ItemRow> Rows { get; private set; } = [];
+
+    /// <summary>
+    ///     Gets a value indicating whether a search waits for the texts of objects.
+    /// </summary>
+    public bool HasUnreadRows => _itemReader.HasUnreadRows;
+
+    /// <summary>
+    ///     Requests the objects of a collection.
+    /// </summary>
+    /// <param name="collectionId">The identifier of the collection.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous read operation.</returns>
+    public async Task LoadAsync(string collectionId, CancellationToken cancellationToken)
+    {
+        var itemIds = await _objectReader.GetItemsAsync(collectionId, cancellationToken);
+
+        Show(itemIds);
+        _openObjects.Release(_receivedIds);
+        _receivedIds = itemIds;
+    }
+
+    /// <summary>
+    ///     Shows objects with known identifiers.
+    /// </summary>
+    /// <param name="itemIds">The identifiers.</param>
+    /// <remarks>Revit returns other identifiers for the same objects after each request. If the number of the objects is the same, the rows show the previous texts until Revit returns the current ones.</remarks>
+    public void Show(IReadOnlyList<string> itemIds)
+    {
+        _replacedRows = Rows.Count == itemIds.Count ? Rows : [];
+
+        Rows = itemIds.Select((itemId, index) => new ItemRow(itemId, index < _replacedRows.Count ? _replacedRows[index].Content : null, _open)).ToArray();
+    }
+
+    /// <summary>
+    ///     Finds the current row of an object after the last change of <see cref="Rows" />.
+    /// </summary>
+    /// <param name="previousRow">The row before the change.</param>
+    /// <returns>The row at the same position, or <see langword="null" /> if the number of the objects changed or the list didn't contain the row.</returns>
+    public ItemRow? FindCurrent(InspectorRow? previousRow)
+    {
+        if (previousRow is ItemRow row && Rows.Contains(row))
+        {
+            return row;
+        }
+
+        for (var index = 0; index < _replacedRows.Count; index++)
+        {
+            if (_replacedRows[index] == previousRow)
+            {
+                return Rows[index];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    ///     Finds the objects with a text in their names or descriptions.
+    /// </summary>
+    /// <param name="searchText">The text. If the text is empty, the method returns every object.</param>
+    /// <returns>The objects in the order of the collection.</returns>
+    public IReadOnlyList<ItemRow> Find(string searchText)
+    {
+        return searchText.Length == 0 ? Rows : Rows.Where(row => row.Contains(searchText)).ToArray();
+    }
+
+    /// <summary>
+    ///     Reads the texts of the visible objects.
+    /// </summary>
+    /// <param name="rows">The visible rows of the list.</param>
+    public void SetVisibleRows(IEnumerable<InspectorRow> rows)
+    {
+        _itemReader.SetVisibleRows(rows.OfType<ItemRow>().ToArray());
+    }
+
+    /// <summary>
+    ///     Reads the texts of all objects.
+    /// </summary>
+    public void ReadAll()
+    {
+        _itemReader.SetQueue([.. Rows]);
+    }
+
+    /// <summary>
+    ///     Reads only the texts of the visible objects.
+    /// </summary>
+    public void ReadVisible()
+    {
+        _itemReader.SetQueue([]);
+    }
+
+    /// <summary>
+    ///     Cancels the requests of the texts.
+    /// </summary>
+    public void Stop()
+    {
+        _itemReader.Stop();
+    }
+
+    /// <summary>
+    ///     Marks the texts as unread.
+    /// </summary>
+    public void MarkUnread()
+    {
+        foreach (var row in Rows)
+        {
+            row.MarkUnread();
+        }
+    }
+
+    /// <summary>
+    ///     Marks each visible text that the model can change.
+    /// </summary>
+    public void MarkOutdated()
+    {
+        foreach (var row in Rows)
+        {
+            row.IsOutdated = row.Content is not null;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _openObjects.Release(_receivedIds);
+    }
+}

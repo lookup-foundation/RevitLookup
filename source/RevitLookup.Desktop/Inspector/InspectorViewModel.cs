@@ -16,6 +16,7 @@ using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
@@ -28,6 +29,7 @@ namespace RevitLookup.Desktop.Inspector;
 /// </summary>
 internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 {
+    private readonly ILogger<InspectorViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
@@ -50,7 +52,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
     /// <param name="slowMembers">The members that are read after all others.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, TimeProvider timeProvider)
+    /// <param name="logger">The logger of the failures.</param>
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _openObjects = openObjects;
@@ -58,6 +61,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _pinnedMembers = pinnedMembers;
         _slowMembers = slowMembers;
         _timeProvider = timeProvider;
+        _logger = logger;
 
         session.ModelChanged += OnSessionModelChanged;
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
@@ -218,7 +222,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return target switch
         {
-            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _slowMembers),
+            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _slowMembers, _timeProvider, _logger),
             ItemsTarget items => new ItemsStep(items, _objectReader, _openObjects, _timeProvider)
         };
     }

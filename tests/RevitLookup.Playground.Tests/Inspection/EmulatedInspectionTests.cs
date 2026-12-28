@@ -293,6 +293,21 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    public async Task GetItems_ObjectWithEnumerator_ReturnsItsItems(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var geometry = await connection.OpenAsync($"{Wall}.Geometry[0]", cancellationToken);
+
+        // Act
+        var items = await connection.Client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = geometry.ObjectId }, cancellationToken);
+        var item = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = items.ObjectIds }, cancellationToken);
+
+        // Assert
+        await Assert.That(item.Objects.Select(inspectedObject => inspectedObject.Type)).IsEquivalentTo(["Autodesk.Revit.DB.Solid"]);
+    }
+
+    [Test]
     public async Task Evaluate_Flip_ChangesWallOnlyInTransaction(CancellationToken cancellationToken)
     {
         // Arrange

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using RevitLookup.Contracts.Inspection.Members;
 
 namespace RevitLookup.Desktop.Inspector.Members;
@@ -57,6 +58,12 @@ internal static class InspectedMemberExtensions
         ///     Gets the identifier of the member.
         /// </summary>
         public MemberKey Key => new() { Kind = member.Kind, DeclaringType = member.DeclaringType, Title = member.Title };
+
+        /// <summary>
+        ///     Gets a value indicating whether the member returns the enumerator of the object.
+        /// </summary>
+        /// <remarks>The <c>foreach</c> statement of C# recognizes a collection by the same method.</remarks>
+        public bool IsEnumerator => member is { Kind: MemberKind.Method, Name: nameof(IEnumerable.GetEnumerator), HasParameters: false };
 
         /// <summary>
         ///     Gets a value indicating whether the member has parameters.
