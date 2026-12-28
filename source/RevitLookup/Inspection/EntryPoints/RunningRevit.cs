@@ -26,7 +26,7 @@ namespace RevitLookup.Inspection.EntryPoints;
 /// <param name="controlledApplication">The application that the add-in received when Revit started.</param>
 /// <remarks>The window shows the members of the class to a person.</remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.Members)]
-internal sealed class RevitSession(UIControlledApplication controlledApplication)
+internal sealed class RunningRevit(UIControlledApplication controlledApplication)
 {
     /// <summary>
     ///     Gets the year of Revit.

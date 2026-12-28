@@ -24,7 +24,7 @@ namespace RevitLookup.Playground.Model.Session;
 /// </summary>
 internal sealed class SampleSession
 {
-    private const string SessionType = "RevitLookup.RevitSession";
+    private const string SessionType = "RevitLookup.Inspection.EntryPoints.RunningRevit";
     private const int MainWindowHandle = 1_312_466;
 
     private readonly ModelSize _modelSize;

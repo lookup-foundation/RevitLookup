@@ -22,8 +22,8 @@ namespace RevitLookup.Inspection.EntryPoints;
 /// <summary>
 ///     Represents the objects that the API of this Revit starts from.
 /// </summary>
-/// <param name="session">The running Revit.</param>
-internal sealed class RevitEntryPoints(RevitSession session) : IRevitEntryPoints
+/// <param name="revit">The running Revit.</param>
+internal sealed class RevitEntryPoints(RunningRevit revit) : IRevitEntryPoints
 {
     private const string RootStart = "Revit";
     private const string ApplicationStart = "Application";
@@ -38,9 +38,9 @@ internal sealed class RevitEntryPoints(RevitSession session) : IRevitEntryPoints
     private const string ExternalServicesStart = "Services";
 
     /// <inheritdoc />
-    public EntryPoint Root => new(session.ToString(), RootStart)
+    public EntryPoint Root => new(revit.ToString(), RootStart)
     {
-        Value = session,
+        Value = revit,
         GetChildren = GetObjects
     };
 
@@ -50,17 +50,17 @@ internal sealed class RevitEntryPoints(RevitSession session) : IRevitEntryPoints
     {
         return pathStart switch
         {
-            RootStart => session,
-            ApplicationStart => session.Application,
-            UiApplicationStart => session.UIApplication,
-            UiControlledApplicationStart => session.UIControlledApplication,
+            RootStart => revit,
+            ApplicationStart => revit.Application,
+            UiApplicationStart => revit.UIApplication,
+            UiControlledApplicationStart => revit.UIControlledApplication,
             RibbonStart => typeof(ComponentManager),
-            CommandsStart => session.Commands,
-            PerformanceAdviserStart => session.PerformanceAdviser,
-            RulesStart => session.PerformanceAdviser.GetAllRuleIds(),
-            UpdatersStart => session.Updaters,
-            SchemasStart => session.Schemas,
-            ExternalServicesStart => session.ExternalServices,
+            CommandsStart => revit.Commands,
+            PerformanceAdviserStart => revit.PerformanceAdviser,
+            RulesStart => revit.PerformanceAdviser.GetAllRuleIds(),
+            UpdatersStart => revit.Updaters,
+            SchemasStart => revit.Schemas,
+            ExternalServicesStart => revit.ExternalServices,
             _ => null
         };
     }
@@ -69,9 +69,9 @@ internal sealed class RevitEntryPoints(RevitSession session) : IRevitEntryPoints
     {
         return
         [
-            new EntryPoint("Application", ApplicationStart) { Value = session.Application },
-            new EntryPoint("UIApplication", UiApplicationStart) { Value = session.UIApplication },
-            new EntryPoint("UIControlledApplication", UiControlledApplicationStart) { Value = session.UIControlledApplication },
+            new EntryPoint("Application", ApplicationStart) { Value = revit.Application },
+            new EntryPoint("UIApplication", UiApplicationStart) { Value = revit.UIApplication },
+            new EntryPoint("UIControlledApplication", UiControlledApplicationStart) { Value = revit.UIControlledApplication },
             new EntryPoint("UI components", RibbonStart)
             {
                 Value = typeof(ComponentManager),
@@ -82,7 +82,7 @@ internal sealed class RevitEntryPoints(RevitSession session) : IRevitEntryPoints
             new EntryPoint("Commands", CommandsStart) { GetChildren = GetCommands },
             new EntryPoint("Performance adviser", PerformanceAdviserStart)
             {
-                Value = session.PerformanceAdviser,
+                Value = revit.PerformanceAdviser,
                 Alias = nameof(PerformanceAdviser),
                 ChildLabel = "rule",
                 GetChildren = GetRules
@@ -115,7 +115,7 @@ internal sealed class RevitEntryPoints(RevitSession session) : IRevitEntryPoints
     {
         return
         [
-            ..session.Commands.Select(static commandId =>
+            ..revit.Commands.Select(static commandId =>
             {
                 var name = PostableCommands.FindName(commandId)!;
 
@@ -130,21 +130,21 @@ internal sealed class RevitEntryPoints(RevitSession session) : IRevitEntryPoints
 
     private IReadOnlyList<EntryPoint> GetRules()
     {
-        var adviser = session.PerformanceAdviser;
+        var adviser = revit.PerformanceAdviser;
 
         return CreateItems(RulesStart, [..adviser.GetAllRuleIds()], adviser.GetRuleName);
     }
 
     private IReadOnlyList<EntryPoint> GetUpdaters()
     {
-        return CreateItems(UpdatersStart, [..session.Updaters], static updater => updater.UpdaterName);
+        return CreateItems(UpdatersStart, [..revit.Updaters], static updater => updater.UpdaterName);
     }
 
     private IReadOnlyList<EntryPoint> GetSchemas()
     {
         return
         [
-            ..session.Schemas
+            ..revit.Schemas
                 .OrderBy(static schema => schema.SchemaName, StringComparer.OrdinalIgnoreCase)
                 .Select(static schema => new EntryPoint(schema.SchemaName, SchemasStart + ItemStep.FormatKey(schema.GUID.ToString()))
                 {
@@ -156,7 +156,7 @@ internal sealed class RevitEntryPoints(RevitSession session) : IRevitEntryPoints
 
     private IReadOnlyList<EntryPoint> GetExternalServices()
     {
-        return CreateItems(ExternalServicesStart, [..session.ExternalServices], static service => service.Name);
+        return CreateItems(ExternalServicesStart, [..revit.ExternalServices], static service => service.Name);
     }
 
     /// <summary>

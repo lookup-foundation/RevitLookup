@@ -21,9 +21,9 @@ using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Search;
 using RevitLookup.Selection;
+using RevitLookup.Sessions;
 using RevitLookup.Threading;
 using RevitLookup.Tree;
-using RevitSession = RevitLookup.Sessions.RevitSession;
 
 namespace RevitLookup.Descriptors.Tests;
 
@@ -76,7 +76,7 @@ internal abstract class ContractsTest : RevitApiUiTest
         _queue = new RevitQueue(revitThread, TimeProvider.System);
 
         var session = new RevitSession(application, _queue);
-        var entryPoints = new RevitEntryPoints(new RevitLookup.Inspection.EntryPoints.RevitSession(application));
+        var entryPoints = new RevitEntryPoints(new RunningRevit(application));
         var model = new RevitModel(session, entryPoints);
         var elements = new RevitElements(application.ControlledApplication, session);
         var objects = new OpenObjects<Document>(_queue, model);

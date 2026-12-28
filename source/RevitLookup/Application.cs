@@ -25,9 +25,9 @@ using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Search;
 using RevitLookup.Selection;
+using RevitLookup.Sessions;
 using RevitLookup.Threading;
 using RevitLookup.Tree;
-using RevitSession = RevitLookup.Sessions.RevitSession;
 
 namespace RevitLookup;
 
@@ -51,7 +51,7 @@ public sealed class Application : ExternalApplication
         var revitThread = new RevitThread(Application.MainWindowHandle);
         _queue = new RevitQueue(revitThread, TimeProvider.System);
         var session = new RevitSession(Application, _queue);
-        var entryPoints = new RevitEntryPoints(new Inspection.EntryPoints.RevitSession(Application));
+        var entryPoints = new RevitEntryPoints(new RunningRevit(Application));
         var model = new RevitModel(session, entryPoints);
         var elements = new RevitElements(Application.ControlledApplication, session);
         var selection = new WindowSelection(Application, revitThread, model);

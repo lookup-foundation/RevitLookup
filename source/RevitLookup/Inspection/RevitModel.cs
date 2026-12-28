@@ -27,7 +27,7 @@ using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
-using RevitSession = RevitLookup.Sessions.RevitSession;
+using RevitLookup.Sessions;
 
 namespace RevitLookup.Inspection;
 
