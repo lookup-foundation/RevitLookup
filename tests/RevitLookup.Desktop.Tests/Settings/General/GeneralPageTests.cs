@@ -42,7 +42,7 @@ internal sealed class GeneralPageTests
         // Act
         window.FindVisible<ListBox>().Single(list => list.Classes.Contains("tiles")).SelectedIndex = 2;
         FindSegmented(window, "Background").SelectedIndex = 3;
-        FindSegmented(window, "Digits after the point").SelectedIndex = 2;
+        FindSegmented(window, "Rounding").SelectedIndex = 2;
         foreach (var toggle in window.FindVisible<ToggleSwitch>())
         {
             toggle.IsChecked = !toggle.IsChecked;
@@ -90,7 +90,7 @@ internal sealed class GeneralPageTests
     [Arguments(0, "Example: 0.4101049869")]
     [Arguments(1, "Example: 0.41. A copied value has all digits: 0.4101049869.")]
     [Arguments(3, "Example: 0.410105. A copied value has all digits: 0.4101049869.")]
-    public async Task DecimalDigits_Item_ShowsExample(int index, string expectedDescription, CancellationToken cancellationToken)
+    public async Task Rounding_Item_ShowsExample(int index, string expectedDescription, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -98,11 +98,11 @@ internal sealed class GeneralPageTests
         window.Open(Section.Settings);
 
         // Act
-        FindSegmented(window, "Digits after the point").SelectedIndex = index;
+        FindSegmented(window, "Rounding").SelectedIndex = index;
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.FindVisible<SettingsCard>().Single(static card => card.Header is "Digits after the point").Description).IsEqualTo(expectedDescription);
+        await Assert.That(window.FindVisible<SettingsCard>().Single(static card => card.Header is "Rounding").Description).IsEqualTo(expectedDescription);
     }
 
     [Test]

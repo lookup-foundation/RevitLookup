@@ -111,8 +111,8 @@
         </ui:SettingsGroup>
 
         <ui:SettingsGroup Header="Values">
-            <ui:SettingsCard Header="Digits after the point" Description="{Binding DecimalDigitExample}">
-                <ui:Segmented AutomationProperties.Name="Digits after the point" SelectedIndex="{Binding DecimalDigitIndex}">
+            <ui:SettingsCard Header="Rounding" Description="{Binding RoundingExample}">
+                <ui:Segmented AutomationProperties.Name="Rounding" SelectedIndex="{Binding RoundingIndex}">
                     <ui:SegmentedItem Content="All" />
                     <ui:SegmentedItem Content="2" />
                     <ui:SegmentedItem Content="3" />
