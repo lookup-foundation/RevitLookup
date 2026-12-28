@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json.Nodes;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
@@ -51,10 +52,8 @@ internal sealed class SettingsFileTests
     [Test]
     [Arguments("""{ "theme": "light" }""", WindowTheme.Light)]
     [Arguments("""{ "theme": "sepia", "isAboveRevit": true }""", WindowTheme.UnknownFutureValue)]
-    [Arguments("""{ "theme": """, WindowTheme.System)]
-    [Arguments("", WindowTheme.System)]
-    [Arguments("null", WindowTheme.System)]
-    public async Task Current_FileOfAnotherVersion_OpensWindow(string text, WindowTheme expectedTheme, CancellationToken cancellationToken)
+    [Arguments("""{ "theme": "dark", "decimalDigitCount": -3 }""", WindowTheme.Dark)]
+    public async Task Current_FileOfAnotherVersion_ReadsKnownFields(string text, WindowTheme expectedTheme, CancellationToken cancellationToken)
     {
         // Act
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => WriteFile(desktop, text));
@@ -65,6 +64,117 @@ internal sealed class SettingsFileTests
 
         await Assert.That(window.IsVisible).IsTrue();
         await Assert.That(settings).IsEqualTo(new GeneralSettings { Theme = expectedTheme });
+    }
+
+    [Test]
+    [Arguments("""{ "theme": """)]
+    [Arguments("")]
+    [Arguments("null")]
+    [Arguments("[]")]
+    [Arguments("""{ "isAboveRevit": "yes" }""")]
+    [Arguments("""{ "theme": "dark", "theme": "light" }""")]
+    public async Task Current_DamagedFile_OpensWindowAndWritesDefaults(string text, CancellationToken cancellationToken)
+    {
+        // Act
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => WriteFile(desktop, text));
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+
+        // Assert
+        var fields = await ReadFieldsAsync(desktop, cancellationToken);
+
+        await Assert.That(window.IsVisible).IsTrue();
+        await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current).IsEqualTo(new GeneralSettings());
+        await Assert.That((string?)fields["theme"]).IsEqualTo("system");
+        await Assert.That((bool?)fields["isAboveRevit"]).IsTrue();
+    }
+
+    [Test]
+    public async Task Update_FileOfLaterVersion_PreservesUnknownValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => WriteFile(desktop, """{ "theme": "sepia", "density": { "rows": [1, 2] }, "isAboveRevit": false }"""));
+        var settings = desktop.GetService<SettingsFile<GeneralSettings>>();
+
+        // Act
+        settings.Update(current => current with { HasModifyTabButton = true });
+
+        // Assert
+        var fields = await ReadFieldsAsync(desktop, cancellationToken);
+
+        await Assert.That((string?)fields["theme"]).IsEqualTo("sepia");
+        await Assert.That(fields["density"]!.ToJsonString()).IsEqualTo("""{"rows":[1,2]}""");
+        await Assert.That((bool?)fields["isAboveRevit"]).IsFalse();
+        await Assert.That((bool?)fields["hasModifyTabButton"]).IsTrue();
+
+        // Act
+        settings.Update(_ => new GeneralSettings());
+
+        // Assert
+        var defaultFields = await ReadFieldsAsync(desktop, cancellationToken);
+
+        await Assert.That((string?)defaultFields["theme"]).IsEqualTo("system");
+        await Assert.That((bool?)defaultFields["hasModifyTabButton"]).IsFalse();
+        await Assert.That(defaultFields["density"]).IsNotNull();
+    }
+
+    [Test]
+    public async Task Update_FileChangedByAnotherProcess_PreservesBothChanges(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var settings = desktop.GetService<SettingsFile<GeneralSettings>>();
+        settings.Update(current => current with { DecimalDigitCount = 3 });
+        WriteFile(desktop, """{ "theme": "dark", "decimalDigitCount": 6 }""");
+
+        // Act
+        settings.Update(current => current with { HasModifyTabButton = true });
+
+        // Assert
+        var fields = await ReadFieldsAsync(desktop, cancellationToken);
+
+        await Assert.That(settings.Current).IsEqualTo(new GeneralSettings { Theme = WindowTheme.Dark, DecimalDigitCount = 6, HasModifyTabButton = true });
+        await Assert.That((string?)fields["theme"]).IsEqualTo("dark");
+        await Assert.That((int?)fields["decimalDigitCount"]).IsEqualTo(6);
+        await Assert.That((bool?)fields["hasModifyTabButton"]).IsTrue();
+    }
+
+    [Test]
+    public async Task Update_AnotherRevitVersion_ChangesOnlyItsFile(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, revitVersion: 2026, prepare: desktop => WriteFile(desktop, """{ "theme": "dark" }"""));
+
+        // Act
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = WindowTheme.Light });
+
+        // Assert
+        await Assert.That((string?)(await ReadFieldsAsync(desktop, cancellationToken))["theme"]).IsEqualTo("dark");
+        await Assert.That((string?)(await ReadFieldsAsync(desktop, cancellationToken, "2026"))["theme"]).IsEqualTo("light");
+    }
+
+    [Test]
+    public async Task Update_BlockedFile_WritesChangeWithNextOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => WriteFile(desktop, """{ "theme": "dark" }"""));
+        var settings = desktop.GetService<SettingsFile<GeneralSettings>>();
+
+        // Act
+        await using (new FileStream(GetPath(desktop, "2027"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            settings.Update(current => current with { HasModifyTabButton = true });
+        }
+
+        var savedText = await File.ReadAllTextAsync(GetPath(desktop, "2027"), cancellationToken);
+        var hasButtonBefore = settings.Current.HasModifyTabButton;
+        settings.Update(current => current with { DecimalDigitCount = 2 });
+
+        // Assert
+        await Assert.That(savedText).IsEqualTo("""{ "theme": "dark" }""");
+        await Assert.That(hasButtonBefore).IsTrue();
+        await Assert.That(settings.Current).IsEqualTo(new GeneralSettings { Theme = WindowTheme.Dark, HasModifyTabButton = true, DecimalDigitCount = 2 });
+        await Assert.That((string?)(await ReadFieldsAsync(desktop, cancellationToken))["theme"]).IsEqualTo("dark");
+        await Assert.That(Directory.GetFiles(Path.GetDirectoryName(GetPath(desktop, "2027"))!, "*.tmp")).IsEmpty();
     }
 
     [Test]
@@ -82,7 +192,8 @@ internal sealed class SettingsFileTests
         using var reader = new StreamReader(stream);
         var log = await reader.ReadToEndAsync(cancellationToken);
 
-        await Assert.That(log).Contains($"[Warning] RevitLookup.Desktop.Settings.SettingsFile: Settings {GetPath(desktop, "2027")} could not be read; the defaults apply");
+        await Assert.That(log).Contains($"[Warning] RevitLookup.Desktop.Settings.SettingsFile: Settings {GetPath(desktop, "2027")} could not be parsed; the window replaces the file");
+        await Assert.That(log).Contains("System.Text.Json.JsonReaderException");
     }
 
     private static void WriteFile(ConnectedDesktop desktop, string text)
@@ -90,6 +201,11 @@ internal sealed class SettingsFileTests
         var path = GetPath(desktop, "2027");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text);
+    }
+
+    private static async Task<JsonObject> ReadFieldsAsync(ConnectedDesktop desktop, CancellationToken cancellationToken, string revitVersion = "2027")
+    {
+        return JsonNode.Parse(await File.ReadAllTextAsync(GetPath(desktop, revitVersion), cancellationToken))!.AsObject();
     }
 
     private static string GetPath(ConnectedDesktop desktop, string revitVersion)
