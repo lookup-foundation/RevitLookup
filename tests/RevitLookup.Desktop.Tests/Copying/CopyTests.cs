@@ -22,9 +22,12 @@ using RevitLookup.Cli.Paths;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
@@ -182,6 +185,42 @@ internal sealed class CopyTests
 
         // Assert
         await Assert.That((window.GetMember("Width").Text, text)).IsEqualTo(("124 mm", "123.98765432198 mm"));
+    }
+
+    [Test]
+    public async Task Copy_RoundedNumber_CopiesAllDigits(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { DecimalDigitCount = 2 });
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("Width");
+
+        // Act
+        var text = await window.CopyAsync(() => window.Press(PhysicalKey.C, RawInputModifiers.Control), cancellationToken);
+
+        // Assert
+        await Assert.That(text).IsEqualTo("0.4068241469816273");
+    }
+
+    [Test]
+    public async Task GetCopyOptions_ArgumentOfEvent_HasNeitherPathNorCode(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var structure = await desktop.GetService<IInspection>().OpenAsync(new OpenObjectRequest { Path = $"{desktop.Walls[0].Id}.WallType.GetCompoundStructure()" }, cancellationToken);
+
+        // Act
+        window.Inspector.OpenPath([new ObjectTarget { ObjectId = structure.ObjectId, Name = "Structure" }]);
+        await window.WaitAsync(() => window.OpenedObject?.ObjectId == structure.ObjectId && window.Members.Count > 0, cancellationToken);
+        window.Select("LayerCount");
+        var formats = window.Inspector.CurrentStep!.GetCopyOptions([]).Formats;
+
+        // Assert
+        await Assert.That(formats).IsEquivalentTo([CopyFormat.Value, CopyFormat.MemberName, CopyFormat.NameAndValue, CopyFormat.ObjectName, CopyFormat.Json]);
     }
 
     [Test]
