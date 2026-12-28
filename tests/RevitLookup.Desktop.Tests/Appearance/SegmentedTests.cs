@@ -28,7 +28,7 @@ internal sealed class SegmentedTests
 {
     [Test]
     [Arguments(Section.RevitIni, 1)]
-    [Arguments(Section.Settings, 2)]
+    [Arguments(Section.Settings, 3)]
     public async Task Show_SmallestWindowWithMenu_HasEqualSegmentsWithWholeTexts(Section section, int controlCount, CancellationToken cancellationToken)
     {
         // Arrange
