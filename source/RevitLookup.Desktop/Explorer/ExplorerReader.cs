@@ -28,7 +28,9 @@ namespace RevitLookup.Desktop.Explorer;
 /// <param name="tree">The contract that reads the rows.</param>
 /// <param name="inspection">The contract that describes the objects.</param>
 /// <param name="requests">The requests of the view model.</param>
-internal sealed class ExplorerReader(Section section, ITree tree, IInspection inspection, RevitRequests requests)
+/// <param name="openObjects">The objects that the windows opened.</param>
+/// <remarks>The caller owns the objects of the returned rows.</remarks>
+internal sealed class ExplorerReader(Section section, ITree tree, IInspection inspection, RevitRequests requests, OpenObjects openObjects)
 {
     /// <summary>
     ///     The number of rows or objects in one request.
@@ -51,7 +53,7 @@ internal sealed class ExplorerReader(Section section, ITree tree, IInspection in
     /// </returns>
     public async Task<TreeRows> ReadRootsAsync(TreeGrouping grouping, CancellationToken cancellationToken)
     {
-        var page = await requests.SendAsync(token => tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, token), cancellationToken);
+        var page = await ReadPageAsync(token => tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, token), cancellationToken);
         var rows = await SelectRowsAsync(page.Rows, cancellationToken);
 
         return new TreeRows { Rows = rows, Skip = 0, TotalCount = rows.Count };
@@ -71,7 +73,7 @@ internal sealed class ExplorerReader(Section section, ITree tree, IInspection in
     {
         try
         {
-            return await requests.SendAsync(token => tree.GetChildrenAsync(new GetChildrenRequest { RowId = rowId, Skip = skip, Take = PageSize }, token), cancellationToken);
+            return await ReadPageAsync(token => tree.GetChildrenAsync(new GetChildrenRequest { RowId = rowId, Skip = skip, Take = PageSize }, token), cancellationToken);
         }
         catch (RemoteRpcException exception) when (IsMissing(exception))
         {
@@ -160,19 +162,51 @@ internal sealed class ExplorerReader(Section section, ITree tree, IInspection in
 
     private Task<TreeRows> FindPageAsync(string text, int skip, CancellationToken cancellationToken)
     {
-        return requests.SendAsync(token => tree.FindAsync(new FindRowsRequest { Text = text, Skip = skip, Take = PageSize }, token), cancellationToken);
+        return ReadPageAsync(token => tree.FindAsync(new FindRowsRequest { Text = text, Skip = skip, Take = PageSize }, token), cancellationToken);
+    }
+
+    // Revit can respond after the cancellation, and the objects of this response have no owner
+    private async Task<TreeRows> ReadPageAsync(Func<CancellationToken, Task<TreeRows>> read, CancellationToken cancellationToken)
+    {
+        var page = await requests.SendAsync(read, cancellationToken);
+        openObjects.Add(GetObjectIds(page.Rows));
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            openObjects.Release(GetObjectIds(page.Rows));
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return page;
     }
 
     /// <summary>
-    ///     Selects the rows of the section. Only the description of an object names the running Revit.
+    ///     Selects the rows of the section and releases the objects of the others. Only the description of an object names the running Revit.
     /// </summary>
     private async Task<IReadOnlyList<TreeRow>> SelectRowsAsync(IReadOnlyList<TreeRow> rows, CancellationToken cancellationToken)
     {
         var branches = rows.Where(row => row is { ObjectId: not null, ChildCount: > 0 }).ToArray();
-        var objects = await DescribeAsync([..branches.Select(row => row.ObjectId!)], cancellationToken);
-        var revitIds = objects.Where(inspectedObject => inspectedObject.Path is RevitPath).Select(inspectedObject => inspectedObject.ObjectId).ToHashSet();
+        IReadOnlyList<TreeRow> selectedRows = [];
 
-        return [..rows.Where(row => section is Section.Revit == (row.ObjectId is { } objectId && revitIds.Contains(objectId)))];
+        try
+        {
+            var objects = await DescribeAsync(GetObjectIds(branches), cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var revitIds = objects.Where(inspectedObject => inspectedObject.Path is RevitPath).Select(inspectedObject => inspectedObject.ObjectId).ToHashSet();
+            selectedRows = [..rows.Where(row => section is Section.Revit == (row.ObjectId is { } objectId && revitIds.Contains(objectId)))];
+
+            return selectedRows;
+        }
+        finally
+        {
+            openObjects.Release(GetObjectIds(rows.Except(selectedRows)));
+        }
+    }
+
+    private static IReadOnlyList<string> GetObjectIds(IEnumerable<TreeRow> rows)
+    {
+        return [..rows.Select(row => row.ObjectId).OfType<string>()];
     }
 
     private static bool IsMissing(RemoteRpcException exception)

@@ -40,6 +40,11 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     public event EventHandler<Exception>? Failed;
 
     /// <summary>
+    ///     Gets a value indicating whether a row of the queue has no content.
+    /// </summary>
+    public bool HasUnreadRows => _queue.Skip(_position).Any(row => row.IsUnread);
+
+    /// <summary>
     ///     Gets the rows that the list shows.
     /// </summary>
     protected IReadOnlyList<TRow> VisibleRows => _visibleRows ?? [];

@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using CommunityToolkit.Mvvm.ComponentModel;
-using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Desktop.Sections;
 
@@ -37,24 +36,26 @@ internal abstract class SectionViewModel(Section section) : ObservableObject
     }
 
     /// <summary>
-    ///     Opens the content that a command of Revit requests.
+    ///     Reads the content of a half again.
     /// </summary>
-    /// <param name="request">The request. A request without objects opens the last content.</param>
-    public virtual void Open(WindowRequest request)
+    /// <param name="part">The half with the focus.</param>
+    public virtual void Refresh(SectionPart part)
     {
     }
 
     /// <summary>
-    ///     Reads the content again.
+    ///     Cancels one operation of a half.
     /// </summary>
-    public virtual void Refresh()
+    /// <param name="part">The half with the focus.</param>
+    public virtual void Cancel(SectionPart part)
     {
     }
 
     /// <summary>
-    ///     Cancels the reading of the content.
+    ///     Returns to the previous content of a half.
     /// </summary>
-    public virtual void Cancel()
+    /// <param name="part">The half with the focus.</param>
+    public virtual void GoBack(SectionPart part)
     {
     }
 }

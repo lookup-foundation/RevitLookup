@@ -33,13 +33,13 @@ internal static class InspectorRegistration
         ///     Adds the members, the items, and the path of the open object to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>Each window has its own open object. The pinned members are the same in all windows.</remarks>
+        /// <remarks>Each section of a window has its own open object. The pinned members are the same in all windows.</remarks>
         public IServiceCollection AddInspector()
         {
             services.AddSettingsFile("PinnedMembers.json", SettingsJsonContext.Default.PinnedMembers);
             services.AddSingleton<SlowMembers>();
-            services.AddScoped<InspectorViewModel>();
-            services.AddScoped<ObjectReader>();
+            services.AddTransient<InspectorViewModel>();
+            services.AddTransient<ObjectReader>();
 
             return services;
         }

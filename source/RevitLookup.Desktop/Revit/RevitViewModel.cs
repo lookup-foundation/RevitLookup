@@ -14,7 +14,10 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Windows;
+using RevitLookup.Desktop.Workspace;
 
 namespace RevitLookup.Desktop.Revit;
 
@@ -22,4 +25,6 @@ namespace RevitLookup.Desktop.Revit;
 ///     Represents the section Revit.
 /// </summary>
 /// <param name="explorer">The tree with the running Revit and its entry points.</param>
-internal sealed class RevitViewModel([FromKeyedServices(Section.Revit)] ExplorerViewModel explorer) : ExplorerSectionViewModel(Section.Revit, explorer);
+/// <param name="inspector">The open objects.</param>
+/// <param name="windowService">The service that opens a value in a new window.</param>
+internal sealed class RevitViewModel([FromKeyedServices(Section.Revit)] ExplorerViewModel explorer, InspectorViewModel inspector, IWindowService windowService) : WorkspaceViewModel(Section.Revit, explorer, inspector, windowService);

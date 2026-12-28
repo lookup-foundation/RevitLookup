@@ -24,6 +24,16 @@ internal closed record InspectorTarget
     /// </summary>
     /// <value>An empty text if only Revit knows the name.</value>
     public string Name { get; init; } = string.Empty;
+
+    /// <summary>
+    ///     Gets the identifiers of the objects that the step reads.
+    /// </summary>
+    public IReadOnlyList<string> ObjectIds => this switch
+    {
+        ObjectTarget item => [item.ObjectId],
+        CollectionTarget collection => [collection.ObjectId],
+        SelectionTarget selection => selection.SelectedIds
+    };
 }
 
 /// <summary>
@@ -59,7 +69,7 @@ internal sealed record CollectionTarget : ItemsTarget
 internal sealed record SelectionTarget : ItemsTarget
 {
     /// <summary>
-    ///     Gets the identifiers of the objects.
+    ///     Gets the identifiers of the selected objects.
     /// </summary>
-    public required IReadOnlyList<string> ObjectIds { get; init; }
+    public required IReadOnlyList<string> SelectedIds { get; init; }
 }

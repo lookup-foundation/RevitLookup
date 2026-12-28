@@ -16,7 +16,6 @@ using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
@@ -36,6 +35,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private readonly SlowMembers _slowMembers;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly TimeProvider _timeProvider;
+
+    /// <summary>
+    ///     The search text for the members of the next object.
+    /// </summary>
+    private string _searchText = string.Empty;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="InspectorViewModel" /> class.
@@ -67,6 +71,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public event EventHandler<IReadOnlyList<InspectorTarget>>? NewWindowRequested;
 
     /// <summary>
+    ///     An event that is raised when a person opens a value or returns to a step of the path.
+    /// </summary>
+    public event EventHandler? Navigated;
+
+    /// <summary>
     ///     Gets the filter and the order of the members.
     /// </summary>
     public MemberListOptions Options { get; } = new();
@@ -80,15 +89,15 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public partial IReadOnlyList<InspectorStep> Path { get; private set; } = [];
 
     /// <summary>
-    ///     Gets the object that a person opened, or <see langword="null" /> for a list of objects and until Revit describes the object.
-    /// </summary>
-    [ObservableProperty]
-    public partial InspectedObject? OpenedObject { get; private set; }
-
-    /// <summary>
     ///     Gets the open step, or <see langword="null" /> if the window has no object.
     /// </summary>
     public InspectorStep? CurrentStep => Path.Count == 0 ? null : Path[^1];
+
+    /// <summary>
+    ///     Gets the identifiers of the open objects.
+    /// </summary>
+    /// <remarks>While a collection is open, the property returns the object that contains the collection.</remarks>
+    public IReadOnlyList<string> ObjectIds => Path.Select(step => step.Target).LastOrDefault(target => target is not CollectionTarget)?.ObjectIds ?? [];
 
     /// <summary>
     ///     Gets a value indicating whether the open object is a value of another one.
@@ -107,6 +116,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public bool HasMemberIcons => HasMembers && Options.SelectedKind.Kind is null;
 
     /// <summary>
+    ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.
+    /// </summary>
+    public bool CanCancel => CurrentStep is { CanCancel: true };
+
+    /// <summary>
     ///     Gets a value indicating whether Revit waits for the end of a dialog or a command.
     /// </summary>
     public bool IsWaiting => _objectReader.IsWaiting;
@@ -114,34 +128,25 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Opens objects in place of the current ones.
     /// </summary>
-    /// <param name="objectIds">The identifiers of the objects. A single object opens with its members.</param>
-    /// <remarks>The search text of the members remains for the next object.</remarks>
+    /// <param name="objectIds">The identifiers of the objects. A single object opens with its members, and an empty list closes the current objects.</param>
+    /// <remarks>The next object opens with the search text of the last members.</remarks>
     public void Open(IReadOnlyList<string> objectIds)
     {
-        if (objectIds.Count == 0)
+        if (Path.OfType<MembersStep>().LastOrDefault() is { } membersStep)
         {
-            return;
+            _searchText = membersStep.SearchText;
         }
 
-        InspectorTarget target = objectIds is [var objectId] ? new ObjectTarget { ObjectId = objectId } : new SelectionTarget { ObjectIds = objectIds, Name = string.Create(CultureInfo.InvariantCulture, $"{objectIds.Count:N0} objects") };
-        var searchText = CurrentStep is MembersStep ? CurrentStep.SearchText : string.Empty;
+        Show(objectIds switch
+        {
+            [] => [],
+            [var objectId] => [CreateStep(new ObjectTarget { ObjectId = objectId })],
+            _ => [CreateStep(new SelectionTarget { SelectedIds = objectIds, Name = string.Create(CultureInfo.InvariantCulture, $"{objectIds.Count:N0} objects") })]
+        });
 
-        Show([CreateStep(target)]);
         if (CurrentStep is MembersStep)
         {
-            CurrentStep.SearchText = searchText;
-        }
-    }
-
-    /// <summary>
-    ///     Opens the last value of a path in place of the current object.
-    /// </summary>
-    /// <param name="path">The path from the first object to the value.</param>
-    public void Open(IReadOnlyList<InspectorTarget> path)
-    {
-        if (path.Count > 0)
-        {
-            Show(path.Select(CreateStep).ToArray());
+            CurrentStep.SearchText = _searchText;
         }
     }
 
@@ -152,6 +157,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public void GoTo(InspectorStep step)
     {
         Show(Path.TakeWhile(other => other != step).Append(step).ToArray());
+        Navigated?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -179,7 +185,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public void CopyFrom(InspectorViewModel source, IReadOnlyList<InspectorTarget> path)
     {
         Options.CopyFrom(source.Options);
-        Open(path);
+        Show(path.Select(CreateStep).ToArray());
     }
 
     /// <inheritdoc />
@@ -223,29 +229,19 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (CurrentStep is { } previousStep)
         {
             previousStep.Stop();
-            previousStep.PropertyChanged -= OnCurrentStepPropertyChanged;
             previousStep.TargetOpened -= OnCurrentStepTargetOpened;
         }
 
-        var step = path[^1];
-        step.PropertyChanged += OnCurrentStepPropertyChanged;
-        step.TargetOpened += OnCurrentStepTargetOpened;
-
         Path = path;
-        OpenedObject = (step as MembersStep)?.InspectedObject;
-        step.Start();
+        if (CurrentStep is { } step)
+        {
+            step.TargetOpened += OnCurrentStepTargetOpened;
+            step.Start();
+        }
 
         foreach (var removedStep in previousPath.Except(path))
         {
             removedStep.Dispose();
-        }
-    }
-
-    private void OnCurrentStepPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName is nameof(MembersStep.InspectedObject))
-        {
-            OpenedObject = ((MembersStep)sender!).InspectedObject;
         }
     }
 
@@ -258,6 +254,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         else
         {
             Show([.. Path, CreateStep(eventArgs.Target)]);
+            Navigated?.Invoke(this, EventArgs.Empty);
         }
     }
 

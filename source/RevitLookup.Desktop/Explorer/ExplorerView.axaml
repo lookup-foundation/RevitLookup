@@ -37,7 +37,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
         <ui:Segmented
             Margin="8,8,8,0"
             HorizontalAlignment="Stretch"
@@ -57,16 +57,6 @@
         <ui:InfoBar
             Grid.Row="1"
             Margin="8,4"
-            Title="Waiting for Revit"
-            IsClosable="False"
-            IsOpen="{Binding IsWaiting, Mode=OneWay}"
-            IsVisible="{Binding IsWaiting}"
-            Message="Revit returns the elements after the active tool or dialog closes."
-            Severity="Warning" />
-
-        <ui:InfoBar
-            Grid.Row="2"
-            Margin="8,4"
             Title="Request failed"
             CloseButtonCommand="{Binding CloseErrorCommand}"
             IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -80,7 +70,7 @@
 
         <TreeDataGrid
             x:Name="Tree"
-            Grid.Row="3"
+            Grid.Row="2"
             Margin="4,4,0,0"
             AutomationProperties.Name="Tree"
             IsVisible="{Binding !HasNoMatches}"
@@ -135,7 +125,7 @@
         </TreeDataGrid>
 
         <ui:EmptyState
-            Grid.Row="3"
+            Grid.Row="2"
             Header="No objects found"
             IsVisible="{Binding HasNoMatches}">
             <ui:EmptyState.Icon>
@@ -145,7 +135,7 @@
         </ui:EmptyState>
 
         <Border
-            Grid.Row="4"
+            Grid.Row="3"
             Padding="16,8,12,8"
             Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
             IsVisible="{Binding ActivePick, Converter={x:Static ObjectConverters.IsNotNull}}">

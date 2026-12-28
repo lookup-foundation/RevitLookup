@@ -58,17 +58,14 @@ internal sealed partial class MembersStep : InspectorStep
         _memberReader.Failed += OnMemberReaderFailed;
     }
 
-    /// <summary>
-    ///     Gets the object with its name and its type, or <see langword="null" /> while Revit hasn't returned them.
-    /// </summary>
-    [ObservableProperty]
-    public partial InspectedObject? InspectedObject { get; private set; }
-
     /// <inheritdoc />
     public override string SearchPrompt => _options.SelectedKind.SearchPrompt;
 
     /// <inheritdoc />
     public override string EmptyText => _options.SelectedKind.EmptyText;
+
+    /// <inheritdoc />
+    public override bool CanCancel => IsLoading || _memberReader.HasUnreadRows;
 
     /// <inheritdoc />
     public override void Arrange()
@@ -216,7 +213,6 @@ internal sealed partial class MembersStep : InspectorStep
     private async Task LoadObjectAsync(CancellationToken cancellationToken)
     {
         var inspectedObject = (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
-        InspectedObject = inspectedObject;
 
         if (Target.Name.Length == 0)
         {

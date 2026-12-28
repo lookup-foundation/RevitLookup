@@ -1,0 +1,453 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
+using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Selection;
+using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Tests.Explorer;
+using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Sessions;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Workspace;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class WorkspaceViewTests
+{
+    [Test]
+    public async Task Select_RowOfTree_ShowsItsMembers(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var rows = await ExpandLevelsAsync(window, cancellationToken);
+
+        // Act
+        window.Click(rows[1]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo($"Level {rows[1].Description}");
+        await Assert.That(window.GetMember("Name").Text).IsEqualTo(rows[1].Name);
+    }
+
+    [Test]
+    public async Task Select_SeveralRows_ShowsListOfObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var rows = await ExpandLevelsAsync(window, cancellationToken);
+
+        // Act
+        window.Click(rows[0]);
+        window.Click(rows[2], RawInputModifiers.Shift);
+        await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep { Rows: { Count: 3 } items } && items.OfType<ItemRow>().All(item => !item.IsUnread), cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo("3 objects");
+        await Assert.That(window.Inspector.ObjectIds).IsEquivalentTo(rows[..3].Select(row => row.Content!.ObjectId!));
+    }
+
+    [Test]
+    public async Task Select_Group_ShowsEmptyState(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForRowsAsync(cancellationToken);
+
+        // Act
+        window.Click(window.FindRow("Casework"));
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep).IsNull();
+        await Assert.That(window.FindVisible<EmptyState>().Select(state => state.Header)).IsEquivalentTo(new object?[] { "Select an object" });
+    }
+
+    [Test]
+    public async Task Select_RowsInQuickSuccession_ShowsOnlyLastObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var rows = await ExpandLevelsAsync(window, cancellationToken);
+        var steps = new List<InspectorStep>();
+        desktop.Addin.Revit.Delay = ResponseDelay.Long;
+
+        // Act
+        foreach (var row in rows[..4])
+        {
+            window.Click(row);
+            steps.Add(window.Inspector.CurrentStep!);
+        }
+
+        desktop.Addin.Revit.Delay = ResponseDelay.None;
+        await window.WaitAsync(() =>
+        {
+            timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+            return window.Members is { Count: > 0 } members && members.All(member => !member.IsUnread) && window.OpenedObject is not null;
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.Path.Single()).IsEqualTo(steps[^1]);
+        await Assert.That(window.OpenedObject!.Name).IsEqualTo(rows[3].Name);
+        await Assert.That(steps[..^1]).All(step => step.Rows.OfType<MemberRow>().All(member => member.Text is null)).Because("the next selection cancels the reading");
+    }
+
+    [Test]
+    public async Task Follow_SelectionOfRevit_OpensObjectOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = GetWalls(desktop);
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var changeCount = 0;
+        window.Inspector.PropertyChanged += (_, eventArgs) => changeCount += eventArgs.PropertyName is nameof(InspectorViewModel.CurrentStep) ? 1 : 0;
+
+        // Act
+        desktop.Addin.Selection.Select([walls[1]]);
+        await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([walls[1].Id]), cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.Explorer.FollowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(changeCount).IsEqualTo(1);
+        await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo($"Wall {walls[1].Id}");
+    }
+
+    [Test]
+    public async Task SelectInRevit_OpenValue_PreservesPath(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await OpenValueAsync(window, "LevelId", cancellationToken);
+        var step = window.Inspector.CurrentStep;
+
+        // Act
+        window.Press(PhysicalKey.F6);
+        await window.WaitAsync(() => window.Explorer.FollowCommand.ExecutionTask is { IsCompleted: true }, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep).IsEqualTo(step);
+        await Assert.That(window.Inspector.HasPath).IsTrue();
+    }
+
+    [Test]
+    public async Task Open_ValueInLoadedBranch_SelectsItsRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var rows = await ExpandLevelsAsync(window, cancellationToken);
+        await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForMembersAsync(cancellationToken);
+        var rowsOfWall = window.Explorer.Tree.SelectedRows;
+
+        // Act
+        await OpenValueAsync(window, "LevelId", cancellationToken);
+        await window.Explorer.ShowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(rowsOfWall).IsEmpty().Because("the branch of the wall isn't loaded");
+        await Assert.That(window.Explorer.Tree.SelectedRows.Single()).IsEqualTo(rows.Single(row => row.Name == wall.FindLevel()!.Name));
+        await Assert.That(window.Inspector.Path).Count().IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task Open_ValueWithoutLoadedRow_PreservesSelectedRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var rows = await ExpandLevelsAsync(window, cancellationToken);
+        window.Click(rows[1]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await OpenValueAsync(window, "Document", cancellationToken);
+        await window.Explorer.ShowCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        var rowsOfValue = window.Explorer.Tree.SelectedRows;
+        FocusPart(window, SectionPart.Content);
+        window.Press(PhysicalKey.Backspace);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(rowsOfValue).IsEquivalentTo([rows[1]]);
+        await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([rows[1]]);
+        await Assert.That(window.OpenedObject!.Name).IsEqualTo(rows[1].Name);
+    }
+
+    [Test]
+    [Arguments(SectionPart.Content)]
+    [Arguments(SectionPart.Side)]
+    public async Task Press_F5_ReadsHalfWithFocusOnce(SectionPart part, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var rows = await ExpandLevelsAsync(window, cancellationToken);
+        window.Click(rows[1]);
+        await window.WaitForMembersAsync(cancellationToken);
+        FocusPart(window, part);
+
+        var contentBefore = rows[1].Content;
+        var treeReadings = new HashSet<Task>();
+        var listReadings = new HashSet<string>();
+        window.Explorer.LoadCommand.PropertyChanged += (_, _) => treeReadings.Add(window.Explorer.LoadCommand.ExecutionTask!);
+
+        // Each response contains another identifier of the document
+        var member = window.GetMember("Document");
+        member.PropertyChanged += (_, _) => listReadings.Add(member.Member.Value!.ObjectId!);
+
+        // Act
+        window.Press(PhysicalKey.F5);
+        await window.WaitForRowsAsync(cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitAsync(() => part is SectionPart.Content || rows[1].Content != contentBefore, cancellationToken);
+
+        // Assert
+        await Assert.That((treeReadings.Count, listReadings.Count)).IsEqualTo(part is SectionPart.Side ? (1, 0) : (0, 1));
+    }
+
+    [Test]
+    public async Task Press_Escape_CancelsOneOperationOfHalfWithFocus(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Explorer.PickCommand.Execute(PickKind.Edge);
+        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is not null, cancellationToken);
+        FocusPart(window, SectionPart.Content);
+        window.Press(PhysicalKey.F5);
+
+        // Act
+        window.Press(PhysicalKey.Escape);
+        var canCancelList = window.Inspector.CanCancel;
+        var pickAfterFirstKey = window.Explorer.ActivePick;
+        window.Press(PhysicalKey.Escape);
+        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null, cancellationToken);
+
+        // Assert
+        await Assert.That(canCancelList).IsFalse();
+        await Assert.That(pickAfterFirstKey).IsEqualTo(PickKind.Edge);
+        await Assert.That(window.Explorer.ActivePick).IsNull();
+    }
+
+    [Test]
+    public async Task Press_EscapeInTree_EndsPickBeforeReading(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Explorer.PickCommand.Execute(PickKind.Edge);
+        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is not null, cancellationToken);
+        FocusPart(window, SectionPart.Content);
+        window.Press(PhysicalKey.F5);
+        FocusPart(window, SectionPart.Side);
+
+        // Act
+        window.Press(PhysicalKey.Escape);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Explorer.ActivePick).IsNull();
+        await Assert.That(window.GetMember("WallType").Text).IsNotNull().Because("the list continues the reading");
+    }
+
+    [Test]
+    public async Task Press_Backspace_ReturnsOnlyFromList(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await OpenValueAsync(window, "LevelId", cancellationToken);
+
+        // Act
+        FocusPart(window, SectionPart.Side);
+        window.Press(PhysicalKey.Backspace);
+        var hasPathAfterTree = window.Inspector.HasPath;
+        window.Layout.FocusSearch();
+        window.Press(PhysicalKey.Backspace);
+        var hasPathAfterSearch = window.Inspector.HasPath;
+        FocusPart(window, SectionPart.Content);
+        window.Press(PhysicalKey.Backspace);
+
+        // Assert
+        await Assert.That(hasPathAfterTree).IsTrue();
+        await Assert.That(hasPathAfterSearch).IsTrue();
+        await Assert.That(window.Inspector.HasPath).IsFalse();
+    }
+
+    [Test]
+    public async Task Press_LetterWithoutFocus_StartsSearchOfMembers(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.FocusManager!.Focus(null);
+
+        // Act
+        window.KeyTextInput("w");
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep!.SearchText).IsEqualTo("w");
+        await Assert.That(window.Explorer.SearchText).IsEmpty();
+    }
+
+    [Test]
+    public async Task IsWaiting_OpenDialog_ShowsOneMessageForBothHalves(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        window.Explorer.RefreshCommand.Execute(null);
+        window.Inspector.Refresh();
+        await window.WaitAsync(() => window.Explorer.IsWaiting && window.Inspector.IsWaiting, cancellationToken);
+
+        // Assert
+        await Assert.That(window.FindVisible<InfoBar>().Select(infoBar => infoBar.Title)).IsEquivalentTo(new string?[] { "Waiting for Revit" });
+    }
+
+    [Test]
+    public async Task ShowSection_Revit_ShowsMembersOfItsOwnObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        window.Open(Section.Revit);
+        await window.WaitForRowsAsync(cancellationToken);
+        window.Click(window.FindRows()[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var typeInRevit = window.OpenedObject!.Type;
+        window.Open(Section.Model);
+
+        // Assert
+        await Assert.That(typeInRevit).IsEqualTo("RevitLookup.Inspection.EntryPoints.RunningRevit");
+        await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo($"Wall {GetWalls(desktop)[0].Id}");
+    }
+
+    [Test]
+    public async Task Refresh_DeletedObjectInTree_ShowsReasonInList(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForMembersAsync(cancellationToken);
+        desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = wall.Document.Delete([wall]) });
+
+        // Act
+        FocusPart(window, SectionPart.Side);
+        window.Press(PhysicalKey.F5);
+        await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep!.Failure!.Title).IsEqualTo("The object is deleted");
+    }
+
+    [Test]
+    public async Task Refresh_SeveralTimes_ReleasesObjectsOfPreviousRows(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var openObjects = desktop.GetService<OpenObjects>();
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var rows = await ExpandLevelsAsync(window, cancellationToken);
+        window.Explorer.Tree.Toggle(window.FindRow("Levels"));
+        await RefreshTreeAsync(window, cancellationToken);
+        var count = openObjects.Count;
+
+        // Act
+        for (var refresh = 0; refresh < 3; refresh++)
+        {
+            await RefreshTreeAsync(window, cancellationToken);
+        }
+
+        // Assert
+        await Assert.That(rows).All(row => row.IsLoaded);
+        await Assert.That(openObjects.Count).IsEqualTo(count);
+    }
+
+    private static async Task RefreshTreeAsync(MainWindow window, CancellationToken cancellationToken)
+    {
+        window.Explorer.RefreshCommand.Execute(null);
+        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Expands the branch of the levels, which is short enough for the window.
+    /// </summary>
+    private static async Task<ExplorerRow[]> ExpandLevelsAsync(MainWindow window, CancellationToken cancellationToken)
+    {
+        await window.WaitForRowsAsync(cancellationToken);
+        var branch = window.FindRow("Levels");
+        await window.ExpandAsync(branch, cancellationToken);
+
+        return [..branch.Children];
+    }
+
+    private static async Task OpenValueAsync(MainWindow window, string name, CancellationToken cancellationToken)
+    {
+        window.GetMember(name).OpenCommand.Execute(null);
+        ConnectedDesktop.Settle();
+        await window.WaitForMembersAsync(cancellationToken);
+    }
+
+    private static void FocusPart(MainWindow window, SectionPart part)
+    {
+        Control control = part is SectionPart.Side ? window.FindVisible<TreeDataGridRow>().First() : window.RowList;
+        control.Focusable = true;
+        control.Focus();
+        ConnectedDesktop.Settle();
+    }
+
+    private static IReadOnlyList<SampleElement> GetWalls(ConnectedDesktop desktop)
+    {
+        return desktop.Addin.Revit.Session.Document!.GetElements("Walls");
+    }
+}

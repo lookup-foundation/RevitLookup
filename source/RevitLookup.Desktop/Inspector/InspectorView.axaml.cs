@@ -12,8 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Navigation;
 
 namespace RevitLookup.Desktop.Inspector;
@@ -31,17 +31,11 @@ internal sealed partial class InspectorView : UserControl
         InitializeComponent();
     }
 
-    /// <inheritdoc />
-    protected override void OnKeyDown(KeyEventArgs eventArgs)
-    {
-        base.OnKeyDown(eventArgs);
-
-        if (eventArgs is { Handled: false, Key: Key.Back, KeyModifiers: KeyModifiers.None } && DataContext is InspectorViewModel { HasPath: true } inspector)
-        {
-            inspector.GoBackCommand.Execute(null);
-            eventArgs.Handled = true;
-        }
-    }
+    /// <summary>
+    ///     Gets or sets a value indicating whether the section waits for Revit.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial bool IsWaiting { get; set; }
 
     private void OnPathItemClicked(object? sender, BreadcrumbBarItemClickedEventArgs eventArgs)
     {

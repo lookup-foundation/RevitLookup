@@ -30,7 +30,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     private const int LongestNameCount = 4;
 
     private readonly OpenObjects _openObjects;
-    private readonly string[] _targetIds;
+    private readonly IReadOnlyList<string> _retainedIds;
     private CancellationTokenSource? _loading;
     private Range _visibleRange;
 
@@ -42,18 +42,8 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     protected InspectorStep(InspectorTarget target, OpenObjects openObjects)
     {
         _openObjects = openObjects;
-        _targetIds = target switch
-        {
-            ObjectTarget item => [item.ObjectId],
-            CollectionTarget collection => [collection.ObjectId],
-            SelectionTarget selection => [.. selection.ObjectIds]
-        };
+        _retainedIds = openObjects.Retain(target.ObjectIds);
         Target = target;
-
-        foreach (var objectId in _targetIds)
-        {
-            openObjects.Retain(objectId);
-        }
     }
 
     /// <summary>
@@ -133,9 +123,19 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public abstract string EmptyText { get; }
 
     /// <summary>
+    ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.
+    /// </summary>
+    public abstract bool CanCancel { get; }
+
+    /// <summary>
     ///     Gets a value indicating whether Revit returned the content.
     /// </summary>
     protected bool IsLoaded { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the step waits for the content.
+    /// </summary>
+    protected bool IsLoading => _loading is not null;
 
     /// <summary>
     ///     Gets the visible rows.
@@ -226,7 +226,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public virtual void Dispose()
     {
         Stop();
-        _openObjects.Release(_targetIds);
+        _openObjects.Release(_retainedIds);
     }
 
     /// <summary>

@@ -1,0 +1,159 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.ComponentModel;
+using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Windows;
+
+namespace RevitLookup.Desktop.Workspace;
+
+/// <summary>
+///     Represents a section with a tree at the left and the members of the selected objects in the middle.
+/// </summary>
+internal abstract class WorkspaceViewModel : SectionViewModel
+{
+    private readonly IWindowService _windowService;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="WorkspaceViewModel" /> class.
+    /// </summary>
+    /// <param name="section">The section.</param>
+    /// <param name="explorer">The tree with its search.</param>
+    /// <param name="inspector">The open objects.</param>
+    /// <param name="windowService">The service that opens a value in a new window.</param>
+    protected WorkspaceViewModel(Section section, ExplorerViewModel explorer, InspectorViewModel inspector, IWindowService windowService) : base(section)
+    {
+        _windowService = windowService;
+        Explorer = explorer;
+        Inspector = inspector;
+
+        explorer.PropertyChanged += OnExplorerPropertyChanged;
+        inspector.PropertyChanged += OnInspectorPropertyChanged;
+        inspector.Navigated += OnInspectorNavigated;
+        inspector.NewWindowRequested += OnInspectorNewWindowRequested;
+    }
+
+    /// <summary>
+    ///     Gets the tree with its search.
+    /// </summary>
+    public ExplorerViewModel Explorer { get; }
+
+    /// <summary>
+    ///     Gets the open objects.
+    /// </summary>
+    public InspectorViewModel Inspector { get; }
+
+    /// <summary>
+    ///     Gets a value indicating whether a request of the section waits for Revit.
+    /// </summary>
+    /// <remarks>During a pick, the requests of the list wait for the person, and the tree shows the pick.</remarks>
+    public bool IsWaiting => Explorer.IsWaiting || (Inspector.IsWaiting && Explorer.ActivePick is null);
+
+    /// <inheritdoc />
+    public override void CopyFrom(SectionViewModel source)
+    {
+        var workspace = (WorkspaceViewModel)source;
+        CopyFrom(workspace, [..workspace.Inspector.Path.Select(step => step.Target)]);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>If no object is open, the tree loads again.</remarks>
+    public override void Refresh(SectionPart part)
+    {
+        if (part is SectionPart.Side || Inspector.CurrentStep is null)
+        {
+            Explorer.RefreshCommand.Execute(null);
+        }
+        else
+        {
+            Inspector.Refresh();
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>If the half with the focus has nothing to cancel, the other one cancels its operation.</remarks>
+    public override void Cancel(SectionPart part)
+    {
+        if (Explorer.ActivePick is not null && (part is SectionPart.Side || !Inspector.CanCancel))
+        {
+            Explorer.PickCommand.Cancel();
+        }
+        else
+        {
+            Inspector.Cancel();
+        }
+    }
+
+    /// <inheritdoc />
+    public override void GoBack(SectionPart part)
+    {
+        if (part is SectionPart.Content && Inspector.GoBackCommand.CanExecute(null))
+        {
+            Inspector.GoBackCommand.Execute(null);
+        }
+    }
+
+    private void CopyFrom(WorkspaceViewModel source, IReadOnlyList<InspectorTarget> path)
+    {
+        Explorer.CopyFrom(source.Explorer);
+        Inspector.CopyFrom(source.Inspector, path);
+        Explorer.ShowCommand.Execute(Inspector.ObjectIds);
+    }
+
+    private void OnExplorerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        switch (eventArgs.PropertyName)
+        {
+            case nameof(ExplorerViewModel.ObjectIds):
+                OpenSelectedObjects();
+                break;
+            case nameof(ExplorerViewModel.SelectedObjects) when Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count:
+                // The list shows why Revit didn't return an object
+                Inspector.Refresh();
+                break;
+            case nameof(ExplorerViewModel.IsWaiting):
+                OnPropertyChanged(nameof(IsWaiting));
+                break;
+        }
+    }
+
+    // A refresh of the tree and an object that the list opened don't replace the path
+    private void OpenSelectedObjects()
+    {
+        if (!Explorer.ObjectIds.SequenceEqual(Inspector.ObjectIds))
+        {
+            Inspector.Open(Explorer.ObjectIds);
+        }
+    }
+
+    private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(InspectorViewModel.IsWaiting))
+        {
+            OnPropertyChanged(nameof(IsWaiting));
+        }
+    }
+
+    private void OnInspectorNavigated(object? sender, EventArgs eventArgs)
+    {
+        Explorer.ShowCommand.Execute(Inspector.ObjectIds);
+    }
+
+    private void OnInspectorNewWindowRequested(object? sender, IReadOnlyList<InspectorTarget> path)
+    {
+        _windowService.OpenNewWindow(this, workspace => workspace.CopyFrom(this, path));
+    }
+}

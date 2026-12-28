@@ -19,9 +19,9 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Model;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Desktop.Workspace;
 
 namespace RevitLookup.Desktop.Tests;
 
@@ -64,9 +64,9 @@ internal static class WindowExtensions
         public SectionLayout Layout => window.FindVisible<SectionLayout>().Single();
 
         /// <summary>
-        ///     Gets the content of the section Model.
+        ///     Gets the open objects of the visible section.
         /// </summary>
-        public InspectorViewModel Inspector => ((ModelViewModel)window.ViewModel.GetSection(Section.Model)).Inspector;
+        public InspectorViewModel Inspector => ((WorkspaceViewModel)window.ViewModel.GetSection(window.ViewModel.Section)).Inspector;
 
         /// <summary>
         ///     Finds the visible islands of the section.
@@ -75,6 +75,22 @@ internal static class WindowExtensions
         public IReadOnlyList<Rect> FindIslands()
         {
             return window.FindVisible<Border>().Where(border => border.Classes.Contains("island") && border.TemplatedParent is SectionLayout).Select(window.GetPlace).ToArray();
+        }
+
+        /// <summary>
+        ///     Runs the layout until a condition is true.
+        /// </summary>
+        /// <param name="condition">The condition.</param>
+        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        public Task WaitAsync(Func<bool> condition, CancellationToken cancellationToken)
+        {
+            return ConnectedDesktop.WaitAsync(() =>
+            {
+                ConnectedDesktop.Settle();
+
+                return condition();
+            }, cancellationToken);
         }
 
         /// <summary>

@@ -67,22 +67,6 @@ internal static class ExplorerExtensions
         }
 
         /// <summary>
-        ///     Runs the layout until a condition is true.
-        /// </summary>
-        /// <param name="condition">The condition.</param>
-        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-        /// <returns>A task that represents the asynchronous operation.</returns>
-        public Task WaitAsync(Func<bool> condition, CancellationToken cancellationToken)
-        {
-            return ConnectedDesktop.WaitAsync(() =>
-            {
-                ConnectedDesktop.Settle();
-
-                return condition();
-            }, cancellationToken);
-        }
-
-        /// <summary>
         ///     Waits until each visible row has its content.
         /// </summary>
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>

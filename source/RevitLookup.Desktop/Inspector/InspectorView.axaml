@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:ui="https://github.com/lookup-foundation"
+    x:Name="View"
     x:DataType="inspector:InspectorViewModel">
 
     <Grid RowDefinitions="Auto,Auto,*">
@@ -23,9 +24,9 @@
             Grid.Row="1"
             Margin="16,8"
             IsClosable="False"
-            IsOpen="{Binding IsWaiting, Mode=OneWay}"
-            IsVisible="{Binding IsWaiting}"
-            Message="Revit returns the values after the active tool or dialog closes."
+            IsOpen="{Binding #View.IsWaiting, Mode=OneWay}"
+            IsVisible="{Binding #View.IsWaiting}"
+            Message="Revit responds after the active tool or dialog closes."
             Severity="Warning"
             Title="Waiting for Revit" />
         <inspector:RowListView
@@ -58,7 +59,7 @@
         <ui:EmptyState
             Grid.Row="2"
             Margin="24"
-            Description="RevitLookup shows the members of the object that you select in Revit."
+            Description="Select an object in the tree, and its members appear here."
             Header="Select an object"
             IsVisible="{Binding CurrentStep, Converter={x:Static ObjectConverters.IsNull}}">
             <ui:EmptyState.Icon>

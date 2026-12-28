@@ -21,6 +21,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Workspace;
 
 namespace RevitLookup.Desktop.Windows;
 
@@ -74,7 +75,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the tree of the visible section, or <see langword="null" /> if the section has no tree.
     /// </summary>
-    public ExplorerViewModel? Explorer => (_sections[Section] as ExplorerSectionViewModel)?.Explorer;
+    public ExplorerViewModel? Explorer => (_sections[Section] as WorkspaceViewModel)?.Explorer;
 
     /// <summary>
     ///     Opens the content that a command of Revit requests.
@@ -87,8 +88,6 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
             Section = Section.Model;
             Explorer?.OpenCommand.Execute(request.ObjectIds);
         }
-
-        _sections[Section.Model].Open(request);
     }
 
     /// <summary>

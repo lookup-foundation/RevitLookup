@@ -52,16 +52,20 @@ internal sealed partial class OpenObjects(IInspection inspection, ILogger<OpenOb
     }
 
     /// <summary>
-    ///     Adds an owner to an open object.
+    ///     Adds an owner to open objects.
     /// </summary>
-    /// <param name="objectId">The identifier of the object.</param>
-    /// <remarks>If <see cref="Add" /> didn't receive the identifier, the method has no effect.</remarks>
-    public void Retain(string objectId)
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <returns>The identifiers that the owner releases. The list excludes the ones that <see cref="Add" /> didn't receive.</returns>
+    public IReadOnlyList<string> Retain(IEnumerable<string> objectIds)
     {
-        if (_ownerCounts.ContainsKey(objectId))
+        var retainedIds = objectIds.Where(_ownerCounts.ContainsKey).ToArray();
+
+        foreach (var objectId in retainedIds)
         {
             _ownerCounts[objectId]++;
         }
+
+        return retainedIds;
     }
 
     /// <summary>

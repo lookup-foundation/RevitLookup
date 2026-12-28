@@ -1,0 +1,41 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Workspace.WorkspaceView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:explorer="using:RevitLookup.Desktop.Explorer"
+    xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:windows="using:RevitLookup.Desktop.Windows"
+    xmlns:workspace="using:RevitLookup.Desktop.Workspace"
+    x:Name="View"
+    x:DataType="workspace:WorkspaceViewModel">
+
+    <sections:SectionLayout
+        x:Name="Layout"
+        Header="{Binding #View.Header}"
+        IsSideSearchOpen="{Binding Explorer.IsSearchOpen}">
+        <sections:SectionLayout.SideTools>
+            <explorer:ExplorerTools DataContext="{Binding Explorer}" />
+        </sections:SectionLayout.SideTools>
+        <sections:SectionLayout.SideSearchBox>
+            <explorer:ExplorerSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Explorer}" />
+        </sections:SectionLayout.SideSearchBox>
+        <sections:SectionLayout.Side>
+            <explorer:ExplorerView
+                x:Name="Explorer"
+                DataContext="{Binding Explorer}"
+                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).OpenNewWindowCommand}" />
+        </sections:SectionLayout.Side>
+        <sections:SectionLayout.Tools>
+            <inspector:InspectorToolsView x:Name="InspectorTools" DataContext="{Binding Inspector}" />
+        </sections:SectionLayout.Tools>
+        <sections:SectionLayout.Details>
+            <Panel />
+        </sections:SectionLayout.Details>
+        <sections:SectionLayout.Footer>
+            <inspector:InspectorStatusView DataContext="{Binding Inspector}" />
+        </sections:SectionLayout.Footer>
+        <inspector:InspectorView DataContext="{Binding Inspector}" IsWaiting="{Binding #View.((workspace:WorkspaceViewModel)DataContext).IsWaiting}" />
+    </sections:SectionLayout>
+
+</UserControl>

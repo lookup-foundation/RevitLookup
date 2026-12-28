@@ -52,7 +52,7 @@ internal sealed class InspectorViewTests
         {
             await Assert.That(groups).IsEquivalentTo(["Wall", "HostObject", "Element"], CollectionOrdering.Matching);
             await Assert.That(firstMembers).IsEquivalentTo(["CrossSection", "CurtainGrid", "Flipped"], CollectionOrdering.Matching);
-            await Assert.That(window.Inspector.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
+            await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
             await Assert.That(window.FindVisible<Skeleton>()).IsEmpty();
         }
     }
@@ -96,7 +96,7 @@ internal sealed class InspectorViewTests
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
-        await window.WaitAsync(() => window.Inspector.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Any(member => member.Name == "Width" && !member.IsUnread), cancellationToken);
+        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Any(member => member.Name == "Width" && !member.IsUnread), cancellationToken);
 
         // Assert
         await Assert.That(window.Members[0].Name).IsEqualTo("GetHostWallId()");
@@ -121,7 +121,7 @@ internal sealed class InspectorViewTests
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
-        await window.WaitAsync(() => window.Inspector.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Count(member => member.IsUnread) == 1, cancellationToken);
+        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Count(member => member.IsUnread) == 1, cancellationToken);
 
         // Assert
         await Assert.That(window.Members.Single(member => member.IsUnread).Name).IsEqualTo("Flipped");
@@ -163,13 +163,13 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        var badge = window.FindRow("Orientation").FindVisible<Badge>().Single();
+        var badge = window.FindListRow("Orientation").FindVisible<Badge>().Single();
 
         using (Assert.Multiple())
         {
             await Assert.That(badge.Content).IsEqualTo("InvalidOperationException");
             await Assert.That(ToolTip.GetTip(badge)).IsEqualTo("The wall has no orientation.");
-            await Assert.That(window.FindRow("StructuralUsage").FindVisible<TextBlock>().Select(text => text.Text)).Contains("NonBearing");
+            await Assert.That(window.FindListRow("StructuralUsage").FindVisible<TextBlock>().Select(text => text.Text)).Contains("NonBearing");
         }
     }
 
@@ -321,7 +321,7 @@ internal sealed class InspectorViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Inspector.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Document");
+            await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Document");
             await Assert.That(previousMembers.Single(member => member.Name == "CurtainGrid").IsUnread).IsTrue().Because("the canceled request can't change a row");
             await Assert.That(previousMembers.Single(member => member.Name == "AssemblyInstanceId").IsUnread).IsTrue();
         }
@@ -337,9 +337,9 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        window.Click(window.FindRow("WallType").FindVisible<Button>().First(button => button.Command == window.GetMember("WallType").OpenCommand));
+        window.Click(window.FindListRow("WallType").FindVisible<Button>().First(button => button.Command == window.GetMember("WallType").OpenCommand));
         await window.WaitForMembersAsync(cancellationToken);
-        var openedType = window.Inspector.OpenedObject!.Type;
+        var openedType = window.OpenedObject!.Type;
         var path = window.Inspector.Path.Select(step => step.Target.Name).ToArray();
 
         window.Click(window.FindVisible<TextBlock>().First(text => text.Text == $"Wall {wall.Id}"));
@@ -350,7 +350,7 @@ internal sealed class InspectorViewTests
         {
             await Assert.That(openedType).IsEqualTo("Autodesk.Revit.DB.WallType");
             await Assert.That(path).IsEquivalentTo([$"Wall {wall.Id}", "WallType"], CollectionOrdering.Matching);
-            await Assert.That(window.Inspector.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
+            await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
             await Assert.That(window.Inspector.HasPath).IsFalse();
             await Assert.That(window.Inspector.CurrentStep!.SelectedRow).IsEqualTo(window.GetMember("WallType"));
         }
@@ -368,12 +368,12 @@ internal sealed class InspectorViewTests
         window.Select("WallType");
         window.Press(PhysicalKey.Enter);
         await window.WaitForMembersAsync(cancellationToken);
-        var openedType = window.Inspector.OpenedObject!.Type;
+        var openedType = window.OpenedObject!.Type;
         window.Press(PhysicalKey.Backspace);
 
         // Assert
         await Assert.That(openedType).IsEqualTo("Autodesk.Revit.DB.WallType");
-        await Assert.That(window.Inspector.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
+        await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
     }
 
     [Test]
@@ -389,7 +389,7 @@ internal sealed class InspectorViewTests
         // Act
         if (isClick)
         {
-            window.Click(window.FindRow("WallType").FindVisible<Button>().First(button => button.Command == window.GetMember("WallType").OpenCommand), RawInputModifiers.Control);
+            window.Click(window.FindListRow("WallType").FindVisible<Button>().First(button => button.Command == window.GetMember("WallType").OpenCommand), RawInputModifiers.Control);
         }
         else
         {
@@ -404,7 +404,7 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Inspector.Path).HasSingleItem();
-            await Assert.That(desktop.Windows[1].Inspector.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.WallType");
+            await Assert.That(desktop.Windows[1].OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.WallType");
             await Assert.That(desktop.Windows[1].Inspector.Path).Count().IsEqualTo(2);
         }
     }
@@ -423,7 +423,7 @@ internal sealed class InspectorViewTests
         var firstRows = window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name).ToArray();
 
         desktop.Addin.Session.RequestWindow([GetDocument(desktop).ActiveView]);
-        await window.WaitAsync(() => window.Inspector.OpenedObject?.Element?.ElementId == GetDocument(desktop).ActiveView.Id, cancellationToken);
+        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetDocument(desktop).ActiveView.Id, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
@@ -443,11 +443,11 @@ internal sealed class InspectorViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        var buttonsBefore = window.FindRow("Flipped").FindVisible<Button>().Count();
+        var buttonsBefore = window.FindListRow("Flipped").FindVisible<Button>().Count();
 
         // Act
         window.Select("Flipped");
-        window.Click(window.FindRow("Flipped").FindVisible<Button>().Single());
+        window.Click(window.FindListRow("Flipped").FindVisible<Button>().Single());
 
         // Assert
         await Assert.That(buttonsBefore).IsEqualTo(0);
@@ -497,7 +497,7 @@ internal sealed class InspectorViewTests
         await window.WaitAsync(() => window.GetMember("Orientation").IsOutdated, cancellationToken);
 
         // Assert
-        await Assert.That(IsCut(window.FindRow("Orientation").FindVisible<TextBlock>().Single(text => text.Text == "InvalidOperationException"))).IsFalse();
+        await Assert.That(IsCut(window.FindListRow("Orientation").FindVisible<TextBlock>().Single(text => text.Text == "InvalidOperationException"))).IsFalse();
     }
 
     [Test]
@@ -608,7 +608,7 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(stateBefore).IsEqualTo(MemberState.Deferred);
-            await Assert.That(window.FindRow("Flip()").FindVisible<TextBlock>().Select(text => text.Text)).Contains("No return value");
+            await Assert.That(window.FindListRow("Flip()").FindVisible<TextBlock>().Select(text => text.Text)).Contains("No return value");
             await Assert.That(window.GetMember("Flipped").IsOutdated).IsTrue();
         }
     }
@@ -720,7 +720,7 @@ internal sealed class InspectorViewTests
 
         // Assert
         await Assert.That(header).IsEqualTo("Select an object");
-        await Assert.That(window.Inspector.OpenedObject!.Element!.ElementId).IsEqualTo(wall.Id);
+        await Assert.That(window.OpenedObject!.Element!.ElementId).IsEqualTo(wall.Id);
     }
 
     [Test]
@@ -753,7 +753,7 @@ internal sealed class InspectorViewTests
         {
             var wall = GetWalls(desktop)[index];
             desktop.Addin.Session.RequestWindow([wall]);
-            await window.WaitAsync(() => window.Inspector.OpenedObject?.Element?.ElementId == wall.Id, cancellationToken);
+            await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == wall.Id, cancellationToken);
             await window.WaitForMembersAsync(cancellationToken);
         }
 

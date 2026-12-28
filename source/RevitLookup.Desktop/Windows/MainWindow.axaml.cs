@@ -71,23 +71,26 @@ internal sealed partial class MainWindow : Window
             return;
         }
 
+        var section = _viewModel.GetSection(_viewModel.Section);
+        var layout = FindLayout(_viewModel.Section);
+        var part = layout?.FocusedPart ?? SectionPart.Content;
+
         switch (eventArgs.KeyModifiers, eventArgs.Key)
         {
             case (KeyModifiers.Control, >= Key.D1 and <= Key.D7):
                 _viewModel.Section = (Section)(eventArgs.Key - Key.D1);
                 break;
             case (KeyModifiers.Control, Key.K):
-                FindLayout(_viewModel.Section)?.OpenSideSearch();
+                layout?.OpenSideSearch();
                 break;
             case (KeyModifiers.Control, Key.F):
-                FindLayout(_viewModel.Section)?.FocusSearch();
+                layout?.FocusSearch();
                 break;
             case (KeyModifiers.None, Key.F4):
-                FindLayout(_viewModel.Section)?.ToggleDetails();
+                layout?.ToggleDetails();
                 break;
             case (KeyModifiers.None, Key.F5):
-                _viewModel.GetSection(_viewModel.Section).Refresh();
-                _viewModel.Explorer?.RefreshCommand.Execute(null);
+                section.Refresh(part);
                 break;
             case (KeyModifiers.None, Key.F6):
                 _viewModel.Explorer?.SelectInRevitCommand.Execute(null);
@@ -96,8 +99,10 @@ internal sealed partial class MainWindow : Window
                 _viewModel.Explorer?.ShowInRevitCommand.Execute(null);
                 break;
             case (KeyModifiers.None, Key.Escape):
-                _viewModel.GetSection(_viewModel.Section).Cancel();
-                _viewModel.Explorer?.PickCommand.Cancel();
+                section.Cancel(part);
+                break;
+            case (KeyModifiers.None, Key.Back):
+                section.GoBack(part);
                 break;
             case (KeyModifiers.Shift, Key.Enter):
                 _viewModel.OpenNewWindowCommand.Execute(null);
@@ -107,6 +112,18 @@ internal sealed partial class MainWindow : Window
         }
 
         eventArgs.Handled = true;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The first letter starts the search of the half with the focus.</remarks>
+    protected override void OnTextInput(TextInputEventArgs eventArgs)
+    {
+        base.OnTextInput(eventArgs);
+
+        if (!eventArgs.Handled && !string.IsNullOrWhiteSpace(eventArgs.Text) && _viewModel is not null && FindLayout(_viewModel.Section) is { } layout)
+        {
+            eventArgs.Handled = layout.StartSearch(eventArgs.Text);
+        }
     }
 
     private void OnSectionMenuPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs eventArgs)
@@ -146,6 +163,6 @@ internal sealed partial class MainWindow : Window
     {
         return _views[section].GetVisualDescendants()
             .OfType<SectionLayout>()
-            .FirstOrDefault(layout => layout.IsVisible);
+            .FirstOrDefault(layout => layout.IsEffectivelyVisible);
     }
 }

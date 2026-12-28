@@ -2,43 +2,15 @@
     x:Class="RevitLookup.Desktop.Model.ModelView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:explorer="using:RevitLookup.Desktop.Explorer"
-    xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:model="using:RevitLookup.Desktop.Model"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
     xmlns:windows="using:RevitLookup.Desktop.Windows"
+    xmlns:workspace="using:RevitLookup.Desktop.Workspace"
     x:DataType="model:ModelViewModel">
 
     <Panel>
-        <sections:SectionLayout
-            x:Name="Layout"
-            Header="RevitLookup"
-            IsSideSearchOpen="{Binding Explorer.IsSearchOpen}"
-            IsVisible="{Binding Explorer.HasDocument}">
-            <sections:SectionLayout.SideTools>
-                <explorer:ExplorerTools DataContext="{Binding Explorer}" />
-            </sections:SectionLayout.SideTools>
-            <sections:SectionLayout.SideSearchBox>
-                <explorer:ExplorerSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Explorer}" />
-            </sections:SectionLayout.SideSearchBox>
-            <sections:SectionLayout.Side>
-                <explorer:ExplorerView
-                    x:Name="Explorer"
-                    DataContext="{Binding Explorer}"
-                    OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).OpenNewWindowCommand}" />
-            </sections:SectionLayout.Side>
-            <sections:SectionLayout.Tools>
-                <inspector:InspectorToolsView x:Name="InspectorTools" DataContext="{Binding Inspector}" />
-            </sections:SectionLayout.Tools>
-            <sections:SectionLayout.Details>
-                <Panel />
-            </sections:SectionLayout.Details>
-            <sections:SectionLayout.Footer>
-                <inspector:InspectorStatusView DataContext="{Binding Inspector}" />
-            </sections:SectionLayout.Footer>
-            <inspector:InspectorView DataContext="{Binding Inspector}" />
-        </sections:SectionLayout>
+        <workspace:WorkspaceView Header="RevitLookup" IsVisible="{Binding Explorer.HasDocument}" />
 
         <sections:SectionLayout Header="RevitLookup" IsVisible="{Binding !Explorer.HasDocument}">
             <ui:EmptyState Header="No open document" Description="Open a project or a family in Revit, and its elements appear here.">

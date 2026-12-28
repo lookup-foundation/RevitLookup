@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
@@ -22,7 +23,7 @@ using RevitLookup.Desktop.Windows;
 namespace RevitLookup.Desktop.Tests.Inspector;
 
 /// <summary>
-///     Contains extension members for the content of the section Model.
+///     Contains extension members for <see cref="MainWindow" /> to use the list of the visible section as a person.
 /// </summary>
 internal static class InspectorExtensions
 {
@@ -32,6 +33,11 @@ internal static class InspectorExtensions
     /// <param name="window">The visible window.</param>
     extension(MainWindow window)
     {
+        /// <summary>
+        ///     Gets the object that the section shows, or <see langword="null" /> if it shows several objects or none.
+        /// </summary>
+        public InspectedObject? OpenedObject => window.ViewModel.Explorer!.SelectedObjects is [var openedObject] ? openedObject : null;
+
         /// <summary>
         ///     Gets the members of the open object in the order of the list.
         /// </summary>
@@ -70,7 +76,7 @@ internal static class InspectorExtensions
         /// </summary>
         /// <param name="name">The name in the row.</param>
         /// <returns>The container of the row.</returns>
-        public ListBoxItem FindRow(string name)
+        public ListBoxItem FindListRow(string name)
         {
             return window.RowList.FindVisible<ListBoxItem>().First(item => item.Content is InspectorRow row && row.Name == name);
         }
@@ -94,26 +100,10 @@ internal static class InspectorExtensions
         /// <param name="name">The name in the row.</param>
         public void Select(string name)
         {
-            var row = window.FindRow(name);
+            var row = window.FindListRow(name);
             window.Inspector.CurrentStep!.SelectedRow = (InspectorRow)row.Content!;
             row.Focus();
             ConnectedDesktop.Settle();
-        }
-
-        /// <summary>
-        ///     Waits for a state of the window.
-        /// </summary>
-        /// <param name="condition">The function that checks the state.</param>
-        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-        /// <returns>A task that represents the asynchronous operation.</returns>
-        public Task WaitAsync(Func<bool> condition, CancellationToken cancellationToken)
-        {
-            return ConnectedDesktop.WaitAsync(() =>
-            {
-                ConnectedDesktop.Settle();
-
-                return window.IsVisible && condition();
-            }, cancellationToken);
         }
 
         /// <summary>
@@ -123,7 +113,7 @@ internal static class InspectorExtensions
         /// <returns>A task that represents the asynchronous operation.</returns>
         public Task WaitForMembersAsync(CancellationToken cancellationToken)
         {
-            return window.WaitAsync(() => window.Members is { Count: > 0 } members && members.All(member => !member.IsUnread) && window.Inspector.OpenedObject is not null, cancellationToken);
+            return window.WaitAsync(() => window.Members is { Count: > 0 } members && members.All(member => !member.IsUnread) && window.OpenedObject?.ObjectId == window.Inspector.ObjectIds[0], cancellationToken);
         }
     }
 }

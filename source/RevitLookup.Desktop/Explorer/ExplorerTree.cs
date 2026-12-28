@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.Sessions;
 using TreeDataGridCore;
 using TreeDataGridCore.Models;
 using TreeDataGridCore.Selection;
@@ -22,7 +23,10 @@ namespace RevitLookup.Desktop.Explorer;
 /// <summary>
 ///     Represents the rows of the tree with the expanded branches and the selected rows.
 /// </summary>
-/// <remarks>The view model loads the pages of a level in any order. <see cref="FindPendingRow" /> names the next page.</remarks>
+/// <remarks>
+///     <para>The view model loads the pages of a level in any order. <see cref="FindPendingRow" /> names the next page.</para>
+///     <para>The tree owns the objects of its rows and releases them together with the content of the rows.</para>
+/// </remarks>
 internal sealed class ExplorerTree : IDisposable
 {
     /// <summary>
@@ -31,14 +35,17 @@ internal sealed class ExplorerTree : IDisposable
     public const string RowPresentationKey = "ExplorerRow";
 
     private readonly Dictionary<string, bool> _expansions = [];
+    private readonly OpenObjects _openObjects;
     private readonly List<ExplorerRow> _visibleRows = [];
     private bool _isUpdating;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ExplorerTree" /> class.
     /// </summary>
-    public ExplorerTree()
+    /// <param name="openObjects">The objects that the windows opened.</param>
+    public ExplorerTree(OpenObjects openObjects)
     {
+        _openObjects = openObjects;
         Source = new HierarchicalTreeDataGridSource<ExplorerRow>(Root.Children)
         {
             Columns =
@@ -84,7 +91,7 @@ internal sealed class ExplorerTree : IDisposable
     ///     Adds a page of a level.
     /// </summary>
     /// <param name="parent">The row above the level.</param>
-    /// <param name="page">The page, or all rows of the first level.</param>
+    /// <param name="page">The page, or all rows of the first level. The tree becomes the owner of its objects.</param>
     /// <remarks>
     ///     <para>If the number of rows or their identifiers changed, the other pages of the level load again.</para>
     ///     <para>If the page has fewer rows than requested, the tree removes the places without a row.</para>
@@ -94,7 +101,9 @@ internal sealed class ExplorerTree : IDisposable
         Update(() =>
         {
             var pageSize = Math.Max(ExplorerReader.PageSize, page.Rows.Count);
-            var places = FindPlaces(parent, page, pageSize) ?? ReplaceLevel(parent, page, pageSize);
+            var places = FindPlaces(parent, page, pageSize);
+            var previousContent = GetContent(places ?? parent.Children);
+            places ??= ReplaceLevel(parent, page, pageSize);
 
             for (var index = 0; index < page.Rows.Count; index++)
             {
@@ -107,6 +116,7 @@ internal sealed class ExplorerTree : IDisposable
             }
 
             RestoreExpansions(parent);
+            Release(previousContent.Except<TreeRow>(GetContent(places.Take(page.Rows.Count)), ReferenceEqualityComparer.Instance));
         });
     }
 
@@ -115,11 +125,15 @@ internal sealed class ExplorerTree : IDisposable
     /// </summary>
     public void Clear()
     {
+        var previousContent = GetContent(Root.Children);
+
         Update(() =>
         {
             Root.Unload();
             Source.Items = Root.Children;
         });
+
+        Release(previousContent);
     }
 
     /// <summary>
@@ -256,7 +270,13 @@ internal sealed class ExplorerTree : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        Release(GetContent(Root.Children));
         Source.Dispose();
+    }
+
+    private void Release(IEnumerable<TreeRow> content)
+    {
+        _openObjects.Release(content.Select(row => row.ObjectId).OfType<string>());
     }
 
     private void OnSourceRowExpanded(object? sender, RowEventArgs<HierarchicalRow<ExplorerRow>> eventArgs)
@@ -417,18 +437,13 @@ internal sealed class ExplorerTree : IDisposable
 
     private static IEnumerable<ExplorerRow> GetLoadedRows(ExplorerRow parent)
     {
-        if (parent.TotalCount is null)
-        {
-            yield break;
-        }
+        return parent.TotalCount is null ? [] : GetLoadedRows(parent.Children);
+    }
 
-        foreach (var row in parent.Children)
+    private static IEnumerable<ExplorerRow> GetLoadedRows(IEnumerable<ExplorerRow> rows)
+    {
+        foreach (var row in rows.Where(row => row.IsLoaded))
         {
-            if (!row.IsLoaded)
-            {
-                continue;
-            }
-
             yield return row;
 
             foreach (var child in GetLoadedRows(row))
@@ -436,5 +451,13 @@ internal sealed class ExplorerTree : IDisposable
                 yield return child;
             }
         }
+    }
+
+    /// <summary>
+    ///     Returns the content of rows and of the rows below them.
+    /// </summary>
+    private static TreeRow[] GetContent(IEnumerable<ExplorerRow> rows)
+    {
+        return [..GetLoadedRows(rows).Select(row => row.Content!)];
     }
 }

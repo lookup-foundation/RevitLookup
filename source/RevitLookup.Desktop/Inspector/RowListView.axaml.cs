@@ -23,7 +23,6 @@ using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -136,22 +135,6 @@ internal sealed partial class RowListView : UserControl
         {
             UpdateNameWidth();
         }
-    }
-
-    /// <inheritdoc />
-    /// <remarks>The first letter starts the search.</remarks>
-    protected override void OnTextInput(TextInputEventArgs eventArgs)
-    {
-        base.OnTextInput(eventArgs);
-
-        if (eventArgs.Handled || string.IsNullOrWhiteSpace(eventArgs.Text) || this.FindAncestorOfType<SectionLayout>() is not { SearchBox: { } searchBox } layout)
-        {
-            return;
-        }
-
-        layout.FocusSearch();
-        searchBox.RaiseEvent(new TextInputEventArgs { RoutedEvent = TextInputEvent, Source = searchBox, Text = eventArgs.Text });
-        eventArgs.Handled = true;
     }
 
     private void ShowRows()

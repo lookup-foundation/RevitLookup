@@ -2,34 +2,10 @@
     x:Class="RevitLookup.Desktop.Revit.RevitView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:explorer="using:RevitLookup.Desktop.Explorer"
     xmlns:revit="using:RevitLookup.Desktop.Revit"
-    xmlns:sections="using:RevitLookup.Desktop.Sections"
-    xmlns:ui="https://github.com/lookup-foundation"
-    xmlns:windows="using:RevitLookup.Desktop.Windows"
+    xmlns:workspace="using:RevitLookup.Desktop.Workspace"
     x:DataType="revit:RevitViewModel">
 
-    <sections:SectionLayout Header="Revit" IsSideSearchOpen="{Binding Explorer.IsSearchOpen}">
-        <sections:SectionLayout.SideTools>
-            <explorer:ExplorerTools DataContext="{Binding Explorer}" />
-        </sections:SectionLayout.SideTools>
-        <sections:SectionLayout.SideSearchBox>
-            <explorer:ExplorerSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Explorer}" />
-        </sections:SectionLayout.SideSearchBox>
-        <sections:SectionLayout.Side>
-            <explorer:ExplorerView
-                x:Name="Explorer"
-                DataContext="{Binding Explorer}"
-                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).OpenNewWindowCommand}" />
-        </sections:SectionLayout.Side>
-        <sections:SectionLayout.Details>
-            <Panel />
-        </sections:SectionLayout.Details>
-        <ui:EmptyState Header="Revit" Description="This section is in development">
-            <ui:EmptyState.Icon>
-                <ui:SymbolIcon Symbol="AppGeneric" />
-            </ui:EmptyState.Icon>
-        </ui:EmptyState>
-    </sections:SectionLayout>
+    <workspace:WorkspaceView Header="Revit" />
 
 </UserControl>

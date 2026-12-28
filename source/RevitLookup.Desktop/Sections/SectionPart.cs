@@ -12,25 +12,20 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Sections;
-
-namespace RevitLookup.Desktop.Explorer;
+namespace RevitLookup.Desktop.Sections;
 
 /// <summary>
-///     Represents a section with a tree at the left.
+///     Specifies the half of a section that receives the keys.
 /// </summary>
-/// <param name="section">The section.</param>
-/// <param name="explorer">The tree with its search.</param>
-internal abstract class ExplorerSectionViewModel(Section section, ExplorerViewModel explorer) : SectionViewModel(section)
+internal enum SectionPart
 {
     /// <summary>
-    ///     Gets the tree with its search.
+    ///     The content in the middle, and each place outside the island at the left.
     /// </summary>
-    public ExplorerViewModel Explorer { get; } = explorer;
+    Content,
 
-    /// <inheritdoc />
-    public override void CopyFrom(SectionViewModel source)
-    {
-        Explorer.CopyFrom(((ExplorerSectionViewModel)source).Explorer);
-    }
+    /// <summary>
+    ///     The island at the left with its tools and its search.
+    /// </summary>
+    Side
 }

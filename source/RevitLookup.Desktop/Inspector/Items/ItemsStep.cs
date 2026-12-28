@@ -53,6 +53,10 @@ internal sealed class ItemsStep : InspectorStep
     /// <inheritdoc />
     public override string EmptyText => "No objects found";
 
+    /// <inheritdoc />
+    /// <remarks>Only the search reads items that a person can cancel.</remarks>
+    public override bool CanCancel => _itemReader.HasUnreadRows;
+
     /// <summary>
     ///     Gets the number of the items.
     /// </summary>
@@ -104,7 +108,7 @@ internal sealed class ItemsStep : InspectorStep
                 _receivedIds = itemIds;
                 break;
             case SelectionTarget selection:
-                ShowItems(selection.ObjectIds);
+                ShowItems(selection.SelectedIds);
                 break;
         }
 

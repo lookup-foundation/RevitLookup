@@ -15,6 +15,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -29,10 +30,16 @@ namespace RevitLookup.Desktop.Sections;
 ///     <para>The details hide in a narrow window. The control remembers the choice of a person separately for a wide and a narrow window.</para>
 /// </remarks>
 [TemplatePart(RootPartName, typeof(Grid))]
+[TemplatePart(SidePresenterPartName, typeof(ContentPresenter))]
+[TemplatePart(SideToolsPresenterPartName, typeof(ContentPresenter))]
+[TemplatePart(SideSearchPresenterPartName, typeof(ContentPresenter))]
 [PseudoClasses(HasSidePseudoClass, HasDetailsPseudoClass, HasFooterPseudoClass, SideSearchOpenPseudoClass)]
 internal sealed partial class SectionLayout : ContentControl
 {
     private const string RootPartName = "PART_Root";
+    private const string SidePresenterPartName = "PART_SidePresenter";
+    private const string SideToolsPresenterPartName = "PART_SideToolsPresenter";
+    private const string SideSearchPresenterPartName = "PART_SideSearchPresenter";
     private const string HasSidePseudoClass = ":has-side";
     private const string HasDetailsPseudoClass = ":has-details";
     private const string HasFooterPseudoClass = ":has-footer";
@@ -48,6 +55,7 @@ internal sealed partial class SectionLayout : ContentControl
     /// </summary>
     private const double MinIslandWidth = 170;
 
+    private ContentPresenter?[] _sidePresenters = [];
     private Island? _side;
     private Island? _details;
     private bool _isNarrow;
@@ -115,6 +123,12 @@ internal sealed partial class SectionLayout : ContentControl
     public partial bool IsDetailsVisible { get; set; }
 
     /// <summary>
+    ///     Gets the half that contains the keyboard focus.
+    /// </summary>
+    /// <value><see cref="SectionPart.Content" /> if no control has the focus.</value>
+    public SectionPart FocusedPart => _sidePresenters.Any(presenter => presenter is { IsKeyboardFocusWithin: true }) ? SectionPart.Side : SectionPart.Content;
+
+    /// <summary>
     ///     Shows or hides the island at the right.
     /// </summary>
     public void ToggleDetails()
@@ -146,10 +160,44 @@ internal sealed partial class SectionLayout : ContentControl
         }
     }
 
+    /// <summary>
+    ///     Enters a text into the search of the half with the keyboard focus.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns><see langword="true" /> if the half has a search; otherwise, <see langword="false" />.</returns>
+    public bool StartSearch(string text)
+    {
+        var isSide = FocusedPart is SectionPart.Side;
+        if ((isSide ? SideSearchBox : SearchBox) is not { } searchBox)
+        {
+            return false;
+        }
+
+        if (isSide)
+        {
+            OpenSideSearch();
+        }
+        else
+        {
+            FocusSearch();
+        }
+
+        searchBox.RaiseEvent(new TextInputEventArgs { RoutedEvent = TextInputEvent, Source = searchBox, Text = text });
+
+        return true;
+    }
+
     /// <inheritdoc />
     protected override void OnApplyTemplate(TemplateAppliedEventArgs eventArgs)
     {
         base.OnApplyTemplate(eventArgs);
+
+        _sidePresenters =
+        [
+            eventArgs.NameScope.Find<ContentPresenter>(SidePresenterPartName),
+            eventArgs.NameScope.Find<ContentPresenter>(SideToolsPresenterPartName),
+            eventArgs.NameScope.Find<ContentPresenter>(SideSearchPresenterPartName)
+        ];
 
         var columns = eventArgs.NameScope.Find<Grid>(RootPartName)?.ColumnDefinitions;
         _side = columns is null ? null : new Island(columns[0], columns[1]);
