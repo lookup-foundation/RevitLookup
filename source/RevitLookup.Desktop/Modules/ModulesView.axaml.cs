@@ -27,9 +27,9 @@ namespace RevitLookup.Desktop.Modules;
 internal sealed partial class ModulesView : UserControl
 {
     /// <summary>
-    ///     The smallest width of the table with every column that fits the median name of the 397 assemblies in Revit 2027.
+    ///     The smallest width of the table that fits the median name and the median file name of the 397 assemblies in Revit 2027.
     /// </summary>
-    private const double WidthWithPath = 821;
+    private const double WidthWithPath = 760;
 
     private Window? _window;
 

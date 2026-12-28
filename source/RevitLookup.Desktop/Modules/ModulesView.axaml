@@ -102,6 +102,7 @@
                 Grid.Row="1"
                 AutoGenerateColumns="False"
                 GridLinesVisibility="None"
+                HorizontalScrollBarVisibility="Disabled"
                 IsReadOnly="True"
                 IsVisible="{Binding !IsEmpty}"
                 ItemsSource="{Binding Rows}"
@@ -119,8 +120,9 @@
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
+                    <!-- The name and the path share the width as the median name and the median file name of the 397 assemblies in Revit 2027 -->
                     <DataGridTextColumn
-                        Width="2*"
+                        Width="211*"
                         x:DataType="modules:ModuleRow"
                         Binding="{Binding Module.Name}"
                         CustomSortComparer="{x:Static modules:ModuleRow.NameComparer}"
@@ -131,10 +133,9 @@
                         Binding="{Binding Module.Version}"
                         CustomSortComparer="{x:Static modules:ModuleRow.VersionComparer}"
                         Header="Version" />
-                    <!-- The minimum width fits the header with the icon of the sorting -->
+                    <!-- The width fits the header with the icon of the sorting. The name of a load context can contain a whole path. -->
                     <DataGridTextColumn
-                        Width="*"
-                        MinWidth="131"
+                        Width="131"
                         x:DataType="modules:ModuleRow"
                         Binding="{Binding Module.LoadContext}"
                         CustomSortComparer="{x:Static modules:ModuleRow.LoadContextComparer}">
@@ -148,7 +149,7 @@
                         Binding="{Binding Order}"
                         CustomSortComparer="{x:Static modules:ModuleRow.OrderComparer}"
                         Header="Order" />
-                    <DataGridTemplateColumn Width="3*" CustomSortComparer="{x:Static modules:ModuleRow.PathComparer}" Header="Path">
+                    <DataGridTemplateColumn Width="246*" CustomSortComparer="{x:Static modules:ModuleRow.PathComparer}" Header="Path">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="modules:ModuleRow">
                                 <TextBlock

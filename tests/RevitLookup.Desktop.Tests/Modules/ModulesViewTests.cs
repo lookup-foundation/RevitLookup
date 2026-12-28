@@ -14,10 +14,12 @@
 
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Hosting;
 using RevitLookup.Desktop.Appearance;
@@ -232,6 +234,27 @@ internal sealed class ModulesViewTests
 
         // Assert
         await Assert.That(texts.Where(static text => text.Ratio < (text.IsIcon ? 3 : 4.5))).IsEmpty();
+    }
+
+    [Test]
+    public async Task Table_ClosedDetails_ShowsPathWiderThanName(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        window.Resize(width: 900, height: 700);
+        var columns = window.FindVisible<DataGrid>().Single().Columns;
+        var isPathVisibleBesideDetails = columns[^1].IsVisible;
+
+        // Act
+        window.Layout.ToggleDetails();
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(isPathVisibleBesideDetails).IsFalse();
+        await Assert.That(columns[^1].IsVisible).IsTrue();
+        await Assert.That(columns[^1].ActualWidth).IsGreaterThan(columns[0].ActualWidth);
+        await Assert.That(window.FindVisible<ScrollBar>().Where(static scrollBar => scrollBar.Orientation is Orientation.Horizontal)).IsEmpty();
     }
 
     [Test]
