@@ -25,7 +25,7 @@ namespace RevitLookup.Contracts.Geometry;
 public partial interface IGeometry
 {
     /// <summary>
-    ///     An event that is raised when a shape appears or disappears.
+    ///     An event that is raised when a shape appears or disappears, and when its drawing fails.
     /// </summary>
     [JsonRpcEvent("geometry/changed")]
     event EventHandler<GeometryState>? Changed;
@@ -39,7 +39,10 @@ public partial interface IGeometry
     ///     A task that represents the asynchronous draw operation.
     ///     The task result contains the identifier of the shape.
     /// </returns>
-    /// <remarks>If a view already contains the shape of the object, the shape receives the new look.</remarks>
+    /// <remarks>
+    ///     If a view already contains the shape of the object, the shape receives the new look.
+    ///     Another shape is visible in the views of its document until a request hides it, the document closes, or the connection ends.
+    /// </remarks>
     [JsonRpcMethod("geometry/draw")]
     Task<DrawShapeResult> DrawAsync(DrawShapeRequest request, CancellationToken cancellationToken);
 

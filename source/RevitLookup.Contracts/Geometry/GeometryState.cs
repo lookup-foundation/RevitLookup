@@ -22,5 +22,6 @@ public sealed record GeometryState
     /// <summary>
     ///     Gets or initializes the shapes.
     /// </summary>
+    /// <remarks>A shape whose drawing failed is in the list until a request hides it or draws it again.</remarks>
     public required IReadOnlyList<DrawnShape> Shapes { get; init; }
 }

@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
+using RevitLookup.Contracts.Geometry;
 
 namespace RevitLookup.Contracts.Inspection.Previews;
 
@@ -22,6 +23,7 @@ namespace RevitLookup.Contracts.Inspection.Previews;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(CompoundStructurePreview), "compoundStructure")]
 [JsonDerivedType(typeof(RoomBoundaryPreview), "roomBoundary")]
+[JsonDerivedType(typeof(ShapePreview), "shape")]
 public closed record ObjectPreview;
 
 /// <summary>
@@ -97,4 +99,65 @@ public sealed record BoundaryPoint
     ///     Gets or initializes the second coordinate.
     /// </summary>
     public required double YMillimeters { get; init; }
+}
+
+/// <summary>
+///     Represents the geometry that Revit can draw in its views.
+/// </summary>
+/// <remarks>A <see cref="DrawnShape" /> with the same document and the same path is the shape of this object.</remarks>
+public sealed record ShapePreview : ObjectPreview
+{
+    /// <summary>
+    ///     Gets or initializes the kind of the geometry.
+    /// </summary>
+    public required ShapeKind ShapeKind { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the identifier of the document of the object.
+    /// </summary>
+    public required string DocumentId { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the path that opens the object.
+    /// </summary>
+    public required string Path { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the points of the geometry.
+    /// </summary>
+    /// <remarks>For a box, the list contains the corners with the smallest and the largest coordinates.</remarks>
+    public required IReadOnlyList<ShapePoint> Points { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the triangles of the surface.
+    /// </summary>
+    /// <remarks>Each three items are the positions of the corners in <see cref="Points" />.</remarks>
+    public IReadOnlyList<int> Triangles { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes the lines of a curve or of the edges.
+    /// </summary>
+    /// <remarks>Each line contains the positions of its points in <see cref="Points" />.</remarks>
+    public IReadOnlyList<IReadOnlyList<int>> Lines { get; init; } = [];
+}
+
+/// <summary>
+///     Represents a point in the model.
+/// </summary>
+public sealed record ShapePoint
+{
+    /// <summary>
+    ///     Gets or initializes the first coordinate.
+    /// </summary>
+    public required double XMillimeters { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the second coordinate.
+    /// </summary>
+    public required double YMillimeters { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the third coordinate.
+    /// </summary>
+    public required double ZMillimeters { get; init; }
 }

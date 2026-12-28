@@ -117,8 +117,13 @@ internal static class ContractSamples
         yield return (new PickObjectRequest { PickKind = PickKind.SubElement }, """{"pickKind":"subElement"}""");
         yield return (new PickObjectResult { ObjectId = "o:60" }, """{"objectId":"o:60"}""");
 
-        yield return (new GeometryState { Shapes = [new DrawnShape { ShapeId = "s:1", ObjectId = "o:41" }] }, """{"shapes":[{"shapeId":"s:1","objectId":"o:41"}]}""");
+        yield return (new GeometryState { Shapes = [new DrawnShape { ShapeId = "s:1", ObjectId = "o:41", ShapeKind = ShapeKind.BoundingBox, DocumentId = "d:1", Path = "850211" }] }, """{"shapes":[{"shapeId":"s:1","objectId":"o:41","shapeKind":"boundingBox","documentId":"d:1","path":"850211"}]}""");
+        yield return (new GeometryState { Shapes = [new DrawnShape { ShapeId = "s:2", ObjectId = "o:43", ShapeKind = ShapeKind.Face, DocumentId = "d:1", Path = "850211.GetSideFaces()[0]", ErrorMessage = "The buffer is invalid." }] }, """{"shapes":[{"shapeId":"s:2","objectId":"o:43","shapeKind":"face","documentId":"d:1","path":"850211.GetSideFaces()[0]","errorMessage":"The buffer is invalid."}]}""");
         yield return (new DrawShapeRequest { ObjectId = "o:41", Style = new ShapeStyle { Color = "#FF8800", TransparencyPercent = 40 } }, """{"objectId":"o:41","style":{"color":"#FF8800","transparencyPercent":40}}""");
+        yield return (new DrawShapeRequest { ObjectId = "o:43", Style = new ShapeStyle { Color = "#1E90FF", TransparencyPercent = 20, Parts = [new ShapePartStyle { Part = ShapePart.Mesh, Color = "#1E51FF", IsVisible = true }, new ShapePartStyle { Part = ShapePart.Normals, IsVisible = false }], ExtrusionMillimeters = 50 } }, """{"objectId":"o:43","style":{"color":"#1E90FF","transparencyPercent":20,"parts":[{"part":"mesh","color":"#1E51FF","isVisible":true},{"part":"normals","isVisible":false}],"extrusionMillimeters":50}}""");
+        yield return (new DrawShapeRequest { ObjectId = "o:44", Style = new ShapeStyle { Color = "#1E90FF", TransparencyPercent = 20, DiameterMillimeters = 12.5 } }, """{"objectId":"o:44","style":{"color":"#1E90FF","transparencyPercent":20,"diameterMillimeters":12.5}}""");
+        yield return (new DrawShapeRequest { ObjectId = "o:45", Style = new ShapeStyle { Color = "#1E90FF", TransparencyPercent = 0, AxisLengthMillimeters = 150 } }, """{"objectId":"o:45","style":{"color":"#1E90FF","transparencyPercent":0,"axisLengthMillimeters":150}}""");
+        yield return (new DrawShapeRequest { ObjectId = "o:46", Style = new ShapeStyle { Color = "#1E90FF", TransparencyPercent = 20, ScalePercent = 125 } }, """{"objectId":"o:46","style":{"color":"#1E90FF","transparencyPercent":20,"scalePercent":125}}""");
         yield return (new DrawShapeResult { ShapeId = "s:1" }, """{"shapeId":"s:1"}""");
         yield return (new HideShapesRequest { ShapeIds = ["s:1"] }, """{"shapeIds":["s:1"]}""");
 
@@ -155,6 +160,7 @@ internal static class ContractSamples
     {
         yield return (new CompoundStructurePreview { Layers = [new CompoundStructureLayer { Function = "Structure", Material = "Metal Stud", Color = "#C0C0C0", WidthMillimeters = 92 }] }, """{"kind":"compoundStructure","layers":[{"function":"Structure","material":"Metal Stud","color":"#C0C0C0","widthMillimeters":92}]}""");
         yield return (new RoomBoundaryPreview { Loops = [new BoundaryLoop { Points = [new BoundaryPoint { XMillimeters = 0, YMillimeters = 6500.5 }] }] }, """{"kind":"roomBoundary","loops":[{"points":[{"xMillimeters":0,"yMillimeters":6500.5}]}]}""");
+        yield return (new ShapePreview { ShapeKind = ShapeKind.Face, DocumentId = "d:1", Path = "850211.GetSideFaces()[0]", Points = [new ShapePoint { XMillimeters = 0, YMillimeters = 0, ZMillimeters = 0 }, new ShapePoint { XMillimeters = 900, YMillimeters = 0, ZMillimeters = 0 }, new ShapePoint { XMillimeters = 900, YMillimeters = 0, ZMillimeters = 2100.5 }], Triangles = [0, 1, 2], Lines = [[0, 1, 2, 0]] }, """{"kind":"shape","shapeKind":"face","documentId":"d:1","path":"850211.GetSideFaces()[0]","points":[{"xMillimeters":0,"yMillimeters":0,"zMillimeters":0},{"xMillimeters":900,"yMillimeters":0,"zMillimeters":0},{"xMillimeters":900,"yMillimeters":0,"zMillimeters":2100.5}],"triangles":[0,1,2],"lines":[[0,1,2,0]]}""");
     }
 
     /// <summary>
