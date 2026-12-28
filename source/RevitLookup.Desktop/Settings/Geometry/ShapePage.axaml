@@ -1,0 +1,76 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Settings.Geometry.ShapePage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:geometry="using:RevitLookup.Desktop.Settings.Geometry"
+    xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
+    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="geometry:ShapePageViewModel">
+
+    <StackPanel Spacing="24">
+        <StackPanel Spacing="8">
+            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Preview" />
+            <Border
+                Classes="picture"
+                Height="200"
+                Background="{DynamicResource SettingsGroupFillBrush}"
+                BorderThickness="0">
+                <pictures:ShapeDrawing
+                    AutomationProperties.Name="Preview"
+                    Picture="{Binding Options.Sample}"
+                    ShapeStyle="{Binding Options.Style}" />
+            </Border>
+        </StackPanel>
+
+        <ui:SettingsGroup Header="Colors" ItemsSource="{Binding Options.Parts}">
+            <ui:SettingsGroup.ItemTemplate>
+                <DataTemplate x:DataType="options:PartOption">
+                    <ui:SettingsCard>
+                        <ui:SettingsCard.Header>
+                            <CheckBox MinWidth="0" Content="{Binding Name}" IsChecked="{Binding IsVisible}" />
+                        </ui:SettingsCard.Header>
+                        <Panel Width="224">
+                            <options:ColorField
+                                AutomationProperties.Name="{Binding Name}"
+                                Color="{Binding Color}"
+                                IsEnabled="{Binding IsVisible}"
+                                IsVisible="{Binding HasColor}" />
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                IsVisible="{Binding !HasColor}"
+                                Text="Colors of the axes" />
+                        </Panel>
+                    </ui:SettingsCard>
+                </DataTemplate>
+            </ui:SettingsGroup.ItemTemplate>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup Header="Appearance" ItemsSource="{Binding Options.Sizes}">
+            <ui:SettingsGroup.ItemTemplate>
+                <DataTemplate x:DataType="options:SizeOption">
+                    <ui:SettingsCard Header="{Binding Definition.Name}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Text}" />
+                            <Slider
+                                Width="224"
+                                Margin="0,-8"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding Definition.Name}"
+                                IsSnapToTickEnabled="True"
+                                LargeChange="{Binding Definition.Step}"
+                                SmallChange="{Binding Definition.Step}"
+                                TickFrequency="{Binding Definition.Step}"
+                                Minimum="{Binding Definition.Minimum}"
+                                Maximum="{Binding Definition.Maximum}"
+                                Value="{Binding Value}" />
+                        </StackPanel>
+                    </ui:SettingsCard>
+                </DataTemplate>
+            </ui:SettingsGroup.ItemTemplate>
+        </ui:SettingsGroup>
+    </StackPanel>
+
+</UserControl>

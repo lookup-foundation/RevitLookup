@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:commandLine="using:RevitLookup.Desktop.Settings.CommandLine"
     xmlns:general="using:RevitLookup.Desktop.Settings.General"
+    xmlns:geometry="using:RevitLookup.Desktop.Settings.Geometry"
     xmlns:mcp="using:RevitLookup.Desktop.Settings.Mcp"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:settings="using:RevitLookup.Desktop.Settings"
@@ -14,6 +15,12 @@
     <UserControl.DataTemplates>
         <DataTemplate DataType="general:GeneralPageViewModel">
             <general:GeneralPage />
+        </DataTemplate>
+        <DataTemplate DataType="geometry:GeometryPageViewModel">
+            <geometry:GeometryPage />
+        </DataTemplate>
+        <DataTemplate DataType="geometry:ShapePageViewModel">
+            <geometry:ShapePage />
         </DataTemplate>
         <DataTemplate DataType="mcp:McpPageViewModel">
             <mcp:McpPage />
@@ -32,32 +39,46 @@
             <Setter Property="OnContent" Value="{x:Null}" />
             <Setter Property="OffContent" Value="{x:Null}" />
         </Style>
+        <Style Selector="ui|BreadcrumbBarItem:last TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:DataType="settings:SettingsPageViewModel" Selector="TreeViewItem">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+        </Style>
     </UserControl.Styles>
 
     <sections:SectionLayout Header="Settings">
         <sections:SectionLayout.Side>
-            <ListBox
-                Classes="rows"
+            <TreeView
+                Padding="4"
                 AutomationProperties.Name="Pages"
                 ItemsSource="{Binding Pages}"
-                SelectedItem="{Binding SelectedPage}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="settings:SettingsPageViewModel">
-                        <StackPanel Margin="32,0,0,0" Orientation="Horizontal" Spacing="12">
+                SelectedItem="{Binding SelectedPage}"
+                TreeViewItem.Collapsed="OnPageCollapsed">
+                <TreeView.ItemTemplate>
+                    <TreeDataTemplate x:DataType="settings:SettingsPageViewModel" ItemsSource="{Binding Children}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
                             <ui:SymbolIcon Symbol="{Binding Icon}" />
                             <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
                         </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+                    </TreeDataTemplate>
+                </TreeView.ItemTemplate>
+            </TreeView>
         </sections:SectionLayout.Side>
         <sections:SectionLayout.Tools>
             <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    Theme="{StaticResource BodyStrongTextBlockStyle}"
+                <ui:BreadcrumbBar
                     Margin="4,0,0,0"
                     VerticalAlignment="Center"
-                    Text="{Binding SelectedPage.Name}" />
+                    AutomationProperties.Name="Path"
+                    ItemsSource="{Binding Path}"
+                    ItemClicked="OnPathItemClicked">
+                    <ui:BreadcrumbBar.ItemTemplate>
+                        <DataTemplate x:DataType="settings:SettingsPageViewModel">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ui:BreadcrumbBar.ItemTemplate>
+                </ui:BreadcrumbBar>
                 <Button
                     Classes="subtle"
                     Grid.Column="1"

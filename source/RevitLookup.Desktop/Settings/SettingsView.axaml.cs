@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using Avalonia.Interactivity;
+using LookupFoundation.UI.Avalonia.Navigation;
 
 namespace RevitLookup.Desktop.Settings;
 
@@ -37,5 +39,19 @@ internal sealed partial class SettingsView : UserControl
     public SettingsView(SettingsViewModel viewModel) : this()
     {
         DataContext = viewModel;
+    }
+
+    private void OnPathItemClicked(object? sender, BreadcrumbBarItemClickedEventArgs eventArgs)
+    {
+        ((SettingsViewModel)DataContext!).SelectedPage = (SettingsPageViewModel)eventArgs.Item!;
+    }
+
+    // The list always shows the open page
+    private void OnPageCollapsed(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (eventArgs.Source is TreeViewItem { DataContext: SettingsPageViewModel page } && DataContext is SettingsViewModel viewModel && page.Children.Contains(viewModel.SelectedPage))
+        {
+            viewModel.SelectedPage = page;
+        }
     }
 }

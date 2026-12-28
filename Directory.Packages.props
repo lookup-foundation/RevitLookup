@@ -58,6 +58,7 @@
 
         <!-- User interface -->
         <PackageVersion Include="LookupFoundation.UI.Avalonia" Version="0.1.1-preview.1"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.ColorPicker" Version="0.1.1-preview.1"/>
         <PackageVersion Include="LookupFoundation.UI.Avalonia.DataGrid" Version="0.1.1-preview.1"/>
         <PackageVersion Include="LookupFoundation.UI.Avalonia.Inspection" Version="0.1.1-preview.1"/>
         <PackageVersion Include="LookupFoundation.UI.Avalonia.TreeDataGrid" Version="0.1.1-preview.1"/>

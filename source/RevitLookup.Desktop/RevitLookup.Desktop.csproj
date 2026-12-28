@@ -32,6 +32,7 @@
         <PackageReference Include="Avalonia.Fonts.Inter"/>
         <PackageReference Include="CommunityToolkit.Mvvm"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia"/>
+        <PackageReference Include="LookupFoundation.UI.Avalonia.ColorPicker"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.DataGrid"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.Inspection"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.TreeDataGrid"/>
