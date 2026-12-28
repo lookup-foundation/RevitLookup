@@ -18,12 +18,20 @@
         <PackageReference Include="Microsoft.Bcl.TimeProvider" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
     </ItemGroup>
 
+    <!-- .NET Framework can't unload a script -->
+    <ItemGroup>
+        <Compile Remove="Scripts\Execution\Dump.cs"/>
+        <Compile Remove="Scripts\Execution\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
+        <EmbeddedResource Include="Scripts\Execution\Dump.cs" LogicalName="Dump.cs"/>
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup"/>
         <InternalsVisibleTo Include="RevitLookup.Contracts.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Contracts.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Playground"/>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Tests"/>
     </ItemGroup>
 
 </Project>

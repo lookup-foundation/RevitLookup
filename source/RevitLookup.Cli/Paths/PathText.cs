@@ -26,16 +26,6 @@ internal static partial class PathText
     private const string ParametersMember = "Parameters";
 
     /// <summary>
-    ///     Replaces the single quotes around the keys, because a person writes them inside the double quotes of a shell.
-    /// </summary>
-    /// <param name="path">The path, for example <c>850211.Parameters['Mark']</c>.</param>
-    /// <returns>The path with double quotes around the keys.</returns>
-    public static string Normalize(string path)
-    {
-        return SingleQuotedKeyPattern.Replace(path, "[\"$1\"]");
-    }
-
-    /// <summary>
     ///     Splits a path before its last member.
     /// </summary>
     /// <param name="path">The path with double quotes around the keys.</param>
@@ -82,9 +72,6 @@ internal static partial class PathText
     {
         return member.Kind is MemberKind.Parameter ? CreateParameterPath(member.Name) : member.Name;
     }
-
-    [GeneratedRegex(@"\['([^']*)'\]")]
-    private static partial Regex SingleQuotedKeyPattern { get; }
 
     /// <summary>
     ///     Matches the longest owner before a parameter, a member, or an item.

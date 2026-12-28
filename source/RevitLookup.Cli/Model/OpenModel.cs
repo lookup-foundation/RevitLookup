@@ -108,7 +108,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
     {
         using var revit = await ConnectAsync(query.Selection, cancellationToken);
         var members = new MemberReader(revit.Client, query.Limit, style);
-        var values = await Task.WhenAll(query.Paths.Select(path => members.ReadPathAsync(PathText.Normalize(path), revit.DocumentId, cancellationToken)));
+        var values = await Task.WhenAll(query.Paths.Select(path => members.ReadPathAsync(InspectionPath.Normalize(path), revit.DocumentId, cancellationToken)));
         var messages = values.SelectMany(value => value.Value is CollectionValue { ItemCount: var itemCount } ? GetCountMessages(Math.Min(itemCount, query.Limit), itemCount, "items").Select(message => $"{value.Path}: {message}") : []);
 
         if (query.Fields is { } fields)
@@ -136,7 +136,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
     public async Task<ModelResponse> SetAsync(ParameterAssignment assignment, CancellationToken cancellationToken)
     {
         using var revit = await ConnectAsync(assignment.Selection, cancellationToken);
-        var elements = await Task.WhenAll(assignment.ElementIds.Distinct().Select(id => revit.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = PathText.Normalize(id), DocumentId = revit.DocumentId }, cancellationToken)));
+        var elements = await Task.WhenAll(assignment.ElementIds.Distinct().Select(id => revit.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = InspectionPath.Normalize(id), DocumentId = revit.DocumentId }, cancellationToken)));
 
         var result = await revit.Client.Editing.WriteAsync(new WriteMembersRequest
         {

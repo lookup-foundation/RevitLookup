@@ -122,7 +122,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
             return $"{string.Join(Environment.NewLine, lists.SelectMany(static list => list.Members).Select(PathText.CreateMemberPath).Distinct())}{Environment.NewLine}";
         }
 
-        var result = await ReadAsync([..objects.Select(static target => target.ObjectId)], [..fields.Select(PathText.Normalize)], int.MaxValue, cancellationToken);
+        var result = await ReadAsync([..objects.Select(static target => target.ObjectId)], [..fields.Select(InspectionPath.Normalize)], int.MaxValue, cancellationToken);
 
         for (var i = 0; i < fields.Count; i++)
         {
