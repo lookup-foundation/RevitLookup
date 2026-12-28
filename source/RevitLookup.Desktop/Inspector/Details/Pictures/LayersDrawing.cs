@@ -46,12 +46,12 @@ internal sealed class LayersDrawing : PictureDrawing
     /// <inheritdoc />
     public override void Render(DrawingContext context)
     {
-        if (Picture is not LayersPicture { Layers: var layers, Thickness: var thickness })
+        if (Picture is not LayersPicture { Layers: var layers })
         {
             return;
         }
 
-        var area = new Rect(HorizontalPadding, TopPadding, Math.Max(Bounds.Width - 2 * HorizontalPadding, 0), Math.Max(Bounds.Height - 2 * TopPadding - LabelHeight, 0));
+        var area = GetArea(Bounds.Size);
         var totalWidth = layers.Sum(layer => layer.Width);
         var widths = layers.Select(layer => totalWidth > 0 ? Math.Max(layer.Width / totalWidth * area.Width, MinLayerWidth) : MinLayerWidth).ToArray();
         var scale = area.Width / widths.Sum();
@@ -63,7 +63,26 @@ internal sealed class LayersDrawing : PictureDrawing
             left += width * scale;
         }
 
-        var labelTop = Bounds.Height - LabelHeight - LabelPadding;
+        foreach (var label in CreateLabels(Bounds.Size))
+        {
+            context.DrawText(label.Text, label.Position);
+        }
+    }
+
+    /// <summary>
+    ///     Creates the labels below the layers.
+    /// </summary>
+    /// <param name="size">The size of the drawing.</param>
+    /// <returns>The label of the exterior side, the total thickness, and the label of the interior side, or an empty list without a <see cref="LayersPicture" />.</returns>
+    internal IReadOnlyList<DrawingLabel> CreateLabels(Size size)
+    {
+        if (Picture is not LayersPicture { Thickness: var thickness })
+        {
+            return [];
+        }
+
+        var area = GetArea(size);
+        var top = size.Height - LabelHeight - LabelPadding;
         var exterior = CreateLabel("Exterior");
         var total = CreateLabel(thickness);
         var interior = CreateLabel("Interior");
@@ -82,9 +101,17 @@ internal sealed class LayersDrawing : PictureDrawing
             total.Trimming = TextTrimming.CharacterEllipsis;
         }
 
-        context.DrawText(exterior, new Point(labels.X, labelTop));
-        context.DrawText(total, new Point(Math.Max(Math.Min(area.Center.X - total.Width / 2, totalRight - total.Width), totalLeft), labelTop));
-        context.DrawText(interior, new Point(labels.Right - interior.Width, labelTop));
+        return
+        [
+            new DrawingLabel(exterior, new Point(labels.X, top)),
+            new DrawingLabel(total, new Point(Math.Max(Math.Min(area.Center.X - total.Width / 2, totalRight - total.Width), totalLeft), top)),
+            new DrawingLabel(interior, new Point(labels.Right - interior.Width, top))
+        ];
+    }
+
+    private static Rect GetArea(Size size)
+    {
+        return new Rect(HorizontalPadding, TopPadding, Math.Max(size.Width - 2 * HorizontalPadding, 0), Math.Max(size.Height - 2 * TopPadding - LabelHeight, 0));
     }
 
     private void DrawLayer(DrawingContext context, LayerItem layer, Rect bounds)
