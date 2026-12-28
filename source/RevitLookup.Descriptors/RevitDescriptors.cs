@@ -13,8 +13,11 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
+using Autodesk.Revit.DB.Electrical;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.DB.Lighting;
+using Autodesk.Revit.DB.Mechanical;
+using Autodesk.Revit.DB.Plumbing;
 using Autodesk.Revit.DB.PointClouds;
 using Autodesk.Revit.DB.Visual;
 using RevitLookup.Descriptors.Appearance;
@@ -28,6 +31,7 @@ using RevitLookup.Descriptors.Measurement;
 using RevitLookup.Descriptors.Parameters;
 using RevitLookup.Descriptors.Spaces;
 using RevitLookup.Descriptors.Storage;
+using RevitLookup.Descriptors.Systems;
 
 namespace RevitLookup.Descriptors;
 
@@ -137,5 +141,14 @@ public static class RevitDescriptors
         .Add<SpatialElement>(static spatialElement => new SpatialElementDescriptor(spatialElement))
         .Add<BoundarySegment>(static boundarySegment => new BoundarySegmentDescriptor(boundarySegment))
         .Add<AreaVolumeSettings>(static settings => new AreaVolumeSettingsDescriptor(settings))
+
+        // MEP systems
+        .Add<MEPSystem>(static mepSystem => new MepSystemDescriptor(mepSystem))
+        .Add<MEPSection>(static mepSection => new MepSectionDescriptor(mepSection))
+        .Add<Duct>(static duct => new DuctDescriptor(duct))
+        .Add<Pipe>(static pipe => new PipeDescriptor(pipe))
+        .Add<Wire>(static wire => new WireDescriptor(wire))
+        .Add<Connector>(static connector => new ConnectorDescriptor(connector))
+        .Add<ConnectorManager>(static connectorManager => new ConnectorManagerDescriptor(connectorManager))
         .Build();
 }
