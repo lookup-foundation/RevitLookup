@@ -232,7 +232,7 @@ internal sealed record ApiParameter(string Name, string Type, string? DefaultVal
 
 internal sealed record ApiMember(string Kind, string Name, string? ReturnType, bool CanWrite, bool IsStatic, bool IsPrivate, IReadOnlyList<ApiParameter> Parameters)
 {
-    public string Signature => $"{Kind} {ReturnType} {Name}({string.Join(", ", Parameters.Select(parameter => parameter.Type))})";
+    public string Signature => $"{(IsPrivate ? "private " : string.Empty)}{Kind} {ReturnType} {Name}({string.Join(", ", Parameters.Select(parameter => parameter.Type))})";
 
     public IEnumerable<string> ReferencedTypes => ReturnType is null ? [] : Parameters.Select(parameter => parameter.Type).Append(ReturnType);
 
