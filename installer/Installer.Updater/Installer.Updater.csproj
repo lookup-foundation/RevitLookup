@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <!-- Windows shows the title in the question about the administrator rights -->
+        <AssemblyTitle>RevitLookup Updater</AssemblyTitle>
+    </PropertyGroup>
+
+    <!-- Native AOT -->
+    <PropertyGroup>
+        <PublishAot>true</PublishAot>
+        <TrimmerSingleWarn>false</TrimmerSingleWarn>
+        <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+        <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\source\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Installer.Updater.Tests"/>
+    </ItemGroup>
+
+</Project>

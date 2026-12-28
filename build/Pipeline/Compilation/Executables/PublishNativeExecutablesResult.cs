@@ -18,6 +18,11 @@ public sealed record PublishNativeExecutablesResult
     public required FolderPath Cli { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the output directory of the updater.
+    /// </summary>
+    public required FolderPath Updater { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the output directory of the custom actions of the installers.
     /// </summary>
     public required FolderPath CustomActions { get; init; }
