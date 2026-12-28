@@ -82,7 +82,7 @@ internal sealed class DefaultValues(SampleSession session, ApiCatalog catalog)
         return member switch
         {
             { Name: "Clone" } => owner,
-            { Kind: MemberKind.Event } => NullObject,
+            { Kind: MemberKind.Event } => EventHandlerName.Create(member.ReturnType!),
             { ReturnType: "System.Void" } => NoReturnValue,
             { ReturnType: "System.Boolean" } => CreateFlag(member.Name, random),
             { ReturnType: "System.Double" or "System.Single" } => CreateNumber(member.Name, random),
