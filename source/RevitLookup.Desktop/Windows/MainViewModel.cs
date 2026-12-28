@@ -80,6 +80,18 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             Section = Section.Model;
         }
+
+        _sections[Section.Model].Open(request);
+    }
+
+    /// <summary>
+    ///     Gets the state of a section.
+    /// </summary>
+    /// <param name="section">The section.</param>
+    /// <returns>The state of the section in this window.</returns>
+    public SectionViewModel GetSection(Section section)
+    {
+        return _sections[section];
     }
 
     /// <summary>

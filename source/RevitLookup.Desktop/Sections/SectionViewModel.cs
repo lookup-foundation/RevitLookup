@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Desktop.Sections;
 
@@ -32,6 +33,28 @@ internal abstract class SectionViewModel(Section section) : ObservableObject
     /// </summary>
     /// <param name="source">The section of the window that opens this one.</param>
     public virtual void CopyFrom(SectionViewModel source)
+    {
+    }
+
+    /// <summary>
+    ///     Opens the content that a command of Revit requests.
+    /// </summary>
+    /// <param name="request">The request. A request without objects opens the last content.</param>
+    public virtual void Open(WindowRequest request)
+    {
+    }
+
+    /// <summary>
+    ///     Reads the content again.
+    /// </summary>
+    public virtual void Refresh()
+    {
+    }
+
+    /// <summary>
+    ///     Cancels the reading of the content.
+    /// </summary>
+    public virtual void Cancel()
     {
     }
 }

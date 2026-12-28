@@ -82,6 +82,12 @@ internal sealed partial class MainWindow : Window
             case (KeyModifiers.None, Key.F4):
                 FindLayout(_viewModel.Section)?.ToggleDetails();
                 break;
+            case (KeyModifiers.None, Key.F5):
+                _viewModel.GetSection(_viewModel.Section).Refresh();
+                break;
+            case (KeyModifiers.None, Key.Escape):
+                _viewModel.GetSection(_viewModel.Section).Cancel();
+                break;
             case (KeyModifiers.Shift, Key.Enter):
                 _viewModel.OpenNewWindowCommand.Execute(null);
                 break;

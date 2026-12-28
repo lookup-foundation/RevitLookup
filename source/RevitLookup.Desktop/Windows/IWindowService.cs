@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Desktop.Sections;
+
 namespace RevitLookup.Desktop.Windows;
 
 /// <summary>
@@ -24,4 +26,12 @@ internal interface IWindowService
     /// </summary>
     /// <param name="source">The window with the content.</param>
     void OpenNewWindow(MainViewModel source);
+
+    /// <summary>
+    ///     Opens a new window with a section.
+    /// </summary>
+    /// <typeparam name="TSection">The type of the section.</typeparam>
+    /// <param name="source">The section of the window that opens the new one.</param>
+    /// <param name="open">The action that opens the content in the section of the new window.</param>
+    void OpenNewWindow<TSection>(TSection source, Action<TSection> open) where TSection : SectionViewModel;
 }

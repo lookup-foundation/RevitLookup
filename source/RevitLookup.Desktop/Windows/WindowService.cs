@@ -18,6 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
@@ -78,9 +79,26 @@ internal sealed partial class WindowService(
     /// <inheritdoc />
     public void OpenNewWindow(MainViewModel source)
     {
+        OpenNewWindow(source, viewModel => viewModel.CopyFrom(source));
+    }
+
+    /// <inheritdoc />
+    public void OpenNewWindow<TSection>(TSection source, Action<TSection> open) where TSection : SectionViewModel
+    {
+        var sourceViewModel = _windows.Single(window => window.ViewModel.GetSection(source.Section) == source).ViewModel;
+
+        OpenNewWindow(sourceViewModel, viewModel =>
+        {
+            viewModel.Section = source.Section;
+            open((TSection)viewModel.GetSection(source.Section));
+        });
+    }
+
+    private void OpenNewWindow(MainViewModel source, Action<MainViewModel> open)
+    {
         var sourceWindow = _windows.Single(window => window.ViewModel == source).Window;
         var openWindow = CreateWindow();
-        openWindow.ViewModel.CopyFrom(source);
+        open(openWindow.ViewModel);
 
         var window = openWindow.Window;
         window.Closed += (_, _) => Close(openWindow);
