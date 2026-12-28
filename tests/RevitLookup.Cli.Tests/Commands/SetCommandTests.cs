@@ -86,4 +86,24 @@ internal sealed class SetCommandTests
         // Assert
         await Assert.That(result.Output).IsEqualTo($"{expectedText}{Environment.NewLine}");
     }
+
+    [Test]
+    public async Task Set_LongText_PrintsItsStartAndLength(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var text = new string('a', 2000);
+
+        // Act
+        var result = await table.RunAsync(["set", "875267", "--parameter", $"Comments={text}"], cancellationToken);
+        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Output).EndsWith($"{text[..80]}… (2000 characters){Environment.NewLine}");
+            await Assert.That(comments.Output).IsEqualTo($"{text}{Environment.NewLine}");
+        }
+    }
 }

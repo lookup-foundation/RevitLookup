@@ -14,17 +14,14 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
-using RevitLookup.Contracts.Inspection.Members;
 
 namespace RevitLookup.Cli.Paths;
 
 /// <summary>
-///     Reads and writes the text of a path, for example <c>850211.Parameters["Mark"]</c>.
+///     Reads the text of a path, for example <c>850211.Parameters["Mark"]</c>.
 /// </summary>
 internal static partial class PathText
 {
-    private const string ParametersMember = "Parameters";
-
     /// <summary>
     ///     Splits a path before its last member.
     /// </summary>
@@ -54,31 +51,11 @@ internal static partial class PathText
     }
 
     /// <summary>
-    ///     Creates the path from an element to its parameter.
-    /// </summary>
-    /// <param name="key">The name, the <c>BuiltInParameter</c>, or the GUID of the parameter.</param>
-    /// <returns>The path.</returns>
-    public static string CreateParameterPath(string key)
-    {
-        return $"{ParametersMember}[\"{key}\"]";
-    }
-
-    /// <summary>
-    ///     Creates the path from an object to its member.
-    /// </summary>
-    /// <param name="member">The member.</param>
-    /// <returns>The path.</returns>
-    public static string CreateMemberPath(InspectedMember member)
-    {
-        return member.Kind is MemberKind.Parameter ? CreateParameterPath(member.Name) : member.Name;
-    }
-
-    /// <summary>
     ///     Matches the longest owner before a parameter, a member, or an item.
     /// </summary>
-    [GeneratedRegex("""^(?<owner>.+?)(?:\.(?<member>Parameters\["[^"]*"\])|\.(?<member>[^."\[\]]+)|(?<member>\["[^"]*"\]|\[\d+\]))$""")]
+    [GeneratedRegex("""^(?<owner>.+?)(?:\.(?<member>Parameters\["(?:[^"\\]|\\.)*"\])|\.(?<member>[^."\[\]]+)|(?<member>\["(?:[^"\\]|\\.)*"\]|\[\d+\]))$""")]
     private static partial Regex LastMemberPattern { get; }
 
-    [GeneratedRegex("""(?:\[(?:"[^"]*"|'[^']*'|[^\]]*)\]|[^,\[])+""")]
+    [GeneratedRegex("""(?:\[(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\]]*)\]|[^,\[])+""")]
     private static partial Regex ListItemPattern { get; }
 }

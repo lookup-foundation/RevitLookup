@@ -12,8 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Cli.Output;
 using RevitLookup.Contracts.Background;
+using RevitLookup.Contracts.Inspection;
 
 namespace RevitLookup.Cli.Model;
 
@@ -25,8 +25,8 @@ internal static class SessionFields
     private static readonly Dictionary<string, Func<OpenSession, string>> Values = new()
     {
         ["id"] = static session => $"{session.ProcessId}",
-        ["revitVersion"] = static session => JsonText.FormatText(session.RevitVersion),
-        ["documents"] = static session => JsonText.FormatList(session.Documents.Select(static document => document.Name))
+        ["revitVersion"] = static session => InspectionJson.FormatText(session.RevitVersion),
+        ["documents"] = static session => InspectionJson.FormatTexts(session.Documents.Select(static document => document.Name))
     };
 
     /// <summary>
@@ -42,6 +42,6 @@ internal static class SessionFields
     /// <returns>The array with one object for each process.</returns>
     public static string Format(IReadOnlyCollection<OpenSession> sessions, IReadOnlyCollection<string> fields)
     {
-        return JsonText.FormatDocument([..sessions.Select(session => JsonText.FormatObject(fields.Select(field => (field, Values[field](session)))))]);
+        return InspectionJson.FormatArray([..sessions.Select(session => InspectionJson.FormatObject(fields.Select(field => (field, Values[field](session)))))]);
     }
 }

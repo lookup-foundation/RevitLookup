@@ -15,7 +15,6 @@
 using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Members;
 using RevitLookup.Cli.Output;
-using RevitLookup.Cli.Paths;
 using RevitLookup.Cli.Scripts;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Contracts.Background;
@@ -142,11 +141,13 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
 
         var result = await revit.Client.Editing.WriteAsync(new WriteMembersRequest
         {
-            Changes = [..elements.SelectMany(_ => assignment.Values, static (element, value) => new MemberChange { ObjectId = element.ObjectId, MemberPath = PathText.CreateParameterPath(value.Key), Value = value.Value })]
+            Changes = [..elements.SelectMany(_ => assignment.Values, static (element, value) => new MemberChange { ObjectId = element.ObjectId, MemberPath = InspectionPath.CreateParameterPath(value.Key), Value = value.Value })],
+            MaxItemCount = 0,
+            MaxTextLength = MemberText.MaxCellLength
         }, cancellationToken);
 
         var paths = elements.ToDictionary(static element => element.ObjectId, static element => element.Path);
-        var rows = result.Objects.SelectMany(static element => element.Members, (element, member) => new[] { paths[element.ObjectId], member.Name, member.Value?.Text ?? "" });
+        var rows = result.Objects.SelectMany(static element => element.Members, (element, member) => new[] { paths[element.ObjectId], member.Name, MemberText.GetCell(member) });
 
         return new ModelResponse(TextTable.Format(["ID", "PARAMETER", "VALUE"], rows, style.HasAlignedColumns), [..result.Warnings.Select(static warning => $"Warning: {warning}")]);
     }

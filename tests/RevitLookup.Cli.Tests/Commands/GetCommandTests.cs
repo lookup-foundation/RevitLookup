@@ -106,6 +106,39 @@ internal sealed class GetCommandTests
     }
 
     [Test]
+    public async Task Get_JsonOfObjectWithItems_ContainsTheirNumber(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["get", "875267.Geometry[0]", "--json", "[0].Volume"], cancellationToken);
+
+        // Assert
+        await Assert.That(result.Output).Contains("\"$itemCount\": 1, \"[0].Volume\": ");
+    }
+
+    [Test]
+    public async Task Get_ElementOfLinkedDocument_PrintsItsValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var link = revit.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+
+        // Act
+        var result = await table.RunAsync(["get", $"{link.Id}.GetLinkDocument().875267", "--json", "Id"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.ExitCode).IsEqualTo(0);
+            await Assert.That(result.Output).Contains($"\"$path\": \"{link.Id}.GetLinkDocument().875267\"");
+        }
+    }
+
+    [Test]
     public async Task Get_JsonWithoutFields_ListsMembers(CancellationToken cancellationToken)
     {
         // Arrange
@@ -121,7 +154,7 @@ internal sealed class GetCommandTests
         using (Assert.Multiple())
         {
             await Assert.That(members).Contains("Width");
-            await Assert.That(members).Contains("Parameters[\"Mark\"]");
+            await Assert.That(members).Contains("Parameters[\"ALL_MODEL_MARK\"]");
         }
     }
 
@@ -192,9 +225,9 @@ internal sealed class GetCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(result.Output).IsEqualTo(string.Join(Environment.NewLine, "Area", "Base Constraint", "Base Extension Distance", ""));
-            await Assert.That(result.Error).IsEqualTo($"875267.Parameters: Showing 3 of 26 items. Set '--limit' to see more.{Environment.NewLine}");
-            await Assert.That(jsonResult.Output).Contains("""{ "$path": "875267.Parameters[\"Area\"]", "Definition.Name": "Area" },""");
+            await Assert.That(result.Output).IsEqualTo(string.Join(Environment.NewLine, "Base Constraint", "Base Extension Distance", "Base is Attached", ""));
+            await Assert.That(result.Error).IsEqualTo($"875267.Parameters: Showing 3 of 27 items. Set '--limit' to see more.{Environment.NewLine}");
+            await Assert.That(jsonResult.Output).Contains("""{ "$path": "875267.Parameters[0]", "Definition.Name": "Base Constraint" },""");
             await Assert.That(jsonResult.Error).IsEqualTo(result.Error);
         }
     }

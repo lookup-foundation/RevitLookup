@@ -67,7 +67,7 @@ internal sealed class ModelServerTests
 
             foreach (var parameter in parameters)
             {
-                var line = lines.Single(line => line.StartsWith($"Parameters[\"{parameter.Name}\"]\t", StringComparison.Ordinal));
+                var line = lines.Single(line => line.StartsWith($"{InspectionPath.CreateMemberPath(parameter)}\t", StringComparison.Ordinal));
                 await Assert.That(line).EndsWith($"\t{parameter.Value!.Text}");
             }
         }
@@ -336,12 +336,12 @@ internal sealed class ModelServerTests
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
         var names = await table.RunAsync(["get", "875267", "--json"], cancellationToken);
-        var fields = names.Output.Split(Environment.NewLine).Where(static name => name.Length > 0).Select(static name => name.Replace('"', '\'')).ToArray();
+        var fields = names.Output.Split(Environment.NewLine).Where(static name => name.Length > 0).ToArray();
         var walls = await table.RunAsync(["find", "--category", "Walls"], cancellationToken);
         var ids = walls.Output.Split(Environment.NewLine).Skip(1).Where(static line => line.Length > 0).Select(static line => line.Split(' ')[0]).ToArray();
 
         // Act
-        var result = await agent.CallForTextsAsync("get", $$"""{ "paths": ["{{string.Join("\", \"", ids)}}"], "fields": ["{{string.Join("\", \"", fields)}}"] }""", cancellationToken);
+        var result = await agent.CallForTextsAsync("get", $$"""{ "paths": {{InspectionJson.FormatTexts(ids)}}, "fields": {{InspectionJson.FormatTexts(fields)}} }""", cancellationToken);
         var output = await table.RunAsync(["get", ..ids, "--json", string.Join(',', fields)], cancellationToken);
 
         // Assert
