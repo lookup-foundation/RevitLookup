@@ -880,12 +880,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     }
 
     [RelayCommand]
-    private void OpenSearch()
-    {
-        IsSearchOpen = true;
-    }
-
-    [RelayCommand]
     private void CloseSearch()
     {
         IsSearchOpen = false;

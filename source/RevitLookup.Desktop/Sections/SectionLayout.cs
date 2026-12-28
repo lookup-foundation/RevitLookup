@@ -19,6 +19,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 
 namespace RevitLookup.Desktop.Sections;
 
@@ -32,19 +33,16 @@ namespace RevitLookup.Desktop.Sections;
 /// </remarks>
 [TemplatePart(RootPartName, typeof(Grid))]
 [TemplatePart(SidePresenterPartName, typeof(ContentPresenter))]
-[TemplatePart(SideToolsPresenterPartName, typeof(ContentPresenter))]
-[TemplatePart(SideSearchPresenterPartName, typeof(ContentPresenter))]
-[PseudoClasses(HasSidePseudoClass, HasDetailsPseudoClass, HasFooterPseudoClass, SideSearchOpenPseudoClass)]
+[TemplatePart(SideStripPartName, typeof(SearchStrip))]
+[PseudoClasses(HasSidePseudoClass, HasDetailsPseudoClass, HasFooterPseudoClass)]
 internal sealed partial class SectionLayout : ContentControl
 {
     private const string RootPartName = "PART_Root";
     private const string SidePresenterPartName = "PART_SidePresenter";
-    private const string SideToolsPresenterPartName = "PART_SideToolsPresenter";
-    private const string SideSearchPresenterPartName = "PART_SideSearchPresenter";
+    private const string SideStripPartName = "PART_SideStrip";
     private const string HasSidePseudoClass = ":has-side";
     private const string HasDetailsPseudoClass = ":has-details";
     private const string HasFooterPseudoClass = ":has-footer";
-    private const string SideSearchOpenPseudoClass = ":side-search-open";
 
     /// <summary>
     ///     The width of the content that is sufficient for the names and the values of the members.
@@ -56,7 +54,7 @@ internal sealed partial class SectionLayout : ContentControl
     /// </summary>
     private const double MinIslandWidth = 170;
 
-    private ContentPresenter?[] _sidePresenters = [];
+    private Control?[] _sideParts = [];
     private Island? _side;
     private Island? _details;
     private bool _isNarrow;
@@ -132,7 +130,7 @@ internal sealed partial class SectionLayout : ContentControl
     ///     Gets the part that contains the keyboard focus.
     /// </summary>
     /// <value><see cref="SectionPart.Content" /> if no control has the focus.</value>
-    public SectionPart FocusedPart => _bottomPresenter is { IsKeyboardFocusWithin: true } ? SectionPart.Bottom : _sidePresenters.Any(presenter => presenter is { IsKeyboardFocusWithin: true }) ? SectionPart.Side : SectionPart.Content;
+    public SectionPart FocusedPart => _bottomPresenter is { IsKeyboardFocusWithin: true } ? SectionPart.Bottom : _sideParts.Any(part => part is { IsKeyboardFocusWithin: true }) ? SectionPart.Side : SectionPart.Content;
 
     /// <summary>
     ///     Shows or hides the island at the right.
@@ -150,7 +148,14 @@ internal sealed partial class SectionLayout : ContentControl
     /// </summary>
     public void FocusSearch()
     {
-        SearchBox?.Focus(NavigationMethod.Directional);
+        if (SearchBox?.FindAncestorOfType<SearchStrip>() is { } strip)
+        {
+            strip.OpenSearch();
+        }
+        else
+        {
+            SearchBox?.Focus(NavigationMethod.Directional);
+        }
     }
 
     /// <summary>
@@ -198,12 +203,7 @@ internal sealed partial class SectionLayout : ContentControl
     {
         base.OnApplyTemplate(eventArgs);
 
-        _sidePresenters =
-        [
-            eventArgs.NameScope.Find<ContentPresenter>(SidePresenterPartName),
-            eventArgs.NameScope.Find<ContentPresenter>(SideToolsPresenterPartName),
-            eventArgs.NameScope.Find<ContentPresenter>(SideSearchPresenterPartName)
-        ];
+        _sideParts = [eventArgs.NameScope.Find<ContentPresenter>(SidePresenterPartName), eventArgs.NameScope.Find<SearchStrip>(SideStripPartName)];
 
         var columns = eventArgs.NameScope.Find<Grid>(RootPartName)?.ColumnDefinitions;
         _side = columns is null ? null : new Island(columns[0], columns[1]);
@@ -228,10 +228,6 @@ internal sealed partial class SectionLayout : ContentControl
         {
             UpdateBottom();
         }
-        else if (change.Property == IsSideSearchOpenProperty)
-        {
-            UpdateSideSearch(change.GetNewValue<bool>());
-        }
         else if (change.Property == IsDetailsVisibleProperty)
         {
             RememberDetails(change.GetNewValue<bool>());
@@ -248,19 +244,6 @@ internal sealed partial class SectionLayout : ContentControl
         else if (change.Property == FooterProperty)
         {
             PseudoClasses.Set(HasFooterPseudoClass, change.NewValue is not null);
-        }
-    }
-
-    private void UpdateSideSearch(bool isOpen)
-    {
-        PseudoClasses.Set(SideSearchOpenPseudoClass, isOpen);
-
-        if (isOpen && SideSearchBox is not null)
-        {
-            // The first layout after the opening adds the text box to the window
-            UpdateLayout();
-            SideSearchBox.Focus();
-            SideSearchBox.CaretIndex = SideSearchBox.Text?.Length ?? 0;
         }
     }
 

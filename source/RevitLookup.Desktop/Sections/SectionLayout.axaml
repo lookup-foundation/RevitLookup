@@ -33,43 +33,43 @@
 
                     <Border
                         Classes="strip side"
-                        Padding="16,8,4,8"
+                        Padding="4,8"
                         WindowDecorationProperties.ElementRole="TitleBar">
-                        <Panel>
-                            <DockPanel Name="SideHeader">
+                        <sections:SearchStrip
+                            Name="PART_SideStrip"
+                            IsSearchAlwaysCollapsed="True"
+                            IsSearchOpen="{Binding IsSideSearchOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                            IsSearchOpenWithText="True"
+                            SearchBox="{TemplateBinding SideSearchBox}"
+                            SearchTip="Search (Ctrl+K)">
+                            <DockPanel HorizontalSpacing="8">
                                 <ContentPresenter
                                     Name="PART_SideToolsPresenter"
                                     DockPanel.Dock="Right"
-                                    Margin="8,0,0,0"
                                     WindowDecorationProperties.ElementRole="User"
                                     Content="{TemplateBinding SideTools}" />
                                 <TextBlock
                                     Theme="{StaticResource BodyStrongTextBlockStyle}"
+                                    Margin="12,0,0,0"
                                     VerticalAlignment="Center"
                                     TextTrimming="CharacterEllipsis"
                                     Text="{TemplateBinding Header}" />
                             </DockPanel>
-                            <ContentPresenter
-                                Name="PART_SideSearchPresenter"
-                                Margin="-12,0,0,0"
-                                WindowDecorationProperties.ElementRole="User"
-                                Content="{TemplateBinding SideSearchBox}"
-                                IsVisible="False" />
-                        </Panel>
+                        </sections:SearchStrip>
                     </Border>
 
                     <Border
                         Classes="strip"
                         Grid.Column="2"
                         Grid.ColumnSpan="3"
-                        Padding="12,8,8,8"
+                        Padding="4,8,8,8"
                         WindowDecorationProperties.ElementRole="TitleBar">
                         <DockPanel Margin="{Binding $parent[Window].(ui:WindowTitleBar.CaptionButtonsMargin)}">
                             <TextBlock
                                 Name="Header"
                                 Theme="{StaticResource BodyStrongTextBlockStyle}"
                                 DockPanel.Dock="Left"
-                                Margin="4,0,0,0"
+                                Margin="12,0,0,0"
                                 VerticalAlignment="Center"
                                 Text="{TemplateBinding Header}" />
                             <ToggleButton
@@ -162,14 +162,6 @@
 
         <Style Selector="^:has-side /template/ TextBlock#Header">
             <Setter Property="IsVisible" Value="False" />
-        </Style>
-
-        <Style Selector="^:side-search-open /template/ DockPanel#SideHeader">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-
-        <Style Selector="^:side-search-open /template/ ContentPresenter#PART_SideSearchPresenter">
-            <Setter Property="IsVisible" Value="True" />
         </Style>
 
         <Style Selector="^:not(:has-side) /template/ :is(Control).side">
