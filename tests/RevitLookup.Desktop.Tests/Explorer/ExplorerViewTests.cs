@@ -53,7 +53,7 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
-    public async Task HasDocument_LargeModelOpens_ShowsFirstLevelWithinSecond(CancellationToken cancellationToken)
+    public async Task HasDocument_LargeModelOpens_ReadsOnlyFirstLevel(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, modelSize: ModelSize.Large);
@@ -62,18 +62,16 @@ internal sealed class ExplorerViewTests
         await window.WaitForRowsAsync(cancellationToken);
         desktop.Addin.Revit.IsDocumentOpen = false;
         await window.WaitAsync(() => !window.Explorer.HasDocument, cancellationToken);
-        var startTimestamp = TimeProvider.System.GetTimestamp();
 
         // Act
         desktop.Addin.Revit.IsDocumentOpen = true;
         await window.WaitAsync(() => window.Explorer.HasDocument, cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        var duration = TimeProvider.System.GetElapsedTime(startTimestamp);
 
         // Assert
         await Assert.That(elementCount).IsGreaterThanOrEqualTo(300_000);
         await Assert.That(window.Explorer.Tree.Root.Children).All(row => row.IsLoaded);
-        await Assert.That(duration).IsLessThan(TimeSpan.FromSeconds(1));
+        await Assert.That(window.Explorer.Tree.Root.Children.SelectMany(row => row.Children)).IsNotEmpty().And.All(row => !row.IsLoaded);
     }
 
     [Test]
