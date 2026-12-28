@@ -3,6 +3,7 @@
 # **Unreleased**
 
 - Fixed the **Axis** setting of a bounding box being saved as the setting of the edges https://github.com/lookup-foundation/RevitLookup/issues/495
+- Fixed the wrong character in the volume unit of a `Solid` https://github.com/lookup-foundation/RevitLookup/issues/496
 
 # **2027.0.4**
 

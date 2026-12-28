@@ -44,7 +44,7 @@ public sealed partial class SolidDescriptor : Descriptor, IDescriptorConfigurato
     public SolidDescriptor(Solid solid)
     {
         _solid = solid;
-        Name = $"{solid.Volume.ToString(CultureInfo.InvariantCulture)} ft?";
+        Name = $"{solid.Volume.ToString(CultureInfo.InvariantCulture)} ft³";
     }
 
     /// <inheritdoc />
