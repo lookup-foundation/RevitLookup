@@ -36,7 +36,7 @@ internal sealed class ShapeDrawingTests
 
     [Test]
     [MatrixDataSource]
-    public async Task Create_EachKind_ContainsVerticesInBox([MatrixRange<int>(0, 6)] int modelIndex, [Matrix(true, false)] bool isLargest)
+    public async Task Create_EachKind_ContainsVerticesInBox([Matrix(0, 1, 2, 3, 4, 5, 6)] int modelIndex, [Matrix(true, false)] bool isLargest)
     {
         // Arrange
         var sizes = isLargest ? new ShapeSizes(Extrusion: 2, Diameter: 0.5, AxisLength: 2, Scale: 4) : new ShapeSizes(Extrusion: 0, Diameter: 0.02, AxisLength: 0.2, Scale: 1);
