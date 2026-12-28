@@ -103,6 +103,14 @@ internal interface IRevitElements<TDocument> where TDocument : class
     string? GetCategoryName(TDocument document, long categoryId);
 
     /// <summary>
+    ///     Finds the name of a category.
+    /// </summary>
+    /// <param name="document">The document of the category.</param>
+    /// <param name="builtInCategory">The name in <c>BuiltInCategory</c>.</param>
+    /// <returns>The name in the language of Revit, or <see langword="null" /> if the document has no such category.</returns>
+    string? FindCategoryName(TDocument document, string builtInCategory);
+
+    /// <summary>
     ///     Returns the elevation of a level.
     /// </summary>
     /// <param name="level">The element of the level.</param>
@@ -129,4 +137,11 @@ internal interface IRevitElements<TDocument> where TDocument : class
     /// <param name="name">The name of the parameter, its name in <c>BuiltInParameter</c>, or the GUID of a shared parameter.</param>
     /// <returns>The function. It returns <see langword="null" /> if the element has no such parameter.</returns>
     Func<object, ProjectValue?> CreateParameterReader(string name);
+
+    /// <summary>
+    ///     Creates a function that checks whether an element has a parameter.
+    /// </summary>
+    /// <param name="name">The name of the parameter, its name in <c>BuiltInParameter</c>, or the GUID of a shared parameter.</param>
+    /// <returns>The function. It returns <see langword="true" /> for a parameter without a value too.</returns>
+    Func<object, bool> CreateParameterCheck(string name);
 }

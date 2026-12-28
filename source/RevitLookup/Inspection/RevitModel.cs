@@ -24,6 +24,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Inspection.EntryPoints;
+using RevitLookup.Inspection.Identifiers;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
@@ -36,7 +37,8 @@ namespace RevitLookup.Inspection;
 /// </summary>
 /// <param name="session">The session with the identifiers of the documents.</param>
 /// <param name="entryPoints">The objects that the API starts from.</param>
-internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPoints) : IRevitModel<Document>
+/// <param name="identifiers">The identifiers of the API.</param>
+internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPoints, RevitIdentifiers identifiers) : IRevitModel<Document>
 {
     private const string DocumentStart = "Document";
     private const string ApplicationStart = "Application";
@@ -95,6 +97,11 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
         if (name == DocumentStart)
         {
             return document;
+        }
+
+        if (identifiers.Contains(name))
+        {
+            return identifiers.GetObject(name, document);
         }
 
         return entryPoints.Find(name) ?? (document is null ? null : RevitArguments.FindElement(name, document));

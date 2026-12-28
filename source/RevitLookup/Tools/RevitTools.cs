@@ -12,18 +12,23 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Tools;
+using RevitLookup.Inspection.Identifiers;
+using RevitLookup.Threading;
 using StreamJsonRpc;
 using StreamJsonRpc.Protocol;
 
 namespace RevitLookup.Tools;
 
 /// <summary>
-///     Represents the assemblies and the files with the settings of this Revit.
+///     Represents the assemblies, the identifiers, and the files with the settings of this Revit.
 /// </summary>
 /// <param name="configuration">The paths of the files.</param>
-/// <remarks>The thread that receives a request reads the assemblies. An open dialog of Revit doesn't delay the response.</remarks>
-internal sealed class RevitTools(RevitConfiguration configuration) : ITools
+/// <param name="queue">The queue of the Revit thread.</param>
+/// <param name="identifiers">The identifiers of the API.</param>
+/// <remarks>The thread that receives a request reads the assemblies and the names of the identifiers. An open dialog of Revit delays only the labels.</remarks>
+internal sealed class RevitTools(RevitConfiguration configuration, RevitQueue queue, IRevitIdentifiers identifiers) : ITools
 {
     /// <inheritdoc />
     public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
@@ -32,6 +37,21 @@ internal sealed class RevitTools(RevitConfiguration configuration) : ITools
         {
             Modules = [..AppDomain.CurrentDomain.GetAssemblies().Select(static assembly => assembly.ToContract())]
         });
+    }
+
+    /// <inheritdoc />
+    public Task<GetIdentifiersResult> GetIdentifiersAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new GetIdentifiersResult { Classes = identifiers.Classes });
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="ContractException">The API has no such class of identifiers.</exception>
+    public Task<IdentifierClass> ReadIdentifiersAsync(ReadIdentifiersRequest request, CancellationToken cancellationToken)
+    {
+        var identifierClass = identifiers.Classes.FirstOrDefault(identifierClass => identifierClass.Name == request.Class) ?? throw new ContractException(new NotFoundError { MissingPart = request.Class });
+
+        return queue.RunAsync(ReadIdentifiers(identifierClass), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -45,5 +65,19 @@ internal sealed class RevitTools(RevitConfiguration configuration) : ITools
     public Task<RunActionResult> RunActionAsync(RunActionRequest request, CancellationToken cancellationToken)
     {
         throw new LocalRpcException("The add-in can't run a command of an object.") { ErrorCode = (int)JsonRpcErrorCode.MethodNotFound };
+    }
+
+    private IEnumerable<IdentifierClass?> ReadIdentifiers(IdentifierClass identifierClass)
+    {
+        var readIdentifiers = new List<ApiIdentifier>(identifierClass.Identifiers.Count);
+
+        foreach (var identifier in identifierClass.Identifiers)
+        {
+            readIdentifiers.Add(identifiers.Read(identifierClass.Name, identifier));
+
+            yield return null;
+        }
+
+        yield return identifierClass with { Identifiers = readIdentifiers };
     }
 }

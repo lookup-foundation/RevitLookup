@@ -76,12 +76,30 @@ internal sealed class OpenObjectTests : IDisposable
     }
 
     [Test]
+    [Arguments("UnitTypeId.Millimeters", "UnitTypeId.Millimeters")]
+    [Arguments("SpecTypeId.Boolean.YesNo", "7")]
+    [Arguments("SpecTypeId.Boolean.YesNo.Layers[0]", "7.Layers[0]")]
+    public async Task Open_Identifier_FindsItsObject(string path, string expectedPath, CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Model.PathStarts.Add("UnitTypeId.Millimeters", new SampleLayer("Brick", 0.4));
+        _client.Model.PathStarts.Add("SpecTypeId.Boolean.YesNo", new SampleWallType { Id = 7, Layers = { new SampleLayer("Air", 0.2) } });
+
+        // Act
+        var description = await _client.OpenAsync(path, cancellationToken);
+
+        // Assert
+        await Assert.That(description.Path).IsEqualTo(expectedPath);
+    }
+
+    [Test]
     [Arguments("100", "100")]
     [Arguments("42.Color", "Color")]
     [Arguments("42.WallType.Name", "WallType")]
     [Arguments("42.Demolish()", "Demolish")]
     [Arguments("42.Material", "Material")]
     [Arguments("Document.Elements[3]", "[3]")]
+    [Arguments("BuiltInCategory.OST_Walls", "BuiltInCategory")]
     [Arguments("42..Name", "42..Name")]
     public async Task Open_WrongPath_NamesTheMissingPart(string path, string expectedPart, CancellationToken cancellationToken)
     {

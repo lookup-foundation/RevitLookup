@@ -115,15 +115,9 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             ? Model.ActiveDocument
             : Model.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
 
-        var start = steps[0] is MemberStep { Name: var name } ? Model.FindPathStart(name, document) : null;
-
-        if (start is null)
-        {
-            throw new ContractException(new NotFoundError { MissingPart = steps[0].ToString() });
-        }
-
-        var source = new InspectedSource<TDocument>(start, Model.GetDocument(start) ?? document, Model.GetPathStart(start) ?? steps[0].ToString());
-        var reader = new PathReader<TDocument>(Model, Composer, new MemberList<TDocument>(Composer, source), [..steps.Skip(1)]);
+        var (start, name, nameLength) = FindStart(steps, document);
+        var source = new InspectedSource<TDocument>(start, Model.GetDocument(start) ?? document, Model.GetPathStart(start) ?? name);
+        var reader = new PathReader<TDocument>(Model, Composer, new MemberList<TDocument>(Composer, source), [..steps.Skip(nameLength)]);
 
         while (reader.ReadNext())
         {
@@ -221,6 +215,27 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     {
         Model.DocumentClosed -= OnModelDocumentClosed;
         Registry.Dispose();
+    }
+
+    /// <summary>
+    ///     Finds the object at the start of a path and the number of the steps in its name.
+    /// </summary>
+    /// <remarks>The name of an identifier has several steps, for example <c>SpecTypeId.Boolean.YesNo</c>.</remarks>
+    private (object Start, string Name, int NameLength) FindStart(IReadOnlyList<PathStep> steps, TDocument? document)
+    {
+        var name = string.Empty;
+
+        foreach (var (index, step) in steps.TakeWhile(static step => step is MemberStep).Index())
+        {
+            name = index == 0 ? step.ToString() : $"{name}.{step}";
+
+            if (Model.FindPathStart(name, document) is { } start)
+            {
+                return (start, name, index + 1);
+            }
+        }
+
+        throw new ContractException(new NotFoundError { MissingPart = steps[0].ToString() });
     }
 
     private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)

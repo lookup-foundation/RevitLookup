@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Reflection;
 using System.Reflection.Emit;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
@@ -125,6 +126,75 @@ internal sealed class AssemblyMetadata : IDisposable
             .Select(_reader.GetTypeDefinition)
             .Where(static type => !type.IsNested && !type.BaseType.IsNil && type.BaseType.Kind != HandleKind.TypeSpecification)
             .ToDictionary(type => $"{_reader.GetString(type.Namespace)}.{_reader.GetString(type.Name)}", type => GetFullName(type.BaseType));
+    }
+
+    /// <summary>
+    ///     Reads the names and the numbers of an enumeration.
+    /// </summary>
+    /// <param name="fullName">The full name of the enumeration.</param>
+    public Dictionary<string, long> ReadEnumeration(string fullName)
+    {
+        return _reader.GetTypeDefinition(_reader.TypeDefinitions.Single(handle => GetFullName(handle) == fullName))
+            .GetFields()
+            .Select(_reader.GetFieldDefinition)
+            .Where(static field => field.Attributes.HasFlag(FieldAttributes.Literal))
+            .ToDictionary(field => _reader.GetString(field.Name), field => ReadNumber(_reader.GetConstant(field.GetDefaultValue())));
+    }
+
+    /// <summary>
+    ///     Reads the public static properties of the public types that return a type.
+    /// </summary>
+    /// <param name="returnType">The full name of the type.</param>
+    /// <returns>The names of the properties after the names of their classes, for example <c>SpecTypeId.Boolean.YesNo</c>.</returns>
+    public string[] ReadStaticProperties(string returnType)
+    {
+        return _reader.TypeDefinitions
+            .Where(IsPublic)
+            .SelectMany(handle => _reader.GetTypeDefinition(handle)
+                .GetProperties()
+                .Select(_reader.GetPropertyDefinition)
+                .Where(property => !property.GetAccessors().Getter.IsNil && IsStaticGetter(_reader.GetMethodDefinition(property.GetAccessors().Getter), returnType))
+                .Select(property => $"{GetNestedName(handle)}.{_reader.GetString(property.Name)}"))
+            .ToArray();
+    }
+
+    private bool IsPublic(TypeDefinitionHandle handle)
+    {
+        var type = _reader.GetTypeDefinition(handle);
+
+        return (type.Attributes & TypeAttributes.VisibilityMask) switch
+        {
+            TypeAttributes.Public => true,
+            TypeAttributes.NestedPublic => IsPublic(type.GetDeclaringType()),
+            _ => false
+        };
+    }
+
+    private bool IsStaticGetter(MethodDefinition method, string returnType)
+    {
+        if (!method.Attributes.HasFlag(MethodAttributes.Static) || (method.Attributes & MethodAttributes.MemberAccessMask) != MethodAttributes.Public)
+        {
+            return false;
+        }
+
+        var signature = _reader.GetBlobReader(method.Signature);
+        signature.ReadSignatureHeader();
+        signature.ReadCompressedInteger();
+
+        return signature.ReadSignatureTypeCode() == SignatureTypeCode.TypeHandle && GetFullName(signature.ReadTypeHandle()) == returnType;
+    }
+
+    private string GetNestedName(TypeDefinitionHandle handle)
+    {
+        var type = _reader.GetTypeDefinition(handle);
+        var name = _reader.GetString(type.Name);
+
+        return type.IsNested ? $"{GetNestedName(type.GetDeclaringType())}.{name}" : name;
+    }
+
+    private long ReadNumber(Constant constant)
+    {
+        return Convert.ToInt64(_reader.GetBlobReader(constant.Value).ReadConstant(constant.TypeCode));
     }
 
     private bool IsRegistration(MethodSpecification specification, string builderName)
