@@ -9,6 +9,7 @@ namespace Build.Pipeline.Compilation;
 /// </summary>
 /// <remarks>The versions compile one at a time, because a restore replaces the assets file of the previous version.</remarks>
 [DependsOn<ResolveConfigurationsModule>]
+[DependsOn<CleanProjectsModule>(Optional = true)]
 public sealed class CompileProjectsModule : Module
 {
     /// <inheritdoc />

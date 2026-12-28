@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.IO;
 using Microsoft.Extensions.Logging;
 using Nice3point.Revit.Logging;
 using Nice3point.Revit.Toolkit.External;

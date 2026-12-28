@@ -19,6 +19,7 @@ internal sealed class ProjectReferenceTests
     [Test]
     [Arguments("RevitAPI", "RevitLookup", "RevitLookup.Descriptors")]
     [Arguments("RevitAPIUI", "RevitLookup")]
+    [Arguments("AdWindows", "RevitLookup")]
     [Arguments("PresentationCore", "RevitLookup")]
     [Arguments("PresentationFramework", "RevitLookup")]
     public async Task References_RestrictedAssembly_AreInAllowedProjects(string assembly, params string[] allowedProjects)

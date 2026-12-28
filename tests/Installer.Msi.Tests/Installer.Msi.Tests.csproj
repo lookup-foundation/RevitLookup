@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net11.0-windows</TargetFramework>
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    </PropertyGroup>
+
+    <!-- WixSharp references the Windows desktop runtime, and Linux has no such runtime. The tests load no assembly of it -->
+    <PropertyGroup>
+        <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="TUnit"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\installer\Installer.Msi\Installer.Msi.csproj"/>
+    </ItemGroup>
+
+</Project>

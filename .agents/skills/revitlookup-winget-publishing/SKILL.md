@@ -28,7 +28,7 @@ This skill covers that one-time registration and the follow-up that hands the pa
 - The `lookup-foundation-bot` GitHub account, or a maintainer fork of `microsoft/winget-pkgs`.
 - A **classic** Personal Access Token with the `public_repo` scope from that account; `microsoft/winget-pkgs` rejects fine-grained tokens.
 - [Komac](https://github.com/russellbanks/Komac) installed locally (`winget install RussellBanks.Komac`).
-- A signed, public GitHub Release for the new Revit year that already contains the SingleUser and MultiUser `.msi` installers (produced by the `pack`/`publish` pipeline).
+- A signed, public GitHub Release for the new Revit year that already contains the SingleUser and MultiUser `.msi` installers (produced by the `publish` stage of the pipeline).
 
 ### Step 2: Submit the new package with komac new
 
@@ -46,7 +46,7 @@ komac new LookupFoundation.RevitLookup.2028 `
   --license MIT
 ```
 
-Keep the identifier exactly `LookupFoundation.RevitLookup.{year}`; the pipeline derives it as `LookupFoundation.RevitLookup.` plus the Revit year and matches installers by the `-{version}-` fragment in the file name.
+Never change the identifier `LookupFoundation.RevitLookup.{year}`. The pipeline derives it as `LookupFoundation.RevitLookup.` plus the Revit year and builds the asset URLs from the names of the installers.
 
 ### Step 3: Register the year in the repo after the pull request merges
 
@@ -66,7 +66,7 @@ Then confirm the Revit year is present in `build/appsettings.json` under `Build.
 
 ### Step 4: Verify the handoff to CI
 
-On the next release, `PublishWinGetModule` syncs the fork with its upstream, finds the now-registered package with `komac list-versions`, builds the asset URLs from the GitHub release, and submits the update; no further `komac new` is needed for that year.
+On the next release, `PublishWinGetModule` syncs the fork with its upstream, finds the registered package with `komac list-versions`, builds the asset URLs from the names of the installers, and submits the update; no further `komac new` is needed for that year.
 A package that is still unregistered logs a warning and is skipped, which is the signal the manual step has not completed.
 
 ## Validation

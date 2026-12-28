@@ -1,3 +1,4 @@
+using Build.Pipeline.Versioning;
 using Microsoft.VisualStudio.SolutionPersistence.Serializer;
 using ModularPipelines.Context;
 using Sourcy.DotNet;
@@ -15,7 +16,7 @@ public sealed class ResolveConfigurationsModule : Module<string[]>
     {
         var solution = await SolutionSerializers.SlnXml.OpenAsync(Solutions.RevitLookup.FullName, cancellationToken);
         var configurations = solution.BuildTypes
-            .Where(configuration => configuration.StartsWith("Release.R", StringComparison.Ordinal))
+            .Where(configuration => configuration.StartsWith(RevitConfiguration.ReleasePrefix, StringComparison.Ordinal))
             .ToArray();
 
         if (configurations.Length == 0)

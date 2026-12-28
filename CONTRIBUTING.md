@@ -1,6 +1,6 @@
 # Contributing to RevitLookup
 
-This guide covers issues, pull requests, and your machine: the tools, the build, and the tests.
+This guide covers issues, pull requests, your machine (the tools, the build, and the tests), and the releases.
 The [readme](README.md) says what RevitLookup does and how to install it.
 [AGENTS.md](AGENTS.md) states the architecture and the conventions the code follows.
 
@@ -44,15 +44,15 @@ Neither requires Revit: the build downloads the Revit API from NuGet.
 
 - [.NET SDK](https://dotnet.microsoft.com/download) — the build and the tests. [global.json](global.json) selects the version.
 - [JetBrains Rider](https://www.jetbrains.com/rider/) or [Visual Studio](https://visualstudio.microsoft.com/) — editing and debugging.
-- [The tools of Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites) — only for [publishing the window and the command line](#native-aot).
+- [The tools of Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites) — only for [publishing the window and the command line](#native-aot) and for [creating the installers](#installers-and-the-autodesk-bundle).
 - A GitHub account — the [package source](#package-source).
-- Revit on Windows — only for [running the add-in](#running-the-add-in).
+- Revit on Windows — only for [running the add-in](#running-the-add-in) and for the [tests in Revit](#tests-in-revit).
 
 The build for Revit 2021–2024 needs no .NET Framework installation.
 
 ### Package source
 
-GitHub Packages stores [LookupEngine](https://github.com/lookup-foundation/LookupEngine) and requires a token.
+GitHub Packages stores [LookupEngine](https://github.com/lookup-foundation/LookupEngine) and [LookupFoundation.UI.Avalonia](https://github.com/lookup-foundation/desktop-ui-avalonia) and requires a token.
 
 1. Create a [personal access token](https://github.com/settings/tokens/new?scopes=read:packages) with the `read:packages` scope.
 2. Add the token to the package source with your GitHub user name:
@@ -67,14 +67,15 @@ NuGet stores the token in the settings of your account, outside the repository.
 
 ## Repository layout
 
-| Folder    | Contains                                                             |
-|-----------|----------------------------------------------------------------------|
-| `source`  | The add-in, the window, the command line, and their shared projects. |
-| `tests`   | The tests and the benchmarks.                                        |
-| `build`   | The build pipeline.                                                  |
-| `wiki`    | The pages of the wiki.                                               |
-| `brand`   | The logo and the images.                                             |
-| `.github` | The workflows and the templates of the issues and the pull requests. |
+| Folder      | Contains                                                                   |
+|-------------|----------------------------------------------------------------------------|
+| `source`    | The add-in, the window, the command line, and their shared projects.       |
+| `tests`     | The tests and the benchmarks.                                              |
+| `installer` | The project that creates the MSI packages, and the manifest that it reads. |
+| `build`     | The build pipeline.                                                        |
+| `wiki`      | The pages of the wiki.                                                     |
+| `brand`     | The logo and the images.                                                   |
+| `.github`   | The workflows and the templates of the issues and the pull requests.       |
 
 The [repository map](AGENTS.md#repository-map) lists the projects.
 
@@ -99,10 +100,12 @@ The compiler treats a warning as an error.
 The [build pipeline](build/Program.cs) is the console project that the workflow runs.
 Each argument adds a stage:
 
-| Argument  | Runs                                                                                                      |
-|-----------|-----------------------------------------------------------------------------------------------------------|
-| `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.      |
-| `test`    | The tests of the solution.                                                                                |
+| Argument  | Runs                                                                                                                                       |
+|-----------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                       |
+| `test`    | The tests of the solution.                                                                                                                 |
+| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle). This stage requires Windows.                          |
+| `publish` | The stage `pack`, the signatures, and the publication on GitHub and WinGet. Only the [workflow of the release](#releases) runs this stage. |
 
 Before you request a review, run the checks of the [Compile solution](.github/workflows/Compile.yml) workflow:
 
@@ -110,7 +113,24 @@ Before you request a review, run the checks of the [Compile solution](.github/wo
 dotnet run --project build -c Release -- compile test
 ```
 
-The workflow runs the same command on Windows and Linux for each push.
+The workflow runs the same stages on Windows and Linux for each push.
+On Windows, it also runs the stage `pack` and uploads the packages to the page of the run.
+
+### Installers and the Autodesk bundle
+
+You need Windows and the [tools of Native AOT](#prerequisites).
+The following command compiles the solution, runs the tests, and creates the packages:
+
+```shell
+dotnet run --project build -c Release -- pack
+```
+
+The `output` folder contains:
+
+- `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi` for each version of Revit.
+- `RevitLookup.bundle.zip` with the add-in for every version of Revit.
+
+Only the workflow of the release signs the packages.
 
 ### Native AOT
 
@@ -186,7 +206,21 @@ dotnet test --treenode-filter "/*/*/ProjectReferenceTests/*"
 
 `RevitLookup.Architecture.Tests` checks the [references between the projects](AGENTS.md#architecture).
 If a project has a forbidden reference, the message of the test contains its name.
-The tests read the references of every version of Revit that you compiled in the same configuration, `Debug` or `Release`.
+It also checks that each type with a descriptor in the released version has one in the new version.
+The commands of the objects have the same check.
+The tests read every version of Revit that you compiled in the same configuration, `Debug` or `Release`.
+
+### Tests in Revit
+
+`RevitLookup.Descriptors.Tests` checks the descriptors in a real Revit.
+You need Windows and an installed Revit with a license.
+`dotnet test` for the solution doesn't start these tests.
+
+To run them, select the configuration of your Revit:
+
+```shell
+dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
+```
 
 `RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
 On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
@@ -237,21 +271,65 @@ The [Revit MSBuild SDK](https://github.com/Nice3point/Revit.Build.Tasks) defines
 To add a version of Revit:
 
 1. Add its `Debug.R##` and `Release.R##` configurations to `RevitLookup.slnx`, together with the mapping of each project.
-2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj) and [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj).
-3. Add the version of `Nice3point.Revit.Toolkit` to [Directory.Packages.props](Directory.Packages.props).
-4. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground/Tools/RevitModules.cs).
-5. Change `lastVersion` in [ExportRevitApi.cs](source/RevitLookup.Playground/RevitApi/ExportRevitApi.cs), compile the solution for each version of Revit, and write the API of the playground again:
+2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), and [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj).
+3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props).
+4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
+5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground/Tools/RevitModules.cs).
+6. Change `lastVersion` in [ExportRevitApi.cs](source/RevitLookup.Playground/RevitApi/ExportRevitApi.cs), compile the solution for each version of Revit, and write the API of the playground again:
 
    ```shell
    dotnet run source/RevitLookup.Playground/RevitApi/ExportRevitApi.cs
    ```
 
+7. After the first release for this version of Revit, [register its WinGet package](.agents/skills/revitlookup-winget-publishing/SKILL.md).
+
 Edit these files as text: an IDE can change the mapping of the other configurations.
 
 ## Releases
 
-The branch of the new version contains no workflow that publishes a release.
-The [guide of the released version](https://github.com/lookup-foundation/RevitLookup/blob/develop/CONTRIBUTING.md#publishing-releases) describes the releases.
+A release starts when you push a Git tag, and the name of the tag is the version of the release.
+The first number of a version is the version of Revit:
+
+| Tag                  | Release                                                 |
+|----------------------|---------------------------------------------------------|
+| `2027.1.0`           | A stable release.                                       |
+| `2027.1.0-preview.1` | A prerelease. The pipeline doesn't submit it to WinGet. |
+
+To publish a release:
+
+1. Change the versions in `Build:Versions` of [build/appsettings.json](build/appsettings.json).
+   One of them must be the version of the release.
+   For a prerelease, you can omit the label.
+2. Add a section with the heading `# **2027.1.0**` to [CHANGELOG.md](CHANGELOG.md).
+   Its text becomes the release notes.
+3. Merge the changes into the branch `main`.
+4. Create the tag on the head of `main` and push it:
+
+   ```shell
+   git fetch origin
+   git tag 2027.1.0 origin/main
+   git push origin 2027.1.0
+   ```
+
+The [Publish release](.github/workflows/PublishRelease.yml) workflow compiles, tests, signs, and publishes the packages.
+The release on GitHub contains two installers for each version of Revit and the Autodesk bundle.
+WinGet receives the installers of each registered package.
+
+The pipeline publishes nothing in the following cases:
+
+- The commit of the tag isn't in the branch `main`.
+- `Build:Versions` doesn't contain the version.
+- The changelog has no section of the version.
+- The compilation, a test, a signature, or a package fails.
+
+If the publication itself fails, run the failed job again: the pipeline uploads the missing files to the same release.
+
+The workflow reads the following secrets of the repository:
+
+| Secret                                                                                                                           | Value                                                                                                            |
+|----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
+| `AZURE_VAULT_URI`, `AZURE_VAULT_TENANT_ID`, `AZURE_VAULT_CLIENT_ID`, `AZURE_VAULT_CLIENT_SECRET`, `AZURE_VAULT_CERTIFICATE_NAME` | The address of the Azure Key Vault, the name of the certificate, and the account that signs the files.           |
+| `WINGET_TOKEN`                                                                                                                   | The token of the account that submits the packages to WinGet. Without it, the pipeline publishes only on GitHub. |
 
 ## Troubleshooting
 
