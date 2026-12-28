@@ -18,6 +18,7 @@ using Autodesk.Revit.DB.Lighting;
 using RevitLookup.Descriptors.Elements;
 using RevitLookup.Descriptors.Families;
 using RevitLookup.Descriptors.Hosts;
+using RevitLookup.Descriptors.Measurement;
 using RevitLookup.Descriptors.Parameters;
 using RevitLookup.Descriptors.Storage;
 
@@ -96,5 +97,10 @@ public static class RevitDescriptors
         .Add<Entity>(static entity => new EntityDescriptor(entity))
         .Add<Field>(static field => new FieldDescriptor(field))
         .Add<Schema>(static schema => new SchemaDescriptor(schema))
+
+        // Units
+        .Add<ForgeTypeId>(static typeId => new ForgeTypeIdDescriptor(typeId))
+        .Add<GuidEnum>(static guidEnum => new GuidEnumDescriptor(guidEnum))
+        .Add<Units>(static units => new UnitsDescriptor(units))
         .Build();
 }
