@@ -19,13 +19,19 @@ using Microsoft.Extensions.Time.Testing;
 namespace RevitLookup.Desktop.Tests;
 
 /// <summary>
-///     Records the different contents of a window while the clock of the test advances by one millisecond per frame.
+///     Records the different contents of a window while the clock of the test advances.
 /// </summary>
 /// <typeparam name="TContent">The type of the content, whose values determine the equality.</typeparam>
 /// <param name="timeProvider">The clock of the window and the emulated Revit.</param>
 /// <param name="read">The function that reads the visible content.</param>
+/// <remarks>
+///     The first frames have a distance of one millisecond, which shows the fast responses of Revit.
+///     The next ones have a distance of 10 milliseconds, which is shorter than a frame of a display with 60 Hz.
+/// </remarks>
 internal sealed class FrameRecorder<TContent>(FakeTimeProvider timeProvider, Func<TContent> read) where TContent : notnull
 {
+    private static readonly TimeSpan FastResponseDuration = TimeSpan.FromMilliseconds(100);
+
     private readonly List<Frame> _frames = [];
 
     /// <summary>
@@ -55,7 +61,7 @@ internal sealed class FrameRecorder<TContent>(FakeTimeProvider timeProvider, Fun
                 _frames.Add(new Frame(time, content));
             }
 
-            timeProvider.Advance(TimeSpan.FromMilliseconds(1));
+            timeProvider.Advance(TimeSpan.FromMilliseconds(time < FastResponseDuration ? 1 : 10));
         }
     }
 
