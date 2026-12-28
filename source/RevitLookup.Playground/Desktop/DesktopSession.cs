@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Sessions;
 
 namespace RevitLookup.Playground.Desktop;
 
@@ -72,7 +73,7 @@ internal sealed class DesktopSession : IDisposable
     public EmulatedAddin Addin { get; private set; }
 
     /// <summary>
-    ///     Gets the identifier of the last connected window process.
+    ///     Gets the identifier of the last started window process.
     /// </summary>
     public int? ProcessId => _launcher.ProcessId;
 
@@ -91,7 +92,8 @@ internal sealed class DesktopSession : IDisposable
         Addin = CreateAddin(revitVersion, modelSize);
         Addin.Revit.Delay = previousRevit.Delay;
         Addin.Revit.MemberDurations = previousRevit.MemberDurations;
-        Addin.Revit.Theme = previousRevit.Theme;
+        Addin.Revit.ThemeOption = previousRevit.ThemeOption;
+        Addin.Revit.SystemTheme = previousRevit.SystemTheme;
         Addin.Revit.ShouldRejectTransactions = previousRevit.ShouldRejectTransactions;
         Addin.Revit.ShouldFailDrawing = previousRevit.ShouldFailDrawing;
         _launcher = CreateLauncher();
@@ -102,12 +104,12 @@ internal sealed class DesktopSession : IDisposable
     /// <summary>
     ///     Changes the theme of Revit and of the window.
     /// </summary>
-    /// <param name="theme">The theme.</param>
+    /// <param name="theme">The theme in the options of Revit.</param>
     /// <remarks>The change replaces the theme that a developer selected in the settings of the window.</remarks>
-    public void ChangeTheme(RevitTheme theme)
+    public void ChangeTheme(ThemeOption theme)
     {
         _windowSettings.FollowTheme(Addin.Revit.Session.RevitVersion);
-        Addin.Revit.Theme = theme;
+        Addin.Revit.ThemeOption = theme;
     }
 
     /// <summary>

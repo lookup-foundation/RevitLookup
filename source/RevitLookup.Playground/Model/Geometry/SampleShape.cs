@@ -14,7 +14,6 @@
 
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Previews;
-using RevitLookup.Playground.Model.Elements;
 
 namespace RevitLookup.Playground.Model.Geometry;
 
@@ -25,37 +24,6 @@ namespace RevitLookup.Playground.Model.Geometry;
 /// <param name="Points">The points of the geometry.</param>
 internal sealed record SampleShape(ShapeKind Kind, IReadOnlyList<ShapePoint> Points)
 {
-    /// <summary>
-    ///     The number of the cells along the side of a mesh.
-    /// </summary>
-    private const int MeshCellCount = 4;
-
-    private static readonly int[] BoxTriangles =
-    [
-        0, 2, 1, 0, 3, 2,
-        4, 5, 6, 4, 6, 7,
-        0, 1, 5, 0, 5, 4,
-        1, 2, 6, 1, 6, 5,
-        2, 3, 7, 2, 7, 6,
-        3, 0, 4, 3, 4, 7
-    ];
-
-    private static readonly int[][] BoxEdges =
-    [
-        [0, 1],
-        [1, 2],
-        [2, 3],
-        [3, 0],
-        [4, 5],
-        [5, 6],
-        [6, 7],
-        [7, 4],
-        [0, 4],
-        [1, 5],
-        [2, 6],
-        [3, 7]
-    ];
-
     /// <summary>
     ///     Gets or initializes the triangles, three positions in <see cref="Points" /> for each.
     /// </summary>
@@ -69,133 +37,95 @@ internal sealed record SampleShape(ShapeKind Kind, IReadOnlyList<ShapePoint> Poi
     /// <summary>
     ///     Creates the box around an element.
     /// </summary>
-    /// <param name="footprint">The box of the element.</param>
+    /// <param name="box">The box.</param>
     /// <returns>The shape.</returns>
-    public static SampleShape CreateBox(Footprint footprint)
+    public static SampleShape Create(ElementBox box)
     {
-        var corners = CreateCorners(footprint);
-
-        return new SampleShape(ShapeKind.BoundingBox, [corners[0], corners[6]]);
+        return new SampleShape(ShapeKind.BoundingBox, [Convert(box.Minimum), Convert(box.Maximum)]);
     }
 
     /// <summary>
-    ///     Creates the solid of an element.
+    ///     Creates the drawing of a solid.
     /// </summary>
-    /// <param name="footprint">The box of the element.</param>
+    /// <param name="solid">The solid.</param>
     /// <returns>The shape.</returns>
-    public static SampleShape CreateSolid(Footprint footprint)
+    public static SampleShape Create(SampleSolid solid)
     {
-        return new SampleShape(ShapeKind.Solid, CreateCorners(footprint)) { Triangles = BoxTriangles, Lines = BoxEdges };
+        return Create(ShapeKind.Solid, solid.Edges.Select(static edge => edge.Points), solid.Faces.SelectMany(static face => face.Triangles));
     }
 
     /// <summary>
-    ///     Creates the vertical face of an element.
+    ///     Creates the drawing of a face.
     /// </summary>
-    /// <param name="footprint">The box of the element.</param>
+    /// <param name="face">The face.</param>
     /// <returns>The shape.</returns>
-    public static SampleShape CreateFace(Footprint footprint)
+    public static SampleShape Create(SolidFace face)
     {
-        return new SampleShape(ShapeKind.Face, CreateSide(footprint)) { Triangles = [0, 1, 2, 0, 2, 3], Lines = [[0, 1, 2, 3, 0]] };
+        return Create(ShapeKind.Face, face.Loops.Select(GetPoints), face.Triangles);
     }
 
     /// <summary>
-    ///     Creates the boundary of the vertical face of an element.
+    ///     Creates the drawing of a line or an arc.
     /// </summary>
-    /// <param name="footprint">The box of the element.</param>
+    /// <param name="curve">The curve.</param>
     /// <returns>The shape.</returns>
-    public static SampleShape CreateCurveLoop(Footprint footprint)
+    public static SampleShape Create(SpaceCurve curve)
     {
-        return new SampleShape(ShapeKind.CurveLoop, CreateSide(footprint)) { Lines = [[0, 1, 2, 3, 0]] };
+        return Create(ShapeKind.Curve, [curve.Points], []);
     }
 
     /// <summary>
-    ///     Creates the mesh of the vertical face of an element.
+    ///     Creates the drawing of a closed loop.
     /// </summary>
-    /// <param name="footprint">The box of the element.</param>
+    /// <param name="loop">The curves of the loop.</param>
     /// <returns>The shape.</returns>
-    public static SampleShape CreateMesh(Footprint footprint)
+    public static SampleShape CreateCurveLoop(IReadOnlyList<SpaceCurve> loop)
     {
-        var side = CreateSide(footprint);
+        return Create(ShapeKind.CurveLoop, [GetPoints(loop)], []);
+    }
+
+    /// <summary>
+    ///     Creates the drawing of the mesh of a face.
+    /// </summary>
+    /// <param name="face">The face.</param>
+    /// <returns>The shape.</returns>
+    public static SampleShape CreateMesh(SolidFace face)
+    {
+        return Create(ShapeKind.Mesh, [], face.MeshTriangles);
+    }
+
+    private static SampleShape Create(ShapeKind kind, IEnumerable<IEnumerable<SpacePoint>> lines, IEnumerable<SpacePoint> triangles)
+    {
         var points = new List<ShapePoint>();
-        var triangles = new List<int>();
+        var positions = new Dictionary<ShapePoint, int>();
 
-        for (var row = 0; row <= MeshCellCount; row++)
+        return new SampleShape(kind, points)
         {
-            for (var column = 0; column <= MeshCellCount; column++)
+            Lines = [.. lines.Select(line => (IReadOnlyList<int>)[.. line.Select(GetPosition)])],
+            Triangles = [.. triangles.Select(GetPosition)]
+        };
+
+        int GetPosition(SpacePoint spacePoint)
+        {
+            var point = Convert(spacePoint);
+            if (positions.TryAdd(point, points.Count))
             {
-                points.Add(new ShapePoint
-                {
-                    XMillimeters = double.Lerp(side[0].XMillimeters, side[1].XMillimeters, (double)column / MeshCellCount),
-                    YMillimeters = double.Lerp(side[0].YMillimeters, side[1].YMillimeters, (double)column / MeshCellCount),
-                    ZMillimeters = double.Lerp(side[0].ZMillimeters, side[3].ZMillimeters, (double)row / MeshCellCount)
-                });
-
-                if (row < MeshCellCount && column < MeshCellCount)
-                {
-                    var corner = row * (MeshCellCount + 1) + column;
-                    var nextRowCorner = corner + MeshCellCount + 1;
-                    triangles.AddRange([corner, corner + 1, nextRowCorner + 1, corner, nextRowCorner + 1, nextRowCorner]);
-                }
+                points.Add(point);
             }
+
+            return positions[point];
         }
-
-        return new SampleShape(ShapeKind.Mesh, points) { Triangles = triangles };
     }
 
-    /// <summary>
-    ///     Creates the line in the middle of an element.
-    /// </summary>
-    /// <param name="footprint">The box of the element.</param>
-    /// <returns>The shape.</returns>
-    public static SampleShape CreateLine(Footprint footprint)
+    private static IEnumerable<SpacePoint> GetPoints(IReadOnlyList<SpaceCurve> loop)
     {
-        var middleX = footprint.X + footprint.Width / 2;
-        var middleY = footprint.Y + footprint.Depth / 2;
-        ShapePoint[] points = footprint.IsHorizontal
-            ? [CreatePoint(footprint.X, middleY, footprint.Bottom), CreatePoint(footprint.X + footprint.Width, middleY, footprint.Bottom)]
-            : [CreatePoint(middleX, footprint.Y, footprint.Bottom), CreatePoint(middleX, footprint.Y + footprint.Depth, footprint.Bottom)];
-
-        return new SampleShape(ShapeKind.Curve, points) { Lines = [[0, 1]] };
+        return loop.SelectMany(static curve => curve.Points.SkipLast(1)).Append(loop[0].Start);
     }
 
-    private static ShapePoint[] CreateSide(Footprint footprint)
+    private static ShapePoint Convert(SpacePoint point)
     {
-        var top = footprint.Bottom + footprint.Height;
-        var endX = footprint.IsHorizontal ? footprint.X + footprint.Width : footprint.X;
-        var endY = footprint.IsHorizontal ? footprint.Y : footprint.Y + footprint.Depth;
+        return new ShapePoint { XMillimeters = ToMillimeters(point.X), YMillimeters = ToMillimeters(point.Y), ZMillimeters = ToMillimeters(point.Z) };
 
-        return
-        [
-            CreatePoint(footprint.X, footprint.Y, footprint.Bottom),
-            CreatePoint(endX, endY, footprint.Bottom),
-            CreatePoint(endX, endY, top),
-            CreatePoint(footprint.X, footprint.Y, top)
-        ];
-    }
-
-    private static ShapePoint[] CreateCorners(Footprint footprint)
-    {
-        var endX = footprint.X + footprint.Width;
-        var endY = footprint.Y + footprint.Depth;
-        var top = footprint.Bottom + footprint.Height;
-
-        return
-        [
-            CreatePoint(footprint.X, footprint.Y, footprint.Bottom),
-            CreatePoint(endX, footprint.Y, footprint.Bottom),
-            CreatePoint(endX, endY, footprint.Bottom),
-            CreatePoint(footprint.X, endY, footprint.Bottom),
-            CreatePoint(footprint.X, footprint.Y, top),
-            CreatePoint(endX, footprint.Y, top),
-            CreatePoint(endX, endY, top),
-            CreatePoint(footprint.X, endY, top)
-        ];
-    }
-
-    private static ShapePoint CreatePoint(double x, double y, double z)
-    {
-        return new ShapePoint { XMillimeters = Convert(x), YMillimeters = Convert(y), ZMillimeters = Convert(z) };
-
-        static double Convert(double meters) => Math.Round(meters * 1000, 3);
+        static double ToMillimeters(double meters) => Math.Round(meters * 1000, 3);
     }
 }

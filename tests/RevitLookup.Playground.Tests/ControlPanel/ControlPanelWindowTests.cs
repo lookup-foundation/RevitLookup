@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media;
@@ -33,6 +35,7 @@ using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.ControlPanel;
 using RevitLookup.Playground.Desktop;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -164,15 +167,113 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         window.Show();
 
         // Act
-        ViewModel.Revit.Theme = RevitTheme.Dark;
+        ViewModel.Revit.Theme = ThemeOption.Dark;
         var darkTheme = window.ActualThemeVariant;
-        ViewModel.Revit.Theme = RevitTheme.Light;
+        ViewModel.Revit.Theme = ThemeOption.Light;
         var lightTheme = window.ActualThemeVariant;
         window.Close();
 
         // Assert
         await Assert.That(darkTheme).IsEqualTo(ThemeVariant.Dark);
         await Assert.That(lightTheme).IsEqualTo(ThemeVariant.Light);
+    }
+
+    [Test]
+    public async Task Show_SystemThemeChanges_ChangesThemeOfRevit()
+    {
+        // Arrange
+        var window = _playground.GetService<ControlPanelWindow>();
+        var revit = Session.Addin.Revit;
+        window.Show();
+
+        // Act
+        Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
+        var darkTheme = revit.Theme;
+        ViewModel.Revit.Theme = ThemeOption.Light;
+        var selectedTheme = revit.Theme;
+        ViewModel.Revit.Theme = ThemeOption.System;
+        Application.Current.RequestedThemeVariant = ThemeVariant.Default;
+        var lightTheme = revit.Theme;
+        window.Close();
+        Application.Current.RequestedThemeVariant = ThemeVariant.Dark;
+        var themeAfterClosing = revit.Theme;
+        Application.Current.RequestedThemeVariant = ThemeVariant.Default;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(darkTheme).IsEqualTo(RevitTheme.Dark);
+            await Assert.That(selectedTheme).IsEqualTo(RevitTheme.Light);
+            await Assert.That(lightTheme).IsEqualTo(RevitTheme.Light);
+            await Assert.That(themeAfterClosing).IsEqualTo(RevitTheme.Light);
+        }
+    }
+
+    [Test]
+    [Arguments(2023, false)]
+    [Arguments(2024, true)]
+    public async Task Show_VersionOfRevit_OffersThemes(int version, bool expectedVisibility)
+    {
+        // Arrange
+        var window = _playground.GetService<ControlPanelWindow>();
+        ViewModel.Revit.Version = version;
+        ViewModel.SelectedTabIndex = 2;
+
+        // Act
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var comboBox = window.GetVisualDescendants().OfType<ComboBox>().Single(static comboBox => AutomationProperties.GetName(comboBox) == "Theme");
+        var selectedText = comboBox.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(static textBlock => textBlock.IsEffectivelyVisible)?.Text;
+        window.Close();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(comboBox.IsVisible).IsEqualTo(expectedVisibility);
+            await Assert.That(selectedText).IsEqualTo(expectedVisibility ? "Sync with OS" : null);
+            await Assert.That(ViewModel.Revit.Themes).IsEquivalentTo([ThemeOption.System, ThemeOption.Light, ThemeOption.Dark], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    [Arguments(560)]
+    [Arguments(1400)]
+    public async Task Show_Message_HasWidthOfCardsAndMovesNoCard(double width)
+    {
+        // Arrange
+        var window = _playground.GetService<ControlPanelWindow>();
+        window.Width = width;
+        ViewModel.SelectedTabIndex = 1;
+        ViewModel.Revit.ShouldRejectTransactions = true;
+        window.Show();
+        var boundsBefore = GetGroupBounds();
+
+        // Act
+        ViewModel.Document.RenumberDoorsCommand.Execute(null);
+        var boundsWithMessage = GetGroupBounds();
+        var message = window.GetVisualDescendants().OfType<InfoBar>().Single(static infoBar => infoBar.IsOpen);
+        var messageBounds = GetBounds(message);
+        ViewModel.Document.CloseRejectionCommand.Execute(null);
+        var boundsAfterClosing = GetGroupBounds();
+        window.Close();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((messageBounds.Left, messageBounds.Right)).IsEqualTo((boundsBefore[0].Left, boundsBefore[0].Right));
+            await Assert.That(messageBounds.Bottom).IsLessThan(window.Height);
+            await Assert.That(boundsWithMessage).IsEquivalentTo(boundsBefore, CollectionOrdering.Matching);
+            await Assert.That(boundsAfterClosing).IsEquivalentTo(boundsBefore, CollectionOrdering.Matching);
+        }
+
+        Rect[] GetGroupBounds()
+        {
+            Dispatcher.UIThread.RunJobs();
+
+            return [.. window.GetVisualDescendants().OfType<SettingsGroup>().Where(static group => group.IsEffectivelyVisible).Select(GetBounds)];
+        }
+
+        Rect GetBounds(Control control) => new(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
     }
 
     [Test]
@@ -197,7 +298,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
 
         // Act
         settings.Delay = TimeSpan.FromSeconds(1);
-        settings.Theme = RevitTheme.Dark;
+        settings.Theme = ThemeOption.Dark;
         settings.IsDialogOpen = true;
         settings.IsCommandActive = true;
         settings.GeometryDuration = TimeSpan.FromMilliseconds(100);

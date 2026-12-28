@@ -16,12 +16,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
-using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Appearance;
@@ -34,13 +34,13 @@ internal sealed class ApplicationAppearanceTests
     public async Task Attach_ThemeOfRevitChanges_ChangesOpenWindow(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.Theme = RevitTheme.Light);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = ThemeOption.Light);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var lightTheme = window.ActualThemeVariant;
         var lightColor = GetBackground(window);
 
         // Act
-        desktop.Addin.Revit.Theme = RevitTheme.Dark;
+        desktop.Addin.Revit.ThemeOption = ThemeOption.Dark;
         await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant != lightTheme, cancellationToken);
         ConnectedDesktop.Settle();
 
@@ -58,7 +58,7 @@ internal sealed class ApplicationAppearanceTests
     public async Task Attach_ThemeOfSettings_ReplacesThemeOfRevit(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.Theme = RevitTheme.Light);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop => desktop.Addin.Revit.ThemeOption = ThemeOption.Light);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var settings = desktop.GetService<SettingsFile<GeneralSettings>>();
 
@@ -78,7 +78,7 @@ internal sealed class ApplicationAppearanceTests
     public async Task Attach_VersionOfRevit_SelectsSourceOfTheme(int revitVersion, string expectedName, CancellationToken cancellationToken)
     {
         // Act
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, revitVersion, desktop => desktop.Addin.Revit.Theme = RevitTheme.Dark);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, revitVersion, desktop => desktop.Addin.Revit.ThemeOption = ThemeOption.Dark);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(Section.Settings);
 

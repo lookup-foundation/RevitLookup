@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Library</OutputType>
+        <TargetFramework>net11.0-windows8.0</TargetFramework>
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <CsWin32RunAsBuildTask>true</CsWin32RunAsBuildTask>
+        <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
+    <!-- Native AOT -->
+    <PropertyGroup>
+        <PublishAot>true</PublishAot>
+        <NativeLib>Shared</NativeLib>
+        <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+        <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Installer.Msi.Abstractions\Installer.Msi.Abstractions.csproj"/>
+    </ItemGroup>
+
+</Project>

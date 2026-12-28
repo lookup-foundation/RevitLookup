@@ -542,6 +542,8 @@ internal sealed partial class MembersStep : InspectorStep
         var startTimestamp = _timeProvider.GetTimestamp();
         var inspectedObject = (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
         _memberTimes.ResponseTime = _timeProvider.GetElapsedTime(startTimestamp);
+        // The active requests have the size for the previous response time
+        _memberReader.Resplit();
         InspectedObject = inspectedObject;
 
         if (Target.Name.Length == 0)

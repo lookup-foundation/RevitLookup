@@ -23,6 +23,7 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.ControlPanel;
 using RevitLookup.Playground.Desktop;
+using RevitLookup.Playground.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Appearance;
@@ -75,7 +76,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
             await AssertWindowFollowsPanelAsync(window, panel, cancellationToken);
         }
 
-        panel.ViewModel.Revit.Theme = RevitTheme.Dark;
+        panel.ViewModel.Revit.Theme = ThemeOption.Dark;
 
         // Act
         panel.ViewModel.Revit.Version = 2025;
@@ -86,6 +87,26 @@ internal sealed class ControlPanelThemeTests : IDisposable
         await Assert.That(_session.Addin.Revit.Session.RevitVersion).IsEqualTo(2025);
         await Assert.That(nextWindow.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);
         await AssertWindowFollowsPanelAsync(nextWindow, panel, cancellationToken);
+    }
+
+    [Test]
+    public async Task Theme_SystemThemeChanges_AppliesToWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var panel = new OpenPanel(_session);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await AssertWindowFollowsPanelAsync(window, panel, cancellationToken);
+        panel.ViewModel.Revit.Theme = ThemeOption.System;
+
+        // Act
+        panel.ViewModel.Revit.SystemTheme = RevitTheme.Dark;
+        await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant == ThemeVariant.Dark, cancellationToken);
+        panel.ViewModel.Revit.SystemTheme = RevitTheme.Light;
+        await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant == ThemeVariant.Light, cancellationToken);
+
+        // Assert
+        await Assert.That(_session.Addin.Revit.Theme).IsEqualTo(RevitTheme.Light);
     }
 
     [Test]
@@ -111,7 +132,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     {
         // Arrange
         using var panel = new OpenPanel(_session);
-        panel.ViewModel.Revit.Theme = RevitTheme.Dark;
+        panel.ViewModel.Revit.Theme = ThemeOption.Dark;
 
         // Act
         panel.ViewModel.Revit.Version = 2023;
@@ -129,11 +150,11 @@ internal sealed class ControlPanelThemeTests : IDisposable
 
     private static async Task AssertWindowFollowsPanelAsync(MainWindow window, OpenPanel panel, CancellationToken cancellationToken)
     {
-        RevitTheme[] themes = [RevitTheme.Dark, RevitTheme.Light, RevitTheme.Dark, RevitTheme.Light];
+        ThemeOption[] themes = [ThemeOption.Dark, ThemeOption.Light, ThemeOption.Dark, ThemeOption.Light];
         foreach (var theme in themes)
         {
             panel.ViewModel.Revit.Theme = theme;
-            var expectedTheme = theme is RevitTheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            var expectedTheme = theme is ThemeOption.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
             await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant == expectedTheme, cancellationToken);
 
             await Assert.That(panel.Window.ActualThemeVariant).IsEqualTo(expectedTheme);

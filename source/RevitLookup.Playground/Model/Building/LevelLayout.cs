@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Model.Elements;
+namespace RevitLookup.Playground.Model.Building;
 
 /// <summary>
 ///     Represents a level of the building.

@@ -8,6 +8,7 @@
 
     <ItemGroup>
         <PackageReference Include="Avalonia.Desktop"/>
+        <PackageReference Include="Bogus"/>
         <PackageReference Include="CommunityToolkit.Mvvm"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia"/>
         <PackageReference Include="Microsoft.Extensions.Hosting"/>

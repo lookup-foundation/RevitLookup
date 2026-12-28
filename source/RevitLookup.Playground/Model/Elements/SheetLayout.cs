@@ -17,30 +17,43 @@ using RevitLookup.Contracts.Inspection.Previews;
 namespace RevitLookup.Playground.Model.Elements;
 
 /// <summary>
-///     Defines the places of the views on the sheets.
+///     Defines the formats of the sheets and the places of the views on them.
 /// </summary>
 internal static class SheetLayout
 {
-    // The size A1 of ISO 216
-    private const double WidthMillimeters = 841;
-    private const double HeightMillimeters = 594;
+    private const int MaximumViewCount = 3;
 
-    private static readonly SheetViewport[] Viewports =
-    [
-        new() { Name = "Plan", XMillimeters = 40, YMillimeters = 40, WidthMillimeters = 420, HeightMillimeters = 514 },
-        new() { Name = "Plan", XMillimeters = 500, YMillimeters = 320, WidthMillimeters = 200, HeightMillimeters = 234 },
-        new() { Name = "Plan", XMillimeters = 500, YMillimeters = 40, WidthMillimeters = 200, HeightMillimeters = 240 }
-    ];
+    /// <summary>
+    ///     The width of the title block in millimeters.
+    /// </summary>
+    /// <remarks>ISO 7200 defines the width.</remarks>
+    private const double TitleBlockWidth = 180;
+
+    /// <summary>
+    ///     The margin at the left side in millimeters.
+    /// </summary>
+    /// <remarks>ISO 5457 defines the margins.</remarks>
+    private const double FilingMargin = 20;
+
+    /// <summary>
+    ///     The margin at the other sides and the distance between two views in millimeters.
+    /// </summary>
+    private const double Margin = 10;
+
+    /// <summary>
+    ///     The formats from A3 to A0 of ISO 216 in millimeters.
+    /// </summary>
+    private static readonly (double Width, double Height)[] Formats = [(420, 297), (594, 420), (841, 594), (1189, 841)];
 
     /// <summary>
     ///     Selects the views on a sheet.
     /// </summary>
     /// <param name="sheet">The sheet.</param>
-    /// <returns>From one to three views, as many as the sheet has places.</returns>
+    /// <returns>From one to three views.</returns>
     public static IReadOnlyList<SampleElement> GetViews(SampleElement sheet)
     {
         var views = sheet.Document.GetElements("Views");
-        var viewportCount = Viewports.Length - sheet.Index % Viewports.Length;
+        var viewportCount = MaximumViewCount - sheet.Index % MaximumViewCount;
 
         return Enumerable.Range(sheet.Index, viewportCount).Select(index => views[index % views.Count]).ToArray();
     }
@@ -52,11 +65,27 @@ internal static class SheetLayout
     /// <returns>The data of the drawing.</returns>
     public static SheetPreview CreatePreview(SampleElement sheet)
     {
+        var random = SampleRandom.Create($"{sheet.Category.Name}/{sheet.Index}");
+        var (width, height) = random.ArrayElement(Formats);
+        var views = GetViews(sheet);
+
+        var areaWidth = width - FilingMargin - Margin - TitleBlockWidth;
+        var areaHeight = height - 2 * Margin;
+        var firstWidth = views.Count == 1 ? areaWidth : Math.Round(areaWidth * random.Double(0.5, 0.7));
+        var secondHeight = views.Count == MaximumViewCount ? Math.Round(areaHeight * random.Double(0.4, 0.6)) : areaHeight;
+
+        SheetViewport[] viewports =
+        [
+            new() { Name = string.Empty, XMillimeters = FilingMargin, YMillimeters = Margin, WidthMillimeters = firstWidth, HeightMillimeters = areaHeight },
+            new() { Name = string.Empty, XMillimeters = FilingMargin + firstWidth + Margin, YMillimeters = Margin, WidthMillimeters = areaWidth - firstWidth - Margin, HeightMillimeters = secondHeight },
+            new() { Name = string.Empty, XMillimeters = FilingMargin + firstWidth + Margin, YMillimeters = 2 * Margin + secondHeight, WidthMillimeters = areaWidth - firstWidth - Margin, HeightMillimeters = areaHeight - secondHeight - Margin }
+        ];
+
         return new SheetPreview
         {
-            WidthMillimeters = WidthMillimeters,
-            HeightMillimeters = HeightMillimeters,
-            Viewports = Viewports.Zip(GetViews(sheet), static (viewport, view) => viewport with { Name = view.Name }).ToArray()
+            WidthMillimeters = width,
+            HeightMillimeters = height,
+            Viewports = viewports.Zip(views, static (viewport, view) => viewport with { Name = view.Name }).ToArray()
         };
     }
 }

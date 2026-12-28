@@ -28,6 +28,11 @@ public sealed class ProductFolderOptions
     public const string ConfigurationSectionName = "ProductFolder";
 
     /// <summary>
+    ///     The name of the folder of the company, which contains the folder of each product.
+    /// </summary>
+    public const string CompanyFolderName = "LookupFoundation";
+
+    /// <summary>
     ///     The name of the folder of an installed RevitLookup.
     /// </summary>
     public const string DefaultName = "RevitLookup";
@@ -39,7 +44,7 @@ public sealed class ProductFolderOptions
     public const string NameVariable = $"{ConfigurationSectionName}__{nameof(Name)}";
 
     /// <summary>
-    ///     Gets or sets the name of the folder.
+    ///     Gets or sets the name of the folder in the folder of the company.
     /// </summary>
     /// <value>The default value is <see cref="DefaultName" />.</value>
     [Required]
@@ -49,12 +54,14 @@ public sealed class ProductFolderOptions
     /// <summary>
     ///     Gets the path of the settings, which move with the user to another computer.
     /// </summary>
-    public string RoamingDataPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
+    /// <example><c>%AppData%\LookupFoundation\RevitLookup</c>.</example>
+    public string RoamingDataPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), CompanyFolderName, Name);
 
     /// <summary>
     ///     Gets the path of the logs, which belong to this computer.
     /// </summary>
-    public string LocalDataPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
+    /// <example><c>%LocalAppData%\LookupFoundation\RevitLookup</c>.</example>
+    public string LocalDataPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), CompanyFolderName, Name);
 
     /// <summary>
     ///     Reads the options in a process without a host.

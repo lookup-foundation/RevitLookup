@@ -15,8 +15,8 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Styling;
-using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Sessions;
 
 namespace RevitLookup.Playground.ControlPanel;
 
@@ -49,12 +49,21 @@ internal static class ControlPanelConverters
     public static readonly IValueConverter CountToText = new FuncValueConverter<int, string>(static count => count.ToString("N0", CultureInfo.InvariantCulture));
 
     /// <summary>
-    ///     Converts the <see cref="RevitTheme" /> to the <see cref="ThemeVariant" /> of the control panel.
+    ///     Converts a <see cref="ThemeOption" /> to its text.
     /// </summary>
-    public static readonly IValueConverter RevitThemeToVariant = new FuncValueConverter<RevitTheme?, ThemeVariant>(static theme => theme switch
+    public static readonly IValueConverter ThemeOptionToText = new FuncValueConverter<ThemeOption, string>(static theme => theme switch
     {
-        RevitTheme.Light => ThemeVariant.Light,
-        RevitTheme.Dark => ThemeVariant.Dark,
+        ThemeOption.System => "Sync with OS",
+        _ => $"{theme}"
+    });
+
+    /// <summary>
+    ///     Converts a <see cref="ThemeOption" /> to the <see cref="ThemeVariant" /> of the control panel.
+    /// </summary>
+    public static readonly IValueConverter ThemeOptionToVariant = new FuncValueConverter<ThemeOption, ThemeVariant>(static theme => theme switch
+    {
+        ThemeOption.Light => ThemeVariant.Light,
+        ThemeOption.Dark => ThemeVariant.Dark,
         _ => ThemeVariant.Default
     });
 }

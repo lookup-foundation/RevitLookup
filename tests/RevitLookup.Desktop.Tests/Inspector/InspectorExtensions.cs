@@ -125,7 +125,7 @@ internal static class InspectorExtensions
         }
 
         /// <summary>
-        ///     Waits until the status bar and the profiler contain all values of the open object.
+        ///     Waits until the status bar, the profiler, and the exceptions contain all values of the open object.
         /// </summary>
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
         /// <returns>A task that represents the asynchronous operation.</returns>
@@ -133,8 +133,7 @@ internal static class InspectorExtensions
         public async Task WaitForSummaryAsync(CancellationToken cancellationToken)
         {
             await window.WaitForMembersAsync(cancellationToken);
-            var summary = $"{window.Members.Count(member => member.Member.ComputationMilliseconds is not null)} evaluated, ";
-            await window.WaitAsync(() => window.Inspector.CurrentStep!.Status.StartsWith(summary, StringComparison.Ordinal), cancellationToken);
+            await window.WaitAsync(() => window.Inspector.CurrentStep!.Status.StartsWith($"{window.Members.Count(member => member.Member.ComputationMilliseconds is not null)} evaluated, ", StringComparison.Ordinal), cancellationToken);
         }
 
         /// <summary>

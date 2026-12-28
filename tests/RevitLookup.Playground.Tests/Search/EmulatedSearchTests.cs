@@ -51,12 +51,13 @@ internal sealed class EmulatedSearchTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var expectedCount = connection.Addin.Revit.Session.Document!.Walls.Count(static wall => wall.LengthMillimeters > 5000);
 
         // Act
         var result = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = "Walls", Conditions = [condition], Skip = 0, Take = 1 }, cancellationToken);
 
         // Assert
-        await Assert.That(result.TotalCount).IsEqualTo(246);
+        await Assert.That(result.TotalCount).IsEqualTo(expectedCount);
     }
 
     [Test]
@@ -82,8 +83,8 @@ internal sealed class EmulatedSearchTests
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
 
         // Act
-        var byName = await connection.Client.Search.FindAsync(new FindElementsRequest { Conditions = ["Length > 5000"], Skip = 0, Take = 1 }, cancellationToken);
-        var byBuiltInParameter = await connection.Client.Search.FindAsync(new FindElementsRequest { Conditions = ["CURVE_ELEM_LENGTH > 5000"], Skip = 0, Take = 1 }, cancellationToken);
+        var byName = await connection.Client.Search.FindAsync(new FindElementsRequest { Conditions = ["Unconnected Height > 3000"], Skip = 0, Take = 1 }, cancellationToken);
+        var byBuiltInParameter = await connection.Client.Search.FindAsync(new FindElementsRequest { Conditions = ["WALL_USER_HEIGHT_PARAM > 3000"], Skip = 0, Take = 1 }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())

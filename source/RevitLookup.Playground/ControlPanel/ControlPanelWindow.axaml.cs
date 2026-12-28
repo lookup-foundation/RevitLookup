@@ -12,7 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Styling;
+using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Playground.ControlPanel;
 
@@ -37,5 +40,15 @@ internal sealed partial class ControlPanelWindow : Window
     public ControlPanelWindow(ControlPanelViewModel viewModel) : this()
     {
         DataContext = viewModel;
+
+        // The application requests no theme and has the theme of the operating system
+        var application = Application.Current!;
+        application.ActualThemeVariantChanged += OnApplicationThemeChanged;
+        Closed += (_, _) => application.ActualThemeVariantChanged -= OnApplicationThemeChanged;
+        UpdateSystemTheme();
+
+        void OnApplicationThemeChanged(object? sender, EventArgs eventArgs) => UpdateSystemTheme();
+
+        void UpdateSystemTheme() => viewModel.Revit.SystemTheme = application.ActualThemeVariant == ThemeVariant.Dark ? RevitTheme.Dark : RevitTheme.Light;
     }
 }

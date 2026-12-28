@@ -73,7 +73,8 @@ internal sealed class DesktopSessionTests
         var memberDurations = new Dictionary<string, TimeSpan> { ["Geometry"] = TimeSpan.FromMilliseconds(100) };
         session.Addin.Revit.Delay = TimeSpan.FromMilliseconds(1);
         session.Addin.Revit.MemberDurations = memberDurations;
-        session.Addin.Revit.Theme = RevitTheme.Dark;
+        session.Addin.Revit.ThemeOption = ThemeOption.Light;
+        session.Addin.Revit.SystemTheme = RevitTheme.Dark;
         session.Addin.Revit.ShouldRejectTransactions = true;
         session.Addin.Revit.ShouldFailDrawing = true;
         await session.OpenWindowAsync([], cancellationToken);
@@ -92,7 +93,8 @@ internal sealed class DesktopSessionTests
             await Assert.That(session.Addin.Revit.ModelSize).IsEqualTo(ModelSize.Empty);
             await Assert.That(session.Addin.Revit.Delay).IsEqualTo(TimeSpan.FromMilliseconds(1));
             await Assert.That(session.Addin.Revit.MemberDurations).IsSameReferenceAs(memberDurations);
-            await Assert.That(session.Addin.Revit.Theme).IsEqualTo(RevitTheme.Dark);
+            await Assert.That(session.Addin.Revit.ThemeOption).IsEqualTo(ThemeOption.Light);
+            await Assert.That(session.Addin.Revit.SystemTheme).IsEqualTo(RevitTheme.Dark);
             await Assert.That(session.Addin.Revit.ShouldRejectTransactions).IsTrue();
             await Assert.That(session.Addin.Revit.ShouldFailDrawing).IsTrue();
         }
@@ -143,7 +145,7 @@ internal sealed class DesktopSessionTests
         await using var playground = new TestPlayground();
 
         // Act
-        playground.Session.ChangeTheme(RevitTheme.Dark);
+        playground.Session.ChangeTheme(ThemeOption.Dark);
 
         // Assert
         await Assert.That(playground.Session.Addin.Revit.Theme).IsEqualTo(RevitTheme.Dark);

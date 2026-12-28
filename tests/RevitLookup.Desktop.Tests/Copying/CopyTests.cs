@@ -225,7 +225,7 @@ internal sealed class CopyTests
     [Test]
     [Arguments("WallType", "WallType", "WallType")]
     [Arguments("Orientation", "Orientation", "Orientation")]
-    [Arguments("FindInserts()", "FindInserts", "FindInserts() (2)")]
+    [Arguments("FindInserts()", "FindInserts", "FindInserts() (1)")]
     [Arguments("Width", "Width", null)]
     [Arguments("CurtainGrid", "CurtainGrid", null)]
     public async Task Paste_CopiedPath_OpensSameValue(string name, string expectedMember, string? expectedStep, CancellationToken cancellationToken)
@@ -348,16 +348,16 @@ internal sealed class CopyTests
 
         await Assert.That(texts).IsEquivalentTo(
         [
-            "Value: 3200 mm",
+            "Value: 3100 mm",
             "MemberName: Unconnected Height",
-            "NameAndValue: Unconnected Height: 3200 mm",
+            "NameAndValue: Unconnected Height: 3100 mm",
             $"Path: {wallId}.Parameters[\"WALL_USER_HEIGHT_PARAM\"]",
             $"Code: doc.GetElement(new ElementId({wallId})).get_Parameter(BuiltInParameter.WALL_USER_HEIGHT_PARAM)",
             $"Id: {wallId}",
             $"ObjectName: {desktop.Walls[0].Name}",
             $$"""
               Json: [
-                  { "$path": "{{wallId}}", "Parameters[\"WALL_USER_HEIGHT_PARAM\"]": { "internalValue": 10.498687664041995, "text": "3200 mm" } }
+                  { "$path": "{{wallId}}", "Parameters[\"WALL_USER_HEIGHT_PARAM\"]": { "internalValue": 10.170603674540683, "text": "3100 mm" } }
               ]
               """.ReplaceLineEndings()
         ], CollectionOrdering.Matching);

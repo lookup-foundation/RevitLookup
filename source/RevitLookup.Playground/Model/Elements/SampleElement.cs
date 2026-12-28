@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Geometry;
 using static RevitLookup.Playground.Model.SampleValues;
 
@@ -34,6 +35,8 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     ///     The identifier of the command that deletes the element.
     /// </summary>
     public const string DeleteActionId = "delete";
+
+    private IReadOnlyList<SampleParameter>? _parameters;
 
     private static readonly string[] MaterialColors = ["#AA5C46", "#979792", "#E4E2DC", "#7E8A94", "#ECC878", "#96C3D2", "#B2B0AA", "#C4A070"];
 
@@ -96,9 +99,15 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <inheritdoc />
     public override string Description => $"{id}";
 
+    /// <summary>
+    ///     Gets the geometry, or <see langword="null" /> if the element has none.
+    /// </summary>
+    /// <remarks>The first read creates the geometry.</remarks>
+    public ElementGeometry? Geometry => field ??= BuildingLayout.CreateGeometry(this);
+
     /// <inheritdoc />
     /// <remarks>The shape of an element is the box around it.</remarks>
-    public override SampleShape? Shape => BuildingLayout.GetFootprint(this) is { } footprint ? SampleShape.CreateBox(footprint) : null;
+    public override SampleShape? Shape => Geometry is { } geometry ? SampleShape.Create(geometry.Box) : null;
 
     /// <inheritdoc />
     public override IReadOnlyList<ObjectAction> Actions => [new ObjectAction { Id = DeleteActionId, Name = "Delete", Shortcut = "Delete", CanExecute = CanBeDeleted, ChangesModel = true }];
@@ -113,18 +122,24 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     {
         "Materials" => Contracts.Inspection.Previews.PreviewKind.Color,
         "Sheets" => Contracts.Inspection.Previews.PreviewKind.Sheet,
-        _ => base.PreviewKind
+        _ => BuildingLayout.HasGeometry(this) ? Contracts.Inspection.Previews.PreviewKind.Shape : null
     };
 
     /// <summary>
     ///     Gets the parameters in the order of their groups and their names.
     /// </summary>
-    public IReadOnlyList<SampleParameter> Parameters => field ??= ElementParameters.Create(this);
+    public IReadOnlyList<SampleParameter> Parameters => _parameters ??= ElementParameters.Create(this);
 
     /// <summary>
     ///     Gets the mark, or <see langword="null" /> if the element has none.
     /// </summary>
-    public string? Mark => Parameters.FirstOrDefault(static parameter => parameter.Name == SampleParameter.MarkName)?.ValueText;
+    /// <remarks>Before the first read of the parameters, the mark is <see cref="OriginalMark" />. A row of the tree creates no parameters.</remarks>
+    public string? Mark => _parameters is null ? OriginalMark : _parameters.FirstOrDefault(static parameter => parameter.Name == SampleParameter.MarkName)?.ValueText;
+
+    /// <summary>
+    ///     Gets the mark before the first change, or <see langword="null" /> if the element has none.
+    /// </summary>
+    public virtual string? OriginalMark => null;
 
     /// <summary>
     ///     Gets the type of the element, or <see langword="null" /> if the element has none.
@@ -208,7 +223,11 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
                 "Schedules" => "Schedule",
                 _ => "DrawingSheet"
             }),
-            _ => BuildingLayout.GetFootprint(this) is { } footprint ? GetGeometryValue(memberName, footprint) : null
+            "Location" => Geometry is { } geometry ? SampleGeometry.CreateLocation(geometry) : default(SampleValue?),
+            "BoundingBox" => Geometry is { } geometry ? new SampleCollection(2, () => [SampleGeometry.CreateBox("Model", geometry.Box), SampleGeometry.CreateBox("Active view", geometry.Box)]) { Unit = "variants" } : default(SampleValue?),
+            "Geometry" => Geometry?.Solid is { } solid ? SampleGeometry.CreateGeometry(solid) : default(SampleValue?),
+            "Curve" or "IsCurved" when category.Name == "Grids" && Geometry?.Axis is { } axis => memberName == "Curve" ? SampleGeometry.CreateCurve(axis) : axis.Circle is not null,
+            _ => null
         };
     }
 
@@ -222,18 +241,6 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     }
 
     private string MaterialColor => MaterialColors[index % MaterialColors.Length];
-
-    private SampleValue? GetGeometryValue(string memberName, Footprint footprint)
-    {
-        return memberName switch
-        {
-            "Location" => category.ElementClass is "Autodesk.Revit.DB.Wall" or "Autodesk.Revit.DB.Mechanical.Duct" ? SampleGeometry.CreateLocationCurve(footprint) : SampleGeometry.CreateLocationPoint(footprint),
-            "BoundingBox" => new SampleCollection(2, () => [SampleGeometry.CreateBox("Model", footprint), SampleGeometry.CreateBox("Active view", footprint)]) { Unit = "variants" },
-            "Geometry" when category.HasLevel => SampleGeometry.CreateGeometry(footprint),
-            "Curve" => SampleGeometry.CreateLine(footprint),
-            _ => null
-        };
-    }
 
     private SampleValue? GetIdentifierValue(string memberName)
     {

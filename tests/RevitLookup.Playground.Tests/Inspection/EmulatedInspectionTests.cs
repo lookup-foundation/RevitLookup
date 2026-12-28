@@ -42,7 +42,7 @@ internal sealed class EmulatedInspectionTests
     [Arguments("575211.Color", "Autodesk.Revit.DB.Color", "#AA5C46")]
     [Arguments($"{Wall}.Orientation", "Autodesk.Revit.DB.XYZ", "0, -1, 0")]
     [Arguments($"{Wall}.Parameters[\"Length\"].GetUnitTypeId()", "Autodesk.Revit.DB.ForgeTypeId", "Millimeters")]
-    [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[1]", "Autodesk.Revit.DB.PlanarFace", "Interior")]
+    [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[2]", "Autodesk.Revit.DB.PlanarFace", "Interior")]
     [Arguments($"{Room}.Level", "Autodesk.Revit.DB.Level", "Level 1")]
     [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Floor Plan: Level 1")]
     [Arguments("Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Autodesk.Windows.RibbonButton", "Wall")]
@@ -459,7 +459,7 @@ internal sealed class EmulatedInspectionTests
         {
             await Assert.That(wallPreview.Layers.Sum(static layer => layer.WidthMillimeters)).IsEqualTo(((QuantityValue)width[0].Value!).Value);
             await Assert.That(wallPreview.Layers.Select(static layer => layer.MaterialElement)).DoesNotContain(static material => material is null);
-            await Assert.That(roomPreview.Loops.Single().Segments).Count().IsEqualTo(6);
+            await Assert.That(roomPreview.Loops.Single().Segments).Count().IsEqualTo(4);
         }
     }
 
@@ -569,7 +569,7 @@ internal sealed class EmulatedInspectionTests
         {
             await Assert.That(pathsOfCollection).Count().IsEqualTo(expectedCount);
             await Assert.That(pathsOfCollection).IsEquivalentTo(pathsOfWall.Intersect(pathsOfCollection), CollectionOrdering.Matching);
-            await Assert.That((values[0].Name, values[0].Value?.Text)).IsEqualTo(("Unconnected Height", "3200 mm"));
+            await Assert.That((values[0].Name, values[0].Value?.Text)).IsEqualTo(("Unconnected Height", "3100 mm"));
         }
 
         async Task<string[]> GetParameterPathsAsync(string objectId)

@@ -12,7 +12,7 @@
     Title="{Binding Revit.Version, StringFormat='Revit {0}'}"
     Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-    RequestedThemeVariant="{Binding Revit.VisibleTheme, Converter={x:Static controlPanel:ControlPanelConverters.RevitThemeToVariant}}"
+    RequestedThemeVariant="{Binding Revit.VisibleTheme, Converter={x:Static controlPanel:ControlPanelConverters.ThemeOptionToVariant}}"
     WindowStartupLocation="CenterScreen">
 
     <Window.Styles>

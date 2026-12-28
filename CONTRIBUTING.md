@@ -67,15 +67,15 @@ NuGet stores the token in the settings of your account, outside the repository.
 
 ## Repository layout
 
-| Folder      | Contains                                                                   |
-|-------------|----------------------------------------------------------------------------|
-| `source`    | The add-in, the window, the command line, and their shared projects.       |
-| `tests`     | The tests and the benchmarks.                                              |
-| `installer` | The project that creates the MSI packages, and the manifest that it reads. |
-| `build`     | The build pipeline.                                                        |
-| `wiki`      | The pages of the wiki.                                                     |
-| `brand`     | The logo and the images.                                                   |
-| `.github`   | The workflows and the templates of the issues and the pull requests.       |
+| Folder      | Contains                                                                         |
+|-------------|----------------------------------------------------------------------------------|
+| `source`    | The add-in, the window, the command line, and their shared projects.             |
+| `tests`     | The tests and the benchmarks.                                                    |
+| `installer` | The project that creates the MSI packages, its manifest, and the custom actions. |
+| `build`     | The build pipeline.                                                              |
+| `wiki`      | The pages of the wiki.                                                           |
+| `brand`     | The logo and the images.                                                         |
+| `.github`   | The workflows and the templates of the issues and the pull requests.             |
 
 The [repository map](AGENTS.md#repository-map) lists the projects.
 
@@ -104,7 +104,7 @@ Each argument adds a stage:
 |-----------|--------------------------------------------------------------------------------------------------------------------------------------------|
 | `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                       |
 | `test`    | The tests of the solution.                                                                                                                 |
-| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle). This stage requires Windows.                          |
+| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle) with their tests. This stage requires Windows.         |
 | `publish` | The stage `pack`, the signatures, and the publication on GitHub and WinGet. Only the [workflow of the release](#releases) runs this stage. |
 
 Before you request a review, run the checks of the [Compile solution](.github/workflows/Compile.yml) workflow:
@@ -130,7 +130,12 @@ The `output` folder contains:
 - `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi` for each version of Revit.
 - `RevitLookup.bundle.zip` with the add-in for every version of Revit.
 
-Only the workflow of the release signs the packages.
+Your packages are unsigned: the pipeline skips the signatures if the option `Signing:VaultUri` is empty.
+Only the workflow of the release sets this option.
+
+The stage creates small test packages before the real ones and reads the tables of their databases.
+In the workflow, the tests also install, update, and uninstall the test packages.
+On your computer, these tests are skipped and the installed products don't change.
 
 ### Native AOT
 
@@ -164,10 +169,10 @@ It starts the same window process as the add-in and exchanges data with it throu
 The playground doesn't change the settings of an installed RevitLookup.
 Its window stores the files in the folder `RevitLookup.Playground`:
 
-| Files    | Windows                                 | Linux                                   |
-|----------|-----------------------------------------|-----------------------------------------|
-| Settings | `%AppData%\RevitLookup.Playground`      | `~/.config/RevitLookup.Playground`      |
-| Logs     | `%LocalAppData%\RevitLookup.Playground` | `~/.local/share/RevitLookup.Playground` |
+| Files    | Windows                                                  | Linux                                                    |
+|----------|----------------------------------------------------------|----------------------------------------------------------|
+| Settings | `%AppData%\LookupFoundation\RevitLookup.Playground`      | `~/.config/LookupFoundation/RevitLookup.Playground`      |
+| Logs     | `%LocalAppData%\LookupFoundation\RevitLookup.Playground` | `~/.local/share/LookupFoundation/RevitLookup.Playground` |
 
 To select another folder for the playground or for your build of the add-in, set its name in the `ProductFolder__Name` environment variable before the start.
 A released RevitLookup ignores this variable.
@@ -175,27 +180,27 @@ A released RevitLookup ignores this variable.
 The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
 You can change the state of Revit while the window runs:
 
-| Tab      | Group           | Setting             | Effect                                                                                                                                                                                                               |
-|----------|-----------------|---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commands | Process         | Crash               | Ends the window process. The next command starts it again. After the third crash within five minutes, the tab shows a message.                                                                                       |
-| Document | Document        | Open document       | Opens or closes the document. A reopened document has another identifier.                                                                                                                                            |
-| Document | Document        | Open new project    | Opens or closes a second document. The active document remains the same.                                                                                                                                             |
-| Document | Selection       | Selected elements   | Selects the next element or deletes the selected ones.                                                                                                                                                               |
-| Document | Selection       | Multiple elements   | Selects all doors on one level. The empty project has no doors.                                                                                                                                                      |
-| Document | Selection       | Pick for the window | Completes or cancels the pick that the window requested. The tab opens when the pick starts.                                                                                                                         |
-| Document | Changes         | External command    | Another add-in changes the marks of the doors in a transaction. The event `DocumentChanged` reports the change.                                                                                                      |
-| Document | Changes         | Save, Canceled save | Raises the events `DocumentSaving` and `DocumentSaved`. After a canceled save, `DocumentSaved` has the status `Cancelled`.                                                                                           |
-| Document | Changes         | Failed export       | Raises the event `FileExported` with the status `Failed`.                                                                                                                                                            |
-| Document | Events          | Random events       | Raises 1 to 10,000 random events that the window records. After a restart of the playground, the events follow in the same order.                                                                                    |
-| Revit    | Application     | Version             | Starts Revit again with the API and the functions of the selected version.                                                                                                                                           |
-| Revit    | Application     | Model               | Starts Revit again with an empty, a medium, or a large project. The card shows the number of the model elements. Every project also contains levels, views, and materials.                                           |
-| Revit    | Application     | Theme               | Changes the theme of the panel, of Revit, and of the window. The change replaces the theme that is selected in the settings of the window. Before Revit 2024, the panel and the window have the theme of the system. |
-| Revit    | Performance     | Response delay      | Delays each response, from 0 ms to 1 second.                                                                                                                                                                         |
-| Revit    | Performance     | Geometry delay      | Sets the time in which Revit reads the geometry of one element, from 0 ms to 1 second. The next requests wait.                                                                                                       |
-| Revit    | Request timeout | Modal dialog        | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                 |
-| Revit    | Request timeout | Active command      | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                 |
-| Revit    | Failures        | Roll back changes   | Rolls back each transaction.                                                                                                                                                                                         |
-| Revit    | Failures        | Failed drawing      | Reports a failure for each shape that the window draws in the views.                                                                                                                                                 |
+| Tab      | Group           | Setting                | Effect                                                                                                                                                                                                                                                                     |
+|----------|-----------------|------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Commands | Process         | Crash                  | Ends the window process. The next command starts it again. After the third crash within five minutes, the tab shows a message.                                                                                                                                             |
+| Document | Document        | Open document          | Opens or closes the document. A reopened document has another identifier.                                                                                                                                                                                                  |
+| Document | Document        | Open new project       | Opens or closes a second document. The active document remains the same.                                                                                                                                                                                                   |
+| Document | Selection       | Selected elements      | Selects the next element or deletes the selected ones.                                                                                                                                                                                                                     |
+| Document | Selection       | Multiple elements      | Selects all doors on one level. The empty project has no doors.                                                                                                                                                                                                            |
+| Document | Selection       | Pick for the window    | Completes or cancels the pick that the window requested. The tab opens when the pick starts.                                                                                                                                                                               |
+| Document | Changes         | External command       | Another add-in changes the marks of the doors in a transaction. The event `DocumentChanged` reports the change.                                                                                                                                                            |
+| Document | Changes         | Save, Canceled save    | Raises the events `DocumentSaving` and `DocumentSaved`. After a canceled save, `DocumentSaved` has the status `Cancelled`.                                                                                                                                                 |
+| Document | Changes         | Failed export          | Raises the event `FileExported` with the status `Failed`.                                                                                                                                                                                                                  |
+| Document | Events          | Random events          | Raises 1 to 10,000 random events that the window records. After a restart of the playground, the events follow in the same order.                                                                                                                                          |
+| Revit    | Application     | Version                | Starts Revit again with the API and the functions of the selected version.                                                                                                                                                                                                 |
+| Revit    | Application     | Model                  | Starts Revit again with an empty, a medium, or a large project. The card shows the number of the model elements. Every project also contains levels, views, and materials. An element has the same sizes after each start.                                                 |
+| Revit    | Application     | Theme                  | Selects the theme of Revit: the theme of the system, light, or dark. The panel and the window have the same theme. The change replaces the theme that is selected in the settings of the window. Before Revit 2024, the panel and the window have the theme of the system. |
+| Revit    | Performance     | Response delay         | Delays each response, from 0 ms to 1 second.                                                                                                                                                                                                                               |
+| Revit    | Performance     | Geometry delay         | Sets the time in which Revit reads the geometry of one element, from 0 ms to 1 second. The next requests wait.                                                                                                                                                             |
+| Revit    | Request timeout | Modal dialog           | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                                                                       |
+| Revit    | Request timeout | Active command         | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                                                                       |
+| Revit    | Failures        | Roll back changes      | Rolls back each transaction.                                                                                                                                                                                                                                               |
+| Revit    | Failures        | Geometry display error | Reports a failure for each shape that the window draws in the views.                                                                                                                                                                                                       |
 
 ### Running a command without Revit
 
