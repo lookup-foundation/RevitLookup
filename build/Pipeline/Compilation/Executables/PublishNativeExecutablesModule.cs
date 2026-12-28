@@ -8,7 +8,7 @@ using Sourcy.DotNet;
 namespace Build.Pipeline.Compilation.Executables;
 
 /// <summary>
-///     Represents the pipeline step that publishes the window, the command line, and the custom actions of the installers with Native AOT for Windows x64.
+///     Represents the pipeline step that publishes the window, the command line, its launcher, and the custom actions of the installers with Native AOT for Windows x64.
 /// </summary>
 /// <remarks>The step publishes the projects one after another, because the window and the command line compile the contracts.</remarks>
 [DependsOn<CompileProjectsModule>]
@@ -26,6 +26,7 @@ public sealed class PublishNativeExecutablesModule : Module<PublishNativeExecuta
         {
             Desktop = await PublishAsync(context, new FilePath(Projects.RevitLookup_Desktop.FullName), versioning, cancellationToken),
             Cli = await PublishAsync(context, new FilePath(Projects.RevitLookup_Cli.FullName), versioning, cancellationToken),
+            Launcher = await PublishAsync(context, new FilePath(Projects.RevitLookup_Launcher.FullName), versioning, cancellationToken),
             CustomActions = await PublishAsync(context, new FilePath(Projects.Installer_Msi_CustomActions.FullName), versioning, cancellationToken)
         };
     }
