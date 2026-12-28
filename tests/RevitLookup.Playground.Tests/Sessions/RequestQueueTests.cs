@@ -59,6 +59,27 @@ internal sealed class RequestQueueTests
     }
 
     [Test]
+    public async Task Run_CanceledSlowMember_BlocksNextRequestUntilItsEnd(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var queue = new RequestQueue(_revit, _timeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        // Act
+        var slowRequest = queue.RunAsync(static () => 1, static _ => TimeSpan.FromSeconds(10), cancellation.Token);
+        var nextRequest = queue.RunAsync(static () => 2, cancellationToken);
+        await cancellation.CancelAsync();
+        _timeProvider.Advance(TimeSpan.FromSeconds(9));
+        var isCompletedBeforeEnd = nextRequest.IsCompleted;
+        _timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+        // Assert
+        await Assert.That(await nextRequest).IsEqualTo(2);
+        await Assert.That(await slowRequest).IsEqualTo(1);
+        await Assert.That(isCompletedBeforeEnd).IsFalse();
+    }
+
+    [Test]
     public async Task Run_SecondRequest_WaitsForFirst(CancellationToken cancellationToken)
     {
         // Arrange

@@ -186,6 +186,29 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    public async Task Read_SlowMember_CompletesAfterItsTime(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["Flipped"] = TimeSpan.FromSeconds(10) };
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var request = connection.Addin.Contracts.Inspection!.ReadAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId], MemberPaths = ["Flipped", "Width"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 50 }, cancellationToken);
+        var isCompletedBefore = request.IsCompleted;
+        connection.TimeProvider.Advance(TimeSpan.FromSeconds(10));
+        var members = (await request).Objects[0].Members;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isCompletedBefore).IsFalse();
+            await Assert.That(members[0].ComputationMilliseconds).IsEqualTo(10_000);
+            await Assert.That(members[1].State).IsEqualTo(MemberState.Pending);
+        }
+    }
+
+    [Test]
     public async Task Read_WallMembers_ContainsEachKindOfNull(CancellationToken cancellationToken)
     {
         // Arrange

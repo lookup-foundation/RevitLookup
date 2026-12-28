@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Desktop;
@@ -26,6 +27,8 @@ namespace RevitLookup.Playground.ControlPanel;
 /// <remarks>A change of the version or of the model starts Revit again. The other changes apply to the running Revit.</remarks>
 internal sealed partial class RevitViewModel : ObservableObject, IDisposable
 {
+    private static readonly ReadOnlyDictionary<string, TimeSpan> SlowGeometry = new(new Dictionary<string, TimeSpan> { ["Geometry"] = TimeSpan.FromSeconds(10) });
+
     private readonly DesktopSession _session;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private EmulatedRevit _revit;
@@ -104,6 +107,12 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public partial bool IsCommandActive { get; set; }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether Revit reads the geometry of an element longer than the other members.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsGeometrySlow { get; set; }
+
+    /// <summary>
     ///     Gets a value indicating whether the version of Revit has a dark theme.
     /// </summary>
     public bool HasThemes => EmulatedSession.GetCapabilities(Version).Contains(RevitCapability.Theme);
@@ -150,6 +159,11 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _revit.IsCommandActive = value;
     }
 
+    partial void OnIsGeometrySlowChanged(bool value)
+    {
+        _revit.MemberDurations = value ? SlowGeometry : ReadOnlyDictionary<string, TimeSpan>.Empty;
+    }
+
     private void Restart()
     {
         _revit.StateChanged -= OnRevitStateChanged;
@@ -171,5 +185,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         Theme = _revit.Theme;
         IsDialogOpen = _revit.IsDialogOpen;
         IsCommandActive = _revit.IsCommandActive;
+        IsGeometrySlow = _revit.MemberDurations.Count > 0;
     }
 }

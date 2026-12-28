@@ -106,18 +106,18 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
                     return readDeclaration();
                 }
 
-                var member = read();
+                var member = ApplyDuration(read());
                 elapsedMilliseconds += member.ComputationMilliseconds ?? 0;
 
                 return member;
             }
-        }, cancellationToken);
+        }, GetDuration, cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken)
     {
-        return queue.RunAsync(() => evaluator.Evaluate(GetObject(request.ObjectId), request), cancellationToken);
+        return queue.RunAsync(() => ApplyDuration(evaluator.Evaluate(GetObject(request.ObjectId), request)), GetDuration, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -132,6 +132,21 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
         objects.Release(request.ObjectIds);
 
         return Task.CompletedTask;
+    }
+
+    private InspectedMember ApplyDuration(InspectedMember member)
+    {
+        return member.ComputationMilliseconds is not null && revit.MemberDurations.TryGetValue(member.Name, out var duration) ? member with { ComputationMilliseconds = duration.TotalMilliseconds } : member;
+    }
+
+    private TimeSpan GetDuration(ReadMembersResult result)
+    {
+        return result.Objects.SelectMany(static item => item.Members).Aggregate(TimeSpan.Zero, (sum, member) => sum + GetDuration(member));
+    }
+
+    private TimeSpan GetDuration(InspectedMember member)
+    {
+        return member.ComputationMilliseconds is not null ? revit.MemberDurations.GetValueOrDefault(member.Name) : TimeSpan.Zero;
     }
 
     private OpenObject GetObject(string id)

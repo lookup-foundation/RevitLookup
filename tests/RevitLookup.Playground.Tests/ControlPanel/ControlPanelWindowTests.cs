@@ -75,6 +75,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         settings.Theme = RevitTheme.Dark;
         settings.IsDialogOpen = true;
         settings.IsCommandActive = true;
+        settings.IsGeometrySlow = true;
         Dispatcher.UIThread.RunJobs();
 
         // Assert
@@ -85,6 +86,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(revit.Theme).IsEqualTo(RevitTheme.Dark);
             await Assert.That(revit.IsDialogOpen).IsTrue();
             await Assert.That(revit.IsCommandActive).IsTrue();
+            await Assert.That(revit.MemberDurations["Geometry"]).IsEqualTo(TimeSpan.FromSeconds(10));
         }
     }
 

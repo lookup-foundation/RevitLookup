@@ -41,7 +41,25 @@ internal sealed class RequestQueue(EmulatedRevit revit, TimeProvider timeProvide
     ///     The task result contains the response.
     /// </returns>
     /// <exception cref="ContractException">A dialog or a command blocked Revit longer than <see cref="TimeLimit" />.</exception>
-    public async Task<TResult> RunAsync<TResult>(Func<TResult> request, CancellationToken cancellationToken)
+    public Task<TResult> RunAsync<TResult>(Func<TResult> request, CancellationToken cancellationToken)
+    {
+        return RunAsync(request, static _ => TimeSpan.Zero, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Processes a request with slow members after the previous ones.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the response.</typeparam>
+    /// <param name="request">The function that creates the response.</param>
+    /// <param name="getDuration">The function that returns the time of the slow members.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the response.
+    /// </returns>
+    /// <exception cref="ContractException">A dialog or a command blocked Revit longer than <see cref="TimeLimit" />.</exception>
+    /// <remarks>The cancellation doesn't interrupt a slow member, because Revit completes each call.</remarks>
+    public async Task<TResult> RunAsync<TResult>(Func<TResult> request, Func<TResult, TimeSpan> getDuration, CancellationToken cancellationToken)
     {
         await WaitForTurnAsync(cancellationToken);
         try
@@ -51,7 +69,10 @@ internal sealed class RequestQueue(EmulatedRevit revit, TimeProvider timeProvide
                 await Task.Delay(duration, timeProvider, cancellationToken);
             }
 
-            return revit.Run(request);
+            var result = revit.Run(request);
+            await Task.Delay(getDuration(result), timeProvider, CancellationToken.None);
+
+            return result;
         }
         finally
         {

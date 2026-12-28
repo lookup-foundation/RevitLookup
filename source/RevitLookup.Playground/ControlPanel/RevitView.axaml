@@ -65,6 +65,15 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
             </ui:SettingsCard>
+            <ui:SettingsCard Header="Geometry" Description="The time in which Revit reads the member Geometry of an element.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="HourglassHalf" />
+                </ui:SettingsCard.HeaderIcon>
+                <ToggleSwitch
+                    IsChecked="{Binding IsGeometrySlow}"
+                    OffContent="21 ms"
+                    OnContent="10 s" />
+            </ui:SettingsCard>
             <ui:SettingsCard Header="Dialog" Description="An open dialog blocks the requests of the window.">
                 <ui:SettingsCard.HeaderIcon>
                     <ui:SymbolIcon Symbol="WindowMultiple" />

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.ObjectModel;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Model.Elements;
@@ -70,6 +71,12 @@ internal sealed class EmulatedRevit
     ///     Gets or sets the time of a request.
     /// </summary>
     public ResponseDelay Delay { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the times of slow members by their names.
+    /// </summary>
+    /// <remarks>Revit processes no other request while it reads a member.</remarks>
+    public IReadOnlyDictionary<string, TimeSpan> MemberDurations { get; set; } = ReadOnlyDictionary<string, TimeSpan>.Empty;
 
     /// <summary>
     ///     Gets or sets a value indicating whether Revit rolls back each transaction.
