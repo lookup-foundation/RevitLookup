@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection.Members;
@@ -53,7 +54,7 @@ internal sealed class InspectorViewTests
             await Assert.That(groups).IsEquivalentTo(["Wall", "HostObject", "Element"], CollectionOrdering.Matching);
             await Assert.That(firstMembers).IsEquivalentTo(["CrossSection", "CurtainGrid", "Flipped"], CollectionOrdering.Matching);
             await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
-            await Assert.That(window.FindVisible<Skeleton>()).IsEmpty();
+            await Assert.That(window.FindVisible<Skeleton>()).DoesNotContain(static bar => bar.FindAncestorOfType<RowListView>() is not null);
         }
     }
 

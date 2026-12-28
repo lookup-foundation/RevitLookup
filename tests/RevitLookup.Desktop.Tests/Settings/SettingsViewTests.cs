@@ -136,7 +136,7 @@ internal sealed class SettingsViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = theme });
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width: 1200, height: 1400);
+        window.Resize(width: 1200, height: 1600);
 
         using (Assert.Multiple())
         {
