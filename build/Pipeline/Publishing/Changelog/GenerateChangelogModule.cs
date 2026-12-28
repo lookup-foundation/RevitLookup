@@ -50,11 +50,10 @@ public sealed partial class GenerateChangelogModule(IOptions<PublishOptions> pub
     private static async Task<string> GenerateReleaseNotesAsync(IModuleContext context, ResolveVersioningResult versioning)
     {
         var repositoryInfo = context.Tools.GitHub.RepositoryInfo;
-        var releaseNotes = await context.Tools.GitHub.Client.Repository.Release.GenerateReleaseNotes(repositoryInfo.Owner, repositoryInfo.RepositoryName,
-            new GenerateReleaseNotesRequest(versioning.Version)
-            {
-                PreviousTagName = versioning.PreviousVersion
-            });
+        var releaseNotes = await context.Tools.GitHub.Client.Repository.Release.GenerateReleaseNotes(repositoryInfo.Owner, repositoryInfo.RepositoryName, new GenerateReleaseNotesRequest(versioning.Version)
+        {
+            PreviousTagName = versioning.PreviousVersion
+        });
 
         return releaseNotes.Body;
     }

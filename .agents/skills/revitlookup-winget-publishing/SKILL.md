@@ -46,7 +46,7 @@ komac new LookupFoundation.RevitLookup.2028 `
   --license MIT
 ```
 
-Keep the identifier exactly `LookupFoundation.RevitLookup.{year}`; the pipeline derives it as `LookupFoundation.RevitLookup.` plus the Revit year and builds the asset URLs from the names of the installers.
+Never change the identifier `LookupFoundation.RevitLookup.{year}`. The pipeline derives it as `LookupFoundation.RevitLookup.` plus the Revit year and builds the asset URLs from the names of the installers.
 
 ### Step 3: Register the year in the repo after the pull request merges
 
