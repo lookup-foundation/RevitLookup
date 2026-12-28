@@ -13,13 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.CommandLine;
-using RevitLookup.Cli.Members;
-using RevitLookup.Cli.Output;
-using RevitLookup.Cli.Paths;
-using RevitLookup.Cli.Sessions;
-using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Cli.Model;
 
 namespace RevitLookup.Cli.Commands;
 
@@ -30,21 +24,22 @@ internal sealed class GetCommand : DocumentedCommand
 {
     private readonly JsonOption _json = new();
     private readonly LimitOption _limit = new("Maximum number of items of a list");
-    private readonly ModelOptions _model;
+    private readonly OpenModel _model;
     private readonly Argument<string[]> _paths = new("path") { Arity = ArgumentArity.OneOrMore, Description = "The ID of an element and the members after it. Parentheses of a method are optional" };
+    private readonly ModelOptions _selection = new();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="GetCommand" /> class.
     /// </summary>
-    /// <param name="connector">The connector to the open Revit processes.</param>
-    public GetCommand(RevitConnector connector) : base("get", "Read an object by its path")
+    /// <param name="model">The open model.</param>
+    public GetCommand(OpenModel model) : base("get", "Read an object by its path")
     {
-        _model = new ModelOptions(connector);
+        _model = model;
 
         Add(_paths);
         Add(_limit);
         Add(_json);
-        _model.AddTo(this);
+        _selection.AddTo(this);
         SetAction(RunAsync);
     }
 
@@ -59,32 +54,14 @@ internal sealed class GetCommand : DocumentedCommand
 
     private async Task<int> RunAsync(ParseResult parseResult, CancellationToken cancellationToken)
     {
-        var configuration = parseResult.InvocationConfiguration;
-        var limit = parseResult.GetValue(_limit);
-
-        using var revit = await _model.ConnectAsync(parseResult, cancellationToken);
-        var members = new MemberReader(revit.Client, limit);
-        var values = await Task.WhenAll(parseResult.GetRequiredValue(_paths).Select(path => members.ReadPathAsync(PathText.Normalize(path), revit.DocumentId, cancellationToken)));
-
-        if (_json.GetFields(parseResult) is { } fields)
+        var response = await _model.GetAsync(new ObjectQuery
         {
-            var objects = await Task.WhenAll(values.Select(value => members.GetObjectsAsync(value, revit.DocumentId, cancellationToken)));
-            await configuration.Output.WriteLineAsync(await members.FormatJsonAsync([..objects.SelectMany(static items => items)], fields, cancellationToken));
-        }
-        else
-        {
-            var texts = await Task.WhenAll(values.Select(value => members.FormatTextAsync(value, cancellationToken)));
-            await configuration.Output.WriteAsync(string.Concat(texts));
-        }
+            Selection = _selection.GetValue(parseResult),
+            Paths = parseResult.GetRequiredValue(_paths),
+            Fields = _json.GetFields(parseResult),
+            Limit = parseResult.GetValue(_limit)
+        }, cancellationToken);
 
-        foreach (var value in values)
-        {
-            if (value.Value is CollectionValue { ItemCount: var itemCount } && (itemCount > limit || itemCount == 0))
-            {
-                await configuration.Error.WriteLineAsync($"{value.Path}: {LimitOption.FormatCount(Math.Min(itemCount, limit), itemCount, "items")}");
-            }
-        }
-
-        return CommandLine.Success;
+        return await CommandLine.WriteAsync(parseResult.InvocationConfiguration, response);
     }
 }

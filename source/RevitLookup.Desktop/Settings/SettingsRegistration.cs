@@ -15,6 +15,8 @@
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Settings.Mcp;
+using RevitLookup.Desktop.Settings.Mcp.Clients;
 
 namespace RevitLookup.Desktop.Settings;
 
@@ -38,6 +40,10 @@ internal static class SettingsRegistration
         {
             services.AddSettingsFile("General.json", SettingsJsonContext.Default.GeneralSettings);
             services.AddScoped<SettingsPageViewModel, GeneralPageViewModel>();
+
+            services.AddSingleton(AiClientFolders.CurrentUser);
+            services.AddSingleton<AiClientSettings>();
+            services.AddScoped<SettingsPageViewModel, McpPageViewModel>();
 
             return services;
         }

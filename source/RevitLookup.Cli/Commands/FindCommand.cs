@@ -13,18 +13,14 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.CommandLine;
-using System.Text.RegularExpressions;
-using RevitLookup.Cli.Members;
-using RevitLookup.Cli.Output;
-using RevitLookup.Cli.Sessions;
-using RevitLookup.Contracts.Search;
+using RevitLookup.Cli.Model;
 
 namespace RevitLookup.Cli.Commands;
 
 /// <summary>
 ///     Represents the command that finds elements.
 /// </summary>
-internal sealed partial class FindCommand : DocumentedCommand
+internal sealed class FindCommand : DocumentedCommand
 {
     private readonly Option<string?> _category = new("--category") { HelpName = "name", Description = "Find the elements of this category" };
     private readonly Option<string?> _class = new("--class") { HelpName = "name", Description = "Find the elements of this class of the Revit API" };
@@ -32,22 +28,23 @@ internal sealed partial class FindCommand : DocumentedCommand
     private readonly JsonOption _json = new();
     private readonly Option<string?> _level = new("--level") { HelpName = "name", Description = "Find the elements on this level" };
     private readonly LimitOption _limit = new("Maximum number of elements");
-    private readonly ModelOptions _model;
+    private readonly OpenModel _model;
+    private readonly ModelOptions _selection = new();
     private readonly Argument<string?> _text = new("text") { Arity = ArgumentArity.ZeroOrOne, Description = "The text that the name of the element contains" };
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="FindCommand" /> class.
     /// </summary>
-    /// <param name="connector">The connector to the open Revit processes.</param>
-    public FindCommand(RevitConnector connector) : base("find", "Find elements in the open document")
+    /// <param name="model">The open model.</param>
+    public FindCommand(OpenModel model) : base("find", "Find elements in the open document")
     {
-        _model = new ModelOptions(connector);
+        _model = model;
 
         _conditions.Validators.Add(static result =>
         {
-            foreach (var token in result.Tokens.Where(static token => !ConditionPattern.IsMatch(token.Value)))
+            foreach (var error in result.Tokens.Select(static token => SearchCondition.GetError(token.Value)).OfType<string>())
             {
-                result.AddError($"The condition '{token.Value}' requires a parameter, a sign (= != > >= < <=), and a value, for example --where \"Length > 5000\".");
+                result.AddError(error);
             }
         });
 
@@ -58,7 +55,7 @@ internal sealed partial class FindCommand : DocumentedCommand
         Add(_conditions);
         Add(_limit);
         Add(_json);
-        _model.AddTo(this);
+        _selection.AddTo(this);
         SetAction(RunAsync);
     }
 
@@ -72,40 +69,18 @@ internal sealed partial class FindCommand : DocumentedCommand
 
     private async Task<int> RunAsync(ParseResult parseResult, CancellationToken cancellationToken)
     {
-        var configuration = parseResult.InvocationConfiguration;
-        var limit = parseResult.GetValue(_limit);
-
-        using var revit = await _model.ConnectAsync(parseResult, cancellationToken);
-        var result = await revit.Client.Search.FindAsync(new FindElementsRequest
+        var response = await _model.FindAsync(new ElementQuery
         {
-            DocumentId = revit.DocumentId,
+            Selection = _selection.GetValue(parseResult),
             Text = parseResult.GetValue(_text),
             Category = parseResult.GetValue(_category),
             Class = parseResult.GetValue(_class),
             Level = parseResult.GetValue(_level),
             Conditions = parseResult.GetValue(_conditions) ?? [],
-            Skip = 0,
-            Take = limit
+            Fields = _json.GetFields(parseResult),
+            Limit = parseResult.GetValue(_limit)
         }, cancellationToken);
 
-        if (_json.GetFields(parseResult) is { } fields)
-        {
-            var members = new MemberReader(revit.Client, limit);
-            await configuration.Output.WriteLineAsync(await members.FormatJsonAsync(result.Objects, fields, cancellationToken));
-        }
-        else if (result.Objects.Count > 0)
-        {
-            await configuration.Output.WriteAsync(TextTable.Format(["ID", "NAME", "CLASS"], result.Objects.Select(static element => new[] { element.Path, element.Name, TypeName.Shorten(element.Type) })));
-        }
-
-        if (result.Objects.Count < result.TotalCount || result.TotalCount == 0)
-        {
-            await configuration.Error.WriteLineAsync(LimitOption.FormatCount(result.Objects.Count, result.TotalCount, "elements"));
-        }
-
-        return CommandLine.Success;
+        return await CommandLine.WriteAsync(parseResult.InvocationConfiguration, response);
     }
-
-    [GeneratedRegex("^[^<>=!]*[^<>=!\\s][^<>=!]*(?:[<>]=?|!?=)")]
-    private static partial Regex ConditionPattern { get; }
 }

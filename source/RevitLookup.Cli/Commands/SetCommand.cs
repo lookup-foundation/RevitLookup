@@ -13,11 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.CommandLine;
-using RevitLookup.Cli.Output;
-using RevitLookup.Cli.Paths;
-using RevitLookup.Cli.Sessions;
-using RevitLookup.Contracts.Editing;
-using RevitLookup.Contracts.Inspection;
+using RevitLookup.Cli.Model;
 
 namespace RevitLookup.Cli.Commands;
 
@@ -27,16 +23,17 @@ namespace RevitLookup.Cli.Commands;
 internal sealed class SetCommand : DocumentedCommand
 {
     private readonly Argument<string[]> _ids = new("id") { Arity = ArgumentArity.OneOrMore, Description = "The ID of an element" };
-    private readonly ModelOptions _model;
+    private readonly OpenModel _model;
     private readonly Option<string[]> _parameters = new("--parameter") { HelpName = "name=value", Required = true, Description = "Assign a value in the units of the project. Repeat the flag to change several parameters" };
+    private readonly ModelOptions _selection = new();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="SetCommand" /> class.
     /// </summary>
-    /// <param name="connector">The connector to the open Revit processes.</param>
-    public SetCommand(RevitConnector connector) : base("set", "Write the parameters of elements")
+    /// <param name="model">The open model.</param>
+    public SetCommand(OpenModel model) : base("set", "Write the parameters of elements")
     {
-        _model = new ModelOptions(connector);
+        _model = model;
 
         _parameters.Validators.Add(static result =>
         {
@@ -48,7 +45,7 @@ internal sealed class SetCommand : DocumentedCommand
 
         Add(_ids);
         Add(_parameters);
-        _model.AddTo(this);
+        _selection.AddTo(this);
         SetAction(RunAsync);
     }
 
@@ -61,26 +58,13 @@ internal sealed class SetCommand : DocumentedCommand
 
     private async Task<int> RunAsync(ParseResult parseResult, CancellationToken cancellationToken)
     {
-        var configuration = parseResult.InvocationConfiguration;
-        var assignments = parseResult.GetRequiredValue(_parameters).Select(static assignment => assignment.Split('=', count: 2));
-
-        using var revit = await _model.ConnectAsync(parseResult, cancellationToken);
-        var elements = await Task.WhenAll(parseResult.GetRequiredValue(_ids).Distinct().Select(id => revit.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = PathText.Normalize(id), DocumentId = revit.DocumentId }, cancellationToken)));
-
-        var result = await revit.Client.Editing.WriteAsync(new WriteMembersRequest
+        var response = await _model.SetAsync(new ParameterAssignment
         {
-            Changes = [..elements.SelectMany(_ => assignments, static (element, assignment) => new MemberChange { ObjectId = element.ObjectId, MemberPath = PathText.CreateParameterPath(assignment[0]), Value = assignment[1] })]
+            Selection = _selection.GetValue(parseResult),
+            ElementIds = parseResult.GetRequiredValue(_ids),
+            Values = [..parseResult.GetRequiredValue(_parameters).Select(static text => text.Split('=', count: 2)).Select(static parts => KeyValuePair.Create(parts[0], parts[1]))]
         }, cancellationToken);
 
-        var paths = elements.ToDictionary(static element => element.ObjectId, static element => element.Path);
-        var rows = result.Objects.SelectMany(static element => element.Members, (element, member) => new[] { paths[element.ObjectId], member.Name, member.Value?.Text ?? "" });
-        await configuration.Output.WriteAsync(TextTable.Format(["ID", "PARAMETER", "VALUE"], rows));
-
-        foreach (var warning in result.Warnings)
-        {
-            await configuration.Error.WriteLineAsync($"Warning: {warning}");
-        }
-
-        return CommandLine.Success;
+        return await CommandLine.WriteAsync(parseResult.InvocationConfiguration, response);
     }
 }

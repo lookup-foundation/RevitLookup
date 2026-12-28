@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:general="using:RevitLookup.Desktop.Settings.General"
+    xmlns:mcp="using:RevitLookup.Desktop.Settings.Mcp"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:settings="using:RevitLookup.Desktop.Settings"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -11,6 +12,9 @@
     <UserControl.DataTemplates>
         <DataTemplate DataType="general:GeneralPageViewModel">
             <general:GeneralPage />
+        </DataTemplate>
+        <DataTemplate DataType="mcp:McpPageViewModel">
+            <mcp:McpPage />
         </DataTemplate>
     </UserControl.DataTemplates>
 
@@ -49,6 +53,7 @@
                 <Button
                     Classes="subtle"
                     Grid.Column="1"
+                    IsVisible="{Binding SelectedPage.HasDefaults}"
                     Command="{Binding SelectedPage.RestoreDefaultsCommand}"
                     Content="Restore Defaults" />
             </Grid>

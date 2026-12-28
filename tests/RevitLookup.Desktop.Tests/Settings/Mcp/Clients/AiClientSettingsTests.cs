@@ -1,0 +1,208 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Runtime.Versioning;
+using System.Text;
+using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Desktop.Settings.Mcp.Clients;
+using TUnit.Core.Enums;
+
+namespace RevitLookup.Desktop.Tests.Settings.Mcp.Clients;
+
+internal sealed class AiClientSettingsTests : IDisposable
+{
+    private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
+    private readonly AiClientSettings _settings;
+
+    public AiClientSettingsTests()
+    {
+        _settings = new AiClientSettings(AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local")), NullLogger<AiClientSettings>.Instance);
+    }
+
+    [Test]
+    [Arguments("Claude Code", "Profile/.claude.json")]
+    [Arguments("Claude Desktop", "Roaming/Claude/claude_desktop_config.json")]
+    [Arguments("Codex", "Profile/.codex/config.toml")]
+    [Arguments("Cursor", "Profile/.cursor/mcp.json")]
+    [Arguments("Junie", "Profile/.junie/mcp/mcp.json")]
+    [Arguments("Visual Studio Code", "Profile/.copilot/mcp-config.json")]
+    public async Task Configure_ForeignContent_ChangesOnlyEntry(string name, string path, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var client = _settings.Clients.Single(client => client.Name == name);
+        var settingsPath = Path.Combine(_path, path);
+        var content = path.EndsWith(".toml", StringComparison.Ordinal)
+            ? "# the servers\n[mcp_servers.files]\ncommand = \"npx\"\n"
+            : "{\n  // the servers\n  \"mcpServers\": {\n    \"files\": { \"command\": \"npx\" }\n  },\n  \"theme\": \"dark\"\n}\n";
+        Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
+        await File.WriteAllTextAsync(settingsPath, content, cancellationToken);
+        var stateBefore = _settings.Read(client);
+
+        // Act
+        _settings.Configure(client);
+
+        // Assert
+        var configuredState = _settings.Read(client);
+        _settings.Remove(client);
+        using (Assert.Multiple())
+        {
+            await Assert.That(client.SettingsPath).IsEqualTo(Path.GetFullPath(settingsPath));
+            await Assert.That(stateBefore).IsEqualTo(AiClientState.NotConfigured);
+            await Assert.That(configuredState).IsEqualTo(AiClientState.Configured);
+            await Assert.That(await File.ReadAllTextAsync(settingsPath, cancellationToken)).IsEqualTo(content);
+            await Assert.That(Directory.GetFiles(Path.GetDirectoryName(settingsPath)!)).HasSingleItem().Because("the temporary file is removed");
+        }
+    }
+
+    [Test]
+    public async Task Configure_MissingFile_CreatesFile()
+    {
+        foreach (var client in _settings.Clients)
+        {
+            // Act
+            _settings.Configure(client);
+
+            // Assert
+            await Assert.That(_settings.Read(client)).IsEqualTo(AiClientState.Configured).Because(client.Name);
+        }
+    }
+
+    [Test]
+    public async Task Read_EntryOfOtherFolder_ReturnsOutdated(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var client = _settings.Clients.Single(client => client.Name == "Cursor");
+        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write("", new ServerEntry("old", ["mcp"])), cancellationToken);
+
+        // Act
+        var state = _settings.Read(client);
+
+        // Assert
+        await Assert.That(state).IsEqualTo(AiClientState.Outdated);
+    }
+
+    [Test]
+    [Arguments("Claude Code")]
+    [Arguments("Claude Desktop")]
+    [Arguments("Codex")]
+    [Arguments("Cursor")]
+    [Arguments("Junie")]
+    [Arguments("Visual Studio Code")]
+    public async Task Configure_BrokenFile_ThrowsAndPreservesFile(string name, CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string content = "{\n  \"mcpServers\" = {\n";
+        var client = _settings.Clients.Single(client => client.Name == name);
+        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllTextAsync(client.SettingsPath, content, cancellationToken);
+
+        // Assert
+        await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessageContaining("The settings file has an error in line ");
+        await Assert.That(() => _settings.Read(client)).Throws<AiClientException>();
+        await Assert.That(await File.ReadAllTextAsync(client.SettingsPath, cancellationToken)).IsEqualTo(content);
+    }
+
+    [Test]
+    public async Task Configure_ByteOrderMark_PreservesMark(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var client = _settings.Clients.Single(client => client.Name == "Cursor");
+        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllTextAsync(client.SettingsPath, "{}", Encoding.UTF8, cancellationToken);
+
+        // Act
+        _settings.Configure(client);
+
+        // Assert
+        var bytes = await File.ReadAllBytesAsync(client.SettingsPath, cancellationToken);
+        await Assert.That(bytes.Take(4)).IsEquivalentTo([.. Encoding.UTF8.Preamble, (byte)'{']);
+        await Assert.That(_settings.Read(client)).IsEqualTo(AiClientState.Configured);
+    }
+
+    [Test]
+    public async Task Configure_OtherEncoding_ThrowsAndPreservesFile(CancellationToken cancellationToken)
+    {
+        // Arrange
+        byte[] content = [.. "{ \"name\": \""u8, 0xCA, .. "\" }"u8];
+        var client = _settings.Clients.Single(client => client.Name == "Cursor");
+        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllBytesAsync(client.SettingsPath, content, cancellationToken);
+
+        // Assert
+        await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessageContaining("UTF-8");
+        await Assert.That(await File.ReadAllBytesAsync(client.SettingsPath, cancellationToken)).IsEquivalentTo(content);
+    }
+
+    [Test]
+    public async Task Configure_ReadOnlyFile_ThrowsAndPreservesFile(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var client = _settings.Clients.Single(client => client.Name == "Cursor");
+        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllTextAsync(client.SettingsPath, "{}", cancellationToken);
+        var file = new FileInfo(client.SettingsPath) { IsReadOnly = true };
+
+        // Assert
+        await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessageContaining("read-only");
+        await Assert.That(await File.ReadAllTextAsync(client.SettingsPath, cancellationToken)).IsEqualTo("{}");
+        file.IsReadOnly = false;
+    }
+
+    [Test]
+    [ExcludeOn(OS.Windows)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Configure_SymbolicLink_ChangesTargetAndPreservesPermissions(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        var client = _settings.Clients.Single(client => client.Name == "Claude Code");
+        var targetPath = Path.Combine(_path, "target.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllTextAsync(targetPath, "{}", cancellationToken);
+        File.SetUnixFileMode(targetPath, mode);
+        File.CreateSymbolicLink(client.SettingsPath, targetPath);
+
+        // Act
+        _settings.Configure(client);
+
+        // Assert
+        await Assert.That(new FileInfo(client.SettingsPath).LinkTarget).IsEqualTo(targetPath);
+        await Assert.That(await File.ReadAllTextAsync(targetPath, cancellationToken)).Contains("revitlookup");
+        await Assert.That(File.GetUnixFileMode(targetPath)).IsEqualTo(mode);
+    }
+
+    [Test]
+    public async Task Create_ClaudeDesktopFromStore_UsesFolderOfPackage()
+    {
+        // Arrange
+        var localPath = Path.Combine(_path, "Local");
+        var packagePath = Path.Combine(localPath, "Packages", "Claude_pzs8sxrjxfjjc", "LocalCache", "Roaming", "Claude");
+        Directory.CreateDirectory(packagePath);
+
+        // Act
+        var folders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), localPath);
+
+        // Assert
+        await Assert.That(folders.ClaudeDesktop).IsEqualTo(packagePath);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_path))
+        {
+            Directory.Delete(_path, recursive: true);
+        }
+    }
+}

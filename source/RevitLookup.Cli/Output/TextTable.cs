@@ -17,7 +17,7 @@ using System.Text;
 namespace RevitLookup.Cli.Output;
 
 /// <summary>
-///     Formats rows as a table with aligned columns.
+///     Formats rows as a table.
 /// </summary>
 internal static class TextTable
 {
@@ -28,11 +28,18 @@ internal static class TextTable
     /// </summary>
     /// <param name="headers">The headers of the columns.</param>
     /// <param name="rows">The cells of each row.</param>
+    /// <param name="hasAlignedColumns"><see langword="true" /> to align the columns with spaces; <see langword="false" /> to separate them with a tab.</param>
     /// <returns>One line for the headers and one line for each row. A space replaces a line break in a cell.</returns>
-    public static string Format(string[] headers, IEnumerable<string[]> rows)
+    public static string Format(string[] headers, IEnumerable<string[]> rows, bool hasAlignedColumns)
     {
         var lines = rows.Select(static row => Array.ConvertAll(row, static cell => cell.ReplaceLineEndings(" "))).Prepend(headers).ToArray();
-        var widths = headers.Select((_, column) => lines.Max(line => line[column].Length) + ColumnGap).ToArray();
+
+        return hasAlignedColumns ? Align(lines) : string.Concat(lines.Select(static line => $"{string.Join('\t', line)}{Environment.NewLine}"));
+    }
+
+    private static string Align(string[][] lines)
+    {
+        var widths = lines[0].Select((_, column) => lines.Max(line => line[column].Length) + ColumnGap).ToArray();
         var text = new StringBuilder();
 
         foreach (var line in lines)
