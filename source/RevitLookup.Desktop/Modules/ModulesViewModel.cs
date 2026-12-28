@@ -18,6 +18,7 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
+using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Modules;
 
@@ -137,6 +138,10 @@ internal sealed partial class ModulesViewModel : SectionViewModel
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+        }
+        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
+        {
+            // The window closes together with the connection
         }
     }
 

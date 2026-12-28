@@ -18,6 +18,7 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Desktop.RevitIni.Format;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
+using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.RevitIni;
 
@@ -230,7 +231,15 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        await _editor.LoadAsync();
+        try
+        {
+            await _editor.LoadAsync();
+        }
+        catch (Exception exception) when (exception is ConnectionLostException or IOException or ObjectDisposedException)
+        {
+            // The window closes together with the connection
+            return;
+        }
 
         try
         {

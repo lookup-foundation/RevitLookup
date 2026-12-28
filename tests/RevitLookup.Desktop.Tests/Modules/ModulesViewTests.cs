@@ -19,6 +19,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Hosting;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Modules;
 using RevitLookup.Desktop.Sections;
@@ -231,6 +232,23 @@ internal sealed class ModulesViewTests
 
         // Assert
         await Assert.That(texts.Where(static text => text.Ratio < (text.IsIcon ? 3 : 4.5))).IsEmpty();
+    }
+
+    [Test]
+    public async Task Refresh_ClosedConnection_ShowsNoRows(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var lifetime = desktop.GetService<IHostApplicationLifetime>();
+        var viewModel = desktop.GetService<ModulesViewModel>();
+        desktop.CloseRevit();
+        await ConnectedDesktop.WaitAsync(() => lifetime.ApplicationStopping.IsCancellationRequested, cancellationToken);
+
+        // Act
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        // Assert
+        await Assert.That(viewModel.Rows).IsEmpty();
     }
 
     private static async Task<MainWindow> OpenSectionAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
