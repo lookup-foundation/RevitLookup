@@ -390,6 +390,27 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
+    public async Task SelectInRevit_SelectedGroup_PreservesSelectionInRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = desktop.Addin.Revit.Session.Document!.GetElements("Walls")[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        window.Explorer.IsFollowing = false;
+        desktop.Addin.Selection.Select([wall]);
+        await window.SelectAsync(window.FindRow("Materials"), cancellationToken);
+
+        // Act
+        window.Press(PhysicalKey.F6);
+        await window.Explorer.SelectInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Explorer.HasSelectedElements).IsFalse();
+        await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([wall]);
+    }
+
+    [Test]
     public async Task IsWaiting_DialogLongerThanTimeLimit_LoadsRowsAfterDialog(CancellationToken cancellationToken)
     {
         // Arrange

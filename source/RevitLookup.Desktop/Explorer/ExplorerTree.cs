@@ -20,9 +20,9 @@ using TreeDataGridCore.Selection;
 namespace RevitLookup.Desktop.Explorer;
 
 /// <summary>
-///     Represents the rows of the tree, which branches are expanded, and which rows are selected.
+///     Represents the rows of the tree with the expanded branches and the selected rows.
 /// </summary>
-/// <remarks>The tree requests nothing. It names the visible rows without a content, and it receives the pages of a level in any order.</remarks>
+/// <remarks>The view model loads the pages of a level in any order. <see cref="FindPendingRow" /> names the next page.</remarks>
 internal sealed class ExplorerTree : IDisposable
 {
     /// <summary>
@@ -74,7 +74,7 @@ internal sealed class ExplorerTree : IDisposable
     public IReadOnlyList<ExplorerRow> SelectedRows => [..Selection.SelectedItems.OfType<ExplorerRow>()];
 
     /// <summary>
-    ///     Gets the rows with a content, also in the collapsed branches.
+    ///     Gets the loaded rows of the expanded and the collapsed branches.
     /// </summary>
     public IEnumerable<ExplorerRow> LoadedRows => GetLoadedRows(Root);
 
@@ -123,7 +123,7 @@ internal sealed class ExplorerTree : IDisposable
     }
 
     /// <summary>
-    ///     Requests the content of each row again as soon as the row is visible.
+    ///     Marks the content of each row as outdated. A visible row with this mark is pending.
     /// </summary>
     public void Invalidate()
     {

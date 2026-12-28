@@ -11,7 +11,7 @@
         <!-- A row of the tree is as high as a row of the other lists in the window -->
         <x:Double x:Key="TableViewRowMinHeight">32</x:Double>
 
-        <!-- The fill of a row and the margin of the tree have the same place at both sides of the island -->
+        <!-- With the margin of the tree, the fill of a row has the same distance to both sides of the island -->
         <Thickness x:Key="TreeViewItemPresenterMargin">4,2,8,2</Thickness>
 
         <DataTemplate x:Key="ExplorerRow" x:DataType="explorer:ExplorerRow">

@@ -114,8 +114,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     /// <remarks>The list is empty if only groups are selected. A change of the grouping or of the search preserves the objects.</remarks>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedElements))]
-    [NotifyCanExecuteChangedFor(nameof(SelectInRevitCommand))]
-    [NotifyCanExecuteChangedFor(nameof(ShowInRevitCommand))]
     public partial IReadOnlyList<InspectedObject> SelectedObjects { get; private set; } = [];
 
     /// <summary>
@@ -146,7 +144,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets or sets a value indicating whether a person sees the window.
     /// </summary>
-    /// <remarks>A hidden window requests nothing. It reads the last state of Revit when it becomes visible.</remarks>
+    /// <remarks>Only a visible window sends requests. A hidden window reads the last state of Revit when it becomes visible.</remarks>
     [ObservableProperty]
     public partial bool IsWindowVisible { get; set; }
 
@@ -195,8 +193,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     public bool HasRevitSelection => _section is Section.Model && _session.HasCapability(RevitCapability.UserInterface);
 
     /// <summary>
-    ///     Gets a value indicating whether the tree has a content. The section Model requires an open document.
+    ///     Gets a value indicating whether the section has an open document.
     /// </summary>
+    /// <value>Always <see langword="true" /> in the section Revit, whose tree requires no document.</value>
     public bool HasDocument => _section is not Section.Model || _documentIds.Count > 0;
 
     /// <summary>
@@ -207,7 +206,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether a request waits for Revit.
     /// </summary>
-    /// <remarks>The command of an own pick isn't an obstacle: the person ends it.</remarks>
+    /// <remarks>During a pick of this window, only an open dialog makes a request wait.</remarks>
     public bool IsWaiting => _requests.IsWaiting && (ActivePick is null || _session.State.WaitReason is WaitReason.DialogOpen);
 
     /// <summary>
@@ -488,25 +487,31 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         ActivePick = null;
     }
 
-    [RelayCommand(CanExecute = nameof(HasSelectedElements))]
+    [RelayCommand]
     private Task SelectInRevitAsync(CancellationToken cancellationToken)
     {
-        return RunAsync(async token =>
-        {
-            await WaitForSelectedObjectsAsync();
-            var request = new SelectObjectsRequest { ObjectIds = GetElementIds() };
-            await _requests.SendAsync(requestToken => _selection.SelectAsync(request, requestToken), token);
-        }, cancellationToken);
+        return SendElementsAsync((objectIds, token) => _selection.SelectAsync(new SelectObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
     }
 
-    [RelayCommand(CanExecute = nameof(HasSelectedElements))]
+    [RelayCommand]
     private Task ShowInRevitAsync(CancellationToken cancellationToken)
+    {
+        return SendElementsAsync((objectIds, token) => _selection.ShowAsync(new ShowObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
+    }
+
+    /// <summary>
+    ///     Sends the selected elements to Revit. If only groups are selected, the selection of Revit is unchanged.
+    /// </summary>
+    private Task SendElementsAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send, CancellationToken cancellationToken)
     {
         return RunAsync(async token =>
         {
             await WaitForSelectedObjectsAsync();
-            var request = new ShowObjectsRequest { ObjectIds = GetElementIds() };
-            await _requests.SendAsync(requestToken => _selection.ShowAsync(request, requestToken), token);
+
+            if (GetElementIds() is { Count: > 0 } objectIds)
+            {
+                await _requests.SendAsync(requestToken => send(objectIds, requestToken), token);
+            }
         }, cancellationToken);
     }
 

@@ -76,7 +76,7 @@ internal sealed class ExplorerRow(ExplorerRow? parent, int index) : ObservableOb
     /// <summary>
     ///     Gets the rows of the next level.
     /// </summary>
-    /// <remarks>A level that isn't loaded has one row without a content.</remarks>
+    /// <remarks>Until the level loads, it has one row without content.</remarks>
     public ExplorerRow[] Children => _children ??= Parent is null || Content is { ChildCount: > 0 } ? [new ExplorerRow(this, index: 0)] : [];
 
     /// <summary>

@@ -125,12 +125,12 @@ internal sealed partial class ExplorerView : UserControl
         {
             Columns =
             {
-                [ExplorerTree.RowPresentationKey] = column => new TemplateColumn<ExplorerRow>(column.Header, "ExplorerRow")
+                [ExplorerTree.RowPresentationKey] = column => new TemplateColumn<ExplorerRow>(column.Header, ExplorerTree.RowPresentationKey)
             }
         };
     }
 
-    // The control raises the event during the layout, and a row of a new branch has its place after it
+    // The next layout adds the rows of a branch that the view model expanded for this row
     private void OnViewModelRowRevealed(object? sender, int row)
     {
         Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(row), DispatcherPriority.Loaded);
