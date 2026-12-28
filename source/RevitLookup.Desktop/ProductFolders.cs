@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Folders;
+
 namespace RevitLookup.Desktop;
 
 /// <summary>
@@ -19,15 +21,6 @@ namespace RevitLookup.Desktop;
 /// </summary>
 internal sealed record ProductFolders
 {
-    /// <summary>
-    ///     Gets the folders of the current user.
-    /// </summary>
-    public static ProductFolders CurrentUser { get; } = new()
-    {
-        RoamingPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RevitLookup"),
-        LocalPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RevitLookup")
-    };
-
     /// <summary>
     ///     Gets or initializes the folder of the settings, which move with the user to another computer.
     /// </summary>
@@ -37,4 +30,14 @@ internal sealed record ProductFolders
     ///     Gets or initializes the folder of the logs, which belong to this computer.
     /// </summary>
     public required string LocalPath { get; init; }
+
+    /// <summary>
+    ///     Creates the folders from the options of the product.
+    /// </summary>
+    /// <param name="options">The options with the name of the folder.</param>
+    /// <returns>The <see cref="ProductFolders" />.</returns>
+    public static ProductFolders Create(ProductFolderOptions options)
+    {
+        return new ProductFolders { RoamingPath = options.RoamingDataPath, LocalPath = options.LocalDataPath };
+    }
 }

@@ -40,13 +40,14 @@ internal sealed class ConnectedDesktop : IDisposable
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
     private readonly List<MainWindow> _windows = [];
 
-    private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider)
+    private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolders? folders)
     {
-        Folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
+        Folders = folders ?? new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
         ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
         Addin = addin;
 
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect())), Folders);
+        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect())), Environments.Production);
+        builder.Services.Replace(ServiceDescriptor.Singleton(Folders));
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
         builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
@@ -93,14 +94,15 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <param name="modelSize">The size of the emulated model.</param>
     /// <param name="timeProvider">The clock of both processes, or <see langword="null" /> for the clock of the system.</param>
     /// <param name="addin">The add-in, or <see langword="null" /> for a new one with the specified version and model.</param>
+    /// <param name="folders">The folders that the caller deletes, or <see langword="null" /> for separate ones.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the window process.
     /// </returns>
-    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null, ModelSize modelSize = ModelSize.Small, TimeProvider? timeProvider = null, EmulatedAddin? addin = null)
+    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null, ModelSize modelSize = ModelSize.Small, TimeProvider? timeProvider = null, EmulatedAddin? addin = null, ProductFolders? folders = null)
     {
         timeProvider ??= TimeProvider.System;
-        var desktop = new ConnectedDesktop(addin ?? new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLogger.Instance), timeProvider);
+        var desktop = new ConnectedDesktop(addin ?? new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLogger.Instance), timeProvider, folders);
         prepare?.Invoke(desktop);
 
         await desktop._host.StartAsync(cancellationToken);

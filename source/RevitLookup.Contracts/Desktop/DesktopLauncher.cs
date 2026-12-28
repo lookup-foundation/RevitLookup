@@ -46,6 +46,12 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
     internal TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
+    ///     Gets the name of the folder of the settings and the logs, or <see langword="null" /> if the process inherits the environment variable.
+    /// </summary>
+    /// <remarks>An emulator has its default name in the configuration, which the process doesn't inherit.</remarks>
+    internal string? ProductFolderName { get; init; }
+
+    /// <summary>
     ///     Gets the identifier of the last connected process.
     /// </summary>
     internal int? ProcessId { get; private set; }
@@ -87,7 +93,7 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
 
             _process?.Dispose();
             _process = null;
-            _process = DesktopProcess.Start(executablePath);
+            _process = DesktopProcess.Start(executablePath, ProductFolderName);
 
             var connection = await _process.ConnectAsync(createContracts, ConnectTimeout, logger, cancellation.Token).ConfigureAwait(false);
             ProcessId = _process.Id;
