@@ -152,6 +152,44 @@ internal sealed class EmulatedEventsTests
     }
 
     [Test]
+    public async Task Raised_SeveralSaves_PreservesArgumentsOfEachOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var events = await SubscribeAsync(connection, [DocumentSaved], cancellationToken);
+
+        // Act
+        connection.Addin.Events.SaveDocument(isCanceled: true);
+        connection.Addin.Events.SaveDocument(isCanceled: false);
+        var canceled = await connection.ReadAsync((await events.ReadAsync(cancellationToken)).ObjectId, cancellationToken, "Status");
+        var saved = await connection.ReadAsync((await events.ReadAsync(cancellationToken)).ObjectId, cancellationToken, "Status");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(canceled[0].Value!.Text).IsEqualTo("Cancelled");
+            await Assert.That(saved[0].Value!.Text).IsEqualTo("Succeeded");
+        }
+    }
+
+    [Test]
+    public async Task Raised_DocumentClosedAfterEvent_RejectsItsArguments(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var events = await SubscribeAsync(connection, [DocumentSaved], cancellationToken);
+        connection.Addin.Events.SaveDocument(isCanceled: false);
+        var recordedEvent = await events.ReadAsync(cancellationToken);
+
+        // Act
+        connection.Addin.Revit.IsDocumentOpen = false;
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.ReadAsync(recordedEvent.ObjectId, cancellationToken, "Status"));
+
+        // Assert
+        await Assert.That(error).IsEqualTo(new DocumentClosedError());
+    }
+
+    [Test]
     public async Task Subscribe_UnknownEvent_IsNotFound(CancellationToken cancellationToken)
     {
         // Arrange

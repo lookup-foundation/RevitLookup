@@ -48,6 +48,11 @@ internal sealed record OpenObject
     public SampleElement? Element { get; init; }
 
     /// <summary>
+    ///     Gets or initializes a value indicating whether the object is the arguments of an event or one of their values.
+    /// </summary>
+    public bool IsFromEvent { get; init; }
+
+    /// <summary>
     ///     Determines whether another identifier refers to the same object.
     /// </summary>
     /// <param name="other">The object with the other identifier.</param>
