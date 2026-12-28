@@ -41,6 +41,12 @@ internal sealed class CommandLineTests
               -s, --session <id>       Use this Revit session, such as 2027
               -d, --document <title>   Use this open document instead of the active one
 
+            VERSION OF REVIT
+              '--session' selects a Revit by its year or its ID.
+              Without it, a command uses the only open Revit.
+              If several versions of Revit are open, only 'mcp' starts and uses the latest one.
+              If Revit is closed, the latest installed version runs the command.
+
             """.ReplaceLineEndings(), Error: ""));
     }
 
