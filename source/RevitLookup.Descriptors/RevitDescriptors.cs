@@ -15,6 +15,8 @@
 using System.Collections;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.DB.Lighting;
+using Autodesk.Revit.DB.Visual;
+using RevitLookup.Descriptors.Appearance;
 using RevitLookup.Descriptors.Elements;
 using RevitLookup.Descriptors.Families;
 using RevitLookup.Descriptors.Hosts;
@@ -102,5 +104,10 @@ public static class RevitDescriptors
         .Add<ForgeTypeId>(static typeId => new ForgeTypeIdDescriptor(typeId))
         .Add<GuidEnum>(static guidEnum => new GuidEnumDescriptor(guidEnum))
         .Add<Units>(static units => new UnitsDescriptor(units))
+
+        // Appearance
+        .Add<Color>(static color => new ColorDescriptor(color))
+        .Add<AssetProperties>(static assetProperties => new AssetPropertiesDescriptor(assetProperties))
+        .Add<AssetProperty>(static assetProperty => new AssetPropertyDescriptor(assetProperty))
         .Build();
 }
