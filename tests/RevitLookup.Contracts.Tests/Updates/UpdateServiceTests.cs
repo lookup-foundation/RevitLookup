@@ -26,7 +26,7 @@ internal sealed class UpdateServiceTests
     public async Task Check_LaterRelease_ReportsVersionAndNotes(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
 
         var firstState = await update.Service.GetStateAsync(cancellationToken);
 
@@ -50,7 +50,7 @@ internal sealed class UpdateServiceTests
     public async Task Check_NoLaterRelease_ReportsLatestVersion(string fileName, CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         update.Releases.Pages = [[FakeReleaseSource.CreateRelease("2027.0.4", fileName)]];
 
         // Act
@@ -68,7 +68,7 @@ internal sealed class UpdateServiceTests
     public async Task Check_FailedRequest_ReportsCause(HttpStatusCode? statusCode, UpdateFailureCause cause, int? code, CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         update.Releases.Failure = new HttpRequestException("The request failed.", inner: null, statusCode);
 
         // Act
@@ -83,10 +83,10 @@ internal sealed class UpdateServiceTests
     public async Task Check_WithoutConnectionAfterDownload_OffersVerifiedInstaller(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await update.DownloadAsync(cancellationToken);
         update.Releases.Failure = new HttpRequestException("The network is unreachable.");
-        update.Restart();
+        await update.RestartAsync();
 
         // Act
         var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Ready, cancellationToken);
@@ -99,7 +99,7 @@ internal sealed class UpdateServiceTests
     public async Task Check_LaterReleaseAfterDownload_DeletesPreviousInstaller(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await update.DownloadAsync(cancellationToken);
         update.Releases.Pages = [[FakeReleaseSource.CreateRelease("2027.2.0", "RevitLookup-2027.2.0-SingleUser.msi")]];
 
@@ -115,7 +115,7 @@ internal sealed class UpdateServiceTests
     public async Task Download_AvailableUpdate_ReportsProgressAndWritesInstaller(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
         var sizes = new List<long?>();
         update.Service.StateChanged += (_, state) => sizes.Add(state.DownloadedSize);
@@ -136,7 +136,7 @@ internal sealed class UpdateServiceTests
     public async Task Download_CanceledDownload_DeletesPartialFile(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         using var stream = new EndlessStream();
         update.Releases.OpenContent = () => stream;
         await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
@@ -155,7 +155,7 @@ internal sealed class UpdateServiceTests
     public async Task Download_SlowDownload_ReportsConnectionAfterThirtyMinutes(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         using var stream = new EndlessStream();
         update.Releases.OpenContent = () => stream;
         await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
@@ -178,7 +178,7 @@ internal sealed class UpdateServiceTests
     public async Task Download_DifferentContent_ReportsDamagedFileAndDownloadsAgain(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         update.Releases.OpenContent = static () => new MemoryStream(new byte[FakeReleaseSource.Content.Length]);
         await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
 
@@ -197,7 +197,7 @@ internal sealed class UpdateServiceTests
     public async Task Download_OtherPublisher_DeletesInstaller(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate { IsSigned = false };
+        await using var update = new TestUpdate { IsSigned = false };
         await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
 
         // Act
@@ -212,9 +212,9 @@ internal sealed class UpdateServiceTests
     public async Task Check_DownloadedInstaller_IsUsedAgain(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await update.DownloadAsync(cancellationToken);
-        update.Restart();
+        await update.RestartAsync();
 
         // Act
         await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Ready, cancellationToken);
@@ -227,10 +227,10 @@ internal sealed class UpdateServiceTests
     public async Task Check_DamagedInstaller_OffersDownload(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await update.DownloadAsync(cancellationToken);
         await File.WriteAllTextAsync(update.PackagePath, "Damaged", cancellationToken);
-        update.Restart();
+        await update.RestartAsync();
 
         // Act
         var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
@@ -243,9 +243,9 @@ internal sealed class UpdateServiceTests
     public async Task Install_OpenRevit_StartsUpdaterOnceAfterRevitCloses(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await update.DownloadAsync(cancellationToken);
-        await update.RunAsync(service => service.InstallAsync(cancellationToken), UpdateStage.Waiting, cancellationToken);
+        await update.RequestInstallationAsync(cancellationToken);
         await update.Service.InstallAsync(cancellationToken);
         var installationsBefore = update.StartedInstallations.Count;
 
@@ -270,9 +270,9 @@ internal sealed class UpdateServiceTests
     public async Task Install_CanceledWait_ReturnsToReady(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await update.DownloadAsync(cancellationToken);
-        await update.RunAsync(service => service.InstallAsync(cancellationToken), UpdateStage.Waiting, cancellationToken);
+        await update.RequestInstallationAsync(cancellationToken);
 
         // Act
         await update.RunAsync(service => service.CancelAsync(cancellationToken), UpdateStage.Ready, cancellationToken);
@@ -287,9 +287,9 @@ internal sealed class UpdateServiceTests
     public async Task Install_FileChangedDuringWait_OffersDownload(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await update.DownloadAsync(cancellationToken);
-        await update.RunAsync(service => service.InstallAsync(cancellationToken), UpdateStage.Waiting, cancellationToken);
+        await update.RequestInstallationAsync(cancellationToken);
         await File.WriteAllTextAsync(update.PackagePath, "Damaged", cancellationToken);
 
         // Act
@@ -309,7 +309,7 @@ internal sealed class UpdateServiceTests
     public async Task Install_DeclinedAdministratorRights_ReportsCause(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate { StartFailure = new OperationCanceledException() };
+        await using var update = new TestUpdate { StartFailure = new OperationCanceledException() };
         await update.DownloadAsync(cancellationToken);
         update.CloseRevit();
 
@@ -325,12 +325,12 @@ internal sealed class UpdateServiceTests
     public async Task Start_RequestedInstallation_ContinuesWait(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await update.DownloadAsync(cancellationToken);
-        await update.RunAsync(service => service.InstallAsync(cancellationToken), UpdateStage.Waiting, cancellationToken);
+        await update.RequestInstallationAsync(cancellationToken);
 
         // Act
-        update.Restart();
+        await update.RestartAsync();
         await update.Service.CheckAsync(cancellationToken);
         var state = await update.Service.GetStateAsync(cancellationToken);
 
@@ -342,13 +342,13 @@ internal sealed class UpdateServiceTests
     public async Task Start_InstalledVersion_DeletesInstaller(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await StartInstallationAsync(update, cancellationToken);
         update.InstalledVersion = new ReleaseVersion(2027, 1, 0, IsPreview: false);
         update.Store.WriteResult(new InstallationResult { ExitCode = 0 });
 
         // Act
-        update.Restart();
+        await update.RestartAsync();
         var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Latest, cancellationToken);
 
         // Assert
@@ -360,12 +360,12 @@ internal sealed class UpdateServiceTests
     public async Task Start_PostponedInstallation_ContinuesWaitWithoutFailure(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await StartInstallationAsync(update, cancellationToken);
         update.Store.WriteResult(new InstallationResult { ExitCode = 1618, IsPostponed = true });
 
         // Act
-        update.Restart();
+        await update.RestartAsync();
         var state = await update.Service.GetStateAsync(cancellationToken);
 
         // Assert
@@ -377,7 +377,7 @@ internal sealed class UpdateServiceTests
     public async Task Start_ThreeFailedInstallations_OffersOnlyLink(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         var failures = new List<UpdateFailure>();
 
         // Act
@@ -385,7 +385,7 @@ internal sealed class UpdateServiceTests
         for (var attempt = 1; attempt <= 3; attempt++)
         {
             update.Store.WriteResult(new InstallationResult { ExitCode = 1603 });
-            update.Restart();
+            await update.RestartAsync();
             var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Failed, cancellationToken);
             failures.Add(state.Failure!);
 
@@ -414,11 +414,11 @@ internal sealed class UpdateServiceTests
     public async Task Start_UpdaterWithoutResult_CountsFailure(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await StartInstallationAsync(update, cancellationToken);
 
         // Act
-        update.Restart();
+        await update.RestartAsync();
         var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Failed, cancellationToken);
 
         // Assert
@@ -429,9 +429,9 @@ internal sealed class UpdateServiceTests
     public async Task Check_LaterReleaseAfterFailures_ResetsCount(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await StartInstallationAsync(update, cancellationToken);
-        update.Restart();
+        await update.RestartAsync();
         update.Releases.Pages = [[FakeReleaseSource.CreateRelease("2027.1.1", "RevitLookup-2027.1.1-SingleUser.msi")]];
 
         // Act

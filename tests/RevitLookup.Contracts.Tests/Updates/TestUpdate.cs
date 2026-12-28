@@ -25,11 +25,12 @@ namespace RevitLookup.Contracts.Tests.Updates;
 ///     Runs the update of an installed RevitLookup 2027.0.4 in a temporary folder.
 /// </summary>
 /// <remarks>The object replaces the signature check, the open Revit processes, and the updater.</remarks>
-internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater, IDisposable
+internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater, IAsyncDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"RevitLookup.Tests.{Guid.NewGuid():N}");
     private readonly ConcurrentQueue<(string PackagePath, string Sha256)> _startedInstallations = new();
     private TaskCompletionSource _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private TaskCompletionSource _wait = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="TestUpdate" /> class.
@@ -97,11 +98,14 @@ internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater
     public IEnumerable<string> FileNames => Directory.Exists(_folder) ? new DirectoryInfo(_folder).GetFiles().Select(static file => file.Name) : [];
 
     /// <summary>
-    ///     Replaces the background process.
+    ///     Ends the background process and starts the next one.
     /// </summary>
-    public void Restart()
+    /// <returns>A task that represents the asynchronous restart.</returns>
+    public async Task RestartAsync()
     {
+        await Service.StopAsync();
         _exit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _wait = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Service = CreateService();
         Service.Start();
     }
@@ -123,6 +127,18 @@ internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater
     {
         await RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
         await RunAsync(service => service.DownloadAsync(cancellationToken), UpdateStage.Ready, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Requests the installation while Revit is open.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous request.</returns>
+    /// <remarks>The task completes after the first check of the installer, when the service waits for the end of Revit.</remarks>
+    public async Task RequestInstallationAsync(CancellationToken cancellationToken)
+    {
+        await RunAsync(service => service.InstallAsync(cancellationToken), UpdateStage.Waiting, cancellationToken);
+        await _wait.Task.WaitAsync(cancellationToken);
     }
 
     /// <summary>
@@ -169,6 +185,8 @@ internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater
     /// <inheritdoc />
     public Task WaitForExitAsync(CancellationToken cancellationToken)
     {
+        _wait.TrySetResult();
+
         return _exit.Task.WaitAsync(cancellationToken);
     }
 
@@ -184,8 +202,11 @@ internal sealed class TestUpdate : ISignatureVerifier, IRevitProcesses, IUpdater
     }
 
     /// <inheritdoc />
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
+        // Windows doesn't delete a file that the service reads
+        await Service.StopAsync();
+
         if (Directory.Exists(_folder))
         {
             Directory.Delete(_folder, recursive: true);

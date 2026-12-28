@@ -27,7 +27,7 @@ internal sealed class UpdateRelayTests
     public async Task GetState_LaterConnection_ReturnsStateOfBackgroundProcess(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
         var relay = new UpdateRelay(Timeout, _timeProvider);
 
@@ -59,8 +59,8 @@ internal sealed class UpdateRelayTests
     public async Task Connect_NextBackgroundProcess_RaisesItsEvents(CancellationToken cancellationToken)
     {
         // Arrange
-        using var previousUpdate = new TestUpdate();
-        using var nextUpdate = new TestUpdate();
+        await using var previousUpdate = new TestUpdate();
+        await using var nextUpdate = new TestUpdate();
         var relay = new UpdateRelay(Timeout, _timeProvider);
         relay.Connect(previousUpdate.Service);
         relay.Disconnect(previousUpdate.Service);
@@ -106,7 +106,7 @@ internal sealed class UpdateRelayTests
     public async Task Connect_AfterInstallation_ReturnsStateOfNextBackgroundProcess(CancellationToken cancellationToken)
     {
         // Arrange
-        using var update = new TestUpdate();
+        await using var update = new TestUpdate();
         var relay = new UpdateRelay(Timeout, _timeProvider);
         relay.ReportInstallation();
 
