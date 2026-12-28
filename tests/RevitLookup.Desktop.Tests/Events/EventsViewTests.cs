@@ -76,13 +76,14 @@ internal sealed class EventsViewTests
 
         // Assert
         var elements = events.Arguments.Content!.Members.Single(member => member.Name is "GetModifiedElementIds()");
+        var doorCount = desktop.Addin.Revit.Session.Document!.GetElements("Doors").GroupBy(static door => door.Level).First().Count();
 
         using (Assert.Multiple())
         {
             await Assert.That(events.SelectedRow).IsEqualTo(events.Rows[0]);
             await Assert.That(elements.Items.Count).IsEqualTo(12);
             await Assert.That(elements.Items).All(item => item.OpenCommand.CanExecute(null));
-            await Assert.That(elements.OtherItemsText).IsEqualTo("And 14 more");
+            await Assert.That(elements.OtherItemsText).IsEqualTo($"And {doorCount - elements.Items.Count} more");
         }
     }
 
