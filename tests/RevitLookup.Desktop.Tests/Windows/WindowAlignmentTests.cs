@@ -191,12 +191,12 @@ internal sealed class WindowAlignmentTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task SectionMenu_EachSection_EndsOnLineOfPanelsAboveFooter(bool isPaneOpen, CancellationToken cancellationToken)
+    public async Task SectionMenu_EachSection_EndsOnLineOfPanelsWithoutFooter(bool isPaneOpen, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, WindowState.Normal, isPaneOpen, cancellationToken);
-        window.Open(Section.Model);
+        window.Open(Section.Settings);
         var panelBottom = window.FindIslands()[0].Bottom;
 
         // Act
