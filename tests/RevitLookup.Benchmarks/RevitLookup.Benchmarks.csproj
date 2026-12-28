@@ -16,6 +16,11 @@
         <ProjectReference Include="..\..\source\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
     </ItemGroup>
 
+    <!-- The drawing of the released version is the baseline -->
+    <ItemGroup>
+        <Compile Include="..\RevitLookup.Tests\Geometry\Released\*.cs" Exclude="..\RevitLookup.Tests\Geometry\Released\*Tests.cs" LinkBase="Released"/>
+    </ItemGroup>
+
     <!-- The add-in references WPF. The measured types don't use it, and Linux has no desktop runtime. -->
     <Target Name="RemoveDesktopRuntime" BeforeTargets="GenerateBuildRuntimeConfigurationFiles" Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
         <ItemGroup>
