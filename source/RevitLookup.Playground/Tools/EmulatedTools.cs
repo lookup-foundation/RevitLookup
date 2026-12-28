@@ -18,6 +18,7 @@ using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.Selection;
 using RevitLookup.Playground.Sessions;
 
 namespace RevitLookup.Playground.Tools;
@@ -28,8 +29,10 @@ namespace RevitLookup.Playground.Tools;
 /// <param name="revit">The Revit with the document.</param>
 /// <param name="queue">The queue of the requests.</param>
 /// <param name="objects">The open objects.</param>
+/// <param name="reader">The reader of the objects.</param>
+/// <param name="selection">The selection in Revit.</param>
 /// <param name="folders">The folders with the settings.</param>
-internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, RevitFolders folders) : ITools
+internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, ObjectReader reader, EmulatedSelection selection, RevitFolders folders) : ITools
 {
     /// <inheritdoc />
     public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
@@ -49,7 +52,7 @@ internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, Ope
         return queue.RunAsync(() =>
         {
             var openObject = objects.Get(request.ObjectId, revit.Session.Document);
-            if (openObject.Item.Actions.All(action => action.Id != request.ActionId))
+            if (reader.Describe(openObject).Actions.All(action => action.Id != request.ActionId))
             {
                 throw new ContractException(new NotFoundError { MissingPart = request.ActionId });
             }
@@ -64,6 +67,10 @@ internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, Ope
         {
             case SampleElement.DeleteActionId when openObject.Item is SampleElement element:
                 EmulatedEditing.Delete(revit, [element]);
+
+                return [];
+            case ObjectReader.SelectActionId or ObjectReader.ShowActionId:
+                selection.SelectObjects([openObject]);
 
                 return [];
             case SampleCommands.PostActionId:

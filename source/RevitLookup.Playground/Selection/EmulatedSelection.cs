@@ -13,9 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
@@ -77,7 +75,7 @@ internal sealed class EmulatedSelection : ISelection
         return _queue.RunAsync(() =>
         {
             var selectedObjects = request.ObjectIds.Select(id => _objects.Open(GetSelectableObject(id))).ToArray();
-            Select(selectedObjects);
+            SelectObjects(selectedObjects);
 
             return selectedObjects.Length;
         }, cancellationToken);
@@ -113,7 +111,7 @@ internal sealed class EmulatedSelection : ISelection
         _revit.Run(() =>
         {
             var selectedObjects = elements.Select(_objects.Open).ToArray();
-            Select(selectedObjects);
+            SelectObjects(selectedObjects);
 
             return selectedObjects.Length;
         });
@@ -200,13 +198,15 @@ internal sealed class EmulatedSelection : ISelection
     private OpenObject GetSelectableObject(string id)
     {
         var openObject = _objects.Get(id, _revit.Session.Document);
-        var canSelect = openObject.Item is SampleElement
-                        || (openObject.Element is not null && EmulatedSession.GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.GeometrySelection) && openObject.Item.Shape is { Kind: ShapeKind.Curve or ShapeKind.CurveLoop or ShapeKind.Face or ShapeKind.Solid });
 
-        return canSelect ? openObject : throw new ContractException(new NotFoundError { MissingPart = id });
+        return openObject.Item is SampleElement || _reader.CanSelectGeometry(openObject) ? openObject : throw new ContractException(new NotFoundError { MissingPart = id });
     }
 
-    private void Select(IReadOnlyList<OpenObject> selectedObjects)
+    /// <summary>
+    ///     Replaces the selection.
+    /// </summary>
+    /// <param name="selectedObjects">The elements and the geometry.</param>
+    public void SelectObjects(IReadOnlyList<OpenObject> selectedObjects)
     {
         if (_selectedObjects.Count != selectedObjects.Count || !_selectedObjects.Zip(selectedObjects).All(static pair => pair.First.IsSame(pair.Second)))
         {
@@ -217,7 +217,7 @@ internal sealed class EmulatedSelection : ISelection
 
     private void RemoveMissingObjects()
     {
-        Select(_selectedObjects.Where(selectedObject => selectedObject.Exists(_revit.Session.Document)).ToArray());
+        SelectObjects(_selectedObjects.Where(selectedObject => selectedObject.Exists(_revit.Session.Document)).ToArray());
     }
 
     private sealed record PendingPick(PickKind Kind, TaskCompletionSource<OpenObject?> Completion);

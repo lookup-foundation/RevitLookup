@@ -15,13 +15,16 @@
 using System.Collections;
 using System.Globalization;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.Sessions;
 
 namespace RevitLookup.Playground.Inspection;
 
@@ -34,6 +37,22 @@ namespace RevitLookup.Playground.Inspection;
 /// <param name="defaultValues">The values of the members that the sample doesn't specify.</param>
 internal sealed class ObjectReader(SampleSession session, OpenObjects objects, ObjectMembers members, DefaultValues defaultValues)
 {
+    /// <summary>
+    ///     The identifier of the action that selects geometry.
+    /// </summary>
+    public const string SelectActionId = "select";
+
+    /// <summary>
+    ///     The identifier of the action that moves the active view to geometry.
+    /// </summary>
+    public const string ShowActionId = "show";
+
+    private static readonly ObjectAction[] GeometryActions =
+    [
+        new() { Id = SelectActionId, Name = "Select in Revit", Shortcut = "F6", CanExecute = true, ChangesModel = false },
+        new() { Id = ShowActionId, Name = "Show in Revit", Shortcut = "F7", CanExecute = true, ChangesModel = false }
+    ];
+
     /// <summary>
     ///     Opens the object at a path.
     /// </summary>
@@ -76,8 +95,19 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             BaseTypes = members.GetBaseTypes(openObject.Item.Type),
             Element = openObject.Item is SampleElement element ? new ElementReference { DocumentId = element.Document.Id, ElementId = element.Id } : null,
             PreviewKind = openObject.Item.PreviewKind,
-            Actions = openObject.Item.Actions
+            Actions = CanSelectGeometry(openObject) ? [..openObject.Item.Actions, ..GeometryActions] : openObject.Item.Actions
         };
+    }
+
+    /// <summary>
+    ///     Determines whether the emulated Revit can select an object that isn't an element.
+    /// </summary>
+    /// <param name="openObject">The object.</param>
+    /// <returns><see langword="true" /> if the object is a face, an edge, a curve, or a solid of an element and the version of Revit can select it; otherwise, <see langword="false" />.</returns>
+    public bool CanSelectGeometry(OpenObject openObject)
+    {
+        return openObject is { Element: not null, Item.Shape.Kind: ShapeKind.Curve or ShapeKind.CurveLoop or ShapeKind.Face or ShapeKind.Solid, Item: not SampleElement }
+               && EmulatedSession.GetCapabilities(session.RevitVersion).Contains(RevitCapability.GeometrySelection);
     }
 
     /// <summary>
