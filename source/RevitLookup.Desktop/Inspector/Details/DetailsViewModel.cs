@@ -13,14 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 
@@ -51,7 +49,6 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ILogger<DetailsViewModel> _logger;
     private readonly ObjectReader _objectReader;
-    private readonly OpenObjects _openObjects;
     private readonly SettingsFile<DetailsSettings> _settings;
     private readonly TimeProvider _timeProvider;
     private InspectorRow? _row;
@@ -63,16 +60,14 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     ///     Initializes a new instance of the <see cref="DetailsViewModel" /> class.
     /// </summary>
     /// <param name="objectReader">The requests to Revit.</param>
-    /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="settings">The choice of a person for the pane.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public DetailsViewModel(ObjectReader objectReader, OpenObjects openObjects, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
+    public DetailsViewModel(ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
     {
         _detailsReader = new DetailsReader(objectReader);
         _objectReader = objectReader;
-        _openObjects = openObjects;
         _settings = settings;
         _generalSettings = generalSettings;
         _timeProvider = timeProvider;
@@ -155,7 +150,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         try
         {
             await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
-            supplement = await _detailsReader.ReadAsync(subject, cancellationToken);
+            supplement = _row is MemberRow { HasCutText: true } member ? new DetailsSupplement { Text = await member.ReadTextAsync(cancellationToken) } : await _detailsReader.ReadAsync(subject, cancellationToken);
         }
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
@@ -200,12 +195,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         try
         {
-            var objectIds = await _objectReader.RunActionAsync(objectId, action.Id, cancellationToken);
-            if (objectIds.Count > 0)
-            {
-                step.OpenTarget(new SelectionTarget { SelectedIds = objectIds, Name = string.Create(CultureInfo.InvariantCulture, $"{action.Name} ({objectIds.Count:N0})") }, isNewWindow: false);
-                _openObjects.Release(objectIds);
-            }
+            step.OpenResult(action, await _objectReader.RunActionAsync(objectId, action.Id, cancellationToken));
         }
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
@@ -276,7 +266,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         return (_row, _step) switch
         {
             (_, { Failure: not null }) => null,
-            (MemberRow member, MembersStep { Target: ObjectTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, PreviousText = member.PreviousText },
+            (MemberRow member, MembersStep { Target: ObjectTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, PreviousText = member.PreviousText, HasCutText = member.HasCutText },
             (ItemRow { Item: { } item }, _) => new ObjectSubject { Object = item, IsListItem = true },
             (null, MembersStep { InspectedObject: { } inspectedObject }) => new ObjectSubject { Object = inspectedObject },
             (null, { Target: CollectionTarget target }) => new CollectionSubject(target),

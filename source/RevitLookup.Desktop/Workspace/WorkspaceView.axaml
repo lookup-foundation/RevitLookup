@@ -14,6 +14,8 @@
     <sections:SectionLayout
         x:Name="Layout"
         Header="{Binding #View.Header}"
+        BottomHeight="{Binding BottomPanel.Height}"
+        IsBottomVisible="{Binding BottomPanel.IsOpen}"
         IsDetailsVisible="{Binding Inspector.Details.IsVisible, Mode=OneWayToSource}"
         IsDetailsVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
         IsSideSearchOpen="{Binding Explorer.IsSearchOpen}">
@@ -35,8 +37,11 @@
         <sections:SectionLayout.Details>
             <details:DetailsView DataContext="{Binding Inspector.Details}" />
         </sections:SectionLayout.Details>
+        <sections:SectionLayout.Bottom>
+            <workspace:BottomPanelView />
+        </sections:SectionLayout.Bottom>
         <sections:SectionLayout.Footer>
-            <inspector:InspectorStatusView DataContext="{Binding Inspector}" />
+            <workspace:WorkspaceStatusView />
         </sections:SectionLayout.Footer>
         <inspector:InspectorView DataContext="{Binding Inspector}" IsWaiting="{Binding #View.((workspace:WorkspaceViewModel)DataContext).IsWaiting}" />
     </sections:SectionLayout>

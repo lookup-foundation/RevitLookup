@@ -140,12 +140,15 @@ internal sealed class EmulatedTree : ITree
         var element = item as SampleElement;
         var hasRepeatedName = element is not null && element.Name.Equals(parent.Name, StringComparison.OrdinalIgnoreCase);
 
+        // Only the path in the search finds an object without a key
+        var openObject = item.Key is null ? _reader.Open(FoundTree.FindText(parent.Id)!) : _objects.Open(item);
+
         return new TreeRow
         {
             RowId = $"{parent.Id}/{item.Key}",
             Name = hasRepeatedName ? element!.Key : item.Name,
             Description = hasRepeatedName ? element!.Mark : item.Description,
-            ObjectId = _objects.Open(item).Id,
+            ObjectId = openObject.Id,
             ChildCount = 0
         };
     }

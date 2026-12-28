@@ -15,17 +15,22 @@
 namespace RevitLookup.Desktop.Sections;
 
 /// <summary>
-///     Specifies the half of a section that receives the keys.
+///     Specifies the part of a section that receives the keys.
 /// </summary>
 internal enum SectionPart
 {
     /// <summary>
-    ///     The content in the middle, and each place outside the island at the left.
+    ///     The content in the middle, and each place outside the other parts.
     /// </summary>
     Content,
 
     /// <summary>
     ///     The island at the left with its tools and its search.
     /// </summary>
-    Side
+    Side,
+
+    /// <summary>
+    ///     The island at the bottom.
+    /// </summary>
+    Bottom
 }

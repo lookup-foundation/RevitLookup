@@ -1,0 +1,42 @@
+<DataTemplates
+    x:Class="RevitLookup.Desktop.Inspector.Values.ContentTemplates"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:values="using:RevitLookup.Desktop.Inspector.Values">
+
+    <inspection:ValueTemplates />
+    <DataTemplate DataType="values:FlagValue">
+        <TextBlock
+            Classes.muted="{Binding !Value}"
+            VerticalAlignment="Center"
+            Text="{Binding Text}" />
+    </DataTemplate>
+    <DataTemplate DataType="values:LabelValue">
+        <DockPanel VerticalAlignment="Center" HorizontalSpacing="8">
+            <TextBlock Text="{Binding Label}" />
+            <TextBlock
+                Classes="muted"
+                Text="{Binding Id}"
+                TextTrimming="CharacterEllipsis"
+                ToolTip.Tip="{Binding Id}" />
+        </DockPanel>
+    </DataTemplate>
+    <DataTemplate DataType="values:AbsentValue">
+        <ui:Badge
+            Padding="6,2"
+            Content="{Binding Name}"
+            ToolTip.Tip="{Binding Detail}" />
+    </DataTemplate>
+    <DataTemplate DataType="values:PictureValue">
+        <StackPanel
+            VerticalAlignment="Center"
+            Orientation="Horizontal"
+            Spacing="8">
+            <ui:SymbolIcon Classes="muted" Symbol="Image" />
+            <TextBlock VerticalAlignment="Center" Text="{Binding Text}" />
+        </StackPanel>
+    </DataTemplate>
+
+</DataTemplates>

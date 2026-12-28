@@ -14,15 +14,20 @@
 
 using System.ComponentModel;
 using System.Globalization;
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Selection;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Inspection;
+using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Values;
+using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -57,7 +62,7 @@ internal sealed partial class RowListView : UserControl
     /// <summary>
     ///     The width of the values that the names don't occupy.
     /// </summary>
-    /// <remarks>The view of an <see cref="InvalidOperationException" /> with the mark of an outdated row is narrower.</remarks>
+    /// <remarks>The view of an <see cref="InvalidOperationException" /> has a width of 177 pixels.</remarks>
     private const double MinValueWidth = 184;
 
     // The list, its items, and the template of a row have these paddings
@@ -79,6 +84,7 @@ internal sealed partial class RowListView : UserControl
     public RowListView()
     {
         InitializeComponent();
+        DataTemplates.AddRange(new ContentTemplates());
 
         List.LayoutUpdated += OnListLayoutUpdated;
         AddHandler(PointerReleasedEvent, OnPointerReleasedPreview, RoutingStrategies.Tunnel);
@@ -100,6 +106,12 @@ internal sealed partial class RowListView : UserControl
         get => GetValue(HasIconsProperty);
         set => SetValue(HasIconsProperty, value);
     }
+
+    /// <summary>
+    ///     Gets or sets the open object, whose commands act on the selected rows.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial InspectorViewModel? Inspector { get; set; }
 
     /// <inheritdoc />
     protected override void OnDataContextChanged(EventArgs eventArgs)
@@ -145,7 +157,7 @@ internal sealed partial class RowListView : UserControl
 
         _isUpdatingRows = true;
         List.ItemsSource = _step?.Rows;
-        List.SelectedItem = _step?.SelectedRow;
+        ShowSelection();
         _isUpdatingRows = false;
         _visibleRange = null;
 
@@ -153,6 +165,35 @@ internal sealed partial class RowListView : UserControl
         if (hasFocus)
         {
             List.Focus();
+        }
+    }
+
+    // An assignment to the property of the list deselects the other rows
+    private void Select(IReadOnlyList<InspectorRow> rows, InspectorRow? mainRow)
+    {
+        _isUpdatingRows = true;
+        _step!.Select(rows, mainRow);
+        _isUpdatingRows = false;
+    }
+
+    private void ShowSelection()
+    {
+        List.SelectedItem = _step?.SelectedRow;
+
+        if (_step is not { SelectedRows.Count: > 1 })
+        {
+            return;
+        }
+
+        var selectedRows = _step.SelectedRows.ToHashSet();
+        using var batch = List.Selection.BatchUpdate();
+
+        foreach (var (index, row) in _step.Rows.Index())
+        {
+            if (selectedRows.Contains(row))
+            {
+                List.Selection.Select(index);
+            }
         }
     }
 
@@ -215,7 +256,7 @@ internal sealed partial class RowListView : UserControl
             case nameof(InspectorStep.LongestNames):
                 UpdateLongestName();
                 break;
-            case nameof(InspectorStep.SelectedRow) when !_isUpdatingRows:
+            case nameof(InspectorStep.SelectedRow) when !_isUpdatingRows && ReferenceEquals(List.ItemsSource, _step!.Rows):
                 List.SelectedItem = _step!.SelectedRow;
                 break;
         }
@@ -230,10 +271,12 @@ internal sealed partial class RowListView : UserControl
 
     private void OnListSelectionChanged(object? sender, SelectionChangedEventArgs eventArgs)
     {
-        if (!_isUpdatingRows && _step is not null)
+        if (_isUpdatingRows || _step is null)
         {
-            _step.SelectedRow = List.SelectedItem as InspectorRow;
+            return;
         }
+
+        Select(List.Selection.SelectedItems.OfType<InspectorRow>().ToArray(), List.SelectedItem as InspectorRow);
     }
 
     // The click of a button has no modifiers, and the release of the pointer before it has them
@@ -260,6 +303,27 @@ internal sealed partial class RowListView : UserControl
         }
     }
 
+    private async void OnListContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
+    {
+        if (Inspector is not { } inspector || _step is not { } step || eventArgs.Source is not Visual source || FindRow(source) is not { } row || row is GroupRow)
+        {
+            return;
+        }
+
+        eventArgs.Handled = true;
+
+        Select(step.SelectedRows, row);
+
+        var menu = new RowMenu(inspector, step, format => Copy(format), this.OpenPage);
+        await CommandMenu.ShowAsync(List, eventArgs, inspector.DescribeSelectionAsync(), menu.CreateGroups);
+    }
+
+    // The application logs an exception of the clipboard
+    private async void Copy(CopyFormat? format)
+    {
+        await this.CopyAsync(await Inspector!.CreateCopyTextAsync(format));
+    }
+
     private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
         eventArgs.Handled = (eventArgs.KeyModifiers, eventArgs.Key) switch
@@ -268,8 +332,35 @@ internal sealed partial class RowListView : UserControl
             (KeyModifiers.Shift, Key.Enter) => OpenInNewWindow(_step?.SelectedRow),
             (KeyModifiers.None, Key.F8) => Repeat(_step?.SelectedRow),
             (KeyModifiers.Alt, Key.F8) => EvaluateInTransaction(_step?.SelectedRow),
+            (KeyModifiers.Control, Key.C) => CopySelection(),
+            (KeyModifiers.None, Key.F6) => Execute(Inspector?.SelectInRevitCommand),
+            (KeyModifiers.None, Key.F7) => Execute(Inspector?.ShowInRevitCommand),
             _ => false
         };
+    }
+
+    private bool CopySelection()
+    {
+        if (_step?.SelectedRow is null or GroupRow)
+        {
+            return false;
+        }
+
+        Copy(format: null);
+
+        return true;
+    }
+
+    private bool Execute(ICommand? command)
+    {
+        if (command is null || _step?.SelectedRow is null)
+        {
+            return false;
+        }
+
+        command.Execute(null);
+
+        return true;
     }
 
     private static InspectorRow? FindRow(Visual source)
@@ -287,6 +378,9 @@ internal sealed partial class RowListView : UserControl
             case MemberRow { CanOpen: true } member:
                 member.OpenCommand.Execute(null);
                 return true;
+            case MemberRow { IsParameter: true } parameter:
+                parameter.OpenParameter(isNewWindow: false);
+                return true;
             case ItemRow { CanOpen: true } item:
                 item.OpenCommand.Execute(null);
                 return true;
@@ -301,6 +395,9 @@ internal sealed partial class RowListView : UserControl
         {
             case MemberRow { CanOpen: true } member:
                 member.OpenInNewWindow();
+                return true;
+            case MemberRow { IsParameter: true } parameter:
+                parameter.OpenParameter(isNewWindow: true);
                 return true;
             case ItemRow { CanOpen: true } item:
                 item.OpenInNewWindow();

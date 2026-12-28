@@ -2,7 +2,6 @@
     x:Class="RevitLookup.Desktop.Inspector.RowListView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:items="using:RevitLookup.Desktop.Inspector.Items"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
@@ -105,39 +104,6 @@
     </UserControl.Styles>
 
     <UserControl.DataTemplates>
-        <inspection:ValueTemplates />
-        <DataTemplate DataType="values:FlagValue">
-            <TextBlock
-                Classes.muted="{Binding !Value}"
-                VerticalAlignment="Center"
-                Text="{Binding Text}" />
-        </DataTemplate>
-        <DataTemplate DataType="values:LabelValue">
-            <DockPanel VerticalAlignment="Center" HorizontalSpacing="8">
-                <TextBlock Text="{Binding Label}" />
-                <TextBlock
-                    Classes="muted"
-                    Text="{Binding Id}"
-                    TextTrimming="CharacterEllipsis"
-                    ToolTip.Tip="{Binding Id}" />
-            </DockPanel>
-        </DataTemplate>
-        <DataTemplate DataType="values:AbsentValue">
-            <ui:Badge
-                Padding="6,2"
-                Content="{Binding Name}"
-                ToolTip.Tip="{Binding Detail}" />
-        </DataTemplate>
-        <DataTemplate DataType="values:PictureValue">
-            <StackPanel
-                VerticalAlignment="Center"
-                Orientation="Horizontal"
-                Spacing="8">
-                <ui:SymbolIcon Classes="muted" Symbol="Image" />
-                <TextBlock VerticalAlignment="Center" Text="{Binding Text}" />
-            </StackPanel>
-        </DataTemplate>
-
         <DataTemplate DataType="inspector:GroupRow">
             <Button Theme="{StaticResource RowButtonTheme}" Command="{Binding ToggleCommand}">
                 <Grid ColumnDefinitions="24,Auto,*">
@@ -207,11 +173,6 @@
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Content="{Binding RoundedPreviousText, StringFormat='was {0}'}"
                         IsVisible="{Binding PreviousText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <ui:SymbolIcon
-                        Classes="muted small"
-                        IsVisible="{Binding IsOutdated}"
-                        Symbol="History"
-                        ToolTip.Tip="The model changed after the reading" />
                     <ContentControl Classes="actions" Content="{Binding}" />
                 </StackPanel>
             </Grid>
@@ -220,7 +181,7 @@
         <DataTemplate DataType="items:ItemRow">
             <Grid
                 Margin="24,0,0,0"
-                ColumnDefinitions="Auto,Auto,*,Auto,Auto"
+                ColumnDefinitions="Auto,Auto,*,Auto"
                 Background="Transparent">
                 <Panel Width="24" IsVisible="{Binding $parent[inspector:RowListView].HasIcons}" />
                 <Panel
@@ -245,16 +206,9 @@
                     MaxLines="1"
                     Text="{Binding Content, Converter={x:Static values:ContentConverters.Item}}"
                     TextTrimming="CharacterEllipsis" />
-                <ui:SymbolIcon
-                    Classes="muted small"
-                    Grid.Column="3"
-                    Margin="8,0"
-                    IsVisible="{Binding IsOutdated}"
-                    Symbol="History"
-                    ToolTip.Tip="The model changed after the reading" />
                 <Button
                     Theme="{StaticResource RowButtonTheme}"
-                    Grid.Column="4"
+                    Grid.Column="3"
                     Width="32"
                     HorizontalContentAlignment="Center"
                     AutomationProperties.Name="Open"
@@ -274,6 +228,8 @@
             Padding="8,4"
             AutomationProperties.Name="Members"
             Focusable="True"
+            SelectionMode="Multiple"
+            ContextRequested="OnListContextRequested"
             SelectionChanged="OnListSelectionChanged" />
         <Thumb
             x:Name="NameSplitter"

@@ -16,7 +16,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Reference.Elements;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
@@ -41,11 +43,12 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     ///     Initializes a new instance of the <see cref="MainViewModel" /> class.
     /// </summary>
     /// <param name="sections">The sections of the window.</param>
+    /// <param name="events">The events of Revit.</param>
     /// <param name="elements">The elements that the section Reference finds.</param>
     /// <param name="session">The session with the version and the documents of Revit.</param>
     /// <param name="settings">The settings with the background.</param>
     /// <param name="windowService">The service that opens a new window.</param>
-    public MainViewModel(IEnumerable<SectionViewModel> sections, ElementsViewModel elements, RevitSession session, SettingsFile<GeneralSettings> settings, IWindowService windowService)
+    public MainViewModel(IEnumerable<SectionViewModel> sections, EventsViewModel events, ElementsViewModel elements, RevitSession session, SettingsFile<GeneralSettings> settings, IWindowService windowService)
     {
         _sections = sections.ToDictionary(section => section.Section);
         _session = session;
@@ -53,6 +56,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         _windowService = windowService;
 
         Title = CreateTitle();
+        events.Opened += OnEventsOpened;
         elements.Found += OnElementsFound;
         session.StateChanged += OnSessionStateChanged;
         settings.Changed += OnSettingsChanged;
@@ -147,6 +151,17 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OnElementsFound(object? sender, IReadOnlyList<string> objectIds)
     {
         OpenInModel(objectIds);
+    }
+
+    // The section Model has no list of members without a document
+    private void OnEventsOpened(object? sender, IReadOnlyList<InspectorTarget> path)
+    {
+        if (_sections[Section] is not WorkspaceViewModel { Explorer.HasDocument: true })
+        {
+            Section = Section.Revit;
+        }
+
+        ((WorkspaceViewModel)_sections[Section]).Inspector.OpenPath(path);
     }
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)

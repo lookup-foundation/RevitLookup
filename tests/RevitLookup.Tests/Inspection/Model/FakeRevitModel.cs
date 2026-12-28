@@ -118,6 +118,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
+    public SampleDocument? FindEventDocument(EventArgs eventArgs)
+    {
+        return (eventArgs as SampleEventArgs)?.Document;
+    }
+
+    /// <inheritdoc />
     public object? FindPathStart(string name, SampleDocument? document)
     {
         if (name == "Document")
@@ -171,7 +177,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// <inheritdoc />
     public bool IsValid(object value)
     {
-        return value is not SampleLayer { IsValid: false };
+        return value is not (SampleLayer { IsValid: false } or SampleEventArgs { IsValid: false } or SampleDocument { IsOpen: false });
     }
 
     /// <inheritdoc />

@@ -100,7 +100,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                     isMemberRead = true;
                 }
 
-                yield return Convert(member, type, source, limits, batch);
+                yield return Convert(member, member.PathStep, type, source, limits, batch);
             }
         }
 
@@ -128,7 +128,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
                 isMemberRead = true;
                 yield return reader.Member is { } member
-                    ? Convert(member, ObjectType.FromValue(reader.Owner.Value), reader.Owner, limits, batch)
+                    ? Convert(member, reader.StepText, ObjectType.FromValue(reader.Owner.Value), reader.Owner, limits, batch)
                     : CreateMissingMember(ObjectType.FromValue(reader.Owner.Value), reader.MissingStep!);
             }
         }
@@ -178,11 +178,11 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         InspectedMember ConvertMember()
         {
-            return Convert(member, type, source, new ValueLimits(MaxItemCount: 0, int.MaxValue), batch);
+            return Convert(member, member.PathStep, type, source, new ValueLimits(MaxItemCount: 0, int.MaxValue), batch);
         }
     }
 
-    private InspectedMember Convert(DecomposedMember member, ObjectType type, InspectedSource<TDocument> owner, ValueLimits limits, ObjectBatch<TDocument> batch)
+    private InspectedMember Convert(DecomposedMember member, string pathStep, ObjectType type, InspectedSource<TDocument> owner, ValueLimits limits, ObjectBatch<TDocument> batch)
     {
         var declaration = catalog.Describe(member, type);
 
@@ -206,7 +206,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             return declaration with
             {
                 State = MemberState.Evaluated,
-                Value = _converter.Convert(member.Value, member.MemberInfo, member.PathStep, owner, limits, batch),
+                Value = _converter.Convert(member.Value, member.MemberInfo, pathStep, owner, limits, batch),
                 ComputationMilliseconds = isCalled ? member.ComputationTime : null,
                 AllocatedBytes = isCalled ? member.AllocatedBytes : null
             };

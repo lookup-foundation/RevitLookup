@@ -51,6 +51,11 @@ string[] typeNames =
     "Autodesk.Revit.DB.Events.DocumentChangedEventArgs",
     "Autodesk.Revit.DB.Events.DocumentClosedEventArgs",
     "Autodesk.Revit.DB.Events.DocumentOpenedEventArgs",
+    "Autodesk.Revit.DB.Events.DocumentSavedEventArgs",
+    "Autodesk.Revit.DB.Events.DocumentSavingEventArgs",
+    "Autodesk.Revit.DB.Events.FailuresProcessingEventArgs",
+    "Autodesk.Revit.DB.Events.FileExportedEventArgs",
+    "Autodesk.Revit.DB.Events.FileExportingEventArgs",
     "Autodesk.Revit.DB.ExtensibleStorage.Field",
     "Autodesk.Revit.DB.ExtensibleStorage.Schema",
     "Autodesk.Revit.DB.ExternalService.ExternalService",
@@ -238,7 +243,7 @@ internal sealed record ApiMember(string Kind, string Name, string? ReturnType, b
 
     public string? Label { get; init; }
 
-    public string Signature => $"{Kind} {ReturnType} {Name}({string.Join(", ", Parameters.Select(parameter => parameter.Type))})";
+    public string Signature => $"{(IsPrivate ? "private " : string.Empty)}{Kind} {ReturnType} {Name}({string.Join(", ", Parameters.Select(parameter => parameter.Type))})";
 
     public IEnumerable<string> ReferencedTypes => ReturnType is null ? [] : Parameters.Select(parameter => parameter.Type).Append(ReturnType);
 

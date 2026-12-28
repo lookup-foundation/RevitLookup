@@ -12,6 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Members;
+
 namespace RevitLookup.Desktop.Inspector;
 
 /// <summary>
@@ -31,6 +38,17 @@ internal closed record InspectorTarget
     public string? DocumentId { get; init; }
 
     /// <summary>
+    ///     Gets the C# expression of the previous step that returns the content, or <see langword="null" /> if it has none.
+    /// </summary>
+    public CodeExpression? Code { get; init; }
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit finds the content by its path.
+    /// </summary>
+    /// <value>Defaults to <see langword="false" />, for example for an argument of an event and for the result of a member that a person evaluated.</value>
+    public bool HasPath { get; init; }
+
+    /// <summary>
     ///     Gets the identifiers of the objects that the step reads.
     /// </summary>
     public IReadOnlyList<string> ObjectIds => this switch
@@ -39,6 +57,32 @@ internal closed record InspectorTarget
         CollectionTarget collection => [collection.ObjectId],
         SelectionTarget selection => selection.SelectedIds
     };
+
+    /// <summary>
+    ///     Returns the name of the first step.
+    /// </summary>
+    /// <param name="inspectedObject">The object of the step.</param>
+    /// <returns>The class with the ID of an element, for example <c>Wall 850211</c>, or the name of another object.</returns>
+    public static string GetName(InspectedObject inspectedObject)
+    {
+        return inspectedObject.Element is { } element ? $"{TypeName.Shorten(inspectedObject.Type)} {element.ElementId}" : inspectedObject.Name;
+    }
+
+    /// <summary>
+    ///     Creates an <see cref="InspectorTarget" /> from the value of a member.
+    /// </summary>
+    /// <param name="member">The member with its value.</param>
+    /// <param name="code">The C# expression that returns the value, or <see langword="null" />.</param>
+    /// <returns>The <see cref="InspectorTarget" />, or <see langword="null" /> if the value is neither an object nor a collection with items.</returns>
+    public static InspectorTarget? Create(InspectedMember member, CodeExpression? code)
+    {
+        return member.Value switch
+        {
+            ObjectValue value => new ObjectTarget { ObjectId = value.ObjectId, Name = member.DisplayName, Code = code },
+            CollectionValue { ItemCount: > 0 } value => new CollectionTarget { ObjectId = value.ObjectId, Name = string.Create(CultureInfo.InvariantCulture, $"{member.DisplayName} ({value.ItemCount:N0})"), Code = code },
+            _ => null
+        };
+    }
 }
 
 /// <summary>

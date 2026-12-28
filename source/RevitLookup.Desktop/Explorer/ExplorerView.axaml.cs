@@ -20,11 +20,14 @@ using Avalonia.Controls.Presentation;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
-using Avalonia.Input.Platform;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
+using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.Explorer;
 
@@ -158,12 +161,12 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         }
     }
 
-    private async void OnTreeKeyDown(object? sender, KeyEventArgs eventArgs)
+    private void OnTreeKeyDown(object? sender, KeyEventArgs eventArgs)
     {
         if (eventArgs is { Key: Key.C, KeyModifiers: KeyModifiers.Control })
         {
             eventArgs.Handled = true;
-            await CopySelectionAsync();
+            Copy(format: null);
         }
     }
 
@@ -177,16 +180,33 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         }
     }
 
-    private async void OnCopyClick(object? sender, RoutedEventArgs eventArgs)
+    private async void OnTreeContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
     {
-        await CopySelectionAsync();
+        if (_viewModel is not { Tree.SelectedRows.Count: > 0 } viewModel || eventArgs.Source is not Control source || !Tree.TryGetRowModel<ExplorerRow>(source, out _))
+        {
+            return;
+        }
+
+        eventArgs.Handled = true;
+        await CommandMenu.ShowAsync(Tree, eventArgs, viewModel.DescribeSelectionAsync(), CreateMenuGroups);
     }
 
-    private async Task CopySelectionAsync()
+    private IEnumerable<IReadOnlyList<Control>> CreateMenuGroups(IReadOnlyList<InspectedObject> objects)
     {
-        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-        {
-            await clipboard.SetTextAsync(await _viewModel!.CreateCopyTextAsync());
-        }
+        var viewModel = _viewModel!;
+
+        return
+        [
+            [CommandMenu.CreateItem("Open in New Window", new KeyGesture(Key.Enter, KeyModifiers.Shift), () => OpenNewWindowCommand?.Execute(null), Symbol.WindowNew)],
+            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => viewModel.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => viewModel.SelectInRevitCommand.Execute(null), () => viewModel.ShowInRevitCommand.Execute(null)),
+            CommandMenu.CreateCopyItems(viewModel.GetCopyOptions(), format => Copy(format)),
+            CommandMenu.CreateDocumentationItems(viewModel.FindDocumentation(), this.OpenPage)
+        ];
+    }
+
+    // The application logs an exception of the clipboard
+    private async void Copy(CopyFormat? format)
+    {
+        await this.CopyAsync(await _viewModel!.CreateCopyTextAsync(format));
     }
 }

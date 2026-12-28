@@ -45,6 +45,7 @@ internal sealed class ShortcutsPageViewModel : SettingsPageViewModel
             new Shortcut("Open a section", "Ctrl+1 to Ctrl+7"),
             new Shortcut("Search in the tree", "Ctrl+K"),
             new Shortcut("Search in the members or on the page", "Ctrl+F"),
+            new Shortcut("Open the API documentation", "F1"),
             new Shortcut("Show or hide the details", "F4"),
             new Shortcut("Open in a new window", "Shift+Enter"),
             new Shortcut("Open a value in a new window", "Ctrl+Click"),
@@ -57,7 +58,9 @@ internal sealed class ShortcutsPageViewModel : SettingsPageViewModel
             new Shortcut("Go one step up the path", "Backspace"),
             new Shortcut("Read the values again", "F5"),
             new Shortcut("Evaluate one member again", "F8"),
-            new Shortcut("Evaluate in a transaction", "Alt+F8")
+            new Shortcut("Evaluate in a transaction", "Alt+F8"),
+            new Shortcut("Copy the value", "Ctrl+C"),
+            new Shortcut("Select all rows", "Ctrl+A")
         ]),
         new("Elements",
         [

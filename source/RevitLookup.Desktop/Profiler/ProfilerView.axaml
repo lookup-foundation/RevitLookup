@@ -1,0 +1,86 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Profiler.ProfilerView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:profiler="using:RevitLookup.Desktop.Profiler"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="profiler:ProfilerViewModel">
+
+    <Panel>
+        <DataGrid
+            x:Name="Table"
+            Classes="subtle"
+            Margin="4,8,0,0"
+            AutoGenerateColumns="False"
+            AutomationProperties.Name="Profiler"
+            CanUserSortColumns="False"
+            GridLinesVisibility="None"
+            HorizontalScrollBarVisibility="Disabled"
+            IsReadOnly="True"
+            IsVisible="{Binding !IsEmpty}"
+            ItemsSource="{Binding Members}"
+            RowHeight="32"
+            SelectedItem="{Binding SelectedMember}"
+            SelectionMode="Single"
+            Tapped="OnTableTapped">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Width="280" Header="Member">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="profiler:ProfiledMember">
+                            <TextBlock
+                                Theme="{StaticResource DataGridCellTextBlockTheme}"
+                                Text="{Binding Name}"
+                                TextTrimming="CharacterEllipsis"
+                                ToolTip.Tip="{Binding Row.Signature}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Width="*" Header="Part of the total time">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="profiler:ProfiledMember">
+                            <Grid
+                                Margin="12,0"
+                                ColumnDefinitions="*,56"
+                                ColumnSpacing="12">
+                                <ProgressBar
+                                    Height="8"
+                                    MinWidth="0"
+                                    MinHeight="8"
+                                    VerticalAlignment="Center"
+                                    Background="Transparent"
+                                    CornerRadius="2"
+                                    Maximum="1"
+                                    Value="{Binding SlowestFraction, Mode=OneWay}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding PercentText}" />
+                            </Grid>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn
+                    Width="128"
+                    x:DataType="profiler:ProfiledMember"
+                    Binding="{Binding TimeText}"
+                    Header="Time" />
+                <DataGridTextColumn
+                    Width="128"
+                    x:DataType="profiler:ProfiledMember"
+                    Binding="{Binding MemoryText}"
+                    Header="Memory" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <ui:EmptyState
+            Header="No evaluated members"
+            Description="Open an object to measure the time of its members."
+            IsVisible="{Binding IsEmpty}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="Timer" />
+            </ui:EmptyState.Icon>
+        </ui:EmptyState>
+    </Panel>
+
+</UserControl>

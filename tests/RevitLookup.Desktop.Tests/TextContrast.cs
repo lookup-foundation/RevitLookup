@@ -44,9 +44,15 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
         using var frame = window.CaptureRenderedFrame()!;
 
         return window.FindVisible<TextBlock>()
-            .Where(text => text.IsEffectivelyEnabled && !string.IsNullOrEmpty(text.Text))
+            .Where(text => text.IsEffectivelyEnabled && !string.IsNullOrEmpty(text.Text) && !IsBelowWindow(text))
             .Select(text => Measure(text, GetColor(frame, window.GetPlace(text).TopLeft)))
             .ToArray();
+
+        // A table creates the row after the last visible one
+        bool IsBelowWindow(TextBlock text)
+        {
+            return text.FindAncestorOfType<DataGridRow>() is not null && window.GetPlace(text).Top >= window.ClientSize.Height;
+        }
     }
 
     private static TextContrast Measure(TextBlock text, Color background)
@@ -67,6 +73,9 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
     private static Color GetColor(WriteableBitmap frame, Point point)
     {
         using var pixels = frame.Lock();
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(point.Y, pixels.Size.Height);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(point.X, pixels.Size.Width);
+
         var value = Marshal.ReadInt32(pixels.Address, (int)point.Y * pixels.RowBytes + (int)point.X * sizeof(int));
 
         return pixels.Format == Avalonia.Platform.PixelFormats.Rgba8888

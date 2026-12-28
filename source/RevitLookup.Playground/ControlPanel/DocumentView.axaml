@@ -67,6 +67,22 @@
                     OffContent="Commit"
                     OnContent="Reject" />
             </ui:SettingsCard>
+            <ui:SettingsCard Header="Files" Description="Raises the events of a save, a canceled save, or a failed export.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Save" />
+                </ui:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Save" Command="{Binding SaveCommand}" />
+                    <Button Content="Cancel" Command="{Binding CancelSaveCommand}" />
+                    <Button Content="Fail" Command="{Binding FailExportCommand}" />
+                </StackPanel>
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Idle Revit" Description="Raises 1,000 Idling events at once.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Clock" />
+                </ui:SettingsCard.HeaderIcon>
+                <Button Content="Raise" Command="{Binding IdleCommand}" />
+            </ui:SettingsCard>
         </StackPanel>
     </ScrollViewer>
 

@@ -28,17 +28,24 @@ internal sealed partial class ItemRow : InspectorRow
     /// <summary>
     ///     Initializes a new instance of the <see cref="ItemRow" /> class.
     /// </summary>
+    /// <param name="index">The position of the object in the collection.</param>
     /// <param name="objectId">The identifier of the object.</param>
     /// <param name="content">The content that the row shows until the reading, or <see langword="null" />.</param>
     /// <param name="open">A function that opens the object. The second argument is <see langword="true" /> for a new window.</param>
-    public ItemRow(string objectId, ItemContent? content, Action<ItemRow, bool> open)
+    public ItemRow(int index, string objectId, ItemContent? content, Action<ItemRow, bool> open)
     {
         _open = open;
+        Index = index;
         ObjectId = objectId;
         Content = content;
         IsPending = content is null;
         IsUnread = true;
     }
+
+    /// <summary>
+    ///     Gets the position of the object in the collection.
+    /// </summary>
+    public int Index { get; }
 
     /// <summary>
     ///     Gets the identifier of the object.
@@ -123,7 +130,6 @@ internal sealed partial class ItemRow : InspectorRow
         Content = content;
         IsPending = false;
         IsUnread = false;
-        IsOutdated = false;
     }
 
     [RelayCommand(CanExecute = nameof(CanOpen))]

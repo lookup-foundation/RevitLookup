@@ -128,7 +128,17 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// <returns>The member. If a part of the path has no member, the state of the result is <see cref="MemberState.Failed" />, and its name is the path.</returns>
     public InspectedMember Read(OpenObject openObject, string path, ReadLimits limits)
     {
-        return Resolve(openObject, path, (owner, member) => Read(owner, member, limits));
+        return Resolve(openObject, path, () =>
+        {
+            if (ObjectPath.TryParse(path, out var objectPath) && objectPath.Parts is [.., { Index: not null } itemPart])
+            {
+                return CreateResult(Follow(openObject, objectPath.Parts), itemPart);
+            }
+
+            var (owner, member) = Find(openObject, path);
+
+            return Read(owner, member, limits);
+        });
     }
 
     /// <summary>
@@ -139,7 +149,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// <returns>The member. If a part of the path has no member, the state of the result is <see cref="MemberState.Failed" />, and its name is the path.</returns>
     public InspectedMember ReadDeclaration(OpenObject openObject, string path)
     {
-        return Resolve(openObject, path, static (_, member) => member.Description);
+        return Resolve(openObject, path, () => Find(openObject, path).Member.Description);
     }
 
     /// <summary>
@@ -177,13 +187,19 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// </summary>
     /// <param name="item">The object.</param>
     /// <param name="name">The name of the member.</param>
-    /// <returns>The member. The methods without arguments come before the others.</returns>
+    /// <returns>The member that an empty filter selects, or another one. A member of a derived class and a method without parameters have priority.</returns>
     /// <exception cref="ContractException">The object has no such member.</exception>
     public ObjectMember FindMember(SampleObject item, string name)
     {
-        return members.GetMembers(item)
-            .Where(member => member.Declaration.Name == name)
-            .MinBy(static member => member.State is MemberState.ArgumentsRequired) ?? throw NotFound(name);
+        var candidates = members.GetMembers(item).Where(member => member.Declaration.Name == name).ToArray();
+        var types = candidates.Select(static member => member.DeclaringType).Distinct().ToArray();
+
+        return candidates
+            .OrderBy(static member => !member.Matches(new MemberFilter()))
+            .ThenBy(static member => member.State is MemberState.ArgumentsRequired)
+            .ThenBy(member => types.IndexOf(member.DeclaringType))
+            .ThenBy(static member => member.Declaration.Parameters?.Count)
+            .FirstOrDefault() ?? throw NotFound(name);
     }
 
     /// <summary>
@@ -197,13 +213,25 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         return GetItems(collection).Select((item, index) => objects.Open(item, item is SampleParameter ? $"{collection.Path}[\"{item.Name}\"]" : $"{collection.Path}[{index}]", collection));
     }
 
-    private InspectedMember Resolve(OpenObject openObject, string path, Func<OpenObject, ObjectMember, InspectedMember> select)
+    private static InspectedMember CreateResult(OpenObject item, PathPart part)
+    {
+        return new InspectedMember
+        {
+            Kind = MemberKind.Extension,
+            Name = part.Text,
+            DeclaringType = "System.Object",
+            ReturnType = item.Item.Type,
+            CanWrite = false,
+            State = MemberState.Evaluated,
+            Value = CreateValue(item)
+        };
+    }
+
+    private static InspectedMember Resolve(OpenObject openObject, string path, Func<InspectedMember> read)
     {
         try
         {
-            var (owner, member) = Find(openObject, path);
-
-            return select(owner, member);
+            return read();
         }
         catch (ContractException exception) when (exception.Error is NotFoundError)
         {
@@ -296,7 +324,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             bool flag => new BooleanValue { Value = flag, Text = flag ? "true" : "false" },
             double number => SampleValues.Number(number),
             InspectedValue result => result,
-            SampleObject item => new ObjectValue { ObjectId = objects.Open(item, GetPath(owner, member), owner).Id, Text = item.Description is null || item.Key is not null ? item.Text : $"{item.Text}, {item.Description}" },
+            SampleObject item => CreateValue(objects.Open(item, GetPath(owner, member), owner)),
             SampleCollection collection => new CollectionValue
             {
                 ObjectId = OpenCollection(owner, member, collection).Id,
@@ -306,6 +334,13 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             },
             SampleFailure failure => throw new InvalidOperationException(failure.Message)
         };
+    }
+
+    private static ObjectValue CreateValue(OpenObject openObject)
+    {
+        var item = openObject.Item;
+
+        return new ObjectValue { ObjectId = openObject.Id, Text = item.Description is null || item.Key is not null ? item.Text : $"{item.Text}, {item.Description}" };
     }
 
     private OpenObject OpenCollection(OpenObject owner, ObjectMember member, SampleCollection collection)

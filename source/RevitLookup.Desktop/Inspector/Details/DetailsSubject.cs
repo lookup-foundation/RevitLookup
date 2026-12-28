@@ -69,8 +69,7 @@ internal sealed record MemberSubject : DetailsSubject
     /// <summary>
     ///     Gets a value indicating whether the list received only the start of a text.
     /// </summary>
-    /// <remarks>Revit reads only a member without side effects again. An evaluation returns the full text.</remarks>
-    public bool HasCutText => Declaration.State is MemberState.Pending && Member.Value is TextValue { IsCut: true };
+    public bool HasCutText { get; init; }
 }
 
 /// <summary>

@@ -12,7 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector;
@@ -80,6 +83,12 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     public partial string SearchText { get; set; } = string.Empty;
+
+    /// <summary>
+    ///     Gets the selected rows in the order of the list.
+    /// </summary>
+    /// <remarks>The list contains <see cref="SelectedRow" />.</remarks>
+    public IReadOnlyList<InspectorRow> SelectedRows { get; private set; } = [];
 
     /// <summary>
     ///     Gets the longest names, which set the width of the first column.
@@ -196,17 +205,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Marks the rows after a change of the model.
+    ///     Marks the content after a change of the model.
     /// </summary>
     public void MarkOutdated()
     {
-        if (!IsLoaded)
-        {
-            return;
-        }
-
-        IsOutdated = true;
-        MarkRowsOutdated();
+        IsOutdated = IsLoaded;
     }
 
     /// <summary>
@@ -242,6 +245,63 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         TargetOpened?.Invoke(this, new TargetOpenedEventArgs(target with { DocumentId = target.DocumentId ?? DocumentId }, isNewWindow));
     }
 
+    /// <summary>
+    ///     Opens the objects that a command returned.
+    /// </summary>
+    /// <param name="action">The command.</param>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    public void OpenResult(ObjectAction action, IReadOnlyList<string> objectIds)
+    {
+        if (objectIds.Count == 0)
+        {
+            return;
+        }
+
+        OpenTarget(new SelectionTarget { SelectedIds = objectIds, Name = string.Create(CultureInfo.InvariantCulture, $"{action.Name} ({objectIds.Count:N0})") }, isNewWindow: false);
+        _openObjects.Release(objectIds);
+    }
+
+    /// <summary>
+    ///     Selects rows.
+    /// </summary>
+    /// <param name="rows">The rows in the order of the list.</param>
+    /// <param name="mainRow">The row that the keyboard and the details use, or <see langword="null" /> if no row is selected.</param>
+    /// <remarks>If the list has other selected rows, the first of them replaces the header of a group.</remarks>
+    public void Select(IReadOnlyList<InspectorRow> rows, InspectorRow? mainRow)
+    {
+        SelectedRows = rows;
+        SelectedRow = mainRow is GroupRow ? rows.FirstOrDefault(row => row is not GroupRow, mainRow) : mainRow;
+    }
+
+    /// <summary>
+    ///     Selects the texts that a person can copy from the selected rows.
+    /// </summary>
+    /// <param name="objects">The result of <see cref="DescribeSelectionAsync" />, or an empty list if Revit hasn't returned it.</param>
+    /// <returns>The texts.</returns>
+    public abstract CopyOptions GetCopyOptions(IReadOnlyList<InspectedObject> objects);
+
+    /// <summary>
+    ///     Creates the text of the selected rows for the clipboard.
+    /// </summary>
+    /// <param name="format">The format.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains one line for each row with this text, or a JSON array.
+    /// </returns>
+    public abstract Task<string> CreateCopyTextAsync(CopyFormat format, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Reads the descriptions of the objects in the selected rows, on which the commands of Revit act.
+    /// </summary>
+    /// <param name="includesUnread"><see langword="true" /> to read each selected item of a collection; <see langword="false" /> to use the items that the list already shows.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the objects, or an empty list if the rows contain only plain values. The description of a single object contains its commands.
+    /// </returns>
+    public abstract Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includesUnread, CancellationToken cancellationToken);
+
     /// <inheritdoc />
     public virtual void Dispose()
     {
@@ -270,11 +330,6 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Marks the content of the rows as unread.
     /// </summary>
     protected abstract void MarkUnread();
-
-    /// <summary>
-    ///     Marks each row whose value the model can change.
-    /// </summary>
-    protected abstract void MarkRowsOutdated();
 
     /// <summary>
     ///     Selects a row and scrolls the list to it.
@@ -330,6 +385,45 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         if (!longestNames.SequenceEqual(LongestNames))
         {
             LongestNames = longestNames;
+        }
+    }
+
+    /// <summary>
+    ///     Selects the rows of the same kind as <see cref="SelectedRow" />.
+    /// </summary>
+    /// <typeparam name="TRow">The kind.</typeparam>
+    /// <returns>The rows in the order of the list, or an empty list if the main row has another kind.</returns>
+    protected IReadOnlyList<TRow> GetSelectedRows<TRow>() where TRow : InspectorRow
+    {
+        return SelectedRow is TRow ? SelectedRows.OfType<TRow>().ToArray() : [];
+    }
+
+    partial void OnSelectedRowChanged(InspectorRow? value)
+    {
+        if (value is null || !SelectedRows.Contains(value))
+        {
+            SelectedRows = value is null ? [] : [value];
+        }
+    }
+
+    // The commands act only on the rows that a person sees
+    partial void OnRowsChanged(IReadOnlyList<InspectorRow> value)
+    {
+        if (SelectedRows.Count <= 1)
+        {
+            return;
+        }
+
+        var selectedRows = SelectedRows.ToHashSet();
+        var visibleRows = value.Where(selectedRows.Contains).ToArray();
+
+        if (visibleRows.Length > 0)
+        {
+            Select(visibleRows, visibleRows.Contains(SelectedRow) ? SelectedRow : visibleRows[0]);
+        }
+        else
+        {
+            SelectedRows = SelectedRow is null ? [] : [SelectedRow];
         }
     }
 

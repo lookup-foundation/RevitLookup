@@ -1,0 +1,323 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using LookupFoundation.UI.Avalonia.Controls;
+using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Workspace;
+using RevitLookup.Playground.Editing;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Events;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class EventsViewTests
+{
+    [Test]
+    public async Task Show_CanceledAndFailedOperations_MarksTheirEvents(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1200, height: 1000);
+        await window.RecordEventsAsync(desktop, cancellationToken);
+
+        // Act
+        desktop.Addin.Events.SaveDocument(isCanceled: true);
+        desktop.Addin.Events.ExportView(hasFailed: true);
+        await window.WaitForEventsAsync(count: 4, cancellationToken);
+
+        // Assert
+        var badges = window.BottomTable.FindVisible<Badge>().ToDictionary(badge => ((EventRow)badge.DataContext!).Name, badge => string.Join(" ", badge.Classes.Where(name => name is "canceled" or "failed")));
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(badges["DocumentSaving"]).IsEqualTo("canceled");
+            await Assert.That(badges["DocumentSaved"]).IsEqualTo("canceled");
+            await Assert.That(badges["FileExporting"]).IsEqualTo(string.Empty);
+            await Assert.That(badges["FileExported"]).IsEqualTo("failed");
+        }
+    }
+
+    [Test]
+    public async Task Show_SelectedEvent_ShowsValuesAndItemsOfItsArguments(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+
+        // Act
+        DoorRenumbering.Run(desktop.Addin.Revit);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        await window.WaitAsync(() => events.Arguments.Members.Any(member => member.Items.Count > 0), cancellationToken);
+
+        // Assert
+        var elements = events.Arguments.Members.Single(member => member.Name is "GetModifiedElementIds()");
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(events.SelectedRow).IsEqualTo(events.Rows[0]);
+            await Assert.That(elements.Items.Count).IsEqualTo(12);
+            await Assert.That(elements.Items).All(item => item.OpenCommand.CanExecute(null));
+            await Assert.That(elements.OtherItemsText).IsEqualTo("And 14 more");
+        }
+    }
+
+    [Test]
+    public async Task DecimalDigitCount_Change_UpdatesArgumentsAndTheirItems(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        DoorRenumbering.Run(desktop.Addin.Revit);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+
+        // Act
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { DecimalDigitCount = 2 });
+        await window.WaitAsync(() => events.Arguments.Members.Any(member => member.Items.Count > 0), cancellationToken);
+
+        // Assert
+        var values = events.Arguments.Members.SelectMany(member => member.Items.Prepend(member.Value));
+
+        await Assert.That(values).All(value => value.Content.DecimalDigitCount is 2);
+    }
+
+    [Test]
+    [Arguments(PhysicalKey.Enter)]
+    [Arguments(null)]
+    public async Task Open_EventByKeyOrDoubleClick_ShowsItsArguments(PhysicalKey? key, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        var row = events.Rows[1];
+
+        // Act
+        if (key is { } openKey)
+        {
+            window.ClickTableRow(row);
+            window.Press(openKey);
+        }
+        else
+        {
+            window.ClickTableRow(row, count: 2);
+        }
+
+        // Assert
+        await window.WaitAsync(() => window.Members.Count > 0 && window.Members.All(member => !member.IsUnread), cancellationToken);
+        await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo(["DocumentSaving"], CollectionOrdering.Matching);
+        await Assert.That(window.GetMember("Cancellable").Text).IsEqualTo("true");
+    }
+
+    [Test]
+    public async Task Open_ValueOfArguments_ShowsObjectAfterArguments(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Addin.Events.ExportView(hasFailed: false);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+
+        // Act
+        window.Click(window.FindVisible<EventArgumentsView>().Single().FindVisible<Button>().Single());
+
+        // Assert
+        await window.WaitAsync(() => window.Members.Count > 0 && window.Members.All(member => !member.IsUnread), cancellationToken);
+        await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo(["FileExported", "Document"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Open_EventInModelWithoutDocument_OpensSectionRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Model);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Addin.Revit.IsDocumentOpen = false;
+        await window.WaitForEventsAsync(count: 1, cancellationToken);
+
+        // Act
+        window.ClickTableRow(events.Rows[0], count: 2);
+
+        // Assert
+        await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Revit);
+        await window.WaitAsync(() => window.Members.Count > 0 && window.Members.All(member => !member.IsUnread), cancellationToken);
+        await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo("DocumentClosed");
+    }
+
+    [Test]
+    public async Task Select_OlderEvent_RemainsSelectedAfterNewEvents(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        var selectedRow = events.Rows[1];
+
+        // Act
+        window.ClickTableRow(selectedRow);
+        desktop.Addin.Events.ExportView(hasFailed: false);
+        await window.WaitForEventsAsync(count: 4, cancellationToken);
+
+        // Assert
+        await Assert.That(events.SelectedRow).IsEqualTo(selectedRow);
+        await Assert.That(window.BottomTable.SelectedItem).IsEqualTo(selectedRow);
+    }
+
+    [Test]
+    public async Task Search_TextOfArguments_FindsUnreadEvents(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        window.BottomPanel.OpenTab = null;
+        DoorRenumbering.Run(desktop.Addin.Revit);
+
+        for (var save = 0; save < 20; save++)
+        {
+            desktop.Addin.Events.SaveDocument(isCanceled: false);
+        }
+
+        await window.WaitAsync(() => events.Rows.Count == 42, cancellationToken);
+        window.BottomPanel.OpenTab = BottomPanelTab.Events;
+        await window.WaitForEventsAsync(count: 42, cancellationToken);
+        var isUnread = events.Rows[^1].IsUnread;
+
+        // Act
+        window.BottomTable.Focus();
+        window.Press(PhysicalKey.F, RawInputModifiers.Control);
+        window.KeyTextInput("renumber doors");
+        await window.WaitForEventsAsync(count: 1, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isUnread).IsTrue();
+            await Assert.That(events.Rows[0].Name).IsEqualTo("DocumentChanged");
+        }
+    }
+
+    [Test]
+    public async Task Search_Escape_ClosesSearchAndFocusesTable(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        window.BottomTable.Focus();
+        window.Press(PhysicalKey.F, RawInputModifiers.Control);
+        window.KeyTextInput("saving");
+        await window.WaitForEventsAsync(count: 1, cancellationToken);
+
+        // Act
+        window.Press(PhysicalKey.Escape);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(events.IsSearchOpen).IsFalse();
+            await Assert.That(events.Rows.Count).IsEqualTo(2);
+            await Assert.That(window.BottomTable.IsKeyboardFocusWithin).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Table_EscapeWithOpenSearch_ClosesSearch(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        window.BottomTable.Focus();
+        window.Press(PhysicalKey.F, RawInputModifiers.Control);
+        window.KeyTextInput("saving");
+        await window.WaitForEventsAsync(count: 1, cancellationToken);
+
+        // Act
+        window.Press(PhysicalKey.Enter);
+        var isOpenAfterEnter = events.IsSearchOpen;
+        window.Press(PhysicalKey.Escape);
+
+        // Assert
+        await Assert.That(isOpenAfterEnter).IsTrue();
+        await Assert.That(events.IsSearchOpen).IsFalse();
+    }
+
+    [Test]
+    public async Task Table_EscapeWithoutSearch_IsUnhandled(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        var isHandled = true;
+        window.AddHandler(InputElement.KeyDownEvent, (_, eventArgs) => isHandled = eventArgs.Handled, handledEventsToo: true);
+        window.BottomTable.Focus();
+
+        // Act
+        window.Press(PhysicalKey.Escape);
+
+        // Assert
+        await Assert.That(isHandled).IsFalse();
+    }
+
+    [Test]
+    public async Task Show_DocumentClosedBeforeReading_ShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        window.BottomPanel.OpenTab = null;
+        DoorRenumbering.Run(desktop.Addin.Revit);
+        await window.WaitAsync(() => desktop.GetService<EventRecorder>().Rows.Count == 2, cancellationToken);
+
+        // Act
+        desktop.Addin.Revit.IsDocumentOpen = false;
+        window.Open(Section.Revit);
+        window.BottomPanel.OpenTab = BottomPanelTab.Events;
+        await window.WaitForEventsAsync(count: 3, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(events.Rows.Select(row => row.Name)).IsEquivalentTo(["DocumentClosed", "DocumentChanged", "FailuresProcessing"], CollectionOrdering.Matching);
+            await Assert.That(events.Rows[1].Text).IsEqualTo("The document is closed");
+        }
+    }
+}

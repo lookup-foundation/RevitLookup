@@ -7,8 +7,22 @@
 
     <ItemGroup>
         <PackageReference Include="Avalonia.Headless"/>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
         <PackageReference Include="TUnit"/>
+    </ItemGroup>
+
+    <!-- The tests compile the copied expressions as an add-in for each version of Revit -->
+    <ItemGroup>
+        <RevitApi Include="2021.1.100;2022.1.80;2023.1.90;2024.3.60;2025.4.60;2026.4.10;2027.4.0"/>
+        <PackageDownload Include="Nice3point.Revit.Api.RevitAPI" Version="@(RevitApi->'[%(Identity)]')"/>
+        <PackageDownload Include="Nice3point.Revit.Api.RevitAPIUI" Version="@(RevitApi->'[%(Identity)]')"/>
+        <PackageDownload Include="Nice3point.Revit.Api.AdWindows" Version="@(RevitApi->'[%(Identity)]')"/>
+        <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="[1.0.3]"/>
+        <PackageDownload Include="Microsoft.NETCore.App.Ref" Version="[8.0.34];[10.0.16]"/>
+        <PackageDownload Include="Microsoft.WindowsDesktop.App.Ref" Version="[8.0.34];[10.0.16]"/>
+        <AssemblyMetadata Include="NuGetPackageRoot" Value="$(NuGetPackageRoot)"/>
+        <AssemblyMetadata Include="RevitApi" Value="@(RevitApi)"/>
     </ItemGroup>
 
     <ItemGroup>
