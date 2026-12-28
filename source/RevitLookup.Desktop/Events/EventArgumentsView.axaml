@@ -15,11 +15,9 @@
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
 
-        <!-- The texts of all values start on one line: the background of a value starts 6 pixels before its text -->
-        <Style Selector="ContentControl.value ui|Badge, ContentControl.value Button">
+        <!-- The text of a button without a background starts on the line of the other values -->
+        <Style Selector="ItemsControl.items Button">
             <Setter Property="Margin" Value="-6,0,0,0" />
-        </Style>
-        <Style Selector="ItemsControl.items ContentControl.value Button">
             <Setter Property="Background" Value="Transparent" />
         </Style>
     </UserControl.Styles>
@@ -47,24 +45,16 @@
                                     HorizontalAlignment="Left"
                                     IsVisible="{Binding IsPending}" />
                                 <ContentControl
-                                    Classes="value"
                                     MinHeight="32"
-                                    Margin="-6,0,0,0"
-                                    Padding="6,0,0,0"
                                     HorizontalContentAlignment="Stretch"
                                     VerticalContentAlignment="Center"
                                     Content="{Binding Value.Content, Converter={x:Static values:ContentConverters.Member}}"
                                     IsVisible="{Binding !IsPending}" />
-                                <ItemsControl
-                                    Classes="items"
-                                    Margin="-6,0,0,0"
-                                    ItemsSource="{Binding Items}">
+                                <ItemsControl Classes="items" ItemsSource="{Binding Items}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="events:EventValue">
                                             <ContentControl
-                                                Classes="value"
                                                 MinHeight="24"
-                                                Padding="6,0,0,0"
                                                 HorizontalContentAlignment="Stretch"
                                                 VerticalContentAlignment="Center"
                                                 Content="{Binding Content, Converter={x:Static values:ContentConverters.Member}}" />

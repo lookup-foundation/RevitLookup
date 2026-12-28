@@ -85,7 +85,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     public override void CopyFrom(SectionViewModel source)
     {
         var workspace = (WorkspaceViewModel)source;
-        CopyFrom(workspace, [..workspace.Inspector.Path.Select(step => step.Target)]);
+        CopyFrom(workspace, [..workspace.Inspector.RequestedPath.Select(step => step.Target)]);
     }
 
     /// <inheritdoc />
@@ -180,6 +180,12 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
             case nameof(ExplorerViewModel.SelectedObjects) when Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count:
                 // The list shows why Revit didn't return an object
                 Inspector.Refresh();
+                break;
+            case nameof(ExplorerViewModel.IsFindingObjects) when Explorer.IsFindingObjects:
+                Inspector.Pause();
+                break;
+            case nameof(ExplorerViewModel.IsFindingObjects):
+                Inspector.Resume();
                 break;
             case nameof(ExplorerViewModel.IsWaiting):
                 OnPropertyChanged(nameof(IsWaiting));

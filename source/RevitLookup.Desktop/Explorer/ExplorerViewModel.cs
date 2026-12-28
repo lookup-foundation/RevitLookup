@@ -154,6 +154,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     public partial IReadOnlyList<InspectedObject> SelectedObjects { get; private set; } = [];
 
     /// <summary>
+    ///     Gets a value indicating whether the view model requests the objects that replace <see cref="ObjectIds" />, or compares them with the open ones.
+    /// </summary>
+    /// <remarks>The section reads the open objects after these requests.</remarks>
+    [ObservableProperty]
+    public partial bool IsFindingObjects { get; private set; }
+
+    /// <summary>
     ///     Gets or sets the property that groups the elements.
     /// </summary>
     [ObservableProperty]
@@ -405,7 +412,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         {
             _pageCancellation ??= new CancellationTokenSource();
             LoadVisiblePages();
-            await RunAsync(token => SelectLoadedRowsAsync(shouldReveal: false, token), cancellationToken);
+            await RunAsync(SelectAppearedRowsAsync, cancellationToken);
         }
     }
 
@@ -454,7 +461,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
             }
             else if (Tree.FindPendingRow() is null)
             {
-                await RunAsync(token => SelectLoadedRowsAsync(shouldReveal: false, token), cancellation.Token);
+                await RunAsync(SelectAppearedRowsAsync, cancellation.Token);
             }
         }
     }
@@ -510,23 +517,55 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Opens the selection of Revit.
     /// </summary>
+    /// <remarks>
+    ///     The section reads the objects before Revit describes them.
+    ///     If the descriptions show that the selection is the same, the section returns to its open path.
+    /// </remarks>
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task FollowAsync(IReadOnlyList<string> objectIds)
     {
         return ChangeObjectsAsync(async token =>
         {
-            var objects = await ReadObjectsAsync(objectIds, token);
-            var isSameSelection = HasDescriptions && objects.Select(selectedObject => selectedObject.Identity).ToHashSet().SetEquals(SelectedObjects.Select(selectedObject => selectedObject.Identity));
+            var previousIds = ObjectIds;
+            var previousObjects = HasDescriptions ? SelectedObjects : null;
+            var retainedIds = _openObjects.Retain(previousIds);
 
-            // Revit also reports the selection that this window requested
-            if (!isSameSelection)
+            try
             {
-                ObjectIds = GetObjectIds(objects);
-                SelectedObjects = objects;
-            }
+                IsFindingObjects = true;
+                var reading = ReadObjectsAsync(objectIds, token);
 
-            await SelectOnlyLoadedRowsAsync(token);
+                // Revit also reports the selection that a window requested, and the path to the selected object remains open
+                if (!_session.IsSelectionRequested)
+                {
+                    ObjectIds = objectIds;
+                }
+
+                var objects = await reading;
+
+                if (previousObjects is not null && HasSameObjects(objects, previousObjects))
+                {
+                    ObjectIds = previousIds;
+                }
+                else
+                {
+                    ObjectIds = GetObjectIds(objects);
+                    SelectedObjects = objects;
+                }
+
+                IsFindingObjects = false;
+                await SelectOnlyLoadedRowsAsync(token);
+            }
+            finally
+            {
+                _openObjects.Release(retainedIds);
+            }
         });
+    }
+
+    private static bool HasSameObjects(IEnumerable<InspectedObject> objects, IEnumerable<InspectedObject> otherObjects)
+    {
+        return objects.Select(inspectedObject => inspectedObject.Identity).ToHashSet().SetEquals(otherObjects.Select(inspectedObject => inspectedObject.Identity));
     }
 
     /// <summary>
@@ -544,12 +583,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
             {
                 if (!row.IsLoaded && Tree.Contains(row))
                 {
+                    IsFindingObjects = true;
                     await LoadPageAsync(row, token);
                 }
             }
 
             var objectRows = rows.Where(row => row.Content?.ObjectId is not null).ToArray();
             ObjectIds = [..objectRows.Select(row => row.Content!.ObjectId!)];
+            IsFindingObjects = false;
 
             var objects = await ReadObjectsAsync(ObjectIds, token);
             SetObjects(objectRows, objects);
@@ -613,6 +654,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task OpenPathAsync(ValuePath path, CancellationToken cancellationToken)
     {
+        IsFindingObjects = true;
+
         await RunAsync(async token =>
         {
             using var openedPath = await _pathReader.ReadAsync(path, token);
@@ -626,6 +669,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
             PathOpened?.Invoke(this, openedPath);
             IsSearchOpen = false;
         }, cancellationToken);
+
+        IsFindingObjects = false;
     }
 
     [RelayCommand]
@@ -707,7 +752,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
             if (GetElementIds() is { Count: > 0 } objectIds)
             {
-                await send(objectIds, token);
+                await _session.RequestSelectionAsync(() => send(objectIds, token));
             }
         }, cancellationToken);
     }
@@ -719,9 +764,19 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     {
         _objectCancellation.Cancel();
         _objectCancellation = new CancellationTokenSource();
-        _objectChange = RunAsync(change, _objectCancellation.Token);
+        _objectChange = ChangeObjectsAsync(change, _objectCancellation.Token);
 
         return _objectChange;
+    }
+
+    private async Task ChangeObjectsAsync(Func<CancellationToken, Task> change, CancellationToken cancellationToken)
+    {
+        await RunAsync(change, cancellationToken);
+
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            IsFindingObjects = false;
+        }
     }
 
     /// <summary>
@@ -790,6 +845,23 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         }
 
         return true;
+    }
+
+    /// <summary>
+    ///     Selects the rows of the open objects after a change of the tree.
+    /// </summary>
+    /// <remarks>A change of the objects cancels the requests, because it finds the rows of the next objects itself.</remarks>
+    private async Task SelectAppearedRowsAsync(CancellationToken cancellationToken)
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _objectCancellation.Token);
+
+        try
+        {
+            await SelectLoadedRowsAsync(shouldReveal: false, cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+        }
     }
 
     /// <summary>

@@ -94,7 +94,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     {
         try
         {
-            var state = await _objects.RunAsync(batch => Read(selection, batch), cancellationToken).ConfigureAwait(false);
+            var state = await _objects.RunFirstAsync(batch => Read(selection, batch), cancellationToken).ConfigureAwait(false);
             Changed?.Invoke(this, state);
         }
         catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException or ContractException)
