@@ -32,6 +32,7 @@ namespace RevitLookup.Contracts.Tests.Serialization;
 /// <summary>
 ///     Contains a value of every contract type with its JSON.
 /// </summary>
+/// <remarks>.NET Framework writes 17 digits of a number that isn't a sum of powers of two, for example <c>0.021000000000000001</c>.</remarks>
 internal static class ContractSamples
 {
     private static readonly OpenDocument Tower = new() { Id = "d:1", Name = "Tower.rvt" };
@@ -45,11 +46,11 @@ internal static class ContractSamples
         CanWrite = true,
         State = MemberState.Evaluated,
         Value = new ObjectValue { ObjectId = "o:42", Text = "Interior - Partition, ID6515" },
-        ComputationMilliseconds = 0.021,
+        ComputationMilliseconds = 0.25,
         AllocatedBytes = 312
     };
 
-    private const string WallTypeJson = """{"kind":"property","name":"WallType","declaringType":"Autodesk.Revit.DB.Wall","returnType":"Autodesk.Revit.DB.WallType","canWrite":true,"state":"evaluated","value":{"kind":"object","objectId":"o:42","text":"Interior - Partition, ID6515"},"computationMilliseconds":0.021,"allocatedBytes":312}""";
+    private const string WallTypeJson = """{"kind":"property","name":"WallType","declaringType":"Autodesk.Revit.DB.Wall","returnType":"Autodesk.Revit.DB.WallType","canWrite":true,"state":"evaluated","value":{"kind":"object","objectId":"o:42","text":"Interior - Partition, ID6515"},"computationMilliseconds":0.25,"allocatedBytes":312}""";
 
     private static readonly InspectedObject Wall = new()
     {
@@ -155,9 +156,9 @@ internal static class ContractSamples
         yield return (new TextValue { Text = "Gypsum" }, """{"kind":"text","text":"Gypsum"}""");
         yield return (new TextValue { Length = 5000, Text = "Gyp" }, """{"kind":"text","length":5000,"text":"Gyp"}""");
         yield return (new BooleanValue { Value = true, Text = "true" }, """{"kind":"boolean","value":true,"text":"true"}""");
-        yield return (new NumberValue { Value = 0.4101049869, Text = "0.4101049869" }, """{"kind":"number","value":0.4101049869,"text":"0.4101049869"}""");
+        yield return (new NumberValue { Value = 0.625, Text = "0.625" }, """{"kind":"number","value":0.625,"text":"0.625"}""");
         yield return (new NumberValue { Value = double.NaN, Text = "NaN" }, """{"kind":"number","value":"NaN","text":"NaN"}""");
-        yield return (new QuantityValue { Value = 6500, Unit = "mm", InternalValue = 21.325, Text = "6500 mm" }, """{"kind":"quantity","value":6500,"unit":"mm","internalValue":21.325,"text":"6500 mm"}""");
+        yield return (new QuantityValue { Value = 3048, Unit = "mm", InternalValue = 10, Text = "3048 mm" }, """{"kind":"quantity","value":3048,"unit":"mm","internalValue":10,"text":"3048 mm"}""");
         yield return (new VectorValue { X = 0, Y = -1, Z = double.PositiveInfinity, Text = "0, -1, Infinity" }, """{"kind":"vector","x":0,"y":-1,"z":"Infinity","text":"0, -1, Infinity"}""");
         yield return (new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" }, """{"kind":"color","hex":"#E4E2DC","text":"#E4E2DC"}""");
         yield return (new EnumValue { Name = "NonBearing", Text = "NonBearing" }, """{"kind":"enum","name":"NonBearing","text":"NonBearing"}""");
