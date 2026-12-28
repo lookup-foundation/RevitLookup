@@ -34,7 +34,10 @@
         <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
     </ItemGroup>
 
-    <!-- The add-in starts the window from the Desktop folder -->
+    <!--
+        The add-in starts the window from the Desktop folder.
+        The pipeline publishes the add-in without the window and adds the native executable to the folder.
+    -->
     <PropertyGroup>
         <DesktopProject>..\RevitLookup.Desktop\RevitLookup.Desktop.csproj</DesktopProject>
         <DesktopConfiguration>Debug</DesktopConfiguration>
@@ -42,10 +45,10 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="$(DesktopProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=$(DesktopConfiguration)" Private="false"/>
+        <ProjectReference Include="$(DesktopProject)" Condition="'$(BuildDesktop)' != 'false'" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=$(DesktopConfiguration)" Private="false"/>
     </ItemGroup>
 
-    <Target Name="IncludeDesktop" BeforeTargets="PublishAddin">
+    <Target Name="IncludeDesktop" BeforeTargets="PublishAddin" Condition="'$(IncludeDesktop)' != 'false'">
         <MSBuild Projects="$(DesktopProject)" Targets="GetTargetPath" Properties="Configuration=$(DesktopConfiguration)" RemoveProperties="TargetFramework;RuntimeIdentifier">
             <Output TaskParameter="TargetOutputs" ItemName="_DesktopAssembly"/>
         </MSBuild>

@@ -41,6 +41,7 @@ public sealed class IncludeExecutablesModule : Module<PublishedAddin[]>
     /// <summary>
     ///     Copies the files of a published executable without the debug symbols.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The source has no files, or the destination contains files of another build.</exception>
     internal static async Task CopyAsync(FolderPath source, FolderPath destination, CancellationToken cancellationToken)
     {
         var files = source
@@ -50,6 +51,11 @@ public sealed class IncludeExecutablesModule : Module<PublishedAddin[]>
         if (files.Length == 0)
         {
             throw new InvalidOperationException($"Cannot add the executable to the add-in. The directory '{source.Path}' has no files. Check the output of the publish command of the project.");
+        }
+
+        if (destination.Exists && destination.GetFiles(_ => true).Any())
+        {
+            throw new InvalidOperationException($"Cannot add the executable to the add-in. The directory '{destination.Path}' contains files of another build. Publish the add-in without the executables.");
         }
 
         foreach (var file in files)

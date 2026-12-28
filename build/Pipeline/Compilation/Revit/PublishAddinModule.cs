@@ -10,7 +10,10 @@ namespace Build.Pipeline.Compilation.Revit;
 /// <summary>
 ///     Represents the pipeline step that publishes the add-in for each supported version of Revit.
 /// </summary>
-/// <remarks>The step starts after <see cref="PublishNativeExecutablesModule" />, because both compile the contracts.</remarks>
+/// <remarks>
+///     The add-in publishes without the window, and the packages take the window from <see cref="PublishNativeExecutablesModule" />.
+///     The step starts after this module, because both compile the contracts.
+/// </remarks>
 [DependsOn<PublishNativeExecutablesModule>]
 [DependsOn<ResolveVersioningModule>]
 public sealed class PublishAddinModule : Module<PublishedAddin[]>
@@ -57,6 +60,8 @@ public sealed class PublishAddinModule : Module<PublishedAddin[]>
             [
                 ("PublishAddin", "true"),
                 ("DeployAddin", "false"),
+                ("BuildDesktop", "false"),
+                ("IncludeDesktop", "false"),
                 ("Version", addin.Version)
             ]
         }, cancellationToken: cancellationToken);
