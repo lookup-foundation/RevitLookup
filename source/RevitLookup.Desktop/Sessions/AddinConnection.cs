@@ -36,6 +36,9 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         var stream = await connect(cancellationToken);
+
+        // The client closes the pipe when Revit closes, also during the handshake
+        var processId = FindProcessId(stream);
         var client = AddinClient.Open(stream, logger);
         _client = client;
 
@@ -44,7 +47,7 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
         client.Session.WindowRequested += (_, request) => session.RequestWindow(request);
 
         var revit = await client.InitializeAsync(cancellationToken);
-        session.Initialize(revit, FindProcessId(stream));
+        session.Initialize(revit, processId);
         LogConnected(logger, revit.RevitVersion, revit.ProductVersion);
 
         _ = StopAfterAsync(client.Completion);
