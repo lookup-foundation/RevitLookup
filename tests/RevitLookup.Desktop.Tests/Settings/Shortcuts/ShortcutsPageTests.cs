@@ -171,6 +171,9 @@ internal sealed class ShortcutsPageTests
 
         await window.WaitForMembersAsync(cancellationToken);
         window.Select("WallType");
+
+        // F8 evaluates the member again, and the next key requires its value
+        await window.WaitAsync(() => window.GetMember("WallType").CanRepeat, cancellationToken);
     }
 
     private static async Task StartPickAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
