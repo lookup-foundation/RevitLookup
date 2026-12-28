@@ -26,6 +26,7 @@ using RevitLookup.Descriptors.Geometry.Solids;
 using RevitLookup.Descriptors.Hosts;
 using RevitLookup.Descriptors.Measurement;
 using RevitLookup.Descriptors.Parameters;
+using RevitLookup.Descriptors.Spaces;
 using RevitLookup.Descriptors.Storage;
 
 namespace RevitLookup.Descriptors;
@@ -131,5 +132,10 @@ public static class RevitDescriptors
         .Add<Surface>(static surface => new SurfaceDescriptor(surface))
         .Add<Mesh>(static _ => new MeshDescriptor())
         .Add<TriangulationInterface>(static triangulation => new TriangulationInterfaceDescriptor(triangulation))
+
+        // Rooms, areas, and spaces
+        .Add<SpatialElement>(static spatialElement => new SpatialElementDescriptor(spatialElement))
+        .Add<BoundarySegment>(static boundarySegment => new BoundarySegmentDescriptor(boundarySegment))
+        .Add<AreaVolumeSettings>(static settings => new AreaVolumeSettingsDescriptor(settings))
         .Build();
 }
