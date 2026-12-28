@@ -25,8 +25,9 @@ namespace RevitLookup.Desktop.Events;
 ///     Represents a member of the arguments with its value and the first items of a collection.
 /// </summary>
 /// <param name="member">The member.</param>
+/// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
 /// <param name="open">The function that opens an object or a collection.</param>
-internal sealed partial class EventMember(InspectedMember member, Action<InspectorTarget> open) : ObservableObject
+internal sealed partial class EventMember(InspectedMember member, int? decimalDigitCount, Action<InspectorTarget> open) : ObservableObject
 {
     /// <summary>
     ///     The largest number of the visible items.
@@ -46,7 +47,7 @@ internal sealed partial class EventMember(InspectedMember member, Action<Inspect
     /// <summary>
     ///     Gets the value.
     /// </summary>
-    public EventValue Value { get; } = new(member, member.DisplayName, open);
+    public EventValue Value { get; } = new(member, member.DisplayName, decimalDigitCount, open);
 
     /// <summary>
     ///     Gets a value indicating whether the window waits for the value.
@@ -76,7 +77,7 @@ internal sealed partial class EventMember(InspectedMember member, Action<Inspect
     /// <param name="items">The items at the paths of <see cref="ItemPaths" />.</param>
     public void ShowItems(IEnumerable<InspectedMember> items)
     {
-        Items = items.Select(item => new EventValue(item, item.Value?.Text ?? Name, open)).ToArray();
+        Items = items.Select(item => new EventValue(item, item.Value?.Text ?? Name, decimalDigitCount, open)).ToArray();
     }
 
     private static int GetItemCount(InspectedMember member)

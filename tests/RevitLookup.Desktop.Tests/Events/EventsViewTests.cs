@@ -18,6 +18,8 @@ using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Workspace;
 using RevitLookup.Playground.Editing;
@@ -79,6 +81,26 @@ internal sealed class EventsViewTests
             await Assert.That(elements.Items).All(item => item.OpenCommand.CanExecute(null));
             await Assert.That(elements.OtherItemsText).IsEqualTo("And 14 more");
         }
+    }
+
+    [Test]
+    public async Task DecimalDigitCount_Change_UpdatesArgumentsAndTheirItems(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        DoorRenumbering.Run(desktop.Addin.Revit);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+
+        // Act
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { DecimalDigitCount = 2 });
+        await window.WaitAsync(() => events.Arguments.Members.Any(member => member.Items.Count > 0), cancellationToken);
+
+        // Assert
+        var values = events.Arguments.Members.SelectMany(member => member.Items.Prepend(member.Value));
+
+        await Assert.That(values).All(value => value.Content.DecimalDigitCount is 2);
     }
 
     [Test]

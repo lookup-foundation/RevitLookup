@@ -17,6 +17,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Events;
@@ -24,12 +26,29 @@ namespace RevitLookup.Desktop.Events;
 /// <summary>
 ///     Represents the arguments of the selected event.
 /// </summary>
-/// <param name="argumentsReader">The requests to Revit.</param>
-/// <param name="logger">The logger of the failures.</param>
-internal sealed partial class EventArgumentsViewModel(EventArgumentsReader argumentsReader, ILogger<EventArgumentsViewModel> logger) : ObservableObject, IDisposable
+internal sealed partial class EventArgumentsViewModel : ObservableObject, IDisposable
 {
+    private readonly EventArgumentsReader _argumentsReader;
+    private readonly ILogger<EventArgumentsViewModel> _logger;
+    private readonly SettingsFile<GeneralSettings> _settings;
+    private int? _decimalDigitCount;
     private IReadOnlyList<InspectedMember> _items = [];
     private CancellationTokenSource? _loading;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="EventArgumentsViewModel" /> class.
+    /// </summary>
+    /// <param name="argumentsReader">The requests to Revit.</param>
+    /// <param name="settings">The settings with the number of digits.</param>
+    /// <param name="logger">The logger of the failures.</param>
+    public EventArgumentsViewModel(EventArgumentsReader argumentsReader, SettingsFile<GeneralSettings> settings, ILogger<EventArgumentsViewModel> logger)
+    {
+        _argumentsReader = argumentsReader;
+        _settings = settings;
+        _logger = logger;
+        _decimalDigitCount = settings.Current.DecimalDigitCount;
+        settings.Changed += OnSettingsChanged;
+    }
 
     /// <summary>
     ///     An event that is raised when a person opens a value. The argument contains the path from the arguments to the value.
@@ -57,6 +76,7 @@ internal sealed partial class EventArgumentsViewModel(EventArgumentsReader argum
     /// <inheritdoc />
     public void Dispose()
     {
+        _settings.Changed -= OnSettingsChanged;
         Row = null;
     }
 
@@ -71,9 +91,9 @@ internal sealed partial class EventArgumentsViewModel(EventArgumentsReader argum
     private void ShowMembers()
     {
         _loading?.Cancel();
-        argumentsReader.Release(_items);
+        _argumentsReader.Release(_items);
         _items = [];
-        Members = Row is { } row ? row.Members.Select(member => new EventMember(member, Open)).ToArray() : [];
+        Members = Row is { } row ? row.Members.Select(member => new EventMember(member, _decimalDigitCount, Open)).ToArray() : [];
 
         if (Members.Any(member => member.ItemPaths.Count > 0))
         {
@@ -88,10 +108,10 @@ internal sealed partial class EventArgumentsViewModel(EventArgumentsReader argum
 
         try
         {
-            var items = await argumentsReader.ReadAsync(row.Event.ObjectId, members.SelectMany(member => member.ItemPaths).ToArray(), loading.Token);
+            var items = await _argumentsReader.ReadAsync(row.Event.ObjectId, members.SelectMany(member => member.ItemPaths).ToArray(), loading.Token);
             if (loading.IsCancellationRequested)
             {
-                argumentsReader.Release(items);
+                _argumentsReader.Release(items);
 
                 return;
             }
@@ -108,7 +128,7 @@ internal sealed partial class EventArgumentsViewModel(EventArgumentsReader argum
         }
         catch (Exception exception) when (exception is RemoteRpcException or IOException or ObjectDisposedException)
         {
-            LogItemsFailed(logger, exception);
+            LogItemsFailed(_logger, exception);
         }
         finally
         {
@@ -122,6 +142,15 @@ internal sealed partial class EventArgumentsViewModel(EventArgumentsReader argum
     private void Open(InspectorTarget target)
     {
         Opened?.Invoke(this, [Row!.Target, target]);
+    }
+
+    private void OnSettingsChanged(object? sender, EventArgs eventArgs)
+    {
+        if (_settings.Current.DecimalDigitCount != _decimalDigitCount)
+        {
+            _decimalDigitCount = _settings.Current.DecimalDigitCount;
+            ShowMembers();
+        }
     }
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

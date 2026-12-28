@@ -26,13 +26,14 @@ namespace RevitLookup.Desktop.Events;
 /// </summary>
 /// <param name="member">The member with the value.</param>
 /// <param name="name">The name of the open value.</param>
+/// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
 /// <param name="open">The function that opens an object or a collection.</param>
-internal sealed partial class EventValue(InspectedMember member, string name, Action<InspectorTarget> open)
+internal sealed partial class EventValue(InspectedMember member, string name, int? decimalDigitCount, Action<InspectorTarget> open)
 {
     /// <summary>
     ///     Gets the data for the view of the value.
     /// </summary>
-    public MemberContent Content => new(member, OpenCommand);
+    public MemberContent Content => new(member, OpenCommand, decimalDigitCount);
 
     private bool CanOpen => member.Value is ObjectValue or CollectionValue { ItemCount: > 0 };
 
