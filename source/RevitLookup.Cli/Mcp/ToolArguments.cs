@@ -94,6 +94,27 @@ internal sealed class ToolArguments
     }
 
     /// <summary>
+    ///     Reads a switch.
+    /// </summary>
+    /// <param name="name">The name of the argument.</param>
+    /// <returns>The value, or <see langword="false" /> if the call doesn't have the argument.</returns>
+    /// <exception cref="CommandException">The value is neither <c>true</c> nor <c>false</c>.</exception>
+    public bool IsSet(string name)
+    {
+        if (!_values.TryGetValue(name, out var value))
+        {
+            return false;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => throw new CommandException($"The argument '{name}' requires true or false.")
+        };
+    }
+
+    /// <summary>
     ///     Reads an object with texts.
     /// </summary>
     /// <param name="name">The name of the argument.</param>

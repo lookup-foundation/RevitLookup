@@ -7,8 +7,13 @@
 
     <ItemGroup>
         <PackageReference Include="Avalonia.Headless"/>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
         <PackageReference Include="TUnit"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\RevitLookup.Contracts.Tests\Scripts\CompiledScript.cs" Link="Scripts\CompiledScript.cs"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Cli.Sessions;
 
@@ -20,8 +21,9 @@ namespace RevitLookup.Cli.Sessions;
 ///     Represents the connection of a command to a Revit and the document that the person selected.
 /// </summary>
 /// <param name="Client">The connection to the add-in.</param>
+/// <param name="Session">The version and the capabilities of the Revit.</param>
 /// <param name="DocumentId">The identifier of the document, or <see langword="null" /> for the active document.</param>
-internal sealed record ConnectedRevit(AddinClient Client, string? DocumentId) : IDisposable
+internal sealed record ConnectedRevit(AddinClient Client, InitializeResult Session, string? DocumentId) : IDisposable
 {
     /// <inheritdoc />
     public void Dispose()

@@ -173,6 +173,7 @@ internal sealed class ConnectedDesktop : IDisposable
     {
         _openHandler.Dispose();
         _host.Dispose();
+        Addin.Dispose();
 
         if (Directory.Exists(_path))
         {

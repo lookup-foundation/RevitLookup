@@ -1,0 +1,391 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Cli.Commands;
+using RevitLookup.Cli.Tests.Scripts;
+using TUnit.Assertions.Enums;
+
+namespace RevitLookup.Cli.Tests.Commands;
+
+internal sealed class RunCommandTests
+{
+    private const string UndoneMessage = "The changes are undone. Run the script with '--commit' to change the model.";
+
+    private const string WriteSource = """
+                                       using RevitLookup.Playground.Scripts;
+                                       return EmulatedModel.SetParameter(875267, "Comments", args.Length > 0 ? args[0] : "Checked") ? 0 : 3;
+                                       """;
+
+    [Test]
+    public async Task Run_ChangedParameterWithoutCommit_DoesNotChangeModel(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile(WriteSource);
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", $"{UndoneMessage}{Environment.NewLine}"));
+            await Assert.That(comments.Output).IsEqualTo($"null{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    public async Task Run_ArgumentWithSpacesAndCommit_ChangesModel(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile(WriteSource);
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path, "--commit", "--", "Level 1 \"east\"", "--commit"], cancellationToken);
+        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", Error: ""));
+            await Assert.That(comments.Output).IsEqualTo($"Level 1 \"east\"{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    public async Task Run_CompilationErrors_PrintsLinesAndRunsNothing(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""
+                                          Console.WriteLine("Started");
+                                          int width = "wide";
+                                          Console.WriteLine(height);
+                                          """);
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+
+        // Assert
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"""
+            {script.Path}(2,13): error CS0029: Cannot implicitly convert type 'string' to 'int'
+            {script.Path}(3,19): error CS0103: The name 'height' does not exist in the current context
+
+            """.ReplaceLineEndings()));
+    }
+
+    [Test]
+    public async Task Run_CompilationErrorInFileWithUmlauts_PrintsPath(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("Größe();", "Wände prüfen.cs");
+
+        // Act
+        var result = await CliExecutable.RunAsync(table.RevitVersion, ["run", script.Path], cancellationToken);
+
+        // Assert
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"{script.Path}(1,1): error CS0103: The name 'Größe' does not exist in the current context{Environment.NewLine}"));
+    }
+
+    [Test]
+    public async Task Run_ChangedFile_RunsNewCode(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""Console.WriteLine("First");""");
+        var firstResult = await table.RunAsync(["run", script.Path], cancellationToken);
+        script.Write("""Console.WriteLine("Second");""");
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(firstResult.Output).IsEqualTo($"First{Environment.NewLine}");
+            await Assert.That(result.Output).IsEqualTo($"Second{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    public async Task Run_ScriptWithExitCode_PrintsOutputAndReturnsCode(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""
+                                          Console.WriteLine("Walls");
+                                          Console.Error.WriteLine("No level");
+                                          return 7;
+                                          """);
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+
+        // Assert
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 7, $"Walls{Environment.NewLine}", $"No level{Environment.NewLine}"));
+    }
+
+    [Test]
+    public async Task Run_ExceptionOfScript_PrintsLineAndUndoesChanges(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""
+                                          using RevitLookup.Playground.Scripts;
+                                          EmulatedModel.SetParameter(875267, "Comments", "Checked");
+                                          throw new InvalidOperationException("No level");
+                                          """);
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path, "--commit"], cancellationToken);
+        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"""
+                {script.Path}(3): System.InvalidOperationException: No level
+                The changes are undone.
+
+                """.ReplaceLineEndings()));
+            await Assert.That(comments.Output).IsEqualTo($"null{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    public async Task Run_RejectedTransaction_PrintsMessageOfRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        revit.Addin.Revit.ShouldRejectTransactions = true;
+        using var script = new ScriptFile(WriteSource);
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path, "--commit"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.ExitCode).IsEqualTo(3);
+            await Assert.That(result.Error).StartsWith("Revit rolled back the transaction: ");
+        }
+    }
+
+    [Test]
+    public async Task Run_DumpOfElement_PrintsOutputOfGet(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""
+                                          using RevitLookup.Playground.Scripts;
+                                          var wall = EmulatedModel.GetElement(875267);
+                                          wall.Dump("WallType.Name", "Width", "Parameters['Length']");
+                                          wall.Dump();
+                                          """);
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+        var json = await table.RunAsync(["get", "875267", "--json", "WallType.Name,Width,Parameters['Length']"], cancellationToken);
+        var members = await table.RunAsync(["get", "875267"], cancellationToken);
+
+        // Assert
+        var lines = result.Output[json.Output.Length..].Split(Environment.NewLine);
+        var memberNames = members.Output.Split(Environment.NewLine).Select(static line => line.Split(' ')[0]).ToArray();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Output).StartsWith(json.Output);
+            await Assert.That(lines[0]).StartsWith("MEMBER ");
+            await Assert.That(lines[1..^1].Select(static line => line.Split(' ')[0])).IsEquivalentTo(memberNames[1..31], CollectionOrdering.Matching);
+            await Assert.That(result.Error).StartsWith($"Showing 30 of {memberNames.Length - 2} members.");
+        }
+    }
+
+    [Test]
+    public async Task Run_DumpOfCollection_PrintsItemsAndCount(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""
+                                          Enumerable.Range(1, 42).Dump();
+                                          1.5.Dump();
+                                          """);
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+
+        // Assert
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Range(1, 30).Select(static number => $"{number}{Environment.NewLine}")) + $"1.5{Environment.NewLine}", $"Showing 30 of 42 items.{Environment.NewLine}"));
+    }
+
+    [Test]
+    public async Task Run_ScriptWithPackage_LoadsPackage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""
+                                          #:package Humanizer.Core@2.14.1
+                                          using Humanizer;
+                                          Console.WriteLine("wall".ToQuantity(3));
+                                          """);
+        await script.WriteNuGetSettingsAsync(cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+
+        // Assert
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"3 walls{Environment.NewLine}", Error: ""));
+    }
+
+    [Test]
+    public async Task Run_TwoScriptsAtOnce_SeparateOutputs(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""
+                                          for (var index = 0; index < 100; index++)
+                                          {
+                                              Console.WriteLine(args[0]);
+                                          }
+                                          """);
+
+        // Act
+        var results = await Task.WhenAll(new[] { "first", "second" }.Select(name => table.RunAsync(["run", script.Path, "--", name], cancellationToken)));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(results[0]).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Repeat($"first{Environment.NewLine}", 100)), Error: ""));
+            await Assert.That(results[1]).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Repeat($"second{Environment.NewLine}", 100)), Error: ""));
+        }
+    }
+
+    [Test]
+    public async Task Run_CanceledCommand_EndsScriptAndUndoesChanges(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""
+                                          using RevitLookup.Playground.Scripts;
+                                          EmulatedModel.SetParameter(875267, "Comments", "Checked");
+                                          while (true)
+                                          {
+                                              Console.WriteLine("Running");
+                                          }
+                                          """);
+        await using var output = new WatchedWriter("Running");
+        await using var error = new StringWriter();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        // Act
+        var command = CommandLine.RunAsync(["run", script.Path, "--commit"], table.RevitVersion, output, error, cancellation.Token);
+        await output.Printed.WaitAsync(cancellationToken);
+        await cancellation.CancelAsync();
+        var exitCode = await command;
+        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(exitCode).IsEqualTo(1);
+            await Assert.That(error.ToString()).IsEqualTo($"The script is canceled. Revit undoes its changes when it ends.{Environment.NewLine}");
+            await Assert.That(comments.Output).IsEqualTo($"null{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    public async Task Run_ComputerWithoutDotNet_PrintsInstallCommand(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""Console.WriteLine("Started");""");
+
+        // Act
+        var result = await CliExecutable.RunAsync(table.RevitVersion, ["run", script.Path], cancellationToken, searchPath: "");
+
+        // Assert
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"A script requires the .NET SDK 10 or later. Install it with 'winget install Microsoft.DotNet.SDK.10'.{Environment.NewLine}"));
+    }
+
+    [Test]
+    public async Task Run_SdkOfGlobalJsonIsMissing_PrintsMessageOfDotNet(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""Console.WriteLine("Started");""");
+        await File.WriteAllTextAsync(script.GetPath("global.json"), """{ "sdk": { "version": "99.0.100" } }""", cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.ExitCode).IsEqualTo(1);
+            await Assert.That(result.Error).StartsWith($"A script requires the .NET SDK 10 or later. Install it with 'winget install Microsoft.DotNet.SDK.10'.{Environment.NewLine}");
+            await Assert.That(result.Error).Contains("99.0.100").And.Contains(script.GetPath("global.json"));
+        }
+    }
+
+    [Test]
+    public async Task Run_RevitWithoutScripts_PrintsFirstVersion(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken, year: 2024);
+        using var script = new ScriptFile("""Console.WriteLine("Started");""");
+
+        // Act
+        var result = await table.RunAsync(["run", script.Path], cancellationToken);
+
+        // Assert
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"A script requires Revit 2025 or later. The session is Revit 2024.{Environment.NewLine}"));
+    }
+
+    [Test]
+    public async Task Run_WrongFile_PrintsNextAction(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var project = new ScriptFile("<Project/>", "Walls.csproj");
+
+        // Act
+        var missingFile = await TestTable.RunAsync("2027-closed", ["run", "missing.cs"], cancellationToken);
+        var projectFile = await TestTable.RunAsync("2027-closed", ["run", project.Path], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(missingFile).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"The script 'missing.cs' is not found. Write the path of a C# file.{Environment.NewLine}"));
+            await Assert.That(projectFile).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"The script '{project.Path}' requires the extension '.cs'.{Environment.NewLine}"));
+        }
+    }
+}

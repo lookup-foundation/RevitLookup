@@ -7,15 +7,169 @@
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="modules:ModulesViewModel">
 
-    <sections:SectionLayout Header="Modules">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Grid.facts > TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+
+    <sections:SectionLayout Header="Modules" SearchBox="{Binding #SearchBox}">
         <sections:SectionLayout.Details>
-            <Panel />
+            <ScrollViewer IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <StackPanel Margin="16" Spacing="16">
+                    <TextBlock Theme="{StaticResource BodyLargeStrongTextBlockStyle}" Text="{Binding SelectedRow.Module.Name}" TextWrapping="Wrap" />
+                    <Grid
+                        Classes="facts"
+                        ColumnDefinitions="Auto,*"
+                        ColumnSpacing="16"
+                        RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                        RowSpacing="8">
+                        <TextBlock Classes="secondary" Text="Version" />
+                        <TextBlock Grid.Column="1" Text="{Binding SelectedRow.Module.Version}" />
+                        <TextBlock Classes="secondary" Grid.Row="1" Text="{Binding LoadContextHeader}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedRow.Module.LoadContext}" />
+                        <TextBlock Classes="secondary" Grid.Row="2" Text="Order" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SelectedRow.Order}" />
+                        <TextBlock Classes="secondary" Grid.Row="3" Text="Path" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SelectedRow.WrappedPathText}" />
+                        <TextBlock Classes="secondary" Grid.Row="4" Text="Full name" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding SelectedRow.Module.FullName}" />
+                    </Grid>
+                    <StackPanel IsVisible="{Binding Copies.Count}" Spacing="4">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding CopiesHeader}" />
+                        <ItemsControl ItemsSource="{Binding Copies}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="modules:ModuleRow">
+                                    <Button
+                                        Classes="subtle"
+                                        Margin="-12,0"
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch"
+                                        Click="OnCopyClick">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Module.LoadContext}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="secondary" Grid.Column="1" Text="{Binding Module.Version}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <Button
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Content="Open Folder"
+                        IsVisible="{Binding SelectedRow.HasFile}"
+                        Click="OnOpenFolderClick" />
+                </StackPanel>
+            </ScrollViewer>
         </sections:SectionLayout.Details>
-        <ui:EmptyState Header="Modules" Description="This section is in development">
-            <ui:EmptyState.Icon>
-                <ui:SymbolIcon Symbol="PuzzlePiece" />
-            </ui:EmptyState.Icon>
-        </ui:EmptyState>
+
+        <Grid RowDefinitions="Auto,*">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="12">
+                <TextBox
+                    x:Name="SearchBox"
+                    Classes="clearButton"
+                    PlaceholderText="Search by name, version, or path"
+                    Text="{Binding SearchText}">
+                    <TextBox.InnerLeftContent>
+                        <ui:SymbolIcon Symbol="Search" />
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+                <ComboBox
+                    Grid.Column="1"
+                    AutomationProperties.Name="{Binding LoadContextHeader}"
+                    IsVisible="{Binding HasLoadContexts}"
+                    ItemsSource="{Binding LoadContextFilters}"
+                    SelectedItem="{Binding SelectedFilter}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="modules:LoadContextFilter">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Name}" />
+                                <TextBlock Classes="secondary" Text="{Binding Count}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </Grid>
+
+            <DataGrid
+                x:Name="Table"
+                Classes="subtle"
+                Grid.Row="1"
+                AutoGenerateColumns="False"
+                GridLinesVisibility="None"
+                HorizontalScrollBarVisibility="Disabled"
+                IsReadOnly="True"
+                IsVisible="{Binding !IsEmpty}"
+                ItemsSource="{Binding Rows}"
+                SelectedItem="{Binding SelectedRow}"
+                SizeChanged="OnTableSizeChanged">
+                <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Open Folder" IsEnabled="{Binding SelectedRow.HasFile, FallbackValue=False}" Click="OnOpenFolderClick" />
+                        <Separator />
+                        <MenuItem Header="Copy Name" Click="OnCopyNameClick" />
+                        <MenuItem Header="Copy Full Name" Click="OnCopyFullNameClick" />
+                        <MenuItem Header="Copy Version" Click="OnCopyVersionClick" />
+                        <MenuItem Header="Copy Load Context" IsVisible="{Binding HasLoadContexts}" Click="OnCopyLoadContextClick" />
+                        <MenuItem Header="Copy Path" Click="OnCopyPathClick" />
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+                <DataGrid.Columns>
+                    <!-- The name and the path share the width as the median name and the median file name of the 397 assemblies in Revit 2027 -->
+                    <DataGridTextColumn
+                        Width="211*"
+                        x:DataType="modules:ModuleRow"
+                        Binding="{Binding Module.Name}"
+                        CustomSortComparer="{x:Static modules:ModuleRow.NameComparer}"
+                        Header="Name" />
+                    <DataGridTextColumn
+                        Width="Auto"
+                        x:DataType="modules:ModuleRow"
+                        Binding="{Binding Module.Version}"
+                        CustomSortComparer="{x:Static modules:ModuleRow.VersionComparer}"
+                        Header="Version" />
+                    <!-- The width fits the header with the icon of the sorting. The name of a load context can contain a whole path. -->
+                    <DataGridTextColumn
+                        Width="131"
+                        x:DataType="modules:ModuleRow"
+                        Binding="{Binding Module.LoadContext}"
+                        CustomSortComparer="{x:Static modules:ModuleRow.LoadContextComparer}">
+                        <DataGridTextColumn.Header>
+                            <TextBlock Text="{Binding $parent[modules:ModulesView].((modules:ModulesViewModel)DataContext).LoadContextHeader}" />
+                        </DataGridTextColumn.Header>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn
+                        Width="Auto"
+                        x:DataType="modules:ModuleRow"
+                        Binding="{Binding Order}"
+                        CustomSortComparer="{x:Static modules:ModuleRow.OrderComparer}"
+                        Header="Order" />
+                    <DataGridTemplateColumn Width="246*" CustomSortComparer="{x:Static modules:ModuleRow.PathComparer}" Header="Path">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="modules:ModuleRow">
+                                <TextBlock
+                                    Theme="{StaticResource DataGridCellTextBlockTheme}"
+                                    Text="{Binding PathText}"
+                                    TextTrimming="PathSegmentEllipsis"
+                                    ToolTip.Tip="{Binding PathText}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <ui:EmptyState Grid.Row="1" Header="No modules found" IsVisible="{Binding IsEmpty}">
+                <ui:EmptyState.Icon>
+                    <ui:SymbolIcon Symbol="Search" />
+                </ui:EmptyState.Icon>
+                <Button Command="{Binding ClearFiltersCommand}" Content="Clear Search" />
+            </ui:EmptyState>
+        </Grid>
     </sections:SectionLayout>
 
 </UserControl>

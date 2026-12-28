@@ -85,16 +85,23 @@ internal abstract class WorkspaceViewModel : SectionViewModel
 
     /// <inheritdoc />
     /// <remarks>If the half with the focus has nothing to cancel, the other one cancels its operation.</remarks>
-    public override void Cancel(SectionPart part)
+    public override bool TryCancel(SectionPart part)
     {
         if (Explorer.ActivePick is not null && (part is SectionPart.Side || !Inspector.CanCancel))
         {
             Explorer.PickCommand.Cancel();
+
+            return true;
         }
-        else
+
+        if (!Inspector.CanCancel)
         {
-            Inspector.Cancel();
+            return false;
         }
+
+        Inspector.Cancel();
+
+        return true;
     }
 
     /// <inheritdoc />

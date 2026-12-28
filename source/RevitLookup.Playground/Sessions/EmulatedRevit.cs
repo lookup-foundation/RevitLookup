@@ -188,10 +188,19 @@ internal sealed class EmulatedRevit
             }
 
             var transaction = change();
-            TransactionCommitted?.Invoke(this, transaction);
+            ReportChange(transaction);
 
             return transaction;
         }
+    }
+
+    /// <summary>
+    ///     Reports a change of the document that Revit doesn't reject, for example an undone transaction.
+    /// </summary>
+    /// <param name="transaction">The description of the change.</param>
+    public void ReportChange(ModelTransaction transaction)
+    {
+        TransactionCommitted?.Invoke(this, transaction);
     }
 
     private void ChangeState<TValue>(ref TValue field, TValue value)

@@ -34,12 +34,6 @@ namespace RevitLookup.Cli.Members;
 internal sealed class MemberReader(AddinClient client, int maxItemCount, ResponseStyle style)
 {
     /// <summary>
-    ///     The maximum number of characters in a cell of a table.
-    /// </summary>
-    /// <remarks>The value is the width that the <see href="https://github.com/cli/cli/blob/trunk/pkg/iostreams/iostreams.go">GitHub CLI</see> uses if a terminal has no width.</remarks>
-    private const int MaxCellLength = 80;
-
-    /// <summary>
     ///     Reads the value at a path.
     /// </summary>
     /// <param name="path">The path with double quotes around the keys.</param>
@@ -122,7 +116,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
             return $"{string.Join(Environment.NewLine, lists.SelectMany(static list => list.Members).Select(PathText.CreateMemberPath).Distinct())}{Environment.NewLine}";
         }
 
-        var result = await ReadAsync([..objects.Select(static target => target.ObjectId)], [..fields.Select(PathText.Normalize)], int.MaxValue, cancellationToken);
+        var result = await ReadAsync([..objects.Select(static target => target.ObjectId)], [..fields.Select(InspectionPath.Normalize)], int.MaxValue, cancellationToken);
 
         for (var i = 0; i < fields.Count; i++)
         {
@@ -132,9 +126,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
             }
         }
 
-        var document = JsonText.FormatDocument([..objects.Zip(result, (target, read) => JsonText.FormatObject(fields.Zip(read.Members, static (field, member) => (field, JsonText.FormatMember(member))).Prepend(("$path", JsonText.FormatText(target.Path)))))]);
-
-        return $"{document}{Environment.NewLine}";
+        return MemberText.FormatJson(objects.Zip(result, static (target, read) => ((string?)target.Path, read.Members)), fields);
     }
 
     /// <summary>
@@ -158,9 +150,9 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
             return $"{value.Value?.Text}{Environment.NewLine}";
         }
 
-        var result = await ReadAsync([value.ObjectId], memberPaths: null, MaxCellLength, cancellationToken);
+        var result = await ReadAsync([value.ObjectId], memberPaths: null, MemberText.MaxCellLength, cancellationToken);
 
-        return TextTable.Format(["MEMBER", "TYPE", "VALUE"], result[0].Members.Select(static member => new[] { PathText.CreateMemberPath(member), TypeName.Shorten(member.ReturnType), GetCell(member) }), style.HasAlignedColumns);
+        return MemberText.FormatTable(result[0].Members, style.HasAlignedColumns);
     }
 
     private static PathValue CreateValue(string path, InspectedMember member)
@@ -174,17 +166,6 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
             { State: MemberState.ArgumentsRequired } => throw new CommandException($"'{path}' requires arguments. Select a method without arguments."),
             { State: MemberState.Deferred } => throw new CommandException($"'{path}' can change the model. Select a member that only reads it."),
             _ => throw new CommandException($"RevitLookup disables '{path}'. Select another member.")
-        };
-    }
-
-    private static string GetCell(InspectedMember member)
-    {
-        return member switch
-        {
-            { Value: TextValue { Length: { } length } text } => $"{text.Text}… ({length} characters)",
-            { Value: { } value } => value.Text,
-            { Exception: { } exception } => exception.Message,
-            _ => ""
         };
     }
 

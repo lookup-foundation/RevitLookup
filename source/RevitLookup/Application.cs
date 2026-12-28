@@ -28,7 +28,12 @@ using RevitLookup.Search;
 using RevitLookup.Selection;
 using RevitLookup.Sessions;
 using RevitLookup.Threading;
+using RevitLookup.Tools;
 using RevitLookup.Tree;
+#if REVIT2025_OR_GREATER
+using Autodesk.Revit.UI;
+using RevitLookup.Scripts;
+#endif
 
 namespace RevitLookup;
 
@@ -57,6 +62,7 @@ public sealed class Application : ExternalApplication
         var model = new RevitModel(session, entryPoints);
         var elements = new RevitElements(Application.ControlledApplication, session);
         var selection = new WindowSelection(Application, revitThread, model);
+        var tools = new RevitTools(Application.ControlledApplication.FindConfiguration());
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
         _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
@@ -79,7 +85,11 @@ public sealed class Application : ExternalApplication
                 Tree = new RevitTree<Document>(objects, elements, entryPoints),
                 Inspection = new RevitInspection<Document>(objects, TimeProvider.System),
                 Search = new RevitSearch<Document>(objects, elements),
-                Selection = new RevitSelection<Document>(objects, selection)
+                Selection = new RevitSelection<Document>(objects, selection),
+                Tools = tools,
+#if REVIT2025_OR_GREATER
+                Scripts = new RevitScripts<Document>(objects, new RevitTransactions(session), RevitContext.Application.VersionNumber, typeof(Document).Assembly, typeof(UIApplication).Assembly)
+#endif
             };
         }
     }

@@ -126,14 +126,13 @@ internal static class ContractSamples
         yield return (new SubscribeRequest { Names = ["Autodesk.Revit.UI.UIApplication.Idling"] }, """{"names":["Autodesk.Revit.UI.UIApplication.Idling"]}""");
         yield return (new RecordedEvent { Name = "Autodesk.Revit.UI.UIApplication.Idling", RaisedAt = new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero), ObjectId = "o:70", CalledFrom = "Tower.Tools.Command.Execute" }, """{"name":"Autodesk.Revit.UI.UIApplication.Idling","raisedAt":"2026-12-28T09:30:00+00:00","objectId":"o:70","calledFrom":"Tower.Tools.Command.Execute"}""");
 
-        yield return (new GetModulesResult { Modules = [new LoadedModule { Name = "RevitAPI", Version = "27.0.4.0", LoadContext = "Default", Path = "RevitAPI.dll" }] }, """{"modules":[{"name":"RevitAPI","version":"27.0.4.0","loadContext":"Default","path":"RevitAPI.dll"}]}""");
-        yield return (new RevitConfiguration { Path = "Revit.ini", Entries = [new ConfigurationEntry { Section = "Graphics", Name = "Tooltips", Value = "0", DefaultValue = "1", IsEnabled = true }] }, """{"path":"Revit.ini","entries":[{"section":"Graphics","name":"Tooltips","value":"0","defaultValue":"1","isEnabled":true}]}""");
-        yield return (new WriteConfigurationRequest { Entries = [new ConfigurationEntry { Section = "Graphics", Name = "Tooltips", Value = "0", IsEnabled = false }] }, """{"entries":[{"section":"Graphics","name":"Tooltips","value":"0","isEnabled":false}]}""");
+        yield return (new GetModulesResult { Modules = [new LoadedModule { Name = "RevitAPI", Version = "27.0.4.0", FullName = "RevitAPI, Version=27.0.4.0", LoadContext = "Default", Path = "RevitAPI.dll" }] }, """{"modules":[{"name":"RevitAPI","version":"27.0.4.0","fullName":"RevitAPI, Version=27.0.4.0","loadContext":"Default","path":"RevitAPI.dll"}]}""");
+        yield return (new RevitConfiguration { Path = "Revit.ini", DefaultPath = "UserDataCache/Revit.ini", JournalPath = "journal.0042.txt" }, """{"path":"Revit.ini","defaultPath":"UserDataCache/Revit.ini","journalPath":"journal.0042.txt"}""");
         yield return (new RunActionRequest { ObjectId = "o:41", ActionId = "delete" }, """{"objectId":"o:41","actionId":"delete"}""");
         yield return (new RunActionResult { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
 
-        yield return (new RunScriptRequest { Assembly = [77, 90], Arguments = ["--level", "1"] }, """{"assembly":"TVo=","arguments":["--level","1"]}""");
-        yield return (new RunScriptResult { ExitCode = 0, Output = "42 walls" }, """{"exitCode":0,"output":"42 walls"}""");
+        yield return (new GetReferencesResult { TargetFramework = "net10.0-windows", RevitVersion = "2027", AssemblyPaths = ["RevitAPI.dll"], DumpSource = "class Dump;" }, """{"targetFramework":"net10.0-windows","revitVersion":"2027","assemblyPaths":["RevitAPI.dll"],"dumpSource":"class Dump;"}""");
+        yield return (new RunScriptRequest { AssemblyPath = "check-walls.dll", Arguments = ["--level", "1"], DocumentId = "d:1", ShouldCommit = true, MaxItemCount = 30, MaxTextLength = 80 }, """{"assemblyPath":"check-walls.dll","arguments":["--level","1"],"documentId":"d:1","shouldCommit":true,"maxItemCount":30,"maxTextLength":80}""");
 
         yield return (new RegisterSessionRequest { ProtocolVersion = "1.0", Session = Revit }, $$"""{"protocolVersion":"1.0","session":{{RevitJson}}}""");
         yield return (new ListSessionsRequest { ProtocolVersion = "1.0" }, """{"protocolVersion":"1.0"}""");
@@ -156,6 +155,18 @@ internal static class ContractSamples
     {
         yield return (new CompoundStructurePreview { Layers = [new CompoundStructureLayer { Function = "Structure", Material = "Metal Stud", Color = "#C0C0C0", WidthMillimeters = 92 }] }, """{"kind":"compoundStructure","layers":[{"function":"Structure","material":"Metal Stud","color":"#C0C0C0","widthMillimeters":92}]}""");
         yield return (new RoomBoundaryPreview { Loops = [new BoundaryLoop { Points = [new BoundaryPoint { XMillimeters = 0, YMillimeters = 6500.5 }] }] }, """{"kind":"roomBoundary","loops":[{"points":[{"xMillimeters":0,"yMillimeters":6500.5}]}]}""");
+    }
+
+    /// <summary>
+    ///     Returns a sample of each kind of the output of a script.
+    /// </summary>
+    public static IEnumerable<(ScriptOutput Contract, string Json)> Outputs()
+    {
+        yield return (new TextOutput { Text = "42 walls\n" }, """{"kind":"text","text":"42 walls\n"}""");
+        yield return (new ErrorOutput { Text = "No walls\n" }, """{"kind":"error","text":"No walls\n"}""");
+        yield return (new ObjectOutput { Value = new ObjectValue { ObjectId = "o:41", Text = "Interior - Partition, ID850211" }, MemberPaths = ["Name"], Objects = [new DumpedObject { Path = "850211", Members = [new InspectedMember { Kind = MemberKind.Property, Name = "Name", DeclaringType = "Autodesk.Revit.DB.Element", ReturnType = "System.String", CanWrite = true, State = MemberState.Evaluated, Value = new TextValue { Text = "Interior - Partition" } }], MemberCount = 1 }] }, """{"kind":"object","value":{"kind":"object","objectId":"o:41","text":"Interior - Partition, ID850211"},"memberPaths":["Name"],"objects":[{"path":"850211","members":[{"kind":"property","name":"Name","declaringType":"Autodesk.Revit.DB.Element","returnType":"System.String","canWrite":true,"state":"evaluated","value":{"kind":"text","text":"Interior - Partition"}}],"memberCount":1}]}""");
+        yield return (new FailureOutput { Text = "Line is too short.", IsRolledBack = true }, """{"kind":"failure","text":"Line is too short.","isRolledBack":true}""");
+        yield return (new ExitOutput { ExitCode = 1, Exception = new ScriptException { Type = "System.InvalidOperationException", Message = "No walls", FilePath = "check-walls.cs", LineNumber = 6 }, HasUndoneChanges = true }, """{"kind":"exit","exitCode":1,"exception":{"type":"System.InvalidOperationException","message":"No walls","filePath":"check-walls.cs","lineNumber":6},"hasUndoneChanges":true}""");
     }
 
     /// <summary>

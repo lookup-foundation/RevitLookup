@@ -44,11 +44,13 @@ internal abstract class SectionViewModel(Section section) : ObservableObject
     }
 
     /// <summary>
-    ///     Cancels one operation of a half.
+    ///     Attempts to cancel one operation of a half.
     /// </summary>
     /// <param name="part">The half with the focus.</param>
-    public virtual void Cancel(SectionPart part)
+    /// <returns><see langword="true" /> if the section canceled an operation; otherwise, <see langword="false" />.</returns>
+    public virtual bool TryCancel(SectionPart part)
     {
+        return false;
     }
 
     /// <summary>

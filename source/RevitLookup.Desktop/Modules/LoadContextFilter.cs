@@ -12,20 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Scripts;
+namespace RevitLookup.Desktop.Modules;
 
 /// <summary>
-///     Represents a completed script.
+///     Represents a choice of the filter by the load context.
 /// </summary>
-public sealed record RunScriptResult
-{
-    /// <summary>
-    ///     Gets or initializes the exit code of the script.
-    /// </summary>
-    public required int ExitCode { get; init; }
-
-    /// <summary>
-    ///     Gets or initializes the text that the script printed.
-    /// </summary>
-    public required string Output { get; init; }
-}
+/// <param name="Name">The text of the choice.</param>
+/// <param name="LoadContext">The name of the load context, or <see langword="null" /> for all of them.</param>
+/// <param name="Count">The number of the assemblies.</param>
+internal sealed record LoadContextFilter(string Name, string? LoadContext, int Count);

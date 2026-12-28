@@ -98,8 +98,7 @@ internal sealed partial class MainWindow : Window
             case (KeyModifiers.None, Key.F7):
                 _viewModel.Explorer?.ShowInRevitCommand.Execute(null);
                 break;
-            case (KeyModifiers.None, Key.Escape):
-                section.Cancel(part);
+            case (KeyModifiers.None, Key.Escape) when section.TryCancel(part):
                 break;
             case (KeyModifiers.None, Key.Back):
                 section.GoBack(part);

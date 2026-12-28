@@ -194,7 +194,7 @@ internal sealed class InspectorViewTests
         var firstNames = window.VisibleRows.Take(2).Select(row => row.Name).ToArray();
 
         scrollViewer.ScrollToEnd();
-        await window.WaitAsync(() => window.VisibleRows[^1] is ItemRow { IsUnread: false }, cancellationToken);
+        await window.WaitAsync(() => window.VisibleRows is [.., ItemRow { IsUnread: false }], cancellationToken);
 
         // Assert
         var items = window.Inspector.CurrentStep!.Rows.Cast<ItemRow>().ToArray();
