@@ -13,6 +13,9 @@ internal sealed class InstalledAddin(string directory)
 {
     private const string RevitProcessName = "Revit";
 
+    /// <summary>
+    ///     The time that the <see href="https://learn.microsoft.com/windows/win32/api/restartmanager/ne-restartmanager-rm_shutdown_type">Restart Manager</see> gives an application to exit.
+    /// </summary>
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(30);
 
     private readonly DirectoryInfo _folder = new(Path.Combine(directory, "RevitLookup"));
