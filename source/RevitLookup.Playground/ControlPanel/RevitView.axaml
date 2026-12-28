@@ -1,0 +1,89 @@
+<UserControl
+    x:Class="RevitLookup.Playground.ControlPanel.RevitView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controlPanel="using:RevitLookup.Playground.ControlPanel"
+    xmlns:elements="using:RevitLookup.Playground.Model.Elements"
+    xmlns:sessions="using:RevitLookup.Playground.Sessions"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="controlPanel:RevitViewModel"
+    d:DesignWidth="528"
+    mc:Ignorable="d">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,16,16,16" Spacing="4">
+            <ui:SettingsCard Header="Version" Description="A change closes the window. The next command opens it for the selected version.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Library" />
+                </ui:SettingsCard.HeaderIcon>
+                <ComboBox
+                    MinWidth="120"
+                    ItemsSource="{Binding Versions}"
+                    SelectedItem="{Binding Version}" />
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Model" Description="A change closes the window. The next command opens it for the selected model.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Building" />
+                </ui:SettingsCard.HeaderIcon>
+                <ComboBox
+                    MinWidth="160"
+                    ItemsSource="{Binding ModelSizes}"
+                    SelectedItem="{Binding ModelSize}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="elements:ModelSize">
+                            <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </ui:SettingsCard>
+            <ui:SettingsCard
+                Header="Theme"
+                Description="Revit has a dark theme since the version 2024."
+                IsEnabled="{Binding HasThemes}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="WeatherMoon" />
+                </ui:SettingsCard.HeaderIcon>
+                <ComboBox
+                    MinWidth="120"
+                    ItemsSource="{Binding Themes}"
+                    SelectedItem="{Binding Theme}" />
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Delay" Description="The time of each response from Revit.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Timer" />
+                </ui:SettingsCard.HeaderIcon>
+                <ComboBox
+                    MinWidth="120"
+                    ItemsSource="{Binding Delays}"
+                    SelectedItem="{Binding Delay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="sessions:ResponseDelay">
+                            <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ResponseDelayToText}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Dialog" Description="An open dialog blocks the requests of the window.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="WindowMultiple" />
+                </ui:SettingsCard.HeaderIcon>
+                <ToggleSwitch
+                    IsChecked="{Binding IsDialogOpen}"
+                    OffContent="Closed"
+                    OnContent="Open" />
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Command" Description="An active command of Revit blocks the requests of the window.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Play" />
+                </ui:SettingsCard.HeaderIcon>
+                <ToggleSwitch
+                    IsChecked="{Binding IsCommandActive}"
+                    OffContent="Inactive"
+                    OnContent="Active" />
+            </ui:SettingsCard>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

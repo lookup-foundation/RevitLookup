@@ -108,6 +108,26 @@ public sealed partial class DesktopLauncher(string executablePath, AddinContract
         }
     }
 
+    /// <summary>
+    ///     Ends the window process as a crash does.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous kill operation.</returns>
+    internal async Task KillProcessAsync(CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            _process?.Kill();
+            _process = null;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     /// <inheritdoc />
     /// <remarks>The window process ends after its connection closes.</remarks>
     public void Dispose()

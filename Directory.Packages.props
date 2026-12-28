@@ -29,8 +29,14 @@
         <PackageVersion Include="StreamJsonRpc" Version="2.26.154"/>
         <PackageVersion Include="System.Text.Json" Version="11.0.1"/>
 
+        <!-- User interface -->
+        <PackageVersion Include="LookupFoundation.UI.Avalonia" Version="0.1.1-preview.1"/>
+        <PackageVersion Include="Avalonia.Desktop" Version="12.2.2"/>
+        <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
+
         <!-- Hosting -->
         <PackageVersion Include="Microsoft.Bcl.TimeProvider" Version="11.0.1"/>
+        <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1"/>
         <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
 

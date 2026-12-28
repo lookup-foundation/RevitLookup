@@ -1,0 +1,83 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using RevitLookup.Playground.ControlPanel;
+using RevitLookup.Playground.Desktop;
+
+namespace RevitLookup.Playground;
+
+/// <summary>
+///     Contains the composition root of the playground.
+/// </summary>
+internal static class PlaygroundHost
+{
+    private static IHost? _host;
+
+    /// <summary>
+    ///     Builds and starts the host.
+    /// </summary>
+    /// <param name="args">The arguments of the command line.</param>
+    public static void Start(string[] args)
+    {
+        _host = CreateBuilder(args).Build();
+        _host.Start();
+    }
+
+    /// <summary>
+    ///     Stops the host and ends the window process.
+    /// </summary>
+    public static void Stop()
+    {
+        _host!.StopAsync()
+            .GetAwaiter()
+            .GetResult();
+
+        _host.Dispose();
+    }
+
+    /// <summary>
+    ///     Finds a service of the started host.
+    /// </summary>
+    /// <typeparam name="TService">The type of the service.</typeparam>
+    /// <returns>The service.</returns>
+    public static TService GetService<TService>() where TService : class
+    {
+        return _host!.Services.GetRequiredService<TService>();
+    }
+
+    /// <summary>
+    ///     Creates the builder with the services of the playground.
+    /// </summary>
+    /// <param name="args">The arguments of the command line.</param>
+    /// <returns>The <see cref="HostApplicationBuilder" />.</returns>
+    public static HostApplicationBuilder CreateBuilder(string[] args)
+    {
+        var builder = new HostApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            ApplicationName = "RevitLookup.Playground",
+            Args = args,
+            DisableDefaults = true
+        });
+
+        builder.Logging.AddSimpleConsole();
+
+        builder.Services.AddDesktopSession();
+        builder.Services.AddControlPanel();
+
+        return builder;
+    }
+}

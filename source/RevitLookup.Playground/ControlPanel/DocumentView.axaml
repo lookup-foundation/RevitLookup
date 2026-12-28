@@ -1,0 +1,73 @@
+<UserControl
+    x:Class="RevitLookup.Playground.ControlPanel.DocumentView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controlPanel="using:RevitLookup.Playground.ControlPanel"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="controlPanel:DocumentViewModel"
+    d:DesignWidth="528"
+    mc:Ignorable="d">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,16,16,16" Spacing="4">
+            <ui:InfoBar
+                Margin="0,0,0,8"
+                IsClosable="False"
+                IsOpen="{Binding HasRejection}"
+                IsVisible="{Binding HasRejection}"
+                Message="{Binding RejectionMessage}"
+                Severity="Error"
+                Title="Revit rejected the transaction" />
+            <ui:SettingsCard
+                Margin="0,0,0,8"
+                Header="Pick"
+                Description="{Binding PickText}"
+                IsVisible="{Binding IsPickActive}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Target" />
+                </ui:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="accent" Content="Pick" Command="{Binding PickCommand}" />
+                    <Button Content="Cancel" Command="{Binding CancelPickCommand}" />
+                </StackPanel>
+            </ui:SettingsCard>
+
+            <ui:SettingsCard Header="Document" Description="Opens and closes the document in Revit.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Document" />
+                </ui:SettingsCard.HeaderIcon>
+                <ToggleSwitch
+                    IsChecked="{Binding IsDocumentOpen}"
+                    OffContent="Closed"
+                    OnContent="Open" />
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Selection" Description="{Binding SelectionText}">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Cursor" />
+                </ui:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Select next" Command="{Binding SelectNextElementCommand}" />
+                    <Button Content="Delete" Command="{Binding DeleteSelectionCommand}" />
+                </StackPanel>
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Command of another add-in" Description="Renumbers the doors in a transaction. The event DocumentChanged reports the change.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="NumberSymbol" />
+                </ui:SettingsCard.HeaderIcon>
+                <Button Content="Run" Command="{Binding RenumberDoorsCommand}" />
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Transactions" Description="Revit commits or rejects the changes of the window.">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="ArrowUndo" />
+                </ui:SettingsCard.HeaderIcon>
+                <ToggleSwitch
+                    IsChecked="{Binding ShouldRejectTransactions}"
+                    OffContent="Commit"
+                    OnContent="Reject" />
+            </ui:SettingsCard>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>
