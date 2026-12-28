@@ -1,0 +1,48 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Contracts.Folders;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Playground;
+using RevitLookup.Playground.Model.Elements;
+
+namespace RevitLookup.Desktop.Benchmarks;
+
+/// <summary>
+///     Creates the services of the window for a benchmark.
+/// </summary>
+internal static class SampleHost
+{
+    /// <summary>
+    ///     Creates the services with a sample in place of the objects of Revit.
+    /// </summary>
+    /// <param name="path">The folder of the settings and of the logs.</param>
+    /// <param name="inspection">The sample.</param>
+    /// <param name="timeProvider">The clock of the delays.</param>
+    /// <returns>The host.</returns>
+    public static IHost Create(string path, IInspection inspection, TimeProvider timeProvider)
+    {
+        var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance);
+        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
+        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(path, "Roaming"), LocalPath = Path.Combine(path, "Local") }));
+        builder.Services.Replace(ServiceDescriptor.Singleton(inspection));
+        builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
+
+        return builder.Build();
+    }
+}
