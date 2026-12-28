@@ -83,7 +83,7 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the text about the identifier of the window process.
     /// </summary>
-    public string ProcessText => ProcessId is null ? "The next command starts the window process." : "Attach the debugger to the process with this identifier.";
+    public string ProcessText => ProcessId is null ? "The next command starts the window process." : "Attach the debugger to this process.";
 
     private bool CanCrashWindow => ProcessId is not null;
 

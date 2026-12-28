@@ -33,7 +33,7 @@
                         <Button Command="{Binding DeleteSelectionCommand}" Content="Delete" />
                     </StackPanel>
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Multiple elements" Description="Selects the doors of one level.">
+                <ui:SettingsCard Header="Multiple elements" Description="Selects all doors on one level.">
                     <Button Command="{Binding SelectDoorsCommand}" Content="Select" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Pick for the window" Description="{Binding PickText}">
@@ -60,7 +60,7 @@
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Events">
-                <ui:SettingsCard Header="Random events" Description="Raises random events that the window records.">
+                <ui:SettingsCard Header="Random events" Description="Raises events that the window records.">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ComboBox
                             MinWidth="100"

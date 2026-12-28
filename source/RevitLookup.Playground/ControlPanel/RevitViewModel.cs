@@ -154,7 +154,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the text about the effect of the theme.
     /// </summary>
-    public string ThemeText => HasThemes ? "Changes the theme of Revit and of the window." : "Before Revit 2024, the window has the theme of the system.";
+    public string ThemeText => HasThemes ? "Changes the theme of Revit and the window." : "Before Revit 2024, the window follows the system theme.";
 
     /// <inheritdoc />
     public void Dispose()

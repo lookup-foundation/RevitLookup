@@ -23,12 +23,12 @@
             <ui:SettingsGroup Header="Ribbon">
                 <ui:SettingsCard
                     Header="Open RevitLookup"
-                    Description="Opens the window or brings it to the front."
+                    Description="Shows the RevitLookup window."
                     IsClickEnabled="True"
                     Command="{Binding OpenWindowCommand}" />
                 <ui:SettingsCard
                     Header="Inspect Selection"
-                    Description="Shows the properties and methods of the selected elements. If the selection is empty, the window shows the active view."
+                    Description="Shows the properties and methods of the selected elements, or of the active view if the selection is empty."
                     IsClickEnabled="True"
                     Command="{Binding OpenSelectionCommand}" />
                 <ui:SettingsCard

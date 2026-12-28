@@ -129,12 +129,12 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     /// </summary>
     public string PickText => ActivePickKind switch
     {
-        PickKind.Face => "The window waits for a face.",
-        PickKind.Edge => "The window waits for an edge.",
-        PickKind.Point => "The window waits for a point.",
-        PickKind.SubElement => "The window waits for a subelement.",
-        PickKind.LinkedElement => "The window waits for a linked element.",
-        _ => "Picks the object that the window requests."
+        PickKind.Face => "The window is waiting for a face.",
+        PickKind.Edge => "The window is waiting for an edge.",
+        PickKind.Point => "The window is waiting for a point.",
+        PickKind.SubElement => "The window is waiting for a subelement.",
+        PickKind.LinkedElement => "The window is waiting for a linked element.",
+        _ => "Picks the object that the window asks for."
     };
 
     private bool CanDeleteSelection => SelectedElements.Count > 0;

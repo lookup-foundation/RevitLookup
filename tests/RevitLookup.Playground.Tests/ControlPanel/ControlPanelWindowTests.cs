@@ -320,7 +320,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(pickText).IsEqualTo("The window waits for a face.");
+            await Assert.That(pickText).IsEqualTo("The window is waiting for a face.");
             await Assert.That(selectedTabIndex).IsEqualTo(1);
             await Assert.That(document.IsPickActive).IsFalse();
             await Assert.That(document.PickCommand.CanExecute(null)).IsFalse();
