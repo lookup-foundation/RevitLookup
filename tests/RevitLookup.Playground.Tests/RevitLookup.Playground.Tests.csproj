@@ -16,6 +16,11 @@
         <Compile Include="..\RevitLookup.Contracts.Tests\Scripts\CompiledScript.cs" Link="Scripts\CompiledScript.cs"/>
     </ItemGroup>
 
+    <!-- The control panel shows the same texts as the ribbon -->
+    <ItemGroup>
+        <EmbeddedResource Include="..\..\source\RevitLookup\Ribbon\RevitRibbon.cs" LogicalName="RevitRibbon.cs"/>
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Playground\RevitLookup.Playground.csproj"/>
     </ItemGroup>

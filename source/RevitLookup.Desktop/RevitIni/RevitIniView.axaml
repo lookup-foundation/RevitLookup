@@ -121,8 +121,8 @@
                 </ComboBox>
                 <ui:Segmented Grid.Column="2" SelectedIndex="{Binding ShownIndex}">
                     <ui:SegmentedItem Content="All" />
-                    <ui:SegmentedItem Content="On" ToolTip.Tip="Only the entries that Revit reads from your file" />
-                    <ui:SegmentedItem Content="Changed" ToolTip.Tip="Only the values that differ from a new installation" />
+                    <ui:SegmentedItem Content="Enabled" ToolTip.Tip="Only the entries that Revit reads from your file" />
+                    <ui:SegmentedItem Content="Modified" ToolTip.Tip="Only the values that differ from a new installation" />
                 </ui:Segmented>
             </Grid>
 
@@ -166,9 +166,9 @@
                             <MenuItem Header="Copy Line" Click="OnCopyLinesClick" />
                             <Separator />
                             <MenuItem Header="Edit…" Click="OnEditClick" />
-                            <MenuItem Header="Set Default" IsEnabled="{Binding SelectedRow.State.CanSetDefault, FallbackValue=False}" Click="OnSetSelectedDefaultClick" />
-                            <MenuItem Header="Turn On" IsVisible="{Binding !SelectedRow.State.IsEnabled}" Click="OnTurnSelectedOnClick" />
-                            <MenuItem Header="Turn Off" IsVisible="{Binding SelectedRow.State.IsEnabled}" Click="OnTurnSelectedOffClick" />
+                            <MenuItem Header="Revert to Default" IsEnabled="{Binding SelectedRow.State.CanRevertToDefault, FallbackValue=False}" Click="OnRevertSelectedClick" />
+                            <MenuItem Header="Enable" IsVisible="{Binding !SelectedRow.State.IsEnabled}" Click="OnEnableSelectedClick" />
+                            <MenuItem Header="Disable" IsVisible="{Binding SelectedRow.State.IsEnabled}" Click="OnDisableSelectedClick" />
                             <MenuItem Header="Delete" IsEnabled="{Binding SelectedRow.State.IsInFile, FallbackValue=False}" Click="OnDeleteSelectedClick" />
                         </ContextMenu>
                     </DataGrid.ContextMenu>
@@ -177,7 +177,7 @@
                             Width="Auto"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.EnabledComparer}"
-                            Header="On"
+                            Header="Enabled"
                             IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="revitIni:EntryRow">
@@ -212,8 +212,10 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <!-- The minimum width fits 75 percent of the entry names in the file of the emulator -->
                         <DataGridTemplateColumn
                             Width="2*"
+                            MinWidth="164"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.NameComparer}"
                             Header="Name"
@@ -295,10 +297,10 @@
                                         Orientation="Horizontal">
                                         <Button
                                             Classes="subtle icon"
-                                            AutomationProperties.Name="Set the default"
-                                            IsVisible="{Binding State.CanSetDefault}"
-                                            ToolTip.Tip="Set the default"
-                                            Click="OnSetDefaultClick">
+                                            AutomationProperties.Name="Revert to Default"
+                                            IsVisible="{Binding State.CanRevertToDefault}"
+                                            ToolTip.Tip="Revert to Default"
+                                            Click="OnRevertClick">
                                             <ui:SymbolIcon Symbol="ArrowReset" />
                                         </Button>
                                         <Button

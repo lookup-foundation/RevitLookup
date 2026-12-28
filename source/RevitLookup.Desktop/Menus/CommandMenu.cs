@@ -147,7 +147,7 @@ internal static class CommandMenu
     /// <returns>The items.</returns>
     public static IReadOnlyList<Control> CreateDocumentationItems(Uri? address, Action<Uri> open)
     {
-        return address is null ? [] : [CreateItem("API Documentation", new KeyGesture(Key.F1), () => open(address))];
+        return address is null ? [] : [CreateItem("External Documentation", new KeyGesture(Key.F1), () => open(address))];
     }
 
     private static IReadOnlyList<Control> CreateCopyItems(CopyOptions options, Action<CopyFormat> copy, IEnumerable<CopyFormat> formats)

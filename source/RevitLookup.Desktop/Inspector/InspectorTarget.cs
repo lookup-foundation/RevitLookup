@@ -94,6 +94,11 @@ internal sealed record ObjectTarget : InspectorTarget
     ///     Gets the identifier of the object.
     /// </summary>
     public required string ObjectId { get; init; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the object is a parameter of an element.
+    /// </summary>
+    public bool IsParameter { get; init; }
 }
 
 /// <summary>

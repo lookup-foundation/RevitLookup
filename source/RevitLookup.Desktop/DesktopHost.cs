@@ -12,8 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using RevitLookup.Contracts;
+using RevitLookup.Contracts.Folders;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Events;
@@ -47,7 +51,7 @@ internal static class DesktopHost
     /// <param name="connect">The function that opens the stream to the add-in.</param>
     public static void Start(Func<CancellationToken, Task<Stream>> connect)
     {
-        _host = CreateBuilder(connect, ProductFolders.CurrentUser).Build();
+        _host = CreateBuilder(connect, BuildEnvironment.Name).Build();
         _host.Start();
     }
 
@@ -77,17 +81,24 @@ internal static class DesktopHost
     ///     Creates the builder with the services of the window process.
     /// </summary>
     /// <param name="connect">The function that opens the stream to the add-in.</param>
-    /// <param name="folders">The folders of the settings and the logs.</param>
+    /// <param name="environmentName">The name of the environment. The configuration of <c>Production</c> contains no environment variables.</param>
     /// <returns>The <see cref="HostApplicationBuilder" />.</returns>
-    public static HostApplicationBuilder CreateBuilder(Func<CancellationToken, Task<Stream>> connect, ProductFolders folders)
+    public static HostApplicationBuilder CreateBuilder(Func<CancellationToken, Task<Stream>> connect, string environmentName)
     {
         var builder = new HostApplicationBuilder(new HostApplicationBuilderSettings
         {
             ApplicationName = "RevitLookup.Desktop",
+            EnvironmentName = environmentName,
             DisableDefaults = true
         });
 
-        builder.Services.AddSingleton(folders);
+        if (!builder.Environment.IsProduction())
+        {
+            builder.Configuration.AddEnvironmentVariables();
+        }
+
+        builder.Services.AddProductFolder(builder.Configuration);
+        builder.Services.AddSingleton(static provider => ProductFolders.Create(provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value));
         builder.AddFileLogging();
 
         builder.Services.AddSession(connect);

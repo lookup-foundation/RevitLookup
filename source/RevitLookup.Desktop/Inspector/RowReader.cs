@@ -45,6 +45,12 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     public bool HasUnreadRows => _queue.Skip(_position).Any(row => row.IsUnread);
 
     /// <summary>
+    ///     Gets a value indicating whether a visible row has no content.
+    /// </summary>
+    /// <remarks>The property ignores a visible row that is read after all others.</remarks>
+    public bool HasUnreadVisibleRows => SplitVisibleRows([.. VisibleRows.Where(row => row.IsUnread)]).Any();
+
+    /// <summary>
     ///     Gets the rows that the list shows.
     /// </summary>
     protected IReadOnlyList<TRow> VisibleRows => _visibleRows ?? [];

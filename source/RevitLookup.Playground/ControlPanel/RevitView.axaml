@@ -6,92 +6,91 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controlPanel="using:RevitLookup.Playground.ControlPanel"
     xmlns:elements="using:RevitLookup.Playground.Model.Elements"
-    xmlns:sessions="using:RevitLookup.Playground.Sessions"
+    xmlns:system="using:System"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="controlPanel:RevitViewModel"
-    d:DesignWidth="528"
+    d:DesignWidth="560"
     mc:Ignorable="d">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="0,16,16,16" Spacing="4">
-            <ui:SettingsCard Header="Version" Description="A change closes the window. The next command opens it for the selected version.">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="Library" />
-                </ui:SettingsCard.HeaderIcon>
-                <ComboBox
-                    MinWidth="120"
-                    ItemsSource="{Binding Versions}"
-                    SelectedItem="{Binding Version}" />
-            </ui:SettingsCard>
-            <ui:SettingsCard Header="Model" Description="A change closes the window. The next command opens it for the selected model.">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="Building" />
-                </ui:SettingsCard.HeaderIcon>
-                <ComboBox
-                    MinWidth="160"
-                    ItemsSource="{Binding ModelSizes}"
-                    SelectedItem="{Binding ModelSize}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="elements:ModelSize">
-                            <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </ui:SettingsCard>
-            <ui:SettingsCard
-                Header="Theme"
-                Description="Revit has a dark theme since the version 2024."
-                IsEnabled="{Binding HasThemes}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="WeatherMoon" />
-                </ui:SettingsCard.HeaderIcon>
-                <ComboBox
-                    MinWidth="120"
-                    ItemsSource="{Binding Themes}"
-                    SelectedItem="{Binding Theme}" />
-            </ui:SettingsCard>
-            <ui:SettingsCard Header="Delay" Description="The time of each response from Revit.">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="Timer" />
-                </ui:SettingsCard.HeaderIcon>
-                <ComboBox
-                    MinWidth="120"
-                    ItemsSource="{Binding Delays}"
-                    SelectedItem="{Binding Delay}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="sessions:ResponseDelay">
-                            <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ResponseDelayToText}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </ui:SettingsCard>
-            <ui:SettingsCard Header="Geometry" Description="The time in which Revit reads the member Geometry of an element.">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="HourglassHalf" />
-                </ui:SettingsCard.HeaderIcon>
-                <ToggleSwitch
-                    IsChecked="{Binding IsGeometrySlow}"
-                    OffContent="21 ms"
-                    OnContent="10 s" />
-            </ui:SettingsCard>
-            <ui:SettingsCard Header="Dialog" Description="An open dialog blocks the requests of the window.">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="WindowMultiple" />
-                </ui:SettingsCard.HeaderIcon>
-                <ToggleSwitch
-                    IsChecked="{Binding IsDialogOpen}"
-                    OffContent="Closed"
-                    OnContent="Open" />
-            </ui:SettingsCard>
-            <ui:SettingsCard Header="Command" Description="An active command of Revit blocks the requests of the window.">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="Play" />
-                </ui:SettingsCard.HeaderIcon>
-                <ToggleSwitch
-                    IsChecked="{Binding IsCommandActive}"
-                    OffContent="Inactive"
-                    OnContent="Active" />
-            </ui:SettingsCard>
+        <StackPanel Margin="16,24" Spacing="24">
+            <ui:SettingsGroup Header="Application">
+                <ui:SettingsCard Header="Version" Description="Each version of Revit has its own API and features.">
+                    <ComboBox
+                        MinWidth="160"
+                        AutomationProperties.Name="Version"
+                        ItemsSource="{Binding Versions}"
+                        SelectedItem="{Binding Version}" />
+                </ui:SettingsCard>
+                <ui:SettingsCard Header="Model" Description="{Binding ModelText}">
+                    <ComboBox
+                        MinWidth="160"
+                        AutomationProperties.Name="Model"
+                        ItemsSource="{Binding ModelSizes}"
+                        SelectedItem="{Binding ModelSize}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="elements:ModelSize">
+                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsCard>
+                <ui:SettingsCard Header="Theme" Description="{Binding ThemeText}">
+                    <ComboBox
+                        MinWidth="160"
+                        AutomationProperties.Name="Theme"
+                        IsVisible="{Binding HasThemes}"
+                        ItemsSource="{Binding Themes}"
+                        SelectedItem="{Binding Theme}" />
+                </ui:SettingsCard>
+            </ui:SettingsGroup>
+
+            <ui:SettingsGroup Header="Performance">
+                <ui:SettingsCard Header="Response delay" Description="Delays each response of Revit.">
+                    <ComboBox
+                        MinWidth="160"
+                        AutomationProperties.Name="Response delay"
+                        ItemsSource="{Binding Durations}"
+                        SelectedItem="{Binding Delay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="system:TimeSpan">
+                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DurationToText}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsCard>
+                <ui:SettingsCard Header="Geometry" Description="Delays the geometry of each element.">
+                    <ComboBox
+                        MinWidth="160"
+                        AutomationProperties.Name="Geometry"
+                        ItemsSource="{Binding Durations}"
+                        SelectedItem="{Binding GeometryDuration}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="system:TimeSpan">
+                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DurationToText}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsCard>
+            </ui:SettingsGroup>
+
+            <ui:SettingsGroup Header="Request Timeout">
+                <ui:SettingsCard Header="Modal dialog" Description="Blocks Revit with an open dialog.">
+                    <ToggleSwitch AutomationProperties.Name="Modal dialog" IsChecked="{Binding IsDialogOpen}" />
+                </ui:SettingsCard>
+                <ui:SettingsCard Header="Active command" Description="Blocks Revit with a running command.">
+                    <ToggleSwitch AutomationProperties.Name="Active command" IsChecked="{Binding IsCommandActive}" />
+                </ui:SettingsCard>
+            </ui:SettingsGroup>
+
+            <ui:SettingsGroup Header="Failures">
+                <ui:SettingsCard Header="Roll back changes" Description="Rejects each change of the document.">
+                    <ToggleSwitch AutomationProperties.Name="Roll back changes" IsChecked="{Binding ShouldRejectTransactions}" />
+                </ui:SettingsCard>
+                <ui:SettingsCard Header="Failed drawing" Description="Revit can't draw the shapes in its views.">
+                    <ToggleSwitch AutomationProperties.Name="Failed drawing" IsChecked="{Binding ShouldFailDrawing}" />
+                </ui:SettingsCard>
+            </ui:SettingsGroup>
         </StackPanel>
     </ScrollViewer>
 

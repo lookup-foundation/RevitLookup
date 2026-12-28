@@ -52,12 +52,12 @@
                 HorizontalAlignment="Stretch"
                 AutomationProperties.Name="Order"
                 SelectedIndex="{Binding IsReversed, Converter={x:Static members:BooleanIndexConverter.Instance}}">
-                <ui:SegmentedItem AutomationProperties.Name="From the first to the last" ToolTip.Tip="From the first to the last">
+                <ui:SegmentedItem AutomationProperties.Name="Ascending" ToolTip.Tip="Ascending">
                     <ui:SegmentedItem.Icon>
                         <ui:SymbolIcon Symbol="ArrowDown" />
                     </ui:SegmentedItem.Icon>
                 </ui:SegmentedItem>
-                <ui:SegmentedItem AutomationProperties.Name="From the last to the first" ToolTip.Tip="From the last to the first">
+                <ui:SegmentedItem AutomationProperties.Name="Descending" ToolTip.Tip="Descending">
                     <ui:SegmentedItem.Icon>
                         <ui:SymbolIcon Symbol="ArrowUp" />
                     </ui:SegmentedItem.Icon>

@@ -73,8 +73,8 @@ internal sealed class ApplicationAppearanceTests
     }
 
     [Test]
-    [Arguments(2023, "Same as Windows")]
-    [Arguments(2024, "Same as Revit")]
+    [Arguments(2023, "Sync with OS")]
+    [Arguments(2024, "Sync with Revit")]
     public async Task Attach_VersionOfRevit_SelectsSourceOfTheme(int revitVersion, string expectedName, CancellationToken cancellationToken)
     {
         // Act

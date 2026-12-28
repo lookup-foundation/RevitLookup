@@ -98,16 +98,16 @@ internal sealed class WorkspaceViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var rows = await ExpandLevelsAsync(window, cancellationToken);
         var steps = new List<InspectorStep>();
-        desktop.Addin.Revit.Delay = ResponseDelay.Long;
+        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
 
         // Act
         foreach (var row in rows[..4])
         {
             window.Click(row);
-            steps.Add(window.Inspector.CurrentStep!);
+            steps.Add(window.Inspector.RequestedPath[^1]);
         }
 
-        desktop.Addin.Revit.Delay = ResponseDelay.None;
+        desktop.Addin.Revit.Delay = TimeSpan.Zero;
         await window.WaitAsync(() =>
         {
             timeProvider.Advance(TimeSpan.FromSeconds(1));
@@ -258,7 +258,7 @@ internal sealed class WorkspaceViewTests
         var canCancelList = window.Inspector.CanCancel;
         var pickAfterFirstKey = window.Explorer.ActivePick;
         window.Press(PhysicalKey.Escape);
-        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null, cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null && window.Explorer.ActivePick is null, cancellationToken);
 
         // Assert
         await Assert.That(canCancelList).IsFalse();

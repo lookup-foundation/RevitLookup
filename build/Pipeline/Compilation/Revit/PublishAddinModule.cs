@@ -37,7 +37,7 @@ public sealed class PublishAddinModule : Module<PublishedAddin[]>
                 publishDirectory.Clean();
             }
 
-            await context.RunSubModuleAsync(addin.Configuration, token => PublishAsync(context, project, addin, token), cancellationToken);
+            await context.RunSubModuleAsync(addin.Configuration, token => context.Tools.DotNet.BuildAsync(CreateOptions(project, addin), cancellationToken: token), cancellationToken);
 
             publishedAddins.Add(new PublishedAddin(addin, publishDirectory));
         }
@@ -46,24 +46,25 @@ public sealed class PublishAddinModule : Module<PublishedAddin[]>
     }
 
     /// <summary>
-    ///     Publishes the add-in in the specified configuration.
+    ///     Creates the options of the command that publishes the add-in of a release in the specified configuration.
     /// </summary>
     /// <remarks>The command builds the target of the add-in in the solution. The solution selects the <c>Release</c> configuration for the contracts.</remarks>
-    private static async Task PublishAsync(IModuleContext context, FilePath project, AddinVersion addin, CancellationToken cancellationToken)
+    internal static DotNetBuildOptions CreateOptions(FilePath project, AddinVersion addin)
     {
-        await context.Tools.DotNet.BuildAsync(new DotNetBuildOptions
+        return new DotNetBuildOptions
         {
             ProjectSolution = Solutions.RevitLookup.FullName,
             Configuration = addin.Configuration,
             Arguments = [$"-t:{project.NameWithoutExtension}"],
             Properties =
             [
+                ("Environment", "Production"),
                 ("PublishAddin", "true"),
                 ("DeployAddin", "false"),
                 ("BuildExecutables", "false"),
                 ("IncludeExecutables", "false"),
                 ("Version", addin.Version)
             ]
-        }, cancellationToken: cancellationToken);
+        };
     }
 }

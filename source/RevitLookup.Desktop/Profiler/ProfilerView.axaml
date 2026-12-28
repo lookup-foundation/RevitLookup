@@ -35,7 +35,7 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Width="*" Header="Part of the total time">
+                <DataGridTemplateColumn Width="*" Header="% of total time">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate x:DataType="profiler:ProfiledMember">
                             <Grid
@@ -66,10 +66,10 @@
                     Binding="{Binding TimeText}"
                     Header="Time" />
                 <DataGridTextColumn
-                    Width="128"
+                    Width="SizeToHeader"
                     x:DataType="profiler:ProfiledMember"
                     Binding="{Binding MemoryText}"
-                    Header="Memory" />
+                    Header="Allocated size" />
             </DataGrid.Columns>
         </DataGrid>
 

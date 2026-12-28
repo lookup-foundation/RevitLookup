@@ -14,6 +14,8 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using RevitLookup.Contracts.Folders;
 
 namespace RevitLookup.Playground.Desktop;
 
@@ -37,7 +39,12 @@ internal static class DesktopRegistration
             var fileName = OperatingSystem.IsWindows() ? "RevitLookup.Desktop.exe" : "RevitLookup.Desktop";
             var executablePath = Path.Combine(AppContext.BaseDirectory, "Desktop", fileName);
 
-            return services.AddSingleton(provider => new DesktopSession(executablePath, TimeProvider.System, provider.GetRequiredService<ILoggerFactory>()));
+            return services.AddSingleton(provider =>
+            {
+                var productFolder = provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value;
+
+                return new DesktopSession(executablePath, productFolder.Name, new WindowSettings(productFolder.RoamingDataPath), TimeProvider.System, provider.GetRequiredService<ILoggerFactory>());
+            });
         }
     }
 }

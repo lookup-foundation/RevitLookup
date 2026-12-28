@@ -52,8 +52,7 @@ internal static class MemberFacts
         [
             .. CreateResult(member, supplement, decimalDigitCount),
             .. CreatePreviousValue(member, subject.PreviousText, decimalDigitCount),
-            .. CreateDeclaration(member),
-            .. CreateCost(member)
+            .. CreateDeclaration(member)
         ];
     }
 
@@ -61,9 +60,10 @@ internal static class MemberFacts
     ///     Converts a number from the internal units of Revit.
     /// </summary>
     /// <param name="member">The member.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The number as a length, an area, a volume, and an angle, or an empty list for another value.</returns>
     /// <remarks>The Revit API returns a length and an angle as the same <see cref="double" />, and only a person knows which of them it is.</remarks>
-    public static IEnumerable<Fact> CreateConversions(InspectedMember member)
+    public static IEnumerable<Fact> CreateConversions(InspectedMember member, int? decimalDigitCount)
     {
         if (member is not { ReturnType: "System.Double", Value: NumberValue { Value: not 0 and var number } } || !double.IsFinite(number))
         {
@@ -72,11 +72,37 @@ internal static class MemberFacts
 
         return
         [
-            CreateNumber("Length", $"{number * MillimetersPerFoot:0.##} mm"),
-            CreateNumber("Area", $"{number * Math.Pow(MetersPerFoot, 2):0.####} m²"),
-            CreateNumber("Volume", $"{number * Math.Pow(MetersPerFoot, 3):0.####} m³"),
-            CreateNumber("Angle", $"{number * 180 / Math.PI:0.##}°")
+            CreateConversion("Length", number * MillimetersPerFoot, " mm", decimalDigitCount),
+            CreateConversion("Area", number * Math.Pow(MetersPerFoot, 2), " m²", decimalDigitCount),
+            CreateConversion("Volume", number * Math.Pow(MetersPerFoot, 3), " m³", decimalDigitCount),
+            CreateConversion("Angle", number * 180 / Math.PI, "°", decimalDigitCount)
         ];
+    }
+
+    /// <summary>
+    ///     Creates the facts about the evaluation of a member.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>The time and the memory, or an empty list if the member isn't evaluated.</returns>
+    /// <remarks>While Revit reads the member, both facts have no text.</remarks>
+    public static IEnumerable<Fact> CreatePerformance(InspectedMember member)
+    {
+        if (member.State is MemberState.Pending)
+        {
+            yield return new Fact { Name = "Time", Text = null };
+            yield return new Fact { Name = "Allocated size", Text = null };
+            yield break;
+        }
+
+        if (member.ComputationMilliseconds is { } milliseconds)
+        {
+            yield return CreateNumber("Time", $"{milliseconds:0.000} ms");
+        }
+
+        if (member.AllocatedBytes is { } bytes)
+        {
+            yield return CreateAllocatedSize(bytes);
+        }
     }
 
     private static IEnumerable<Fact> CreateResult(InspectedMember member, DetailsSupplement? supplement, int? decimalDigitCount)
@@ -151,46 +177,35 @@ internal static class MemberFacts
             : CreateText("Declared in", TypeName.Format(member.DeclaringType));
     }
 
-    private static IEnumerable<Fact> CreateCost(InspectedMember member)
-    {
-        if (member.State is MemberState.Pending)
-        {
-            yield return new Fact { Name = "Time", Text = null };
-            yield return new Fact { Name = "Memory", Text = null };
-            yield break;
-        }
-
-        if (member.ComputationMilliseconds is { } milliseconds)
-        {
-            yield return CreateNumber("Time", $"{milliseconds:0.000} ms");
-        }
-
-        if (member.AllocatedBytes is { } bytes)
-        {
-            yield return CreateMemory(bytes);
-        }
-    }
-
-    private static Fact CreateMemory(long bytes)
+    private static Fact CreateAllocatedSize(long bytes)
     {
         return bytes switch
         {
-            >= BytesPerMegabyte => CreateNumber("Memory", $"{(double)bytes / BytesPerMegabyte:0.#} MB"),
-            >= BytesPerKilobyte => CreateNumber("Memory", $"{(double)bytes / BytesPerKilobyte:0.#} KB"),
-            _ => CreateNumber("Memory", $"{bytes} B")
+            >= BytesPerMegabyte => CreateNumber("Allocated size", $"{(double)bytes / BytesPerMegabyte:0.#} MB"),
+            >= BytesPerKilobyte => CreateNumber("Allocated size", $"{(double)bytes / BytesPerKilobyte:0.#} KB"),
+            _ => CreateNumber("Allocated size", $"{bytes} B")
         };
     }
 
     private static IEnumerable<Fact> CreatePreviousValue(InspectedMember member, string? text, int? decimalDigitCount)
     {
-        return member.Value is { } value && text is not null ? [CreateRounded("Before", text, NumberText.RoundPrevious(value, text, decimalDigitCount))] : CreateText("Before", text);
+        return member.Value is { } value && text is not null ? [CreateRounded("Previous value", text, NumberText.RoundPrevious(value, text, decimalDigitCount))] : CreateText("Previous value", text);
     }
 
     private static Fact CreateInternalValue(QuantityValue quantity, int? decimalDigitCount)
     {
         var text = quantity.InternalValue.ToString(CultureInfo.InvariantCulture);
 
-        return CreateRounded("Internal", text, NumberText.Round(text, decimalDigitCount));
+        return CreateRounded("Internal units", text, NumberText.Round(text, decimalDigitCount));
+    }
+
+    private static Fact CreateConversion(string name, double number, string unit, int? decimalDigitCount)
+    {
+        // A double has up to 15 digits of precision, and the multiplication changes the digits after them
+        // https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double
+        var text = number.ToString("G15", CultureInfo.InvariantCulture);
+
+        return CreateRounded(name, $"{text}{unit}", $"{NumberText.Round(text, decimalDigitCount)}{unit}");
     }
 
     private static Fact CreateRounded(string name, string completeText, string text)

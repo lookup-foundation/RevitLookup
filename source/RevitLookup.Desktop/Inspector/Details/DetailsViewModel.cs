@@ -55,6 +55,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private readonly ObjectReader _objectReader;
     private readonly SettingsFile<DetailsSettings> _settings;
     private readonly TimeProvider _timeProvider;
+    private (DetailsSubject Subject, DetailsSupplement Supplement)? _preparedData;
     private InspectorRow? _row;
     private InspectorStep? _step;
     private (DetailsSubject Subject, DetailsSupplement? Supplement)? _shownData;
@@ -140,6 +141,20 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Reads the data of a step for the next call of <see cref="Show(InspectorStep)" />.
+    /// </summary>
+    /// <param name="step">The step.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous reading.</returns>
+    public async Task PrepareAsync(InspectorStep step, CancellationToken cancellationToken)
+    {
+        if (IsVisible && CreateSubject(step, row: null) is { HasUnreadData: true } subject)
+        {
+            _preparedData = (subject, await ReadSupplementAsync(subject, row: null, cancellationToken));
+        }
+    }
+
+    /// <summary>
     ///     Describes another step.
     /// </summary>
     /// <param name="step">The open step, or <see langword="null" /> if the window has no object.</param>
@@ -151,6 +166,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         FollowRow();
         Update();
+        _preparedData = null;
     }
 
     /// <inheritdoc />
@@ -167,27 +183,37 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ReadAsync(DetailsSubject subject, CancellationToken cancellationToken)
     {
+        try
+        {
+            await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
+            Show(subject, await ReadSupplementAsync(subject, _row, cancellationToken));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task<DetailsSupplement> ReadSupplementAsync(DetailsSubject subject, InspectorRow? row, CancellationToken cancellationToken)
+    {
         DetailsSupplement supplement;
 
         try
         {
-            await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
-            supplement = _row is MemberRow { HasCutText: true } member ? new DetailsSupplement { Text = await member.ReadTextAsync(cancellationToken) } : await _detailsReader.ReadAsync(subject, cancellationToken);
+            supplement = row is MemberRow { HasCutText: true } member ? new DetailsSupplement { Text = await member.ReadTextAsync(cancellationToken) } : await _detailsReader.ReadAsync(subject, cancellationToken);
         }
-        catch (Exception) when (cancellationToken.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception exception)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             LogRequestFailed(_logger, exception);
             supplement = DetailsSupplement.Empty;
         }
-
-        if (!cancellationToken.IsCancellationRequested)
+        catch (Exception)
         {
-            Show(subject, supplement);
+            throw new OperationCanceledException(cancellationToken);
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return supplement;
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -223,7 +249,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task RunActionAsync(ObjectAction action, CancellationToken cancellationToken)
     {
-        if (_step is not { } step || Content?.ObjectId is not { } objectId)
+        if (_step is not { State: not StepState.Replaced } step || Content?.ObjectId is not { } objectId)
         {
             return;
         }
@@ -258,7 +284,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         }
 
         var source = (object?)_row ?? _step;
-        var subject = CreateSubject();
+        var subject = _step is null ? null : CreateSubject(_step, _row);
 
         if (subject is not null)
         {
@@ -277,11 +303,14 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         {
             case null when Content is null || ClearCommand.IsRunning && _step is { Failure: null }:
                 break;
-            case null when _step is { Failure: null }:
+            case null when _step is { Failure: null, IsDelayed: false }:
                 ClearCommand.Execute(null);
                 break;
             case null:
                 Clear();
+                break;
+            case not null when _preparedData is var (preparedSubject, supplement) && subject == preparedSubject:
+                Show(subject, supplement);
                 break;
             case { HasUnreadData: true }:
                 // The previous picture of the same row is visible until Revit returns the current one
@@ -298,9 +327,9 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         }
     }
 
-    private DetailsSubject? CreateSubject()
+    private static DetailsSubject? CreateSubject(InspectorStep step, InspectorRow? row)
     {
-        return (_row, _step) switch
+        return (row, step) switch
         {
             (_, { Failure: not null }) => null,
             (MemberRow member, MembersStep { Target: ObjectTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, PreviousText = member.PreviousText, HasCutText = member.HasCutText },

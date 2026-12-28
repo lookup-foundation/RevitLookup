@@ -84,7 +84,7 @@ internal sealed partial class EntryForm(RevitIniEditor editor, SettingState? edi
     /// </summary>
     /// <returns>The section and the name of the entry.</returns>
     /// <exception cref="IniFileException">The file is not available.</exception>
-    /// <remarks>Another value turns on a disabled entry.</remarks>
+    /// <remarks>Another value enables a disabled entry.</remarks>
     public EntryKey Save()
     {
         var value = Value.Trim();

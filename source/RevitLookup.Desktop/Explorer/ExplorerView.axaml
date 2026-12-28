@@ -91,7 +91,7 @@
             <ui:EmptyState.Icon>
                 <ui:SymbolIcon Symbol="Search" />
             </ui:EmptyState.Icon>
-            <Button Command="{Binding CloseSearchCommand}" Content="Clear the Search" />
+            <Button Command="{Binding CloseSearchCommand}" Content="Clear Search" />
         </ui:EmptyState>
 
         <ui:EmptyState

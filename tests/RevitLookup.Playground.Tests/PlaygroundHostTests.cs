@@ -17,6 +17,8 @@ using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using RevitLookup.Contracts.Folders;
 using RevitLookup.Playground.ControlPanel;
 using TUnit.Core.Executors;
 
@@ -41,6 +43,20 @@ internal sealed class PlaygroundHostTests
     }
 
     [Test]
+    public async Task CreateBuilder_EnvironmentVariable_ReplacesFolderOfPlayground()
+    {
+        // Act
+        var defaultName = GetProductFolderName();
+        Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, "RevitLookup.Custom");
+        var customName = GetProductFolderName();
+        Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, null);
+
+        // Assert
+        await Assert.That(defaultName).IsEqualTo("RevitLookup.Playground");
+        await Assert.That(customName).IsEqualTo("RevitLookup.Custom");
+    }
+
+    [Test]
     public async Task Start_ControlPanelCloses_EndsApplication()
     {
         // Arrange
@@ -60,5 +76,12 @@ internal sealed class PlaygroundHostTests
         // Assert
         await Assert.That(mainWindow).IsTypeOf<ControlPanelWindow>();
         await Assert.That(exitCode).IsEqualTo(0);
+    }
+
+    private static string GetProductFolderName()
+    {
+        using var services = PlaygroundHost.CreateBuilder([]).Services.BuildServiceProvider();
+
+        return services.GetRequiredService<IOptions<ProductFolderOptions>>().Value.Name;
     }
 }

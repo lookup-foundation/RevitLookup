@@ -26,13 +26,13 @@ internal sealed class RequestQueueTests
     private readonly FakeTimeProvider _timeProvider = new();
 
     [Test]
-    [Arguments(ResponseDelay.Short, 100)]
-    [Arguments(ResponseDelay.Long, 1000)]
-    public async Task Run_Delay_CompletesAfterDelay(ResponseDelay delay, int milliseconds, CancellationToken cancellationToken)
+    [Arguments(1)]
+    [Arguments(1000)]
+    public async Task Run_Delay_CompletesAfterDelay(int milliseconds, CancellationToken cancellationToken)
     {
         // Arrange
         var queue = new RequestQueue(_revit, _timeProvider);
-        _revit.Delay = delay;
+        _revit.Delay = TimeSpan.FromMilliseconds(milliseconds);
 
         // Act
         var request = queue.RunAsync(static () => 1, cancellationToken);
@@ -84,7 +84,7 @@ internal sealed class RequestQueueTests
     {
         // Arrange
         var queue = new RequestQueue(_revit, _timeProvider);
-        _revit.Delay = ResponseDelay.Long;
+        _revit.Delay = TimeSpan.FromSeconds(1);
 
         // Act
         var firstRequest = queue.RunAsync(static () => 1, cancellationToken);
@@ -133,18 +133,38 @@ internal sealed class RequestQueueTests
     }
 
     [Test]
+    public async Task Run_CanceledWaitingRequests_LeaveQueueAtOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var queue = new RequestQueue(_revit, _timeProvider);
+        using var cancellation = new CancellationTokenSource();
+        _revit.Delay = TimeSpan.FromSeconds(1);
+        var canceledRequests = Enumerable.Range(0, 10).Select(_ => queue.RunAsync(static () => 1, cancellation.Token)).ToArray();
+
+        // Act
+        await cancellation.CancelAsync();
+        await Assert.That(async () => await Task.WhenAll(canceledRequests)).Throws<OperationCanceledException>();
+        var nextRequest = queue.RunAsync(static () => 2, cancellationToken);
+        _timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+        // Assert
+        await Assert.That(await nextRequest).IsEqualTo(2);
+        await Assert.That(canceledRequests).All(request => request.IsCanceled);
+    }
+
+    [Test]
     public async Task Run_Canceled_GivesTurnToNextRequest(CancellationToken cancellationToken)
     {
         // Arrange
         var queue = new RequestQueue(_revit, _timeProvider);
         using var cancellation = new CancellationTokenSource();
-        _revit.Delay = ResponseDelay.Long;
+        _revit.Delay = TimeSpan.FromSeconds(1);
 
         // Act
         var canceledRequest = queue.RunAsync(static () => 1, cancellation.Token);
         await cancellation.CancelAsync();
         await Assert.That(async () => await canceledRequest).Throws<OperationCanceledException>();
-        _revit.Delay = ResponseDelay.None;
+        _revit.Delay = TimeSpan.Zero;
 
         // Assert
         await Assert.That(await queue.RunAsync(static () => 2, cancellationToken)).IsEqualTo(2);

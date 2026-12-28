@@ -76,6 +76,15 @@ internal sealed class EmulatedSession : ISession
     }
 
     /// <summary>
+    ///     Requests the window for an object that a person picked.
+    /// </summary>
+    /// <param name="pickedObject">The open object.</param>
+    public void RequestWindow(OpenObject pickedObject)
+    {
+        WindowRequested?.Invoke(this, new WindowRequest { ObjectIds = [pickedObject.Id] });
+    }
+
+    /// <summary>
     ///     Selects the capabilities of a version.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>

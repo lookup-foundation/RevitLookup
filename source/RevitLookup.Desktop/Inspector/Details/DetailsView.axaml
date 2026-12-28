@@ -189,11 +189,15 @@
             <ContentPresenter Content="{Binding #View.ObjectCommand}" IsVisible="{Binding #View.ObjectCommand.IsVisible, FallbackValue=False}" />
             <details:FactsView IsVisible="{Binding Content.Facts.Count}" Facts="{Binding Content.Facts}" />
             <StackPanel IsVisible="{Binding Content.Conversions.Count}" Spacing="4">
-                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="In usual units, if it's" />
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Converter" />
                 <details:FactsView Facts="{Binding Content.Conversions}" />
             </StackPanel>
+            <StackPanel IsVisible="{Binding Content.Performance.Count}" Spacing="4">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Performance" />
+                <details:FactsView Facts="{Binding Content.Performance}" />
+            </StackPanel>
             <StackPanel IsVisible="{Binding Failures.Count}" Spacing="4">
-                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Members with an exception" />
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Exceptions" />
                 <ItemsControl ItemsSource="{Binding Failures}" />
             </StackPanel>
         </StackPanel>

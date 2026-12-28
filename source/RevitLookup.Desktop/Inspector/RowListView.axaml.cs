@@ -22,6 +22,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Items;
@@ -71,6 +72,13 @@ internal sealed partial class RowListView : UserControl
     private const double IconWidth = 24;
     private const double GapWidth = 16;
 
+    private const double RowHeight = 32;
+
+    /// <summary>
+    ///     The key of the resource with the time between a <see cref="Skeleton" /> and its bar.
+    /// </summary>
+    private const string PendingDelayKey = "SkeletonDelay";
+
     private double? _chosenNameWidth;
     private bool _isNewWindowClick;
     private bool _isUpdatingRows;
@@ -87,6 +95,7 @@ internal sealed partial class RowListView : UserControl
         DataTemplates.AddRange(new ContentTemplates());
 
         List.LayoutUpdated += OnListLayoutUpdated;
+        AddHandler(PointerPressedEvent, OnPointerPressedPreview, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnPointerReleasedPreview, RoutingStrategies.Tunnel);
         AddHandler(Button.ClickEvent, OnButtonClick, RoutingStrategies.Bubble);
         AddHandler(DoubleTappedEvent, OnRowDoubleTapped, RoutingStrategies.Bubble);
@@ -128,6 +137,7 @@ internal sealed partial class RowListView : UserControl
         _step = DataContext as InspectorStep;
         _longestNameWidth = 0;
 
+        ShowPendingRows();
         ShowRows();
         if (_step is null)
         {
@@ -149,6 +159,37 @@ internal sealed partial class RowListView : UserControl
         {
             UpdateNameWidth();
         }
+
+        if (change.Property == BoundsProperty || change.Property == InspectorProperty)
+        {
+            UpdateVisibleRowCount();
+        }
+    }
+
+    private void UpdateVisibleRowCount()
+    {
+        var rowCount = (int)Math.Ceiling(Bounds.Height / RowHeight);
+
+        Inspector?.VisibleRowCount = rowCount;
+        if (PendingRows.ItemCount != rowCount)
+        {
+            PendingRows.ItemsSource = Enumerable.Range(0, rowCount).ToArray();
+        }
+    }
+
+    private void ShowPendingRows()
+    {
+        // A bar reads its delay when it becomes visible
+        if (_step is { IsDelayed: true })
+        {
+            Resources[PendingDelayKey] = TimeSpan.Zero;
+        }
+        else
+        {
+            Resources.Remove(PendingDelayKey);
+        }
+
+        PendingRows.IsVisible = _step is { IsPending: true };
     }
 
     private void ShowRows()
@@ -253,6 +294,9 @@ internal sealed partial class RowListView : UserControl
             case nameof(InspectorStep.Rows):
                 ShowRows();
                 break;
+            case nameof(InspectorStep.IsPending):
+                ShowPendingRows();
+                break;
             case nameof(InspectorStep.LongestNames):
                 UpdateLongestName();
                 break;
@@ -277,6 +321,12 @@ internal sealed partial class RowListView : UserControl
         }
 
         Select(List.Selection.SelectedItems.OfType<InspectorRow>().ToArray(), List.SelectedItem as InspectorRow);
+    }
+
+    // A click changes neither the previous object nor its selection while Revit reads the next one
+    private void OnPointerPressedPreview(object? sender, PointerPressedEventArgs eventArgs)
+    {
+        eventArgs.Handled = IsReplaced() && eventArgs.Source is Visual source && FindRow(source) is not null;
     }
 
     // The click of a button has no modifiers, and the release of the pointer before it has them
@@ -305,7 +355,7 @@ internal sealed partial class RowListView : UserControl
 
     private async void OnListContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
     {
-        if (Inspector is not { } inspector || _step is not { } step || eventArgs.Source is not Visual source || FindRow(source) is not { } row || row is GroupRow)
+        if (Inspector is not { } inspector || _step is not { State: not StepState.Replaced } step || eventArgs.Source is not Visual source || FindRow(source) is not { } row || row is GroupRow)
         {
             return;
         }
@@ -326,6 +376,12 @@ internal sealed partial class RowListView : UserControl
 
     private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
+        if (IsReplaced() && IsKeyOfRows(eventArgs))
+        {
+            eventArgs.Handled = true;
+            return;
+        }
+
         eventArgs.Handled = (eventArgs.KeyModifiers, eventArgs.Key) switch
         {
             (KeyModifiers.None, Key.Enter) => Open(_step?.SelectedRow) || Evaluate(_step?.SelectedRow),
@@ -361,6 +417,17 @@ internal sealed partial class RowListView : UserControl
         command.Execute(null);
 
         return true;
+    }
+
+    private bool IsReplaced()
+    {
+        return _step is { State: StepState.Replaced };
+    }
+
+    // The other keys act on the requested object or on the window
+    private static bool IsKeyOfRows(KeyEventArgs eventArgs)
+    {
+        return (eventArgs.KeyModifiers, eventArgs.Key) is (_, Key.Enter or Key.Space or Key.F8 or Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End) or (KeyModifiers.Control, Key.A or Key.C);
     }
 
     private static InspectorRow? FindRow(Visual source)

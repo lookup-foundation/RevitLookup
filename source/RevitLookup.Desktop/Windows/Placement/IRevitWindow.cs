@@ -29,7 +29,7 @@ internal interface IRevitWindow
     PixelPoint? FindDisplayCenter();
 
     /// <summary>
-    ///     Places a window right above the main window of Revit each time when Revit becomes active.
+    ///     Places a window directly in front of the main window of Revit each time when Revit becomes active.
     /// </summary>
     /// <param name="window">The visible window.</param>
     /// <returns>The object that ends the placement when the caller disposes it, or <see langword="null" /> if Revit has no window.</returns>

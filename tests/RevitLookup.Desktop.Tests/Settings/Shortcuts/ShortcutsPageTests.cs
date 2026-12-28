@@ -43,12 +43,13 @@ internal sealed class ShortcutsPageTests
     public async Task Groups_Page_EqualKeysOfWindow(CancellationToken cancellationToken)
     {
         // Act
+        var keysOfTree = await PressAsync(FocusTreeAsync, cancellationToken, AllKeys);
         KeyGesture[] handledKeys =
         [
-            .. await PressAsync(FocusTreeAsync, cancellationToken, AllKeys),
+            .. keysOfTree,
             .. await PressAsync(FocusTreeAsync, cancellationToken, (PhysicalKey.ArrowRight, RawInputModifiers.None)),
             .. await PressAsync(ExpandRowAsync, cancellationToken, (PhysicalKey.ArrowLeft, RawInputModifiers.None)),
-            .. await PressAsync(FocusMemberAsync, cancellationToken, AllKeys),
+            .. await PressAsync(FocusMemberAsync, cancellationToken, [.. AllKeys.Where(key => !keysOfTree.Contains(new KeyGesture(key.Key.ToQwertyKey(), (KeyModifiers)key.Modifiers)))]),
             .. await PressAsync(StartPickAsync, cancellationToken, (PhysicalKey.Escape, RawInputModifiers.None))
         ];
 
@@ -111,30 +112,23 @@ internal sealed class ShortcutsPageTests
 
     private static async Task<IReadOnlyCollection<KeyGesture>> PressAsync(Func<ConnectedDesktop, MainWindow, CancellationToken, Task> focusAsync, CancellationToken cancellationToken, params (PhysicalKey Key, RawInputModifiers Modifiers)[] keys)
     {
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken);
         var handledKeys = new HashSet<KeyGesture>();
-        window.AddHandler(InputElement.KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
-        await focusAsync(desktop, window, cancellationToken);
+        var remainingKeys = new Queue<(PhysicalKey Key, RawInputModifiers Modifiers)>(keys);
 
-        foreach (var (key, modifiers) in keys)
+        while (remainingKeys.Count > 0)
         {
-            var handledCount = handledKeys.Count;
-            window.KeyPressQwerty(key, modifiers);
-            window.KeyReleaseQwerty(key, modifiers);
-            if (handledKeys.Count == handledCount)
-            {
-                continue;
-            }
-
-            ConnectedDesktop.Settle();
-            foreach (var newWindow in desktop.Windows.Skip(1).Where(static newWindow => newWindow.IsVisible))
-            {
-                newWindow.Close();
-            }
-
-            window.Activate();
+            // The operation of a key can end during the next one, therefore a new window follows each handled key
+            using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+            var window = await desktop.RequestWindowAsync(cancellationToken);
+            window.AddHandler(InputElement.KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
             await focusAsync(desktop, window, cancellationToken);
+            var handledCount = handledKeys.Count;
+
+            while (handledKeys.Count == handledCount && remainingKeys.TryDequeue(out var key))
+            {
+                window.KeyPressQwerty(key.Key, key.Modifiers);
+                window.KeyReleaseQwerty(key.Key, key.Modifiers);
+            }
         }
 
         return handledKeys;
@@ -164,11 +158,9 @@ internal sealed class ShortcutsPageTests
     private static async Task FocusMemberAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
     {
         window.Open(Section.Model);
-        if (window.OpenedObject?.Type != "Autodesk.Revit.DB.Wall")
-        {
-            desktop.Addin.Session.RequestWindow([desktop.Addin.Revit.Session.Document!.Walls[0]]);
-        }
 
+        desktop.Addin.Session.RequestWindow([desktop.Addin.Revit.Session.Document!.Walls[0]]);
+        await window.WaitAsync(() => window.OpenedObject?.Type is "Autodesk.Revit.DB.Wall", cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         window.Select("WallType");
     }

@@ -167,7 +167,12 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
             "MaterialClass" => Name.Split(',', ' ')[0],
             "Elevation" or "ProjectElevation" when category.Name == "Levels" => SampleGeometry.ToFeet(BuildingLayout.Levels[index].ElevationMeters),
             "SheetNumber" => $"A{100 + index}",
-            "Title" => Name,
+            "Title" => category.Name switch
+            {
+                "Views" => $"Floor Plan: {Name}",
+                "Schedules" => $"Schedule: {Name}",
+                _ => $"Sheet: {Name}"
+            },
             "Scale" => 100,
             "ViewType" => Enumeration(category.Name switch
             {

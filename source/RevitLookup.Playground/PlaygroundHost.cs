@@ -12,9 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Folders;
 using RevitLookup.Playground.Background;
 using RevitLookup.Playground.ControlPanel;
 using RevitLookup.Playground.Desktop;
@@ -26,6 +28,8 @@ namespace RevitLookup.Playground;
 /// </summary>
 internal static class PlaygroundHost
 {
+    private const string ProductFolderName = "RevitLookup.Playground";
+
     private static IHost? _host;
 
     /// <summary>
@@ -70,12 +74,18 @@ internal static class PlaygroundHost
         var builder = new HostApplicationBuilder(new HostApplicationBuilderSettings
         {
             ApplicationName = "RevitLookup.Playground",
-            Args = args,
+            EnvironmentName = Environments.Development,
             DisableDefaults = true
         });
 
+        // The window of the playground doesn't change the settings of an installed RevitLookup
+        builder.Configuration.AddInMemoryCollection([new KeyValuePair<string, string?>(ConfigurationPath.Combine(ProductFolderOptions.ConfigurationSectionName, nameof(ProductFolderOptions.Name)), ProductFolderName)]);
+        builder.Configuration.AddEnvironmentVariables();
+        builder.Configuration.AddCommandLine(args);
+
         builder.Logging.AddSimpleConsole();
 
+        builder.Services.AddProductFolder(builder.Configuration);
         builder.Services.AddDesktopSession();
         builder.Services.AddEmulatedRegistration();
         builder.Services.AddControlPanel();

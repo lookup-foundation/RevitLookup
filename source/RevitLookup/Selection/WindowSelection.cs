@@ -243,8 +243,8 @@ internal sealed class WindowSelection : IRevitSelection<Document>
             PickKind.Face => (ObjectType.Face, "Select a face"),
             PickKind.Edge => (ObjectType.Edge, "Select an edge"),
             PickKind.Point => (ObjectType.PointOnElement, "Select a point on an element"),
-            PickKind.SubElement => (ObjectType.Subelement, "Select a nested element"),
-            PickKind.LinkedElement => (ObjectType.LinkedElement, "Select an element of a link"),
+            PickKind.SubElement => (ObjectType.Subelement, "Select a subelement"),
+            PickKind.LinkedElement => (ObjectType.LinkedElement, "Select a linked element"),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
         };
 
@@ -291,7 +291,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
     }
 
     /// <summary>
-    ///     Finds a nested element.
+    ///     Finds a subelement.
     /// </summary>
     /// <remarks>For a reference to a whole element, Revit returns a <see cref="Subelement" /> that represents the element.</remarks>
     private InspectedSource<Document>? CreateSubelementSource(Document document, Reference reference)

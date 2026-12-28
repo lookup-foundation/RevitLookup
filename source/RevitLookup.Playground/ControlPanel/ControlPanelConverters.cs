@@ -12,9 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Avalonia.Data.Converters;
+using Avalonia.Styling;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Model.Elements;
-using RevitLookup.Playground.Sessions;
 
 namespace RevitLookup.Playground.ControlPanel;
 
@@ -29,19 +31,30 @@ internal static class ControlPanelConverters
     public static readonly IValueConverter ModelSizeToText = new FuncValueConverter<ModelSize, string>(static modelSize => modelSize switch
     {
         ModelSize.Empty => "Empty project",
-        ModelSize.Small => "Office building",
-        ModelSize.Large => "300,000 elements",
+        ModelSize.Medium => "Medium project",
+        ModelSize.Large => "Large project",
         _ => $"{modelSize}"
     });
 
     /// <summary>
-    ///     Converts a <see cref="ResponseDelay" /> to the text of its option.
+    ///     Converts the time of a response to the text of its option.
     /// </summary>
-    public static readonly IValueConverter ResponseDelayToText = new FuncValueConverter<ResponseDelay, string>(static delay => delay switch
+    public static readonly IValueConverter DurationToText = new FuncValueConverter<TimeSpan, string>(static duration => duration >= TimeSpan.FromSeconds(1)
+        ? string.Create(CultureInfo.InvariantCulture, $"{duration.TotalSeconds:0} s")
+        : string.Create(CultureInfo.InvariantCulture, $"{duration.TotalMilliseconds:0} ms"));
+
+    /// <summary>
+    ///     Converts the number of the events to the text of its option.
+    /// </summary>
+    public static readonly IValueConverter CountToText = new FuncValueConverter<int, string>(static count => count.ToString("N0", CultureInfo.InvariantCulture));
+
+    /// <summary>
+    ///     Converts the <see cref="RevitTheme" /> to the <see cref="ThemeVariant" /> of the control panel.
+    /// </summary>
+    public static readonly IValueConverter RevitThemeToVariant = new FuncValueConverter<RevitTheme?, ThemeVariant>(static theme => theme switch
     {
-        ResponseDelay.None => "No delay",
-        ResponseDelay.Short => "0.1 seconds",
-        ResponseDelay.Long => "1 second",
-        _ => $"{delay}"
+        RevitTheme.Light => ThemeVariant.Light,
+        RevitTheme.Dark => ThemeVariant.Dark,
+        _ => ThemeVariant.Default
     });
 }

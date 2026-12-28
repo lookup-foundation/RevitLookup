@@ -37,7 +37,7 @@ internal sealed record GeneralSettings
     public bool HasWindowsAccentColor { get; init; } = true;
 
     /// <summary>
-    ///     Gets or initializes a value indicating whether the windows are above the main window of Revit.
+    ///     Gets or initializes a value indicating whether the windows are always in front of the main window of Revit.
     /// </summary>
     public bool IsAboveRevit { get; init; } = true;
 
@@ -47,7 +47,7 @@ internal sealed record GeneralSettings
     public bool IsWindowSizeRemembered { get; init; }
 
     /// <summary>
-    ///     Gets or initializes a value indicating whether the tab Modify of Revit has the button Selection.
+    ///     Gets or initializes a value indicating whether the tab Modify of Revit has the button Inspect Selection.
     /// </summary>
     /// <remarks>The add-in reads the value from the file and changes the tab.</remarks>
     public bool HasModifyTabButton { get; init; }

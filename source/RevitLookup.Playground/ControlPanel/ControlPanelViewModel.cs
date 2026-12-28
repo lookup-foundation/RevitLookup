@@ -12,28 +12,66 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace RevitLookup.Playground.ControlPanel;
 
 /// <summary>
 ///     Represents the control panel of the emulated Revit.
 /// </summary>
-/// <param name="commands">The commands on the ribbon.</param>
-/// <param name="document">The document in Revit.</param>
-/// <param name="revit">The settings and the state of Revit.</param>
-internal sealed class ControlPanelViewModel(CommandsViewModel commands, DocumentViewModel document, RevitViewModel revit)
+internal sealed partial class ControlPanelViewModel : ObservableObject, IDisposable
 {
+    private const int DocumentTabIndex = 1;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="ControlPanelViewModel" /> class.
+    /// </summary>
+    /// <param name="commands">The commands on the ribbon.</param>
+    /// <param name="document">The document in Revit.</param>
+    /// <param name="revit">The settings and the state of Revit.</param>
+    public ControlPanelViewModel(CommandsViewModel commands, DocumentViewModel document, RevitViewModel revit)
+    {
+        Commands = commands;
+        Document = document;
+        Revit = revit;
+
+        document.PropertyChanged += OnDocumentPropertyChanged;
+    }
+
     /// <summary>
     ///     Gets the commands on the ribbon.
     /// </summary>
-    public CommandsViewModel Commands { get; } = commands;
+    public CommandsViewModel Commands { get; }
 
     /// <summary>
     ///     Gets the document in Revit.
     /// </summary>
-    public DocumentViewModel Document { get; } = document;
+    public DocumentViewModel Document { get; }
 
     /// <summary>
     ///     Gets the settings and the state of Revit.
     /// </summary>
-    public RevitViewModel Revit { get; } = revit;
+    public RevitViewModel Revit { get; }
+
+    /// <summary>
+    ///     Gets or sets the index of the visible tab in the order commands, document, Revit.
+    /// </summary>
+    /// <remarks>If the window asks a person to pick an object, the tab with the pick opens.</remarks>
+    [ObservableProperty]
+    public partial int SelectedTabIndex { get; set; }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Document.PropertyChanged -= OnDocumentPropertyChanged;
+    }
+
+    private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(DocumentViewModel.IsPickActive) && Document.IsPickActive)
+        {
+            SelectedTabIndex = DocumentTabIndex;
+        }
+    }
 }

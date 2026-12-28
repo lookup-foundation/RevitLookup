@@ -17,6 +17,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
@@ -35,6 +36,8 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class InspectorViewTests
 {
+    private static readonly TimeSpan SlowMemberDuration = TimeSpan.FromSeconds(10);
+
     [Test]
     public async Task Open_Wall_ShowsMembersInGroupsOfTheirClasses(CancellationToken cancellationToken)
     {
@@ -62,7 +65,7 @@ internal sealed class InspectorViewTests
     public async Task Open_VisibleMemberTakesTenSeconds_ShowsValuesOfPropertiesBefore(CancellationToken cancellationToken)
     {
         // Arrange
-        var timeProvider = new FakeTimeProvider();
+        var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         SlowDown(desktop, "GetHostWallId");
 
@@ -80,7 +83,8 @@ internal sealed class InspectorViewTests
             await Assert.That(window.GetMember("GetHostWallId()").IsPending).IsTrue();
         }
 
-        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
+        timeProvider.Advance(SlowMemberDuration);
         await window.WaitForMembersAsync(cancellationToken);
         await Assert.That(window.GetMember("GetHostWallId()").IsPending).IsFalse();
     }
@@ -89,7 +93,8 @@ internal sealed class InspectorViewTests
     public async Task Open_FirstMethodTakesTenSeconds_ShowsValuesOfNextPropertiesBefore(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
         window.GetMember("GetHostWallId()").TogglePinCommand.Execute(null);
@@ -97,7 +102,9 @@ internal sealed class InspectorViewTests
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
-        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Any(member => member.Name == "Width" && !member.IsUnread), cancellationToken);
+        await window.WaitAsync(() => window.IsReplacing, cancellationToken);
+        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        await window.WaitAsync(() => !window.IsReplacing && window.Members.Any(member => member.Name == "Width" && !member.IsUnread), cancellationToken);
 
         // Assert
         await Assert.That(window.Members[0].Name).IsEqualTo("GetHostWallId()");
@@ -133,7 +140,7 @@ internal sealed class InspectorViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
-        SlowDown(desktop, "AssemblyInstanceId");
+        SlowDown(desktop, "WorksetId");
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
@@ -146,8 +153,8 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(visibleMembers.Select(member => member.Name)).Contains("GetHostWallId()");
-            await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("AssemblyInstanceId");
-            await Assert.That(window.GetMember("AssemblyInstanceId").IsUnread).IsTrue();
+            await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("WorksetId");
+            await Assert.That(window.GetMember("WorksetId").IsUnread).IsTrue();
         }
     }
 
@@ -281,17 +288,17 @@ internal sealed class InspectorViewTests
     public async Task Scroll_SlowMembers_ShowsVisibleValuesBeforeHiddenSlowOne(CancellationToken cancellationToken)
     {
         // Arrange
-        var timeProvider = new FakeTimeProvider();
+        var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["CurtainGrid"] = TimeSpan.FromSeconds(10), ["AssemblyInstanceId"] = TimeSpan.FromSeconds(10) };
+        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["CurtainGrid"] = SlowMemberDuration, ["AssemblyInstanceId"] = SlowMemberDuration };
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         window.Resize(width: 1200, height: 700);
-        await window.WaitAsync(() => window.Members is { Count: > 0 } && !window.GetMember("CrossSection").IsUnread, cancellationToken);
+        await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
 
         // Act
         window.RowList.FindVisible<ScrollViewer>().First().ScrollToEnd();
         ConnectedDesktop.Settle();
-        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        timeProvider.Advance(SlowMemberDuration);
         await window.WaitAsync(() => window.VisibleRows.OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
 
         // Assert
@@ -303,25 +310,25 @@ internal sealed class InspectorViewTests
     public async Task Open_OtherObject_CancelsReadingOfPreviousOne(CancellationToken cancellationToken)
     {
         // Arrange
-        var timeProvider = new FakeTimeProvider();
+        var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        SlowDown(desktop, "CurtainGrid");
+        SlowDown(desktop, "GetHostWallId");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitAsync(() => window.Members is { Count: > 0 } && !window.GetMember("CrossSection").IsUnread, cancellationToken);
+        await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
         var previousMembers = window.Members;
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Document]);
-        await window.WaitAsync(() => window.Members.Count > 0 && window.Members[0] != previousMembers[0], cancellationToken);
-        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        await window.WaitAsync(() => window.IsReplacing, cancellationToken);
+        timeProvider.Advance(SlowMemberDuration);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Document");
-            await Assert.That(previousMembers.Single(member => member.Name == "CurtainGrid").IsUnread).IsTrue().Because("the canceled request can't change a row");
-            await Assert.That(previousMembers.Single(member => member.Name == "AssemblyInstanceId").IsUnread).IsTrue();
+            await Assert.That(previousMembers.Single(member => member.Name == "GetHostWallId()").IsUnread).IsTrue().Because("the canceled request can't change a row");
+            await Assert.That(previousMembers.Single(member => member.Name == "WorksetId").IsUnread).IsTrue();
         }
     }
 
@@ -680,22 +687,22 @@ internal sealed class InspectorViewTests
     public async Task Press_Escape_StopsReading(CancellationToken cancellationToken)
     {
         // Arrange
-        var timeProvider = new FakeTimeProvider();
+        var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        SlowDown(desktop, "CurtainGrid");
+        SlowDown(desktop, "GetHostWallId");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitAsync(() => window.Members.Count > 0 && !window.GetMember("CrossSection").IsUnread, cancellationToken);
+        await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
 
         // Act
         window.Press(PhysicalKey.Escape);
-        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        timeProvider.Advance(SlowMemberDuration);
         ConnectedDesktop.Settle();
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(window.GetMember("CrossSection").Text).IsEqualTo("Vertical");
-            await Assert.That(window.GetMember("Flipped").CanEvaluate).IsTrue();
+            await Assert.That(window.GetMember("GetHostWallId()").CanEvaluate).IsTrue();
             await Assert.That(window.Members).All(member => !member.IsPending);
         }
     }
@@ -851,6 +858,29 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
+    [Arguments(null)]
+    [Arguments(MemberKind.Property)]
+    [Arguments(MemberKind.Method)]
+    [Arguments(MemberKind.Extension)]
+    public async Task SelectedKind_EachKind_ShowsIcons(MemberKind? kind, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(filter => filter.Kind == kind);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var rows = window.RowList.FindVisible<ListBoxItem>().Where(item => item.Content is MemberRow).ToArray();
+
+        await Assert.That(rows).IsNotEmpty();
+        await Assert.That(rows).All(row => row.FindVisible<SymbolIcon>().Any(icon => ToolTip.GetTip(icon) is string)).Because("the tooltip of the icon names the kind");
+    }
+
+    [Test]
     public async Task Refresh_SelectedItemOfObject_PreservesSelection(CancellationToken cancellationToken)
     {
         // Arrange
@@ -945,7 +975,7 @@ internal sealed class InspectorViewTests
 
     private static void SlowDown(ConnectedDesktop desktop, string memberName)
     {
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { [memberName] = TimeSpan.FromSeconds(10) };
+        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { [memberName] = SlowMemberDuration };
     }
 
     private static void Change(ConnectedDesktop desktop, SampleElement element, string memberName, SampleValue value)

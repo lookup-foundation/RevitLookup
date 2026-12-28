@@ -69,9 +69,13 @@
 
         <!-- Hosting -->
         <PackageVersion Include="Microsoft.Bcl.TimeProvider" Version="11.0.1"/>
+        <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1"/>
+        <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.1"/>
+        <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.1"/>
         <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1"/>
         <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
+        <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1"/>
 
         <!-- Build automation -->
         <PackageVersion Include="Sourcy.DotNet" Version="1.1.1"/>
