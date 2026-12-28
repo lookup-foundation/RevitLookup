@@ -17,11 +17,11 @@ using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Explorer;
 using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
@@ -453,7 +453,7 @@ internal sealed class RowFinderTests
         var panels = desktop.Addin.Revit.Session.Document!.GetElements("Curtain Panels").GroupBy(panel => panel.Name).First().ToArray();
         var elements = panels.Where((_, index) => index % ExplorerReader.PageSize == 0).Take(RowFinder.PageLimit + 1).ToArray();
 
-        // Act
+        // Act, Assert
         await FollowInPartsAsync(desktop, elements, selectedRowCount: 1, elements[2], cancellationToken);
     }
 
@@ -464,7 +464,7 @@ internal sealed class RowFinderTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, modelSize: ModelSize.Large, timeProvider: _timeProvider);
         var elements = desktop.Addin.Revit.Session.Document!.GetElements("Curtain Panels").GroupBy(panel => panel.Name).First().Take(RowFinder.ObjectLimit + 1).ToArray();
 
-        // Act
+        // Act, Assert
         await FollowInPartsAsync(desktop, elements, ExplorerReader.PageSize, elements[2 * ExplorerReader.PageSize], cancellationToken);
     }
 

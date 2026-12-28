@@ -126,7 +126,7 @@ internal sealed class SectionLayoutTests
     [Arguments(800, 170, 170)]
     [Arguments(900, 226, 214)]
     [Arguments(1000, 277, 263)]
-    public async Task IsDetailsVisible_OpenInNarrowWindow_LeavesWidthForValues(double width, double sideWidth, double detailsWidth, CancellationToken cancellationToken)
+    public async Task IsDetailsVisible_OpenInNarrowWindow_HasWidthForValues(double width, double sideWidth, double detailsWidth, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);

@@ -34,7 +34,7 @@ internal sealed record FoundRows
     public required IReadOnlyList<FoundRow> Rows { get; init; }
 
     /// <summary>
-    ///     Gets or initializes a value indicating whether an object has no row among <see cref="Rows" />.
+    ///     Gets or initializes a value indicating whether another page of the tree can contain the row of an object.
     /// </summary>
     public bool HasMissingRows { get; init; }
 

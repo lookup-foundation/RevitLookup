@@ -27,6 +27,7 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader)
     /// <summary>
     ///     The number of the pages that the window requests for the rows of several objects.
     /// </summary>
+    /// <remarks>Each page is a separate request to Revit.</remarks>
     public const int PageLimit = 100;
 
     /// <summary>
