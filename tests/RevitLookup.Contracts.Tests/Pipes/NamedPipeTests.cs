@@ -34,14 +34,18 @@ internal sealed class NamedPipeTests
         using var server = PipeServer.Create(_pipeName);
         var connection = server.WaitForConnectionAsync(cancellationToken);
 
+        var buffer = new byte[1];
+
         // Act
         using var client = await PipeClient.ConnectAsync(_pipeName, TimeSpan.FromSeconds(10), cancellationToken);
         await connection;
+
+        // On Windows, a write waits until the other end reads
+        var reading = server.ReadExactlyAsync(buffer, cancellationToken);
         await client.WriteAsync(new byte[] { 42 }, cancellationToken);
+        await reading;
 
         // Assert
-        var buffer = new byte[1];
-        await server.ReadExactlyAsync(buffer, cancellationToken);
         await Assert.That(buffer[0]).IsEqualTo((byte)42);
     }
 
@@ -69,7 +73,7 @@ internal sealed class NamedPipeTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(security.GetOwner(typeof(SecurityIdentifier))).IsEqualTo(identity.User);
+            await Assert.That(security.GetOwner(typeof(SecurityIdentifier))!.Value).IsEqualTo(identity.User!.Value);
             await Assert.That(rules).IsEquivalentTo([$"Allow {identity.User!.Value}"]);
         }
     }
