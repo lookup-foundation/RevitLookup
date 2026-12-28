@@ -456,7 +456,7 @@ internal sealed class RevitIniViewTests
     }
 
     [Test]
-    [Arguments("On")]
+    [Arguments("Enabled")]
     [Arguments("Section")]
     [Arguments("Name")]
     [Arguments("Value")]
