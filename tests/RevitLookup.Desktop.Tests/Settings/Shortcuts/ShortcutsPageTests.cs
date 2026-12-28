@@ -164,6 +164,9 @@ internal sealed class ShortcutsPageTests
     private static async Task FocusMemberAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
     {
         window.Open(Section.Model);
+
+        // F6 selects the value in Revit, and a window that follows the selection opens it during the next key
+        window.Explorer.IsFollowing = false;
         if (window.OpenedObject?.Type != "Autodesk.Revit.DB.Wall")
         {
             desktop.Addin.Session.RequestWindow([desktop.Addin.Revit.Session.Document!.Walls[0]]);
