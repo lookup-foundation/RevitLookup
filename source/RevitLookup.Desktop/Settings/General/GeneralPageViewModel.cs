@@ -87,7 +87,7 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the windows are above the main window of Revit.
+    ///     Gets or sets a value indicating whether the windows are always in front of the main window of Revit.
     /// </summary>
     public bool IsAboveRevit
     {
@@ -132,7 +132,7 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
         {
             var number = NumberText.Round(ExampleNumber, _settings.Current.DecimalDigitCount);
 
-            return number == ExampleNumber ? $"Example: {number}" : $"Example: {number}. Copy takes {ExampleNumber}.";
+            return number == ExampleNumber ? $"Example: {number}" : $"Example: {number}. A copied value has all digits: {ExampleNumber}.";
         }
     }
 

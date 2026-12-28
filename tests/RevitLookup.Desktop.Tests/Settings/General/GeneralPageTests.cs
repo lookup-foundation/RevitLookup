@@ -15,12 +15,14 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Settings.General;
@@ -60,9 +62,34 @@ internal sealed class GeneralPageTests
     }
 
     [Test]
+    public async Task Groups_EachSetting_IsInGroupOfItsSubject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+
+        // Act
+        window.Open(Section.Settings);
+
+        // Assert
+        var groups = window.FindVisible<SettingsGroup>().ToDictionary(static group => (string)group.Header!, static group => group.FindVisible<SettingsCard>().Select(static card => (string)card.Header!).ToArray());
+        var toggles = window.FindVisible<ToggleSwitch>();
+        var topmostCard = window.FindVisible<SettingsCard>().Single(static card => card.Header is "Always on top");
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(groups.Keys).IsEquivalentTo(["Window", "Ribbon", "Values"], CollectionOrdering.Matching);
+            await Assert.That(groups["Window"]).IsEquivalentTo(["Background", "Windows accent color", "Always on top", "Remember the window size and position"], CollectionOrdering.Matching);
+            await Assert.That(groups["Ribbon"]).IsEquivalentTo(["Button on the Modify tab"]);
+            await Assert.That(topmostCard.Description).IsEqualTo("The window remains in front of Revit when you click in Revit");
+            await Assert.That(toggles).All(static toggle => AutomationProperties.GetName(toggle) == (string?)toggle.FindAncestorOfType<SettingsCard>()!.Header);
+        }
+    }
+
+    [Test]
     [Arguments(0, "Example: 0.4101049869")]
-    [Arguments(1, "Example: 0.41. Copy takes 0.4101049869.")]
-    [Arguments(3, "Example: 0.410105. Copy takes 0.4101049869.")]
+    [Arguments(1, "Example: 0.41. A copied value has all digits: 0.4101049869.")]
+    [Arguments(3, "Example: 0.410105. A copied value has all digits: 0.4101049869.")]
     public async Task DecimalDigits_Item_ShowsExample(int index, string expectedDescription, CancellationToken cancellationToken)
     {
         // Arrange

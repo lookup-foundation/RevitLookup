@@ -93,16 +93,19 @@
                     <ui:SegmentedItem Content="Mica" />
                 </ui:Segmented>
             </ui:SettingsCard>
-            <ui:SettingsCard Header="Windows accent color" Description="Buttons, links, and marks take the color from the personalization of Windows">
+            <ui:SettingsCard Header="Windows accent color" Description="Buttons, links, and selection marks have the color from Windows Settings > Personalization > Colors">
                 <ToggleSwitch AutomationProperties.Name="Windows accent color" IsChecked="{Binding HasWindowsAccentColor}" />
             </ui:SettingsCard>
-            <ui:SettingsCard Header="Keep above Revit">
-                <ToggleSwitch AutomationProperties.Name="Keep above Revit" IsChecked="{Binding IsAboveRevit}" />
+            <ui:SettingsCard Header="Always on top" Description="The window remains in front of Revit when you click in Revit">
+                <ToggleSwitch AutomationProperties.Name="Always on top" IsChecked="{Binding IsAboveRevit}" />
             </ui:SettingsCard>
-            <ui:SettingsCard Header="Remember the window size">
-                <ToggleSwitch AutomationProperties.Name="Remember the window size" IsChecked="{Binding IsWindowSizeRemembered}" />
+            <ui:SettingsCard Header="Remember the window size and position">
+                <ToggleSwitch AutomationProperties.Name="Remember the window size and position" IsChecked="{Binding IsWindowSizeRemembered}" />
             </ui:SettingsCard>
-            <ui:SettingsCard Header="Button on the Modify tab">
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup Header="Ribbon">
+            <ui:SettingsCard Header="Button on the Modify tab" Description="The button Selection opens the selected elements in RevitLookup">
                 <ToggleSwitch AutomationProperties.Name="Button on the Modify tab" IsChecked="{Binding HasModifyTabButton}" />
             </ui:SettingsCard>
         </ui:SettingsGroup>

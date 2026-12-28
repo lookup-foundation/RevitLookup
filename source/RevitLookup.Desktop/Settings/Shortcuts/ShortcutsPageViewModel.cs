@@ -47,24 +47,24 @@ internal sealed class ShortcutsPageViewModel : SettingsPageViewModel
             new Shortcut("Search in the members or on the page", "Ctrl+F"),
             new Shortcut("Open the API documentation", "F1"),
             new Shortcut("Show or hide the details", "F4"),
-            new Shortcut("Open in a new window", "Shift+Enter"),
+            new Shortcut("Open the selected object in a new window", "Shift+Enter"),
             new Shortcut("Open a value in a new window", "Ctrl+Click"),
             new Shortcut("Edit a value of Revit.ini", "F2"),
-            new Shortcut("Cancel the reading or the pick", "Esc")
+            new Shortcut("Cancel the reading, the copying, or the pick in Revit", "Esc")
         ]),
         new("Members",
         [
             new Shortcut("Open the value or evaluate the method", "Enter"),
-            new Shortcut("Go one step up the path", "Backspace"),
+            new Shortcut("Go back to the previous object", "Backspace"),
             new Shortcut("Read the values again", "F5"),
-            new Shortcut("Evaluate one member again", "F8"),
-            new Shortcut("Evaluate in a transaction", "Alt+F8"),
+            new Shortcut("Evaluate the selected member again", "F8"),
+            new Shortcut("Evaluate the selected member in a transaction", "Alt+F8"),
             new Shortcut("Copy the value", "Ctrl+C"),
             new Shortcut("Select all rows", "Ctrl+A")
         ]),
         new("Elements",
         [
-            new Shortcut("Select in Revit", "F6"),
+            new Shortcut("Select the element in Revit", "F6"),
             new Shortcut("Show the element in Revit", "F7"),
             new Shortcut("Copy the ID in the tree", "Ctrl+C"),
             new Shortcut("Select several objects in the tree", "Ctrl+Click"),

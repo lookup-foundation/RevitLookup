@@ -123,7 +123,7 @@ internal sealed class McpPageTests
         var menu = ((MenuFlyout)button.Flyout!).Items.OfType<MenuItem>().ToDictionary(static item => (string)item.Header!);
         button.Flyout!.ShowAt(button);
         ConnectedDesktop.Settle();
-        var canRemoveBefore = menu["Remove"].IsEffectivelyEnabled;
+        var canRemoveBefore = menu["Remove Configuration"].IsEffectivelyEnabled;
 
         // Act
         button.Command!.Execute(null);
@@ -137,7 +137,7 @@ internal sealed class McpPageTests
         await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo(text);
 
         // Act
-        menu["Remove"].Command!.Execute(null);
+        menu["Remove Configuration"].Command!.Execute(null);
         ConnectedDesktop.Settle();
 
         // Assert

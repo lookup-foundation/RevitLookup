@@ -62,8 +62,8 @@ internal sealed partial class CommandLinePageViewModel(TerminalFolders terminalF
     [
         new("revitlookup session list", "List the open Revit sessions and their documents"),
         new("revitlookup find --category Walls --where \"Length > 5000\" --limit 50", "Find elements in the open document"),
-        new("revitlookup get 850211 850218 --json WallType.Name,Width", "Read an object by its path"),
-        new("revitlookup set 850211 850218 --parameter Mark=W-12 --parameter \"Comments=Checked\"", "Write the parameters of elements"),
+        new("revitlookup get 850211 850218 --json WallType.Name,Width", "Read members of elements by their IDs"),
+        new("revitlookup set 850211 850218 --parameter Mark=W-12 --parameter \"Comments=Checked\"", "Change parameters of elements"),
         new("revitlookup run check-walls.cs", "Run a C# script in Revit"),
         new("revitlookup mcp", "Start the MCP server for an AI client")
     ];

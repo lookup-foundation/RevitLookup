@@ -32,7 +32,7 @@ internal sealed class GetCommand : DocumentedCommand
     ///     Initializes a new instance of the <see cref="GetCommand" /> class.
     /// </summary>
     /// <param name="model">The open model.</param>
-    public GetCommand(OpenModel model) : base("get", "Read an object by its path")
+    public GetCommand(OpenModel model) : base("get", "Read members of elements by their IDs")
     {
         _model = model;
 

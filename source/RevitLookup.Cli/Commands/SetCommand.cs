@@ -31,7 +31,7 @@ internal sealed class SetCommand : DocumentedCommand
     ///     Initializes a new instance of the <see cref="SetCommand" /> class.
     /// </summary>
     /// <param name="model">The open model.</param>
-    public SetCommand(OpenModel model) : base("set", "Write the parameters of elements")
+    public SetCommand(OpenModel model) : base("set", "Change parameters of elements")
     {
         _model = model;
 
