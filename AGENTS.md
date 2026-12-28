@@ -63,6 +63,12 @@ Never change the following identifiers:
 | Packages of WinGet     | `LookupFoundation.RevitLookup.<version of Revit>`                                                                                           |
 | Folder of the settings | `%APPDATA%\RevitLookup\<version of Revit>\Settings`                                                                                         |
 
+## Release
+
+* The manifest that the pipeline writes contains what changes from release to release. The installer project contains everything else.
+* A step that publishes files depends on the tests, the signatures, and the release notes. A failure of one of them stops the run before the publication.
+* The certificate, the passwords, and the tokens come only from the secrets of the workflow.
+
 ## Repository map
 
 * `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, and the geometry in the views.
@@ -71,11 +77,15 @@ Never change the following identifiers:
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Playground` — the emulator of the add-in with a generated model.
+* `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
+* `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages.
 * `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects.
-* `build` — the build pipeline.
+* `tests/<Project>.Tests` — the tests of one project.
+* `build` — the build pipeline: the compilation, the tests, the packages, the signatures, and the release.
 
 ## Build and verify
 
 * Build every project: `dotnet build`. For another version of Revit, add `-c Debug.R##`, where `R27` is Revit 2027.
 * Test: `dotnet test`.
 * Before a push, compile every version of Revit and run the tests: `dotnet run --project build -c Release -- compile test`.
+* Create the installers and the Autodesk bundle on Windows: `dotnet run --project build -c Release -- pack`.
