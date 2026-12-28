@@ -47,6 +47,10 @@ public sealed record FindElementsRequest
     /// <summary>
     ///     Gets or initializes the comparisons of a parameter in the units of the project, for example <c>Length &gt; 5000</c>.
     /// </summary>
+    /// <remarks>
+    ///     <para>An element meets every comparison.</para>
+    ///     <para>A comparison starts with the name of the parameter, the name of its <c>BuiltInParameter</c>, or the GUID of a shared parameter.</para>
+    /// </remarks>
     public required IReadOnlyList<string> Conditions { get; init; }
 
     /// <summary>

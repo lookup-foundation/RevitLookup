@@ -18,6 +18,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Inspection;
+using RevitLookup.Inspection.Objects;
 using RevitLookup.Tests.Inspection.Model;
 using RevitLookup.Tests.Threading;
 using RevitLookup.Threading;
@@ -39,7 +40,8 @@ internal sealed class InspectionClient : IDisposable
     {
         Model = new FakeRevitModel(descriptors is null ? SystemDescriptors.Default : DescriptorMap.Combine(SystemDescriptors.Default, descriptors));
         _queue = new RevitQueue(RevitThread, TimeProvider);
-        Inspection = new RevitInspection<SampleDocument>(_queue, Model, TimeProvider);
+        Objects = new OpenObjects<SampleDocument>(_queue, Model);
+        Inspection = new RevitInspection<SampleDocument>(Objects, TimeProvider);
         Document = Model.OpenDocument("d:1");
     }
 
@@ -64,6 +66,11 @@ internal sealed class InspectionClient : IDisposable
     public SampleDocument Document { get; }
 
     /// <summary>
+    ///     Gets the objects that the client opened.
+    /// </summary>
+    public OpenObjects<SampleDocument> Objects { get; }
+
+    /// <summary>
     ///     Gets the tested inspection.
     /// </summary>
     public RevitInspection<SampleDocument> Inspection { get; }
@@ -77,9 +84,22 @@ internal sealed class InspectionClient : IDisposable
     ///     A task that represents the asynchronous request.
     ///     The task result contains the response.
     /// </returns>
-    public async Task<TResult> SendAsync<TResult>(Func<IInspection, Task<TResult>> request)
+    public Task<TResult> SendAsync<TResult>(Func<IInspection, Task<TResult>> request)
     {
-        var response = request.Invoke(Inspection);
+        return CompleteAsync(request.Invoke(Inspection));
+    }
+
+    /// <summary>
+    ///     Runs the portions of Revit until the response to a request.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the response.</typeparam>
+    /// <param name="response">The task of the request.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the response.
+    /// </returns>
+    public async Task<TResult> CompleteAsync<TResult>(Task<TResult> response)
+    {
         RevitThread.RunAll();
 
         return await response;

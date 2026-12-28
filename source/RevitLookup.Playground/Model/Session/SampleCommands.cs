@@ -97,6 +97,7 @@ internal static partial class SampleCommands
         return new SampleObject("Autodesk.Revit.UI.RevitCommandId", WordStart.Replace(postableCommand, " "))
         {
             Key = $"Commands[\"{postableCommand}\"]",
+            Alias = postableCommand,
             Description = shortcut,
             Actions = [new ObjectAction { Id = PostActionId, Name = "Run in Revit", CanExecute = true, ChangesModel = false }],
             Values = memberName => memberName switch

@@ -111,6 +111,26 @@ internal sealed class RevitSession : ISession
     }
 
     /// <summary>
+    ///     Returns the name of a document.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>The name of the file, or the title of a document without a file.</returns>
+    public static string GetName(Document document)
+    {
+        return document.PathName.Length > 0 ? Path.GetFileName(document.PathName) : document.Title;
+    }
+
+    /// <summary>
+    ///     Returns the open documents in the order of their opening.
+    /// </summary>
+    /// <returns>The documents without the ones that another document links.</returns>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    public IReadOnlyList<Document> GetOpenDocuments()
+    {
+        return [.._openDocuments.Select(static openDocument => openDocument.Document).Where(static document => document is { IsValidObject: true, IsLinked: false })];
+    }
+
+    /// <summary>
     ///     Finds an open document.
     /// </summary>
     /// <param name="documentId">The identifier of the document.</param>
@@ -219,11 +239,6 @@ internal sealed class RevitSession : ISession
             Theme = UIThemeManager.CurrentTheme is UITheme.Dark ? RevitTheme.Dark : RevitTheme.Light
 #endif
         };
-    }
-
-    private static string GetName(Document document)
-    {
-        return document.PathName.Length > 0 ? Path.GetFileName(document.PathName) : document.Title;
     }
 
     private static string GetLanguageTag(LanguageType language)

@@ -88,9 +88,12 @@ internal sealed class ObjectComposer<TDocument>(DescriptorMap descriptors) where
     /// <returns>The item, or a failed member if the collection doesn't contain it.</returns>
     public DecomposedMember ReadItem(object value, TDocument? document, MemberPath step)
     {
+        // The search for a key ends after this number of items, and Revit has more than 500 commands
+        const int maxItems = int.MaxValue;
+
         return document is null
-            ? LookupComposer.DecomposeMembers(value, [step], Configure(new DecomposeOptions()))[0]
-            : LookupComposer.DecomposeMembers(value, [step], Configure(new DecomposeOptions<TDocument> { Context = document }))[0];
+            ? LookupComposer.DecomposeMembers(value, [step], Configure(new DecomposeOptions { MaxItems = maxItems }))[0]
+            : LookupComposer.DecomposeMembers(value, [step], Configure(new DecomposeOptions<TDocument> { Context = document, MaxItems = maxItems }))[0];
     }
 
     private TOptions Configure<TOptions>(TOptions options) where TOptions : DecomposeOptions

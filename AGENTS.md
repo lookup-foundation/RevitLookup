@@ -88,9 +88,9 @@ Never change the following identifiers:
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages.
 * `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, and the types and the commands that the descriptors describe.
-* `tests/RevitLookup.Tests` — the logic of the add-in that does not call the Revit API: the queue of the Revit thread, the open objects, and the values.
-* `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members.
-* `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, and the queue in a real Revit.
+* `tests/RevitLookup.Tests` — the logic of the add-in that does not call the Revit API: the queue of the Revit thread, the open objects, the values, the tree, the search, and the selection.
+* `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members, and the time of the tree without the calls of the Revit API.
+* `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
 * `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, and the real executable.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the keys, the themes, the settings, and the place of the window.

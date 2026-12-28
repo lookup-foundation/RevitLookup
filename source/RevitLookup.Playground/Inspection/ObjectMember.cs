@@ -34,6 +34,12 @@ internal sealed record ObjectMember
     public required string DeclaringType { get; init; }
 
     /// <summary>
+    ///     Gets or initializes a value indicating whether the class declares only static members.
+    /// </summary>
+    /// <remarks>Every list of such a class contains its static members.</remarks>
+    public bool BelongsToStaticClass { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the state before the call.
     /// </summary>
     public required MemberState State { get; init; }
@@ -62,7 +68,7 @@ internal sealed record ObjectMember
     {
         return (Declaration.Kind is not MemberKind.Field || filter.IncludeFields)
                && (!Declaration.IsPrivate || filter.IncludePrivateMembers)
-               && (!Declaration.IsStatic || filter.IncludeStaticMembers)
+               && (!Declaration.IsStatic || BelongsToStaticClass || filter.IncludeStaticMembers)
                && (State is not (MemberState.Disabled or MemberState.ArgumentsRequired) || filter.IncludeUnsupported);
     }
 }

@@ -193,7 +193,7 @@ internal sealed class GetCommandTests
         using (Assert.Multiple())
         {
             await Assert.That(result.Output).IsEqualTo(string.Join(Environment.NewLine, "Area", "Base Constraint", "Base Extension Distance", ""));
-            await Assert.That(result.Error).IsEqualTo($"875267.Parameters: Showing 3 of 25 items. Set '--limit' to see more.{Environment.NewLine}");
+            await Assert.That(result.Error).IsEqualTo($"875267.Parameters: Showing 3 of 26 items. Set '--limit' to see more.{Environment.NewLine}");
             await Assert.That(jsonResult.Output).Contains("""{ "$path": "875267.Parameters[\"Area\"]", "Definition.Name": "Area" },""");
             await Assert.That(jsonResult.Error).IsEqualTo(result.Error);
         }

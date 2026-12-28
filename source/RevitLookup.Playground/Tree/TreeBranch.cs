@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using RevitLookup.Playground.Model;
 
 namespace RevitLookup.Playground.Tree;
@@ -40,7 +41,25 @@ internal sealed class TreeBranch(string id, string name, IReadOnlyList<TreeChild
     public IReadOnlyList<TreeChild> Children => children;
 
     /// <summary>
+    ///     Gets or initializes the text at the right edge of the row, or <see langword="null" /> if the row has none.
+    /// </summary>
+    public string? Description { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the object that the row opens, or <see langword="null" /> if the row only groups other rows.
     /// </summary>
     public SampleObject? Item { get; init; }
+
+    /// <summary>
+    ///     Formats the number of the objects in a branch.
+    /// </summary>
+    /// <param name="count">The number of the objects.</param>
+    /// <param name="label">The word for one object, or <see langword="null" /> to format only the number.</param>
+    /// <returns>The text, for example <c>1,204</c> or <c>10 tabs</c>.</returns>
+    public static string FormatCount(int count, string? label = null)
+    {
+        var number = count.ToString("N0", CultureInfo.InvariantCulture);
+
+        return label is null ? number : count == 1 ? $"{number} {label}" : $"{number} {label}s";
+    }
 }

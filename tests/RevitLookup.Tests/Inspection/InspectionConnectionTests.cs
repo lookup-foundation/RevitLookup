@@ -106,7 +106,7 @@ internal sealed class InspectionConnectionTests : IDisposable
 
     private async Task WaitForReleaseAsync(CancellationToken cancellationToken)
     {
-        while (_addin.Inspection.OpenObjectCount > 0)
+        while (_addin.Objects.Registry.Count > 0)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
         }

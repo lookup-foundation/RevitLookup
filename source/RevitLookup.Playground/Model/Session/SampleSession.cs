@@ -24,7 +24,7 @@ namespace RevitLookup.Playground.Model.Session;
 /// </summary>
 internal sealed class SampleSession
 {
-    private const string SessionType = "RevitLookup.RevitSession";
+    private const string SessionType = "RevitLookup.Inspection.EntryPoints.RunningRevit";
     private const int MainWindowHandle = 1_312_466;
 
     private readonly ModelSize _modelSize;
@@ -43,8 +43,11 @@ internal sealed class SampleSession
 
         Application = new SampleObject("Autodesk.Revit.ApplicationServices.Application", "Application") { Key = "Application", Values = GetApplicationValue };
         UiApplication = new SampleObject("Autodesk.Revit.UI.UIApplication", "UIApplication") { Key = "UIApplication", Values = GetUiApplicationValue };
+        UiControlledApplication = new SampleObject("Autodesk.Revit.UI.UIControlledApplication", "UIControlledApplication") { Key = "UIControlledApplication", Values = GetControlledApplicationValue };
+        ComponentManager = new SampleObject("Autodesk.Windows.ComponentManager", "ComponentManager") { Key = "Ribbon", Alias = "ComponentManager", Values = GetComponentManagerValue };
         Ribbon = SampleRibbon.Create();
         Commands = SampleCommands.Create(catalog);
+        PerformanceAdviser = new SampleObject("Autodesk.Revit.DB.PerformanceAdviser", "PerformanceAdviser") { Key = "PerformanceAdviser", Alias = "PerformanceAdviser", Values = GetPerformanceAdviserValue };
         PerformanceRules = SamplePerformanceRules.Create();
         Updaters = SampleRegistries.CreateUpdaters();
         Schemas = SampleRegistries.CreateSchemas(() => Document);
@@ -75,6 +78,16 @@ internal sealed class SampleSession
     public SampleObject UiApplication { get; }
 
     /// <summary>
+    ///     Gets the application that Revit passes to an add-in at the start.
+    /// </summary>
+    public SampleObject UiControlledApplication { get; }
+
+    /// <summary>
+    ///     Gets the object that contains the ribbon.
+    /// </summary>
+    public SampleObject ComponentManager { get; }
+
+    /// <summary>
     ///     Gets the active document, or <see langword="null" /> if no document is open.
     /// </summary>
     public SampleDocument? Document { get; private set; }
@@ -88,6 +101,11 @@ internal sealed class SampleSession
     ///     Gets the commands of Revit.
     /// </summary>
     public IReadOnlyList<SampleObject> Commands { get; }
+
+    /// <summary>
+    ///     Gets the object that checks the model for slow parts.
+    /// </summary>
+    public SampleObject PerformanceAdviser { get; }
 
     /// <summary>
     ///     Gets the rules of the performance adviser.
@@ -112,7 +130,7 @@ internal sealed class SampleSession
     /// <summary>
     ///     Gets the objects that open by their key without a document.
     /// </summary>
-    public IEnumerable<SampleObject> Roots => [Root, Application, UiApplication, .. Ribbon.SelectMany(SampleRibbon.GetComponents), .. Commands, .. PerformanceRules, .. Updaters, .. Schemas, .. ExternalServices];
+    public IEnumerable<SampleObject> Roots => [Root, Application, UiApplication, UiControlledApplication, ComponentManager, .. Ribbon.SelectMany(SampleRibbon.GetComponents), .. Commands, PerformanceAdviser, .. PerformanceRules, .. Updaters, .. Schemas, .. ExternalServices];
 
     /// <summary>
     ///     Opens the document.
@@ -165,11 +183,11 @@ internal sealed class SampleSession
             {
                 "Application" => Application,
                 "UIApplication" => UiApplication,
-                "UIControlledApplication" => new SampleObject("Autodesk.Revit.UI.UIControlledApplication", "UIControlledApplication") { Values = GetControlledApplicationValue },
+                "UIControlledApplication" => UiControlledApplication,
                 "ActiveDocument" => GetDocument(),
                 "Ribbon" => Collection(Ribbon) with { Unit = "tabs" },
                 "Commands" => Collection(Commands),
-                "PerformanceAdviser" => new SampleObject("Autodesk.Revit.DB.PerformanceAdviser", "PerformanceAdviser") { Values = GetPerformanceAdviserValue },
+                "PerformanceAdviser" => PerformanceAdviser,
                 "Updaters" => Collection(Updaters),
                 "Schemas" => Collection(Schemas),
                 "ExternalServices" => Collection(ExternalServices),
@@ -240,6 +258,27 @@ internal sealed class SampleSession
         {
             "MainWindowHandle" => MainWindowHandle,
             "IsLateAddinLoading" or "IsViewerModeActive" => false,
+            _ => null
+        };
+    }
+
+    private SampleValue? GetComponentManagerValue(string memberName)
+    {
+        return memberName switch
+        {
+            "Ribbon" => new SampleObject("Autodesk.Windows.RibbonControl", "RibbonControl") { Values = GetRibbonValue },
+            "ApplicationWindow" => MainWindowHandle,
+            _ => null
+        };
+    }
+
+    private SampleValue? GetRibbonValue(string memberName)
+    {
+        return memberName switch
+        {
+            "Tabs" => Collection(Ribbon) with { Unit = "tabs" },
+            "ActiveTab" => Ribbon[0],
+            "IsVisible" or "IsEnabled" => true,
             _ => null
         };
     }

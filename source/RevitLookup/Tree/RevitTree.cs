@@ -1,0 +1,281 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Globalization;
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Tree;
+using RevitLookup.Inspection;
+using RevitLookup.Inspection.Elements;
+using RevitLookup.Inspection.EntryPoints;
+using RevitLookup.Inspection.Objects;
+
+namespace RevitLookup.Tree;
+
+/// <summary>
+///     Represents the tree of the open documents and of the running Revit.
+/// </summary>
+/// <typeparam name="TDocument">The type of a document.</typeparam>
+/// <remarks>If one document is open, its groups are the first level. Each of several open documents has a row in the first level.</remarks>
+internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument : class
+{
+    private readonly IRevitElements<TDocument> _elements;
+    private readonly IRevitEntryPoints _entryPoints;
+    private readonly Dictionary<string, ElementIndex<TDocument>> _indexes = [];
+    private readonly IRevitModel<TDocument> _model;
+    private readonly OpenObjects<TDocument> _objects;
+    private readonly RowFactory<TDocument> _rows;
+    private readonly TreeSearch<TDocument> _search;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="RevitTree{TDocument}" /> class.
+    /// </summary>
+    /// <param name="objects">The open objects of the client.</param>
+    /// <param name="elements">The elements of the documents.</param>
+    /// <param name="entryPoints">The objects that the Revit API starts from.</param>
+    public RevitTree(OpenObjects<TDocument> objects, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints)
+    {
+        _objects = objects;
+        _model = objects.Model;
+        _elements = elements;
+        _entryPoints = entryPoints;
+        _rows = new RowFactory<TDocument>(objects, elements);
+        _search = new TreeSearch<TDocument>(objects, new TreeFinder<TDocument>(objects, elements, entryPoints), _rows, entryPoints);
+
+        _elements.DocumentChanged += OnElementsDocumentChanged;
+        _model.DocumentClosed += OnModelDocumentClosed;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>An unknown grouping is replaced with the grouping by category.</remarks>
+    public Task<TreeRows> GetRootsAsync(GetRootsRequest request, CancellationToken cancellationToken)
+    {
+        var grouping = request.Grouping is TreeGrouping.UnknownFutureValue ? TreeGrouping.Category : request.Grouping;
+
+        return RunAsync(skip: 0, int.MaxValue, page => AddRoots(grouping, page), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<TreeRows> GetChildrenAsync(GetChildrenRequest request, CancellationToken cancellationToken)
+    {
+        return RunAsync(request.Skip, request.Take, page => AddChildren(request.RowId, page), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>If several documents are open, the result contains one row for each document with a match.</remarks>
+    public Task<TreeRows> FindAsync(FindRowsRequest request, CancellationToken cancellationToken)
+    {
+        return RunAsync(request.Skip, request.Take, page => _search.AddRows(request.Text, GetIndexes(), page), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _elements.DocumentChanged -= OnElementsDocumentChanged;
+        _model.DocumentClosed -= OnModelDocumentClosed;
+    }
+
+    private void OnElementsDocumentChanged(object? sender, DocumentChange<TDocument> change)
+    {
+        _search.Invalidate();
+
+        foreach (var index in _indexes.Values)
+        {
+            if (index.Document.Equals(change.Document))
+            {
+                index.Invalidate(change.ElementIds);
+            }
+        }
+    }
+
+    private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)
+    {
+        _search.Invalidate();
+        var closedDocuments = _indexes.Where(entry => !_model.IsOpen(entry.Value.Document)).Select(static entry => entry.Key).ToList();
+
+        foreach (var documentId in closedDocuments)
+        {
+            _indexes.Remove(documentId);
+        }
+    }
+
+    private Task<TreeRows> RunAsync(int skip, int take, Func<RowPage<TDocument>, IEnumerable<object?>> addRows, CancellationToken cancellationToken)
+    {
+        return _objects.RunAsync(GetSteps, cancellationToken);
+
+        IEnumerable<TreeRows?> GetSteps(ObjectBatch<TDocument> batch)
+        {
+            var page = new RowPage<TDocument>(skip, take, batch);
+
+            foreach (var _ in addRows.Invoke(page))
+            {
+                yield return null;
+            }
+
+            yield return page.ToRows();
+        }
+    }
+
+    private IEnumerable<object?> AddRoots(TreeGrouping grouping, RowPage<TDocument> page)
+    {
+        var documents = _elements.OpenDocuments;
+
+        if (documents is [var singleDocument])
+        {
+            foreach (var step in AddDocument(singleDocument, grouping, page))
+            {
+                yield return step;
+            }
+        }
+        else
+        {
+            foreach (var document in page.Select(documents))
+            {
+                page.Add(_rows.CreateDocument(document, TreeRowId.Create(TreeRowId.Document, _model.GetDocumentId(document), grouping.ToString()), childCount: null, page.Batch));
+            }
+        }
+
+        foreach (var root in page.Select([_entryPoints.Root]))
+        {
+            page.Add(_rows.CreateRoot(root, TreeRowId.Create(TreeRowId.EntryPoint, root.Path), root.GetChildren!.Invoke().Count, page.Batch));
+        }
+    }
+
+    private IEnumerable<object?> AddChildren(string rowId, RowPage<TDocument> page)
+    {
+        var names = TreeRowId.Parse(rowId);
+
+        return names switch
+        {
+            [TreeRowId.Document, var documentId, var name] when TryParseGrouping(name, out var grouping) => AddDocument(FindDocument(documentId), grouping, page),
+            [TreeRowId.Group, var documentId, var name, ..] when TryParseGrouping(name, out var grouping) => AddGroup(rowId, FindDocument(documentId), new GroupScope(grouping), names.Skip(3), page),
+            [TreeRowId.View, var documentId, var id, ..] when TryParseId(id, out var viewId) => AddGroup(rowId, FindDocument(documentId), new GroupScope(TreeGrouping.Category, viewId), names.Skip(3), page),
+            [TreeRowId.EntryPoint, var path] => AddEntryPoint(rowId, path, page),
+            [TreeRowId.Search, var number, ..] => _search.AddChildren(number, [..names.Skip(2)], GetIndexes(), page) ?? throw TreeRowId.CreateMissingException(rowId),
+            _ => throw TreeRowId.CreateMissingException(rowId)
+        };
+    }
+
+    /// <summary>
+    ///     Adds the active view and the groups of a document.
+    /// </summary>
+    private IEnumerable<object?> AddDocument(TDocument document, TreeGrouping grouping, RowPage<TDocument> page)
+    {
+        if (_elements.GetActiveView(document) is { } activeView && _model.GetElementId(activeView) is { } viewId)
+        {
+            foreach (var view in page.Select([activeView]))
+            {
+                page.Add(_rows.CreateActiveView(view, viewId, document, page.Batch));
+            }
+        }
+
+        yield return null;
+
+        foreach (var step in AddGroup(TreeRowId.Create(TreeRowId.Group, _model.GetDocumentId(document), grouping.ToString()), document, new GroupScope(grouping), keys: [], page))
+        {
+            yield return step;
+        }
+    }
+
+    /// <summary>
+    ///     Adds the children of the group that the keys select.
+    /// </summary>
+    private IEnumerable<object?> AddGroup(string rowId, TDocument document, GroupScope scope, IEnumerable<string> keys, RowPage<TDocument> page)
+    {
+        return _model.WhileOpen(document, AddRows());
+
+        IEnumerable<object?> AddRows()
+        {
+            var index = GetIndex(document);
+
+            foreach (var step in index.Update())
+            {
+                yield return step;
+            }
+
+            foreach (var step in index.Group(scope))
+            {
+                yield return step;
+            }
+
+            var branch = index.GetGroups(scope).Find(keys) ?? throw TreeRowId.CreateMissingException(rowId);
+
+            foreach (var child in page.Select(branch.Branches))
+            {
+                page.Add(RowFactory<TDocument>.CreateBranch(child, rowId));
+                yield return null;
+            }
+
+            foreach (var step in index.Sort(branch))
+            {
+                yield return step;
+            }
+
+            foreach (var entry in page.Select(branch.Elements))
+            {
+                if (_rows.CreateElement(entry, index, rowId, branch.Name, page.Batch) is { } row)
+                {
+                    page.Add(row);
+                }
+
+                yield return null;
+            }
+        }
+    }
+
+    private IEnumerable<object?> AddEntryPoint(string rowId, string path, RowPage<TDocument> page)
+    {
+        var parent = _entryPoints.Root.Find(path) ?? throw TreeRowId.CreateMissingException(rowId);
+        yield return null;
+
+        var level = parent.GetChildren?.Invoke() ?? [];
+
+        foreach (var entryPoint in page.Select(level))
+        {
+            page.Add(_rows.CreateEntryPoint(entryPoint, level, page.Batch));
+            yield return null;
+        }
+    }
+
+    private TDocument FindDocument(string documentId)
+    {
+        return _model.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
+    }
+
+    private IReadOnlyList<ElementIndex<TDocument>> GetIndexes()
+    {
+        return [.._elements.OpenDocuments.Select(GetIndex)];
+    }
+
+    private ElementIndex<TDocument> GetIndex(TDocument document)
+    {
+        var documentId = _model.GetDocumentId(document);
+
+        if (!_indexes.TryGetValue(documentId, out var index))
+        {
+            _indexes[documentId] = index = new ElementIndex<TDocument>(document, _model, _elements);
+        }
+
+        return index;
+    }
+
+    private static bool TryParseGrouping(string name, out TreeGrouping grouping)
+    {
+        return Enum.TryParse(name, out grouping);
+    }
+
+    private static bool TryParseId(string text, out long elementId)
+    {
+        return long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out elementId);
+    }
+}

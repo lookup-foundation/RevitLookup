@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model.Elements;
@@ -40,7 +41,7 @@ internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, Op
             }
 
             var conditions = request.Conditions.Select(ParseCondition).ToArray();
-            var elements = document.Elements.Where(element => IsMatch(element, request) && conditions.All(condition => condition.IsMet(element))).ToArray();
+            var elements = document.Elements.Where(element => IsMatch(element, request) && conditions.All(condition => IsMet(condition, element))).ToArray();
 
             return new FindElementsResult
             {
@@ -57,6 +58,22 @@ internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, Op
                && (request.Category is null || element.Category.Name.Equals(request.Category, StringComparison.OrdinalIgnoreCase))
                && (request.Level is null || string.Equals(element.Level?.Name, request.Level, StringComparison.OrdinalIgnoreCase))
                && (request.Class is null || reader.IsInstance(element, request.Class));
+    }
+
+    /// <summary>
+    ///     Checks the parameter of an element in the units of the project.
+    /// </summary>
+    private static bool IsMet(ParameterCondition condition, SampleElement element)
+    {
+        var name = condition.ParameterName;
+        var parameter = element.Parameters.FirstOrDefault(parameter => parameter.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || parameter.BuiltInParameter.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+        return parameter switch
+        {
+            null => false,
+            { Value: InspectedValue and QuantityValue quantity } => condition.IsMet(quantity.Value, SampleParameter.QuantityAccuracy),
+            _ => condition.IsMet(parameter.ValueText ?? string.Empty)
+        };
     }
 
     private static ParameterCondition ParseCondition(string text)

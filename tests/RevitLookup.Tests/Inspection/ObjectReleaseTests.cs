@@ -108,7 +108,7 @@ internal sealed class ObjectReleaseTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(exception!.Error).IsEqualTo(new NotFoundError { MissingPart = description.ObjectId });
-            await Assert.That(_client.Inspection.OpenObjectCount).IsEqualTo(0);
+            await Assert.That(_client.Objects.Registry.Count).IsEqualTo(0);
         }
     }
 
@@ -164,7 +164,7 @@ internal sealed class ObjectReleaseTests : IDisposable
         [MethodImpl(MethodImplOptions.NoInlining)]
         WeakReference OpenAndDispose()
         {
-            using var inspection = new RevitLookup.Inspection.RevitInspection<SampleDocument>(new RevitLookup.Threading.RevitQueue(_client.RevitThread, _client.TimeProvider), _client.Model, _client.TimeProvider);
+            using var inspection = new RevitLookup.Inspection.RevitInspection<SampleDocument>(new RevitLookup.Inspection.Objects.OpenObjects<SampleDocument>(new RevitLookup.Threading.RevitQueue(_client.RevitThread, _client.TimeProvider), _client.Model), _client.TimeProvider);
 
             return new WeakReference(inspection);
         }

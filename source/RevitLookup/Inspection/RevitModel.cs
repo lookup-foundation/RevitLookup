@@ -15,7 +15,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
-using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.Exceptions;
 using Autodesk.Revit.UI;
 using LookupEngine.Abstractions.Decomposition;
@@ -24,6 +23,7 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
 using RevitLookup.Descriptors.Previews;
+using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
@@ -35,11 +35,11 @@ namespace RevitLookup.Inspection;
 ///     Represents the objects of this Revit.
 /// </summary>
 /// <param name="session">The session with the identifiers of the documents.</param>
-internal sealed class RevitModel(RevitSession session) : IRevitModel<Document>
+/// <param name="entryPoints">The objects that the API starts from.</param>
+internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPoints) : IRevitModel<Document>
 {
     private const string DocumentStart = "Document";
     private const string ApplicationStart = "Application";
-    private const string SchemasStart = "Schemas";
 
     private readonly ConcurrentDictionary<Type, PropertyInfo?> _validityProperties = new();
 
@@ -89,17 +89,14 @@ internal sealed class RevitModel(RevitSession session) : IRevitModel<Document>
     }
 
     /// <inheritdoc />
-    /// <remarks>The names of the objects of the session are <c>Document</c>, <c>Application</c>, and <c>Schemas</c>.</remarks>
     public object? FindPathStart(string name, Document? document)
     {
-        return name switch
+        if (name == DocumentStart)
         {
-            DocumentStart => document,
-            ApplicationStart => RevitApiContext.Application,
-            SchemasStart => Schema.ListSchemas(),
-            _ when document is not null => RevitArguments.FindElement(name, document),
-            _ => null
-        };
+            return document;
+        }
+
+        return entryPoints.Find(name) ?? (document is null ? null : RevitArguments.FindElement(name, document));
     }
 
     /// <inheritdoc />
@@ -111,6 +108,12 @@ internal sealed class RevitModel(RevitSession session) : IRevitModel<Document>
             Autodesk.Revit.ApplicationServices.Application => ApplicationStart,
             _ => GetElementId(value)?.ToString(CultureInfo.InvariantCulture)
         };
+    }
+
+    /// <inheritdoc />
+    public object GetItemSource(object value)
+    {
+        return RibbonContent.FindChildren(value) ?? value;
     }
 
     /// <inheritdoc />
@@ -149,6 +152,12 @@ internal sealed class RevitModel(RevitSession session) : IRevitModel<Document>
     public IReadOnlyList<ObjectAction> GetActions(object value, Document? document)
     {
         return [..AddinActions.Default.GetActions(value).Select(action => action.ToContract(value, document))];
+    }
+
+    /// <inheritdoc />
+    public string? GetRowText(Descriptor? descriptor)
+    {
+        return (descriptor as IDescriptorAnnotator)?.RowText;
     }
 
     /// <inheritdoc />

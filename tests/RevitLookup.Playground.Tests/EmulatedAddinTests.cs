@@ -46,14 +46,16 @@ internal sealed class EmulatedAddinTests
         // Act
         var session = await client.InitializeAsync(cancellationToken);
         var roots = await client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken);
-        var walls = await client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = roots.Rows.Single(static row => row.Name == "Walls").RowId, Skip = 0, Take = 1 }, cancellationToken);
+        var category = roots.Rows.Single(static row => row.Name == "Walls");
+        var wallTypes = await client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = category.RowId, Skip = 0, Take = 1 }, cancellationToken);
+        var walls = await client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = wallTypes.Rows[0].RowId, Skip = 0, Take = 1 }, cancellationToken);
         var members = await client.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [walls.Rows[0].ObjectId!], MemberPaths = ["Parameters[\"Unconnected Height\"]"], MaxItemCount = 0, MaxTextLength = 100, TimeLimitMilliseconds = 50 }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(session.RevitVersion).IsEqualTo("2027");
-            await Assert.That(walls.TotalCount).IsEqualTo(412);
+            await Assert.That(category.Description).IsEqualTo("412");
             await Assert.That(members.Objects[0].Members[0].State).IsEqualTo(MemberState.Evaluated);
             await Assert.That(members.Objects[0].Members[0].Value).IsTypeOf<QuantityValue>();
         }

@@ -15,6 +15,7 @@
 using Autodesk.Revit.UI;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Inspection.EntryPoints;
 using UIFrameworkServices;
 
 namespace RevitLookup.Descriptors.Commands;
@@ -22,12 +23,18 @@ namespace RevitLookup.Descriptors.Commands;
 internal sealed class RevitCommandIdDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorAnnotator
 {
     private readonly RevitCommandId _commandId;
+    private readonly string? _postableName;
 
     public RevitCommandIdDescriptor(RevitCommandId commandId)
     {
         _commandId = commandId;
-        Name = commandId.Name;
+        _postableName = PostableCommands.FindName(commandId);
+        Name = _postableName is null ? commandId.Name : PostableCommands.SeparateWords(_postableName);
     }
+
+    /// <inheritdoc />
+    /// <value>The name in <see cref="PostableCommand" />.</value>
+    public override IReadOnlyList<string> Aliases => _postableName is null ? [] : [_postableName];
 
     /// <inheritdoc />
     /// <value>The keyboard shortcuts of the command.</value>

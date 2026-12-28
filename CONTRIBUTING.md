@@ -277,7 +277,7 @@ A test calls `RunIdle` of the fake Revit thread to run one portion of the reques
 
 ### Tests in Revit
 
-`RevitLookup.Descriptors.Tests` checks the descriptors, the values, and the queue of the add-in in a real Revit.
+`RevitLookup.Descriptors.Tests` checks the descriptors, the values, the queue, and the contracts of the add-in in a real Revit.
 You need Windows and an installed Revit with a license.
 `dotnet test` for the solution doesn't start these tests.
 
@@ -329,7 +329,7 @@ To measure the speed of the contracts:
 dotnet run --project tests/RevitLookup.Contracts.Benchmarks -c Release -- --filter "*"
 ```
 
-To measure the time that the add-in adds to the calls of the members:
+To measure the time that the add-in adds to the calls of the Revit API:
 
 ```shell
 dotnet run --project tests/RevitLookup.Benchmarks -c Release.R27 -- --filter "*"

@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Tree;
 
@@ -33,8 +34,10 @@ internal sealed class EmulatedTreeTests
         using (Assert.Multiple())
         {
             await Assert.That(roots.Rows[0].Name).IsEqualTo("Level 1");
-            await Assert.That(roots.Rows.Single(static row => row.Name == "Walls").ChildCount).IsEqualTo(412);
-            await Assert.That(roots.Rows[^2].Name).IsEqualTo("Element types");
+            await Assert.That(roots.Rows[0].Description).IsEqualTo("Active view");
+            await Assert.That(roots.Rows.Single(static row => row.Name == "Walls").Description).IsEqualTo("412");
+            await Assert.That(roots.Rows.Single(static row => row.Name == "Curtain Panels").Description).IsEqualTo("2,212");
+            await Assert.That(roots.Rows[^2].Name).IsEqualTo("Windows");
             await Assert.That(roots.Rows[^1].Name).IsEqualTo("Autodesk Revit 2027");
             await Assert.That(roots.TotalCount).IsEqualTo(roots.Rows.Count);
         }
@@ -63,7 +66,7 @@ internal sealed class EmulatedTreeTests
         }
 
         // Assert
-        var elementCount = document.Elements.Concat(document.ElementTypes).Count();
+        var elementCount = grouping is TreeGrouping.Class ? document.Elements.Concat(document.ElementTypes).Count() : document.Elements.Count();
         using (Assert.Multiple())
         {
             await Assert.That(rows.Select(static row => row.RowId)).HasDistinctItems();
@@ -76,17 +79,53 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var walls = await connection.GetChildrenAsync("Walls", cancellationToken);
+        var materials = await connection.GetChildrenAsync("Materials", cancellationToken);
 
         // Act
-        var portion = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = "r:Category/Walls", Skip = 400, Take = 100 }, cancellationToken);
+        var portion = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = "r:Category/Materials", Skip = 100, Take = 100 }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(portion.Rows).IsEquivalentTo(walls.Skip(400));
-            await Assert.That(portion.Skip).IsEqualTo(400);
-            await Assert.That(portion.TotalCount).IsEqualTo(412);
+            await Assert.That(portion.Rows).IsEquivalentTo(materials.Skip(100));
+            await Assert.That(portion.Skip).IsEqualTo(100);
+            await Assert.That(portion.TotalCount).IsEqualTo(131);
+        }
+    }
+
+    [Test]
+    public async Task GetChildren_Type_ReplacesRepeatedNameWithId(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var types = await connection.GetChildrenAsync("Doors", cancellationToken);
+
+        // Act
+        var doors = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = types[0].RowId, Skip = 0, Take = 1 }, cancellationToken);
+        var door = connection.Addin.Revit.Session.Document!.FindElement(long.Parse(doors.Rows[0].Name))!;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(door.Name).IsEqualTo(types[0].Name);
+            await Assert.That(doors.Rows[0].Description).IsEqualTo(door.Mark);
+        }
+    }
+
+    [Test]
+    public async Task GetChildren_Revit_ShowsNumberOfChildren(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var rows = await connection.GetChildrenAsync("Autodesk Revit 2027", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(rows.Take(4).Select(static row => row.Name)).IsEquivalentTo(["Application", "UIApplication", "UIControlledApplication", "UI components"], CollectionOrdering.Matching);
+            await Assert.That(rows[3].Description).IsEqualTo("10 tabs");
         }
     }
 
@@ -108,6 +147,9 @@ internal sealed class EmulatedTreeTests
     [Arguments("675211", 1)]
     [Arguments("675211, 875211; 350211", 3)]
     [Arguments("875211.WallType", 1)]
+    [Arguments("curtain panels", 1)]
+    [Arguments("ArchitecturalWall", 1)]
+    [Arguments("ComponentManager", 1)]
     [Arguments("no such element", 0)]
     [Arguments("", 0)]
     public async Task Find_Text_ReturnsMatchingRows(string text, int expectedCount, CancellationToken cancellationToken)
@@ -121,6 +163,25 @@ internal sealed class EmulatedTreeTests
         // Assert
         await Assert.That(result.TotalCount).IsEqualTo(expectedCount);
         await Assert.That(result.Rows.Count).IsEqualTo(Math.Min(expectedCount, 2));
+    }
+
+    [Test]
+    public async Task Find_IfcGuidOfType_ReturnsType(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wallType = connection.Addin.Revit.Session.Document!.GetElementTypes("Walls")[0];
+
+        // Act
+        var result = await connection.Client.Tree.FindAsync(new FindRowsRequest { Text = wallType.IfcGuid, Skip = 0, Take = 1 }, cancellationToken);
+        var types = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = result.Rows[0].RowId, Skip = 0, Take = 10 }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Rows[0].Name).IsEqualTo("Element types");
+            await Assert.That(types.Rows.Single().Description).IsEqualTo(wallType.Key);
+        }
     }
 
     [Test]

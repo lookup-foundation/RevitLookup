@@ -15,7 +15,6 @@
 using System.ComponentModel;
 using System.Windows;
 using Autodesk.Revit.UI;
-using Autodesk.Revit.UI.Selection;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Descriptors.Commands;
 using RevitLookup.Descriptors.Ribbon;
@@ -39,7 +38,7 @@ internal static class RevitUiDescriptors
         // Application
         .Add<UIApplication>(static _ => new UiApplicationDescriptor())
         .Add<UIDocument>(static _ => new UiDocumentDescriptor())
-        .Add<Selection>(static _ => new SelectionDescriptor())
+        .Add<Autodesk.Revit.UI.Selection.Selection>(static _ => new SelectionDescriptor())
         .Add<RevitCommandId>(static commandId => new RevitCommandIdDescriptor(commandId))
 
         // Ribbon

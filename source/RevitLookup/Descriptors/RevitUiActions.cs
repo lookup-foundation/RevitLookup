@@ -35,49 +35,17 @@ internal static class RevitUiActions
         .Add(new ShowElementAction())
         .Add(new RunInRevitAction())
 #if REVIT2023_OR_GREATER
-        .Add(new SelectReferencesAction<Reference>(GetReferences))
-        .Add(new SelectReferencesAction<Curve>(GetReferences))
-        .Add(new ShowReferencesAction<Curve>(GetReferences))
-        .Add(new SelectReferencesAction<CurveLoop>(GetReferences))
-        .Add(new ShowReferencesAction<CurveLoop>(GetReferences))
-        .Add(new SelectReferencesAction<Edge>(GetReferences))
-        .Add(new ShowReferencesAction<Edge>(GetReferences))
-        .Add(new SelectReferencesAction<Face>(GetReferences))
-        .Add(new ShowReferencesAction<Face>(GetReferences))
-        .Add(new SelectReferencesAction<Solid>(GetReferences))
-        .Add(new ShowReferencesAction<Solid>(GetReferences))
+        .Add(new SelectReferencesAction<Reference>(GeometryReferences.GetReferences))
+        .Add(new SelectReferencesAction<Curve>(GeometryReferences.GetReferences))
+        .Add(new ShowReferencesAction<Curve>(GeometryReferences.GetReferences))
+        .Add(new SelectReferencesAction<CurveLoop>(GeometryReferences.GetReferences))
+        .Add(new ShowReferencesAction<CurveLoop>(GeometryReferences.GetReferences))
+        .Add(new SelectReferencesAction<Edge>(GeometryReferences.GetReferences))
+        .Add(new ShowReferencesAction<Edge>(GeometryReferences.GetReferences))
+        .Add(new SelectReferencesAction<Face>(GeometryReferences.GetReferences))
+        .Add(new ShowReferencesAction<Face>(GeometryReferences.GetReferences))
+        .Add(new SelectReferencesAction<Solid>(GeometryReferences.GetReferences))
+        .Add(new ShowReferencesAction<Solid>(GeometryReferences.GetReferences))
 #endif
         .Build();
-#if REVIT2023_OR_GREATER
-
-    private static IEnumerable<Reference?> GetReferences(Reference reference)
-    {
-        return [reference];
-    }
-
-    private static IEnumerable<Reference?> GetReferences(Curve curve)
-    {
-        return [curve.Reference];
-    }
-
-    private static IEnumerable<Reference?> GetReferences(CurveLoop curveLoop)
-    {
-        return curveLoop.Select(static curve => curve.Reference);
-    }
-
-    private static IEnumerable<Reference?> GetReferences(Edge edge)
-    {
-        return [edge.Reference];
-    }
-
-    private static IEnumerable<Reference?> GetReferences(Face face)
-    {
-        return [face.Reference];
-    }
-
-    private static IEnumerable<Reference?> GetReferences(Solid solid)
-    {
-        return solid.Faces.Cast<Face>().Select(static face => face.Reference);
-    }
-#endif
 }
