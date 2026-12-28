@@ -24,6 +24,11 @@ namespace RevitLookup.Tests.Inspection.Model;
 internal sealed class SampleDocument(string id)
 {
     /// <summary>
+    ///     An event that is raised before the document is saved.
+    /// </summary>
+    public event EventHandler<SampleEventArgs>? Saving;
+
+    /// <summary>
     ///     Gets the identifier of the document.
     /// </summary>
     public string Id { get; } = id;
@@ -56,6 +61,46 @@ internal sealed class SampleDocument(string id)
 
         return element;
     }
+
+    /// <summary>
+    ///     Saves the document.
+    /// </summary>
+    internal void Save()
+    {
+        Saving?.Invoke(this, new SampleEventArgs());
+    }
+}
+
+/// <summary>
+///     Represents the arguments of an event.
+/// </summary>
+/// <param name="document">The document of the event, or <see langword="null" /> if the arguments contain none.</param>
+internal sealed class SampleEventArgs(SampleDocument? document = null) : EventArgs
+{
+    private int _readCount;
+
+    /// <summary>
+    ///     Gets the document of the event.
+    /// </summary>
+    public SampleDocument? Document
+    {
+        get
+        {
+            _readCount++;
+
+            return document;
+        }
+    }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether Revit contains the arguments.
+    /// </summary>
+    internal bool IsValid { get; set; } = true;
+
+    /// <summary>
+    ///     Gets the number of the calls of the members.
+    /// </summary>
+    internal int ReadCount => _readCount;
 }
 
 /// <summary>

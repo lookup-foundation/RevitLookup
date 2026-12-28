@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Desktop;
+using RevitLookup.Events;
 using RevitLookup.Inspection;
 using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
@@ -44,6 +45,7 @@ namespace RevitLookup;
 public sealed class Application : ExternalApplication
 {
     private DesktopLauncher? _desktopLauncher;
+    private RevitEventSenders? _eventSenders;
     private ILoggerFactory? _loggerFactory;
     private RevitQueue? _queue;
     private SessionRegistration? _sessionRegistration;
@@ -62,6 +64,8 @@ public sealed class Application : ExternalApplication
         var model = new RevitModel(session, entryPoints);
         var elements = new RevitElements(Application.ControlledApplication, session);
         var selection = new WindowSelection(Application, revitThread, model);
+        var callFinder = new AddinCallFinder(typeof(Document).Assembly);
+        _eventSenders = new RevitEventSenders(Application.ControlledApplication, session);
         var tools = new RevitTools(Application.ControlledApplication.FindConfiguration());
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
@@ -86,6 +90,7 @@ public sealed class Application : ExternalApplication
                 Inspection = new RevitInspection<Document>(objects, TimeProvider.System),
                 Search = new RevitSearch<Document>(objects, elements),
                 Selection = new RevitSelection<Document>(objects, selection),
+                Events = new RevitEvents<Document>(objects, _eventSenders, callFinder, TimeProvider.System),
                 Tools = tools,
 #if REVIT2025_OR_GREATER
                 Scripts = new RevitScripts<Document>(objects, new RevitTransactions(session), RevitContext.Application.VersionNumber, typeof(Document).Assembly, typeof(UIApplication).Assembly)
@@ -99,6 +104,7 @@ public sealed class Application : ExternalApplication
     {
         _sessionRegistration?.Dispose();
         _desktopLauncher?.Dispose();
+        _eventSenders?.Dispose();
         _queue?.Dispose();
         _loggerFactory?.Dispose();
     }

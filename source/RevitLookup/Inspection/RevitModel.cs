@@ -15,6 +15,7 @@
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.Exceptions;
 using Autodesk.Revit.UI;
 using LookupEngine.Abstractions.Decomposition;
@@ -87,6 +88,23 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
             UIDocument uiDocument => uiDocument.Document,
             _ => null
         };
+    }
+
+    /// <inheritdoc />
+    public Document? FindEventDocument(EventArgs eventArgs)
+    {
+        var type = eventArgs.GetType();
+        var getter = type.GetProperty(nameof(RevitAPIPreDocEventArgs.Document), typeof(Document))?.GetMethod ?? type.GetMethod(nameof(DocumentChangedEventArgs.GetDocument), Type.EmptyTypes);
+
+        try
+        {
+            return getter?.Invoke(eventArgs, parameters: null) as Document;
+        }
+        catch (TargetInvocationException)
+        {
+            // The document of a failed operation doesn't exist
+            return null;
+        }
     }
 
     /// <inheritdoc />

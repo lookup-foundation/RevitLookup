@@ -71,6 +71,14 @@ internal interface IRevitModel<TDocument> where TDocument : class
     TDocument? GetDocument(object value);
 
     /// <summary>
+    ///     Finds the document of an event.
+    /// </summary>
+    /// <param name="eventArgs">The arguments of the event.</param>
+    /// <returns>The document, or <see langword="null" /> if the arguments contain none.</returns>
+    /// <remarks>The method reads a member of the arguments. The handler of the event doesn't call it.</remarks>
+    TDocument? FindEventDocument(EventArgs eventArgs);
+
+    /// <summary>
     ///     Finds the object that the first name of a path selects.
     /// </summary>
     /// <param name="name">The ID or the unique ID of an element, or the name of an object of the session.</param>
