@@ -91,6 +91,7 @@ internal static class DesktopHost
         builder.Services.AddAppearance();
         builder.Services.AddWindows();
         builder.Services.AddExplorer();
+        builder.Services.AddRevitIni();
 
         builder.Services.AddSection<ModelView, ModelViewModel>();
         builder.Services.AddSection<RevitView, RevitViewModel>();

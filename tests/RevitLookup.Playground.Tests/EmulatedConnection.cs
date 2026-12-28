@@ -129,5 +129,6 @@ internal sealed class EmulatedConnection : IDisposable
     public void Dispose()
     {
         Client.Dispose();
+        Addin.Dispose();
     }
 }

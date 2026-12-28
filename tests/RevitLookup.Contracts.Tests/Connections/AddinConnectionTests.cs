@@ -16,15 +16,18 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nerdbank.Streams;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Sessions;
 using StreamJsonRpc;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Contracts.Tests.Connections;
 
 internal sealed class AddinConnectionTests
 {
     private static readonly FindElementsRequest AllElements = new() { Conditions = [], Skip = 0, Take = 20 };
+    private static readonly RunScriptRequest Script = new() { AssemblyPath = "check-walls.dll", Arguments = [], ShouldCommit = false, MaxItemCount = 30, MaxTextLength = 80 };
 
     [Test]
     public async Task Initialize_SameMajorVersion_ReturnsStateOfRevit(CancellationToken cancellationToken)
@@ -222,6 +225,60 @@ internal sealed class AddinConnectionTests
         var request = await received.Task.WaitAsync(cancellationToken);
         await Assert.That(request.ObjectIds).IsEquivalentTo(["o:41"]);
     }
+
+#if NET
+    // Only the versions of Revit on .NET run a script
+    [Test]
+    public async Task RunScript_SeveralOutputs_ArriveInOrder(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = Connect(new AddinContracts { Session = new FakeSession(), Scripts = new FakeScripts(lineCount: 3) });
+        var outputs = new List<ScriptOutput>();
+
+        // Act
+        await foreach (var output in connection.Client.Scripts.RunAsync(Script, cancellationToken))
+        {
+            outputs.Add(output);
+        }
+
+        // Assert
+        ScriptOutput[] expectedOutputs = [new TextOutput { Text = "1" }, new TextOutput { Text = "2" }, new TextOutput { Text = "3" }, new ExitOutput { ExitCode = 0, HasUndoneChanges = false }];
+        await Assert.That(outputs).IsEquivalentTo(expectedOutputs, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task RunScript_ClientEndsEnumeration_StopsEndlessScript(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var scripts = new FakeScripts(lineCount: int.MaxValue);
+        using var connection = Connect(new AddinContracts { Session = new FakeSession(), Scripts = scripts });
+
+        // Act
+        await foreach (var _ in connection.Client.Scripts.RunAsync(Script, cancellationToken))
+        {
+            break;
+        }
+
+        await scripts.Ended.WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(scripts.PrintedLineCount).IsEqualTo(1).Because("the script prints the next line when the client requests it");
+    }
+
+    [Test]
+    public async Task RunScript_RejectedByAddin_FailsWithTypedError(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = Connect(new AddinContracts { Session = new FakeSession(), Scripts = new FakeScripts(lineCount: 0) { Failure = new ContractException(new DocumentClosedError()) } });
+        await using var outputs = connection.Client.Scripts.RunAsync(Script, cancellationToken).GetAsyncEnumerator(cancellationToken);
+
+        // Act
+        var exception = await Assert.That(async () => await outputs.MoveNextAsync()).Throws<RemoteInvocationException>();
+
+        // Assert
+        await Assert.That(exception!.DeserializedErrorData).IsEqualTo(new DocumentClosedError());
+    }
+#endif
 
     /// <summary>
     ///     Returns the errors with their codes.

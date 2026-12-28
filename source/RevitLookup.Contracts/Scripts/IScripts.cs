@@ -25,14 +25,27 @@ namespace RevitLookup.Contracts.Scripts;
 public partial interface IScripts
 {
     /// <summary>
-    ///     Runs a compiled script on the Revit thread.
+    ///     Reads what the compilation of a script requires from this Revit.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the framework, the assemblies, and the source of <c>Dump</c>.
+    /// </returns>
+    /// <remarks>The call doesn't wait for the Revit thread.</remarks>
+    [JsonRpcMethod("scripts/getReferences")]
+    Task<GetReferencesResult> GetReferencesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Runs a compiled script on the Revit thread and returns its output during the run.
     /// </summary>
     /// <param name="request">The script and its arguments.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous run.
-    ///     The task result contains the output of the script.
-    /// </returns>
+    /// <returns>The output in the order of the calls. The last item is <see cref="ExitOutput" />.</returns>
+    /// <remarks>
+    ///     <para>If the client doesn't request the next item, the script waits at its next output.</para>
+    ///     <para>If the client ends the enumeration, the script fails at its next output or its next <see langword="await" />, and Revit undoes its changes.</para>
+    /// </remarks>
     [JsonRpcMethod("scripts/run")]
-    Task<RunScriptResult> RunAsync(RunScriptRequest request, CancellationToken cancellationToken);
+    IAsyncEnumerable<ScriptOutput> RunAsync(RunScriptRequest request, CancellationToken cancellationToken);
 }

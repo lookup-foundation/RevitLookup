@@ -33,7 +33,7 @@ internal sealed class EmulatedAddinTests
     public async Task Contracts_NamedPipe_ShowSampleModel(CancellationToken cancellationToken)
     {
         // Arrange
-        var addin = new EmulatedAddin(2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+        using var addin = new EmulatedAddin(2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
         var pipeName = $"RevitLookup.Tests.{Guid.NewGuid():N}";
         await using var serverPipe = PipeServer.Create(pipeName);
         var connection = serverPipe.WaitForConnectionAsync(cancellationToken);
@@ -65,7 +65,7 @@ internal sealed class EmulatedAddinTests
     public async Task CreateCommandContracts_TwoCommands_HaveSeparateObjects(CancellationToken cancellationToken)
     {
         // Arrange
-        var addin = new EmulatedAddin(2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+        using var addin = new EmulatedAddin(2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
         var firstCommand = addin.CreateCommandContracts();
         var secondCommand = addin.CreateCommandContracts();
 
@@ -83,7 +83,7 @@ internal sealed class EmulatedAddinTests
     public async Task Contracts_SecondConnection_ShowSampleModel(CancellationToken cancellationToken)
     {
         // Arrange
-        var addin = new EmulatedAddin(2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+        using var addin = new EmulatedAddin(2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
         var windowRequest = new TaskCompletionSource<WindowRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var (firstServer, firstClient) = Connect(addin);

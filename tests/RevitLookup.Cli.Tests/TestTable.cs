@@ -68,15 +68,16 @@ internal sealed class TestTable : IDisposable
     /// </summary>
     /// <param name="processId">The identifier of the process in the table.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="year">The year of the emulated Revit, or <see langword="null" /> for the latest one.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the emulated Revit.
     /// </returns>
-    public async Task<TestRevit> OpenRevitAsync(int processId, CancellationToken cancellationToken)
+    public async Task<TestRevit> OpenRevitAsync(int processId, CancellationToken cancellationToken, int? year = null)
     {
         await WaitAsync(() => BackgroundInstance.Exists(BackgroundPipe.CreateName(RevitVersion)), cancellationToken);
 
-        var revit = new TestRevit(RevitVersion, processId, CliExecutable.Path, TimeProvider, NullLogger.Instance);
+        var revit = new TestRevit(RevitVersion, processId, CliExecutable.Path, TimeProvider, NullLogger.Instance, year);
         _openRevits.Add(revit);
         await WaitForSessionsAsync(RevitVersion, sessions => sessions.Any(session => session.ProcessId == processId), cancellationToken);
 

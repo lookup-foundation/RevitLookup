@@ -19,4 +19,16 @@ namespace RevitLookup.Cli.Model;
 /// </summary>
 /// <param name="Text">The table, the value, or the JSON. Each line ends with a line break.</param>
 /// <param name="Messages">The messages about the result.</param>
-internal sealed record ModelResponse(string Text, IReadOnlyList<string> Messages);
+internal sealed record ModelResponse(string Text, IReadOnlyList<string> Messages)
+{
+    /// <summary>
+    ///     Gets or initializes the number of characters that <see cref="Text" /> doesn't contain.
+    /// </summary>
+    /// <value>Defaults to 0. Only the output of a script has a limit.</value>
+    public long OmittedLength { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether a script ended with an exit code that isn't 0.
+    /// </summary>
+    public bool IsFailed { get; init; }
+}

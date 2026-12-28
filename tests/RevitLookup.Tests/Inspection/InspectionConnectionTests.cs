@@ -111,30 +111,4 @@ internal sealed class InspectionConnectionTests : IDisposable
             await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
         }
     }
-
-    /// <summary>
-    ///     Represents a session without documents.
-    /// </summary>
-    private sealed class FakeSession : ISession
-    {
-        /// <inheritdoc />
-        public event EventHandler<SessionState>? StateChanged
-        {
-            add { }
-            remove { }
-        }
-
-        /// <inheritdoc />
-        public event EventHandler<WindowRequest>? WindowRequested
-        {
-            add { }
-            remove { }
-        }
-
-        /// <inheritdoc />
-        public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-    }
 }

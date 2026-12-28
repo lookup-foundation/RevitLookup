@@ -37,6 +37,11 @@ internal static class ResponseText
     private const double CharactersPerToken = 1.8;
 
     /// <summary>
+    ///     The maximum number of characters in the data of a response.
+    /// </summary>
+    public const int MaxLength = (int)(MaxTokenCount * CharactersPerToken);
+
+    /// <summary>
     ///     Creates the texts of a response.
     /// </summary>
     /// <param name="response">The result of the command.</param>
@@ -51,9 +56,10 @@ internal static class ResponseText
             yield return data;
         }
 
-        if (data.Length < text.Length)
+        var length = text.Length + response.OmittedLength;
+        if (data.Length < length)
         {
-            yield return $"The response is cut. Showing {data.Length:N0} of {text.Length:N0} characters, about {CountTokens(data):N0} of {CountTokens(text):N0} tokens. {restAction}";
+            yield return $"The response is cut. Showing {data.Length:N0} of {length:N0} characters, about {CountTokens(data.Length):N0} of {CountTokens(length):N0} tokens. {restAction}";
         }
 
         if (response.Messages.Count > 0)
@@ -65,24 +71,22 @@ internal static class ResponseText
     /// <summary>
     ///     Estimates the number of tokens in a text.
     /// </summary>
-    /// <param name="text">The text.</param>
+    /// <param name="length">The number of characters.</param>
     /// <returns>The number of tokens.</returns>
-    public static int CountTokens(string text)
+    public static long CountTokens(long length)
     {
-        return (int)Math.Ceiling(text.Length / CharactersPerToken);
+        return (long)Math.Ceiling(length / CharactersPerToken);
     }
 
     private static string Cut(string text)
     {
-        const int maxLength = (int)(MaxTokenCount * CharactersPerToken);
-
-        if (text.Length <= maxLength)
+        if (text.Length <= MaxLength)
         {
             return text;
         }
 
-        var lineEnd = text.LastIndexOf('\n', maxLength);
+        var lineEnd = text.LastIndexOf('\n', MaxLength);
 
-        return text[..(lineEnd > 0 ? lineEnd : maxLength)];
+        return text[..(lineEnd > 0 ? lineEnd : MaxLength)];
     }
 }

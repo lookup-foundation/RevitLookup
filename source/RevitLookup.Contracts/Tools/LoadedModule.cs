@@ -30,12 +30,17 @@ public sealed record LoadedModule
     public required string Version { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the name with the version, the culture, and the public key token.
+    /// </summary>
+    public required string FullName { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the name of the load context, or of the application domain in .NET Framework.
     /// </summary>
     public required string LoadContext { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the path of the file, or <see langword="null" /> if the assembly was generated in memory.
+    ///     Gets or initializes the path of the file, or <see langword="null" /> if the process loaded the assembly from memory.
     /// </summary>
     public string? Path { get; init; }
 }

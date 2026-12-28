@@ -35,7 +35,7 @@ internal sealed class EmulatedSessionTests
     public async Task Initialize_RevitVersion_ReturnsItsCapabilities(int revitVersion, RevitCapability[] expectedCapabilities, CancellationToken cancellationToken)
     {
         // Arrange
-        var addin = new EmulatedAddin(revitVersion, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+        using var addin = new EmulatedAddin(revitVersion, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
         using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
 
         // Act

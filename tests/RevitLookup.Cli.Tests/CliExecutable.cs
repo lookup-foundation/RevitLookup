@@ -14,6 +14,8 @@
 
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
 using RevitLookup.Cli.Sessions;
 using Sourcy.DotNet;
 
@@ -35,18 +37,28 @@ internal static class CliExecutable
     /// <param name="revitVersion">The year in the name of the Revit version.</param>
     /// <param name="arguments">The arguments of the command line.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="searchPath">The folders in which the process searches for programs, or <see langword="null" /> for the ones of the test.</param>
     /// <returns>
     ///     A task that represents the asynchronous command.
     ///     The task result contains the exit code and the output.
     /// </returns>
-    public static async Task<CommandResult> RunAsync(string revitVersion, string[] arguments, CancellationToken cancellationToken)
+    public static async Task<CommandResult> RunAsync(string revitVersion, string[] arguments, CancellationToken cancellationToken, string? searchPath = null)
     {
         var startInfo = new ProcessStartInfo(Path, arguments)
         {
             Environment = { [InstalledRevit.VersionVariable] = revitVersion },
             RedirectStandardOutput = true,
-            RedirectStandardError = true
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
         };
+
+        if (searchPath is not null)
+        {
+            // Without PATH, the executable finds the runtime through this variable
+            startInfo.Environment["DOTNET_ROOT"] = System.IO.Path.GetFullPath(System.IO.Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
+            startInfo.Environment["PATH"] = searchPath;
+        }
 
         using var process = Process.Start(startInfo)!;
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);

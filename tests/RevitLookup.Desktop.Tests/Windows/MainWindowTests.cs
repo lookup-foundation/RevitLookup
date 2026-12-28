@@ -18,6 +18,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
@@ -56,7 +57,8 @@ internal sealed class MainWindowTests
         window.Open(section);
 
         // Assert
-        var texts = window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.Text)).ToArray();
+        // The cell of a table and a path trim a long text
+        var texts = window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.Text) && text.FindAncestorOfType<DataGridCell>() is null).ToArray();
         var contentWidth = window.FindIslands()[window.Layout.Side is null ? 0 : 1].Width;
 
         using (Assert.Multiple())
@@ -64,7 +66,7 @@ internal sealed class MainWindowTests
             await Assert.That(window.FindIslands().Select(island => island.Right)).All(right => right <= 900);
             await Assert.That(contentWidth).IsGreaterThanOrEqualTo(400);
             await Assert.That(window.Layout.Side is not null && window.Layout.Details is not null && window.Layout.IsDetailsVisible).IsFalse();
-            await Assert.That(texts.Where(text => text.TextLayout.TextLines.Any(line => line.HasCollapsed)).Select(text => text.Text)).IsEmpty();
+            await Assert.That(texts.Where(text => text.TextTrimming != TextTrimming.PathSegmentEllipsis && text.TextLayout.TextLines.Any(line => line.HasCollapsed)).Select(text => text.Text)).IsEmpty();
             await Assert.That(texts.Where(text => window.GetPlace(text).Right > 900).Select(text => text.Text)).IsEmpty();
         }
     }
@@ -272,7 +274,8 @@ internal sealed class MainWindowTests
         window.Open(section);
 
         // Assert
-        var iconButtons = window.FindVisible<Button>().Where(button => button is not (SettingsCard or RepeatButton) && button.Content is not (null or string)).ToArray();
+        // A stack panel puts a text beside the icon
+        var iconButtons = window.FindVisible<Button>().Where(button => button is not (SettingsCard or RepeatButton) && button.Content is not (null or string or StackPanel)).ToArray();
 
         await Assert.That(iconButtons).IsNotEmpty();
         await Assert.That(iconButtons).All(button => !string.IsNullOrEmpty(AutomationProperties.GetName(button)) && ToolTip.GetTip(button) is string);

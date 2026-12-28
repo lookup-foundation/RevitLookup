@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
@@ -45,24 +46,82 @@ internal sealed class EmulatedToolsTests
     }
 
     [Test]
-    public async Task WriteConfiguration_ChangedEntry_IsInNextResponse(CancellationToken cancellationToken)
+    public async Task GetModules_SeveralAddins_ReturnsTheirCopiesOfOneAssembly(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var configuration = await connection.Client.Tools.GetConfigurationAsync(cancellationToken);
-        ConfigurationEntry[] entries = [configuration.Entries[0] with { Value = "1" }, .. configuration.Entries.Skip(1)];
 
         // Act
-        await connection.Client.Tools.WriteConfigurationAsync(new WriteConfigurationRequest { Entries = entries }, cancellationToken);
-        var changedConfiguration = await connection.Client.Tools.GetConfigurationAsync(cancellationToken);
+        var result = await connection.Client.Tools.GetModulesAsync(cancellationToken);
+        var copies = result.Modules.Where(static module => module.Name == "Newtonsoft.Json");
+
+        // Assert
+        await Assert.That(copies.Select(static module => (module.LoadContext, module.FullName))).IsEquivalentTo(
+        [
+            ("Default", "Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed"),
+            ("Dynamo", "Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed"),
+            ("Office Tools", "Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed"),
+            ("Batch Print", "Newtonsoft.Json, Version=12.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed")
+        ]);
+    }
+
+    [Test]
+    public async Task GetConfiguration_ReturnsFilesInTheFormatOfRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var configuration = await connection.Client.Tools.GetConfigurationAsync(cancellationToken);
+        var file = await File.ReadAllBytesAsync(configuration.Path, cancellationToken);
+        var defaultFile = await File.ReadAllBytesAsync(configuration.DefaultPath, cancellationToken);
+        var journals = Directory.GetFiles(Path.GetDirectoryName(configuration.JournalPath)!).Order().ToArray();
+        var previousJournal = await File.ReadAllTextAsync(journals[0], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(configuration.Path).EndsWith(@"Autodesk Revit 2027\Revit.ini");
-            await Assert.That(configuration.Entries.Any(static entry => !entry.IsEnabled)).IsTrue();
-            await Assert.That(changedConfiguration.Entries).IsEquivalentTo(entries);
+            await Assert.That(configuration.Path).EndsWith(Path.Combine("Autodesk Revit 2027", "Revit.ini"));
+            await Assert.That(configuration.DefaultPath).EndsWith(Path.Combine("RVT 2027", "UserDataCache", "Revit.ini"));
+            await Assert.That(file.AsSpan().StartsWith(Encoding.Unicode.Preamble)).IsTrue();
+            await Assert.That(Encoding.Unicode.GetString(file)).Contains("[Graphics]\r\nUseGraphicsHardware=1\r\nAntiAliasing=1\r\n");
+            await Assert.That(Encoding.Unicode.GetString(file)).Contains("\r\n;EnableWindowDpiScaling=0\r\n");
+            await Assert.That(Encoding.Unicode.GetString(defaultFile)).Contains("\r\nAntiAliasing=0\r\n");
+            await Assert.That(journals.Length).IsEqualTo(2);
+            await Assert.That(journals[1]).IsEqualTo(configuration.JournalPath);
+            await Assert.That(previousJournal).Contains("' [Jrn.SessionOptions] Rvt.Attr.AutoCam.GlobeInitialVisibility: 0 Rvt.Attr.AutoCam.ShowCompass: 0 ");
         }
+    }
+
+    [Test]
+    public async Task GetConfiguration_ChangedFile_IsTheSameInTheNextResponse(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var configuration = await connection.Client.Tools.GetConfigurationAsync(cancellationToken);
+        await File.WriteAllTextAsync(configuration.Path, "[Graphics]", cancellationToken);
+
+        // Act
+        var nextConfiguration = await connection.Client.Tools.GetConfigurationAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(nextConfiguration).IsEqualTo(configuration);
+        await Assert.That(await File.ReadAllTextAsync(nextConfiguration.Path, cancellationToken)).IsEqualTo("[Graphics]");
+    }
+
+    [Test]
+    public async Task Dispose_CreatedFiles_DeletesThem(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var configuration = await connection.Client.Tools.GetConfigurationAsync(cancellationToken);
+
+        // Act
+        connection.Dispose();
+
+        // Assert
+        await Assert.That(File.Exists(configuration.Path)).IsFalse();
+        await Assert.That(File.Exists(configuration.DefaultPath)).IsFalse();
     }
 
     [Test]
@@ -75,9 +134,10 @@ internal sealed class EmulatedToolsTests
 
         // Act
         var configuration = await connection.Client.Tools.GetConfigurationAsync(cancellationToken);
+        var text = await File.ReadAllTextAsync(configuration.Path, cancellationToken);
 
         // Assert
-        await Assert.That(configuration.Entries.Any(static entry => entry.Name == "UIThemeSwitch")).IsEqualTo(hasTheme);
+        await Assert.That(text.Contains("UIThemeSwitch", StringComparison.Ordinal)).IsEqualTo(hasTheme);
     }
 
     [Test]

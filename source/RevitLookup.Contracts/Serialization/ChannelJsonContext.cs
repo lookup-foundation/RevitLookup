@@ -12,8 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using RevitLookup.Contracts.Scripts;
 using StreamJsonRpc.Protocol;
+using StreamJsonRpc.Reflection;
 
 namespace RevitLookup.Contracts.Serialization;
 
@@ -21,7 +24,10 @@ namespace RevitLookup.Contracts.Serialization;
 ///     Contains the JSON metadata of the types that StreamJsonRpc sends in the messages of a contract.
 /// </summary>
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
+[JsonSerializable(typeof(IAsyncEnumerable<ScriptOutput>))]
+[JsonSerializable(typeof(MessageFormatterEnumerableTracker.EnumeratorResults<ScriptOutput>))]
 [JsonSerializable(typeof(CommonErrorData))]
 [JsonSerializable(typeof(Dictionary<string, object>))]
+[JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(object))]
 internal sealed partial class ChannelJsonContext : JsonSerializerContext;

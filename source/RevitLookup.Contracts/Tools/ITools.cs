@@ -18,7 +18,7 @@ using StreamJsonRpc;
 namespace RevitLookup.Contracts.Tools;
 
 /// <summary>
-///     Defines a contract that reads the modules and <c>Revit.ini</c> and runs the commands of an object.
+///     Defines a contract that reads the modules, finds the files with the settings of Revit, and runs the commands of an object.
 /// </summary>
 [JsonRpcContract]
 [GenerateShape(IncludeMethods = MethodShapeFlags.PublicInstance)]
@@ -36,25 +36,16 @@ public partial interface ITools
     Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Reads the entries of <c>Revit.ini</c>.
+    ///     Finds the files that contain the settings of the running Revit.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
-    ///     A task that represents the asynchronous read operation.
-    ///     The task result contains the entries.
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the paths.
     /// </returns>
+    /// <remarks>The client reads and changes the files itself.</remarks>
     [JsonRpcMethod("tools/getConfiguration")]
     Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken);
-
-    /// <summary>
-    ///     Replaces the entries of <c>Revit.ini</c>.
-    /// </summary>
-    /// <param name="request">The entries.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous write operation.</returns>
-    /// <remarks>Revit reads the file when it starts.</remarks>
-    [JsonRpcMethod("tools/writeConfiguration")]
-    Task WriteConfigurationAsync(WriteConfigurationRequest request, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Runs a command of an object.

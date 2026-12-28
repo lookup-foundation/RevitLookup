@@ -33,6 +33,7 @@ internal sealed class CommandLineTests
               find        Find elements in the open document
               get         Read an object by its path
               set         Write the parameters of elements
+              run         Run a C# script in Revit
               session     List the open Revit sessions
               mcp         Start the MCP server for an AI client
 
@@ -47,6 +48,7 @@ internal sealed class CommandLineTests
     [Arguments("find", "revitlookup find [text] [flags]")]
     [Arguments("get", "revitlookup get <path>... [flags]")]
     [Arguments("set", "revitlookup set <id>... [flags]")]
+    [Arguments("run", "revitlookup run <file> [flags] [-- <arguments>...]")]
     [Arguments("session", "revitlookup session <command> [flags]")]
     public async Task Run_Help_PrintsUsage(string command, string expectedUsage, CancellationToken cancellationToken)
     {
@@ -69,6 +71,8 @@ internal sealed class CommandLineTests
     [Arguments("set 850211", "Option '--parameter' is required.")]
     [Arguments("set 850211 --parameter Mark", "The parameter 'Mark' requires a name and a value")]
     [Arguments("set 850211 --parameter =W-12", "The parameter '=W-12' requires a name and a value")]
+    [Arguments("run", "Required argument 'file' missing for command: 'run'.")]
+    [Arguments("run check-walls.cs --level", "The flag '--level' is unknown. Write '--' before a text that begins with a minus.")]
     [Arguments("session list --json title", "The field 'title' is unknown. The fields are: id, revitVersion, documents.")]
     public async Task Run_WrongCommand_ReturnsTwo(string commandLine, string expectedError, CancellationToken cancellationToken)
     {

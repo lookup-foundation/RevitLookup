@@ -81,7 +81,7 @@ internal abstract class ModelTool : McpServerTool
             var arguments = new ToolArguments(request.Params.Arguments, ProtocolTool.InputSchema);
             var response = await RunAsync(arguments, cancellationToken);
 
-            return new CallToolResult { Content = [..ResponseText.Create(response, RestAction).Select(static text => new TextContentBlock { Text = text })] };
+            return new CallToolResult { IsError = response.IsFailed, Content = [..ResponseText.Create(response, RestAction).Select(static text => new TextContentBlock { Text = text })] };
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

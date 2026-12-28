@@ -50,6 +50,11 @@ internal sealed record ResponseStyle
     public required string ListFields { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the name of the option that commits the changes of a script.
+    /// </summary>
+    public required string Commit { get; init; }
+
+    /// <summary>
     ///     Gets or initializes a value indicating whether spaces align the columns of a table.
     /// </summary>
     /// <value>If the value is <see langword="false" />, a tab separates the columns.</value>
