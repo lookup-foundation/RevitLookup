@@ -12,5 +12,5 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-// A test starts the window process, which connects within 30 seconds
-[assembly: Timeout(60_000)]
+// A slow runner of the workflow needs about five minutes for all tests of the window, and only a test that never ends needs this time
+[assembly: Timeout(300_000)]
