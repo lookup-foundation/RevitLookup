@@ -41,6 +41,7 @@ internal sealed class TreeSearch<TDocument>(OpenObjects<TDocument> objects, Tree
 
     private readonly List<string> _texts = [];
 
+    private int _changeCount;
     private SearchResult<TDocument>? _lastResult;
 
     /// <summary>
@@ -49,6 +50,7 @@ internal sealed class TreeSearch<TDocument>(OpenObjects<TDocument> objects, Tree
     public void Invalidate()
     {
         _lastResult = null;
+        _changeCount++;
     }
 
     /// <summary>
@@ -91,13 +93,15 @@ internal sealed class TreeSearch<TDocument>(OpenObjects<TDocument> objects, Tree
 
         if (!isLastResult)
         {
+            var changeCount = _changeCount;
             foreach (var foundResult in finder.Find(_texts[number], indexes))
             {
                 yield return null;
                 result = foundResult;
             }
 
-            _lastResult = result;
+            // A document can change between two portions of the search
+            _lastResult = changeCount == _changeCount ? result : null;
         }
 
         foreach (var step in AddRows(TreeRowId.Create([TreeRowId.Search, ValueText.Format(number), ..parts]), result!, parts, page))

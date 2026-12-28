@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Tree;
 using RevitLookup.Tests.Inspection.Model;
 using TUnit.Assertions.Enums;
 
@@ -200,6 +201,28 @@ internal sealed class TreeSearchTests : IDisposable
 
         // Assert
         await Assert.That(result.Rows.GetTexts()).IsEquivalentTo(["Entrance | 301"]);
+    }
+
+    [Test]
+    public async Task Find_ElementAddedDuringPreviousSearch_ReturnsElement(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Elements.ReadTime = TimeSpan.FromMilliseconds(30);
+        var previousSearch = _client.Tree.FindAsync(new FindRowsRequest { Text = "Canopy", Skip = 0, Take = 100 }, cancellationToken);
+        while (_client.Elements.ReadElements.Count < _client.Document.Elements.Count)
+        {
+            _client.Connection.RevitThread.RunIdle();
+        }
+
+        _client.Document.Add(new SampleElement { Id = 999, Name = "Canopy" });
+        _client.Elements.Change(_client.Document, 999);
+        await _client.Connection.CompleteAsync(previousSearch);
+
+        // Act
+        var result = await _client.FindAsync("Canopy", cancellationToken);
+
+        // Assert
+        await Assert.That(result.Rows.GetTexts()).IsEquivalentTo(["Canopy | 999"]);
     }
 
     [Test]
