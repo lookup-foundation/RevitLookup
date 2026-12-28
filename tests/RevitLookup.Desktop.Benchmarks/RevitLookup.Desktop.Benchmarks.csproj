@@ -8,10 +8,16 @@
     <ItemGroup>
         <PackageReference Include="Avalonia.Headless"/>
         <PackageReference Include="BenchmarkDotNet"/>
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Playground\RevitLookup.Playground.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\RevitLookup.Desktop.Tests\HeadlessApplication.cs" LinkBase="Headless"/>
     </ItemGroup>
 
 </Project>
