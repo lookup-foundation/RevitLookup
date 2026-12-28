@@ -372,12 +372,17 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         var constants = root.DescendantNodes().OfType<VariableDeclaratorSyntax>().Where(static variable => variable.Initializer is { Value: LiteralExpressionSyntax }).ToDictionary(static variable => variable.Identifier.Text, static variable => GetText(variable.Initializer!.Value));
         var create = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(static method => method.Identifier.Text == "Create");
 
-        return create.DescendantNodes().OfType<InvocationExpressionSyntax>()
+        var calls = create.DescendantNodes().OfType<InvocationExpressionSyntax>()
             .Select(call => (Method: call.Expression, Arguments: call.ArgumentList.Arguments.Select(argument => constants.GetValueOrDefault($"{argument.Expression}") ?? GetText(argument.Expression)).ToArray()))
-            .Select(static call => call switch
+            .ToArray();
+
+        var openName = calls.Single(static call => call.Method is MemberAccessExpressionSyntax { Name: GenericNameSyntax { Identifier.Text: "AddPushButton" } }).Arguments.Single();
+
+        return calls
+            .Select(call => call switch
             {
                 { Method: GenericNameSyntax { Identifier.Text: "AddCommand" }, Arguments: [_, var name, _, var toolTip] } => (name, toolTip),
-                { Method: MemberAccessExpressionSyntax { Name.Identifier.Text: "SetToolTip" }, Arguments: [var toolTip] } => ("RevitLookup", toolTip),
+                { Method: MemberAccessExpressionSyntax { Name.Identifier.Text: "SetToolTip" }, Arguments: [var toolTip] } => (openName, toolTip),
                 _ => default
             })
             .Where(static command => command != default)

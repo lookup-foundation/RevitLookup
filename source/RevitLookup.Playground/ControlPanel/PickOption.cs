@@ -23,9 +23,14 @@ namespace RevitLookup.Playground.ControlPanel;
 internal sealed record PickOption(PickKind Kind)
 {
     /// <summary>
-    ///     Gets or initializes the text of the button on the ribbon.
+    ///     Gets or initializes the name of the object.
     /// </summary>
-    public required string Name { get; init; }
+    public required string ObjectName { get; init; }
+
+    /// <summary>
+    ///     Gets the text of the button on the ribbon.
+    /// </summary>
+    public string Name => $"Pick {ObjectName}";
 
     /// <summary>
     ///     Gets or initializes the tooltip of the button on the ribbon.

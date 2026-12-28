@@ -47,11 +47,11 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     /// </summary>
     public IReadOnlyList<PickOption> Picks { get; } =
     [
-        new(PickKind.Face) { Name = "Face", Description = "Select a face in the view to see its properties and methods." },
-        new(PickKind.Edge) { Name = "Edge", Description = "Select an edge in the view to see its properties and methods." },
-        new(PickKind.Point) { Name = "Point", Description = "Select a point on an element to see its coordinates." },
-        new(PickKind.SubElement) { Name = "Subelement", Description = "Select a subelement in the view to see its properties and methods." },
-        new(PickKind.LinkedElement) { Name = "Linked Element", Description = "Select an element of a link to see its properties and methods." }
+        new(PickKind.Face) { ObjectName = "Face", Description = "Select a face in the view to see its properties and methods." },
+        new(PickKind.Edge) { ObjectName = "Edge", Description = "Select an edge in the view to see its properties and methods." },
+        new(PickKind.Point) { ObjectName = "Point", Description = "Select a point on an element to see its coordinates." },
+        new(PickKind.SubElement) { ObjectName = "Subelement", Description = "Select a subelement in the view to see its properties and methods." },
+        new(PickKind.LinkedElement) { ObjectName = "Linked Element", Description = "Select an element of a link to see its properties and methods." }
     ];
 
     /// <summary>

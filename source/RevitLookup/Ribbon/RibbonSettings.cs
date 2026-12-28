@@ -68,7 +68,7 @@ internal sealed partial class RibbonSettings : IDisposable
     public event EventHandler? Changed;
 
     /// <summary>
-    ///     Gets a value indicating whether the tab Modify has the button Selection.
+    ///     Gets a value indicating whether the tab Modify has the button Inspect Selection.
     /// </summary>
     /// <value>Defaults to <see langword="false" />.</value>
     /// <remarks>If the file is missing or damaged, the property returns the last value.</remarks>
