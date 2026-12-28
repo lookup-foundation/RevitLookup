@@ -159,7 +159,7 @@ internal sealed class ObjectReplacementTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         var names = window.Members.Select(member => member.Name).ToArray();
         var statusOfWall = window.Inspector.CurrentStep!.Status;
-        desktop.Addin.Revit.Delay = ResponseDelay.Long;
+        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
 
         // Act
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
@@ -337,7 +337,7 @@ internal sealed class ObjectReplacementTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        desktop.Addin.Revit.Delay = ResponseDelay.Long;
+        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
