@@ -23,20 +23,50 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// <param name="objectId">The identifier of the object.</param>
 /// <param name="objectReader">The requests to Revit.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
-/// <param name="slowMembers">The members that are read after all others.</param>
-internal sealed class MemberReader(string objectId, ObjectReader objectReader, OpenObjects openObjects, SlowMembers slowMembers) : RowReader<MemberRow>
+/// <param name="memberTimes">The expected times of the members.</param>
+internal sealed class MemberReader(string objectId, ObjectReader objectReader, OpenObjects openObjects, MemberTimes memberTimes) : RowReader<MemberRow>
 {
+    /// <summary>
+    ///     The number of the other requests that Revit processes before the window shows an object: the active request of the previous object, the description, and the picture.
+    /// </summary>
+    private const int OtherRequestCount = 3;
+
+    /// <summary>
+    ///     The smallest number of requests after which the window can show an object: the description and the values.
+    /// </summary>
+    private const int MinRequestCount = 2;
+
     /// <summary>
     ///     Sorts rows by the expected time of the reading.
     /// </summary>
     /// <param name="rows">The rows in the order of the list.</param>
-    /// <returns>The rows in the order of the reading.</returns>
+    /// <returns>The rows in the order of the reading: the fast ones, the ones that Revit hasn't read, and the slow ones.</returns>
     /// <remarks>
     ///     A property of .NET returns its value <see href="https://learn.microsoft.com/dotnet/standard/design-guidelines/choosing-between-properties-and-methods">faster than a method</see>.
     /// </remarks>
     public IEnumerable<MemberRow> Sort(IEnumerable<MemberRow> rows)
     {
-        return rows.OrderBy(row => slowMembers.Contains(row.Key)).ThenBy(row => row.Key.Kind is MemberKind.Method or MemberKind.Extension);
+        return rows.OrderBy(IsSlow).ThenByDescending(IsFast).ThenBy(row => row.Key.Kind is MemberKind.Method or MemberKind.Extension);
+    }
+
+    /// <summary>
+    ///     Determines whether Revit reads a row within the time of one request.
+    /// </summary>
+    /// <param name="row">The row.</param>
+    /// <returns><see langword="true" /> if the last reading of the member was fast; otherwise, <see langword="false" />.</returns>
+    public bool IsFast(MemberRow row)
+    {
+        return memberTimes.IsFast(row.Key);
+    }
+
+    /// <summary>
+    ///     Determines whether a row occupies Revit longer than one request.
+    /// </summary>
+    /// <param name="row">The row.</param>
+    /// <returns><see langword="true" /> if the last reading of the member was slow; otherwise, <see langword="false" />.</returns>
+    public bool IsSlow(MemberRow row)
+    {
+        return memberTimes.IsSlow(row.Key);
     }
 
     /// <inheritdoc />
@@ -57,25 +87,55 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
                 unusedIds.Add(unusedId);
             }
 
-            slowMembers.Record(row.Key, member.ComputationMilliseconds ?? 0);
+            memberTimes.Record(row.Key, member.ComputationMilliseconds ?? 0);
         }
 
         openObjects.Release(unusedIds);
     }
 
     /// <inheritdoc />
-    /// <remarks>Each row has a separate request, because Revit returns all values of a request together.</remarks>
-    protected override IEnumerable<MemberRow[]> SplitVisibleRows(MemberRow[] rows)
+    /// <remarks>
+    ///     Each row has a separate request, because Revit returns all values of a request together.
+    ///     If Revit responds slowly, one request reads several fast rows.
+    ///     It also reads the ones of the queue if their values can arrive within <see cref="InspectorViewModel.ReplacementDelay" />.
+    /// </remarks>
+    protected override IEnumerable<MemberRow[]> SplitVisibleRows(MemberRow[] rows, IEnumerable<MemberRow> queue)
     {
-        return Sort(rows).Where(row => !slowMembers.Contains(row.Key)).Select(row => new[] { row });
+        var hiddenRows = MinRequestCount * memberTimes.ResponseTime < InspectorViewModel.ReplacementDelay ? queue.Where(IsFast) : [];
+        var fastRows = Sort(rows.Where(IsFast)).Concat(hiddenRows).ToArray();
+        var portions = fastRows.Chunk(GetPortionSize(fastRows.Length)).TakeWhile(portion => portion.Any(rows.Contains));
+
+        return portions.Concat(Sort(rows.Where(row => !IsFast(row) && !IsSlow(row))).Select(row => new[] { row }));
     }
 
     /// <inheritdoc />
-    /// <remarks>A portion is as large as the visible part of the list.</remarks>
+    /// <remarks>A portion contains at least as many rows as the visible part of the list, or a single slow one.</remarks>
     protected override MemberRow[] SelectNextRows(IEnumerable<MemberRow> rows)
     {
-        var portion = rows.TakeWhile(row => !slowMembers.Contains(row.Key)).Take(Math.Max(VisibleRows.Count, 1)).ToArray();
+        var waitingRows = rows.ToArray();
+        var fastRows = waitingRows.TakeWhile(IsFast).ToArray();
+        if (fastRows.Length > 0)
+        {
+            return fastRows.Take(Math.Max(VisibleRows.Count, GetPortionSize(fastRows.Length))).ToArray();
+        }
 
-        return portion.Length > 0 ? portion : rows.Take(1).ToArray();
+        var portion = waitingRows.TakeWhile(row => !IsSlow(row)).Take(Math.Max(VisibleRows.Count, 1)).ToArray();
+
+        return portion.Length > 0 ? portion : waitingRows.Take(1).ToArray();
+    }
+
+    /// <summary>
+    ///     Finds the smallest portion with which Revit returns fast rows within <see cref="InspectorViewModel.ReplacementDelay" />.
+    /// </summary>
+    private int GetPortionSize(int rowCount)
+    {
+        if (memberTimes.ResponseTime <= TimeSpan.Zero)
+        {
+            return 1;
+        }
+
+        var requestCount = InspectorViewModel.ReplacementDelay / memberTimes.ResponseTime - OtherRequestCount;
+
+        return (int)Math.Ceiling(Math.Max(rowCount, 1) / Math.Max(requestCount, 1));
     }
 }

@@ -38,10 +38,10 @@ namespace RevitLookup.Desktop.Inspector;
 internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 {
     /// <summary>
-    ///     The time in which the window shows the previous object while Revit reads the next one.
+    ///     The time in which the window shows the previous content while Revit reads the next one.
     /// </summary>
     /// <remarks>
-    ///     The bars in place of the unread values appear after the same time.
+    ///     The bars in place of the unread values appear after the same time. It also passes between two updates of an incomplete content.
     ///     The applications of JetBrains show a progress after <see href="https://github.com/JetBrains/intellij-community/blob/master/platform/analysis-impl/src/com/intellij/openapi/progress/util/ProgressIndicatorWithDelayedPresentation.java">300 milliseconds</see> (<c>DEFAULT_PROGRESS_DIALOG_POSTPONE_TIME_MILLIS</c>).
     /// </remarks>
     public static readonly TimeSpan ReplacementDelay = TimeSpan.FromMilliseconds(300);
@@ -53,7 +53,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private readonly OpenObjects _openObjects;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly RevitSession _session;
-    private readonly SlowMembers _slowMembers;
+    private readonly MemberTimes _memberTimes;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly TimeProvider _timeProvider;
 
@@ -80,18 +80,18 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
-    /// <param name="slowMembers">The members that are read after all others.</param>
+    /// <param name="memberTimes">The expected times of the members.</param>
     /// <param name="details">The description of the selected member or the open object.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, SlowMembers slowMembers, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _openObjects = openObjects;
         _session = session;
         _pinnedMembers = pinnedMembers;
         _generalSettings = generalSettings;
-        _slowMembers = slowMembers;
+        _memberTimes = memberTimes;
         _timeProvider = timeProvider;
         _logger = logger;
         Details = details;
@@ -505,7 +505,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return target switch
         {
-            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _slowMembers, _session, _timeProvider, _logger),
+            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
             ItemsTarget items => new ItemsStep(items, _objectReader, _openObjects, _session, _timeProvider)
         };
     }
@@ -557,7 +557,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         try
         {
             await nextStep.PrepareAsync(VisibleRowCount, waiting.Token);
-            await Details.PrepareAsync(nextStep, waiting.Token);
+            await Task.WhenAll(Details.PrepareAsync(nextStep, waiting.Token), nextStep.PrepareHiddenRowsAsync(waiting.Token));
             await pause.WaitAsync(waiting.Token);
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested)

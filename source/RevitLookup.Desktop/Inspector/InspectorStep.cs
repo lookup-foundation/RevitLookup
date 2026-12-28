@@ -202,16 +202,23 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <returns>A task that represents the asynchronous reading.</returns>
     public Task PrepareAsync(int rowCount, CancellationToken cancellationToken)
     {
-        var preparation = new TaskCompletionSource();
-
         State = StepState.Preparing;
         _visibleRange = ..rowCount;
-        _preparation = preparation;
 
         Read();
-        CompletePreparation();
 
-        return preparation.Task.WaitAsync(cancellationToken);
+        return WaitForPreparationAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Reads the content that describes the hidden rows before the window shows the step.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the waiting. The reading continues.</param>
+    /// <returns>A task that represents the asynchronous reading.</returns>
+    /// <remarks>The rows that Revit reads slowly appear later.</remarks>
+    public virtual Task PrepareHiddenRowsAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -421,6 +428,21 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         IsLoaded = true;
         OnPropertyChanged(nameof(IsPending));
+    }
+
+    /// <summary>
+    ///     Waits until the first rows have their content.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the waiting.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    protected Task WaitForPreparationAsync(CancellationToken cancellationToken)
+    {
+        var preparation = new TaskCompletionSource();
+        _preparation = preparation;
+
+        CompletePreparation();
+
+        return preparation.Task.WaitAsync(cancellationToken);
     }
 
     /// <summary>

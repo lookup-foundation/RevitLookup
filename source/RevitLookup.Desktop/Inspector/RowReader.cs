@@ -48,7 +48,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     ///     Gets a value indicating whether a visible row has no content.
     /// </summary>
     /// <remarks>The property ignores a visible row that is read after all others.</remarks>
-    public bool HasUnreadVisibleRows => SplitVisibleRows([.. VisibleRows.Where(row => row.IsUnread)]).Any();
+    public bool HasUnreadVisibleRows => SplitVisibleRows([.. VisibleRows.Where(row => row.IsUnread)], []).Any();
 
     /// <summary>
     ///     Gets the rows that the list shows.
@@ -103,8 +103,9 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     ///     Splits the visible rows into requests.
     /// </summary>
     /// <param name="rows">The visible rows without content.</param>
+    /// <param name="queue">The other rows without content, which a request of visible rows can also contain.</param>
     /// <returns>The rows of each request in the order of the reading.</returns>
-    protected abstract IEnumerable<TRow[]> SplitVisibleRows(TRow[] rows);
+    protected abstract IEnumerable<TRow[]> SplitVisibleRows(TRow[] rows, IEnumerable<TRow> queue);
 
     /// <summary>
     ///     Selects the next portion of the other rows.
@@ -132,7 +133,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     private void ReadVisibleRows(Run run)
     {
         var rows = VisibleRows.Where(run.IsWaiting).ToArray();
-        foreach (var part in SplitVisibleRows(rows))
+        foreach (var part in SplitVisibleRows(rows, EnumerateQueue(run).Except(rows)).ToArray())
         {
             _ = ReadPartAsync(run, part);
         }
@@ -141,7 +142,15 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     private async Task ReadPartAsync(Run run, TRow[] rows)
     {
         using var request = run.Start(rows);
-        await ReadAsync(run, rows, request.Token);
+        int unreadCount;
+
+        // The time limit of a request can leave visible rows without content
+        do
+        {
+            unreadCount = rows.Length;
+            await ReadAsync(run, rows, request.Token);
+            rows = rows.Where(row => row.IsUnread).ToArray();
+        } while (rows.Length < unreadCount && rows.Any(VisibleRows.Contains) && !request.Token.IsCancellationRequested);
     }
 
     private async Task ReadQueueAsync(Run run)

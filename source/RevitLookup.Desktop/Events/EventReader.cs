@@ -34,7 +34,7 @@ internal sealed class EventReader(EventArgumentsReader argumentsReader, RevitSes
 
     /// <inheritdoc />
     /// <remarks>Each row has a separate request. If a row scrolls out of view, only its request ends.</remarks>
-    protected override IEnumerable<EventRow[]> SplitVisibleRows(EventRow[] rows)
+    protected override IEnumerable<EventRow[]> SplitVisibleRows(EventRow[] rows, IEnumerable<EventRow> queue)
     {
         return rows.Select(row => new[] { row });
     }

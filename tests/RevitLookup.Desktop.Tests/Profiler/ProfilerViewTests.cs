@@ -19,7 +19,6 @@ using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Profiler;
@@ -37,7 +36,7 @@ internal sealed class ProfilerViewTests
         var evaluatedMembers = window.Members.Where(member => member.Member.ComputationMilliseconds is not null).ToArray();
 
         // Act
-        var profiler = OpenProfiler(window);
+        var profiler = window.OpenProfiler();
 
         // Assert
         var slowestMember = evaluatedMembers.MaxBy(member => member.Member.ComputationMilliseconds)!;
@@ -64,7 +63,7 @@ internal sealed class ProfilerViewTests
         var evaluationCount = desktop.Requests.Count("inspection/evaluate");
 
         // Act
-        var profiler = OpenProfiler(window);
+        var profiler = window.OpenProfiler();
         window.Resize(width: 1000, height: 900);
 
         // Assert
@@ -83,7 +82,7 @@ internal sealed class ProfilerViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        var profiler = OpenProfiler(window);
+        var profiler = window.OpenProfiler();
         window.Inspector.CurrentStep!.SearchText = "Flipped";
         ConnectedDesktop.Settle();
         var member = profiler.Members.First(member => member.Name is not "Flipped");
@@ -106,7 +105,7 @@ internal sealed class ProfilerViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        var profiler = OpenProfiler(window);
+        var profiler = window.OpenProfiler();
         var level = desktop.Addin.Revit.Session.Document!.GetElements("Levels")[0];
 
         // Act
@@ -126,7 +125,7 @@ internal sealed class ProfilerViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
 
         // Act
-        OpenProfiler(window);
+        window.OpenProfiler();
 
         // Assert
         await Assert.That(window.FindVisible<ProfilerView>().Single().FindVisible<EmptyState>().Single().Header).IsEqualTo("No evaluated members");
@@ -138,13 +137,5 @@ internal sealed class ProfilerViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         return window;
-    }
-
-    private static ProfilerViewModel OpenProfiler(MainWindow window)
-    {
-        window.BottomPanel.OpenTab = BottomPanelTab.Profiler;
-        ConnectedDesktop.Settle();
-
-        return (ProfilerViewModel)window.FindVisible<ProfilerView>().Single().DataContext!;
     }
 }

@@ -28,7 +28,6 @@ using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Sessions;
 using TUnit.Core.Executors;
@@ -49,7 +48,7 @@ internal sealed class ObjectReplacementTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        using var recorder = new ContentRecorder(window.Inspector, OpenProfiler(window));
+        using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
         var nextElement = desktop.Addin.Revit.Session.Document!.GetElements(category)[1];
 
         // Act
@@ -74,7 +73,7 @@ internal sealed class ObjectReplacementTests
         await window.ExpandAsync(branch, cancellationToken);
         await window.SelectAsync(branch.Children[0], cancellationToken);
         await WaitForContentAsync(window, cancellationToken);
-        using var recorder = new ContentRecorder(window.Inspector, OpenProfiler(window));
+        using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
 
         // Act
         await window.SelectAsync(branch.Children[1], cancellationToken);
@@ -91,7 +90,7 @@ internal sealed class ObjectReplacementTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        using var recorder = new ContentRecorder(window.Inspector, OpenProfiler(window));
+        using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
 
         // Act
         window.GetMember("WallType").OpenCommand.Execute(null);
@@ -400,14 +399,6 @@ internal sealed class ObjectReplacementTests
         await window.WaitForMembersAsync(cancellationToken);
         _timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
-    }
-
-    private static ProfilerViewModel OpenProfiler(MainWindow window)
-    {
-        window.BottomPanel.OpenTab = BottomPanelTab.Profiler;
-        ConnectedDesktop.Settle();
-
-        return (ProfilerViewModel)window.FindVisible<ProfilerView>().Single().DataContext!;
     }
 
     private static async Task AssertCompleteAsync(ContentRecorder recorder)

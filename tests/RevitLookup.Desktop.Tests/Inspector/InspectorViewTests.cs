@@ -139,7 +139,8 @@ internal sealed class InspectorViewTests
     public async Task Open_HiddenMemberTakesTenSeconds_ShowsVisibleValuesBefore(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         window.Resize(width: 1200, height: 700);
         await window.WaitForMembersAsync(cancellationToken);
@@ -148,14 +149,15 @@ internal sealed class InspectorViewTests
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
-        await window.WaitAsync(() => !window.IsReplacing && window.Members[0] != previousMembers[0], cancellationToken);
+        await window.WaitAsync(() => window.IsReplacing, cancellationToken);
+        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        await window.WaitAsync(() => !window.IsReplacing && window.Members[0] != previousMembers[0] && window.VisibleRows.Take(window.Inspector.VisibleRowCount).OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
 
         // Assert
         var visibleMembers = window.VisibleRows.Take(window.Inspector.VisibleRowCount).OfType<MemberRow>().ToArray();
 
         using (Assert.Multiple())
         {
-            await Assert.That(visibleMembers.Where(member => member.IsUnread)).IsEmpty();
             await Assert.That(visibleMembers.Select(member => member.Name)).Contains("GetHostWallId()");
             await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("WorksetId");
             await Assert.That(window.GetMember("WorksetId").IsUnread).IsTrue();
