@@ -104,14 +104,14 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         // Act
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        var icons = window.GetVisualDescendants().OfType<SettingsCard>().Where(static card => card.IsClickEnabled).Select(static card => card.HeaderIcon).ToArray();
+        var symbols = window.GetVisualDescendants().OfType<SettingsCard>().Where(static card => card.IsClickEnabled).Select(static card => ((SymbolIcon)card.HeaderIcon!).Symbol).ToArray();
         window.Close();
 
-        var symbols = icons.OfType<SymbolIcon>().Select(static icon => icon.Symbol).Concat(ViewModel.Commands.Picks.Select(static pick => pick.Icon));
-        var mostSimilarNames = symbols.Select(symbol => Draw(new SymbolIcon { FontSize = RibbonIconSize, Symbol = symbol })).Select(picture => ribbonIcons.MinBy(ribbonIcon => GetDifference(ribbonIcon.Value, picture)).Key);
+        // The first command has the logo on the ribbon
+        var ribbonSymbols = symbols.Skip(1).Concat(ViewModel.Commands.Picks.Select(static pick => pick.Icon));
+        var mostSimilarNames = ribbonSymbols.Select(symbol => Draw(new SymbolIcon { FontSize = RibbonIconSize, Symbol = symbol })).Select(picture => ribbonIcons.MinBy(ribbonIcon => GetDifference(ribbonIcon.Value, picture)).Key);
 
         // Assert
-        await Assert.That(icons[0]).IsTypeOf<ImageIcon>();
         await Assert.That(mostSimilarNames).IsEquivalentTo(iconNames, CollectionOrdering.Matching);
     }
 
@@ -134,7 +134,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
 
         // Assert
         await Assert.That(tabIcons).All(static glyph => !string.IsNullOrEmpty(glyph)).And.HasDistinctItems();
-        await Assert.That(cardIcons).All(static icon => icon is ImageIcon { Source: not null } or SymbolIcon { Glyph.Length: > 0 });
+        await Assert.That(cardIcons).All(static icon => icon is SymbolIcon { Glyph.Length: > 0 });
         await Assert.That(cardIcons.OfType<SymbolIcon>().Select(static icon => icon.Symbol)).HasDistinctItems();
     }
 

@@ -27,7 +27,7 @@
                     IsClickEnabled="True"
                     Command="{Binding OpenWindowCommand}">
                     <ui:SettingsCard.HeaderIcon>
-                        <ui:ImageIcon Source="/Assets/RevitLookup32.png" />
+                        <ui:SymbolIcon Symbol="Window" />
                     </ui:SettingsCard.HeaderIcon>
                 </ui:SettingsCard>
                 <ui:SettingsCard

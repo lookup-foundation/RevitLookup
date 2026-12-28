@@ -27,10 +27,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <AvaloniaResource Include="..\RevitLookup\Ribbon\Icons\RevitLookup32.png" Link="Assets\RevitLookup32.png"/>
-    </ItemGroup>
-
-    <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
