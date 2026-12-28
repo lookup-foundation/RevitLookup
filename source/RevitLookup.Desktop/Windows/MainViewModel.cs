@@ -1,0 +1,124 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RevitLookup.Contracts.Sessions;
+using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
+
+namespace RevitLookup.Desktop.Windows;
+
+/// <summary>
+///     Represents a window with its sections.
+/// </summary>
+internal sealed partial class MainViewModel : ObservableObject, IDisposable
+{
+    private readonly IReadOnlyDictionary<Section, SectionViewModel> _sections;
+    private readonly RevitSession _session;
+    private readonly SettingsFile<GeneralSettings> _settings;
+    private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
+    private readonly IWindowService _windowService;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="MainViewModel" /> class.
+    /// </summary>
+    /// <param name="sections">The sections of the window.</param>
+    /// <param name="session">The session with the version and the documents of Revit.</param>
+    /// <param name="settings">The settings with the background.</param>
+    /// <param name="windowService">The service that opens a new window.</param>
+    public MainViewModel(IEnumerable<SectionViewModel> sections, RevitSession session, SettingsFile<GeneralSettings> settings, IWindowService windowService)
+    {
+        _sections = sections.ToDictionary(section => section.Section);
+        _session = session;
+        _settings = settings;
+        _windowService = windowService;
+
+        Title = CreateTitle();
+        session.StateChanged += OnSessionStateChanged;
+        settings.Changed += OnSettingsChanged;
+    }
+
+    /// <summary>
+    ///     Gets or sets the visible section.
+    /// </summary>
+    [ObservableProperty]
+    public partial Section Section { get; set; }
+
+    /// <summary>
+    ///     Gets the title of the window in the taskbar.
+    /// </summary>
+    [ObservableProperty]
+    public partial string Title { get; private set; }
+
+    /// <summary>
+    ///     Gets the background behind the islands.
+    /// </summary>
+    public WindowBackground Background => _settings.Current.Background;
+
+    /// <summary>
+    ///     Opens the content that a command of Revit requests.
+    /// </summary>
+    /// <param name="request">The request. A request without objects opens the last content.</param>
+    public void Open(WindowRequest request)
+    {
+        if (request.ObjectIds.Count > 0)
+        {
+            Section = Section.Model;
+        }
+    }
+
+    /// <summary>
+    ///     Opens the content of another window.
+    /// </summary>
+    /// <param name="source">The window with the content.</param>
+    public void CopyFrom(MainViewModel source)
+    {
+        Section = source.Section;
+        _sections[Section].CopyFrom(source._sections[Section]);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _session.StateChanged -= OnSessionStateChanged;
+        _settings.Changed -= OnSettingsChanged;
+    }
+
+    [RelayCommand]
+    private void OpenNewWindow()
+    {
+        _windowService.OpenNewWindow(this);
+    }
+
+    private string CreateTitle()
+    {
+        var title = $"RevitLookup - Revit {_session.RevitVersion}";
+
+        return _session.State.Documents is [var document] ? $"{title} - {document.Name}" : title;
+    }
+
+    private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
+    {
+        _synchronizationContext.Post(_ => Title = CreateTitle(), null);
+    }
+
+    private void OnSettingsChanged(object? sender, EventArgs eventArgs)
+    {
+        OnPropertyChanged(nameof(Background));
+    }
+}

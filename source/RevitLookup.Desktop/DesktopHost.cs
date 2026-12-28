@@ -1,0 +1,103 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using RevitLookup.Desktop.About;
+using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Logging;
+using RevitLookup.Desktop.Model;
+using RevitLookup.Desktop.Modules;
+using RevitLookup.Desktop.Reference;
+using RevitLookup.Desktop.Revit;
+using RevitLookup.Desktop.RevitIni;
+using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Windows;
+
+namespace RevitLookup.Desktop;
+
+/// <summary>
+///     Contains the composition root of the window process.
+/// </summary>
+internal static class DesktopHost
+{
+    private static IHost? _host;
+
+    /// <summary>
+    ///     Builds the host and connects it to the add-in.
+    /// </summary>
+    /// <param name="connect">The function that opens the stream to the add-in.</param>
+    public static void Start(Func<CancellationToken, Task<Stream>> connect)
+    {
+        _host = CreateBuilder(connect, ProductFolders.CurrentUser).Build();
+        _host.Start();
+    }
+
+    /// <summary>
+    ///     Stops the host and closes the connection.
+    /// </summary>
+    public static void Stop()
+    {
+        _host?.StopAsync()
+            .GetAwaiter()
+            .GetResult();
+
+        _host?.Dispose();
+    }
+
+    /// <summary>
+    ///     Finds a service of the started host.
+    /// </summary>
+    /// <typeparam name="TService">The type of the service.</typeparam>
+    /// <returns>The service.</returns>
+    public static TService GetService<TService>() where TService : class
+    {
+        return _host!.Services.GetRequiredService<TService>();
+    }
+
+    /// <summary>
+    ///     Creates the builder with the services of the window process.
+    /// </summary>
+    /// <param name="connect">The function that opens the stream to the add-in.</param>
+    /// <param name="folders">The folders of the settings and the logs.</param>
+    /// <returns>The <see cref="HostApplicationBuilder" />.</returns>
+    public static HostApplicationBuilder CreateBuilder(Func<CancellationToken, Task<Stream>> connect, ProductFolders folders)
+    {
+        var builder = new HostApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            ApplicationName = "RevitLookup.Desktop",
+            DisableDefaults = true
+        });
+
+        builder.Services.AddSingleton(folders);
+        builder.AddFileLogging();
+
+        builder.Services.AddSession(connect);
+        builder.Services.AddSettings();
+        builder.Services.AddAppearance();
+        builder.Services.AddWindows();
+
+        builder.Services.AddSection<ModelView, ModelViewModel>();
+        builder.Services.AddSection<RevitView, RevitViewModel>();
+        builder.Services.AddSection<ReferenceView, ReferenceViewModel>();
+        builder.Services.AddSection<ModulesView, ModulesViewModel>();
+        builder.Services.AddSection<RevitIniView, RevitIniViewModel>();
+        builder.Services.AddSection<SettingsView, SettingsViewModel>();
+        builder.Services.AddSection<AboutView, AboutViewModel>();
+
+        return builder;
+    }
+}

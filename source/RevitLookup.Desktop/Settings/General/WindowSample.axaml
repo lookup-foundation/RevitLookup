@@ -1,0 +1,61 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Settings.General.WindowSample"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:general="using:RevitLookup.Desktop.Settings.General"
+    Width="152"
+    Height="96">
+
+    <UserControl.Styles>
+        <Style Selector="Border.line">
+            <Setter Property="Height" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Background" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+            <Setter Property="CornerRadius" Value="2" />
+        </Style>
+        <Style Selector="Border.line.accent">
+            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+
+        <!-- A brush of the palette of the application has the color of the theme that requests it first, and the sample reads the brushes of the library -->
+        <Style Selector="Border.frame">
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.island">
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        <Style Selector="general|WindowSample.dark Border.frame">
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
+        </Style>
+        <Style Selector="general|WindowSample.dark Border.island">
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Classes="frame">
+        <Grid
+            RowDefinitions="8,*"
+            ColumnDefinitions="48,*"
+            ColumnSpacing="4"
+            Margin="8">
+            <Border Classes="island" Grid.Row="1">
+                <StackPanel Margin="8" Spacing="8">
+                    <Border Classes="line" Width="24" />
+                    <Border Classes="line accent" Width="32" />
+                    <Border Classes="line" Width="16" />
+                    <Border Classes="line" Width="24" />
+                </StackPanel>
+            </Border>
+            <Border Classes="island" Grid.Row="1" Grid.Column="1">
+                <StackPanel Margin="8" Spacing="8">
+                    <Border Classes="line" Width="56" />
+                    <Border Classes="line" Width="40" />
+                    <Border Classes="line" Width="64" />
+                    <Border Classes="line" Width="32" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+
+</UserControl>

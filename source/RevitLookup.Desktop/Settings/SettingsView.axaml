@@ -1,0 +1,65 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Settings.SettingsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:general="using:RevitLookup.Desktop.Settings.General"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:settings="using:RevitLookup.Desktop.Settings"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="settings:SettingsViewModel">
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="general:GeneralPageViewModel">
+            <general:GeneralPage />
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <UserControl.Styles>
+        <!-- The header of a card states what the switch turns on -->
+        <Style Selector="ui|SettingsCard ToggleSwitch">
+            <Setter Property="OnContent" Value="{x:Null}" />
+            <Setter Property="OffContent" Value="{x:Null}" />
+        </Style>
+    </UserControl.Styles>
+
+    <sections:SectionLayout Header="Settings">
+        <sections:SectionLayout.Side>
+            <ListBox
+                Classes="rows"
+                AutomationProperties.Name="Pages"
+                ItemsSource="{Binding Pages}"
+                SelectedItem="{Binding SelectedPage}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="settings:SettingsPageViewModel">
+                        <StackPanel Margin="32,0,0,0" Orientation="Horizontal" Spacing="12">
+                            <ui:SymbolIcon Symbol="{Binding Icon}" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </sections:SectionLayout.Side>
+        <sections:SectionLayout.Tools>
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    Theme="{StaticResource BodyStrongTextBlockStyle}"
+                    Margin="4,0,0,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding SelectedPage.Name}" />
+                <Button
+                    Classes="subtle"
+                    Grid.Column="1"
+                    Command="{Binding SelectedPage.RestoreDefaultsCommand}"
+                    Content="Restore Defaults" />
+            </Grid>
+        </sections:SectionLayout.Tools>
+        <ScrollViewer>
+            <ContentControl
+                MaxWidth="708"
+                Margin="12,32"
+                HorizontalContentAlignment="Stretch"
+                Content="{Binding SelectedPage}" />
+        </ScrollViewer>
+    </sections:SectionLayout>
+
+</UserControl>

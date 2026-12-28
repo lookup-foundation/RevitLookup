@@ -1,0 +1,21 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.About.AboutView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:about="using:RevitLookup.Desktop.About"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="about:AboutViewModel">
+
+    <sections:SectionLayout Header="About">
+        <sections:SectionLayout.Side>
+            <Panel />
+        </sections:SectionLayout.Side>
+        <ui:EmptyState Header="About" Description="This section is in development">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="Info" />
+            </ui:EmptyState.Icon>
+        </ui:EmptyState>
+    </sections:SectionLayout>
+
+</UserControl>
