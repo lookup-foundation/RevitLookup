@@ -36,6 +36,30 @@ internal sealed class DetailsContentTests
         Actions = []
     };
 
+    // The difference of the first coordinates is 900.299999999988 in the type double
+    private static readonly ShapePreview Box = new()
+    {
+        ShapeKind = ShapeKind.BoundingBox,
+        DocumentId = "d:1",
+        Path = "875211",
+        Points =
+        [
+            new ShapePoint { XMillimeters = 100_000.1, YMillimeters = 0, ZMillimeters = -50 },
+            new ShapePoint { XMillimeters = 100_900.4, YMillimeters = 200.25, ZMillimeters = 2050 }
+        ],
+        Triangles = [],
+        Lines = []
+    };
+
+    private static readonly RoomBoundaryPreview Room = new() { Loops = [CreateSquare(Math.Sqrt(47_641_234))] };
+
+    private static readonly SheetPreview Sheet = new()
+    {
+        WidthMillimeters = 279.4,
+        HeightMillimeters = 215.875,
+        Viewports = [new SheetViewport { Name = "Level 1", XMillimeters = 10, YMillimeters = 10, WidthMillimeters = 100, HeightMillimeters = 100 }]
+    };
+
     private const string DoubleType = "System.Double";
 
     public static IEnumerable<Func<(InspectedValue Value, string[] Facts)>> GetValues()
@@ -53,6 +77,16 @@ internal sealed class DetailsContentTests
         yield return () => (new TextValue { Text = new string('a', 61) }, ["Length: 61 characters"]);
         yield return () => (new TextValue { Text = new string('a', 1000), Length = 12_345 }, ["Length: 12,345 characters"]);
         yield return () => (new VoidValue { Text = "" }, []);
+    }
+
+    public static IEnumerable<Func<(ObjectPreview Preview, PreviewKind Kind, int? DecimalDigitCount, string[] Facts)>> GetPreviews()
+    {
+        yield return static () => (Box, PreviewKind.Shape, null, ["Bounding box: 900.3 × 200.25 × 2100 mm"]);
+        yield return static () => (Box, PreviewKind.Shape, 0, ["Bounding box: 900 × 200 × 2100 mm (900.3 × 200.25 × 2100 mm)"]);
+        yield return static () => (Room, PreviewKind.RoomBoundary, null, ["Area: 47.641234 m²", "Segments: 4"]);
+        yield return static () => (Room, PreviewKind.RoomBoundary, 2, ["Area: 47.64 m² (47.641234 m²)", "Segments: 4"]);
+        yield return static () => (Sheet, PreviewKind.Sheet, null, ["Size: 279.4 × 215.875 mm", "Views: 1"]);
+        yield return static () => (Sheet, PreviewKind.Sheet, 2, ["Size: 279.4 × 215.88 mm (279.4 × 215.875 mm)", "Views: 1"]);
     }
 
     [Test]
@@ -193,32 +227,53 @@ internal sealed class DetailsContentTests
     public async Task Create_BoundaryWithHole_SubtractsItsArea()
     {
         // Act
-        var picture = (BoundaryPicture)Picture.Create(new RoomBoundaryPreview { Loops = [CreateSquare(10_000), CreateSquare(2_000)] }, InspectedObject)!;
+        var picture = (BoundaryPicture)Picture.Create(new RoomBoundaryPreview { Loops = [CreateSquare(10_000), CreateSquare(2_000)] }, InspectedObject, decimalDigitCount: null)!;
 
         // Assert
         await Assert.That(picture.SquareMeters).IsEqualTo(96).Within(1e-9);
     }
 
     [Test]
-    public async Task Create_LayersWithoutData_DescribesThem()
+    [Arguments(null, "212.95 mm", new[] { "Concrete: 200.25 mm", "Gypsum: 12.7 mm", "By category: Membrane" })]
+    [Arguments(0, "213 mm", new[] { "Concrete: 200 mm", "Gypsum: 13 mm", "By category: Membrane" })]
+    public async Task Create_Layers_RoundsTheirThickness(int? decimalDigitCount, string expectedThickness, string[] expectedLayers)
     {
         // Arrange
         CompoundStructureLayer[] layers =
         [
-            new() { Function = "Structure", Material = "Concrete", Color = "#808080", WidthMillimeters = 200 },
+            new() { Function = "Structure", Material = "Concrete", Color = "#808080", WidthMillimeters = 200.25 },
+            new() { Function = "Finish1", Material = "Gypsum", Color = "#F5F5F5", WidthMillimeters = 12.7 },
             new() { Function = "Membrane", WidthMillimeters = 0 }
         ];
 
+        var inspectedObject = CreateObject(PreviewKind.CompoundStructure);
+        var supplement = new DetailsSupplement { Object = inspectedObject, Preview = new CompoundStructurePreview { Layers = layers } };
+        var member = CreateMember(new ObjectValue { ObjectId = "1", Text = "CompoundStructure" });
+
         // Act
-        var picture = (LayersPicture)Picture.Create(new CompoundStructurePreview { Layers = layers }, InspectedObject)!;
+        LayersPicture[] pictures =
+        [
+            (LayersPicture)DetailsContent.Create(new ObjectSubject { Object = inspectedObject }, supplement, decimalDigitCount).Picture!,
+            (LayersPicture)DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member }, supplement, decimalDigitCount).Picture!
+        ];
 
         // Assert
-        using (Assert.Multiple())
+        foreach (var picture in pictures)
         {
-            await Assert.That(picture.Layers.Select(layer => $"{layer.Material}: {layer.Detail}")).IsEquivalentTo(["Concrete: 200 mm", "By category: Membrane"], CollectionOrdering.Matching);
-            await Assert.That(picture.Layers[1].Color).IsNull();
-            await Assert.That(Picture.Create(new CompoundStructurePreview { Layers = [] }, InspectedObject)).IsNull();
+            await Assert.That(picture.Thickness).IsEqualTo(expectedThickness);
+            await Assert.That(picture.Layers.Select(static layer => $"{layer.Material}: {layer.Detail}")).IsEquivalentTo(expectedLayers, CollectionOrdering.Matching);
+            await Assert.That(picture.Layers[2].Color).IsNull();
         }
+    }
+
+    [Test]
+    public async Task Create_StructureWithoutLayers_HasNoPicture()
+    {
+        // Act
+        var picture = Picture.Create(new CompoundStructurePreview { Layers = [] }, InspectedObject, decimalDigitCount: null);
+
+        // Assert
+        await Assert.That(picture).IsNull();
     }
 
     [Test]
@@ -244,34 +299,6 @@ internal sealed class DetailsContentTests
             await Assert.That(content.Subtitle).IsEqualTo("System.Collections.Generic.List<Autodesk.Revit.DB.ElementId>");
             await Assert.That(GetFacts(content)).IsEquivalentTo(["Value: Autodesk Revit 2027"]);
         }
-    }
-
-    [Test]
-    public async Task Create_ElementWithBox_ShowsSizeOfBox()
-    {
-        // Arrange
-        var supplement = new DetailsSupplement
-        {
-            Preview = new ShapePreview
-            {
-                ShapeKind = ShapeKind.BoundingBox,
-                DocumentId = "d:1",
-                Path = "875211",
-                Points =
-                [
-                    new ShapePoint { XMillimeters = 100, YMillimeters = 0, ZMillimeters = -50 },
-                    new ShapePoint { XMillimeters = 1000, YMillimeters = 200.25, ZMillimeters = 2050 }
-                ],
-                Triangles = [],
-                Lines = []
-            }
-        };
-
-        // Act
-        var content = DetailsContent.Create(new ObjectSubject { Object = CreateElement() }, supplement, decimalDigitCount: null);
-
-        // Assert
-        await Assert.That(GetFacts(content)).Contains("Bounding box: 900 × 200.3 × 2100 mm");
     }
 
     [Test]
@@ -308,39 +335,14 @@ internal sealed class DetailsContentTests
     }
 
     [Test]
-    [Arguments(null, "Area: 47.641234 m²")]
-    [Arguments(2, "Area: 47.64 m²")]
-    public async Task Create_Room_HasAreaAndNumberOfSegments(int? decimalDigitCount, string expectedArea)
+    [MethodDataSource(nameof(GetPreviews))]
+    public async Task Create_ObjectWithSize_RoundsNumbers(ObjectPreview preview, PreviewKind previewKind, int? decimalDigitCount, string[] facts)
     {
-        // Arrange
-        var supplement = new DetailsSupplement { Preview = new RoomBoundaryPreview { Loops = [CreateSquare(Math.Sqrt(47_641_234))] } };
-
         // Act
-        var content = DetailsContent.Create(new ObjectSubject { Object = CreateObject(PreviewKind.RoomBoundary) }, supplement, decimalDigitCount);
+        var content = DetailsContent.Create(new ObjectSubject { Object = CreateObject(previewKind) }, new DetailsSupplement { Preview = preview }, decimalDigitCount);
 
         // Assert
-        await Assert.That(GetFacts(content)).Contains(expectedArea).And.Contains("Segments: 4");
-    }
-
-    [Test]
-    public async Task Create_Sheet_HasSizeAndNumberOfViews()
-    {
-        // Arrange
-        var supplement = new DetailsSupplement
-        {
-            Preview = new SheetPreview
-            {
-                WidthMillimeters = 279.4,
-                HeightMillimeters = 215.9,
-                Viewports = [new SheetViewport { Name = "Level 1", XMillimeters = 10, YMillimeters = 10, WidthMillimeters = 100, HeightMillimeters = 100 }]
-            }
-        };
-
-        // Act
-        var content = DetailsContent.Create(new ObjectSubject { Object = CreateObject(PreviewKind.Sheet) }, supplement, decimalDigitCount: null);
-
-        // Assert
-        await Assert.That(GetFacts(content)).Contains("Size: 279.4 × 215.9 mm").And.Contains("Views: 1");
+        await Assert.That(content.Facts.Select(static fact => fact.CompleteText is null ? $"{fact.Name}: {fact.Text}" : $"{fact.Name}: {fact.Text} ({fact.CompleteText})")).IsEquivalentTo(facts, CollectionOrdering.Matching);
     }
 
     [Test]

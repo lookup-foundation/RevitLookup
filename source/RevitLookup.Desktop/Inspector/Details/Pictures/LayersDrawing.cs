@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
@@ -26,7 +25,7 @@ internal sealed class LayersDrawing : PictureDrawing
 {
     private const double HorizontalPadding = 20;
     private const double TopPadding = 12;
-    private const double LabelBottomPadding = 6;
+    private const double LabelPadding = 6;
     private const double LineOpacity = 0.4;
 
     /// <summary>
@@ -37,7 +36,7 @@ internal sealed class LayersDrawing : PictureDrawing
     /// <inheritdoc />
     public override void Render(DrawingContext context)
     {
-        if (Picture is not LayersPicture { Layers: var layers })
+        if (Picture is not LayersPicture { Layers: var layers, Thickness: var thickness })
         {
             return;
         }
@@ -54,10 +53,16 @@ internal sealed class LayersDrawing : PictureDrawing
             left += width * scale;
         }
 
-        var labelTop = Bounds.Height - LabelHeight - LabelBottomPadding;
+        var labelTop = Bounds.Height - LabelHeight - LabelPadding;
         var exterior = CreateLabel("Exterior");
-        var total = CreateLabel(string.Create(CultureInfo.InvariantCulture, $"{totalWidth:0.#} mm"));
+        var total = CreateLabel(thickness);
         var interior = CreateLabel("Interior");
+
+        // A thickness with all digits is longer than the space between the other labels of a narrow pane
+        total.MaxTextWidth = Math.Max(area.Width - 2 * (Math.Max(exterior.Width, interior.Width) + LabelPadding), 1);
+        total.MaxLineCount = 1;
+        total.Trimming = TextTrimming.CharacterEllipsis;
+
         context.DrawText(exterior, new Point(area.X, labelTop));
         context.DrawText(total, new Point(area.Center.X - total.Width / 2, labelTop));
         context.DrawText(interior, new Point(area.Right - interior.Width, labelTop));

@@ -59,6 +59,19 @@ internal static class NumberText
     }
 
     /// <summary>
+    ///     Creates the text of a number that the window calculates.
+    /// </summary>
+    /// <param name="number">The number.</param>
+    /// <param name="digitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The text with the rounded number.</returns>
+    public static string Format(double number, int? digitCount)
+    {
+        // A double has up to 15 digits of precision, and the calculation changes the digits after them
+        // https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double
+        return Round(number.ToString("G15", CultureInfo.InvariantCulture), digitCount);
+    }
+
+    /// <summary>
     ///     Rounds a number.
     /// </summary>
     /// <param name="number">The text of the number.</param>

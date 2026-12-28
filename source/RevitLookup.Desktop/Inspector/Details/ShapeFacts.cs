@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -30,7 +31,7 @@ internal static class ShapeFacts
     /// </summary>
     /// <param name="inspectedObject">The object.</param>
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point in the area, or <see langword="null" /> for all digits.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The sizes, or an empty list for an object without them.</returns>
     /// <remarks>While Revit reads the geometry, the facts have no text.</remarks>
     public static IEnumerable<Fact> Create(InspectedObject inspectedObject, DetailsSupplement? supplement, int? decimalDigitCount)
@@ -41,9 +42,9 @@ internal static class ShapeFacts
             (PreviewKind.Shape, null) => CreatePending("Bounding box"),
             (PreviewKind.RoomBoundary, null) => CreatePending("Area", "Segments"),
             (PreviewKind.Sheet, null) => CreatePending("Size", "Views"),
-            (_, { Preview: ShapePreview { ShapeKind: ShapeKind.BoundingBox, Points: [var min, var max] } }) => [new Fact { Name = "Bounding box", Text = FormatSize(min, max) }],
+            (_, { Preview: ShapePreview { ShapeKind: ShapeKind.BoundingBox, Points: [var min, var max] } }) => [CreateSize("Bounding box", decimalDigitCount, Subtract(max.XMillimeters, min.XMillimeters), Subtract(max.YMillimeters, min.YMillimeters), Subtract(max.ZMillimeters, min.ZMillimeters))],
             (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [MemberFacts.CreateConversion("Area", boundary.SquareMeters, " m²", decimalDigitCount), CreateCount("Segments", boundary.Segments.Count)],
-            (_, { Preview: SheetPreview sheet }) => [new Fact { Name = "Size", Text = string.Create(CultureInfo.InvariantCulture, $"{sheet.WidthMillimeters:0.#} × {sheet.HeightMillimeters:0.#} mm") }, CreateCount("Views", sheet.Viewports.Count)],
+            (_, { Preview: SheetPreview sheet }) => [CreateSize("Size", decimalDigitCount, sheet.WidthMillimeters, sheet.HeightMillimeters), CreateCount("Views", sheet.Viewports.Count)],
             _ => []
         };
     }
@@ -58,8 +59,22 @@ internal static class ShapeFacts
         return new Fact { Name = name, Text = count.ToString("N0", CultureInfo.InvariantCulture) };
     }
 
-    private static string FormatSize(ShapePoint min, ShapePoint max)
+    private static Fact CreateSize(string name, int? decimalDigitCount, params double[] sizes)
     {
-        return string.Create(CultureInfo.InvariantCulture, $"{max.XMillimeters - min.XMillimeters:0.#} × {max.YMillimeters - min.YMillimeters:0.#} × {max.ZMillimeters - min.ZMillimeters:0.#} mm");
+        return MemberFacts.CreateRounded(name, FormatSize(sizes, digitCount: null), FormatSize(sizes, decimalDigitCount));
+    }
+
+    private static string FormatSize(IEnumerable<double> sizes, int? digitCount)
+    {
+        return $"{string.Join(" × ", sizes.Select(size => NumberText.Format(size, digitCount)))} mm";
+    }
+
+    private static double Subtract(double max, double min)
+    {
+        // A coordinate has up to 15 digits of precision, and the difference is as precise as the longer coordinate
+        // https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double
+        var digitCount = 14 - (int)Math.Log10(Math.Max(Math.Max(Math.Abs(max), Math.Abs(min)), 1));
+
+        return Math.Round(max - min, Math.Max(digitCount, 0));
     }
 }

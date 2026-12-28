@@ -115,11 +115,19 @@ internal static class MemberFacts
     /// <returns>The fact.</returns>
     public static Fact CreateConversion(string name, double number, string unit, int? decimalDigitCount)
     {
-        // A double has up to 15 digits of precision, and the multiplication changes the digits after them
-        // https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double
-        var text = number.ToString("G15", CultureInfo.InvariantCulture);
+        return CreateRounded(name, $"{NumberText.Format(number, digitCount: null)}{unit}", $"{NumberText.Format(number, decimalDigitCount)}{unit}");
+    }
 
-        return CreateRounded(name, $"{text}{unit}", $"{NumberText.Round(text, decimalDigitCount)}{unit}");
+    /// <summary>
+    ///     Creates a fact with rounded numbers.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="completeText">The text with all digits.</param>
+    /// <param name="text">The text with the rounded numbers.</param>
+    /// <returns>The fact.</returns>
+    public static Fact CreateRounded(string name, string completeText, string text)
+    {
+        return new Fact { Name = name, Text = text, CompleteText = text == completeText ? null : completeText };
     }
 
     private static IEnumerable<Fact> CreateResult(InspectedMember member, DetailsSupplement? supplement, int? decimalDigitCount)
@@ -214,11 +222,6 @@ internal static class MemberFacts
         var text = quantity.InternalValue.ToString(CultureInfo.InvariantCulture);
 
         return CreateRounded("Internal units", text, NumberText.Round(text, decimalDigitCount));
-    }
-
-    private static Fact CreateRounded(string name, string completeText, string text)
-    {
-        return new Fact { Name = name, Text = text, CompleteText = text == completeText ? null : completeText };
     }
 
     private static IEnumerable<Fact> CreateText(string name, string? text)
