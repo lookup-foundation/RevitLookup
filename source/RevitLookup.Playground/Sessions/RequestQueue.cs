@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.VisualStudio.Threading;
 using RevitLookup.Contracts.Errors;
 
 namespace RevitLookup.Playground.Sessions;
@@ -28,7 +29,11 @@ internal sealed class RequestQueue(EmulatedRevit revit, TimeProvider timeProvide
     /// </summary>
     public static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(30);
 
-    private readonly SemaphoreSlim _turn = new(1, 1);
+    /// <summary>
+    ///     The turn of a request.
+    /// </summary>
+    /// <remarks>The next request continues on its own synchronization context. <see cref="SemaphoreSlim" /> would continue it on a thread of the pool first, and the clock of a test could advance before that.</remarks>
+    private readonly AsyncSemaphore _turn = new(1);
 
     /// <summary>
     ///     Processes a request after the previous ones.
@@ -61,26 +66,20 @@ internal sealed class RequestQueue(EmulatedRevit revit, TimeProvider timeProvide
     /// <remarks>The cancellation doesn't interrupt a slow member, because Revit completes each call.</remarks>
     public async Task<TResult> RunAsync<TResult>(Func<TResult> request, Func<TResult, TimeSpan> getDuration, CancellationToken cancellationToken)
     {
-        await WaitForTurnAsync(cancellationToken);
-        try
-        {
-            if (revit.Delay is { Ticks: > 0 } delay)
-            {
-                await Task.Delay(delay, timeProvider, cancellationToken);
-            }
+        using var turn = await WaitForTurnAsync(cancellationToken);
 
-            var result = revit.Run(request);
-            await Task.Delay(getDuration(result), timeProvider, CancellationToken.None);
-
-            return result;
-        }
-        finally
+        if (revit.Delay is { Ticks: > 0 } delay)
         {
-            _turn.Release();
+            await Task.Delay(delay, timeProvider, cancellationToken);
         }
+
+        var result = revit.Run(request);
+        await Task.Delay(getDuration(result), timeProvider, CancellationToken.None);
+
+        return result;
     }
 
-    private async Task WaitForTurnAsync(CancellationToken cancellationToken)
+    private async Task<AsyncSemaphore.Releaser> WaitForTurnAsync(CancellationToken cancellationToken)
     {
         var startTimestamp = timeProvider.GetTimestamp();
 
@@ -98,14 +97,14 @@ internal sealed class RequestQueue(EmulatedRevit revit, TimeProvider timeProvide
                 throw new ContractException(new RequestTimeoutError { WaitReason = revit.WaitReason ?? waitReason ?? default });
             }
 
-            await _turn.WaitAsync(cancellationToken);
+            var turn = await _turn.EnterAsync(cancellationToken);
             if (revit.WaitReason is null)
             {
-                return;
+                return turn;
             }
 
             // A dialog or a command opened while the previous requests had their turn
-            _turn.Release();
+            turn.Dispose();
         }
     }
 }

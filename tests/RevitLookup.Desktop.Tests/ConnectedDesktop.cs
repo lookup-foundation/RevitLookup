@@ -133,7 +133,7 @@ internal sealed class ConnectedDesktop : IDisposable
     }
 
     /// <summary>
-    ///     Runs a command of Revit that opens objects and waits until the window is visible.
+    ///     Runs a command of Revit that opens objects and waits until the visible window receives them.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <param name="items">The objects.</param>
@@ -143,8 +143,9 @@ internal sealed class ConnectedDesktop : IDisposable
     /// </returns>
     public async Task<MainWindow> RequestWindowAsync(CancellationToken cancellationToken, params SampleObject[] items)
     {
+        var previousObjectIds = _windows.FirstOrDefault()?.ViewModel.Explorer?.ObjectIds;
         Addin.Session.RequestWindow(items);
-        await WaitAsync(() => _windows is [{ IsVisible: true }, ..], cancellationToken);
+        await WaitAsync(() => _windows is [{ IsVisible: true } window, ..] && (items.Length == 0 || window.ViewModel.Explorer?.ObjectIds != previousObjectIds), cancellationToken);
         Settle();
 
         return _windows[0];
