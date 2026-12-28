@@ -29,7 +29,7 @@ internal sealed class DetailsContentTests
     public static IEnumerable<Func<(InspectedValue Value, string[] Facts)>> GetValues()
     {
         yield return () => (new BooleanValue { Value = true, Text = "true" }, ["Value: true"]);
-        yield return () => (new QuantityValue { Value = 200, Unit = "mm", InternalValue = 0.65616797900262469, Text = "200 mm" }, ["Value: 200 mm", "Internal value: 0.6561679790026247"]);
+        yield return () => (new QuantityValue { Value = 200, Unit = "mm", InternalValue = 0.65616797900262469, Text = "200 mm" }, ["Value: 200 mm", "Internal units: 0.6561679790026247"]);
         yield return () => (new ColorValue { Hex = "#FF0000", Text = "#FF0000" }, ["HEX: #FF0000", "RGB: 255, 0, 0", "HSL: 0°, 100 %, 50 %"]);
         yield return () => (new FileValue { Path = @"C:\Models\Office.rvt", Text = @"C:\Models\Office.rvt" }, ["Name: Office.rvt", @"Folder: C:\Models\"]);
         yield return () => (new ForgeTypeIdValue { Id = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters", Text = "Millimeters" }, ["Label: Millimeters", "TypeId: autodesk.unit.unit:millimeters-1.0.1"]);
@@ -102,7 +102,7 @@ internal sealed class DetailsContentTests
         var content = Create(CreateMember(new BooleanValue { Value = true, Text = "true" }) with { ComputationMilliseconds = 1.23456, AllocatedBytes = bytes });
 
         // Assert
-        await Assert.That(content.Performance.Select(fact => $"{fact.Name}: {fact.Text}")).IsEquivalentTo(["Time: 1.235 ms", $"Memory: {text}"], CollectionOrdering.Matching);
+        await Assert.That(content.Performance.Select(fact => $"{fact.Name}: {fact.Text}")).IsEquivalentTo(["Time: 1.235 ms", $"Allocated size: {text}"], CollectionOrdering.Matching);
         await Assert.That(content.Facts.Select(fact => fact.Name)).IsEquivalentTo(["Value", "Declared in"], CollectionOrdering.Matching);
     }
 
@@ -126,7 +126,7 @@ internal sealed class DetailsContentTests
         var content = DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member, PreviousText = "1" }, DetailsSupplement.Empty, decimalDigitCount: null);
 
         // Assert
-        await Assert.That(GetFacts(content)).Contains("Before: 1");
+        await Assert.That(GetFacts(content)).Contains("Previous value: 1");
     }
 
     [Test]
@@ -217,7 +217,7 @@ internal sealed class DetailsContentTests
 
         // Assert
         await Assert.That(content.Facts.Where(fact => fact.Text is null).Select(fact => fact.Name)).IsEquivalentTo(["Value"], CollectionOrdering.Matching);
-        await Assert.That(content.Performance.Where(fact => fact.Text is null).Select(fact => fact.Name)).IsEquivalentTo(["Time", "Memory"], CollectionOrdering.Matching);
+        await Assert.That(content.Performance.Where(fact => fact.Text is null).Select(fact => fact.Name)).IsEquivalentTo(["Time", "Allocated size"], CollectionOrdering.Matching);
     }
 
     [Test]

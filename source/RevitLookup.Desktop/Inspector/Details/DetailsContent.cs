@@ -149,7 +149,7 @@ internal sealed record DetailsContent
         var baseTypes = inspectedObject.BaseTypes.Where(baseType => baseType is not RootType).Select(TypeName.Shorten).ToArray();
         if (baseTypes.Length > 0)
         {
-            yield return new Fact { Name = "Inherits", Text = string.Join(", ", baseTypes) };
+            yield return new Fact { Name = "Base types", Text = string.Join(", ", baseTypes) };
         }
     }
 }

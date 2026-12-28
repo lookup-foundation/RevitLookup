@@ -74,7 +74,7 @@ internal sealed class DecimalDigitsTests
 
         // Assert
         await Assert.That(window.Facts["Value"]).IsEqualTo("2.6 m³");
-        await Assert.That(window.Facts["Internal value"]).IsEqualTo("91.1");
+        await Assert.That(window.Facts["Internal units"]).IsEqualTo("91.1");
     }
 
     [Test]
@@ -182,11 +182,11 @@ internal sealed class DecimalDigitsTests
 
         // Act
         window.Press(PhysicalKey.F5);
-        await window.WaitAsync(() => window.GetMember("Width").PreviousText is not null && window.Facts.ContainsKey("Before"), cancellationToken);
+        await window.WaitAsync(() => window.GetMember("Width").PreviousText is not null && window.Facts.ContainsKey("Previous value"), cancellationToken);
 
         // Assert
         await Assert.That(window.GetMember("Width").RoundedPreviousText).IsEqualTo(expectedText);
-        await Assert.That(window.Facts["Before"]).IsEqualTo(expectedText);
+        await Assert.That(window.Facts["Previous value"]).IsEqualTo(expectedText);
     }
 
     private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

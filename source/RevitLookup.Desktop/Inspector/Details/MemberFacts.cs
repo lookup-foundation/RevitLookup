@@ -90,7 +90,7 @@ internal static class MemberFacts
         if (member.State is MemberState.Pending)
         {
             yield return new Fact { Name = "Time", Text = null };
-            yield return new Fact { Name = "Memory", Text = null };
+            yield return new Fact { Name = "Allocated size", Text = null };
             yield break;
         }
 
@@ -101,7 +101,7 @@ internal static class MemberFacts
 
         if (member.AllocatedBytes is { } bytes)
         {
-            yield return CreateMemory(bytes);
+            yield return CreateAllocatedSize(bytes);
         }
     }
 
@@ -177,26 +177,26 @@ internal static class MemberFacts
             : CreateText("Declared in", TypeName.Format(member.DeclaringType));
     }
 
-    private static Fact CreateMemory(long bytes)
+    private static Fact CreateAllocatedSize(long bytes)
     {
         return bytes switch
         {
-            >= BytesPerMegabyte => CreateNumber("Memory", $"{(double)bytes / BytesPerMegabyte:0.#} MB"),
-            >= BytesPerKilobyte => CreateNumber("Memory", $"{(double)bytes / BytesPerKilobyte:0.#} KB"),
-            _ => CreateNumber("Memory", $"{bytes} B")
+            >= BytesPerMegabyte => CreateNumber("Allocated size", $"{(double)bytes / BytesPerMegabyte:0.#} MB"),
+            >= BytesPerKilobyte => CreateNumber("Allocated size", $"{(double)bytes / BytesPerKilobyte:0.#} KB"),
+            _ => CreateNumber("Allocated size", $"{bytes} B")
         };
     }
 
     private static IEnumerable<Fact> CreatePreviousValue(InspectedMember member, string? text, int? decimalDigitCount)
     {
-        return member.Value is { } value && text is not null ? [CreateRounded("Before", text, NumberText.RoundPrevious(value, text, decimalDigitCount))] : CreateText("Before", text);
+        return member.Value is { } value && text is not null ? [CreateRounded("Previous value", text, NumberText.RoundPrevious(value, text, decimalDigitCount))] : CreateText("Previous value", text);
     }
 
     private static Fact CreateInternalValue(QuantityValue quantity, int? decimalDigitCount)
     {
         var text = quantity.InternalValue.ToString(CultureInfo.InvariantCulture);
 
-        return CreateRounded("Internal value", text, NumberText.Round(text, decimalDigitCount));
+        return CreateRounded("Internal units", text, NumberText.Round(text, decimalDigitCount));
     }
 
     private static Fact CreateConversion(string name, double number, string unit, int? decimalDigitCount)
