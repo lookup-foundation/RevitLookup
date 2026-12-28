@@ -352,8 +352,8 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Details.FindVisible<BoundaryDrawing>().Single().Picture).IsTypeOf<BoundaryPicture>();
-            await Assert.That(window.Facts["Area"]).IsEqualTo("47.64 m²");
-            await Assert.That(window.Facts["Segments"]).IsEqualTo("6");
+            await Assert.That(window.Facts["Area"]).IsEqualTo("12.71 m²");
+            await Assert.That(window.Facts["Segments"]).IsEqualTo("4");
         }
     }
 

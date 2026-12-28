@@ -225,7 +225,7 @@ internal sealed class CopyTests
     [Test]
     [Arguments("WallType", "WallType", "WallType")]
     [Arguments("Orientation", "Orientation", "Orientation")]
-    [Arguments("FindInserts()", "FindInserts", "FindInserts() (2)")]
+    [Arguments("FindInserts()", "FindInserts", "FindInserts() (1)")]
     [Arguments("Width", "Width", null)]
     [Arguments("CurtainGrid", "CurtainGrid", null)]
     public async Task Paste_CopiedPath_OpensSameValue(string name, string expectedMember, string? expectedStep, CancellationToken cancellationToken)

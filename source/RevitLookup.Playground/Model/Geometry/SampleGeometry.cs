@@ -16,13 +16,12 @@ using System.Globalization;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Playground.Model.Elements;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Geometry;
 
 /// <summary>
-///     Creates the objects of the geometry from the box of an element.
+///     Creates the objects of the geometry of an element.
 /// </summary>
 internal static class SampleGeometry
 {
@@ -48,7 +47,7 @@ internal static class SampleGeometry
     /// <returns>The length in feet.</returns>
     public static double ToFeet(double meters)
     {
-        return Math.Round(meters / MetersInFoot, 10);
+        return Round(meters / MetersInFoot);
     }
 
     /// <summary>
@@ -58,118 +57,129 @@ internal static class SampleGeometry
     /// <returns>The area in square feet.</returns>
     public static double ToSquareFeet(double squareMeters)
     {
-        return Math.Round(squareMeters / (MetersInFoot * MetersInFoot), 10);
+        return Round(squareMeters / (MetersInFoot * MetersInFoot));
     }
 
     /// <summary>
-    ///     Creates the location of an element along a line.
+    ///     Converts a volume to the internal unit of Revit.
     /// </summary>
-    /// <param name="footprint">The box of the element.</param>
-    /// <returns>The object.</returns>
-    public static SampleObject CreateLocationCurve(Footprint footprint)
+    /// <param name="cubicMeters">The volume in cubic meters.</param>
+    /// <returns>The volume in cubic feet.</returns>
+    public static double ToCubicFeet(double cubicMeters)
     {
-        return new SampleObject("Autodesk.Revit.DB.LocationCurve", "LocationCurve")
+        return Round(cubicMeters / (MetersInFoot * MetersInFoot * MetersInFoot));
+    }
+
+    /// <summary>
+    ///     Converts a point to the internal unit of Revit.
+    /// </summary>
+    /// <param name="point">The point in meters.</param>
+    /// <returns>The point in feet.</returns>
+    public static VectorValue CreatePoint(SpacePoint point)
+    {
+        return Vector(ToFeet(point.X), ToFeet(point.Y), ToFeet(point.Z));
+    }
+
+    /// <summary>
+    ///     Creates the place of an element.
+    /// </summary>
+    /// <param name="geometry">The geometry of the element.</param>
+    /// <returns>The location along a curve, the location at a point, or a location without a value.</returns>
+    public static SampleObject CreateLocation(ElementGeometry geometry)
+    {
+        return geometry switch
         {
-            Values = memberName => memberName switch
+            { Axis: { } axis } => new SampleObject("Autodesk.Revit.DB.LocationCurve", "LocationCurve")
             {
-                "Curve" => CreateLine(footprint),
-                "JoinType" => Enumeration("Miter"),
-                _ => null
-            }
+                Values = memberName => memberName switch
+                {
+                    "Curve" => CreateCurve(axis),
+                    "JoinType" => Enumeration("Miter"),
+                    _ => null
+                }
+            },
+            { Position: { } position } => new SampleObject("Autodesk.Revit.DB.LocationPoint", "LocationPoint")
+            {
+                Values = memberName => memberName switch
+                {
+                    "Point" => CreatePoint(position),
+                    "Rotation" => Round(geometry.QuarterTurns * Math.PI / 2),
+                    _ => null
+                }
+            },
+            _ => new SampleObject("Autodesk.Revit.DB.Location", "Location")
         };
     }
 
     /// <summary>
-    ///     Creates the location of an element at a point.
+    ///     Creates a line or an arc.
     /// </summary>
-    /// <param name="footprint">The box of the element.</param>
+    /// <param name="curve">The curve.</param>
     /// <returns>The object.</returns>
-    public static SampleObject CreateLocationPoint(Footprint footprint)
+    public static SampleObject CreateCurve(SpaceCurve curve)
     {
-        return new SampleObject("Autodesk.Revit.DB.LocationPoint", "LocationPoint")
+        return new SampleObject(curve.Circle is null ? "Autodesk.Revit.DB.Line" : "Autodesk.Revit.DB.Arc", curve.Circle is null ? "Line" : "Arc")
         {
+            Description = FormatLength(curve.Length),
+            Shape = SampleShape.Create(curve),
             Values = memberName => memberName switch
             {
-                "Point" => CreatePoint(footprint.X + footprint.Width / 2, footprint.Y + footprint.Depth / 2, footprint.Bottom),
-                "Rotation" => footprint.IsHorizontal ? 0 : Math.Round(Math.PI / 2, 10),
-                _ => null
-            }
-        };
-    }
-
-    /// <summary>
-    ///     Creates the line in the middle of a box.
-    /// </summary>
-    /// <param name="footprint">The box.</param>
-    /// <returns>The object.</returns>
-    public static SampleObject CreateLine(Footprint footprint)
-    {
-        var length = Math.Max(footprint.Width, footprint.Depth);
-        var start = footprint.IsHorizontal ? CreatePoint(footprint.X, footprint.Y + footprint.Depth / 2, footprint.Bottom) : CreatePoint(footprint.X + footprint.Width / 2, footprint.Y, footprint.Bottom);
-        var end = footprint.IsHorizontal ? CreatePoint(footprint.X + length, footprint.Y + footprint.Depth / 2, footprint.Bottom) : CreatePoint(footprint.X + footprint.Width / 2, footprint.Y + length, footprint.Bottom);
-
-        return new SampleObject("Autodesk.Revit.DB.Line", "Line")
-        {
-            Description = string.Create(CultureInfo.InvariantCulture, $"{length * 1000:0} mm"),
-            Shape = SampleShape.CreateLine(footprint),
-            Values = memberName => memberName switch
-            {
-                "Length" or "ApproximateLength" => ToFeet(length),
-                "Direction" => CreateDirection(footprint),
-                "Origin" => start,
-                "GetEndPoint" => new SampleCollection(2, () => [CreatePointObject("Start", start), CreatePointObject("End", end)]) { Unit = "variants" },
-                "Tessellate" => Collection([CreatePointObject(start.Text, start), CreatePointObject(end.Text, end)]),
+                "Length" or "ApproximateLength" => ToFeet(curve.Length),
+                "GetEndPoint" => new SampleCollection(2, () => [CreatePointObject("Start", CreatePoint(curve.Start)), CreatePointObject("End", CreatePoint(curve.End))]) { Unit = "variants" },
+                "Tessellate" => Collection([.. curve.Points.Select(CreatePoint).Select(static point => CreatePointObject(point.Text, point))]),
                 "IsBound" => true,
-                "IsCyclic" or "IsClosed" => false,
-                _ => null
+                "IsClosed" => false,
+                "IsCyclic" => curve.Circle is not null,
+                _ => curve.Circle is { } circle ? GetArcValue(memberName, curve, circle) : GetLineValue(memberName, curve)
             }
         };
     }
 
     /// <summary>
-    ///     Creates a vertical face of a box.
+    ///     Creates a face of a solid.
     /// </summary>
-    /// <param name="name">The name of the side.</param>
-    /// <param name="footprint">The box.</param>
+    /// <param name="face">The face.</param>
     /// <returns>The object.</returns>
-    public static SampleObject CreateFace(string name, Footprint footprint)
+    public static SampleObject CreateFace(SolidFace face)
     {
-        var area = Math.Max(footprint.Width, footprint.Depth) * footprint.Height;
-
-        return new SampleObject("Autodesk.Revit.DB.PlanarFace", name)
+        return new SampleObject(face.Circle is null ? "Autodesk.Revit.DB.PlanarFace" : "Autodesk.Revit.DB.CylindricalFace", face.Name)
         {
-            Description = string.Create(CultureInfo.InvariantCulture, $"{area:0.##} m²"),
-            Shape = SampleShape.CreateFace(footprint),
+            Description = string.Create(CultureInfo.InvariantCulture, $"{face.Area:0.##} m²"),
+            Shape = SampleShape.Create(face),
             Values = memberName => memberName switch
             {
-                "Area" => ToSquareFeet(area),
-                "FaceNormal" => footprint.IsHorizontal ? Vector(0, -1, 0) : Vector(1, 0, 0),
-                "XVector" => CreateDirection(footprint),
-                "YVector" => Vector(0, 0, 1),
-                "Origin" => CreatePoint(footprint.X, footprint.Y, footprint.Bottom),
+                "Area" => ToSquareFeet(face.Area),
+                "Origin" => CreatePoint(face.Circle?.Center ?? face.Loops[0][0].Start),
                 "Reference" => new SampleObject("Autodesk.Revit.DB.Reference", "Reference"),
-                "GetEdgesAsCurveLoops" => Collection([CreateCurveLoop(footprint)]),
-                "Triangulate" => CreateMesh(footprint),
+                "GetEdgesAsCurveLoops" => Collection([.. face.Loops.Select(CreateCurveLoop)]),
+                "Triangulate" => CreateMesh(face),
                 "IsTwoSided" => true,
+                "IsCyclic" => face.Circle is not null,
+                "FaceNormal" => CreateDirection(face.Normal),
+                "XVector" => CreateDirection(face.XVector),
+                "YVector" or "Axis" => CreateDirection(face.YVector),
+                "Radius" when face.Circle is { } circle => new SampleCollection(2, () => [CreatePointObject("0", CreatePoint(face.Normal * circle.Radius)), CreatePointObject("1", CreatePoint(face.XVector * circle.Radius))]) { Unit = "variants" },
                 _ => null
             }
         };
     }
 
     /// <summary>
-    ///     Creates the lower edge of a box.
+    ///     Creates an edge of a solid.
     /// </summary>
-    /// <param name="footprint">The box.</param>
+    /// <param name="edge">The curve of the edge.</param>
     /// <returns>The object.</returns>
-    public static SampleObject CreateEdge(Footprint footprint)
+    public static SampleObject CreateEdge(SpaceCurve edge)
     {
         return new SampleObject("Autodesk.Revit.DB.Edge", "Edge")
         {
-            Shape = SampleShape.CreateLine(footprint),
+            Description = FormatLength(edge.Length),
+            Shape = SampleShape.Create(edge),
             Values = memberName => memberName switch
             {
-                "ApproximateLength" => ToFeet(Math.Max(footprint.Width, footprint.Depth)),
-                "AsCurve" => CreateLine(footprint),
+                "ApproximateLength" => ToFeet(edge.Length),
+                "AsCurve" => CreateCurve(edge),
+                "Tessellate" => Collection([.. edge.Points.Select(CreatePoint).Select(static point => CreatePointObject(point.Text, point))]),
                 "Reference" => new SampleObject("Autodesk.Revit.DB.Reference", "Reference"),
                 _ => null
             }
@@ -180,20 +190,20 @@ internal static class SampleGeometry
     ///     Creates the box around an element.
     /// </summary>
     /// <param name="name">The view of the box.</param>
-    /// <param name="footprint">The box.</param>
+    /// <param name="box">The box.</param>
     /// <returns>The object.</returns>
-    public static SampleObject CreateBox(string name, Footprint footprint)
+    public static SampleObject CreateBox(string name, ElementBox box)
     {
         return new SampleObject("Autodesk.Revit.DB.BoundingBoxXYZ", name)
         {
-            Description = string.Create(CultureInfo.InvariantCulture, $"{footprint.Width * 1000:0} x {footprint.Depth * 1000:0} x {footprint.Height * 1000:0} mm"),
-            Shape = SampleShape.CreateBox(footprint),
+            Description = string.Create(CultureInfo.InvariantCulture, $"{box.Size.X * 1000:0} x {box.Size.Y * 1000:0} x {box.Size.Z * 1000:0} mm"),
+            Shape = SampleShape.Create(box),
             Values = memberName => memberName switch
             {
-                "Min" => CreatePoint(footprint.X, footprint.Y, footprint.Bottom),
-                "Max" => CreatePoint(footprint.X + footprint.Width, footprint.Y + footprint.Depth, footprint.Bottom + footprint.Height),
-                "Centroid" => CreatePoint(footprint.X + footprint.Width / 2, footprint.Y + footprint.Depth / 2, footprint.Bottom + footprint.Height / 2),
-                "Volume" => GetCubicFeet(footprint),
+                "Min" => CreatePoint(box.Minimum),
+                "Max" => CreatePoint(box.Maximum),
+                "Centroid" => CreatePoint(box.Center),
+                "Volume" => ToCubicFeet(box.Size.X * box.Size.Y * box.Size.Z),
                 "Enabled" => true,
                 _ => null
             }
@@ -203,9 +213,9 @@ internal static class SampleGeometry
     /// <summary>
     ///     Creates the geometry of an element for each detail level.
     /// </summary>
-    /// <param name="footprint">The box of the element.</param>
+    /// <param name="solid">The solid of the element.</param>
     /// <returns>The variants of the geometry.</returns>
-    public static SampleCollection CreateGeometry(Footprint footprint)
+    public static SampleCollection CreateGeometry(SampleSolid solid)
     {
         string[] views = ["Active view", .. DetailLevels.Select(static detailLevel => $"Model, {detailLevel} detail level")];
         string[] names = [.. views, .. views.Select(static view => $"{view}, including non-visible objects")];
@@ -215,35 +225,35 @@ internal static class SampleGeometry
             Description = "1 solid",
             Values = memberName => memberName switch
             {
-                "GetEnumerator" => Collection([CreateSolid(footprint)]),
-                "GetBoundingBox" => CreateBox("BoundingBoxXYZ", footprint),
+                "GetEnumerator" => Collection([CreateSolid(solid)]),
+                "GetBoundingBox" => CreateBox("BoundingBoxXYZ", solid.Box),
                 _ => null
             }
         })) { Unit = "variants" };
     }
 
-    private static SampleObject CreateCurveLoop(Footprint footprint)
+    private static SampleObject CreateCurveLoop(IReadOnlyList<SpaceCurve> loop)
     {
-        var length = Math.Max(footprint.Width, footprint.Depth);
+        var length = loop.Sum(static curve => curve.Length);
 
         return new SampleObject("Autodesk.Revit.DB.CurveLoop", "CurveLoop")
         {
-            Description = string.Create(CultureInfo.InvariantCulture, $"{2 * (length + footprint.Height) * 1000:0} mm"),
-            Shape = SampleShape.CreateCurveLoop(footprint),
+            Description = FormatLength(length),
+            Shape = SampleShape.CreateCurveLoop(loop),
             Values = memberName => memberName switch
             {
-                "GetExactLength" => ToFeet(2 * (length + footprint.Height)),
+                "GetExactLength" => ToFeet(length),
                 "IsOpen" => false,
                 "HasPlane" => true,
-                "NumberOfCurves" => 4,
+                "NumberOfCurves" => loop.Count,
                 _ => null
             }
         };
     }
 
-    private static SampleObject CreateMesh(Footprint footprint)
+    private static SampleObject CreateMesh(SolidFace face)
     {
-        var shape = SampleShape.CreateMesh(footprint);
+        var shape = SampleShape.CreateMesh(face);
         var triangleCount = shape.Triangles.Count / 3;
 
         return new SampleObject("Autodesk.Revit.DB.Mesh", "Mesh")
@@ -260,22 +270,48 @@ internal static class SampleGeometry
         };
     }
 
-    private static SampleObject CreateSolid(Footprint footprint)
+    private static SampleObject CreateSolid(SampleSolid solid)
     {
         return new SampleObject("Autodesk.Revit.DB.Solid", "Solid")
         {
-            Description = string.Create(CultureInfo.InvariantCulture, $"{footprint.Width * footprint.Depth * footprint.Height:0.###} m³"),
-            Shape = SampleShape.CreateSolid(footprint),
+            Description = string.Create(CultureInfo.InvariantCulture, $"{solid.Volume:0.###} m³"),
+            Shape = SampleShape.Create(solid),
             Values = memberName => memberName switch
             {
-                "Volume" => GetCubicFeet(footprint),
-                "SurfaceArea" => ToSquareFeet(2 * (footprint.Width * footprint.Depth + footprint.Width * footprint.Height + footprint.Depth * footprint.Height)),
-                "Faces" => Collection([CreateFace("Exterior", footprint), CreateFace("Interior", footprint)]),
-                "Edges" => Collection([CreateEdge(footprint)]),
-                "GetBoundingBox" => CreateBox("BoundingBoxXYZ", footprint),
-                "ComputeCentroid" => CreatePoint(footprint.X + footprint.Width / 2, footprint.Y + footprint.Depth / 2, footprint.Bottom + footprint.Height / 2),
+                "Volume" => ToCubicFeet(solid.Volume),
+                "SurfaceArea" => ToSquareFeet(solid.SurfaceArea),
+                "Faces" => Collection([.. solid.Faces.Select(CreateFace)]),
+                "Edges" => Collection([.. solid.Edges.Select(CreateEdge)]),
+                "GetBoundingBox" => CreateBox("BoundingBoxXYZ", solid.Box),
+                "ComputeCentroid" => CreatePoint(solid.Centroid),
                 _ => null
             }
+        };
+    }
+
+    private static SampleValue? GetLineValue(string memberName, SpaceCurve line)
+    {
+        return memberName switch
+        {
+            "Direction" => CreateDirection((line.End - line.Start).Normalize()),
+            "Origin" => CreatePoint(line.Start),
+            _ => default(SampleValue?)
+        };
+    }
+
+    private static SampleValue? GetArcValue(string memberName, SpaceCurve curve, SpaceCircle circle)
+    {
+        var xDirection = (curve.Start - circle.Center).Normalize();
+
+        return memberName switch
+        {
+            "Center" => CreatePoint(circle.Center),
+            "Radius" => ToFeet(circle.Radius),
+            "Normal" => CreateDirection(circle.Normal),
+            "XDirection" => CreateDirection(xDirection),
+            "YDirection" => CreateDirection(circle.Normal.Cross(xDirection)),
+            "Period" => Round(Math.Tau),
+            _ => null
         };
     }
 
@@ -311,21 +347,22 @@ internal static class SampleGeometry
 
     private static VectorValue CreatePoint(ShapePoint point)
     {
-        return Vector(Math.Round(point.XMillimeters / MillimetersInFoot, 10), Math.Round(point.YMillimeters / MillimetersInFoot, 10), Math.Round(point.ZMillimeters / MillimetersInFoot, 10));
+        return Vector(Round(point.XMillimeters / MillimetersInFoot), Round(point.YMillimeters / MillimetersInFoot), Round(point.ZMillimeters / MillimetersInFoot));
     }
 
-    private static double GetCubicFeet(Footprint footprint)
+    private static VectorValue CreateDirection(SpacePoint direction)
     {
-        return Math.Round(footprint.Width * footprint.Depth * footprint.Height / (MetersInFoot * MetersInFoot * MetersInFoot), 10);
+        return Vector(Round(direction.X), Round(direction.Y), Round(direction.Z));
     }
 
-    private static VectorValue CreateDirection(Footprint footprint)
+    // The sum with zero converts -0 to 0, because the text of a point contains the sign
+    private static double Round(double value)
     {
-        return footprint.IsHorizontal ? Vector(1, 0, 0) : Vector(0, 1, 0);
+        return Math.Round(value, 10) + 0.0;
     }
 
-    private static VectorValue CreatePoint(double x, double y, double z)
+    private static string FormatLength(double meters)
     {
-        return Vector(ToFeet(x), ToFeet(y), ToFeet(z));
+        return string.Create(CultureInfo.InvariantCulture, $"{meters * 1000:0} mm");
     }
 }

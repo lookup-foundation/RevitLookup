@@ -103,8 +103,8 @@ internal sealed class DecimalDigitsTests
         SetDigitCount(desktop, 1);
 
         // Assert
-        await Assert.That(window.Facts["Value"]).IsEqualTo("2.6 m³");
-        await Assert.That(window.Facts["Internal units"]).IsEqualTo("91.1");
+        await Assert.That(window.Facts["Value"]).IsEqualTo("4.4 m³");
+        await Assert.That(window.Facts["Internal units"]).IsEqualTo("156.1");
     }
 
     [Test]

@@ -40,9 +40,14 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
     public bool IsStructural => WidthMillimeters >= StructuralWidthMillimeters;
 
     /// <summary>
-    ///     Gets the length of the wall.
+    ///     Gets the length of the center line.
     /// </summary>
-    public double LengthMillimeters => BuildingLayout.GetWallLength(Index, IsExterior);
+    public double LengthMillimeters => Geometry!.Axis!.Length * 1000;
+
+    /// <summary>
+    ///     Gets the height of the wall.
+    /// </summary>
+    public double HeightMillimeters => Geometry!.Box.Size.Z * 1000;
 
     /// <summary>
     ///     Gets the thickness of the wall.
@@ -103,8 +108,8 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
 
     private SampleCollection CreateSideFaces()
     {
-        var footprint = BuildingLayout.GetFootprint(this)!.Value;
+        var faces = Geometry!.Solid!.SideFaces;
 
-        return new SampleCollection(2, () => [SampleGeometry.CreateFace("Exterior", footprint), SampleGeometry.CreateFace("Interior", footprint)]) { Unit = "variants" };
+        return new SampleCollection(2, () => [SampleGeometry.CreateFace(faces[0]), SampleGeometry.CreateFace(faces[2])]) { Unit = "variants" };
     }
 }

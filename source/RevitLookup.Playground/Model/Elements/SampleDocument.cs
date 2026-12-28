@@ -75,7 +75,7 @@ internal sealed class SampleDocument : SampleObject
         }
 
         _elementsById = Elements.Concat(ElementTypes).ToDictionary(static element => element.Id);
-        Walls = GetElements("Walls").ToArray();
+        Walls = GetElements("Walls").OfType<SampleWall>().ToArray();
     }
 
     /// <summary>
@@ -116,7 +116,7 @@ internal sealed class SampleDocument : SampleObject
     /// <summary>
     ///     Gets the walls of the original model.
     /// </summary>
-    public IReadOnlyList<SampleElement> Walls { get; }
+    public IReadOnlyList<SampleWall> Walls { get; }
 
     /// <summary>
     ///     Gets the view that is active in the window of Revit.
@@ -150,7 +150,7 @@ internal sealed class SampleDocument : SampleObject
     /// <returns>The doors and the windows.</returns>
     public IEnumerable<SampleElement> GetOpenings(SampleElement wall)
     {
-        _openings ??= Elements.OfType<SampleFamilyInstance>().Where(static instance => instance.IsOpening).ToLookup(static instance => instance.FindHost(), SampleElement (instance) => instance);
+        _openings ??= Elements.OfType<SampleFamilyInstance>().Where(static instance => instance.IsOpening).ToLookup(static SampleElement? (instance) => instance.FindHost(), SampleElement (instance) => instance);
 
         return _openings[wall].Where(static opening => !opening.IsDeleted);
     }
@@ -262,6 +262,8 @@ internal sealed class SampleDocument : SampleObject
         {
             "Autodesk.Revit.DB.Wall" => new SampleWall(this, category, index, id),
             "Autodesk.Revit.DB.Architecture.Room" => new SampleRoom(this, category, index, id),
+            "Autodesk.Revit.DB.Floor" => new SampleFloor(this, category, index, id),
+            "Autodesk.Revit.DB.Mechanical.Duct" => new SampleDuct(this, category, index, id),
             "Autodesk.Revit.DB.FamilyInstance" or "Autodesk.Revit.DB.Panel" => new SampleFamilyInstance(this, category, index, id),
             _ => new SampleElement(this, category, index, id, category.ElementClass)
         };

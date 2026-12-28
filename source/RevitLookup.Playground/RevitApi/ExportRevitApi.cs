@@ -36,6 +36,7 @@ string[] packageNames = ["nice3point.revit.api.revitapi", "nice3point.revit.api.
 string[] typeNames =
 [
     "Autodesk.Revit.ApplicationServices.Application",
+    "Autodesk.Revit.DB.Arc",
     "Autodesk.Revit.DB.Architecture.Room",
     "Autodesk.Revit.DB.BoundarySegment",
     "Autodesk.Revit.DB.BoundingBoxXYZ",
@@ -44,6 +45,7 @@ string[] typeNames =
     "Autodesk.Revit.DB.CompoundStructure",
     "Autodesk.Revit.DB.CompoundStructureLayer",
     "Autodesk.Revit.DB.CurtainGrid",
+    "Autodesk.Revit.DB.CylindricalFace",
     "Autodesk.Revit.DB.Document",
     "Autodesk.Revit.DB.Edge",
     "Autodesk.Revit.DB.ElementId",
