@@ -105,7 +105,7 @@
         </ui:SettingsGroup>
 
         <ui:SettingsGroup Header="Ribbon">
-            <ui:SettingsCard Header="Button on the Modify tab" Description="The button Selection opens the selected elements in RevitLookup">
+            <ui:SettingsCard Header="Button on the Modify tab" Description="The button Inspect Selection opens the selected elements in RevitLookup">
                 <ToggleSwitch AutomationProperties.Name="Button on the Modify tab" IsChecked="{Binding HasModifyTabButton}" />
             </ui:SettingsCard>
         </ui:SettingsGroup>

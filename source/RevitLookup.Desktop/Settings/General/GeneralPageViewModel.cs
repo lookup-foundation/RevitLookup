@@ -105,7 +105,7 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the tab Modify has the button Selection.
+    ///     Gets or sets a value indicating whether the tab Modify has the button Inspect Selection.
     /// </summary>
     public bool HasModifyTabButton
     {

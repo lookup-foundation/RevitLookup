@@ -47,7 +47,7 @@ internal sealed record GeneralSettings
     public bool IsWindowSizeRemembered { get; init; }
 
     /// <summary>
-    ///     Gets or initializes a value indicating whether the tab Modify of Revit has the button Selection.
+    ///     Gets or initializes a value indicating whether the tab Modify of Revit has the button Inspect Selection.
     /// </summary>
     /// <remarks>The add-in reads the value from the file and changes the tab.</remarks>
     public bool HasModifyTabButton { get; init; }

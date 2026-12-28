@@ -244,7 +244,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
             PickKind.Edge => (ObjectType.Edge, "Select an edge"),
             PickKind.Point => (ObjectType.PointOnElement, "Select a point on an element"),
             PickKind.SubElement => (ObjectType.Subelement, "Select a subelement"),
-            PickKind.LinkedElement => (ObjectType.LinkedElement, "Select an element of a link"),
+            PickKind.LinkedElement => (ObjectType.LinkedElement, "Select a linked element"),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
         };
 

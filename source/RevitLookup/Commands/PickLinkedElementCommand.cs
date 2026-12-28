@@ -18,7 +18,7 @@ using RevitLookup.Contracts.Selection;
 namespace RevitLookup.Commands;
 
 /// <summary>
-///     Represents the command that opens an element of a link that the person picks.
+///     Represents the command that opens a linked element that the person picks.
 /// </summary>
 [UsedImplicitly]
 [Transaction(TransactionMode.Manual)]

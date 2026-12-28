@@ -126,7 +126,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         PickKind.Edge => "The window waits for an edge.",
         PickKind.Point => "The window waits for a point.",
         PickKind.SubElement => "The window waits for a subelement.",
-        PickKind.LinkedElement => "The window waits for an element of a link.",
+        PickKind.LinkedElement => "The window waits for a linked element.",
         _ => "Picks the object that the window requests."
     };
 

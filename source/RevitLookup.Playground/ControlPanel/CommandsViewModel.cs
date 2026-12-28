@@ -51,7 +51,7 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
         new(PickKind.Edge) { ObjectName = "Edge", Description = "Select an edge in the view to see its properties and methods." },
         new(PickKind.Point) { ObjectName = "Point", Description = "Select a point on an element to see its coordinates." },
         new(PickKind.SubElement) { ObjectName = "Subelement", Description = "Select a subelement in the view to see its properties and methods." },
-        new(PickKind.LinkedElement) { ObjectName = "Linked Element", Description = "Select an element of a link to see its properties and methods." }
+        new(PickKind.LinkedElement) { ObjectName = "Linked Element", Description = "Select a linked element to see its properties and methods." }
     ];
 
     /// <summary>
