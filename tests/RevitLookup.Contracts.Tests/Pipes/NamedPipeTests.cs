@@ -64,13 +64,13 @@ internal sealed class NamedPipeTests
 
         // Act
         var security = server.GetAccessControl();
-        var rules = security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)).Cast<PipeAccessRule>();
+        var rules = security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)).Cast<PipeAccessRule>().Select(rule => $"{rule.AccessControlType} {rule.IdentityReference.Value}");
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(security.GetOwner(typeof(SecurityIdentifier))).IsEqualTo(identity.User);
-            await Assert.That(rules.Select(rule => (rule.IdentityReference, rule.AccessControlType))).IsEquivalentTo([((IdentityReference)identity.User!, AccessControlType.Allow)]);
+            await Assert.That(rules).IsEquivalentTo([$"Allow {identity.User!.Value}"]);
         }
     }
 
