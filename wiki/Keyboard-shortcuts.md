@@ -34,19 +34,14 @@ Context menus are available for most tables in RevitLookup, and you can invoke s
 | Element          | Delete                    | Delete           | Delete an element from project                        |
 | Element          | Select                    | F6               | Select the element in model                           |
 | Element          | Show in model             | F7               | Shows and select the element by zoom to fit           |
-| Element          | Visualize                 | F8               | Visualize geometry                                    |
 | Face             | Select                    | F6               | Select the face in model                              |
 | Face             | Show in model             | F7               | Shows and select the face by zoom to fit              |
-| Face             | Visualize                 | F8               | Visualize geometry                                    |
 | Edge             | Select                    | F6               | Select the edge in model                              |
 | Edge             | Show in model             | F7               | Shows and select the edge by zoom to fit              |
-| Edge             | Visualize                 | F8               | Visualize geometry                                    |
 | Curve            | Select                    | F6               | Select the curve in model                             |
 | Curve            | Show in model             | F7               | Shows and select the curve by zoom to fit             |
-| Curve            | Visualize                 | F8               | Visualize geometry                                    |
 | Solid            | Select                    | F6               | Select the solid in model                             |
 | Solid            | Show in model             | F7               | Shows and select the solid by zoom to fit             |
-| Solid            | Visualize                 | F8               | Visualize geometry                                    |
 | Reference        | Select                    | F6               | Select the reference in model                         |
 | Postable command | Execute                   | Ctrl + X         | Execute Postable command                              |
 

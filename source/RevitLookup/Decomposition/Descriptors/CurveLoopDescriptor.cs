@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Windows.Input;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +9,7 @@ using RevitLookup.UI.Framework.Menus;
 using RevitLookup.UI.Framework.Views.Visualization;
 using ContextMenu = System.Windows.Controls.ContextMenu;
 #if REVIT2023_OR_GREATER
+using System.Windows.Input;
 using Autodesk.Revit.UI;
 using Nice3point.Revit.Toolkit.External;
 #endif
@@ -47,8 +47,7 @@ public sealed partial class CurveLoopDescriptor : Descriptor, IDescriptorConfigu
 #endif
         contextMenu.AddMenuItem("VisualizeMenuItem")
             .SetAvailability(_curveLoop.GetExactLength() > 1e-6)
-            .SetCommand(_curveLoop, loop => VisualizeCurveAsync(loop, serviceProvider))
-            .SetShortcut(Key.F8);
+            .SetCommand(_curveLoop, loop => VisualizeCurveAsync(loop, serviceProvider));
     }
 
     /// <inheritdoc />

@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Windows.Controls;
-using System.Windows.Input;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,8 +34,7 @@ public sealed partial class BoundingBoxXyzDescriptor(BoundingBoxXYZ box) : Descr
     public void RegisterMenu(ContextMenu contextMenu, IServiceProvider serviceProvider)
     {
         contextMenu.AddMenuItem("VisualizeMenuItem")
-            .SetCommand(box, xyz => VisualizeBoundingBoxAsync(xyz, serviceProvider))
-            .SetShortcut(Key.F8);
+            .SetCommand(box, xyz => VisualizeBoundingBoxAsync(xyz, serviceProvider));
     }
 
     /// <inheritdoc />

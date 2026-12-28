@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Windows.Controls;
-using System.Windows.Input;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,8 +35,7 @@ public sealed partial class MeshDescriptor(Mesh mesh) : Descriptor, IContextMenu
     {
         contextMenu.AddMenuItem("VisualizeMenuItem")
             .SetAvailability(mesh.Vertices.Count > 0)
-            .SetCommand(mesh, parameter => VisualizeMeshAsync(parameter, serviceProvider))
-            .SetShortcut(Key.F8);
+            .SetCommand(mesh, parameter => VisualizeMeshAsync(parameter, serviceProvider));
     }
 
     /// <inheritdoc />

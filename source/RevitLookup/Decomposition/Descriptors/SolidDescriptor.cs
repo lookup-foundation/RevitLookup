@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
-using System.Windows.Input;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +23,7 @@ using RevitLookup.UI.Framework.Menus;
 using RevitLookup.UI.Framework.Views.Visualization;
 using ContextMenu = System.Windows.Controls.ContextMenu;
 #if REVIT2023_OR_GREATER
+using System.Windows.Input;
 using Autodesk.Revit.UI;
 using Nice3point.Revit.Toolkit.External;
 #endif
@@ -61,8 +61,7 @@ public sealed partial class SolidDescriptor : Descriptor, IDescriptorConfigurato
 #endif
         contextMenu.AddMenuItem("VisualizeMenuItem")
             .SetAvailability(_solid.IsValidForTessellation)
-            .SetCommand(_solid, solid => VisualizeSolidAsync(solid, serviceProvider))
-            .SetShortcut(Key.F8);
+            .SetCommand(_solid, solid => VisualizeSolidAsync(solid, serviceProvider));
     }
 
     /// <inheritdoc />

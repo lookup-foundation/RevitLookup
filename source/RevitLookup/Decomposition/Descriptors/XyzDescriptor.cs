@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Windows.Controls;
-using System.Windows.Input;
 using LookupEngine.Abstractions.Decomposition;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -46,8 +45,7 @@ public sealed partial class XyzDescriptor : Descriptor, IContextMenuConnector
     {
         contextMenu.AddMenuItem("VisualizeMenuItem")
             .SetAvailability(!_point.IsUnitLength())
-            .SetCommand(_point, VisualizeXyzAsync)
-            .SetShortcut(Key.F8);
+            .SetCommand(_point, VisualizeXyzAsync);
         return;
 
         async Task VisualizeXyzAsync(XYZ point)
