@@ -56,8 +56,8 @@ internal sealed partial class ExplorerView : UserControl
         PickKind.Face => "Pick a face in Revit",
         PickKind.Edge => "Pick an edge in Revit",
         PickKind.Point => "Pick a point in Revit",
-        PickKind.SubElement => "Pick a nested element in Revit",
-        PickKind.LinkedElement => "Pick an element of a link in Revit",
+        PickKind.SubElement => "Pick a subelement in Revit",
+        PickKind.LinkedElement => "Pick a linked element in Revit",
         _ => null
     });
 
