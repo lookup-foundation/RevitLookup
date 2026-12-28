@@ -60,6 +60,21 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    [Arguments($"{Wall}.GetSideFaces()[0]")]
+    [Arguments("8300.GetCompoundStructure()")]
+    public async Task Open_PathWithMethod_ReturnsSamePath(string path, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var openObject = await connection.OpenAsync(path, cancellationToken);
+
+        // Assert
+        await Assert.That(openObject.Path).IsEqualTo(path);
+    }
+
+    [Test]
     [Arguments("999999999", "999999999")]
     [Arguments($"{Wall}.WallTipe.Name", "WallTipe")]
     [Arguments($"{Wall}.Flip()", "Flip()")]

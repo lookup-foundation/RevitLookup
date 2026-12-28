@@ -393,7 +393,12 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
 
     private static string GetPath(OpenObject owner, ObjectMember member)
     {
-        return member.Parameter is { } parameter ? $"{owner.Path}.Parameters[\"{parameter.Name}\"]" : $"{owner.Path}.{member.Declaration.Name}";
+        return member switch
+        {
+            { Parameter: { } parameter } => $"{owner.Path}.Parameters[\"{parameter.Name}\"]",
+            { Declaration.Kind: MemberKind.Method or MemberKind.Extension } => $"{owner.Path}.{member.Declaration.Name}()",
+            _ => $"{owner.Path}.{member.Declaration.Name}"
+        };
     }
 
     private static ContractException NotFound(string missingPart)
