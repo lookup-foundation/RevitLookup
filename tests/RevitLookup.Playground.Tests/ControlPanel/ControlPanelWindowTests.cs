@@ -236,6 +236,47 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    [Arguments(560)]
+    [Arguments(1400)]
+    public async Task Show_Message_HasWidthOfCardsAndMovesNoCard(double width)
+    {
+        // Arrange
+        var window = _playground.GetService<ControlPanelWindow>();
+        window.Width = width;
+        ViewModel.SelectedTabIndex = 1;
+        ViewModel.Revit.ShouldRejectTransactions = true;
+        window.Show();
+        var boundsBefore = GetGroupBounds();
+
+        // Act
+        ViewModel.Document.RenumberDoorsCommand.Execute(null);
+        var boundsWithMessage = GetGroupBounds();
+        var message = window.GetVisualDescendants().OfType<InfoBar>().Single(static infoBar => infoBar.IsOpen);
+        var messageBounds = GetBounds(message);
+        ViewModel.Document.CloseRejectionCommand.Execute(null);
+        var boundsAfterClosing = GetGroupBounds();
+        window.Close();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((messageBounds.Left, messageBounds.Right)).IsEqualTo((boundsBefore[0].Left, boundsBefore[0].Right));
+            await Assert.That(messageBounds.Bottom).IsLessThan(window.Height);
+            await Assert.That(boundsWithMessage).IsEquivalentTo(boundsBefore, CollectionOrdering.Matching);
+            await Assert.That(boundsAfterClosing).IsEquivalentTo(boundsBefore, CollectionOrdering.Matching);
+        }
+
+        Rect[] GetGroupBounds()
+        {
+            Dispatcher.UIThread.RunJobs();
+
+            return [.. window.GetVisualDescendants().OfType<SettingsGroup>().Where(static group => group.IsEffectivelyVisible).Select(GetBounds)];
+        }
+
+        Rect GetBounds(Control control) => new(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
+    }
+
+    [Test]
     [Arguments(ModelSize.Empty, "0 model elements")]
     [Arguments(ModelSize.Medium, "5,000 model elements")]
     [Arguments(ModelSize.Large, "300,000 model elements")]
