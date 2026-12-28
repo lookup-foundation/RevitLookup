@@ -135,7 +135,7 @@ internal sealed class MainWindowTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(islands.Select(island => window.GetRole(new Point(island.Center.X, islands[0].Top - 10)))).All(role => role is WindowDecorationsElementRole.TitleBar);
+            await Assert.That(islands.Select(island => window.GetRole(new Point(island.Center.X, islands[0].Top - 4)))).All(role => role is WindowDecorationsElementRole.TitleBar);
             await Assert.That(tools.Select(button => window.GetRole(window.GetPlace(button).Center))).All(role => role is WindowDecorationsElementRole.User);
             await Assert.That(window.GetRole(islands[0].Center)).IsNotEqualTo(WindowDecorationsElementRole.TitleBar);
         }

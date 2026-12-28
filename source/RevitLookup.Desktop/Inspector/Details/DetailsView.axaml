@@ -8,7 +8,7 @@
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
     xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
     xmlns:ui="https://github.com/lookup-foundation"
-    xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
+    x:Name="View"
     x:DataType="details:DetailsViewModel">
 
     <UserControl.Styles>
@@ -18,29 +18,6 @@
     </UserControl.Styles>
 
     <UserControl.DataTemplates>
-        <DataTemplate DataType="details:Fact">
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" MinWidth="80" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock
-                    Classes="muted"
-                    Margin="0,4"
-                    Text="{Binding Name}" />
-                <ui:Skeleton
-                    Grid.Column="1"
-                    Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}"
-                    IsVisible="{Binding Text, Converter={x:Static ObjectConverters.IsNull}}" />
-                <SelectableTextBlock
-                    Grid.Column="1"
-                    Margin="0,4"
-                    IsVisible="{Binding Text, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    Text="{Binding Text, Converter={x:Static details:DetailsConverters.BreakableText}}"
-                    TextWrapping="Wrap" />
-            </Grid>
-        </DataTemplate>
-
         <DataTemplate DataType="members:MemberRow">
             <Button
                 Classes="subtle"
@@ -209,10 +186,11 @@
                     Severity="Error"
                     Title="The command failed" />
             </StackPanel>
-            <ItemsControl IsVisible="{Binding Content.Facts.Count}" ItemsSource="{Binding Content.Facts}" />
+            <ContentPresenter Content="{Binding #View.ObjectCommand}" IsVisible="{Binding #View.ObjectCommand.IsVisible, FallbackValue=False}" />
+            <details:FactsView IsVisible="{Binding Content.Facts.Count}" Facts="{Binding Content.Facts}" />
             <StackPanel IsVisible="{Binding Content.Conversions.Count}" Spacing="4">
                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="In usual units, if it's" />
-                <ItemsControl ItemsSource="{Binding Content.Conversions}" />
+                <details:FactsView Facts="{Binding Content.Conversions}" />
             </StackPanel>
             <StackPanel IsVisible="{Binding Failures.Count}" Spacing="4">
                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Members with an exception" />

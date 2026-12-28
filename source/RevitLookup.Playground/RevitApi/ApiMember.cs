@@ -37,6 +37,16 @@ internal sealed record ApiMember
     public string? ReturnType { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the number of a <c>BuiltInParameter</c> or a <c>BuiltInCategory</c>, or <see langword="null" /> for another member.
+    /// </summary>
+    public string? Value { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the English label of an identifier, or <see langword="null" /> if the documentation of the Revit API contains none.
+    /// </summary>
+    public string? Label { get; init; }
+
+    /// <summary>
     ///     Gets a value indicating whether the property has a public setter.
     /// </summary>
     public bool CanWrite { get; init; }

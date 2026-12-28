@@ -45,6 +45,11 @@ internal sealed class RevitSearch<TDocument>(OpenObjects<TDocument> objects, IRe
             throw new ContractException(new DocumentClosedError());
         }
 
+        if (request.Category is { } category && elements.FindCategoryName(document, category) is { } categoryName)
+        {
+            request = request with { Category = categoryName };
+        }
+
         var filter = new SearchFilter<TDocument>(request, document, objects.Model, elements);
         var elementIds = elements.GetElementIds(document, request.Category, request.Class);
         yield return null;

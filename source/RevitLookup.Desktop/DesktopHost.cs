@@ -97,6 +97,7 @@ internal static class DesktopHost
         builder.Services.AddExplorer();
         builder.Services.AddInspector();
         builder.Services.AddGeometry();
+        builder.Services.AddReference();
         builder.Services.AddEvents();
         builder.Services.AddWorkspace();
         builder.Services.AddRevitIni();

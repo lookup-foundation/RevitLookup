@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json;
+using RevitLookup.Contracts.Inspection.Members;
 
 namespace RevitLookup.Playground.RevitApi;
 
@@ -70,6 +71,25 @@ internal sealed class ApiCatalog
     public IReadOnlyList<string>? GetEnumerationNames(string typeName)
     {
         return _types.TryGetValue(typeName, out var type) && type.BaseType == EnumerationType ? type.Members.Select(member => member.Name).ToArray() : null;
+    }
+
+    /// <summary>
+    ///     Finds the classes whose static properties return an identifier.
+    /// </summary>
+    /// <returns>The classes in the order of their names.</returns>
+    public IEnumerable<ApiType> FindTypeIdClasses()
+    {
+        return _types.Values.Where(static type => type.Members.Any(static member => member is { Kind: MemberKind.Property, IsStatic: true, ReturnType: "Autodesk.Revit.DB.ForgeTypeId" })).OrderBy(static type => type.Name, StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    ///     Returns the values of an enumeration.
+    /// </summary>
+    /// <param name="typeName">The full name of the enumeration.</param>
+    /// <returns>The values in the order of their declaration.</returns>
+    public IReadOnlyList<ApiMember> GetEnumerationValues(string typeName)
+    {
+        return _types[typeName].Members;
     }
 
     private static ApiType[] ReadTypes()

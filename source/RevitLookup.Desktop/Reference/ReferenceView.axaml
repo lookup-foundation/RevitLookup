@@ -2,23 +2,202 @@
     x:Class="RevitLookup.Desktop.Reference.ReferenceView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
+    xmlns:elements="using:RevitLookup.Desktop.Reference.Elements"
+    xmlns:explorer="using:RevitLookup.Desktop.Explorer"
+    xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:reference="using:RevitLookup.Desktop.Reference"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:tree="using:RevitLookup.Desktop.Reference.Tree"
     xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:windows="using:RevitLookup.Desktop.Windows"
+    x:Name="View"
     x:DataType="reference:ReferenceViewModel">
 
-    <sections:SectionLayout Header="Reference">
+    <sections:SectionLayout
+        x:Name="Layout"
+        Header="Reference"
+        IsDetailsVisible="{Binding Inspector.Details.IsVisible, Mode=OneWayToSource}"
+        IsDetailsVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
+        IsSideSearchOpen="{Binding Tree.IsSearchOpen}">
+        <sections:SectionLayout.SideTools>
+            <Button
+                Classes="subtle icon"
+                AutomationProperties.Name="Search"
+                Command="{Binding Tree.OpenSearchCommand}"
+                ToolTip.Tip="Search (Ctrl+K)">
+                <ui:SymbolIcon Symbol="Search" />
+            </Button>
+        </sections:SectionLayout.SideTools>
+        <sections:SectionLayout.SideSearchBox>
+            <explorer:ExplorerSearchBox DataContext="{Binding Tree}" Tree="{Binding #Tree}" />
+        </sections:SectionLayout.SideSearchBox>
         <sections:SectionLayout.Side>
-            <Panel />
+            <tree:IdentifierTreeView
+                x:Name="Tree"
+                DataContext="{Binding Tree}"
+                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).OpenNewWindowCommand}" />
         </sections:SectionLayout.Side>
+        <sections:SectionLayout.Tools>
+            <Panel>
+                <Grid
+                    ColumnDefinitions="*,240"
+                    ColumnSpacing="8"
+                    IsVisible="{Binding !IsInspecting}">
+                    <TextBlock
+                        Margin="4,0,0,0"
+                        VerticalAlignment="Center"
+                        Text="{Binding CountText}" />
+                    <TextBox
+                        x:Name="SearchBox"
+                        Classes="clearButton"
+                        Grid.Column="1"
+                        AutomationProperties.Name="Search"
+                        PlaceholderText="Search identifiers"
+                        Text="{Binding SearchText}">
+                        <TextBox.InnerLeftContent>
+                            <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
+                        </TextBox.InnerLeftContent>
+                    </TextBox>
+                </Grid>
+                <inspector:InspectorToolsView
+                    x:Name="MemberTools"
+                    DataContext="{Binding Inspector}"
+                    IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}" />
+            </Panel>
+        </sections:SectionLayout.Tools>
         <sections:SectionLayout.Details>
-            <Panel />
+            <Panel>
+                <reference:IdentifierView IsVisible="{Binding !HasMembers}" />
+                <details:DetailsView DataContext="{Binding Inspector.Details}" IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}">
+                    <details:DetailsView.ObjectCommand>
+                        <elements:ElementsView DataContext="{Binding #View.((reference:ReferenceViewModel)DataContext).Elements}" IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasElementsOfObject}" />
+                    </details:DetailsView.ObjectCommand>
+                </details:DetailsView>
+            </Panel>
         </sections:SectionLayout.Details>
-        <ui:EmptyState Header="Reference" Description="This section is in development">
-            <ui:EmptyState.Icon>
-                <ui:SymbolIcon Symbol="Library" />
-            </ui:EmptyState.Icon>
-        </ui:EmptyState>
+
+        <Panel>
+            <Grid IsVisible="{Binding !IsInspecting}" RowDefinitions="Auto,Auto,*">
+                <ui:InfoBar
+                    Margin="8,8,8,0"
+                    IsClosable="False"
+                    IsOpen="{Binding IsWaiting, Mode=OneWay}"
+                    IsVisible="{Binding IsWaiting}"
+                    Message="Revit responds after the active tool or dialog closes."
+                    Severity="Warning"
+                    Title="Waiting for Revit" />
+                <ui:InfoBar
+                    Grid.Row="1"
+                    Margin="8,8,8,0"
+                    IsClosable="False"
+                    IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Message="{Binding ErrorMessage}"
+                    Severity="Error"
+                    Title="The reading of the identifiers failed">
+                    <ui:InfoBar.ActionButton>
+                        <Button Command="{Binding LoadCommand}" Content="Try Again" />
+                    </ui:InfoBar.ActionButton>
+                </ui:InfoBar>
+                <DataGrid
+                    x:Name="Table"
+                    Classes="subtle"
+                    Grid.Row="2"
+                    AutoGenerateColumns="False"
+                    GridLinesVisibility="None"
+                    HorizontalScrollBarVisibility="Disabled"
+                    IsReadOnly="True"
+                    IsVisible="{Binding !IsEmpty}"
+                    SelectedItem="{Binding SelectedRow}"
+                    ContextRequested="OnTableContextRequested"
+                    DoubleTapped="OnTableDoubleTapped">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn
+                            Width="5*"
+                            x:DataType="reference:IdentifierRow"
+                            Binding="{Binding Name}"
+                            CustomSortComparer="{x:Static reference:IdentifierRow.NameComparer}"
+                            Header="Name" />
+                        <DataGridTextColumn
+                            Width="144"
+                            x:DataType="reference:IdentifierRow"
+                            Binding="{Binding ClassName}"
+                            CustomSortComparer="{x:Static reference:IdentifierRow.ClassComparer}"
+                            Header="Class"
+                            IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasSeveralClasses}" />
+                        <DataGridTemplateColumn
+                            Width="3*"
+                            x:DataType="reference:IdentifierRow"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static reference:IdentifierRow.LabelComparer}"
+                            Header="Label">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="reference:IdentifierRow">
+                                    <Panel>
+                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                        <ui:Skeleton
+                                            Width="80"
+                                            Margin="12,0"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding !IsRead}" />
+                                    </Panel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <!-- The smallest width fits a number of BuiltInParameter and the header with the icon of the sorting. A type ID is longer than the column. -->
+                        <DataGridTemplateColumn
+                            Width="2*"
+                            MinWidth="85"
+                            x:DataType="reference:IdentifierRow"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static reference:IdentifierRow.ValueComparer}"
+                            Header="Value">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="reference:IdentifierRow">
+                                    <Panel>
+                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Value}" TextTrimming="CharacterEllipsis" />
+                                        <ui:Skeleton
+                                            Width="80"
+                                            Margin="12,0"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding IsValuePending}" />
+                                    </Panel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <ui:EmptyState Grid.Row="2" Header="No identifiers found" IsVisible="{Binding IsEmpty}">
+                    <ui:EmptyState.Icon>
+                        <ui:SymbolIcon Symbol="Search" />
+                    </ui:EmptyState.Icon>
+                    <Button Command="{Binding ClearSearchCommand}" Content="Clear Search" />
+                </ui:EmptyState>
+            </Grid>
+
+            <inspector:InspectorView
+                x:Name="Members"
+                DataContext="{Binding Inspector}"
+                IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}"
+                IsWaiting="{Binding #View.((reference:ReferenceViewModel)DataContext).IsWaiting}" />
+            <ui:EmptyState
+                Margin="24"
+                Description="{Binding Failure.Reason}"
+                Header="{Binding Failure.Title}"
+                IsVisible="{Binding Failure, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <ui:EmptyState.Icon>
+                    <ui:SymbolIcon Symbol="ErrorCircle" />
+                </ui:EmptyState.Icon>
+                <Button
+                    x:Name="RetryButton"
+                    Command="{Binding OpenMembersCommand}"
+                    CommandParameter="{Binding OpenIdentifier}"
+                    Content="Try Again" />
+            </ui:EmptyState>
+        </Panel>
     </sections:SectionLayout>
 
 </UserControl>

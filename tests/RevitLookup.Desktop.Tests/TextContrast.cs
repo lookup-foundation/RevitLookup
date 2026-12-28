@@ -15,6 +15,7 @@
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -44,9 +45,15 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
         using var frame = window.CaptureRenderedFrame()!;
 
         return window.FindVisible<TextBlock>()
-            .Where(text => text.IsEffectivelyEnabled && !string.IsNullOrEmpty(text.Text))
+            .Where(text => text.IsEffectivelyEnabled && !string.IsNullOrEmpty(text.Text) && !IsBelowWindow(text))
             .Select(text => Measure(text, GetColor(frame, window.GetPlace(text).TopLeft)))
             .ToArray();
+
+        // A table and a tree create the row after the last visible one
+        bool IsBelowWindow(TextBlock text)
+        {
+            return text.GetVisualAncestors().Any(static visual => visual is DataGridRow or TreeDataGridRow) && window.GetPlace(text).Top >= window.ClientSize.Height;
+        }
     }
 
     private static TextContrast Measure(TextBlock text, Color background)

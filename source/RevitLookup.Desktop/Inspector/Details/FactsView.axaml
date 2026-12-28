@@ -1,0 +1,37 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Details.FactsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
+    x:Name="View">
+
+    <ItemsControl ItemsSource="{Binding #View.Facts}">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="details:Fact">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" MinWidth="80" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Margin="0,4"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding Name}" />
+                    <ui:Skeleton
+                        Grid.Column="1"
+                        Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}"
+                        IsVisible="{Binding Text, Converter={x:Static ObjectConverters.IsNull}}" />
+                    <SelectableTextBlock
+                        Grid.Column="1"
+                        Margin="0,4"
+                        IsVisible="{Binding Text, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Text="{Binding Text, Converter={x:Static details:DetailsConverters.BreakableText}}"
+                        TextWrapping="Wrap" />
+                </Grid>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+</UserControl>

@@ -139,7 +139,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
             "Name" => Name,
             "UniqueId" => UniqueId,
             "VersionGuid" or "ExportId" => StableHash.CreateGuid($"{id}:{memberName}"),
-            "Category" => CreateCategory(),
+            "Category" => category.CreateObject(document),
             "Document" => document,
             "LevelId" => FindLevel() is { } level ? level : InvalidElementId,
             "CreatedPhaseId" when category.HasLevel => new SampleObject("Autodesk.Revit.DB.Phase", "New Construction"),
@@ -206,27 +206,6 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
         {
             "Value" or "IntegerValue" => id,
             _ => null
-        };
-    }
-
-    private SampleObject CreateCategory()
-    {
-        return new SampleObject("Autodesk.Revit.DB.Category", category.Name)
-        {
-            Values = memberName => memberName switch
-            {
-                "Name" => category.Name,
-                "BuiltInCategory" => Enumeration(category.BuiltInCategory),
-                "Id" => new SampleObject("Autodesk.Revit.DB.ElementId", category.BuiltInCategory),
-                "CategoryType" => Enumeration(category.Name is "Grids" or "Levels" ? "Annotation" : "Model"),
-                "Material" => NullObject,
-                "HasMaterialQuantities" => category.HasLevel,
-                "LineColor" => Color("#000000"),
-                "Parent" => NullObject,
-                "IsVisibleInUI" or "IsCuttable" or "IsValid" or "AllowsBoundParameters" => true,
-                "GetElements" => Collection(document.GetElements(category.Name)),
-                _ => null
-            }
         };
     }
 }

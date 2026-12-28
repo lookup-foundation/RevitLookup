@@ -35,7 +35,7 @@ namespace RevitLookup.Desktop.Explorer;
 /// <summary>
 ///     Represents the tree of a section, its search, and the selection of Revit.
 /// </summary>
-internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
+internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch, IDisposable
 {
     /// <summary>
     ///     The time between the last typed character and the search.
@@ -231,6 +231,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     ///     Gets the text of the empty search, which names what the search finds.
     /// </summary>
     public string SearchPrompt => _section is Section.Model ? "Name, ID, UniqueId, or path" : "Name or path";
+
+    IRelayCommand ITreeSearch.OpenMatchCommand => OpenMatchCommand;
 
     /// <summary>
     ///     Gets a value indicating whether the tree has elements that a person can group.

@@ -21,7 +21,7 @@ using Avalonia.Interactivity;
 namespace RevitLookup.Desktop.Explorer;
 
 /// <summary>
-///     Represents the search of the tree.
+///     Represents the search of a tree.
 /// </summary>
 internal sealed partial class ExplorerSearchBox : TextBox
 {
@@ -38,12 +38,12 @@ internal sealed partial class ExplorerSearchBox : TextBox
     ///     Gets or sets the tree that receives the focus after the search.
     /// </summary>
     [GeneratedStyledProperty]
-    public partial ExplorerView? Tree { get; set; }
+    public partial ITreeView? Tree { get; set; }
 
     /// <inheritdoc />
     protected override Type StyleKeyOverride => typeof(TextBox);
 
-    private ExplorerViewModel ViewModel => (ExplorerViewModel)DataContext!;
+    private ITreeSearch ViewModel => (ITreeSearch)DataContext!;
 
     /// <inheritdoc />
     protected override void OnKeyDown(KeyEventArgs eventArgs)

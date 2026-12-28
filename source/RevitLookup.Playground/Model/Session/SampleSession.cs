@@ -52,6 +52,7 @@ internal sealed class SampleSession
         Updaters = SampleRegistries.CreateUpdaters();
         Schemas = SampleRegistries.CreateSchemas(() => Document);
         ExternalServices = SampleRegistries.CreateExternalServices();
+        Identifiers = new SampleIdentifiers(catalog);
         Root = CreateRoot();
 
         OpenDocument();
@@ -126,6 +127,11 @@ internal sealed class SampleSession
     ///     Gets the external services.
     /// </summary>
     public IReadOnlyList<SampleObject> ExternalServices { get; }
+
+    /// <summary>
+    ///     Gets the identifiers of the Revit API.
+    /// </summary>
+    public SampleIdentifiers Identifiers { get; }
 
     /// <summary>
     ///     Gets the objects that open by their key without a document.

@@ -456,6 +456,29 @@ internal sealed class RevitIniViewTests
     }
 
     [Test]
+    [Arguments("On")]
+    [Arguments("Section")]
+    [Arguments("Name")]
+    [Arguments("Value")]
+    [Arguments("Default")]
+    public async Task Table_HeaderClick_SortsEntries(string headerText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        var column = window.FindVisible<DataGrid>().Single().Columns.Single(column => column.Header as string == headerText);
+        var header = window.FindVisible<DataGridColumnHeader>().Single(header => header.Content as string == headerText);
+
+        // Act
+        Click(window, header);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var rows = window.FindVisible<DataGridRow>().OrderBy(static row => row.Index).Select(static row => (EntryRow)row.DataContext!).ToArray();
+        await Assert.That(rows).IsEquivalentTo(rows.Order(Comparer<EntryRow>.Create(column.CustomSortComparer.Compare)), CollectionOrdering.Matching);
+    }
+
+    [Test]
     [Arguments(900)]
     [Arguments(1200)]
     public async Task Table_Width_FitsColumns(int width, CancellationToken cancellationToken)

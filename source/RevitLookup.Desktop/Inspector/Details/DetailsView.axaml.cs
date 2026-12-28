@@ -13,9 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input.Platform;
-using Avalonia.Interactivity;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -32,8 +31,13 @@ internal sealed partial class DetailsView : UserControl
     public DetailsView()
     {
         InitializeComponent();
-        AddHandler(SelectableTextBlock.CopyingToClipboardEvent, OnTextCopyingToClipboard);
     }
+
+    /// <summary>
+    ///     Gets or sets the command of the section for the object, which the pane shows above the facts.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial Control? ObjectCommand { get; set; }
 
     /// <inheritdoc />
     protected override void OnDataContextChanged(EventArgs eventArgs)
@@ -50,17 +54,6 @@ internal sealed partial class DetailsView : UserControl
         if (eventArgs.PropertyName is nameof(DetailsViewModel.Source))
         {
             Scroll.Offset = default;
-        }
-    }
-
-    private void OnTextCopyingToClipboard(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (eventArgs.Source is SelectableTextBlock { SelectedText: { Length: > 0 } text } textBlock && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-        {
-            // If the whole text is selected, the copy also contains the digits that the rounding hides
-            var completeText = text == textBlock.Text ? (textBlock.DataContext as Fact)?.CompleteText : null;
-            eventArgs.Handled = true;
-            _ = clipboard.SetTextAsync(completeText ?? DetailsConverters.RemoveLineBreaks(text));
         }
     }
 }

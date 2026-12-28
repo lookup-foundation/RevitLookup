@@ -18,7 +18,7 @@ using StreamJsonRpc;
 namespace RevitLookup.Contracts.Tools;
 
 /// <summary>
-///     Defines a contract that reads the modules, finds the files with the settings of Revit, and runs the commands of an object.
+///     Defines a contract that reads the modules and the identifiers of the API, finds the files with the settings of Revit, and runs the commands of an object.
 /// </summary>
 [JsonRpcContract]
 [GenerateShape(IncludeMethods = MethodShapeFlags.PublicInstance)]
@@ -34,6 +34,33 @@ public partial interface ITools
     /// </returns>
     [JsonRpcMethod("tools/getModules")]
     Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Lists the identifiers of the Revit API without their labels.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the classes with their identifiers.
+    /// </returns>
+    /// <remarks>
+    ///     The call doesn't wait for the Revit thread.
+    ///     <see cref="ReadIdentifiersAsync" /> returns the labels and the values of each <c>ForgeTypeId</c>.
+    /// </remarks>
+    [JsonRpcMethod("tools/getIdentifiers")]
+    Task<GetIdentifiersResult> GetIdentifiersAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Reads the labels and the values of the identifiers of a class.
+    /// </summary>
+    /// <param name="request">The class.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the class with all its identifiers.
+    /// </returns>
+    [JsonRpcMethod("tools/readIdentifiers")]
+    Task<IdentifierClass> ReadIdentifiersAsync(ReadIdentifiersRequest request, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Finds the files that contain the settings of the running Revit.

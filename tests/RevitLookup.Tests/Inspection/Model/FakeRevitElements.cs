@@ -119,6 +119,13 @@ internal sealed class FakeRevitElements(FakeRevitModel model, FakeTimeProvider t
     }
 
     /// <inheritdoc />
+    /// <remarks>The name of a category in <c>BuiltInCategory</c> is the name of the category after <c>OST_</c>.</remarks>
+    public string? FindCategoryName(SampleDocument document, string builtInCategory)
+    {
+        return builtInCategory.StartsWith("OST_", StringComparison.Ordinal) ? builtInCategory[4..] : null;
+    }
+
+    /// <inheritdoc />
     public double GetElevation(object level)
     {
         return ((SampleLevel)level).Elevation;
@@ -140,6 +147,12 @@ internal sealed class FakeRevitElements(FakeRevitModel model, FakeTimeProvider t
     public Func<object, ProjectValue?> CreateParameterReader(string name)
     {
         return element => ((SampleElement)element).Parameters.GetValueOrDefault(name);
+    }
+
+    /// <inheritdoc />
+    public Func<object, bool> CreateParameterCheck(string name)
+    {
+        return element => ((SampleElement)element).Parameters.ContainsKey(name);
     }
 
     /// <summary>

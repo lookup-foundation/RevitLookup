@@ -24,6 +24,8 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 const int firstVersion = 2021;
 const int lastVersion = 2027;
@@ -117,9 +119,9 @@ var types = new SortedDictionary<string, ExportedType>(StringComparer.Ordinal);
 
 for (var version = firstVersion; version <= lastVersion; version++)
 {
-    using var api = new RevitApiMetadata(packageNames.Select(packageName => FindAssembly(packageName, version)));
+    using var api = new RevitApiMetadata(packageNames.Select(packageName => FindFile(packageName, version, "*.dll")), new IdentifierLabels(FindFile(packageNames[0], version, "RevitAPI.xml")));
 
-    var pendingNames = new Queue<string>(typeNames);
+    var pendingNames = new Queue<string>([.. typeNames, .. api.FindIdentifierClasses()]);
     var visitedNames = new HashSet<string>();
     while (pendingNames.TryDequeue(out var name))
     {
@@ -151,7 +153,7 @@ var path = Path.Combine(GetScriptDirectory(), "RevitApi.json");
 File.WriteAllText(path, Write(types));
 Console.WriteLine($"{path}: {types.Count} types");
 
-string FindAssembly(string packageName, int version)
+string FindFile(string packageName, int version, string pattern)
 {
     var packageDirectory = Path.Combine(packagesDirectory, packageName);
     var latest = Directory.Exists(packageDirectory)
@@ -160,7 +162,7 @@ string FindAssembly(string packageName, int version)
 
     return latest is null
         ? throw new InvalidOperationException($"The package {packageName} for Revit {version} isn't downloaded. Build the solution for Revit {version}.")
-        : Directory.GetFiles(latest, "*.dll", SearchOption.AllDirectories).Single();
+        : Directory.GetFiles(latest, pattern, SearchOption.AllDirectories).Single();
 }
 
 static string GetScriptDirectory([CallerFilePath] string scriptPath = "")
@@ -237,6 +239,10 @@ internal sealed record ApiParameter(string Name, string Type, string? DefaultVal
 
 internal sealed record ApiMember(string Kind, string Name, string? ReturnType, bool CanWrite, bool IsStatic, bool IsPrivate, IReadOnlyList<ApiParameter> Parameters)
 {
+    public string? Value { get; init; }
+
+    public string? Label { get; init; }
+
     public string Signature => $"{(IsPrivate ? "private " : string.Empty)}{Kind} {ReturnType} {Name}({string.Join(", ", Parameters.Select(parameter => parameter.Type))})";
 
     public IEnumerable<string> ReferencedTypes => ReturnType is null ? [] : Parameters.Select(parameter => parameter.Type).Append(ReturnType);
@@ -247,6 +253,16 @@ internal sealed record ApiMember(string Kind, string Name, string? ReturnType, b
         if (ReturnType is not null)
         {
             json["returnType"] = ReturnType;
+        }
+
+        if (Value is not null)
+        {
+            json["value"] = Value;
+        }
+
+        if (Label is not null)
+        {
+            json["label"] = Label;
         }
 
         if (CanWrite)
@@ -283,15 +299,64 @@ internal sealed record ApiMember(string Kind, string Name, string? ReturnType, b
 }
 
 /// <summary>
+///     Reads the English labels of the identifiers from the documentation of the Revit API.
+/// </summary>
+/// <remarks>The documentation doesn't contain the labels of <c>BuiltInCategory</c>.</remarks>
+internal sealed partial class IdentifierLabels(string path)
+{
+    private readonly Dictionary<string, string> _summaries = XDocument.Load(path)
+        .Descendants("member")
+        .DistinctBy(static member => member.Attribute("name")!.Value[2..])
+        .ToDictionary(static member => member.Attribute("name")!.Value[2..].Replace("SpecTypeId.", "SpecTypeId+"), static member => member.Element("summary")?.Value.Trim() ?? "");
+
+    public string? Find(string typeName, string name)
+    {
+        var separator = typeName.EndsWith("SpecTypeId", StringComparison.Ordinal) ? '+' : '.';
+        if (!_summaries.TryGetValue($"{typeName}{separator}{name}", out var summary))
+        {
+            return null;
+        }
+
+        return typeName.Split('.')[^1] switch
+        {
+            "BuiltInParameter" or "ParameterTypeId" => ParameterLabel.Match(summary) is { Success: true } match ? match.Groups[1].Value : null,
+            "SymbolTypeId" => RepairEncoding(SymbolLabel.Match(summary).Groups[1].Value),
+            _ => RepairEncoding(char.ToUpperInvariant(summary[0]) + summary[1..].Split(", in discipline")[0].TrimEnd('.'))
+        };
+    }
+
+    [GeneratedRegex("^\"([^\"]*)\"")]
+    private static partial Regex ParameterLabel { get; }
+
+    [GeneratedRegex("^Symbol (.+?), indicating")]
+    private static partial Regex SymbolLabel { get; }
+
+    /// <summary>
+    ///     Repairs a text in UTF-8 that the documentation contains in the encoding of Windows.
+    /// </summary>
+    private static string RepairEncoding(string text)
+    {
+        return text.All(char.IsAscii) ? text : Encoding.UTF8.GetString(CodePagesEncodingProvider.Instance.GetEncoding(1252)!.GetBytes(text));
+    }
+}
+
+/// <summary>
 ///     Reads the types of the assemblies of one version of Revit from their metadata.
 /// </summary>
 internal sealed class RevitApiMetadata : IDisposable
 {
+    private const string TypeIdName = "Autodesk.Revit.DB.ForgeTypeId";
+
+    private static readonly string[] IdentifierEnumerations = ["Autodesk.Revit.DB.BuiltInCategory", "Autodesk.Revit.DB.BuiltInParameter"];
+
     private readonly List<PEReader> _assemblies = [];
+    private readonly IdentifierLabels _labels;
     private readonly Dictionary<string, (MetadataReader Reader, TypeDefinition Definition)> _types = [];
 
-    public RevitApiMetadata(IEnumerable<string> paths)
+    public RevitApiMetadata(IEnumerable<string> paths, IdentifierLabels labels)
     {
+        _labels = labels;
+
         foreach (var path in paths)
         {
             var assembly = new PEReader(File.OpenRead(path));
@@ -301,9 +366,9 @@ internal sealed class RevitApiMetadata : IDisposable
             foreach (var handle in reader.TypeDefinitions)
             {
                 var definition = reader.GetTypeDefinition(handle);
-                if ((definition.Attributes & TypeAttributes.VisibilityMask) is TypeAttributes.Public)
+                if ((definition.Attributes & TypeAttributes.VisibilityMask) is TypeAttributes.Public or TypeAttributes.NestedPublic)
                 {
-                    _types[$"{reader.GetString(definition.Namespace)}.{reader.GetString(definition.Name)}"] = (reader, definition);
+                    _types[TypeNameProvider.Instance.GetTypeFromDefinition(reader, handle, rawTypeKind: 0)] = (reader, definition);
                 }
             }
         }
@@ -319,6 +384,11 @@ internal sealed class RevitApiMetadata : IDisposable
         return _types.TryGetValue(name, out var type) && GetBaseType(type.Reader, type.Definition) == "System.Enum";
     }
 
+    public IEnumerable<string> FindIdentifierClasses()
+    {
+        return _types.Where(static type => ReadProperties(type.Value.Reader, type.Value.Definition).Any(IsIdentifier)).Select(static type => type.Key);
+    }
+
     public ApiType? ReadType(string name)
     {
         if (!_types.TryGetValue(name, out var type))
@@ -329,8 +399,15 @@ internal sealed class RevitApiMetadata : IDisposable
         var (reader, definition) = type;
         var baseType = GetBaseType(reader, definition);
 
-        return baseType == "System.Enum"
-            ? new ApiType(baseType, ReadValues(reader, definition).ToArray())
+        if (baseType == "System.Enum")
+        {
+            return new ApiType(baseType, ReadValues(reader, definition).Select(value => IdentifierEnumerations.Contains(name) ? value with { Label = _labels.Find(name, value.Name) } : value with { Value = null }).ToArray());
+        }
+
+        var identifiers = ReadProperties(reader, definition).Where(IsIdentifier).Select(property => property with { Label = _labels.Find(name, property.Name) }).ToArray();
+
+        return identifiers.Length > 0
+            ? new ApiType(BaseType: null, identifiers)
             : new ApiType(baseType is not null && _types.ContainsKey(baseType) ? baseType : null, [.. ReadFields(reader, definition), .. ReadProperties(reader, definition), .. ReadMethods(reader, definition), .. ReadEvents(reader, definition)]);
     }
 
@@ -350,7 +427,12 @@ internal sealed class RevitApiMetadata : IDisposable
         return definition.GetFields()
             .Select(reader.GetFieldDefinition)
             .Where(static field => field.Attributes.HasFlag(FieldAttributes.Literal))
-            .Select(field => new ApiMember("field", reader.GetString(field.Name), ReturnType: null, CanWrite: false, IsStatic: false, IsPrivate: false, []));
+            .Select(field => new ApiMember("field", reader.GetString(field.Name), ReturnType: null, CanWrite: false, IsStatic: false, IsPrivate: false, []) { Value = ReadConstant(reader, reader.GetConstant(field.GetDefaultValue())) });
+    }
+
+    private static bool IsIdentifier(ApiMember member)
+    {
+        return member is { IsStatic: true, IsPrivate: false, ReturnType: TypeIdName };
     }
 
     private static IEnumerable<ApiMember> ReadFields(MetadataReader reader, TypeDefinition definition)
@@ -422,7 +504,12 @@ internal sealed class RevitApiMetadata : IDisposable
         }
 
         var constant = reader.GetConstant(handle);
-        return constant.TypeCode is ConstantTypeCode.NullReference ? "null" : FormattableString.Invariant($"{reader.GetBlobReader(constant.Value).ReadConstant(constant.TypeCode)}");
+        return constant.TypeCode is ConstantTypeCode.NullReference ? "null" : ReadConstant(reader, constant);
+    }
+
+    private static string ReadConstant(MetadataReader reader, Constant constant)
+    {
+        return FormattableString.Invariant($"{reader.GetBlobReader(constant.Value).ReadConstant(constant.TypeCode)}");
     }
 
     private static bool IsPublic(MethodDefinition method)

@@ -13,11 +13,14 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Search;
+using RevitLookup.Contracts.Tree;
 using RevitLookup.Inspection.Elements;
 using RevitLookup.Search;
 using RevitLookup.Tests.Inspection;
 using RevitLookup.Tests.Inspection.Model;
+using RevitLookup.Tests.Tree;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Tests.Search;
@@ -63,6 +66,8 @@ internal sealed class RevitSearchTests : IDisposable
     [Arguments("brick", null, null, null, "203,202,201")]
     [Arguments(null, "walls", null, null, "204,203,202,201")]
     [Arguments(null, "Wall", null, null, "")]
+    [Arguments(null, "OST_Walls", null, null, "204,203,202,201")]
+    [Arguments(null, "OST_Roofs", null, null, "")]
     [Arguments(null, null, "SampleWall", null, "204,203,202,201")]
     [Arguments(null, null, "RevitLookup.Tests.Inspection.Model.SampleLevel", null, "20,10")]
     [Arguments(null, null, "Wall", null, "")]
@@ -92,6 +97,73 @@ internal sealed class RevitSearchTests : IDisposable
 
         // Assert
         await Assert.That(string.Join(",", GetElementIds(result))).IsEqualTo(expectedElements);
+    }
+
+    [Test]
+    [Arguments("Length", null, "202,201")]
+    [Arguments("Length", "Length > 5000", "201")]
+    [Arguments("Height", null, "")]
+    public async Task Find_Parameter_ReturnsElementsThatHaveIt(string parameter, string? condition, string expectedElements, CancellationToken cancellationToken)
+    {
+        // Act
+        var result = await FindAsync(new FindElementsRequest { Parameter = parameter, Conditions = condition is null ? [] : [condition], Skip = 0, Take = 100 }, cancellationToken);
+
+        // Assert
+        await Assert.That(string.Join(",", GetElementIds(result))).IsEqualTo(expectedElements);
+    }
+
+    [Test]
+    public async Task Find_BuiltInCategory_EqualsGroupOfTree(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var treeClient = new TreeClient();
+        var search = new RevitSearch<SampleDocument>(treeClient.Connection.Objects, treeClient.Elements);
+        SampleBuilding.AddTo(treeClient.Document);
+        treeClient.Document.Add(new SampleElement { Id = 205, Name = "Wall opening", Category = "Walls" });
+        var walls = (await treeClient.GetRootsAsync(TreeGrouping.Category, cancellationToken)).Single(static row => row.Name == "Walls");
+
+        // Act
+        var result = await treeClient.Connection.CompleteAsync(search.FindAsync(new FindElementsRequest { Category = "OST_Walls", Conditions = [], Skip = 0, Take = 100 }, cancellationToken));
+
+        // Assert
+        await Assert.That(GetElementIds(result)).IsEquivalentTo(await ReadElementIdsAsync(walls));
+
+        return;
+
+        async Task<IEnumerable<long>> ReadElementIdsAsync(TreeRow row)
+        {
+            if (row.ChildCount == 0)
+            {
+                var description = await treeClient.Connection.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [row.ObjectId!] }, cancellationToken));
+
+                return [description.Objects[0].Element!.ElementId];
+            }
+
+            var children = await treeClient.GetChildrenAsync(row, cancellationToken);
+            var elementIds = new List<long>();
+
+            foreach (var child in children.Rows)
+            {
+                elementIds.AddRange(await ReadElementIdsAsync(child));
+            }
+
+            return elementIds;
+        }
+    }
+
+    [Test]
+    public async Task Find_CountOnly_OpensNoElement(CancellationToken cancellationToken)
+    {
+        // Act
+        var result = await FindAsync(new FindElementsRequest { Category = "OST_Walls", Conditions = [], Skip = 0, Take = 0 }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.TotalCount).IsEqualTo(4);
+            await Assert.That(result.Objects).IsEmpty();
+            await Assert.That(_client.Objects.Registry.Count).IsEqualTo(0);
+        }
     }
 
     [Test]

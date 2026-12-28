@@ -32,6 +32,7 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
     private readonly List<(ParameterCondition Condition, Func<object, ProjectValue?> ReadParameter)> _conditions = [];
     private readonly TDocument _document;
     private readonly IRevitElements<TDocument> _elements;
+    private readonly Func<object, bool>? _hasParameter;
     private readonly Dictionary<long, bool> _levels = [];
     private readonly IRevitModel<TDocument> _model;
     private readonly FindElementsRequest _request;
@@ -50,6 +51,7 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
         _document = document;
         _model = model;
         _elements = elements;
+        _hasParameter = request.Parameter is { } parameter ? elements.CreateParameterCheck(parameter) : null;
 
         foreach (var text in request.Conditions)
         {
@@ -74,7 +76,7 @@ internal sealed class SearchFilter<TDocument> where TDocument : class
             return false;
         }
 
-        return _model.FindElement(_document, elementId) is { } element && HasName(element) && _conditions.TrueForAll(item => IsMet(item.Condition, item.ReadParameter(element)));
+        return _model.FindElement(_document, elementId) is { } element && HasName(element) && (_hasParameter is null || _hasParameter.Invoke(element)) && _conditions.TrueForAll(item => IsMet(item.Condition, item.ReadParameter(element)));
     }
 
     private bool HasProperties(ElementProperties properties)

@@ -24,7 +24,7 @@ using RevitLookup.Playground.Sessions;
 namespace RevitLookup.Playground.Tools;
 
 /// <summary>
-///     Represents the modules, the files with the settings, and the commands of the emulated Revit.
+///     Represents the modules, the identifiers, the files with the settings, and the commands of the emulated Revit.
 /// </summary>
 /// <param name="revit">The Revit with the document.</param>
 /// <param name="queue">The queue of the requests.</param>
@@ -38,6 +38,20 @@ internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, Ope
     public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
     {
         return Task.FromResult(new GetModulesResult { Modules = RevitModules.Create(revit.Session.RevitVersion) });
+    }
+
+    /// <inheritdoc />
+    public Task<GetIdentifiersResult> GetIdentifiersAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new GetIdentifiersResult { Classes = revit.Session.Identifiers.Names });
+    }
+
+    /// <inheritdoc />
+    public async Task<IdentifierClass> ReadIdentifiersAsync(ReadIdentifiersRequest request, CancellationToken cancellationToken)
+    {
+        var identifierClass = revit.Session.Identifiers.Classes.FirstOrDefault(identifierClass => identifierClass.Name == request.Class) ?? throw new ContractException(new NotFoundError { MissingPart = request.Class });
+
+        return await queue.RunAsync(() => identifierClass, cancellationToken);
     }
 
     /// <inheritdoc />

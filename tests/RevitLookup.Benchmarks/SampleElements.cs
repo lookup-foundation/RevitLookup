@@ -92,6 +92,9 @@ internal sealed class SampleElements(SampleDocument document) : IRevitElements<S
     public string GetCategoryName(SampleDocument categoryDocument, long categoryId) => FormattableString.Invariant($"Category {categoryId}");
 
     /// <inheritdoc />
+    public string? FindCategoryName(SampleDocument categoryDocument, string builtInCategory) => null;
+
+    /// <inheritdoc />
     public double GetElevation(object level) => ((SampleElement)level).Properties.ElementId;
 
     /// <inheritdoc />
@@ -102,6 +105,9 @@ internal sealed class SampleElements(SampleDocument document) : IRevitElements<S
 
     /// <inheritdoc />
     public Func<object, ProjectValue?> CreateParameterReader(string name) => static _ => null;
+
+    /// <inheritdoc />
+    public Func<object, bool> CreateParameterCheck(string name) => static _ => false;
 
     private static SampleElement CreateElement(int id)
     {

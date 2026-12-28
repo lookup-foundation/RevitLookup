@@ -90,11 +90,21 @@ internal static partial class SampleCommands
             .ToArray();
     }
 
+    /// <summary>
+    ///     Inserts a space before each word of a name in the Revit API.
+    /// </summary>
+    /// <param name="name">The name, for example <c>ArchitecturalWall</c>.</param>
+    /// <returns>The words of the name.</returns>
+    public static string SeparateWords(string name)
+    {
+        return WordStart.Replace(name, " ");
+    }
+
     private static SampleObject CreateCommand(string postableCommand)
     {
         var shortcut = Shortcuts.GetValueOrDefault(postableCommand);
 
-        return new SampleObject("Autodesk.Revit.UI.RevitCommandId", WordStart.Replace(postableCommand, " "))
+        return new SampleObject("Autodesk.Revit.UI.RevitCommandId", SeparateWords(postableCommand))
         {
             Key = $"Commands[\"{postableCommand}\"]",
             Alias = postableCommand,

@@ -137,6 +137,15 @@ internal sealed class RevitElements : IRevitElements<Document>
     }
 
     /// <inheritdoc />
+    public string? FindCategoryName(Document document, string builtInCategory)
+    {
+        // The method also converts the text of a number, which can be the name of a category
+        return builtInCategory.StartsWith("OST_", StringComparison.OrdinalIgnoreCase) && Enum.TryParse<BuiltInCategory>(builtInCategory, ignoreCase: true, out var category)
+            ? GetCategoryName(document, (long)category)
+            : null;
+    }
+
+    /// <inheritdoc />
     public double GetElevation(object level)
     {
         return level is Level { Elevation: var elevation } ? elevation : 0;
@@ -158,16 +167,53 @@ internal sealed class RevitElements : IRevitElements<Document>
     /// <remarks>If two parameters have the same name, the function reads the one that <see cref="Element.LookupParameter" /> returns.</remarks>
     public Func<object, ProjectValue?> CreateParameterReader(string name)
     {
+        var findParameter = CreateParameterSearch(name);
+
+        return element => findParameter.Invoke((Element)element) is { } parameter ? RevitValues.ReadParameter(parameter) : null;
+    }
+
+    /// <inheritdoc />
+    public Func<object, bool> CreateParameterCheck(string name)
+    {
+        var findParameter = CreateParameterSearch(name);
+
+        return element => findParameter.Invoke((Element)element) is not null;
+    }
+
+    private void OnApplicationDocumentChanged(object? sender, DocumentChangedEventArgs eventArgs)
+    {
+        if (DocumentChanged is not { } documentChanged)
+        {
+            return;
+        }
+
+        var elementIds = eventArgs.GetAddedElementIds()
+            .Concat(eventArgs.GetModifiedElementIds())
+            .Concat(eventArgs.GetDeletedElementIds())
+            .Select(static elementId => elementId.ToInt64());
+
+        documentChanged.Invoke(this, new DocumentChange<Document>(eventArgs.GetDocument(), [..elementIds]));
+    }
+
+    private static Func<Element, Parameter?> CreateParameterSearch(string name)
+    {
+        var isBuiltInParameter = Enum.IsDefined(typeof(BuiltInParameter), name);
         var builtInParameter = Enum.TryParse<BuiltInParameter>(name, ignoreCase: true, out var parsedParameter) ? parsedParameter : BuiltInParameter.INVALID;
         var hasGuid = Guid.TryParse(name, out var guid);
 
-        return value => FindParameter((Element)value) is { } parameter ? RevitValues.ReadParameter(parameter) : null;
+        return FindParameter;
 
         Parameter? FindParameter(Element element)
         {
             if (hasGuid)
             {
                 return element.get_Parameter(guid);
+            }
+
+            // The exact name of an identifier requires no search in the names of the element
+            if (isBuiltInParameter)
+            {
+                return element.get_Parameter(builtInParameter);
             }
 
             if (element.LookupParameter(name) is { } namedParameter)
@@ -184,21 +230,6 @@ internal sealed class RevitElements : IRevitElements<Document>
                 .Cast<Parameter>()
                 .FirstOrDefault(parameter => parameter.Definition.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         }
-    }
-
-    private void OnApplicationDocumentChanged(object? sender, DocumentChangedEventArgs eventArgs)
-    {
-        if (DocumentChanged is not { } documentChanged)
-        {
-            return;
-        }
-
-        var elementIds = eventArgs.GetAddedElementIds()
-            .Concat(eventArgs.GetModifiedElementIds())
-            .Concat(eventArgs.GetDeletedElementIds())
-            .Select(static elementId => elementId.ToInt64());
-
-        documentChanged.Invoke(this, new DocumentChange<Document>(eventArgs.GetDocument(), [..elementIds]));
     }
 
     private static List<long> GetIds(FilteredElementCollector collector)

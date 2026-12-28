@@ -7,12 +7,16 @@
 
     <ItemGroup>
         <PackageReference Include="Sourcy.DotNet"/>
+        <PackageReference Include="System.Reflection.MetadataLoadContext"/>
         <PackageReference Include="TUnit"/>
     </ItemGroup>
 
     <!-- These sources contain no type of Revit, and the tests run them on every operating system -->
     <ItemGroup>
         <Compile Include="..\..\source\RevitLookup.Descriptors\Actions\*.cs" LinkBase="Descriptors\Actions"/>
+        <Compile Include="..\..\source\RevitLookup\Inspection\Identifiers\IdentifierCatalog.cs" LinkBase="Identifiers"/>
+        <Compile Include="..\..\source\RevitLookup.Contracts\Tools\ApiIdentifier.cs" LinkBase="Identifiers"/>
+        <Compile Include="..\..\source\RevitLookup.Contracts\Tools\IdentifierClass.cs" LinkBase="Identifiers"/>
     </ItemGroup>
 
     <!-- The tests read files that the build of these projects writes -->

@@ -28,6 +28,7 @@ using RevitLookup.Geometry.Rendering;
 using RevitLookup.Inspection;
 using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
+using RevitLookup.Inspection.Identifiers;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Ribbon;
 using RevitLookup.Search;
@@ -73,14 +74,15 @@ public sealed class Application : ExternalApplication
         _queue = new RevitQueue(revitThread, TimeProvider.System);
         var session = new RevitSession(Application, _queue);
         var entryPoints = new RevitEntryPoints(new RunningRevit(Application));
-        var model = new RevitModel(session, entryPoints);
+        var identifiers = new RevitIdentifiers();
+        var model = new RevitModel(session, entryPoints, identifiers);
         var elements = new RevitElements(Application.ControlledApplication, session);
         var selection = new WindowSelection(Application, revitThread, model);
         var views = new RevitViews(session);
         var geometryLogger = _loggerFactory.CreateLogger<RevitGeometry<Document>>();
         var callFinder = new AddinCallFinder(typeof(Document).Assembly);
         _eventSenders = new RevitEventSenders(Application.ControlledApplication, session);
-        var tools = new RevitTools(Application.ControlledApplication.FindConfiguration());
+        var tools = new RevitTools(Application.ControlledApplication.FindConfiguration(), _queue, identifiers);
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
         _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), CreateWindowContracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());

@@ -30,7 +30,7 @@ public sealed record FindElementsRequest
     public string? Text { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the name of the category, or <see langword="null" /> for any category.
+    ///     Gets or initializes the name of the category or of its <c>BuiltInCategory</c>, or <see langword="null" /> for any category.
     /// </summary>
     public string? Category { get; init; }
 
@@ -43,6 +43,12 @@ public sealed record FindElementsRequest
     ///     Gets or initializes the name of the level, or <see langword="null" /> for any level.
     /// </summary>
     public string? Level { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a parameter that the element has with any value, or <see langword="null" /> for elements with any parameters.
+    /// </summary>
+    /// <remarks>The text is the name of the parameter, the name of its <c>BuiltInParameter</c>, or the GUID of a shared parameter.</remarks>
+    public string? Parameter { get; init; }
 
     /// <summary>
     ///     Gets or initializes the comparisons of a parameter in the units of the project, for example <c>Length &gt; 5000</c>.
