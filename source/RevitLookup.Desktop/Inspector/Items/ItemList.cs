@@ -175,17 +175,6 @@ internal sealed class ItemList : IDisposable
         }
     }
 
-    /// <summary>
-    ///     Marks each visible text that the model can change.
-    /// </summary>
-    public void MarkOutdated()
-    {
-        foreach (var row in Rows)
-        {
-            row.IsOutdated = row.Content is not null;
-        }
-    }
-
     /// <inheritdoc />
     public void Dispose()
     {

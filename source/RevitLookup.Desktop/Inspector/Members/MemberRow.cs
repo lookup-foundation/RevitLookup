@@ -144,7 +144,6 @@ internal sealed partial class MemberRow : InspectorRow
         PreviousText = previousText is not null && Text is not null && previousText != Text ? previousText : null;
         _lastText = Text;
         IsUnread = false;
-        IsOutdated = false;
 
         return unusedId;
     }
@@ -168,7 +167,6 @@ internal sealed partial class MemberRow : InspectorRow
         var removedId = Member.Value?.ObjectId;
         Member = Declaration;
         PreviousText = null;
-        IsOutdated = false;
         _lastText = null;
 
         return removedId;
