@@ -14,6 +14,7 @@
 
 using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Platform;
 
 namespace RevitLookup.Desktop.Tests;
 
@@ -29,9 +30,12 @@ internal static class HeadlessApplication
     [UsedImplicitly(Reason = "The headless session calls the method")]
     public static AppBuilder BuildAvaloniaApp()
     {
+        // Skia draws in this format, and any other one adds a conversion of each pixel to each frame
+        var options = new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false, FrameBufferFormat = PixelFormat.Bgra8888 };
+
         return AppBuilder.Configure<App>()
             .UseSkia()
             .WithInterFont()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+            .UseHeadless(options);
     }
 }
