@@ -198,7 +198,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         window.Press(PhysicalKey.Escape);
-        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null, cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null && window.Explorer.ActivePick is null, cancellationToken);
 
         // Assert
         await Assert.That(window.Explorer.ActivePick).IsNull();
