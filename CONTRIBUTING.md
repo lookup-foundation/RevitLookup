@@ -169,10 +169,10 @@ It starts the same window process as the add-in and exchanges data with it throu
 The playground doesn't change the settings of an installed RevitLookup.
 Its window stores the files in the folder `RevitLookup.Playground`:
 
-| Files    | Windows                                 | Linux                                   |
-|----------|-----------------------------------------|-----------------------------------------|
-| Settings | `%AppData%\RevitLookup.Playground`      | `~/.config/RevitLookup.Playground`      |
-| Logs     | `%LocalAppData%\RevitLookup.Playground` | `~/.local/share/RevitLookup.Playground` |
+| Files    | Windows                                                  | Linux                                                    |
+|----------|----------------------------------------------------------|----------------------------------------------------------|
+| Settings | `%AppData%\LookupFoundation\RevitLookup.Playground`      | `~/.config/LookupFoundation/RevitLookup.Playground`      |
+| Logs     | `%LocalAppData%\LookupFoundation\RevitLookup.Playground` | `~/.local/share/LookupFoundation/RevitLookup.Playground` |
 
 To select another folder for the playground or for your build of the add-in, set its name in the `ProductFolder__Name` environment variable before the start.
 A released RevitLookup ignores this variable.
