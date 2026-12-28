@@ -15,6 +15,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Explorer;
@@ -174,12 +175,19 @@ internal sealed class WindowResizeTests
         }, cancellationToken);
     }
 
-    // During a resize, a person sees the result of one layout pass for each size
+    // During a resize, a person sees the result of one layout pass for each size.
+    // The window receives the size in a job with the highest priority, and the answers of Revit remain in the queue.
     private static void Arrange(MainWindow window, int width, int height)
     {
         window.Width = width;
         window.Height = height;
         window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Send);
+
+        if (window.Bounds.Size != new Size(width, height))
+        {
+            throw new InvalidOperationException($"The window has the size {window.Bounds.Size} in place of {width}, {height}");
+        }
     }
 
     private static HashSet<(string? Text, Rect Place)> ReadLayout(MainWindow window, int width, int height)
