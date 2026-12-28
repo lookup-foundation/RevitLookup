@@ -82,7 +82,7 @@ public sealed partial class DesktopLauncher(string executablePath, AddinContract
         }
         catch (ContractException exception)
         {
-            // The window shows its own message about the version and closes the connection
+            // The window closes the connection after a mismatch
             LogVersionMismatch(exception);
             Failed?.Invoke(this, new DesktopFailedEventArgs { Exception = exception });
 

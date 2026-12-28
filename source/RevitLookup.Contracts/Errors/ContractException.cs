@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Sessions;
 using StreamJsonRpc;
 
 namespace RevitLookup.Contracts.Errors;
@@ -78,7 +79,9 @@ public sealed class ContractException : LocalRpcException
         return error switch
         {
             ProtocolMismatchError mismatch => $"The add-in {mismatch.ProductVersion} uses version {mismatch.ProtocolVersion} of the protocol. Restart Revit to finish the update.",
-            RequestTimeoutError timeout => $"Revit did not process the request within its time limit: {timeout.WaitReason}.",
+            RequestTimeoutError { WaitReason: WaitReason.DialogOpen } => "Revit did not process the request within its time limit. Close the open dialog and repeat the request.",
+            RequestTimeoutError { WaitReason: WaitReason.CommandActive } => "Revit did not process the request within its time limit. Finish the active command and repeat the request.",
+            RequestTimeoutError => "Revit did not process the request within its time limit. Repeat the request.",
             ObjectDeletedError => "The model does not contain the element.",
             DocumentClosedError => "The document of the object is closed.",
             NotFoundError missing => $"'{missing.MissingPart}' is not found.",
