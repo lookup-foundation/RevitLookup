@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
+using RevitLookup.Playground.Updates;
 
 namespace RevitLookup.Playground.Desktop;
 
@@ -52,6 +53,7 @@ internal sealed class DesktopSession : IDisposable
         _windowSettings = windowSettings;
         _loggerFactory = loggerFactory;
 
+        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], timeProvider, loggerFactory.CreateLogger<EmulatedUpdates>());
         Addin = CreateAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
         _launcher = CreateLauncher();
     }
@@ -73,6 +75,11 @@ internal sealed class DesktopSession : IDisposable
     public EmulatedAddin Addin { get; private set; }
 
     /// <summary>
+    ///     Gets the update of the emulated RevitLookup.
+    /// </summary>
+    public EmulatedUpdates Updates { get; }
+
+    /// <summary>
     ///     Gets the identifier of the last started window process.
     /// </summary>
     public int? ProcessId => _launcher.ProcessId;
@@ -82,13 +89,14 @@ internal sealed class DesktopSession : IDisposable
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <param name="modelSize">The size of the document.</param>
-    /// <remarks>The next Revit has the delay, the times of the members, the theme, and the rejection of the transactions of the previous one.</remarks>
+    /// <remarks>The next Revit has the delay, the times of the members, the theme, and the rejection of the transactions of the previous one. A requested update installs between them.</remarks>
     public void Restart(int revitVersion, ModelSize modelSize)
     {
         _launcher.Dispose();
 
         var previousRevit = Addin.Revit;
         Addin.Dispose();
+        Updates.Restart(revitVersion);
         Addin = CreateAddin(revitVersion, modelSize);
         Addin.Revit.Delay = previousRevit.Delay;
         Addin.Revit.MemberDurations = previousRevit.MemberDurations;
@@ -162,6 +170,7 @@ internal sealed class DesktopSession : IDisposable
     {
         _launcher.Dispose();
         Addin.Dispose();
+        Updates.Dispose();
     }
 
     private async Task<bool> RequestWindowAsync(Action<EmulatedAddin> request, CancellationToken cancellationToken)
@@ -179,7 +188,7 @@ internal sealed class DesktopSession : IDisposable
 
     private EmulatedAddin CreateAddin(int revitVersion, ModelSize modelSize)
     {
-        return new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory.CreateLogger<EmulatedAddin>());
+        return new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory.CreateLogger<EmulatedAddin>(), Updates);
     }
 
     private DesktopLauncher CreateLauncher()
