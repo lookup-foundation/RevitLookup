@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Diagnostics;
 using Installer.Msi.Abstractions.Installation;
 
 namespace Installer.Msi.Tests.Packages;
@@ -36,7 +35,7 @@ internal sealed class PackageInstallationTests
     public async Task Uninstall_OneOfTwoVersions_PreservesOtherVersionAndLauncher(InstallationMode mode, CancellationToken cancellationToken)
     {
         // Arrange
-        await using var products = new InstalledProducts(mode);
+        await using var products = InstalledProducts.Create(mode);
         var package2026 = (await _content.CreatePackagesAsync("2026.1.4", cancellationToken))[mode];
         var package2027 = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken))[mode];
         var update2026 = (await _content.CreatePackagesAsync("2026.1.5", cancellationToken))[mode];
@@ -92,7 +91,7 @@ internal sealed class PackageInstallationTests
     public async Task Uninstall_VersionWithNewerLauncher_PreservesNewerLauncher(InstallationMode mode, CancellationToken cancellationToken)
     {
         // Arrange
-        await using var products = new InstalledProducts(mode);
+        await using var products = InstalledProducts.Create(mode);
         var newerPackage = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken, launcher: TestPrograms.NewerFile))[mode];
         var olderPackage = (await _content.CreatePackagesAsync("2026.1.4", cancellationToken, launcher: TestPrograms.OlderFile))[mode];
 
@@ -104,7 +103,7 @@ internal sealed class PackageInstallationTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(GetFileVersion(products.LauncherPath)).IsEqualTo(GetFileVersion(TestPrograms.NewerFile));
+            await Assert.That(HasSameContent(products.LauncherPath, TestPrograms.NewerFile)).IsTrue();
             await Assert.That(products.LauncherPathEntries).IsEqualTo(1);
         }
 
@@ -123,7 +122,7 @@ internal sealed class PackageInstallationTests
     public async Task Install_UpdateWithOlderLibrary_InstallsLibraryOfUpdate(InstallationMode mode, CancellationToken cancellationToken)
     {
         // Arrange
-        await using var products = new InstalledProducts(mode);
+        await using var products = InstalledProducts.Create(mode);
         var package = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken, library: TestPrograms.NewerFile))[mode];
         var update = (await _content.CreatePackagesAsync("2027.1.0", cancellationToken, library: TestPrograms.OlderFile))[mode];
 
@@ -132,7 +131,7 @@ internal sealed class PackageInstallationTests
         await products.InstallAsync(update, cancellationToken, replacedPackage: package);
 
         // Assert
-        await Assert.That(GetFileVersion(products.GetAddinPath(2027, "RevitLookup", "RevitLookup.Library.dll"))).IsEqualTo(GetFileVersion(TestPrograms.OlderFile));
+        await Assert.That(HasSameContent(products.GetAddinPath(2027, "RevitLookup", "RevitLookup.Library.dll"), TestPrograms.OlderFile)).IsTrue();
     }
 
     [Test]
@@ -141,7 +140,7 @@ internal sealed class PackageInstallationTests
     public async Task Install_UpdateWithoutCommandLine_PreservesSelectionAndEndsBackgroundProcess(InstallationMode mode, CancellationToken cancellationToken)
     {
         // Arrange
-        await using var products = new InstalledProducts(mode);
+        await using var products = InstalledProducts.Create(mode);
         var package = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken))[mode];
         var update = (await _content.CreatePackagesAsync("2027.1.0", cancellationToken))[mode];
         var otherProgram = Path.Combine(_content.Root.FullName, "RevitLookup.Cli.exe");
@@ -174,7 +173,7 @@ internal sealed class PackageInstallationTests
     public async Task Install_UpdateWhileRevitUsesAddin_ChangesNothing(InstallationMode mode, CancellationToken cancellationToken)
     {
         // Arrange
-        await using var products = new InstalledProducts(mode);
+        await using var products = InstalledProducts.Create(mode);
         var package = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken))[mode];
         var update = (await _content.CreatePackagesAsync("2027.1.0", cancellationToken))[mode];
         var assembly = products.GetAddinPath(2027, "RevitLookup", "RevitLookup.dll");
@@ -197,8 +196,8 @@ internal sealed class PackageInstallationTests
         await revitProcess.WaitForExitAsync(cancellationToken);
     }
 
-    private static string? GetFileVersion(string path)
+    private static bool HasSameContent(string path, string expectedPath)
     {
-        return FileVersionInfo.GetVersionInfo(path).FileVersion;
+        return File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(File.ReadAllBytes(expectedPath));
     }
 }

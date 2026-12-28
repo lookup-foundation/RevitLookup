@@ -38,7 +38,7 @@ internal sealed class ReleasedPackageTests
     public async Task Install_UpdateOfTwoReleasedVersions_ReplacesAllFiles(InstallationMode mode, CancellationToken cancellationToken)
     {
         // Arrange
-        await using var products = new InstalledProducts(mode);
+        await using var products = InstalledProducts.Create(mode);
         var released2026 = await DownloadAsync($"RevitLookup-2026.1.4-{mode}.msi", cancellationToken);
         var released2027 = await DownloadAsync($"RevitLookup-2027.0.4-{mode}.msi", cancellationToken);
         var update2026 = (await _content.CreatePackagesAsync("2026.2.0", cancellationToken, upgradeCode: UpgradeCode2026))[mode];

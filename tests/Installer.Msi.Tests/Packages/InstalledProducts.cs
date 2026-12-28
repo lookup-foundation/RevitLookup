@@ -20,16 +20,21 @@ namespace Installer.Msi.Tests.Packages;
 /// <summary>
 ///     Represents the computer whose products a test changes with Windows Installer.
 /// </summary>
-/// <param name="mode">The installation mode of the packages.</param>
 /// <remarks>Disposing the object uninstalls the packages that the test didn't uninstall.</remarks>
-internal sealed class InstalledProducts(InstallationMode mode) : IAsyncDisposable
+internal sealed class InstalledProducts : IAsyncDisposable
 {
     /// <summary>
     ///     The <see href="https://learn.microsoft.com/windows/win32/msi/error-codes">exit code</see> of an installation that stopped with an error and changed nothing.
     /// </summary>
     public const int InstallFailure = 1603;
 
+    private readonly InstallationMode _mode;
     private readonly List<string> _packages = [];
+
+    private InstalledProducts(InstallationMode mode)
+    {
+        _mode = mode;
+    }
 
     /// <summary>
     ///     Gets the path to the launcher of the command line.
@@ -43,23 +48,55 @@ internal sealed class InstalledProducts(InstallationMode mode) : IAsyncDisposabl
     {
         get
         {
-            var target = mode is InstallationMode.SingleUser ? EnvironmentVariableTarget.User : EnvironmentVariableTarget.Machine;
+            var target = _mode is InstallationMode.SingleUser ? EnvironmentVariableTarget.User : EnvironmentVariableTarget.Machine;
             var entries = Environment.GetEnvironmentVariable("PATH", target)?.Split(';') ?? [];
 
             return entries.Count(entry => string.Equals(Path.TrimEndingDirectorySeparator(entry), LauncherFolder, StringComparison.OrdinalIgnoreCase));
         }
     }
 
-    private string LauncherFolder => mode is InstallationMode.SingleUser
+    private string LauncherFolder => _mode is InstallationMode.SingleUser
         ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "RevitLookup")
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RevitLookup");
+
+    /// <summary>
+    ///     Creates an <see cref="InstalledProducts" /> for a computer without RevitLookup for Revit 2026 and Revit 2027.
+    /// </summary>
+    /// <param name="mode">The installation mode of the packages.</param>
+    /// <exception cref="InvalidOperationException">The computer is not a runner of GitHub Actions.</exception>
+    /// <remarks>The method deletes the files that the compilation of the solution copied to the add-ins folders of the user.</remarks>
+    public static InstalledProducts Create(InstallationMode mode)
+    {
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true")
+        {
+            throw new InvalidOperationException("The test deletes the installed RevitLookup. It runs only on a runner of GitHub Actions.");
+        }
+
+        var products = new InstalledProducts(mode);
+        foreach (var revitVersion in new[] { 2026, 2027 })
+        {
+            var addinDirectory = new DirectoryInfo(products.GetAddinPath(revitVersion, "RevitLookup"));
+            if (addinDirectory.Exists)
+            {
+                addinDirectory.Delete(recursive: true);
+            }
+
+            var addinManifest = new FileInfo(products.GetAddinPath(revitVersion, "RevitLookup.addin"));
+            if (addinManifest.Exists)
+            {
+                addinManifest.Delete();
+            }
+        }
+
+        return products;
+    }
 
     /// <summary>
     ///     Gets the path of an installed file in the add-ins folder of a version of Revit.
     /// </summary>
     public string GetAddinPath(int revitVersion, params ReadOnlySpan<string> path)
     {
-        var root = (mode, revitVersion) switch
+        var root = (_mode, revitVersion) switch
         {
             (InstallationMode.SingleUser, _) => Environment.SpecialFolder.ApplicationData,
             (_, >= 2027) => Environment.SpecialFolder.ProgramFiles,
