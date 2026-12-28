@@ -16,4 +16,14 @@ public sealed record PublishNativeExecutablesResult
     ///     Gets or initializes the output directory of the command line.
     /// </summary>
     public required FolderPath Cli { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the output directory of the custom actions of the installers.
+    /// </summary>
+    public required FolderPath CustomActions { get; init; }
+
+    /// <summary>
+    ///     Gets the library of the custom actions.
+    /// </summary>
+    public FilePath CustomActionsLibrary => CustomActions.GetFile("Installer.Msi.CustomActions.dll");
 }
