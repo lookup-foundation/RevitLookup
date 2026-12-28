@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Processes;
+using Windows.Win32;
 
 namespace RevitLookup.Contracts.Desktop;
 
@@ -120,6 +121,22 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>
+    ///     Permits the window process to take the focus.
+    /// </summary>
+    /// <remarks>
+    ///     Windows accepts the permission from a process that can take the focus itself, for example from the active Revit.
+    ///     The permission ends with the next input of the person in another process.
+    ///     See <see href="https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-allowsetforegroundwindow">AllowSetForegroundWindow</see>.
+    /// </remarks>
+    internal void AllowForeground()
+    {
+        if (OperatingSystem.IsWindowsVersionAtLeast(5) && ProcessId is { } processId)
+        {
+            PInvoke.AllowSetForegroundWindow((uint)processId);
         }
     }
 
