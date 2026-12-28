@@ -17,11 +17,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Documentation;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;
@@ -38,8 +42,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     /// </summary>
     public static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(300);
 
+    private readonly CopyOperation _copying = new();
     private readonly ILogger<ExplorerViewModel> _logger;
+    private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
+    private readonly PathReader _pathReader;
     private readonly ExplorerReader _reader;
     private readonly RevitRequests _requests;
     private readonly Section _section;
@@ -83,13 +90,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     /// <param name="section">The section with the tree.</param>
     /// <param name="tree">The contract that reads the rows.</param>
     /// <param name="inspection">The contract that describes the objects.</param>
+    /// <param name="tools">The contract that runs the commands of the objects.</param>
     /// <param name="selection">The contract that changes the selection in Revit.</param>
     /// <param name="session">The session with the documents and the selection of Revit.</param>
     /// <param name="requests">The requests of this view model.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="timeProvider">The clock of the search delay.</param>
     /// <param name="logger">The logger of the failed requests.</param>
-    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
+    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, ITools tools, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
     {
         _section = section;
         _selection = selection;
@@ -99,6 +107,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         _timeProvider = timeProvider;
         _logger = logger;
         _reader = new ExplorerReader(section, tree, inspection, requests, openObjects);
+        _objectReader = new ObjectReader(inspection, tools, selection, requests, openObjects);
+        _pathReader = new PathReader(_objectReader, openObjects, session);
         _documentIds = GetDocumentIds();
 
         Tree = new ExplorerTree(openObjects);
@@ -119,6 +129,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     public event EventHandler<int>? RowRevealed;
 
     /// <summary>
+    ///     An event that is raised when a person opens the path in the search.
+    /// </summary>
+    /// <remarks>The handlers retain the objects of the path, because the view model releases them after the event.</remarks>
+    public event EventHandler<OpenedPath>? PathOpened;
+
+    /// <summary>
     ///     Gets the rows of the tree.
     /// </summary>
     public ExplorerTree Tree { get; }
@@ -135,7 +151,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <remarks>The descriptions change after <see cref="ObjectIds" />, when Revit returns them. The list excludes the deleted objects.</remarks>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedElements))]
     public partial IReadOnlyList<InspectedObject> SelectedObjects { get; private set; } = [];
 
     /// <summary>
@@ -181,7 +196,20 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     ///     Gets a value indicating whether the search found nothing.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRows))]
     public partial bool HasNoMatches { get; private set; }
+
+    /// <summary>
+    ///     Gets the path in the search, or <see langword="null" /> if the text isn't a path or the tree has several rows for it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRows))]
+    public partial ValuePath? Path { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the tree has rows for the text of the search.
+    /// </summary>
+    public bool HasRows => !HasNoMatches && Path is null;
 
     /// <summary>
     ///     Gets the message about the last failed request, or <see langword="null" />.
@@ -219,11 +247,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <value>Always <see langword="true" /> in the section Revit, whose tree requires no document.</value>
     public bool HasDocument => _section is not Section.Model || _documentIds.Count > 0;
-
-    /// <summary>
-    ///     Gets a value indicating whether an element is selected.
-    /// </summary>
-    public bool HasSelectedElements => SelectedObjects.Any(selectedObject => selectedObject.Element is not null);
 
     /// <summary>
     ///     Gets a value indicating whether a request waits for Revit.
@@ -269,20 +292,79 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Creates the text for the clipboard.
+    ///     Selects the texts that a person can copy from the selected rows.
+    /// </summary>
+    /// <returns>The texts. A group has only a name.</returns>
+    public CopyOptions GetCopyOptions()
+    {
+        var options = ObjectCopier.GetOptions(CreateCopiedObjects());
+        var rowCount = Tree.SelectedRows.Count;
+
+        return options with
+        {
+            Formats = options.ObjectCount == 0 && rowCount > 0 ? [CopyFormat.ObjectName] : options.Formats,
+            ObjectCount = Math.Max(options.ObjectCount, rowCount),
+            MainFormat = options.Formats.Contains(CopyFormat.Id) ? CopyFormat.Id : CopyFormat.ObjectName
+        };
+    }
+
+    /// <summary>
+    ///     Reads the descriptions of the selected objects for the menu.
     /// </summary>
     /// <returns>
-    ///     A task that represents the asynchronous operation.
-    ///     The task result contains one line for each selected row: the ID of an element, or the name of another row.
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the objects. The description of a single object contains its commands.
     /// </returns>
-    public async Task<string> CreateCopyTextAsync()
+    public async Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync()
     {
         await WaitForSelectedObjectsAsync();
 
-        var rows = Tree.SelectedRows;
-        var lines = rows.Count > 0 ? rows.Select(row => GetCopyText(row.Object, row.Name)) : SelectedObjects.Select(selectedObject => GetCopyText(selectedObject, selectedObject.Name));
+        return SelectedObjects;
+    }
 
-        return string.Join(Environment.NewLine, lines);
+    /// <summary>
+    ///     Creates the text of the selected rows for the clipboard.
+    /// </summary>
+    /// <param name="format">The format, or <see langword="null" /> for the one of the key Ctrl+C.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains one line for each row with this text or a JSON array, or <see langword="null" /> if a person canceled the operation or a request failed.
+    /// </returns>
+    /// <remarks>A row without an ID, for example a group, has its name in place of the ID.</remarks>
+    public async Task<string?> CreateCopyTextAsync(CopyFormat? format)
+    {
+        string? text = null;
+        await RunAsync(async _ => text = await _copying.RunAsync(async token =>
+        {
+            await WaitForSelectedObjectsAsync();
+
+            return (format ?? GetCopyOptions().MainFormat) switch
+            {
+                CopyFormat.Id when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.Element?.ElementId.ToString(CultureInfo.InvariantCulture) ?? row.Name)),
+                CopyFormat.ObjectName when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.Name ?? row.Name)),
+                var selectedFormat => await new ObjectCopier(_objectReader).CreateAsync(selectedFormat, CreateCopiedObjects(), token)
+            };
+        }), CancellationToken.None);
+
+        return text;
+    }
+
+    /// <summary>
+    ///     Attempts to cancel the copying.
+    /// </summary>
+    /// <returns><see langword="true" /> if a copying was active; otherwise, <see langword="false" />.</returns>
+    public bool TryCancelCopying()
+    {
+        return _copying.TryCancel();
+    }
+
+    /// <summary>
+    ///     Finds the page of the class of the selected object.
+    /// </summary>
+    /// <returns>The address, or <see langword="null" /> if the objects have different classes or the documentation has no page.</returns>
+    public Uri? FindDocumentation()
+    {
+        return SelectedObjects.Select(selectedObject => selectedObject.Type).Distinct().ToArray() is [var type] ? DocumentationPage.Find(type, _session.RevitVersion) : null;
     }
 
     /// <inheritdoc />
@@ -294,6 +376,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
         LoadCommand.Cancel();
         PickCommand.Cancel();
+        OpenPathCommand.Cancel();
+        _copying.TryCancel();
         _pageCancellation?.Cancel();
         _objectCancellation.Cancel();
         _openObjects.Release(_retainedIds);
@@ -328,11 +412,24 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     private async Task LoadFirstLevelAsync(string searchText, CancellationToken cancellationToken)
     {
         var rows = searchText.Length > 0 ? await _reader.FindAsync(searchText, skip: 0, cancellationToken) : await _reader.ReadRootsAsync(Grouping, cancellationToken);
+        var path = searchText.Length > 0 && rows.TotalCount <= 1 ? await FindPathAsync(searchText, rows, cancellationToken) : null;
 
         _loadedText = searchText;
+        Path = path;
         Tree.Apply(Tree.Root, rows);
-        HasNoMatches = searchText.Length > 0 && rows.Rows.Count == 0;
+        HasNoMatches = searchText.Length > 0 && rows.Rows.Count == 0 && path is null;
         ErrorMessage = null;
+    }
+
+    /// <summary>
+    ///     Finds the path in the text of the search.
+    /// </summary>
+    /// <remarks>A row with the same name or ID has priority over a path without members.</remarks>
+    private async Task<ValuePath?> FindPathAsync(string searchText, TreeRows rows, CancellationToken cancellationToken)
+    {
+        var isPath = ValuePath.TryParse(searchText, out var path) && (path.Steps.Count > 0 || rows.Rows.Count == 0);
+
+        return isPath && await _pathReader.HasStartAsync(path!, cancellationToken) ? path : null;
     }
 
     private void LoadVisiblePages()
@@ -487,18 +584,48 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Searches without a delay and opens the only match, for example the value at a path.
+    ///     Searches without a delay and opens the value at a path or the only match.
     /// </summary>
     [RelayCommand]
     private async Task OpenMatchAsync()
     {
         await LoadCommand.ExecuteAsync(TimeSpan.Zero);
 
-        if (_loadedText.Length > 0 && _loadedText == SearchText.Trim() && Tree.Root.Children is [{ Content.ObjectId: not null } match])
+        if (_loadedText != SearchText.Trim())
+        {
+            return;
+        }
+
+        if (Path is { } path)
+        {
+            await OpenPathCommand.ExecuteAsync(path);
+        }
+        else if (_loadedText.Length > 0 && Tree.Root.Children is [{ Content.ObjectId: not null } match])
         {
             Tree.Select([match]);
             OpenSelectedRowsCommand.Execute(null);
         }
+    }
+
+    /// <summary>
+    ///     Opens the value at a path and closes the search.
+    /// </summary>
+    [RelayCommand]
+    private async Task OpenPathAsync(ValuePath path, CancellationToken cancellationToken)
+    {
+        await RunAsync(async token =>
+        {
+            using var openedPath = await _pathReader.ReadAsync(path, token);
+
+            if (openedPath is null)
+            {
+                ErrorMessage = "Only a part of the path exists in this model.";
+                return;
+            }
+
+            PathOpened?.Invoke(this, openedPath);
+            IsSearchOpen = false;
+        }, cancellationToken);
     }
 
     [RelayCommand]
@@ -540,16 +667,33 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         ActivePick = null;
     }
 
+    /// <summary>
+    ///     Runs a command of the selected object and opens the objects that it returned.
+    /// </summary>
+    [RelayCommand]
+    private Task RunActionAsync(ObjectCommand command, CancellationToken cancellationToken)
+    {
+        return RunAsync(async token =>
+        {
+            var objectIds = await _objectReader.RunActionAsync(command.ObjectId, command.Action.Id, token);
+
+            if (objectIds.Count > 0)
+            {
+                OpenCommand.Execute(objectIds);
+            }
+        }, cancellationToken);
+    }
+
     [RelayCommand]
     private Task SelectInRevitAsync(CancellationToken cancellationToken)
     {
-        return SendElementsAsync((objectIds, token) => _selection.SelectAsync(new SelectObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
+        return SendElementsAsync(_objectReader.SelectAsync, cancellationToken);
     }
 
     [RelayCommand]
     private Task ShowInRevitAsync(CancellationToken cancellationToken)
     {
-        return SendElementsAsync((objectIds, token) => _selection.ShowAsync(new ShowObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
+        return SendElementsAsync(_objectReader.ShowAsync, cancellationToken);
     }
 
     /// <summary>
@@ -563,7 +707,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
             if (GetElementIds() is { Count: > 0 } objectIds)
             {
-                await _requests.SendAsync(requestToken => send(objectIds, requestToken), token);
+                await send(objectIds, token);
             }
         }, cancellationToken);
     }
@@ -696,7 +840,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         catch (RemoteRpcException exception)
         {
             LogRequestFailed(_logger, exception);
-            ErrorMessage = GetErrorMessage(exception);
+            ErrorMessage = exception.UserMessage;
 
             return false;
         }
@@ -704,16 +848,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         return true;
     }
 
-    private static string GetErrorMessage(RemoteRpcException exception)
+    private IReadOnlyList<CopiedObject> CreateCopiedObjects()
     {
-        return exception.DeserializedErrorData switch
-        {
-            RevitRejectedError error => string.Join(Environment.NewLine, error.Messages),
-            ObjectDeletedError => "The element is deleted.",
-            DocumentClosedError => "The document of the object is closed.",
-            NotFoundError => "Revit selects and shows only the objects that a view contains.",
-            _ => exception.Message
-        };
+        var rows = Tree.SelectedRows;
+        var objects = rows.Count > 0 ? rows.Select(row => row.Object).OfType<InspectedObject>() : SelectedObjects;
+
+        return [..objects.Select(selectedObject => CopiedObject.Create(selectedObject, _session))];
     }
 
     private IReadOnlyList<string> GetElementIds()
@@ -729,11 +869,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     private IReadOnlyList<string> GetDocumentIds()
     {
         return [.._session.State.Documents.Select(document => document.Id)];
-    }
-
-    private static string? GetCopyText(InspectedObject? inspectedObject, string? name)
-    {
-        return inspectedObject?.Element is { } element ? element.ElementId.ToString(CultureInfo.InvariantCulture) : name;
     }
 
     private void OnTreeSelectionChanged(object? sender, EventArgs eventArgs)

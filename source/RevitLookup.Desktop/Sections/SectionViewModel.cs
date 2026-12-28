@@ -54,6 +54,16 @@ internal abstract class SectionViewModel(Section section) : ObservableObject
     }
 
     /// <summary>
+    ///     Finds the documentation of the selected row in a half.
+    /// </summary>
+    /// <param name="part">The half with the focus.</param>
+    /// <returns>The address of the page, or <see langword="null" /> if the documentation has none.</returns>
+    public virtual Uri? FindDocumentation(SectionPart part)
+    {
+        return null;
+    }
+
+    /// <summary>
     ///     Returns to the previous content of a half.
     /// </summary>
     /// <param name="part">The half with the focus.</param>

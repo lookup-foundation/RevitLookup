@@ -67,6 +67,16 @@ internal static class ExplorerExtensions
         }
 
         /// <summary>
+        ///     Finds the control of a visible row.
+        /// </summary>
+        /// <param name="row">The row.</param>
+        /// <returns>The control.</returns>
+        public TreeDataGridRow FindTreeRow(ExplorerRow row)
+        {
+            return window.FindVisible<TreeDataGridRow>().Single(visibleRow => visibleRow.Model == row);
+        }
+
+        /// <summary>
         ///     Waits until each visible row has its content.
         /// </summary>
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
@@ -111,7 +121,7 @@ internal static class ExplorerExtensions
         /// <param name="count">The number of clicks.</param>
         public void Click(ExplorerRow row, RawInputModifiers modifiers = RawInputModifiers.None, int count = 1)
         {
-            var place = window.GetPlace(window.FindVisible<TreeDataGridRow>().Single(visibleRow => visibleRow.Model == row));
+            var place = window.GetPlace(window.FindTreeRow(row));
             var point = new Point(place.X + 80, place.Center.Y);
 
             for (var click = 0; click < count; click++)

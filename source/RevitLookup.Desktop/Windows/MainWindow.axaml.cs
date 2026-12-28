@@ -86,6 +86,9 @@ internal sealed partial class MainWindow : Window
             case (KeyModifiers.Control, Key.F):
                 layout?.FocusSearch();
                 break;
+            case (KeyModifiers.None, Key.F1) when section.FindDocumentation(part) is { } address:
+                _ = Launcher.LaunchUriAsync(address);
+                break;
             case (KeyModifiers.None, Key.F4):
                 layout?.ToggleDetails();
                 break;

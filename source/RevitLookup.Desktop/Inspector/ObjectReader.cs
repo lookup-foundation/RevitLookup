@@ -16,7 +16,9 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Tools;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector;
@@ -26,10 +28,11 @@ namespace RevitLookup.Desktop.Inspector;
 /// </summary>
 /// <param name="inspection">The contract that reads the objects.</param>
 /// <param name="tools">The contract that runs the commands of the objects.</param>
+/// <param name="selection">The contract that changes the selection in Revit.</param>
 /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <remarks>The caller owns the objects of a response and releases them through <see cref="OpenObjects" />.</remarks>
-internal sealed class ObjectReader(IInspection inspection, ITools tools, RevitRequests requests, OpenObjects openObjects)
+internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelection selection, RevitRequests requests, OpenObjects openObjects)
 {
     /// <summary>
     ///     The number of the first items that describe a collection in one row.
@@ -157,6 +160,37 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, RevitRe
     }
 
     /// <summary>
+    ///     Reads the values of all members that Revit calls itself.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the public members with their complete texts. If several members have the same path, it contains the first one.
+    /// </returns>
+    /// <remarks>Each request takes <see cref="PortionTime" /> at most. The values in the result don't open.</remarks>
+    public async Task<IReadOnlyList<InspectedMember>> ReadAllAsync(string objectId, CancellationToken cancellationToken)
+    {
+        var members = new Dictionary<string, InspectedMember>();
+        IReadOnlyList<string>? memberPaths = null;
+
+        do
+        {
+            var portion = await ReadAsync(objectId, memberPaths, int.MaxValue, cancellationToken);
+            openObjects.Release(portion.Select(member => member.Value?.ObjectId).OfType<string>());
+
+            foreach (var member in portion.Where(member => members.GetValueOrDefault(member.Path) is null or { State: MemberState.Pending }))
+            {
+                members[member.Path] = member;
+            }
+
+            memberPaths = members.Where(item => item.Value.State is MemberState.Pending).Select(item => item.Key).ToArray();
+        } while (memberPaths.Count > 0);
+
+        return members.Values.Where(member => member.State is MemberState.Evaluated or MemberState.Failed).ToArray();
+    }
+
+    /// <summary>
     ///     Reads a member with the full text of its value.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
@@ -211,6 +245,28 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, RevitRe
     }
 
     /// <summary>
+    ///     Selects elements in Revit.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous selection.</returns>
+    public Task SelectAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    {
+        return requests.SendAsync(token => selection.SelectAsync(new SelectObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
+    }
+
+    /// <summary>
+    ///     Moves the active view of Revit to elements.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task ShowAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    {
+        return requests.SendAsync(token => selection.ShowAsync(new ShowObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
+    }
+
+    /// <summary>
     ///     Evaluates a member without arguments.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
@@ -236,7 +292,7 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, RevitRe
         return member;
     }
 
-    private async Task<IReadOnlyList<InspectedMember>> ReadAsync(string objectId, IReadOnlyList<string> memberPaths, int maxTextLength, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<InspectedMember>> ReadAsync(string objectId, IReadOnlyList<string>? memberPaths, int maxTextLength, CancellationToken cancellationToken)
     {
         var request = new ReadMembersRequest
         {

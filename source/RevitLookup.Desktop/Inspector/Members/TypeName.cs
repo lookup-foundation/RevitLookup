@@ -41,6 +41,35 @@ internal static class TypeName
         return Convert(fullName, identifier => identifier.ToString().Replace('+', '.'));
     }
 
+    /// <summary>
+    ///     Converts the name of a type to the name that compiles in an add-in.
+    /// </summary>
+    /// <param name="fullName">The name in the format of <see cref="Type.ToString" />.</param>
+    /// <returns>The name with its namespace, for example <c>System.Collections.Generic.IList&lt;ElementId&gt;</c>.</returns>
+    /// <remarks>The types of <c>Autodesk.Revit.DB</c> and <c>Autodesk.Revit.UI</c> have no namespace, because the template of an add-in imports both. In Revit 2021–2027, their names differ from each other and from the ones that the .NET SDK imports.</remarks>
+    public static string FormatCode(string fullName)
+    {
+        return Convert(fullName, FormatCodeIdentifier);
+    }
+
+    /// <summary>
+    ///     Determines whether the name contains a type parameter of a generic method.
+    /// </summary>
+    /// <param name="fullName">The name in the format of <see cref="Type.ToString" />.</param>
+    /// <returns><see langword="true" /> if a part of the name has no namespace, for example <c>T</c>; otherwise, <see langword="false" />.</returns>
+    public static bool HasTypeParameter(string fullName)
+    {
+        var hasTypeParameter = false;
+        Convert(fullName, identifier =>
+        {
+            hasTypeParameter |= identifier is not [] && !identifier.Contains('.');
+
+            return string.Empty;
+        });
+
+        return hasTypeParameter;
+    }
+
     private static string Convert(string fullName, Func<ReadOnlySpan<char>, string> convertIdentifier)
     {
         var name = new StringBuilder();
@@ -90,6 +119,19 @@ internal static class TypeName
 
     private static string ShortenIdentifier(ReadOnlySpan<char> identifier)
     {
+        return GetKeyword(identifier) ?? identifier[(identifier.LastIndexOfAny('.', '+') + 1)..].ToString();
+    }
+
+    private static string FormatCodeIdentifier(ReadOnlySpan<char> identifier)
+    {
+        var nameStart = identifier.LastIndexOf('.') + 1;
+        var isImported = identifier[..nameStart] is "Autodesk.Revit.DB." or "Autodesk.Revit.UI.";
+
+        return GetKeyword(identifier) ?? (isImported ? identifier[nameStart..] : identifier).ToString().Replace('+', '.');
+    }
+
+    private static string? GetKeyword(ReadOnlySpan<char> identifier)
+    {
         return identifier switch
         {
             "System.Boolean" => "bool",
@@ -106,7 +148,7 @@ internal static class TypeName
             "System.UInt32" => "uint",
             "System.UInt64" => "ulong",
             "System.Void" => "void",
-            _ => identifier[(identifier.LastIndexOfAny('.', '+') + 1)..].ToString()
+            _ => null
         };
     }
 }

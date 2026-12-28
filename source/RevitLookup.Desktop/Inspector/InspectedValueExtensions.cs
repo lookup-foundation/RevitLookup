@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using RevitLookup.Contracts.Inspection.Values;
 
 namespace RevitLookup.Desktop.Inspector;
@@ -36,5 +37,14 @@ internal static class InspectedValueExtensions
             CollectionValue collection => collection.ObjectId,
             _ => null
         };
+
+        /// <summary>
+        ///     Gets the text with all significant digits of the number.
+        /// </summary>
+        /// <remarks>
+        ///     A <see cref="double" /> has <see href="https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double">up to 15 decimal digits of precision</see>.
+        ///     A unit without a symbol has its own notation, for example feet and fractional inches.
+        /// </remarks>
+        public string CompleteText => value is QuantityValue quantity && quantity.Text.EndsWith($" {quantity.Unit}", StringComparison.Ordinal) ? string.Create(CultureInfo.InvariantCulture, $"{quantity.Value:G15} {quantity.Unit}") : value.Text;
     }
 }

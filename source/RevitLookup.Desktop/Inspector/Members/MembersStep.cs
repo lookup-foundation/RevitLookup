@@ -18,6 +18,8 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
@@ -42,7 +44,9 @@ internal sealed partial class MembersStep : InspectorStep
     private readonly OpenObjects _openObjects;
     private readonly MemberListOptions _options;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
+    private readonly RevitSession _session;
     private IReadOnlyList<MemberRow> _members = [];
+    private MemberKey? _requestedMember;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MembersStep" /> class.
@@ -53,15 +57,17 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="options">The filter and the order of the members.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
     /// <param name="slowMembers">The members that are read after all others.</param>
+    /// <param name="session">The session with the open documents.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
+    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
     {
         _objectId = target.ObjectId;
         _objectReader = objectReader;
         _openObjects = openObjects;
         _options = options;
         _pinnedMembers = pinnedMembers;
+        _session = session;
         _logger = logger;
         _memberReader = new MemberReader(target.ObjectId, objectReader, openObjects, slowMembers);
         _memberReader.RowsRead += OnMemberReaderRowsRead;
@@ -158,18 +164,94 @@ internal sealed partial class MembersStep : InspectorStep
     {
         SelectedRow = member;
 
-        switch (member.Member.Value)
+        if (InspectorTarget.Create(member.Member, GetCode(member)) is { } target)
         {
-            case ObjectValue value:
-                OpenTarget(new ObjectTarget { ObjectId = value.ObjectId, Name = member.Name }, isNewWindow);
-                break;
-            case CollectionValue value:
-                OpenTarget(new CollectionTarget { ObjectId = value.ObjectId, Name = string.Create(CultureInfo.InvariantCulture, $"{member.Name} ({value.ItemCount:N0})") }, isNewWindow);
-                break;
-            case not null when member.HasValueWithPath:
-                _ = OpenPathAsync(member, isNewWindow);
-                break;
+            OpenTarget(target with { HasPath = HasPath(member) }, isNewWindow);
         }
+        else if (member.HasValueWithPath)
+        {
+            _ = OpenPathAsync(member, isNewWindow);
+        }
+    }
+
+    /// <summary>
+    ///     Opens a parameter in place of its value.
+    /// </summary>
+    /// <param name="parameter">The parameter.</param>
+    /// <param name="isNewWindow"><see langword="true" /> to open a new window; otherwise, <see langword="false" />.</param>
+    /// <remarks>A parameter has no parameters, and the list shows the members of all kinds.</remarks>
+    public void OpenParameter(MemberRow parameter, bool isNewWindow)
+    {
+        SelectedRow = parameter;
+        _options.SelectedKind = _options.Kinds[0];
+        _ = OpenPathAsync(parameter, isNewWindow);
+    }
+
+    /// <summary>
+    ///     Selects a member when Revit returns the members.
+    /// </summary>
+    /// <param name="key">The identifier of the member.</param>
+    public void Find(MemberKey key)
+    {
+        _requestedMember = key;
+        FindRequestedMember();
+    }
+
+    /// <inheritdoc />
+    public override CopyOptions GetCopyOptions(IReadOnlyList<InspectedObject> objects)
+    {
+        return SelectedRow switch
+        {
+            ItemRow => ObjectCopier.GetOptions(CreateCopiedItems()),
+            MemberRow when CreateMemberCopier() is { } copier => copier.GetOptions(GetSelectedRows<MemberRow>(), objects),
+            _ => CopyOptions.Empty
+        };
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The JSON contains the open object with the selected members.</remarks>
+    public override async Task<string> CreateCopyTextAsync(CopyFormat format, CancellationToken cancellationToken)
+    {
+        if (SelectedRow is ItemRow)
+        {
+            await _items.ReadAsync(GetSelectedRows<ItemRow>(), cancellationToken);
+
+            return await new ObjectCopier(_objectReader).CreateAsync(format, CreateCopiedItems(), cancellationToken);
+        }
+
+        if (InspectedObject is null)
+        {
+            await LoadObjectAsync(cancellationToken);
+        }
+
+        return CreateMemberCopier() is { } copier ? await copier.CreateAsync(format, GetSelectedRows<MemberRow>(), cancellationToken) : string.Empty;
+    }
+
+    /// <inheritdoc />
+    public override async Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includesUnread, CancellationToken cancellationToken)
+    {
+        if (SelectedRow is ItemRow)
+        {
+            return await _items.DescribeAsync(GetSelectedRows<ItemRow>(), includesUnread, cancellationToken);
+        }
+
+        var valueIds = MemberCopier.GetObjectIds(GetSelectedRows<MemberRow>());
+
+        return valueIds.Count == 0 ? [] : await _objectReader.DescribeAsync(valueIds, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Reads the complete text of a value.
+    /// </summary>
+    /// <param name="member">The member with a cut text.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the text, or <see langword="null" /> if the member returned another value.
+    /// </returns>
+    /// <remarks>The disposal of the step cancels the reading.</remarks>
+    public Task<string?> ReadTextAsync(MemberRow member)
+    {
+        return _objectReader.ReadTextAsync(_objectId, member.Path, ((TextValue)member.Member.Value!).FullLength, _evaluations.Token);
     }
 
     /// <summary>
@@ -306,14 +388,14 @@ internal sealed partial class MembersStep : InspectorStep
 
         if (Target.Name.Length == 0)
         {
-            Target = Target with { Name = inspectedObject.Element is { } element ? $"{TypeName.Shorten(inspectedObject.Type)} {element.ElementId}" : inspectedObject.Name };
+            Target = Target with { Name = InspectorTarget.GetName(inspectedObject) };
         }
     }
 
     private void Open(ItemRow item, bool isNewWindow)
     {
         SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name }, isNewWindow);
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = GetSource()?.Code?.CreateItem(item.Index, InspectedObject), HasPath = GetSource()?.Path is not null }, isNewWindow);
     }
 
     private async Task OpenPathAsync(MemberRow member, bool isNewWindow)
@@ -325,7 +407,7 @@ internal sealed partial class MembersStep : InspectorStep
             var owner = InspectedObject ?? (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
             var value = await _objectReader.OpenAsync($"{owner.Path}.{member.Path}", DocumentId, cancellationToken);
 
-            OpenTarget(new ObjectTarget { ObjectId = value.ObjectId, Name = member.Name }, isNewWindow);
+            OpenTarget(new ObjectTarget { ObjectId = value.ObjectId, Name = member.Name, Code = GetCode(member), HasPath = HasPath(member) }, isNewWindow);
             Release(value.ObjectId);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -346,6 +428,43 @@ internal sealed partial class MembersStep : InspectorStep
 
         CompleteLoading();
         Arrange();
+        FindRequestedMember();
+    }
+
+    private void FindRequestedMember()
+    {
+        if (_requestedMember is { } key && _members.FirstOrDefault(member => member.Key == key) is { } member)
+        {
+            _requestedMember = null;
+            Find(member);
+        }
+    }
+
+    private CopiedObject? GetSource()
+    {
+        return InspectedObject is { } inspectedObject ? CopiedObject.Create(inspectedObject, _session, DocumentId, Target.HasPath, Target.Code) : null;
+    }
+
+    private MemberCopier? CreateMemberCopier()
+    {
+        return GetSource() is { } source ? new MemberCopier(source, _members, _objectReader, _session) : null;
+    }
+
+    private IReadOnlyList<CopiedObject> CreateCopiedItems()
+    {
+        var source = GetSource();
+
+        return ItemList.CreateCopiedObjects(GetSelectedRows<ItemRow>(), _session, DocumentId, source?.Path is not null, source?.Code, InspectedObject);
+    }
+
+    private CodeExpression? GetCode(MemberRow member)
+    {
+        return CreateMemberCopier()?.GetCode(member);
+    }
+
+    private bool HasPath(MemberRow member)
+    {
+        return member.Declaration.State is MemberState.Pending && CreateMemberCopier()?.GetPath(member) is not null;
     }
 
     private IEnumerable<InspectorRow> CreateItemRows()

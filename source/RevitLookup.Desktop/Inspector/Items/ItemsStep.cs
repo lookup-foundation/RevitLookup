@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;
@@ -24,6 +26,8 @@ namespace RevitLookup.Desktop.Inspector.Items;
 internal sealed class ItemsStep : InspectorStep
 {
     private readonly ItemList _items;
+    private readonly ObjectReader _objectReader;
+    private readonly RevitSession _session;
     private readonly ItemsTarget _target;
 
     /// <summary>
@@ -32,10 +36,13 @@ internal sealed class ItemsStep : InspectorStep
     /// <param name="target">The collection or the selected objects.</param>
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
+    /// <param name="session">The session with the open documents.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
-    public ItemsStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, TimeProvider timeProvider) : base(target, openObjects)
+    public ItemsStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, TimeProvider timeProvider) : base(target, openObjects)
     {
         _target = target;
+        _objectReader = objectReader;
+        _session = session;
         _items = new ItemList(objectReader, openObjects, timeProvider, Open);
         _items.RowsRead += OnItemsRowsRead;
         _items.Failed += OnItemsFailed;
@@ -55,6 +62,9 @@ internal sealed class ItemsStep : InspectorStep
     ///     Gets the number of the items.
     /// </summary>
     public string CountText => _items.Rows.Count == 1 ? "1 item" : string.Create(CultureInfo.InvariantCulture, $"{_items.Rows.Count:N0} items");
+
+    // The objects that a person selected don't have a common path
+    private bool HasPath => _target is CollectionTarget && Target.HasPath;
 
     /// <inheritdoc />
     public override void Arrange()
@@ -77,6 +87,26 @@ internal sealed class ItemsStep : InspectorStep
     public override void Cancel()
     {
         _items.ReadVisible();
+    }
+
+    /// <inheritdoc />
+    public override CopyOptions GetCopyOptions(IReadOnlyList<InspectedObject> objects)
+    {
+        return ObjectCopier.GetOptions(CreateCopiedItems());
+    }
+
+    /// <inheritdoc />
+    public override async Task<string> CreateCopyTextAsync(CopyFormat format, CancellationToken cancellationToken)
+    {
+        await _items.ReadAsync(GetSelectedRows<ItemRow>(), cancellationToken);
+
+        return await new ObjectCopier(_objectReader).CreateAsync(format, CreateCopiedItems(), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public override Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync(bool includesUnread, CancellationToken cancellationToken)
+    {
+        return _items.DescribeAsync(GetSelectedRows<ItemRow>(), includesUnread, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -126,7 +156,12 @@ internal sealed class ItemsStep : InspectorStep
     private void Open(ItemRow item, bool isNewWindow)
     {
         SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name }, isNewWindow);
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = Target.Code?.CreateItem(item.Index, collection: null), HasPath = HasPath }, isNewWindow);
+    }
+
+    private IReadOnlyList<CopiedObject> CreateCopiedItems()
+    {
+        return ItemList.CreateCopiedObjects(GetSelectedRows<ItemRow>(), _session, DocumentId, HasPath, Target.Code, collection: null);
     }
 
     private void UpdateStatus()

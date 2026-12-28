@@ -16,6 +16,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Details;
 
 namespace RevitLookup.Desktop.Inspector.Members;
 
@@ -25,6 +26,7 @@ namespace RevitLookup.Desktop.Inspector.Members;
 internal sealed partial class MemberRow : InspectorRow
 {
     private readonly MembersStep _step;
+    private Task<string?>? _completeText;
     private string? _lastText;
 
     /// <summary>
@@ -91,6 +93,11 @@ internal sealed partial class MemberRow : InspectorRow
     public bool CanOpen => Member.Value is ObjectValue or CollectionValue { ItemCount: > 0 } || HasValueWithPath;
 
     /// <summary>
+    ///     Gets a value indicating whether the member is a parameter of the element, which opens as an object with its own members.
+    /// </summary>
+    public bool IsParameter => Declaration.Kind is MemberKind.Parameter;
+
+    /// <summary>
     ///     Gets a value indicating whether the member waits for a person.
     /// </summary>
     public bool CanEvaluate => Member.State is MemberState.Deferred;
@@ -122,6 +129,36 @@ internal sealed partial class MemberRow : InspectorRow
     public string? Text => Member.Value?.Text ?? Member.Exception?.Type;
 
     /// <summary>
+    ///     Gets a value indicating whether the list received only the start of the text.
+    /// </summary>
+    /// <remarks>Revit reads only a member without side effects again. An evaluation returns the complete text.</remarks>
+    public bool HasCutText => Declaration.State is MemberState.Pending && Member.Value is TextValue { IsCut: true };
+
+    /// <summary>
+    ///     Reads the complete text of the value.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the waiting.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the text, the message of the exception, or <see langword="null" /> if the member has neither.
+    /// </returns>
+    /// <remarks>Revit reads a cut text again only once for each value.</remarks>
+    public async Task<string?> ReadTextAsync(CancellationToken cancellationToken)
+    {
+        if (!HasCutText)
+        {
+            return Member.Value?.CompleteText ?? Member.Exception?.Message;
+        }
+
+        if (_completeText is null or { IsFaulted: true } or { IsCanceled: true })
+        {
+            _completeText = _step.ReadTextAsync(this);
+        }
+
+        return await _completeText.WaitAsync(cancellationToken) ?? Text;
+    }
+
+    /// <summary>
     ///     Shows the member after a reading or an evaluation.
     /// </summary>
     /// <param name="member">The member with its value or its exception.</param>
@@ -136,6 +173,7 @@ internal sealed partial class MemberRow : InspectorRow
         Member = isSameMember ? member : Declaration with { State = MemberState.Deferred };
         PreviousText = previousText is not null && Text is not null && previousText != Text ? previousText : null;
         _lastText = Text;
+        _completeText = null;
         IsUnread = false;
 
         return unusedId;
@@ -204,6 +242,15 @@ internal sealed partial class MemberRow : InspectorRow
     public void OpenInNewWindow()
     {
         _step.Open(this, isNewWindow: true);
+    }
+
+    /// <summary>
+    ///     Opens the parameter itself in place of its value.
+    /// </summary>
+    /// <param name="isNewWindow"><see langword="true" /> to open a new window; otherwise, <see langword="false" />.</param>
+    public void OpenParameter(bool isNewWindow)
+    {
+        _step.OpenParameter(this, isNewWindow);
     }
 
     /// <summary>

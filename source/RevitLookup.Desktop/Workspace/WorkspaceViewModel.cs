@@ -15,6 +15,7 @@
 using System.ComponentModel;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
 
@@ -41,6 +42,7 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         Inspector = inspector;
 
         explorer.PropertyChanged += OnExplorerPropertyChanged;
+        explorer.PathOpened += OnExplorerPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
@@ -87,6 +89,11 @@ internal abstract class WorkspaceViewModel : SectionViewModel
     /// <remarks>If the half with the focus has nothing to cancel, the other one cancels its operation.</remarks>
     public override bool TryCancel(SectionPart part)
     {
+        if (Explorer.TryCancelCopying() || Inspector.TryCancelCopying())
+        {
+            return true;
+        }
+
         if (Explorer.ActivePick is not null && (part is SectionPart.Side || !Inspector.CanCancel))
         {
             Explorer.PickCommand.Cancel();
@@ -102,6 +109,12 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         Inspector.Cancel();
 
         return true;
+    }
+
+    /// <inheritdoc />
+    public override Uri? FindDocumentation(SectionPart part)
+    {
+        return part is SectionPart.Side ? Explorer.FindDocumentation() : Inspector.FindDocumentation();
     }
 
     /// <inheritdoc />
@@ -144,6 +157,11 @@ internal abstract class WorkspaceViewModel : SectionViewModel
         {
             Inspector.Open(Explorer.ObjectIds);
         }
+    }
+
+    private void OnExplorerPathOpened(object? sender, OpenedPath path)
+    {
+        Inspector.Open(path);
     }
 
     private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

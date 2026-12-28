@@ -1,0 +1,158 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Sessions;
+using StreamJsonRpc;
+
+namespace RevitLookup.Desktop.Inspector.Paths;
+
+/// <summary>
+///     Opens the objects on a path one after another, as a person opens them in the list.
+/// </summary>
+/// <param name="objectReader">The requests to Revit.</param>
+/// <param name="openObjects">The objects that the windows opened.</param>
+/// <param name="session">The session with the version of Revit.</param>
+/// <remarks>The path starts in the active document.</remarks>
+internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObjects, RevitSession session)
+{
+    /// <summary>
+    ///     Determines whether Revit finds the first object of a path.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result is <see langword="true" /> if Revit has the object; otherwise, <see langword="false" />.
+    /// </returns>
+    public async Task<bool> HasStartAsync(ValuePath path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var start = await objectReader.OpenAsync(path.Start, documentId: null, cancellationToken);
+            openObjects.Release([start.ObjectId]);
+
+            return true;
+        }
+        catch (RemoteRpcException exception) when (exception.DeserializedErrorData is NotFoundError or DocumentClosedError or ObjectDeletedError)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    ///     Opens the objects on a path.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the objects, or <see langword="null" /> if a step has no value.
+    /// </returns>
+    /// <remarks>The caller disposes the result.</remarks>
+    public async Task<OpenedPath?> ReadAsync(ValuePath path, CancellationToken cancellationToken)
+    {
+        var openedPath = new OpenedPath(openObjects);
+
+        try
+        {
+            if (await ReadAsync(path, openedPath, cancellationToken))
+            {
+                return openedPath;
+            }
+        }
+        catch (Exception exception)
+        {
+            openedPath.Dispose();
+
+            if (exception is RemoteRpcException { DeserializedErrorData: NotFoundError })
+            {
+                return null;
+            }
+
+            throw;
+        }
+
+        openedPath.Dispose();
+
+        return null;
+    }
+
+    private async Task<bool> ReadAsync(ValuePath path, OpenedPath openedPath, CancellationToken cancellationToken)
+    {
+        var owner = await objectReader.OpenAsync(path.Start, documentId: null, cancellationToken);
+        var code = CodeExpression.CreateStart(owner, session.RevitVersion);
+        openedPath.Own(owner.ObjectId);
+        openedPath.Add(new ObjectTarget { ObjectId = owner.ObjectId, Name = InspectorTarget.GetName(owner), DocumentId = owner.Element?.DocumentId, Code = code });
+
+        for (var position = 0; position < path.Steps.Count; position++)
+        {
+            var step = path.Steps[position];
+            var documentId = owner.Element?.DocumentId ?? openedPath.Targets[^1].DocumentId;
+            InspectorTarget? target;
+
+            if (ValuePath.IsItem(step))
+            {
+                var itemCode = int.TryParse(step.AsSpan(1..^1), out var index) ? code?.CreateItem(index, owner) : null;
+                target = await OpenAsync($"{owner.Path}{step}", openedPath, documentId, itemCode, cancellationToken);
+            }
+            else
+            {
+                var member = (await objectReader.ReadAsync(owner.ObjectId, [step], cancellationToken))[0];
+                if (member.Exception?.Type == typeof(MissingMemberException).FullName)
+                {
+                    return false;
+                }
+
+                if (member.Value?.ObjectId is { } valueId)
+                {
+                    openedPath.Own(valueId);
+                }
+
+                var memberCode = CodeExpression.CreateMember(code, owner, member, isHidden: false);
+                var opensByPath = member.Value is ColorValue or VectorValue or ForgeTypeIdValue || member.Kind is MemberKind.Parameter && position < path.Steps.Count - 1;
+                target = opensByPath ? await OpenAsync($"{owner.Path}.{step}", openedPath, documentId, memberCode, cancellationToken) with { Name = member.DisplayName } : InspectorTarget.Create(member, memberCode);
+
+                if (target is null)
+                {
+                    openedPath.Member = member.Key;
+
+                    return position == path.Steps.Count - 1;
+                }
+            }
+
+            openedPath.Add(target with { DocumentId = documentId });
+
+            if (position < path.Steps.Count - 1)
+            {
+                owner = (await objectReader.DescribeAsync(target.ObjectIds, cancellationToken))[0];
+                code = CodeExpression.CreateStart(owner, session.RevitVersion) ?? (target is ObjectTarget ? target.Code?.CreateObject(owner) : target.Code);
+            }
+        }
+
+        return true;
+    }
+
+    private async Task<InspectorTarget> OpenAsync(string path, OpenedPath openedPath, string? documentId, CodeExpression? code, CancellationToken cancellationToken)
+    {
+        var inspectedObject = await objectReader.OpenAsync(path, documentId, cancellationToken);
+        openedPath.Own(inspectedObject.ObjectId);
+
+        return new ObjectTarget { ObjectId = inspectedObject.ObjectId, Name = inspectedObject.Name, Code = code };
+    }
+}
