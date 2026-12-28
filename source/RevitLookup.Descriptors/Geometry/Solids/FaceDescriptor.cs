@@ -13,14 +13,24 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Descriptors.Previews;
 
 namespace RevitLookup.Descriptors.Geometry.Solids;
 
-internal class FaceDescriptor : Descriptor, IDescriptorConfigurator
+internal class FaceDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
 {
+    private readonly Face _face;
+
     public FaceDescriptor(Face face)
     {
+        _face = face;
         Name = $"{face.Area.ToString(CultureInfo.InvariantCulture)} ft²";
+    }
+
+    /// <inheritdoc />
+    public PreviewSource? GetPreviewSource()
+    {
+        return _face.Area > ShapeSource.MinimumSize ? new ShapeSource(_face) : null;
     }
 
     /// <inheritdoc />

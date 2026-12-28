@@ -13,10 +13,11 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Descriptors.Previews;
 
 namespace RevitLookup.Descriptors.Geometry.Solids;
 
-internal sealed class SolidDescriptor : Descriptor, IDescriptorConfigurator
+internal sealed class SolidDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
 {
     private readonly Solid _solid;
 
@@ -24,6 +25,12 @@ internal sealed class SolidDescriptor : Descriptor, IDescriptorConfigurator
     {
         _solid = solid;
         Name = $"{solid.Volume.ToString(CultureInfo.InvariantCulture)} ft³";
+    }
+
+    /// <inheritdoc />
+    public PreviewSource? GetPreviewSource()
+    {
+        return SolidUtils.IsValidForTessellation(_solid) ? new ShapeSource(_solid) : null;
     }
 
     /// <inheritdoc />

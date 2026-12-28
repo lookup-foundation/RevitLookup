@@ -14,6 +14,7 @@
 
 using Autodesk.Revit.DB.DirectContext3D;
 using Autodesk.Revit.DB.ExtensibleStorage;
+using RevitLookup.Descriptors.Previews;
 using RevitLookup.Descriptors.Storage;
 #if REVIT2024_OR_GREATER
 using Autodesk.Revit.DB.Structure;
@@ -24,7 +25,7 @@ using Autodesk.Revit.DB.ExternalData;
 
 namespace RevitLookup.Descriptors.Elements;
 
-internal class ElementDescriptor : Descriptor, IDescriptorConfigurator
+internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorAnnotator, IDescriptorPreviewer
 {
     private readonly Element _element;
 
@@ -36,6 +37,19 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator
 
     /// <inheritdoc />
     public override IReadOnlyList<string> Aliases => [_element.Id.ToString()];
+
+    /// <inheritdoc />
+    /// <value>The mark of the element, or its ID if the mark is empty.</value>
+    public string RowText => _element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString() is { Length: > 0 } mark ? mark : _element.Id.ToString();
+
+    /// <inheritdoc />
+    public string? Summary => null;
+
+    /// <inheritdoc />
+    public virtual PreviewSource? GetPreviewSource()
+    {
+        return _element.get_BoundingBox(null) is { } box ? new DimensionsSource(box) : null;
+    }
 
     /// <inheritdoc />
     public virtual void Configure(IMemberConfigurator configuration)

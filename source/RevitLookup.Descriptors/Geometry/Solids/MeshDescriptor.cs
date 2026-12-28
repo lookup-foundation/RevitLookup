@@ -12,10 +12,18 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Descriptors.Previews;
+
 namespace RevitLookup.Descriptors.Geometry.Solids;
 
-internal sealed class MeshDescriptor : Descriptor, IDescriptorConfigurator
+internal sealed class MeshDescriptor(Mesh mesh) : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
 {
+    /// <inheritdoc />
+    public PreviewSource? GetPreviewSource()
+    {
+        return mesh.Vertices.Count > 0 ? new ShapeSource(mesh) : null;
+    }
+
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {

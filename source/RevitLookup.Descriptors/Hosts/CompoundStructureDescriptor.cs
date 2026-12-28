@@ -12,10 +12,18 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Descriptors.Previews;
+
 namespace RevitLookup.Descriptors.Hosts;
 
-internal sealed class CompoundStructureDescriptor(CompoundStructure compoundStructure) : Descriptor, IDescriptorConfigurator
+internal sealed class CompoundStructureDescriptor(CompoundStructure compoundStructure) : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
 {
+    /// <inheritdoc />
+    public PreviewSource GetPreviewSource()
+    {
+        return new CompoundStructureSource(compoundStructure);
+    }
+
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {

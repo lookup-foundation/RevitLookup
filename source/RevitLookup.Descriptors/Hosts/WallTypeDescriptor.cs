@@ -12,11 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Descriptors.Elements;
-
 namespace RevitLookup.Descriptors.Hosts;
 
-internal sealed class WallTypeDescriptor(WallType wallType) : ElementDescriptor(wallType)
+internal sealed class WallTypeDescriptor(WallType wallType) : HostObjectTypeDescriptor(wallType)
 {
     /// <inheritdoc />
     public override void Configure(IMemberConfigurator configuration)

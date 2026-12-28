@@ -16,7 +16,7 @@ using Autodesk.Revit.DB.ExternalService;
 
 namespace RevitLookup.Descriptors.Documents.Links;
 
-internal sealed class ExternalServiceDescriptor : Descriptor, IDescriptorConfigurator
+internal sealed class ExternalServiceDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorAnnotator
 {
     private readonly ExternalService _service;
 
@@ -25,6 +25,16 @@ internal sealed class ExternalServiceDescriptor : Descriptor, IDescriptorConfigu
         _service = service;
         Name = service.Name;
     }
+
+    /// <inheritdoc />
+    public override IReadOnlyList<string> Aliases => [_service.ServiceId.Guid.ToString()];
+
+    /// <inheritdoc />
+    /// <value>The number of the registered servers.</value>
+    public string RowText => _service.NumberOfServers == 1 ? "1 server" : $"{_service.NumberOfServers} servers";
+
+    /// <inheritdoc />
+    public string Summary => _service.Description;
 
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)

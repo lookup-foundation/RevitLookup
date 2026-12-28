@@ -13,11 +13,19 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Descriptors.Elements;
+using RevitLookup.Descriptors.Previews;
 
 namespace RevitLookup.Descriptors.Hosts;
 
-internal sealed class HostObjectDescriptor(HostObject hostObject) : ElementDescriptor(hostObject)
+internal class HostObjectDescriptor(HostObject hostObject) : ElementDescriptor(hostObject)
 {
+    /// <inheritdoc />
+    public override PreviewSource? GetPreviewSource()
+    {
+        var hostType = hostObject.Document.GetElement(hostObject.GetTypeId()) as HostObjAttributes;
+        return hostType?.GetCompoundStructure() is { } structure ? new CompoundStructureSource(structure) : base.GetPreviewSource();
+    }
+
     /// <inheritdoc />
     public override void Configure(IMemberConfigurator configuration)
     {

@@ -12,10 +12,18 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Descriptors.Previews;
+
 namespace RevitLookup.Descriptors.Geometry;
 
-internal sealed class BoundingBoxXyzDescriptor(BoundingBoxXYZ box) : Descriptor, IDescriptorConfigurator
+internal sealed class BoundingBoxXyzDescriptor(BoundingBoxXYZ box) : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
 {
+    /// <inheritdoc />
+    public PreviewSource GetPreviewSource()
+    {
+        return new ShapeSource(box);
+    }
+
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {

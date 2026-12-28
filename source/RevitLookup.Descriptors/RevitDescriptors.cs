@@ -83,6 +83,7 @@ public static class RevitDescriptors
 
         // Host elements
         .Add<HostObject>(static hostObject => new HostObjectDescriptor(hostObject))
+        .Add<HostObjAttributes>(static hostType => new HostObjectTypeDescriptor(hostType))
         .Add<Wall>(static wall => new WallDescriptor(wall))
         .Add<WallType>(static wallType => new WallTypeDescriptor(wallType))
         .Add<CompoundStructure>(static compoundStructure => new CompoundStructureDescriptor(compoundStructure))
@@ -125,6 +126,7 @@ public static class RevitDescriptors
         .Add<Units>(static units => new UnitsDescriptor(units))
 
         // Appearance
+        .Add<Material>(static material => new MaterialDescriptor(material))
         .Add<Color>(static color => new ColorDescriptor(color))
         .Add<AssetProperties>(static assetProperties => new AssetPropertiesDescriptor(assetProperties))
         .Add<AssetProperty>(static assetProperty => new AssetPropertyDescriptor(assetProperty))
@@ -144,7 +146,7 @@ public static class RevitDescriptors
         .Add<Edge>(static edge => new EdgeDescriptor(edge))
         .Add<EdgeEndPoint>(static edgeEndPoint => new EdgeEndPointDescriptor(edgeEndPoint))
         .Add<Surface>(static surface => new SurfaceDescriptor(surface))
-        .Add<Mesh>(static _ => new MeshDescriptor())
+        .Add<Mesh>(static mesh => new MeshDescriptor(mesh))
         .Add<TriangulationInterface>(static triangulation => new TriangulationInterfaceDescriptor(triangulation))
 
         // Rooms, areas, and spaces
@@ -169,6 +171,7 @@ public static class RevitDescriptors
 
         // Views
         .Add<View>(static view => new ViewDescriptor(view))
+        .Add<ViewSheet>(static sheet => new ViewSheetDescriptor(sheet))
         .Add<ElevationMarker>(static elevationMarker => new ElevationMarkerDescriptor(elevationMarker))
         .Add<SunAndShadowSettings>(static settings => new SunAndShadowSettingsDescriptor(settings))
         .Add<PlanViewRange>(static viewRange => new PlanViewRangeDescriptor(viewRange))
@@ -195,6 +198,7 @@ public static class RevitDescriptors
         .Add<City>(static city => new CityDescriptor(city))
         .Add<UpdaterInfo>(static info => new UpdaterInfoDescriptor(info))
         .Add<PerformanceAdviser>(static adviser => new PerformanceAdviserDescriptor(adviser))
+        .Add<PerformanceAdviserRuleId>(static ruleId => new PerformanceAdviserRuleIdDescriptor(ruleId))
         .Add<RevitLinkType>(static linkType => new RevitLinkTypeDescriptor(linkType))
         .Add<ExternalResourceReference>(static reference => new ExternalResourceReferenceDescriptor(reference))
         .Add<ExternalResourceType>(static resourceType => new ExternalResourceTypeDescriptor(resourceType))
