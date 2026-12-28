@@ -20,6 +20,7 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Documentation;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
@@ -442,31 +443,31 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task SelectInRevitAsync()
     {
-        return SendElementsAsync(_objectReader.SelectAsync);
+        return SendSelectionAsync(_objectReader.SelectAsync);
     }
 
     [RelayCommand]
     private Task ShowInRevitAsync()
     {
-        return SendElementsAsync(_objectReader.ShowAsync);
+        return SendSelectionAsync(_objectReader.ShowAsync);
     }
 
     /// <summary>
-    ///     Sends the elements in the selected rows to Revit. If the rows contain no element, the command acts on the open objects.
+    ///     Sends the elements and the geometry in the selected rows to Revit. If Revit can't select a value of the rows, the command acts on the open objects.
     /// </summary>
-    private Task SendElementsAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send)
+    private Task SendSelectionAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send)
     {
         return RunAsync(async () =>
         {
-            var elementIds = RequestedPath is [.., var step] ? GetElementIds(await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None)) : [];
-            if (elementIds.Count == 0 && ObjectIds.Count > 0)
+            var objectIds = RequestedPath is [.., var step] ? GetSelectableIds(await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None)) : [];
+            if (objectIds.Count == 0 && ObjectIds.Count > 0)
             {
-                elementIds = GetElementIds(await _objectReader.DescribeAsync(ObjectIds, CancellationToken.None));
+                objectIds = GetSelectableIds(await _objectReader.DescribeAsync(ObjectIds, CancellationToken.None));
             }
 
-            if (elementIds.Count > 0)
+            if (objectIds.Count > 0)
             {
-                await _session.RequestSelectionAsync(() => send(elementIds, CancellationToken.None));
+                await _session.RequestSelectionAsync(() => send(objectIds, CancellationToken.None));
             }
         });
     }
@@ -490,9 +491,9 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
-    private static IReadOnlyList<string> GetElementIds(IEnumerable<InspectedObject> objects)
+    private static IReadOnlyList<string> GetSelectableIds(IEnumerable<InspectedObject> objects)
     {
-        return [..objects.Where(inspectedObject => inspectedObject.Element is not null).Select(inspectedObject => inspectedObject.ObjectId)];
+        return [..objects.Where(static inspectedObject => inspectedObject.IsSelectable).Select(inspectedObject => inspectedObject.ObjectId)];
     }
 
     private static IReadOnlyList<string> GetObjectIds(IReadOnlyList<InspectorStep> path)

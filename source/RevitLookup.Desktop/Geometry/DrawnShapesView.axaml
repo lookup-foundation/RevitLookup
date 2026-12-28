@@ -1,0 +1,62 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Geometry.DrawnShapesView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:contracts="using:RevitLookup.Contracts.Geometry"
+    xmlns:geometry="using:RevitLookup.Desktop.Geometry"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="geometry:DrawnShapes">
+
+    <Button
+        x:Name="ShapesButton"
+        Classes="subtle"
+        VerticalAlignment="Center"
+        IsVisible="{Binding Shapes.Count}"
+        ToolTip.Tip="The geometry that RevitLookup draws in the views of Revit">
+        <Button.Flyout>
+            <Flyout Placement="TopEdgeAlignedRight">
+                <StackPanel Width="320" Spacing="8">
+                    <ScrollViewer MaxHeight="320">
+                        <ItemsControl ItemsSource="{Binding Shapes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="contracts:DrawnShape">
+                                    <StackPanel Margin="0,4">
+                                        <TextBlock
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTip.Tip="{Binding Name}" />
+                                        <TextBlock
+                                            Theme="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{Binding Path}"
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTip.Tip="{Binding Path}" />
+                                        <TextBlock
+                                            Theme="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                            IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                            Text="{Binding ErrorMessage}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <Button
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding HideAllCommand}"
+                        Content="Hide All" />
+                </StackPanel>
+            </Flyout>
+        </Button.Flyout>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Panel>
+                <ui:SymbolIcon IsVisible="{Binding !HasFailures}" Symbol="Eye" />
+                <ui:SymbolIcon IsVisible="{Binding HasFailures}" Symbol="Warning" />
+            </Panel>
+            <TextBlock VerticalAlignment="Center" Text="{Binding Summary}" />
+        </StackPanel>
+    </Button>
+
+</UserControl>

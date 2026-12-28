@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using JetBrains.Annotations;
+using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection.Elements;
 
 namespace RevitLookup.Tests.Inspection.Model;
@@ -133,6 +134,11 @@ internal class SampleElement
     ///     Gets or sets the document of the element.
     /// </summary>
     public SampleDocument Document { get; set; } = null!;
+
+    /// <summary>
+    ///     Gets or sets the geometry, or <see langword="null" /> if the element has none.
+    /// </summary>
+    internal ShapeModel? Shape { get; set; }
 
     /// <summary>
     ///     Gets or sets the name of the category, or <see langword="null" /> if the element has none.

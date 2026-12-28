@@ -16,6 +16,8 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Tools;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Selection;
 
@@ -57,7 +59,32 @@ internal sealed class EmulatedSelectionTests
         await connection.Client.Selection.SelectAsync(new SelectObjectsRequest { ObjectIds = [face.ObjectId] }, cancellationToken);
 
         // Assert
-        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = previousFace.ObjectId });
+        using (Assert.Multiple())
+        {
+            await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = previousFace.ObjectId });
+            await Assert.That(previousFace.Actions).IsEmpty();
+            await Assert.That(face.Actions.Select(static action => $"{action.Name} ({action.Shortcut})")).IsEquivalentTo(["Select in Revit (F6)", "Show in Revit (F7)"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    [Arguments("select")]
+    [Arguments("show")]
+    public async Task RunAction_Face_SelectsIt(string actionId, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var face = await connection.OpenAsync($"{Wall}.GetSideFaces()[0]", cancellationToken);
+        var changedState = new TaskCompletionSource<SelectionState>(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.Client.Selection.Changed += (_, state) => changedState.TrySetResult(state);
+
+        // Act
+        await connection.Client.Tools.RunActionAsync(new RunActionRequest { ObjectId = face.ObjectId, ActionId = actionId }, cancellationToken);
+        var state = await changedState.Task.WaitAsync(cancellationToken);
+        var selection = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = state.ObjectIds }, cancellationToken);
+
+        // Assert
+        await Assert.That(selection.Objects.Single().Path).IsEqualTo(face.Path);
     }
 
     [Test]

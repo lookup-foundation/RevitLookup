@@ -17,7 +17,7 @@ using RevitLookup.Contracts.Inspection;
 namespace RevitLookup.Desktop.Explorer;
 
 /// <summary>
-///     Contains extension members for <see cref="InspectedObject" /> to compare the objects of two responses.
+///     Contains extension members for <see cref="InspectedObject" /> to compare objects and to select them in Revit.
 /// </summary>
 internal static class InspectedObjectExtensions
 {
@@ -32,5 +32,11 @@ internal static class InspectedObjectExtensions
         /// </summary>
         /// <remarks>Each response can contain another <see cref="InspectedObject.ObjectId" /> for the same object.</remarks>
         public object Identity => (object?)inspectedObject.Element ?? inspectedObject.Path;
+
+        /// <summary>
+        ///     Gets a value indicating whether Revit can select the object and move the active view to it.
+        /// </summary>
+        /// <remarks>Revit 2023 and later can select a part of the geometry of an element.</remarks>
+        public bool IsSelectable => inspectedObject.Element is not null || inspectedObject.Actions.Any(static action => action is { Shortcut: "F6", CanExecute: true });
     }
 }

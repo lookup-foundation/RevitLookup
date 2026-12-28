@@ -16,6 +16,8 @@ using System.Threading.Channels;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
 
 namespace RevitLookup.Playground.Tests.Geometry;
 
@@ -40,13 +42,127 @@ internal sealed class EmulatedGeometryTests
         using (Assert.Multiple())
         {
             await Assert.That(secondShape).IsEqualTo(firstShape);
-            await Assert.That((await states.ReadAsync(cancellationToken)).Shapes).IsEquivalentTo([new DrawnShape { ShapeId = firstShape.ShapeId, ObjectId = wall.ObjectId }]);
+            await Assert.That((await states.ReadAsync(cancellationToken)).Shapes).IsEquivalentTo([new DrawnShape { ShapeId = firstShape.ShapeId, ObjectId = wall.ObjectId, ShapeKind = ShapeKind.BoundingBox, DocumentId = wall.Element!.DocumentId, Path = "875211", Name = wall.Name }]);
             await Assert.That((await states.ReadAsync(cancellationToken)).Shapes).IsEmpty();
         }
     }
 
     [Test]
-    public async Task Delete_DrawnElement_RemovesShape(CancellationToken cancellationToken)
+    public async Task Draw_SamePathWithAnotherIdentifier_ReturnsSameShape(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var firstWall = await connection.OpenAsync("875211", cancellationToken);
+        var secondWall = await connection.OpenAsync("875211", cancellationToken);
+
+        // Act
+        var firstShape = await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = firstWall.ObjectId, Style = Style }, cancellationToken);
+        var secondShape = await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = secondWall.ObjectId, Style = Style }, cancellationToken);
+
+        // Assert
+        await Assert.That(secondShape).IsEqualTo(firstShape);
+    }
+
+    [Test]
+    public async Task Draw_ReleasedObjectOfVisibleShape_ChangesStyle(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync("875211", cancellationToken);
+        var shape = await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = wall.ObjectId, Style = Style }, cancellationToken);
+        await connection.Client.Inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+        var nextStyle = Style with { Color = "#00FF00" };
+
+        // Act
+        await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = wall.ObjectId, Style = nextStyle }, cancellationToken);
+
+        // Assert
+        await Assert.That(connection.Addin.Geometry.VisibleStyles[shape.ShapeId]).IsEqualTo(nextStyle);
+    }
+
+    [Test]
+    public async Task Draw_FailedDrawing_ReportsErrorUntilNextDrawing(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync("875211", cancellationToken);
+        var states = ObserveStates(connection);
+        var request = new DrawShapeRequest { ObjectId = wall.ObjectId, Style = Style };
+        await connection.Client.Geometry.DrawAsync(request, cancellationToken);
+        var visibleState = await states.ReadAsync(cancellationToken);
+
+        // Act
+        connection.Addin.Revit.ShouldFailDrawing = true;
+        var failedState = await states.ReadAsync(cancellationToken);
+        connection.Addin.Revit.ShouldFailDrawing = false;
+        await connection.Client.Geometry.DrawAsync(request, cancellationToken);
+        var repeatedState = await states.ReadAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(visibleState.Shapes[0].ErrorMessage).IsNull();
+            await Assert.That(failedState.Shapes[0].ErrorMessage).IsNotNull();
+            await Assert.That(repeatedState.Shapes).IsEquivalentTo(visibleState.Shapes);
+        }
+    }
+
+    [Test]
+    public async Task CloseDocument_VisibleShape_IsAbsentInReopenedDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync("875211", cancellationToken);
+        var states = ObserveStates(connection);
+        await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = wall.ObjectId, Style = Style }, cancellationToken);
+        await states.ReadAsync(cancellationToken);
+
+        // Act
+        connection.Addin.Revit.IsDocumentOpen = false;
+        connection.Addin.Revit.IsDocumentOpen = true;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((await states.ReadAsync(cancellationToken)).Shapes).IsEmpty();
+            await Assert.That(connection.Addin.Geometry.VisibleStyles).IsEmpty();
+        }
+    }
+
+    [Test]
+    [Arguments("350211", ShapeKind.BoundingBox, 2)]
+    [Arguments("350211.BoundingBox[0]", ShapeKind.BoundingBox, 2)]
+    [Arguments("875211.GetSideFaces()[0]", ShapeKind.Face, 4)]
+    [Arguments("875211.GetSideFaces()[0].Triangulate()", ShapeKind.Mesh, 25)]
+    [Arguments("875211.Geometry[0].GetEnumerator()[0]", ShapeKind.Solid, 8)]
+    [Arguments("875211.Location.Curve", ShapeKind.Curve, 2)]
+    [Arguments("875211.Geometry[0].GetEnumerator()[0].Edges[0]", ShapeKind.Curve, 2)]
+    [Arguments("875211.GetSideFaces()[0].GetEdgesAsCurveLoops()[0]", ShapeKind.CurveLoop, 4)]
+    [Arguments("875211.Location.Curve.GetEndPoint()[1]", ShapeKind.Point, 1)]
+    public async Task GetPreview_Geometry_ContainsPointsAndIdentity(string path, ShapeKind expectedKind, int expectedPointCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var inspectedObject = await connection.OpenAsync(path, cancellationToken);
+        var states = ObserveStates(connection);
+
+        // Act
+        var preview = await connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = inspectedObject.ObjectId }, cancellationToken) as ShapePreview;
+        await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = inspectedObject.ObjectId, Style = Style }, cancellationToken);
+        var shape = (await states.ReadAsync(cancellationToken)).Shapes[0];
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(inspectedObject.PreviewKind).IsEqualTo(PreviewKind.Shape);
+            await Assert.That(preview!.ShapeKind).IsEqualTo(expectedKind);
+            await Assert.That(preview.Points).Count().IsEqualTo(expectedPointCount);
+            await Assert.That((shape.ShapeKind, shape.DocumentId, shape.Path)).IsEqualTo((expectedKind, preview.DocumentId, preview.Path));
+        }
+    }
+
+    [Test]
+    public async Task Delete_DrawnElement_ShapeIsVisible(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
@@ -59,8 +175,10 @@ internal sealed class EmulatedGeometryTests
         // Act
         await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
 
+        await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = face.ObjectId, Style = Style with { Color = "#FF0000" } }, cancellationToken);
+
         // Assert
-        await Assert.That((await states.ReadAsync(cancellationToken)).Shapes).IsEmpty();
+        await Assert.That(connection.Addin.Geometry.VisibleStyles.Values.Select(static style => style.Color)).IsEquivalentTo(["#FF0000"]).Because("the drawing is a copy of the geometry");
     }
 
     [Test]

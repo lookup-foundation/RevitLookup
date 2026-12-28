@@ -93,6 +93,7 @@ internal sealed class DesktopSession : IDisposable
         Addin.Revit.MemberDurations = previousRevit.MemberDurations;
         Addin.Revit.Theme = previousRevit.Theme;
         Addin.Revit.ShouldRejectTransactions = previousRevit.ShouldRejectTransactions;
+        Addin.Revit.ShouldFailDrawing = previousRevit.ShouldFailDrawing;
         _launcher = CreateLauncher();
 
         Restarted?.Invoke(this, EventArgs.Empty);

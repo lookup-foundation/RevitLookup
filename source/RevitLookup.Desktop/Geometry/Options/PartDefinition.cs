@@ -1,0 +1,70 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Diagnostics.CodeAnalysis;
+using Avalonia.Media;
+using RevitLookup.Contracts.Geometry;
+
+namespace RevitLookup.Desktop.Geometry.Options;
+
+/// <summary>
+///     Represents a part of a shape that a person can hide.
+/// </summary>
+/// <param name="Part">The part.</param>
+/// <param name="Name">The name for a person.</param>
+/// <param name="DefaultColor">The color before a change, or <see langword="null" /> if other parts determine the color.</param>
+internal sealed record PartDefinition(ShapePart Part, string Name, Color? DefaultColor)
+{
+    /// <summary>
+    ///     Gets a value indicating whether a person can select the color of the part.
+    /// </summary>
+    [MemberNotNullWhen(true, nameof(DefaultColor))]
+    public bool HasColor => DefaultColor is not null;
+
+    /// <summary>
+    ///     Reads the color of the part.
+    /// </summary>
+    /// <param name="settings">The settings of the shape.</param>
+    /// <returns>The color.</returns>
+    /// <remarks>The default replaces a damaged color of the file.</remarks>
+    public Color GetColor(ShapeSettings settings)
+    {
+        return Color.TryParse(settings.GetPart(Part).Color, out var color) ? Color.FromRgb(color.R, color.G, color.B) : DefaultColor.GetValueOrDefault();
+    }
+
+    /// <summary>
+    ///     Creates the look of the part for Revit.
+    /// </summary>
+    /// <param name="settings">The settings of the shape.</param>
+    /// <returns>The look.</returns>
+    public ShapePartStyle CreateStyle(ShapeSettings settings)
+    {
+        return new ShapePartStyle
+        {
+            Part = Part,
+            Color = HasColor ? Format(GetColor(settings)) : null,
+            IsVisible = settings.GetPart(Part).IsVisible
+        };
+    }
+
+    /// <summary>
+    ///     Converts a color to its code.
+    /// </summary>
+    /// <param name="color">The color.</param>
+    /// <returns>The code in the form <c>#RRGGBB</c>.</returns>
+    public static string Format(Color color)
+    {
+        return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+    }
+}

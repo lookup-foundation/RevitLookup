@@ -15,8 +15,8 @@
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Playground.Inspection;
-using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Sessions;
 
 namespace RevitLookup.Playground.Geometry;
@@ -26,21 +26,10 @@ namespace RevitLookup.Playground.Geometry;
 /// </summary>
 internal sealed class EmulatedGeometry : IGeometry
 {
-    private static readonly HashSet<string> GeometryTypes =
-    [
-        "Autodesk.Revit.DB.BoundingBoxXYZ",
-        "Autodesk.Revit.DB.Edge",
-        "Autodesk.Revit.DB.GeometryElement",
-        "Autodesk.Revit.DB.Line",
-        "Autodesk.Revit.DB.PlanarFace",
-        "Autodesk.Revit.DB.Solid",
-        "Autodesk.Revit.DB.XYZ"
-    ];
-
     private readonly OpenObjects _objects;
     private readonly RequestQueue _queue;
     private readonly EmulatedRevit _revit;
-    private readonly List<(string Id, OpenObject Object)> _shapes = [];
+    private readonly List<EmulatedShape> _shapes = [];
     private int _lastShapeNumber;
 
     /// <summary>
@@ -55,35 +44,22 @@ internal sealed class EmulatedGeometry : IGeometry
         _queue = queue;
         _objects = objects;
 
-        revit.StateChanged += (_, _) => RemoveMissingObjects();
-        revit.TransactionCommitted += (_, _) => RemoveMissingObjects();
+        revit.StateChanged += (_, _) => OnRevitStateChanged();
         objects.Cleared += (_, _) => _shapes.Clear();
     }
 
     /// <inheritdoc />
     public event EventHandler<GeometryState>? Changed;
 
+    /// <summary>
+    ///     Gets the last look of each visible shape by its identifier.
+    /// </summary>
+    public IReadOnlyDictionary<string, ShapeStyle> VisibleStyles => _shapes.Where(static shape => shape.ErrorMessage is null).ToDictionary(static shape => shape.Id, static shape => shape.Style);
+
     /// <inheritdoc />
     public Task<DrawShapeResult> DrawAsync(DrawShapeRequest request, CancellationToken cancellationToken)
     {
-        return _queue.RunAsync(() =>
-        {
-            var openObject = _objects.Get(request.ObjectId);
-            if (!IsGeometry(openObject.Item) && (openObject.Item is not SampleElement element || BuildingLayout.GetFootprint(element) is null))
-            {
-                throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
-            }
-
-            var shapeId = _shapes.Find(shape => shape.Object.IsSame(openObject)).Id;
-            if (shapeId is null)
-            {
-                shapeId = $"s:{++_lastShapeNumber}";
-                _shapes.Add((shapeId, openObject));
-                RaiseChanged();
-            }
-
-            return new DrawShapeResult { ShapeId = shapeId };
-        }, cancellationToken);
+        return _queue.RunAsync(() => Draw(request), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -92,22 +68,65 @@ internal sealed class EmulatedGeometry : IGeometry
         return _queue.RunAsync(() => Remove(shape => request.ShapeIds.Contains(shape.Id)), cancellationToken);
     }
 
-    /// <summary>
-    ///     Determines whether Revit draws an object that isn't an element.
-    /// </summary>
-    /// <param name="item">The object.</param>
-    /// <returns><see langword="true" /> if the object is a face, an edge, a curve, a solid, a box, or a point; otherwise, <see langword="false" />.</returns>
-    public static bool IsGeometry(SampleObject item)
+    private DrawShapeResult Draw(DrawShapeRequest request)
     {
-        return GeometryTypes.Contains(item.Type);
+        // The identifier of a shape is valid after the release of the object
+        var shape = _shapes.Find(shape => shape.Object.Id == request.ObjectId);
+        if (shape is null)
+        {
+            var openObject = _objects.Get(request.ObjectId);
+            if (openObject.Item.Shape is not { } sampleShape || _revit.Session.Document is null)
+            {
+                throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
+            }
+
+            shape = _shapes.Find(shape => shape.Object.IsSame(openObject)) ?? new EmulatedShape($"s:{++_lastShapeNumber}", openObject, sampleShape, _revit.Session.Document, request.Style);
+        }
+
+        var isVisible = _shapes.Contains(shape) && shape.ErrorMessage is null;
+        shape.Style = request.Style;
+        if (!isVisible)
+        {
+            Show(shape);
+        }
+
+        return new DrawShapeResult { ShapeId = shape.Id };
     }
 
-    private void RemoveMissingObjects()
+    private void Show(EmulatedShape shape)
     {
-        Remove(shape => !shape.Object.Exists);
+        shape.ErrorMessage = null;
+        if (!_shapes.Contains(shape))
+        {
+            _shapes.Add(shape);
+        }
+
+        RaiseChanged();
+        FailShapes();
     }
 
-    private int Remove(Predicate<(string Id, OpenObject Object)> match)
+    private void OnRevitStateChanged()
+    {
+        Remove(shape => shape.ViewDocument.IsClosed);
+        FailShapes();
+    }
+
+    private void FailShapes()
+    {
+        if (!_revit.ShouldFailDrawing || _shapes.TrueForAll(static shape => shape.ErrorMessage is not null))
+        {
+            return;
+        }
+
+        foreach (var shape in _shapes)
+        {
+            shape.ErrorMessage ??= "The vertex buffer is invalid.";
+        }
+
+        RaiseChanged();
+    }
+
+    private int Remove(Predicate<EmulatedShape> match)
     {
         var count = _shapes.RemoveAll(match);
         if (count > 0)
@@ -120,6 +139,33 @@ internal sealed class EmulatedGeometry : IGeometry
 
     private void RaiseChanged()
     {
-        Changed?.Invoke(this, new GeometryState { Shapes = _shapes.ConvertAll(static shape => new DrawnShape { ShapeId = shape.Id, ObjectId = shape.Object.Id }) });
+        Changed?.Invoke(this, new GeometryState
+        {
+            Shapes = _shapes.ConvertAll(static shape => new DrawnShape
+            {
+                ShapeId = shape.Id,
+                ObjectId = shape.Object.Id,
+                ShapeKind = shape.Shape.Kind,
+                DocumentId = shape.Object.Document?.Id ?? shape.ViewDocument.Id,
+                Path = shape.Object.Path,
+                Name = shape.Object.Item.Name,
+                ErrorMessage = shape.ErrorMessage
+            })
+        });
+    }
+
+    private sealed class EmulatedShape(string id, OpenObject openObject, SampleShape shape, SampleDocument viewDocument, ShapeStyle style)
+    {
+        public string Id => id;
+
+        public OpenObject Object => openObject;
+
+        public SampleShape Shape => shape;
+
+        public SampleDocument ViewDocument => viewDocument;
+
+        public ShapeStyle Style { get; set; } = style;
+
+        public string? ErrorMessage { get; set; }
     }
 }

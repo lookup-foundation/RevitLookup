@@ -60,6 +60,21 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    [Arguments($"{Wall}.GetSideFaces()[0]")]
+    [Arguments("8300.GetCompoundStructure()")]
+    public async Task Open_PathWithMethod_ReturnsSamePath(string path, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var openObject = await connection.OpenAsync(path, cancellationToken);
+
+        // Assert
+        await Assert.That(openObject.Path).IsEqualTo(path);
+    }
+
+    [Test]
     [Arguments("999999999", "999999999")]
     [Arguments($"{Wall}.WallTipe.Name", "WallTipe")]
     [Arguments($"{Wall}.Flip()", "Flip()")]
@@ -392,17 +407,17 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
-    public async Task GetPreview_Door_IsNotFound(CancellationToken cancellationToken)
+    public async Task GetPreview_Category_IsNotFound(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var door = await connection.OpenAsync(Door, cancellationToken);
+        var category = await connection.OpenAsync($"{Door}.Category", cancellationToken);
 
         // Act
-        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = door.ObjectId }, cancellationToken));
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = category.ObjectId }, cancellationToken));
 
         // Assert
-        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = door.ObjectId });
+        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = category.ObjectId });
     }
 
     [Test]

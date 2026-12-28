@@ -1,0 +1,58 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Geometry.ShapeView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:geometry="using:RevitLookup.Desktop.Geometry"
+    xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
+    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="geometry:ShapeViewModel">
+
+    <StackPanel Spacing="8">
+        <Border Classes="picture" Height="208">
+            <pictures:ShapeDrawing
+                AutomationProperties.Name="Geometry"
+                Picture="{Binding Picture}"
+                ShapeStyle="{Binding Options.Style}" />
+        </Border>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+            <ToggleButton
+                Classes="subtle"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left"
+                IsChecked="{Binding IsShown}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ui:SymbolIcon Symbol="Eye" />
+                    <TextBlock Text="Show in Revit" />
+                </StackPanel>
+            </ToggleButton>
+            <Button
+                Classes="subtle icon"
+                Grid.Column="1"
+                AutomationProperties.Name="Graphic Display Options"
+                ToolTip.Tip="Graphic Display Options">
+                <ui:SymbolIcon Symbol="Options" />
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                        <options:ShapeOptionsView Width="320" DataContext="{Binding Options}" />
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+        <ui:InfoBar
+            IsClosable="False"
+            IsOpen="{Binding IsWaiting, Mode=OneWay}"
+            IsVisible="{Binding IsWaiting}"
+            Message="Revit responds after the active tool or dialog closes."
+            Severity="Warning"
+            Title="Waiting for Revit" />
+        <ui:InfoBar
+            IsClosable="False"
+            IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+            IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Message="{Binding ErrorMessage}"
+            Severity="Error"
+            Title="Drawing failed" />
+    </StackPanel>
+
+</UserControl>

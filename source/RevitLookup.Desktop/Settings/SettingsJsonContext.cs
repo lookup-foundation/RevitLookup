@@ -14,6 +14,7 @@
 
 using System.Text.Json.Serialization;
 using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings.General;
@@ -30,6 +31,7 @@ namespace RevitLookup.Desktop.Settings;
 [JsonSerializable(typeof(DetailsSettings))]
 [JsonSerializable(typeof(EventSettings))]
 [JsonSerializable(typeof(GeneralSettings))]
+[JsonSerializable(typeof(GeometrySettings))]
 [JsonSerializable(typeof(PinnedMembers))]
 [JsonSerializable(typeof(WindowPlacement))]
 internal sealed partial class SettingsJsonContext : JsonSerializerContext;

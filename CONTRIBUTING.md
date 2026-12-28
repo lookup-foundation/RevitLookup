@@ -194,6 +194,7 @@ You can change the state of Revit while the window runs:
 | Revit    | Request Timeout | Modal dialog        | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                 |
 | Revit    | Request Timeout | Active command      | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                 |
 | Revit    | Failures        | Roll back changes   | Rolls back each transaction.                                                                                                                                                                                         |
+| Revit    | Failures        | Failed drawing      | Reports a failure for each shape that the window draws in the views.                                                                                                                                                 |
 
 ### Running a command without Revit
 

@@ -1,0 +1,72 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Geometry.Options.ShapeOptionsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
+    x:DataType="options:ShapeOptions">
+
+    <StackPanel Spacing="4">
+        <ItemsControl ItemsSource="{Binding Parts}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="options:PartOption">
+                    <Grid MinHeight="36" ColumnDefinitions="*,184">
+                        <CheckBox
+                            MinWidth="0"
+                            VerticalAlignment="Center"
+                            Content="{Binding Name}"
+                            IsChecked="{Binding IsVisible}" />
+                        <options:ColorField
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding Name}"
+                            Color="{Binding Color}"
+                            IsEnabled="{Binding IsVisible}"
+                            IsVisible="{Binding HasColor}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            IsVisible="{Binding !HasColor}"
+                            Text="Inherited from axes" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Sizes}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="options:SizeOption">
+                    <Grid
+                        MinHeight="36"
+                        ColumnDefinitions="96,*,56"
+                        ColumnSpacing="8">
+                        <TextBlock VerticalAlignment="Center" Text="{Binding Definition.Name}" />
+                        <Slider
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding Definition.Name}"
+                            IsSnapToTickEnabled="True"
+                            LargeChange="{Binding Definition.Step}"
+                            SmallChange="{Binding Definition.Step}"
+                            TickFrequency="{Binding Definition.Step}"
+                            Minimum="{Binding Definition.Minimum}"
+                            Maximum="{Binding Definition.Maximum}"
+                            Value="{Binding Value}" />
+                        <TextBlock
+                            Grid.Column="2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Text}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button
+            Classes="subtle"
+            HorizontalAlignment="Right"
+            Command="{Binding ResetCommand}"
+            Content="Restore Defaults" />
+    </StackPanel>
+
+</UserControl>

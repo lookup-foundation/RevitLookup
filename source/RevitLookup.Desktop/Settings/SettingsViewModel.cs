@@ -12,7 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using CommunityToolkit.Mvvm.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Settings;
@@ -40,13 +41,45 @@ internal sealed partial class SettingsViewModel : SectionViewModel
     /// <summary>
     ///     Gets or sets the open page.
     /// </summary>
-    [ObservableProperty]
-    public partial SettingsPageViewModel SelectedPage { get; set; }
+    /// <remarks>A list without a selected item sends <see langword="null" />, and the page is unchanged.</remarks>
+    [AllowNull]
+    public SettingsPageViewModel SelectedPage
+    {
+        get;
+        set
+        {
+            var parent = Pages.FirstOrDefault(page => page.Children.Contains(value));
+            var previousPage = field;
+
+            field = value ?? field;
+            Path = parent is null ? [field] : [parent, field];
+
+            // A person who hides the pages below a page opens this page
+            if (!field.Children.Contains(previousPage))
+            {
+                (parent ?? field).IsExpanded = true;
+            }
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Path));
+        }
+    }
+
+    /// <summary>
+    ///     Gets the pages from the top level of the list to the open page.
+    /// </summary>
+    public IReadOnlyList<SettingsPageViewModel> Path { get; private set; } = [];
 
     /// <inheritdoc />
     public override void CopyFrom(SectionViewModel source)
     {
         var openPage = ((SettingsViewModel)source).SelectedPage;
-        SelectedPage = Pages.Single(page => page.GetType() == openPage.GetType());
+        SelectedPage = Pages.Concat(Pages.SelectMany(static page => page.Children)).Single(page => page.Name == openPage.Name);
+    }
+
+    [RelayCommand]
+    private void OpenPage(SettingsPageViewModel page)
+    {
+        SelectedPage = page;
     }
 }

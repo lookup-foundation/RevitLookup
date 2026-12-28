@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Media;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
@@ -58,13 +59,15 @@ internal closed record Picture
     ///     Creates a <see cref="Picture" /> from the data of a descriptor.
     /// </summary>
     /// <param name="preview">The data.</param>
+    /// <param name="inspectedObject">The object that has the data.</param>
     /// <returns>The <see cref="Picture" />, or <see langword="null" /> if the data contains nothing to draw.</returns>
-    public static Picture? Create(ObjectPreview preview)
+    public static Picture? Create(ObjectPreview preview, InspectedObject inspectedObject)
     {
         return preview switch
         {
             CompoundStructurePreview { Layers.Count: > 0 } structure => new LayersPicture(structure.Layers.Select(LayerItem.Create).ToArray()),
             RoomBoundaryPreview boundary => BoundaryPicture.Create(boundary),
+            ShapePreview shape => ShapePicture.Create(shape, inspectedObject),
             _ => null
         };
     }

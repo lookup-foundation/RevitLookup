@@ -101,7 +101,7 @@ internal sealed record DetailsContent
             Title = subject.Member.DisplayName,
             Subtitle = subject.Member.Signature,
             Explanation = ValueFormatter.Explain(subject.Member),
-            Picture = supplement?.Preview is { } preview ? Picture.Create(preview) : Picture.Create(subject.Member, supplement?.Text),
+            Picture = supplement is { Preview: { } preview, Object: { } value } ? Picture.Create(preview, value) : Picture.Create(subject.Member, supplement?.Text),
             Facts = MemberFacts.Create(subject, supplement, decimalDigitCount).ToArray(),
             Conversions = MemberFacts.CreateConversions(subject.Member, decimalDigitCount).ToArray(),
             Performance = MemberFacts.CreatePerformance(subject.Member).ToArray()
@@ -132,7 +132,7 @@ internal sealed record DetailsContent
     {
         return supplement switch
         {
-            { Preview: { } preview } => Picture.Create(preview),
+            { Preview: { } preview } => Picture.Create(preview, inspectedObject),
             null when inspectedObject.PreviewKind is not (null or PreviewKind.UnknownFutureValue) => new PendingPicture(),
             _ => null
         };

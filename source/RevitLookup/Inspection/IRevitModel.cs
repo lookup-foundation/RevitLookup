@@ -17,6 +17,7 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Geometry.Shapes;
 
 namespace RevitLookup.Inspection;
 
@@ -157,8 +158,17 @@ internal interface IRevitModel<TDocument> where TDocument : class
     /// </summary>
     /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
     /// <param name="document">The document of the object.</param>
+    /// <param name="path">The path that opens the object.</param>
     /// <returns>The data, or <see langword="null" /> if the object has no drawing.</returns>
-    ObjectPreview? ReadPreview(Descriptor? descriptor, TDocument document);
+    ObjectPreview? ReadPreview(Descriptor? descriptor, TDocument document, string path);
+
+    /// <summary>
+    ///     Copies the geometry that Revit can draw in its views.
+    /// </summary>
+    /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
+    /// <param name="value">The object.</param>
+    /// <returns>The copy, or <see langword="null" /> if the object has no geometry.</returns>
+    ShapeModel? ReadShape(Descriptor? descriptor, object value);
 
     /// <summary>
     ///     Converts a value of a Revit type that has its own kind in the contract.

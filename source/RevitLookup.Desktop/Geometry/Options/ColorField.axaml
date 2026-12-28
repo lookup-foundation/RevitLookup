@@ -1,0 +1,91 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Geometry.Options.ColorField"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
+    x:Name="Field">
+
+    <UserControl.Styles>
+        <Style Selector="Button.shade">
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.shade:pointerover, ColorPicker:pointerover Border#ColorBorder">
+            <Setter Property="Opacity" Value="0.8" />
+        </Style>
+        <Style Selector="Button.shade:disabled, ColorPicker:disabled Border#ColorBorder">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+
+        <!-- The color covers the button -->
+        <Style Selector="ColorPicker /template/ DropDownButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="ColorPicker /template/ DropDownButton /template/ PathIcon#DropDownGlyph">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Height="32" ColumnDefinitions="24,24,*,24,24">
+        <Button
+            Classes="shade"
+            CornerRadius="4,0,0,4"
+            Background="{Binding #Field.Color, Converter={x:Static options:ColorField.ToShadeBrush}, ConverterParameter=2}"
+            Tag="2"
+            ToolTip.Tip="{Binding #Field.Color, Converter={x:Static options:ColorField.ToShadeCode}, ConverterParameter=2}"
+            Click="OnShadeButtonClick" />
+        <Button
+            Classes="shade"
+            Grid.Column="1"
+            Background="{Binding #Field.Color, Converter={x:Static options:ColorField.ToShadeBrush}, ConverterParameter=1}"
+            Tag="1"
+            ToolTip.Tip="{Binding #Field.Color, Converter={x:Static options:ColorField.ToShadeCode}, ConverterParameter=1}"
+            Click="OnShadeButtonClick" />
+        <ColorPicker
+            x:Name="Picker"
+            Grid.Column="2"
+            MinWidth="0"
+            HorizontalAlignment="Stretch"
+            AutomationProperties.Name="{Binding #Field.(AutomationProperties.Name)}"
+            Color="{Binding #Field.Color, Mode=TwoWay}"
+            CornerRadius="0"
+            IsAlphaEnabled="False"
+            IsAlphaVisible="False"
+            ToolTip.Tip="Choose Color">
+            <ColorPicker.Content>
+                <!-- The negative margin covers the padding of the button beside its hidden arrow -->
+                <Border x:Name="ColorBorder" Margin="0,0,-10,0" Background="{Binding #Field.Color, Converter={x:Static options:ColorField.ToBrush}}">
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Foreground="{Binding #Field.Color, Converter={x:Static options:ColorField.ToTextBrush}}"
+                        Text="{Binding #Field.Color, Converter={x:Static options:ColorField.ToCode}}" />
+                </Border>
+            </ColorPicker.Content>
+        </ColorPicker>
+        <Button
+            Classes="shade"
+            Grid.Column="3"
+            Background="{Binding #Field.Color, Converter={x:Static options:ColorField.ToShadeBrush}, ConverterParameter=-1}"
+            Tag="-1"
+            ToolTip.Tip="{Binding #Field.Color, Converter={x:Static options:ColorField.ToShadeCode}, ConverterParameter=-1}"
+            Click="OnShadeButtonClick" />
+        <Button
+            Classes="shade"
+            Grid.Column="4"
+            CornerRadius="0,4,4,0"
+            Background="{Binding #Field.Color, Converter={x:Static options:ColorField.ToShadeBrush}, ConverterParameter=-2}"
+            Tag="-2"
+            ToolTip.Tip="{Binding #Field.Color, Converter={x:Static options:ColorField.ToShadeCode}, ConverterParameter=-2}"
+            Click="OnShadeButtonClick" />
+    </Grid>
+
+</UserControl>

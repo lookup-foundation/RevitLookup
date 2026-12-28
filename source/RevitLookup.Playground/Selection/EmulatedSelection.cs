@@ -14,8 +14,6 @@
 
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Contracts.Sessions;
-using RevitLookup.Playground.Geometry;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
@@ -77,7 +75,7 @@ internal sealed class EmulatedSelection : ISelection
         return _queue.RunAsync(() =>
         {
             var selectedObjects = request.ObjectIds.Select(id => _objects.Open(GetSelectableObject(id))).ToArray();
-            Select(selectedObjects);
+            SelectObjects(selectedObjects);
 
             return selectedObjects.Length;
         }, cancellationToken);
@@ -113,7 +111,7 @@ internal sealed class EmulatedSelection : ISelection
         _revit.Run(() =>
         {
             var selectedObjects = elements.Select(_objects.Open).ToArray();
-            Select(selectedObjects);
+            SelectObjects(selectedObjects);
 
             return selectedObjects.Length;
         });
@@ -210,13 +208,15 @@ internal sealed class EmulatedSelection : ISelection
     private OpenObject GetSelectableObject(string id)
     {
         var openObject = _objects.Get(id);
-        var canSelect = openObject.Item is SampleElement
-                        || (openObject.Element is not null && EmulatedSession.GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.GeometrySelection) && EmulatedGeometry.IsGeometry(openObject.Item));
 
-        return canSelect ? openObject : throw new ContractException(new NotFoundError { MissingPart = id });
+        return openObject.Item is SampleElement || _reader.CanSelectGeometry(openObject) ? openObject : throw new ContractException(new NotFoundError { MissingPart = id });
     }
 
-    private void Select(IReadOnlyList<OpenObject> selectedObjects)
+    /// <summary>
+    ///     Replaces the selection.
+    /// </summary>
+    /// <param name="selectedObjects">The elements and the geometry.</param>
+    public void SelectObjects(IReadOnlyList<OpenObject> selectedObjects)
     {
         if (_selectedObjects.Count != selectedObjects.Count || !_selectedObjects.Zip(selectedObjects).All(static pair => pair.First.IsSame(pair.Second)))
         {
@@ -227,7 +227,7 @@ internal sealed class EmulatedSelection : ISelection
 
     private void RemoveMissingObjects()
     {
-        Select(_selectedObjects.Where(static selectedObject => selectedObject.Exists).ToArray());
+        SelectObjects(_selectedObjects.Where(static selectedObject => selectedObject.Exists).ToArray());
     }
 
     private sealed record PendingPick(PickKind Kind, TaskCompletionSource<OpenObject?> Completion);

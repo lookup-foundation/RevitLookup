@@ -39,6 +39,17 @@ internal abstract partial class SettingsPageViewModel : ObservableObject
     public virtual bool HasDefaults => true;
 
     /// <summary>
+    ///     Gets the pages below the page in the list.
+    /// </summary>
+    public virtual IReadOnlyList<SettingsPageViewModel> Children => [];
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the list shows the pages below the page.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; }
+
+    /// <summary>
     ///     Returns the settings of the page to their defaults.
     /// </summary>
     [RelayCommand]

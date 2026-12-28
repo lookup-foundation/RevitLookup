@@ -21,7 +21,6 @@ using RevitLookup.Cli.Mcp;
 using RevitLookup.Cli.Model;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Desktop.Appearance;
-using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Settings.Mcp;
@@ -171,9 +170,7 @@ internal sealed class McpPageTests
     private static async Task<MainWindow> OpenPageAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Open(Section.Settings);
-        window.FindVisible<ListBox>().Single(static list => list.Classes.Contains("rows")).SelectedIndex = 1;
-        ConnectedDesktop.Settle();
+        window.OpenPage("MCP Server");
 
         return window;
     }

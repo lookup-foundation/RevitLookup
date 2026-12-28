@@ -36,5 +36,10 @@ public enum PreviewKind
     /// <summary>
     ///     The boundary of a room.
     /// </summary>
-    RoomBoundary
+    RoomBoundary,
+
+    /// <summary>
+    ///     The geometry that Revit can draw in its views.
+    /// </summary>
+    Shape
 }

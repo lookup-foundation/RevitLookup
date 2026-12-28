@@ -131,6 +131,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         settings.IsCommandActive = true;
         settings.GeometryDuration = TimeSpan.FromMilliseconds(100);
         settings.ShouldRejectTransactions = true;
+        settings.ShouldFailDrawing = true;
         Dispatcher.UIThread.RunJobs();
 
         // Assert
@@ -143,6 +144,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(revit.IsCommandActive).IsTrue();
             await Assert.That(revit.MemberDurations["Geometry"]).IsEqualTo(TimeSpan.FromMilliseconds(100));
             await Assert.That(revit.ShouldRejectTransactions).IsTrue();
+            await Assert.That(revit.ShouldFailDrawing).IsTrue();
         }
     }
 

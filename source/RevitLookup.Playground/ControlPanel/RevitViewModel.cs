@@ -131,6 +131,12 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public partial bool ShouldRejectTransactions { get; set; }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ShouldFailDrawing { get; set; }
+
+    /// <summary>
     ///     Gets a value indicating whether the version of Revit has a light and a dark theme.
     /// </summary>
     public bool HasThemes => EmulatedSession.GetCapabilities(Version).Contains(RevitCapability.Theme);
@@ -202,6 +208,11 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _revit.ShouldRejectTransactions = value;
     }
 
+    partial void OnShouldFailDrawingChanged(bool value)
+    {
+        _revit.ShouldFailDrawing = value;
+    }
+
     private void Restart()
     {
         _revit.StateChanged -= OnRevitStateChanged;
@@ -225,5 +236,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         IsDialogOpen = _revit.IsDialogOpen;
         IsCommandActive = _revit.IsCommandActive;
         ShouldRejectTransactions = _revit.ShouldRejectTransactions;
+        ShouldFailDrawing = _revit.ShouldFailDrawing;
     }
 }

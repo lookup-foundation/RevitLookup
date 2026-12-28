@@ -75,6 +75,7 @@ internal sealed class DesktopSessionTests
         session.Addin.Revit.MemberDurations = memberDurations;
         session.Addin.Revit.Theme = RevitTheme.Dark;
         session.Addin.Revit.ShouldRejectTransactions = true;
+        session.Addin.Revit.ShouldFailDrawing = true;
         await session.OpenWindowAsync([], cancellationToken);
         using var process = Process.GetProcessById(session.ProcessId!.Value);
 
@@ -93,6 +94,7 @@ internal sealed class DesktopSessionTests
             await Assert.That(session.Addin.Revit.MemberDurations).IsSameReferenceAs(memberDurations);
             await Assert.That(session.Addin.Revit.Theme).IsEqualTo(RevitTheme.Dark);
             await Assert.That(session.Addin.Revit.ShouldRejectTransactions).IsTrue();
+            await Assert.That(session.Addin.Revit.ShouldFailDrawing).IsTrue();
         }
     }
 

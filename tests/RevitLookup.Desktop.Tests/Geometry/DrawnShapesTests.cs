@@ -1,0 +1,137 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Media;
+using RevitLookup.Contracts.Geometry;
+using RevitLookup.Desktop.Geometry;
+using RevitLookup.Desktop.Tests.Inspector;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Geometry;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class DrawnShapesTests
+{
+    [Test]
+    public async Task Look_VisibleShape_ChangesInRevitWithoutCommand(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        await desktop.ShowDoorAsync(cancellationToken);
+        var options = desktop.GetOptions(ShapeKind.BoundingBox);
+
+        // Act
+        options.Parts[0].Color = Color.Parse("#112233");
+        options.Parts[2].IsVisible = false;
+        await WaitForLookAsync(desktop, cancellationToken);
+
+        // Assert
+        var parts = desktop.VisibleStyles.Single().Parts!;
+
+        await Assert.That(parts.Single(static part => part.Part is ShapePart.Surface).Color).IsEqualTo("#112233");
+        await Assert.That(parts.Single(static part => part.Part is ShapePart.Axes).IsVisible).IsFalse();
+    }
+
+    [Test]
+    public async Task Look_SliderMovesDuringRequest_SendsOnlyLastValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        await desktop.ShowDoorAsync(cancellationToken);
+        var transparency = desktop.GetOptions(ShapeKind.BoundingBox).Sizes[0];
+        var countBefore = desktop.Requests!.Count("geometry/draw");
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        for (var value = 0; value <= 100; value += 10)
+        {
+            transparency.Value = value;
+            ConnectedDesktop.Settle();
+        }
+
+        var countDuringMove = desktop.Requests.Count("geometry/draw") - countBefore;
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await WaitForLookAsync(desktop, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(countDuringMove).IsEqualTo(1);
+            await Assert.That(desktop.Requests.Count("geometry/draw") - countBefore).IsEqualTo(2);
+            await Assert.That(desktop.VisibleStyles.Single().TransparencyPercent).IsEqualTo(100);
+        }
+    }
+
+    [Test]
+    public async Task Look_OtherKind_SendsNoRequest(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        await desktop.ShowDoorAsync(cancellationToken);
+        var countBefore = desktop.Requests!.Count("geometry/draw");
+
+        // Act
+        desktop.GetOptions(ShapeKind.Solid).Parts[0].Color = Color.Parse("#112233");
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(desktop.Requests.Count("geometry/draw")).IsEqualTo(countBefore);
+    }
+
+    [Test]
+    public async Task Look_HiddenShape_AddsNoShape(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        await desktop.ShowDoorAsync(cancellationToken);
+        var shapes = desktop.GetService<DrawnShapes>();
+
+        // Act
+        shapes.HideAllCommand.Execute(null);
+        desktop.GetOptions(ShapeKind.BoundingBox).Parts[0].Color = Color.Parse("#112233");
+        await desktop.WaitForShapesAsync(0, cancellationToken);
+        await ConnectedDesktop.WaitAsync(() => !shapes.UpdateLooksCommand.IsRunning, cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(desktop.VisibleStyles).IsEmpty();
+        await Assert.That(shapes.Shapes).IsEmpty();
+    }
+
+    [Test]
+    public async Task Look_FailedShape_IsNotDrawnAgain(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        await desktop.ShowDoorAsync(cancellationToken);
+        desktop.Addin.Revit.ShouldFailDrawing = true;
+        await desktop.WaitForShapesAsync(0, cancellationToken);
+        var countBefore = desktop.Requests!.Count("geometry/draw");
+
+        // Act
+        desktop.GetOptions(ShapeKind.BoundingBox).Parts[0].Color = Color.Parse("#112233");
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(desktop.Requests.Count("geometry/draw")).IsEqualTo(countBefore);
+        await Assert.That(desktop.GetService<DrawnShapes>().HasFailures).IsTrue();
+    }
+
+    private static async Task WaitForLookAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    {
+        var shapes = desktop.GetService<DrawnShapes>();
+        await ConnectedDesktop.WaitAsync(() => !shapes.UpdateLooksCommand.IsRunning, cancellationToken);
+    }
+}

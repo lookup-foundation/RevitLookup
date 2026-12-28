@@ -21,6 +21,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection;
 using RevitLookup.Threading;
 
@@ -168,7 +169,10 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public PreviewKind? GetPreviewKind(Descriptor? descriptor) => null;
 
     /// <inheritdoc />
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, SampleDocument document) => null;
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, SampleDocument document, string path) => null;
+
+    /// <inheritdoc />
+    public ShapeModel? ReadShape(Descriptor? descriptor, object value) => null;
 
     /// <inheritdoc />
     public InspectedValue? ConvertValue(object value) => null;

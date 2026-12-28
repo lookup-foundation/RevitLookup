@@ -253,7 +253,7 @@ internal sealed class MainWindowTests
         }
 
         // Assert
-        var buttons = window.FindVisible<Button>().Where(button => button is not SettingsCard && !button.GetVisualAncestors().OfType<ScrollBar>().Any());
+        var buttons = window.FindVisible<Button>().Where(button => button is { TemplatedParent: not TreeViewItem } and not SettingsCard && !button.GetVisualAncestors().OfType<ScrollBar>().Any());
 
         using (Assert.Multiple())
         {

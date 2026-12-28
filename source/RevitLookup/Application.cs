@@ -22,9 +22,12 @@ using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Folders;
+using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop;
 using RevitLookup.Events;
+using RevitLookup.Geometry;
+using RevitLookup.Geometry.Rendering;
 using RevitLookup.Inspection;
 using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
@@ -78,6 +81,8 @@ public sealed class Application : ExternalApplication
         var model = new RevitModel(session, entryPoints, identifiers);
         var elements = new RevitElements(Application.ControlledApplication, session);
         var selection = new WindowSelection(Application, revitThread, model);
+        var views = new RevitViews(session);
+        var geometryLogger = _loggerFactory.CreateLogger<RevitGeometry<Document>>();
         var callFinder = new AddinCallFinder(typeof(Document).Assembly);
         _eventSenders = new RevitEventSenders(Application.ControlledApplication, session);
         var tools = new RevitTools(Application.ControlledApplication.FindConfiguration(), _queue, identifiers);
@@ -109,15 +114,15 @@ public sealed class Application : ExternalApplication
         {
             var objects = new OpenObjects<Document>(_queue, model);
 
-            return CreateObjectContracts(objects, Window.CreateSession(session, objects));
+            return CreateObjectContracts(objects, Window.CreateSession(session, objects), new RevitGeometry<Document>(objects, views, geometryLogger));
         }
 
         AddinContracts CreateContracts()
         {
-            return CreateObjectContracts(new OpenObjects<Document>(_queue, model), session);
+            return CreateObjectContracts(new OpenObjects<Document>(_queue, model), session, geometry: null);
         }
 
-        AddinContracts CreateObjectContracts(OpenObjects<Document> objects, ISession objectSession)
+        AddinContracts CreateObjectContracts(OpenObjects<Document> objects, ISession objectSession, IGeometry? geometry)
         {
             return new AddinContracts
             {
@@ -126,6 +131,7 @@ public sealed class Application : ExternalApplication
                 Inspection = new RevitInspection<Document>(objects, TimeProvider.System),
                 Search = new RevitSearch<Document>(objects, elements),
                 Selection = new RevitSelection<Document>(objects, selection),
+                Geometry = geometry,
                 Events = new RevitEvents<Document>(objects, _eventSenders, callFinder, TimeProvider.System),
                 Tools = tools,
 #if REVIT2025_OR_GREATER
