@@ -17,12 +17,12 @@ using Avalonia.Media;
 namespace RevitLookup.Desktop.Appearance;
 
 /// <summary>
-///     Contains the shades of the accent color, which the styles of the library read from the resources of the application.
+///     Contains the shades of the accent color of RevitLookup.
 /// </summary>
 internal static class AccentColors
 {
     /// <summary>
-    ///     Gets the resource keys and the shades of the accent color of RevitLookup, from the darkest shade to the lightest one.
+    ///     Gets the resource keys and the shades, from the darkest shade to the lightest one.
     /// </summary>
     public static IReadOnlyList<(string Key, Color Color)> Default { get; } =
     [
@@ -34,19 +34,4 @@ internal static class AccentColors
         ("SystemAccentColorLight2", Color.FromRgb(0x76, 0xB9, 0xED)),
         ("SystemAccentColorLight3", Color.FromRgb(0xA6, 0xD8, 0xFF))
     ];
-
-    /// <summary>
-    ///     Creates the shades of a color with the lightness of the default shades.
-    /// </summary>
-    /// <param name="accent">The accent color of Windows.</param>
-    /// <returns>The resource keys and the shades in the order of <see cref="Default" />.</returns>
-    /// <remarks>The equal lightness preserves the contrast of the buttons, the links, and the selection.</remarks>
-    public static IReadOnlyList<(string Key, Color Color)> CreateShades(Color accent)
-    {
-        var color = accent.ToHsl();
-
-        return Default
-            .Select(shade => (shade.Key, new HslColor(alpha: 1, color.H, color.S, shade.Color.ToHsl().L).ToRgb()))
-            .ToArray();
-    }
 }

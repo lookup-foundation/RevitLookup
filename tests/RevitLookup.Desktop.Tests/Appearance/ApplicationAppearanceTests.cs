@@ -91,22 +91,21 @@ internal sealed class ApplicationAppearanceTests
     }
 
     [Test]
-    public async Task Attach_AccentColorOfSettings_ChangesResources(CancellationToken cancellationToken)
+    public async Task Attach_AccentColorOfSettings_ReplacesAccentColorOfWindows(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var settings = desktop.GetService<SettingsFile<GeneralSettings>>();
-        var application = Application.Current!;
-        var windowsAccent = application.PlatformSettings!.GetColorValues().AccentColor1;
-        var windowsShades = GetShades(application);
+        var resources = Application.Current!.Resources;
 
         // Act
         settings.Update(current => current with { HasWindowsAccentColor = false });
+        var productColors = GetAccentColors(resources);
+        settings.Update(current => current with { HasWindowsAccentColor = true });
 
         // Assert
-        await Assert.That(windowsShades).IsEquivalentTo(AccentColors.CreateShades(windowsAccent).Select(shade => shade.Color));
-        await Assert.That(GetShades(application)).IsEquivalentTo(AccentColors.Default.Select(shade => shade.Color));
-        await Assert.That(GetShades(application)).IsNotEquivalentTo(windowsShades);
+        await Assert.That(productColors).IsEquivalentTo(AccentColors.Default.Select(shade => shade.Color));
+        await Assert.That(GetAccentColors(resources)).IsEmpty();
     }
 
     private static Color GetBackground(MainWindow window)
@@ -114,8 +113,11 @@ internal sealed class ApplicationAppearanceTests
         return ((ISolidColorBrush)window.Background!).Color;
     }
 
-    private static IReadOnlyList<Color> GetShades(Application application)
+    private static IReadOnlyList<Color> GetAccentColors(IResourceDictionary resources)
     {
-        return AccentColors.Default.Select(shade => (Color)application.FindResource(shade.Key)!).ToArray();
+        return AccentColors.Default
+            .Where(shade => resources.ContainsKey(shade.Key))
+            .Select(shade => (Color)resources[shade.Key]!)
+            .ToArray();
     }
 }

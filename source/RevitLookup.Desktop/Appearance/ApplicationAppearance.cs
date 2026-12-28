@@ -13,8 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia;
-using Avalonia.Media;
-using Avalonia.Platform;
+using Avalonia.Controls;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using RevitLookup.Contracts.Sessions;
@@ -34,7 +33,7 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
     private Application? _application;
 
     /// <summary>
-    ///     Applies the settings to the application and follows their changes and the changes of Revit and the system.
+    ///     Applies the settings to the application and follows their changes and the theme of Revit.
     /// </summary>
     /// <param name="application">The application with the windows.</param>
     public void Attach(Application application)
@@ -43,7 +42,6 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
 
         settings.Changed += OnSettingsChanged;
         session.StateChanged += OnSessionStateChanged;
-        application.PlatformSettings?.ColorValuesChanged += OnSystemColorsChanged;
 
         Apply();
     }
@@ -53,7 +51,6 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
     {
         settings.Changed -= OnSettingsChanged;
         session.StateChanged -= OnSessionStateChanged;
-        _application?.PlatformSettings?.ColorValuesChanged -= OnSystemColorsChanged;
     }
 
     private void Apply()
@@ -70,9 +67,22 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
             _ => GetSystemTheme()
         };
 
-        foreach (var (key, color) in GetAccentColors(_application))
+        ApplyAccentColors(_application.Resources);
+    }
+
+    // Without the resources of the application, the styles of the library read the accent color of Windows
+    private void ApplyAccentColors(IResourceDictionary resources)
+    {
+        foreach (var (key, color) in AccentColors.Default)
         {
-            _application.Resources[key] = color;
+            if (settings.Current.HasWindowsAccentColor)
+            {
+                resources.Remove(key);
+            }
+            else
+            {
+                resources[key] = color;
+            }
         }
     }
 
@@ -87,16 +97,6 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
         };
     }
 
-    private IReadOnlyList<(string Key, Color Color)> GetAccentColors(Application application)
-    {
-        if (!settings.Current.HasWindowsAccentColor || application.PlatformSettings is not { } platformSettings)
-        {
-            return AccentColors.Default;
-        }
-
-        return AccentColors.CreateShades(platformSettings.GetColorValues().AccentColor1);
-    }
-
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)
     {
         Apply();
@@ -105,10 +105,5 @@ internal sealed class ApplicationAppearance(SettingsFile<GeneralSettings> settin
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
     {
         Dispatcher.UIThread.Post(Apply);
-    }
-
-    private void OnSystemColorsChanged(object? sender, PlatformColorValues eventArgs)
-    {
-        Apply();
     }
 }
