@@ -325,7 +325,7 @@ internal sealed class UnitSystemTests
     {
         var frame = DetailsFrame.Create(window);
 
-        return (string.Join("; ", window.Details.FindVisible<TextBlock>().Select(static text => text.Text)), frame.Picture, frame.PictureBounds);
+        return (string.Join("; ", window.DetailsTexts), frame.Picture, frame.PictureBounds);
     }
 
     private static string ReadList(MainWindow window)

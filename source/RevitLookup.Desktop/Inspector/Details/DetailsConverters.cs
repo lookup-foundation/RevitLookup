@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.RegularExpressions;
 using Avalonia.Data.Converters;
 
 namespace RevitLookup.Desktop.Inspector.Details;
@@ -19,14 +20,22 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// <summary>
 ///     Contains the converters of the texts in the pane.
 /// </summary>
-internal static class DetailsConverters
+internal static partial class DetailsConverters
 {
     private const string LineBreak = "\u200B";
 
     /// <summary>
+    ///     A word joiner. A text has no line break before or after it.
+    /// </summary>
+    private const string WordJoiner = "\u2060";
+
+    /// <summary>
     ///     Gets the converter that permits a line break inside the name of a type, a declaration, or a path.
     /// </summary>
-    /// <remarks>The pane is narrower than these texts, which have no spaces.</remarks>
+    /// <remarks>
+    ///     The pane is narrower than these texts, which have no spaces.
+    ///     A decimal number and a length in feet and fractional inches remain on one line.
+    /// </remarks>
     public static IValueConverter BreakableText { get; } = new FuncValueConverter<string, string?>(AddLineBreaks);
 
     /// <summary>
@@ -36,16 +45,21 @@ internal static class DetailsConverters
     /// <returns>The original text.</returns>
     public static string RemoveLineBreaks(string text)
     {
-        return text.Replace(LineBreak, string.Empty);
+        return text.Replace(LineBreak, string.Empty).Replace(WordJoiner, string.Empty);
     }
 
     private static string? AddLineBreaks(string? text)
     {
-        return text?
+        var breakableText = text?
             .Replace(".", $".{LineBreak}")
             .Replace("\\", $"\\{LineBreak}")
             .Replace("/", $"/{LineBreak}")
             .Replace("(", $"({LineBreak}")
             .Replace($"({LineBreak})", "()");
+
+        return breakableText is null ? null : NumberPattern.Replace(breakableText, static number => number.Value.Replace(LineBreak, string.Empty).Replace(" ", $" {WordJoiner}"));
     }
+
+    [GeneratedRegex("""(?:\d+' ?- ?)?\d+(?: \d+(?=/))?(?:[./]\u200B\d+)*(?:"? ×)?""", RegexOptions.CultureInvariant)]
+    private static partial Regex NumberPattern { get; }
 }
