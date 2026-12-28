@@ -192,9 +192,10 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <!-- The minimum width fits 90 percent of the section names in Revit 2023-2027 -->
                         <DataGridTemplateColumn
                             Width="*"
-                            MinWidth="143"
+                            MinWidth="150"
                             CustomSortComparer="{x:Static revitIni:EntryRow.SectionComparer}"
                             Header="Section"
                             IsReadOnly="True">
@@ -271,7 +272,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The width of the two buttons, which are visible only under the pointer, with the margin of the pane -->
+                        <!-- The width fits both buttons before they appear under the pointer -->
                         <DataGridTemplateColumn
                             Width="76"
                             CanUserResize="False"

@@ -151,7 +151,7 @@ internal sealed partial class RevitIniView : UserControl
         var row = GetRow(sender);
         ViewModel.SetIsEnabled([row], checkBox.IsChecked is true);
 
-        // A failed change leaves the previous state in the file
+        // After a failed change the file has the previous state
         checkBox.SetCurrentValue(CheckBox.IsCheckedProperty, row.State.IsEnabled);
     }
 

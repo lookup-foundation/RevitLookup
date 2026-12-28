@@ -91,7 +91,7 @@ internal sealed class IniFile(string path)
 
     private static void Replace(string path, byte[] content)
     {
-        // Revit reads the previous or the changed file, never a part of it. The copy has the permissions of the file.
+        // Revit can read the file at any time. The move replaces the whole file at once, and the copy has the permissions of the file.
         var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
         try
         {

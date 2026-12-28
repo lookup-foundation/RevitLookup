@@ -24,7 +24,7 @@ namespace RevitLookup.Desktop.Modules;
 /// <param name="Order">The number of the assembly in the order of loading, which starts at 1.</param>
 internal sealed record ModuleRow(LoadedModule Module, int Order)
 {
-    // The text layout breaks a line at a space of zero width, which has no picture
+    // An invisible space after which the text layout can start a new line
     private const string BreakOpportunity = "\u200B";
 
     /// <summary>

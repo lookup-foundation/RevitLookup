@@ -39,7 +39,7 @@ internal sealed partial class RevitIniEditor(ITools tools, TimeProvider timeProv
     private bool _hasBackup;
     private Task? _loading;
 
-    // Null after a change of another program, which an exact copy of the original document loses
+    // Null after a change of another program, because the original document has no such change
     private IniDocument? _originalDocument;
 
     /// <summary>

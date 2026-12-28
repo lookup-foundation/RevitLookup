@@ -114,7 +114,7 @@
                         <MenuItem Header="Copy Name" Click="OnCopyNameClick" />
                         <MenuItem Header="Copy Full Name" Click="OnCopyFullNameClick" />
                         <MenuItem Header="Copy Version" Click="OnCopyVersionClick" />
-                        <MenuItem Header="Copy Load Context" Click="OnCopyLoadContextClick" />
+                        <MenuItem Header="Copy Load Context" IsVisible="{Binding HasLoadContexts}" Click="OnCopyLoadContextClick" />
                         <MenuItem Header="Copy Path" Click="OnCopyPathClick" />
                     </ContextMenu>
                 </DataGrid.ContextMenu>
