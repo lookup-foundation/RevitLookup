@@ -1,2 +1,3 @@
+AllowSetForegroundWindow
 CloseHandle
 CreateProcess
