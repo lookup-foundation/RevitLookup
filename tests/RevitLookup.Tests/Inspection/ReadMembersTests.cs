@@ -15,6 +15,7 @@
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Tests.Inspection.Model;
@@ -240,6 +241,21 @@ internal sealed class ReadMembersTests : IDisposable
             await Assert.That(members[3].Exception!.Type).IsEqualTo("System.MissingMemberException");
             await Assert.That(emptyMembers[0].Value).IsEqualTo(new NullValue { Shape = NullShape.Object, Text = "null" });
         }
+    }
+
+    [Test]
+    public async Task Read_PathsOfItems_ReturnObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.4), new SampleLayer("Air", 0.2) } });
+        var wallType = await _client.OpenAsync("7", cancellationToken);
+
+        // Act
+        var members = await _client.ReadAsync(wallType.ObjectId, ["Layers[0]", "Layers[1]"], cancellationToken);
+
+        // Assert
+        var descriptions = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = members.Select(static member => ((ObjectValue)member.Value!).ObjectId).ToArray() }, cancellationToken));
+        await Assert.That(descriptions.Objects.Select(static item => item.Path)).IsEquivalentTo(["7.Layers[0]", "7.Layers[1]"], CollectionOrdering.Matching);
     }
 
     [Test]

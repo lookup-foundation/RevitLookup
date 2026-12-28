@@ -7000,6 +7000,50 @@
     ]
   },
   {
+    "name": "Autodesk.Revit.DB.Events.DocumentSavedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"method","name":"getProxyAsDocumentSavedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentSavedEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.DocumentSavingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"method","name":"getProxyAsDocumentSavingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.DocumentSavingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.FailuresProcessingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPISingleEventArgs",
+    "members": [
+      {"kind":"method","name":"SetProcessingResult","returnType":"System.Void","parameters":[{"name":"result","type":"Autodesk.Revit.DB.FailureProcessingResult"}]},
+      {"kind":"method","name":"GetProcessingResult","returnType":"Autodesk.Revit.DB.FailureProcessingResult"},
+      {"kind":"method","name":"GetFailuresAccessor","returnType":"Autodesk.Revit.DB.FailuresAccessor"},
+      {"kind":"method","name":"getProxyAsFailuresProcessingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.FailuresProcessingEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.FileExportedEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPostDocEventArgs",
+    "members": [
+      {"kind":"property","name":"Format","returnType":"Autodesk.Revit.DB.ImportExportFileFormat"},
+      {"kind":"property","name":"Path","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsFileExportedEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.FileExportedEventArgsProxy","isPrivate":true},
+      {"kind":"property","name":"BackgroundOperation","returnType":"System.Boolean","since":2025}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.FileExportingEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "members": [
+      {"kind":"property","name":"Format","returnType":"Autodesk.Revit.DB.ImportExportFileFormat"},
+      {"kind":"property","name":"Path","returnType":"System.String"},
+      {"kind":"method","name":"getProxyAsFileExportingEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.FileExportingEventArgsProxy","isPrivate":true},
+      {"kind":"property","name":"BackgroundOperation","returnType":"System.Boolean","since":2025}
+    ]
+  },
+  {
     "name": "Autodesk.Revit.DB.Events.RevitAPIEventArgs",
     "members": [
       {"kind":"field","name":"m_proxy","returnType":"Autodesk.Revit.Proxy.DB.Events.RevitAPIEventArgsProxy","isPrivate":true},
@@ -7037,6 +7081,14 @@
     "members": [
       {"kind":"property","name":"Status","returnType":"Autodesk.Revit.DB.Events.RevitAPIEventStatus"},
       {"kind":"method","name":"getProxyAsRevitAPIPostEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.RevitAPIPostEventArgsProxy","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.Events.RevitAPIPreDocEventArgs",
+    "baseType": "Autodesk.Revit.DB.Events.RevitAPIPreEventArgs",
+    "members": [
+      {"kind":"property","name":"Document","returnType":"Autodesk.Revit.DB.Document"},
+      {"kind":"method","name":"getProxyAsRevitAPIPreDocEventArgsProxy","returnType":"Autodesk.Revit.Proxy.DB.Events.RevitAPIPreDocEventArgsProxy","isPrivate":true}
     ]
   },
   {
@@ -7235,6 +7287,16 @@
       {"kind":"method","name":"Dispose","returnType":"System.Void","isPrivate":true,"parameters":[{"name":"A_0","type":"System.Boolean"}]},
       {"kind":"method","name":"Dispose","returnType":"System.Void"},
       {"kind":"method","name":"Finalize","returnType":"System.Void","isPrivate":true}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.FailureProcessingResult",
+    "baseType": "System.Enum",
+    "members": [
+      {"kind":"field","name":"Continue"},
+      {"kind":"field","name":"ProceedWithCommit"},
+      {"kind":"field","name":"ProceedWithRollBack"},
+      {"kind":"field","name":"WaitForUserInput"}
     ]
   },
   {
@@ -7585,6 +7647,32 @@
       {"kind":"method","name":"FindInserts","returnType":"System.Collections.Generic.IList`1[Autodesk.Revit.DB.ElementId]","parameters":[{"name":"addRectOpenings","type":"System.Boolean"},{"name":"includeShadows","type":"System.Boolean"},{"name":"includeEmbeddedWalls","type":"System.Boolean"},{"name":"includeSharedEmbeddedInserts","type":"System.Boolean"}]},
       {"kind":"method","name":"getProxyAsHostObjectProxy","returnType":"Autodesk.Revit.Proxy.DB.HostObjectProxy","isPrivate":true},
       {"kind":"method","name":"IsInfill","returnType":"System.Boolean","isPrivate":true,"since":2025}
+    ]
+  },
+  {
+    "name": "Autodesk.Revit.DB.ImportExportFileFormat",
+    "baseType": "System.Enum",
+    "members": [
+      {"kind":"field","name":"DWG"},
+      {"kind":"field","name":"DWF"},
+      {"kind":"field","name":"DWFX"},
+      {"kind":"field","name":"GBXML"},
+      {"kind":"field","name":"FBX"},
+      {"kind":"field","name":"Image"},
+      {"kind":"field","name":"DGN"},
+      {"kind":"field","name":"Civil3D"},
+      {"kind":"field","name":"Inventor"},
+      {"kind":"field","name":"DXF"},
+      {"kind":"field","name":"SAT"},
+      {"kind":"field","name":"IFC"},
+      {"kind":"field","name":"NWC"},
+      {"kind":"field","name":"STL"},
+      {"kind":"field","name":"PDF","since":2022},
+      {"kind":"field","name":"AXM","since":2022},
+      {"kind":"field","name":"OBJ","since":2022},
+      {"kind":"field","name":"STEP","since":2025},
+      {"kind":"field","name":"SKP","since":2026},
+      {"kind":"field","name":"Rhino","since":2026}
     ]
   },
   {

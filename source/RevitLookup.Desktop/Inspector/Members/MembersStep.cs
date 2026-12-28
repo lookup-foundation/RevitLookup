@@ -23,6 +23,7 @@ using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector.Members;
@@ -36,6 +37,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private readonly HashSet<string> _collapsedGroups = [];
     private readonly CancellationTokenSource _evaluations = new();
+    private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ItemList _items;
     private readonly ILogger _logger;
     private readonly MemberReader _memberReader;
@@ -56,11 +58,12 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="options">The filter and the order of the members.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
+    /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="slowMembers">The members that are read after all others.</param>
     /// <param name="session">The session with the open documents.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
+    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, SlowMembers slowMembers, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
     {
         _objectId = target.ObjectId;
         _objectReader = objectReader;
@@ -68,6 +71,7 @@ internal sealed partial class MembersStep : InspectorStep
         _options = options;
         _pinnedMembers = pinnedMembers;
         _session = session;
+        _generalSettings = generalSettings;
         _logger = logger;
         _memberReader = new MemberReader(target.ObjectId, objectReader, openObjects, slowMembers);
         _memberReader.RowsRead += OnMemberReaderRowsRead;
@@ -90,6 +94,11 @@ internal sealed partial class MembersStep : InspectorStep
     [ObservableProperty]
     public partial IReadOnlyList<MemberRow> Failures { get; private set; } = [];
 
+    /// <summary>
+    ///     Gets the number of digits after the point, or <see langword="null" /> for all digits.
+    /// </summary>
+    public int? DecimalDigitCount => _generalSettings.Current.DecimalDigitCount;
+
     /// <inheritdoc />
     public override string SearchPrompt => _options.SelectedKind.SearchPrompt;
 
@@ -104,6 +113,12 @@ internal sealed partial class MembersStep : InspectorStep
 
     // The list of one kind contains only the members of this kind
     private bool HasItemRows => _options.SelectedKind.Kind is null;
+
+    /// <summary>
+    ///     Gets the members with a measured time.
+    /// </summary>
+    /// <remarks>The list also contains the members that a filter hides.</remarks>
+    public IReadOnlyList<MemberRow> EvaluatedMembers => _members.Where(member => member.Member.ComputationMilliseconds is not null).ToArray();
 
     /// <inheritdoc />
     public override void Arrange()
@@ -153,6 +168,17 @@ internal sealed partial class MembersStep : InspectorStep
     {
         _options.SelectedKind = _options.Kinds[0];
         base.ShowAll();
+    }
+
+    /// <summary>
+    ///     Shows the numbers with the digits that the settings select.
+    /// </summary>
+    public void UpdateNumbers()
+    {
+        foreach (var member in _members)
+        {
+            member.UpdateNumbers();
+        }
     }
 
     /// <summary>
@@ -532,6 +558,7 @@ internal sealed partial class MembersStep : InspectorStep
 
         var times = _members.Select(member => member.Member.ComputationMilliseconds).OfType<double>().ToArray();
         Status = times.Length == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{times.Length:N0} {(times.Length == 1 ? "member" : "members")}, {times.Sum():N1} ms");
+        OnPropertyChanged(nameof(EvaluatedMembers));
     }
 
     private void OnMemberReaderRowsRead(object? sender, EventArgs eventArgs)

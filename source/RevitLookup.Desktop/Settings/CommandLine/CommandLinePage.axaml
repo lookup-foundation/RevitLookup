@@ -1,0 +1,32 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Settings.CommandLine.CommandLinePage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:commandLine="using:RevitLookup.Desktop.Settings.CommandLine"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="commandLine:CommandLinePageViewModel">
+
+    <StackPanel Spacing="24">
+        <ui:SettingsGroup>
+            <ui:SettingsCard Header="Command revitlookup" Description="{Binding Availability}">
+                <Button
+                    Content="Copy Path"
+                    IsVisible="{Binding !IsInPath}"
+                    Click="OnCopyPathClick" />
+            </ui:SettingsCard>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup Header="Commands" ItemsSource="{Binding Commands}">
+            <ui:SettingsGroup.ItemTemplate>
+                <DataTemplate x:DataType="commandLine:CommandExample">
+                    <ui:SettingsCard AutomationProperties.Name="{Binding Text}" Description="{Binding Purpose}">
+                        <ui:SettingsCard.Header>
+                            <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                        </ui:SettingsCard.Header>
+                    </ui:SettingsCard>
+                </DataTemplate>
+            </ui:SettingsGroup.ItemTemplate>
+        </ui:SettingsGroup>
+    </StackPanel>
+
+</UserControl>

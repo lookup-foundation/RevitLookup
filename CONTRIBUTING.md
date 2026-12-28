@@ -170,6 +170,8 @@ You can change the state of Revit while the window runs:
 | Document | Selection                 | Selects the next element or deletes the selected one.                                                                          |
 | Document | Command of another add-in | Changes the marks of the doors in a transaction.                                                                               |
 | Document | Transactions              | Rejects each change of the document.                                                                                           |
+| Document | Files                     | Raises the events of a save, a canceled save, or a failed export.                                                              |
+| Document | Idle Revit                | Raises 1,000 `Idling` events at once.                                                                                          |
 | Document | Pick                      | Completes or cancels the pick that the window requested. The card is visible only during a pick.                               |
 | Revit    | Version                   | Starts Revit again with the API and the functions of the selected version.                                                     |
 | Revit    | Model                     | Starts Revit again with an empty project, an office building, or a model of 300,000 elements.                                  |

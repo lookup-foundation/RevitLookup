@@ -1,0 +1,37 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Workspace.WorkspaceStatusView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:workspace="using:RevitLookup.Desktop.Workspace"
+    x:DataType="workspace:WorkspaceViewModel">
+
+    <Grid
+        MinHeight="40"
+        Margin="4,0,0,0"
+        ColumnDefinitions="Auto,Auto,*"
+        ColumnSpacing="4">
+        <ToggleButton
+            Classes="subtle"
+            VerticalAlignment="Center"
+            IsChecked="{Binding BottomPanel.IsEventsOpen}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ui:SymbolIcon Symbol="Flash" />
+                <TextBlock Text="Events" />
+            </StackPanel>
+        </ToggleButton>
+        <ToggleButton
+            Classes="subtle"
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            IsChecked="{Binding BottomPanel.IsProfilerOpen}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ui:SymbolIcon Symbol="Timer" />
+                <TextBlock Text="Profiler" />
+            </StackPanel>
+        </ToggleButton>
+        <inspector:InspectorStatusView Grid.Column="2" DataContext="{Binding Inspector}" />
+    </Grid>
+
+</UserControl>

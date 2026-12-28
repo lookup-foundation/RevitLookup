@@ -1,0 +1,52 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+namespace RevitLookup.Desktop.Settings.CommandLine;
+
+/// <summary>
+///     Represents the folders in which a new terminal finds a program by its name.
+/// </summary>
+/// <param name="readPaths">The function that reads the values of the variable <c>PATH</c>.</param>
+internal sealed class TerminalFolders(Func<IEnumerable<string?>> readPaths)
+{
+    private const string VariableName = "PATH";
+
+    /// <summary>
+    ///     Gets the folders of the current user.
+    /// </summary>
+    public static TerminalFolders CurrentUser { get; } = new(ReadPaths);
+
+    /// <summary>
+    ///     Determines whether a new terminal finds a program.
+    /// </summary>
+    /// <param name="programName">The name of the program without an extension.</param>
+    /// <returns><see langword="true" /> if a folder contains the program; otherwise, <see langword="false" />.</returns>
+    public bool Contains(string programName)
+    {
+        var fileName = OperatingSystem.IsWindows() ? $"{programName}.exe" : programName;
+
+        return readPaths()
+            .OfType<string>()
+            .SelectMany(static path => path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Any(folder => File.Exists(Path.Combine(folder.Trim('"'), fileName)));
+    }
+
+    // The process has the variable of the moment when Revit started. An installer changes the values of the computer and the user.
+    private static IEnumerable<string?> ReadPaths()
+    {
+        return OperatingSystem.IsWindows()
+            ? [Environment.GetEnvironmentVariable(VariableName, EnvironmentVariableTarget.Machine), Environment.GetEnvironmentVariable(VariableName, EnvironmentVariableTarget.User)]
+            : [Environment.GetEnvironmentVariable(VariableName)];
+    }
+}

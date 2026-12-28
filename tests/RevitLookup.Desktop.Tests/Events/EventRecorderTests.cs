@@ -1,0 +1,295 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Events;
+using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Workspace;
+using RevitLookup.Playground.Editing;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Events;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class EventRecorderTests
+{
+    private const string DocumentChanged = "Autodesk.Revit.ApplicationServices.Application.DocumentChanged";
+    private const string Idling = "Autodesk.Revit.UI.UIApplication.Idling";
+
+    [Test]
+    public async Task Record_IdleRevitWithDefaultSelection_AddsNoRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+
+        // Act
+        desktop.Addin.Events.Idle(1_000);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(events.Rows.Select(row => row.Name)).IsEquivalentTo(["DocumentSaved", "DocumentSaving"], CollectionOrdering.Matching);
+            await Assert.That(desktop.Addin.Events.SubscribedNames.Select(name => name[(name.LastIndexOf('.') + 1)..])).DoesNotContain(name => name is "Idling" or "ProgressChanged");
+        }
+    }
+
+    [Test]
+    public async Task Record_DocumentOpenedAfterStart_ShowsItsChange(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.IsDocumentOpen = false);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Revit);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+
+        // Act
+        desktop.Addin.Revit.IsDocumentOpen = true;
+        DoorRenumbering.Run(desktop.Addin.Revit);
+        await window.WaitForEventsAsync(count: 3, cancellationToken);
+
+        // Assert
+        await Assert.That(events.Rows.Select(row => row.Name)).IsEquivalentTo(["DocumentChanged", "FailuresProcessing", "DocumentOpened"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Record_TransactionOfAddin_ShowsCommittingMethod(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+
+        // Act
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        DoorRenumbering.Run(desktop.Addin.Revit);
+        await window.WaitForEventsAsync(count: 4, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(events.Rows[0].Caller).IsEqualTo("DoorTools.RenumberCommand.Execute");
+            await Assert.That(events.Rows[0].Text).StartsWith("Renumber doors: ");
+            await Assert.That(events.Rows[2].Caller).IsEqualTo("Revit");
+        }
+    }
+
+    [Test]
+    public async Task Record_EqualEventsWithoutArguments_ShowsOneRowWithCount(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        events.Filter.LoadCommand.Execute(null);
+        await window.WaitAsync(() => events.Filter.Groups.Count > 0, cancellationToken);
+        events.Filter.SelectAllCommand.Execute(null);
+        await window.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Contains(Idling), cancellationToken);
+
+        // Act
+        desktop.Addin.Events.Idle(3);
+        await window.WaitForEventsAsync(count: 1, cancellationToken);
+        desktop.Addin.Events.Idle(2);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        desktop.Addin.Events.Idle(1);
+        await window.WaitForEventsAsync(count: 4, cancellationToken);
+
+        // Assert
+        await Assert.That(events.Rows.Select(row => $"{row.Name} {row.CountText}")).IsEquivalentTo(["Idling ", "DocumentSaved ", "DocumentSaving ", "Idling ×5"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Record_EqualEvents_ReleasesArgumentsOfPreviousOnes(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        events.Filter.LoadCommand.Execute(null);
+        await window.WaitAsync(() => events.Filter.Groups.Count > 0, cancellationToken);
+        events.Filter.SelectAllCommand.Execute(null);
+        await window.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Contains(Idling), cancellationToken);
+        var openObjects = desktop.GetService<OpenObjects>();
+        var openObjectCount = openObjects.Count;
+
+        // Act
+        desktop.Addin.Events.Idle(5);
+        await window.WaitAsync(() => events.Rows is [{ Count: 5 }], cancellationToken);
+
+        // Assert
+        await Assert.That(openObjects.Count).IsEqualTo(openObjectCount + 1);
+    }
+
+    [Test]
+    public async Task Record_ClosedPanelAndOtherSection_ContinuesRecording(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.RecordEventsAsync(desktop, cancellationToken);
+        window.BottomPanel.OpenTab = null;
+        window.Open(Section.About);
+
+        // Act
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitAsync(() => desktop.GetService<EventRecorder>().Rows.Count == 2, cancellationToken);
+        window.Open(Section.Revit);
+        window.BottomPanel.OpenTab = BottomPanelTab.Events;
+
+        // Assert
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        await Assert.That(window.BottomPanel.Events.IsRecording).IsTrue();
+    }
+
+    [Test]
+    public async Task Record_BurstOfEvents_UpdatesListOncePerInterval(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.RecordEventsAsync(desktop, cancellationToken);
+        var recorder = desktop.GetService<EventRecorder>();
+        var receivedCount = 0;
+        var updateCount = 0;
+        desktop.GetService<IEvents>().Raised += (_, _) => receivedCount++;
+        recorder.RowsChanged += (_, _) => updateCount++;
+
+        // Act
+        desktop.Addin.Selection.Select([desktop.Addin.Revit.Session.Document!.GetElements("Walls")[0]]);
+        await window.WaitAsync(() => updateCount == 1, cancellationToken);
+
+        for (var save = 0; save < 50; save++)
+        {
+            desktop.Addin.Events.SaveDocument(isCanceled: false);
+        }
+
+        await window.WaitAsync(() => receivedCount == 101, cancellationToken);
+        var countBeforeInterval = recorder.Rows.Count;
+        timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+        await window.WaitAsync(() => recorder.Rows.Count == 101, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(countBeforeInterval).IsEqualTo(1).Because("only the first event appears without a delay");
+            await Assert.That(updateCount).IsEqualTo(2);
+        }
+    }
+
+    [Test]
+    public async Task Record_MoreEventsThanLimit_RemovesOldestAndReleasesTheirArguments(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.RecordEventsAsync(desktop, cancellationToken);
+        window.BottomPanel.OpenTab = null;
+        var recorder = desktop.GetService<EventRecorder>();
+        var openObjects = desktop.GetService<OpenObjects>();
+        var openObjectCount = openObjects.Count;
+        var receivedCount = 0;
+        RecordedEvent? lastEvent = null;
+        desktop.GetService<IEvents>().Raised += (_, revitEvent) => (receivedCount, lastEvent) = (receivedCount + 1, revitEvent);
+
+        // Act
+        for (var save = 0; save < (EventRecorder.MaxRowCount / 2) + 20; save++)
+        {
+            desktop.Addin.Events.SaveDocument(isCanceled: false);
+        }
+
+        await window.WaitAsync(() => receivedCount == EventRecorder.MaxRowCount + 40 && recorder.Rows.Count == EventRecorder.MaxRowCount, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(recorder.Rows[0].Event).IsEqualTo(lastEvent);
+            await Assert.That(openObjects.Count).IsEqualTo(openObjectCount + EventRecorder.MaxRowCount);
+        }
+    }
+
+    [Test]
+    public async Task Clear_ReadEvents_ReleasesTheirArguments(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        var openObjects = desktop.GetService<OpenObjects>();
+        var openObjectCount = openObjects.Count;
+        DoorRenumbering.Run(desktop.Addin.Revit);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        await window.WaitAsync(() => events.Arguments.Members.Any(member => member.Items.Count > 0), cancellationToken);
+        var recordedObjectCount = openObjects.Count;
+
+        // Act
+        events.ClearCommand.Execute(null);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(recordedObjectCount).IsGreaterThan(openObjectCount);
+            await Assert.That(events.Rows).IsEmpty();
+            await Assert.That(events.SelectedRow).IsNull();
+            await Assert.That(openObjects.Count).IsEqualTo(openObjectCount);
+        }
+    }
+
+    [Test]
+    public async Task IsRecording_TurnedOff_RequestsOnlyModelChanges(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+
+        var hasModelChanged = false;
+        desktop.GetService<RevitSession>().ModelChanged += (_, _) => hasModelChanged = true;
+
+        // Act
+        events.IsRecording = false;
+        await window.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Count == 1, cancellationToken);
+        DoorRenumbering.Run(desktop.Addin.Revit);
+        await window.WaitAsync(() => hasModelChanged, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(desktop.Addin.Events.SubscribedNames).IsEquivalentTo([DocumentChanged]);
+            await Assert.That(events.Rows).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task IsRecording_ClosedConnection_RemovesSubscription(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.RecordEventsAsync(desktop, cancellationToken);
+
+        // Act
+        desktop.CloseRevit();
+
+        // Assert
+        await ConnectedDesktop.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Count == 0, cancellationToken);
+    }
+}

@@ -27,6 +27,11 @@ namespace RevitLookup.Playground.ControlPanel;
 /// </summary>
 internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
 {
+    /// <summary>
+    ///     The number of the events that the command raises at once.
+    /// </summary>
+    private const int IdlingEventCount = 1_000;
+
     private static readonly string[] SelectableCategories = ["Walls", "Doors", "Rooms", "Levels"];
 
     private readonly DesktopSession _session;
@@ -51,7 +56,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     ///     Gets or sets a value indicating whether the document is open.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SelectNextElementCommand), nameof(RenumberDoorsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectNextElementCommand), nameof(RenumberDoorsCommand), nameof(SaveCommand), nameof(CancelSaveCommand), nameof(FailExportCommand))]
     public partial bool IsDocumentOpen { get; set; }
 
     /// <summary>
@@ -154,6 +159,30 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     private void RenumberDoors()
     {
         Commit(() => DoorRenumbering.Run(_addin.Revit));
+    }
+
+    [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
+    private void Save()
+    {
+        _addin.Events.SaveDocument(isCanceled: false);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
+    private void CancelSave()
+    {
+        _addin.Events.SaveDocument(isCanceled: true);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
+    private void FailExport()
+    {
+        _addin.Events.ExportView(hasFailed: true);
+    }
+
+    [RelayCommand]
+    private void Idle()
+    {
+        _addin.Events.Idle(IdlingEventCount);
     }
 
     [RelayCommand]

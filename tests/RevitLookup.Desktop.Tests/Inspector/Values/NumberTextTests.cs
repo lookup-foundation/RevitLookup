@@ -1,0 +1,72 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Values;
+
+namespace RevitLookup.Desktop.Tests.Inspector.Values;
+
+internal sealed class NumberTextTests
+{
+    [Test]
+    [Arguments("0.41010498687664043", null, "0.41010498687664043")]
+    [Arguments("0.41010498687664043", 2, "0.41")]
+    [Arguments("0.41010498687664043", 15, "0.41010498687664")]
+    [Arguments("0.125", 2, "0.13")]
+    [Arguments("-0.125", 2, "-0.13")]
+    [Arguments("1.996", 2, "2")]
+    [Arguments("3000", 2, "3000")]
+    [Arguments("0.5", 2, "0.5")]
+    [Arguments("-0.001", 2, "0")]
+    [Arguments("1.5E-07", 6, "0")]
+    [Arguments("1E+300", 2, "1E+300")]
+    [Arguments("NaN", 2, "NaN")]
+    [Arguments("∞", 2, "∞")]
+    public async Task Round_Number_ReturnsDigitsOfSettings(string number, int? digitCount, string expectedText)
+    {
+        await Assert.That(NumberText.Round(number, digitCount)).IsEqualTo(expectedText);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(GetValues))]
+    public async Task Round_Value_ReturnsNumbersWithTwoDigits(InspectedValue value, string expectedText)
+    {
+        await Assert.That(NumberText.Round(value, value.Text, 2)).IsEqualTo(expectedText);
+    }
+
+    [Test]
+    [Arguments("0.52", "0.52")]
+    [Arguments("0.4567", "0.46")]
+    [Arguments("0.4101", "0.4101")]
+    public async Task RoundPrevious_Text_DiffersFromCurrentText(string previousText, string expectedText)
+    {
+        // Arrange
+        var value = new NumberValue { Value = 0.4123, Text = "0.4123" };
+
+        // Act
+        var text = NumberText.RoundPrevious(value, previousText, 2);
+
+        // Assert
+        await Assert.That(text).IsEqualTo(expectedText);
+    }
+
+    public static IEnumerable<Func<(InspectedValue Value, string ExpectedText)>> GetValues()
+    {
+        yield return static () => (new NumberValue { Value = 0.4123, Text = "0.4123" }, "0.41");
+        yield return static () => (new QuantityValue { Value = 125.4567, Unit = "mm", InternalValue = 0.4116, Text = "125.4567 mm" }, "125.46 mm");
+        yield return static () => (new QuantityValue { Value = 1.5, Unit = "ft", InternalValue = 1.5, Text = "1' 6\"" }, "1' 6\"");
+        yield return static () => (new VectorValue { X = 0.7071, Y = -0.7071, Z = 0, Text = "0.7071, -0.7071, 0" }, "0.71, -0.71, 0");
+        yield return static () => (new TextValue { Text = "0.4123" }, "0.4123");
+    }
+}

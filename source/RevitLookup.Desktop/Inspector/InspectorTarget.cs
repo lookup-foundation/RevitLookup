@@ -45,8 +45,8 @@ internal closed record InspectorTarget
     /// <summary>
     ///     Gets a value indicating whether Revit finds the content by its path.
     /// </summary>
-    /// <value>Defaults to <see langword="true" />. A path doesn't call a member that a person evaluated.</value>
-    public bool HasPath { get; init; } = true;
+    /// <value>Defaults to <see langword="false" />, for example for an argument of an event and for the result of a member that a person evaluated.</value>
+    public bool HasPath { get; init; }
 
     /// <summary>
     ///     Gets the identifiers of the objects that the step reads.

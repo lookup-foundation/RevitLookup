@@ -1,0 +1,78 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Globalization;
+using RevitLookup.Contracts.Inspection.Values;
+
+namespace RevitLookup.Desktop.Inspector.Values;
+
+/// <summary>
+///     Rounds the numbers in the texts of the values.
+/// </summary>
+internal static class NumberText
+{
+    private const string CoordinateSeparator = ", ";
+
+    /// <summary>
+    ///     Rounds the numbers in a text of a value.
+    /// </summary>
+    /// <param name="value">The value, whose kind determines the place of the numbers.</param>
+    /// <param name="text">The current or the previous text of the value.</param>
+    /// <param name="digitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The text with the rounded numbers, or the same text if the value has no numbers.</returns>
+    public static string Round(InspectedValue value, string text, int? digitCount)
+    {
+        return digitCount is not { } count
+            ? text
+            : value switch
+            {
+                NumberValue => Round(text, count),
+                QuantityValue quantity when text.EndsWith($" {quantity.Unit}", StringComparison.Ordinal) => $"{Round(text[..^(quantity.Unit.Length + 1)], count)} {quantity.Unit}",
+                VectorValue => string.Join(CoordinateSeparator, text.Split(CoordinateSeparator).Select(number => Round(number, count))),
+                _ => text
+            };
+    }
+
+    /// <summary>
+    ///     Rounds the numbers in the previous text of a value.
+    /// </summary>
+    /// <param name="value">The current value.</param>
+    /// <param name="previousText">The previous text.</param>
+    /// <param name="digitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The text with the rounded numbers, or with all digits if the current value has the same rounded text.</returns>
+    public static string RoundPrevious(InspectedValue value, string previousText, int? digitCount)
+    {
+        var roundedText = Round(value, previousText, digitCount);
+
+        return roundedText == Round(value, value.Text, digitCount) ? previousText : roundedText;
+    }
+
+    /// <summary>
+    ///     Rounds a number.
+    /// </summary>
+    /// <param name="number">The text of the number.</param>
+    /// <param name="digitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The rounded number without zeros at the end, or the same text if it has no more digits or isn't a decimal number.</returns>
+    public static string Round(string number, int? digitCount)
+    {
+        if (digitCount is not { } count || !decimal.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+        {
+            return number;
+        }
+
+        var roundedValue = decimal.Round(value, count, MidpointRounding.AwayFromZero);
+
+        return roundedValue == value ? number : roundedValue.ToString("0.###############", CultureInfo.InvariantCulture);
+    }
+}

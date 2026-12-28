@@ -279,6 +279,28 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    public async Task Read_PathsOfItems_ReturnsObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var walls = connection.Addin.Revit.Session.Document!.GetElements("Walls");
+        var category = await connection.OpenAsync($"{walls[0].Id}.Category", cancellationToken);
+
+        // Act
+        var result = await connection.Client.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [category.ObjectId], MemberPaths = ["GetElements[1]", $"GetElements[{walls.Count}]"], MaxItemCount = 0, MaxTextLength = 80, TimeLimitMilliseconds = 1000 }, cancellationToken);
+
+        // Assert
+        var members = result.Objects[0].Members;
+        var item = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [members[0].Value is ObjectValue value ? value.ObjectId : string.Empty] }, cancellationToken);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(item.Objects[0].Element!.ElementId).IsEqualTo(walls[1].Id);
+            await Assert.That(members[1].State).IsEqualTo(MemberState.Failed);
+        }
+    }
+
+    [Test]
     public async Task GetItems_CategoryOfLargeModel_ReturnsAllElements(CancellationToken cancellationToken)
     {
         // Arrange

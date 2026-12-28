@@ -98,7 +98,7 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
         var owner = await objectReader.OpenAsync(path.Start, documentId: null, cancellationToken);
         var code = CodeExpression.CreateStart(owner, session.RevitVersion);
         openedPath.Own(owner.ObjectId);
-        openedPath.Add(new ObjectTarget { ObjectId = owner.ObjectId, Name = InspectorTarget.GetName(owner), DocumentId = owner.Element?.DocumentId, Code = code });
+        openedPath.Add(new ObjectTarget { ObjectId = owner.ObjectId, Name = InspectorTarget.GetName(owner), DocumentId = owner.Element?.DocumentId, Code = code, HasPath = true });
 
         for (var position = 0; position < path.Steps.Count; position++)
         {
@@ -136,7 +136,7 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
                 }
             }
 
-            openedPath.Add(target with { DocumentId = documentId });
+            openedPath.Add(target with { DocumentId = documentId, HasPath = true });
 
             if (position < path.Steps.Count - 1)
             {

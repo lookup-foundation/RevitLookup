@@ -22,4 +22,5 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// </summary>
 /// <param name="Member">The member with its value, its exception, or its state.</param>
 /// <param name="OpenCommand">The command that opens the value.</param>
-internal sealed record MemberContent(InspectedMember Member, ICommand OpenCommand);
+/// <param name="DecimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+internal sealed record MemberContent(InspectedMember Member, ICommand OpenCommand, int? DecimalDigitCount);

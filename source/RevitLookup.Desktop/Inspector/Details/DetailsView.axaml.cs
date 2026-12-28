@@ -55,10 +55,12 @@ internal sealed partial class DetailsView : UserControl
 
     private void OnTextCopyingToClipboard(object? sender, RoutedEventArgs eventArgs)
     {
-        if (eventArgs.Source is SelectableTextBlock { SelectedText: { Length: > 0 } text } && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        if (eventArgs.Source is SelectableTextBlock { SelectedText: { Length: > 0 } text } textBlock && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
+            // If the whole text is selected, the copy also contains the digits that the rounding hides
+            var completeText = text == textBlock.Text ? (textBlock.DataContext as Fact)?.CompleteText : null;
             eventArgs.Handled = true;
-            _ = clipboard.SetTextAsync(DetailsConverters.RemoveLineBreaks(text));
+            _ = clipboard.SetTextAsync(completeText ?? DetailsConverters.RemoveLineBreaks(text));
         }
     }
 }

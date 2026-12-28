@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Members;
 
@@ -69,7 +70,13 @@ internal sealed partial class MemberRow : InspectorRow
     ///     Gets the value before the last reading if it was different, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RoundedPreviousText))]
     public partial string? PreviousText { get; private set; }
+
+    /// <summary>
+    ///     Gets <see cref="PreviousText" /> with the digits that the settings select.
+    /// </summary>
+    public string? RoundedPreviousText => PreviousText is { } previousText && Member.Value is { } value ? NumberText.RoundPrevious(value, previousText, _step.DecimalDigitCount) : PreviousText;
 
     /// <summary>
     ///     Gets or sets a value indicating whether the member is first in the list of each object.
@@ -80,7 +87,7 @@ internal sealed partial class MemberRow : InspectorRow
     /// <summary>
     ///     Gets the member and the command that opens its value.
     /// </summary>
-    public MemberContent Content => new(Member, OpenCommand);
+    public MemberContent Content => new(Member, OpenCommand, _step.DecimalDigitCount);
 
     /// <summary>
     ///     Gets a value indicating whether Revit hasn't returned the value.
@@ -226,6 +233,15 @@ internal sealed partial class MemberRow : InspectorRow
         Member = Declaration with { State = MemberState.Pending };
 
         return removedId;
+    }
+
+    /// <summary>
+    ///     Shows the numbers with the digits that the settings select.
+    /// </summary>
+    public void UpdateNumbers()
+    {
+        OnPropertyChanged(nameof(Content));
+        OnPropertyChanged(nameof(RoundedPreviousText));
     }
 
     /// <summary>

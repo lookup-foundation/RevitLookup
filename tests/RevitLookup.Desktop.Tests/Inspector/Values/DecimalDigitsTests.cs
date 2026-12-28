@@ -1,0 +1,168 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Globalization;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Inspector.Details;
+using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Sessions;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Inspector.Values;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class DecimalDigitsTests
+{
+    private const string CompleteWidth = "0.4068241469816273";
+
+    [Test]
+    public async Task DecimalDigitCount_Change_UpdatesListAndDetailsOfEachWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        await window.WaitAsync(() => desktop.Windows.Count == 2, cancellationToken);
+        foreach (var openWindow in desktop.Windows)
+        {
+            openWindow.Resize(width: 1400, height: 860);
+            await openWindow.WaitForMembersAsync(cancellationToken);
+            await openWindow.ShowMemberAsync("Width", cancellationToken);
+        }
+
+        var textsBefore = desktop.Windows.Select(static openWindow => (ReadRow(openWindow, "Width"), openWindow.Facts["Value"])).ToArray();
+
+        // Act
+        SetDigitCount(desktop, 2);
+
+        // Assert
+        await Assert.That(textsBefore).All(static texts => texts is (CompleteWidth, CompleteWidth));
+        await Assert.That(desktop.Windows.Select(static openWindow => (ReadRow(openWindow, "Width"), openWindow.Facts["Value"]))).All(static texts => texts is ("0.41", "0.41"));
+    }
+
+    [Test]
+    public async Task DecimalDigitCount_Quantity_RoundsValueAndInternalValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(static kind => kind.Kind is MemberKind.Parameter);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowMemberAsync("Volume", cancellationToken);
+
+        // Act
+        SetDigitCount(desktop, 1);
+
+        // Assert
+        await Assert.That(window.Facts["Value"]).IsEqualTo("2.6 m³");
+        await Assert.That(window.Facts["Internal"]).IsEqualTo("91.1");
+    }
+
+    [Test]
+    public async Task Copy_RoundedNumber_TakesAllDigitsOfWholeText(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        SetDigitCount(desktop, 2);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        await window.ShowMemberAsync("Width", cancellationToken);
+        var fact = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is Fact { Name: "Value" });
+
+        // Act
+        fact.SelectAll();
+        fact.Copy();
+        ConnectedDesktop.Settle();
+        var wholeText = await window.Clipboard!.TryGetTextAsync();
+        fact.SelectionStart = 2;
+        fact.Copy();
+        ConnectedDesktop.Settle();
+        var selectedText = await window.Clipboard!.TryGetTextAsync();
+
+        // Assert
+        await Assert.That(wholeText).IsEqualTo(CompleteWidth);
+        await Assert.That(selectedText).IsEqualTo("41");
+    }
+
+    [Test]
+    public async Task Search_HiddenDigits_FindsMember(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        SetDigitCount(desktop, 2);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+
+        // Act
+        window.Inspector.CurrentStep!.SearchText = "0.40682";
+        await window.WaitAsync(() => window.Members.Count == 1, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Members.Single().Name).IsEqualTo("Width");
+        await Assert.That(ReadRow(window, "Width")).IsEqualTo("0.41");
+    }
+
+    [Test]
+    [Arguments(0.52, "0.41")]
+    [Arguments(0.4101, CompleteWidth)]
+    public async Task Refresh_ChangedNumber_ShowsDifferentPreviousText(double width, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        SetDigitCount(desktop, 2);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        await window.ShowMemberAsync("Width", cancellationToken);
+        var wall = desktop.Addin.Revit.Session.Document!.Walls[0];
+        desktop.Addin.Revit.Commit(() =>
+        {
+            wall.Write("Width", SampleValues.Number(width));
+
+            return new ModelTransaction { Name = "Modify element attributes", ModifiedElements = [wall] };
+        });
+
+        // Act
+        window.Press(PhysicalKey.F5);
+        await window.WaitAsync(() => window.GetMember("Width").PreviousText is not null && window.Facts.ContainsKey("Before"), cancellationToken);
+
+        // Assert
+        await Assert.That(window.GetMember("Width").RoundedPreviousText).IsEqualTo(expectedText);
+        await Assert.That(window.Facts["Before"]).IsEqualTo(expectedText);
+    }
+
+    private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    {
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.Walls[0]);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        return window;
+    }
+
+    private static void SetDigitCount(ConnectedDesktop desktop, int digitCount)
+    {
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { DecimalDigitCount = digitCount });
+        ConnectedDesktop.Settle();
+    }
+
+    private static string? ReadRow(MainWindow window, string name)
+    {
+        return window.FindListRow(name).FindVisible<TextBlock>().Select(static text => text.Text).First(text => double.TryParse(text, CultureInfo.InvariantCulture, out _));
+    }
+}

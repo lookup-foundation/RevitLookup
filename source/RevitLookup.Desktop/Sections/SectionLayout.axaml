@@ -11,7 +11,10 @@
             Header="Section"
             Side="Side"
             Details="Details"
-            Content="Content" />
+            Bottom="Bottom"
+            BottomHeight="170"
+            Content="Content"
+            IsBottomVisible="True" />
     </Design.PreviewWith>
 
     <ControlTheme x:Key="{x:Type sections:SectionLayout}" TargetType="sections:SectionLayout">
@@ -19,7 +22,7 @@
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Grid Name="PART_Root" RowDefinitions="Auto,*,Auto">
+                <Grid Name="PART_Root" RowDefinitions="Auto,*,0,0,Auto">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="328" MinWidth="170" />
                         <ColumnDefinition Width="4" />
@@ -113,9 +116,25 @@
                         <ContentPresenter Name="PART_DetailsPresenter" Content="{TemplateBinding Details}" />
                     </Border>
 
+                    <GridSplitter
+                        Name="PART_BottomSplitter"
+                        Grid.Row="2"
+                        Grid.ColumnSpan="5"
+                        AutomationProperties.Name="Height of the panel"
+                        IsVisible="False"
+                        ResizeDirection="Rows" />
+                    <Border
+                        Name="BottomIsland"
+                        Classes="island"
+                        Grid.Row="3"
+                        Grid.ColumnSpan="5"
+                        IsVisible="False">
+                        <ContentPresenter Name="PART_BottomPresenter" Content="{TemplateBinding Bottom}" />
+                    </Border>
+
                     <ContentPresenter
                         Name="PART_FooterPresenter"
-                        Grid.Row="2"
+                        Grid.Row="4"
                         Grid.ColumnSpan="5"
                         Content="{TemplateBinding Footer}" />
                 </Grid>
@@ -137,6 +156,7 @@
 
         <Style Selector="^ /template/ GridSplitter">
             <Setter Property="MinWidth" Value="1" />
+            <Setter Property="MinHeight" Value="1" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
@@ -161,6 +181,10 @@
         </Style>
 
         <Style Selector="^:has-details /template/ ToggleButton#DetailsToggle">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <Style Selector="^:has-bottom /template/ GridSplitter#PART_BottomSplitter, ^:has-bottom /template/ Border#BottomIsland">
             <Setter Property="IsVisible" Value="True" />
         </Style>
 

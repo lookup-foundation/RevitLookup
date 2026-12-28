@@ -26,6 +26,7 @@ using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.Inspector;
@@ -83,6 +84,7 @@ internal sealed partial class RowListView : UserControl
     public RowListView()
     {
         InitializeComponent();
+        DataTemplates.AddRange(new ContentTemplates());
 
         List.LayoutUpdated += OnListLayoutUpdated;
         AddHandler(PointerReleasedEvent, OnPointerReleasedPreview, RoutingStrategies.Tunnel);

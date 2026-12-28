@@ -26,6 +26,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector;
@@ -36,6 +37,7 @@ namespace RevitLookup.Desktop.Inspector;
 internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 {
     private readonly CopyOperation _copying = new();
+    private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ILogger<InspectorViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
@@ -57,16 +59,18 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
+    /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="slowMembers">The members that are read after all others.</param>
     /// <param name="details">The description of the selected member or the open object.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, SlowMembers slowMembers, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _openObjects = openObjects;
         _session = session;
         _pinnedMembers = pinnedMembers;
+        _generalSettings = generalSettings;
         _slowMembers = slowMembers;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -76,6 +80,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
         Options.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
+        generalSettings.Changed += OnGeneralSettingsChanged;
     }
 
     /// <summary>
@@ -164,7 +169,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         Show(objectIds switch
         {
             [] => [],
-            [var objectId] => [CreateStep(new ObjectTarget { ObjectId = objectId, HasPath = false })],
+            [var objectId] => [CreateStep(new ObjectTarget { ObjectId = objectId })],
             _ => [CreateStep(new SelectionTarget { SelectedIds = objectIds, Name = string.Create(CultureInfo.InvariantCulture, $"{objectIds.Count:N0} objects") })]
         });
 
@@ -175,19 +180,27 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Opens the objects on a path in place of the current ones.
+    ///     Opens an object with the path that leads to it.
+    /// </summary>
+    /// <param name="path">The path from the first object to the open one.</param>
+    public void OpenPath(IReadOnlyList<InspectorTarget> path)
+    {
+        Show(path.Select(CreateStep).ToArray());
+        Navigated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    ///     Opens the objects on a path that a person entered and selects its last member.
     /// </summary>
     /// <param name="path">The objects that Revit returned.</param>
     public void Open(OpenedPath path)
     {
-        Show(path.Targets.Select(CreateStep).ToArray());
+        OpenPath(path.Targets);
 
         if (path.Member is { } member && CurrentStep is MembersStep step)
         {
             step.Find(member);
         }
-
-        Navigated?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -301,6 +314,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         Options.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
         _copying.TryCancel();
+        _generalSettings.Changed -= OnGeneralSettingsChanged;
         Details.Dispose();
 
         foreach (var step in Path)
@@ -402,7 +416,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return target switch
         {
-            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _slowMembers, _session, _timeProvider, _logger),
+            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _slowMembers, _session, _timeProvider, _logger),
             ItemsTarget items => new ItemsStep(items, _objectReader, _openObjects, _session, _timeProvider)
         };
     }
@@ -474,6 +488,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private void OnPinnedMembersChanged(object? sender, EventArgs eventArgs)
     {
         CurrentStep?.Arrange();
+    }
+
+    private void OnGeneralSettingsChanged(object? sender, EventArgs eventArgs)
+    {
+        (CurrentStep as MembersStep)?.UpdateNumbers();
     }
 
     [LoggerMessage(LogLevel.Warning, "A command of the list failed")]

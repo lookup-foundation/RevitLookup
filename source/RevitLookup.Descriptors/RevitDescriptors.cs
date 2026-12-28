@@ -15,6 +15,7 @@
 using System.Collections;
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Electrical;
+using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.DB.ExternalService;
 using Autodesk.Revit.DB.Lighting;
@@ -190,6 +191,7 @@ public static class RevitDescriptors
         .Add<Application>(static application => new ApplicationDescriptor(application))
         .Add<Document>(static document => new DocumentDescriptor(document))
         .Add<CreationDocument>(static _ => new DocumentCreationDescriptor())
+        .Add<DocumentChangedEventArgs>(static eventArgs => new DocumentChangedEventArgsDescriptor(eventArgs))
         .Add<ModelPath>(static modelPath => new ModelPathDescriptor(modelPath))
         .Add<Workset>(static workset => new WorksetDescriptor(workset))
         .Add<WorksetTable>(static worksetTable => new WorksetTableDescriptor(worksetTable))

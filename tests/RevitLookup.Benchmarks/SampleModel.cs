@@ -134,6 +134,9 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public SampleDocument? GetDocument(object value) => null;
 
     /// <inheritdoc />
+    public SampleDocument? FindEventDocument(EventArgs eventArgs) => null;
+
+    /// <inheritdoc />
     public object FindPathStart(string name, SampleDocument? document) => _object;
 
     /// <inheritdoc />

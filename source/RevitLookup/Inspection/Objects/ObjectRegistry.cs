@@ -85,7 +85,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
 
         if (source.Document is not null && !model.IsOpen(source.Document))
         {
-            Close(objectId);
+            Replace(objectId, openObject: null);
             throw new ContractException(new DocumentClosedError());
         }
 
@@ -97,6 +97,12 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
         }
 
         model.EnsureExists(source);
+
+        if (source is { Document: null, Value: EventArgs eventArgs } && (model.FindEventDocument(eventArgs) ?? model.ActiveDocument) is { } document)
+        {
+            source = source with { Document = document };
+            Replace(objectId, openObject with { Source = source });
+        }
 
         return source.IsRedirectable ? Redirect(objectId, source) : source;
     }
@@ -195,25 +201,18 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
     {
         var target = composer.ReadObject(source.Value, source.Document).RawValue ?? source.Value;
         var openObject = Create(source with { Value = target, IsRedirectable = false });
-
-        lock (_lock)
-        {
-            if (_objects.ContainsKey(objectId))
-            {
-                _objects[objectId] = openObject;
-            }
-        }
+        Replace(objectId, openObject);
 
         return openObject.Source with { Value = target };
     }
 
-    private void Close(string objectId)
+    private void Replace(string objectId, OpenObject? openObject)
     {
         lock (_lock)
         {
             if (_objects.ContainsKey(objectId))
             {
-                _objects[objectId] = null;
+                _objects[objectId] = openObject;
             }
         }
     }
