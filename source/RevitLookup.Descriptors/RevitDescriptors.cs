@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
+using Autodesk.Revit.DB.ExtensibleStorage;
+using RevitLookup.Descriptors.Storage;
 
 namespace RevitLookup.Descriptors;
 
@@ -35,5 +37,10 @@ public static class RevitDescriptors
         .Add<APIObject>(static _ => new ApiObjectDescriptor())
         .Add<IDisposable>(static _ => new DisposableDescriptor())
         .Add<IEnumerable>(static collection => new EnumerableDescriptor(collection))
+
+        // Extensible Storage
+        .Add<Entity>(static entity => new EntityDescriptor(entity))
+        .Add<Field>(static field => new FieldDescriptor(field))
+        .Add<Schema>(static schema => new SchemaDescriptor(schema))
         .Build();
 }
