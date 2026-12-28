@@ -45,7 +45,7 @@ internal sealed class DetailsContentTests
         yield return () => (new ColorValue { Hex = "#FF0000", Text = "#FF0000" }, ["HEX: #FF0000", "RGB: 255, 0, 0", "HSL: 0°, 100 %, 50 %"]);
         yield return () => (new FileValue { Path = @"C:\Models\Office.rvt", Text = @"C:\Models\Office.rvt" }, ["Name: Office.rvt", @"Folder: C:\Models\"]);
         yield return () => (new ForgeTypeIdValue { Id = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters", Text = "Millimeters" }, ["Label: Millimeters", "TypeId: autodesk.unit.unit:millimeters-1.0.1"]);
-        yield return () => (new ImageValue { ObjectId = "1", Width = 128, Height = 96, Text = "128 × 96" }, ["Size: 128 × 96 px"]);
+        yield return () => (new ImageValue { ObjectId = "1", WidthPixels = 128, HeightPixels = 96, Text = "128 × 96" }, ["Size: 128 × 96 px"]);
         yield return () => (new CollectionValue { ObjectId = "1", ItemCount = 4, FirstItems = ["A", "B", "C"], Text = "4 items" }, ["Value: 4 items", "Contains: A, B, C, …"]);
         yield return () => (new CollectionValue { ObjectId = "1", ItemCount = 2, FirstItems = ["A", "B"], Text = "2 items" }, ["Value: 2 items", "Contains: A, B"]);
         yield return () => (new CollectionValue { ObjectId = "1", ItemCount = 0, FirstItems = [], Text = "0 items" }, ["Value: 0 items"]);

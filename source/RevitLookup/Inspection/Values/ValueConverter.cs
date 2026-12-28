@@ -77,8 +77,8 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             return new ImageValue
             {
                 ObjectId = batch.Add(source),
-                Width = size.Width,
-                Height = size.Height,
+                WidthPixels = size.Width,
+                HeightPixels = size.Height,
                 Text = $"{ValueText.Format(size.Width)} × {ValueText.Format(size.Height)} pixels"
             };
         }

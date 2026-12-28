@@ -391,7 +391,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             bool flag => new BooleanValue { Value = flag, Text = flag ? "true" : "false" },
             double number => SampleValues.Number(number),
             InspectedValue result => result,
-            SampleImage image => new ImageValue { ObjectId = objects.Open(image, GetPath(owner, member), owner).Id, Width = image.Width, Height = image.Height, Text = image.Name },
+            SampleImage image => new ImageValue { ObjectId = objects.Open(image, GetPath(owner, member), owner).Id, WidthPixels = image.Width, HeightPixels = image.Height, Text = image.Name },
             SampleObject item => CreateValue(objects.Open(item, GetPath(owner, member), owner)),
             SampleCollection collection => new CollectionValue
             {

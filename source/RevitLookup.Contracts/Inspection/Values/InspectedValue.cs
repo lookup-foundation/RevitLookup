@@ -210,12 +210,12 @@ public sealed record ImageValue : InspectedValue
     /// <summary>
     ///     Gets or initializes the number of pixels in a row.
     /// </summary>
-    public required int Width { get; init; }
+    public required int WidthPixels { get; init; }
 
     /// <summary>
     ///     Gets or initializes the number of rows.
     /// </summary>
-    public required int Height { get; init; }
+    public required int HeightPixels { get; init; }
 }
 
 /// <summary>

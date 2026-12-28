@@ -118,7 +118,7 @@ internal sealed class ValueConversionTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That((image.Width, image.Height, image.Text)).IsEqualTo((4000, 3000, "4000 × 3000 pixels"));
+            await Assert.That((image.WidthPixels, image.HeightPixels, image.Text)).IsEqualTo((4000, 3000, "4000 × 3000 pixels"));
             await Assert.That(result.Objects[0].Type).IsEqualTo(typeof(SampleImage).ToString());
         }
     }

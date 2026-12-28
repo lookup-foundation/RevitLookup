@@ -620,7 +620,7 @@ internal sealed class EmulatedInspectionTests
 
         using (Assert.Multiple())
         {
-            await Assert.That((image.Width, image.Height)).IsEqualTo((32, 32));
+            await Assert.That((image.WidthPixels, image.HeightPixels)).IsEqualTo((32, 32));
             await Assert.That(preview.MediaType).IsEqualTo("image/png");
             await Assert.That(bitmap.PixelSize).IsEqualTo(new PixelSize(expectedWidth, expectedHeight));
         }
