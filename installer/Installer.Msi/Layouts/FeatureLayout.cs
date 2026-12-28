@@ -53,7 +53,7 @@ public static class FeatureLayout
             {
                 Id = AddinFeatureId,
                 Name = manifest.DisplayName,
-                Description = "The add-in and the window",
+                Description = "Installs the add-in and its window",
                 Display = FeatureDisplay.expand,
                 AllowChange = false
             };
@@ -77,7 +77,7 @@ public static class FeatureLayout
             {
                 Id = CommandLineFeatureId,
                 Name = "Command line and MCP server",
-                Description = "The revitlookup command in PATH"
+                Description = "Adds the revitlookup command to PATH"
             };
 
             addinFeature.Add(commandLineFeature);

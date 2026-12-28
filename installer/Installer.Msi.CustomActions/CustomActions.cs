@@ -50,7 +50,7 @@ internal static class CustomActions
             return true;
         }
 
-        session.ReportError($"Revit {addin.RevitVersion} uses RevitLookup. Close Revit {addin.RevitVersion} and try again.");
+        session.ReportError($"Revit {addin.RevitVersion} is using RevitLookup. Close Revit {addin.RevitVersion} and try again.");
 
         return false;
     }
@@ -65,7 +65,7 @@ internal static class CustomActions
             return true;
         }
 
-        session.ReportError($"The process {runningApplication} of RevitLookup for Revit {addin.RevitVersion} is still running. End it in Task Manager and try again.");
+        session.ReportError($"{runningApplication} is still running. End it in Task Manager and try again.");
 
         return false;
     }
