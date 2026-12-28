@@ -119,14 +119,26 @@ internal sealed class PackageContent : IDisposable
     /// </summary>
     /// <param name="version">The version of RevitLookup, whose first number is the version of Revit.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="launcher">The path to the executable that replaces the text file of the launcher.</param>
+    /// <param name="library">The path to the assembly that the package installs as <c>RevitLookup.Library.dll</c>.</param>
     /// <returns>
     ///     A task that represents the asynchronous creation of the packages.
     ///     The task result contains the paths to the packages.
     /// </returns>
     /// <exception cref="InvalidOperationException">The executable created no packages.</exception>
-    public async Task<Dictionary<InstallationMode, string>> CreatePackagesAsync(string version, CancellationToken cancellationToken)
+    public async Task<Dictionary<InstallationMode, string>> CreatePackagesAsync(string version, CancellationToken cancellationToken, string? launcher = null, string? library = null)
     {
         var manifest = CreateManifest(version);
+        if (launcher is not null)
+        {
+            File.Copy(launcher, Path.Combine(Root.FullName, "launcher", "revitlookup.exe"), overwrite: true);
+        }
+
+        if (library is not null)
+        {
+            File.Copy(library, Path.Combine(Root.FullName, $"publish-{version}", "RevitLookup", "RevitLookup.Library.dll"));
+        }
+
         var manifestPath = Path.Combine(Root.FullName, $"{version}.json");
         await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(manifest, InstallerJsonContext.Default.InstallerManifest), cancellationToken);
 

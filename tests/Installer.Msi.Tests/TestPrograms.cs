@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Diagnostics;
+using WixSharp;
+using File = System.IO.File;
 
 namespace Installer.Msi.Tests;
 
@@ -23,11 +25,22 @@ namespace Installer.Msi.Tests;
 internal static class TestPrograms
 {
     /// <summary>
+    ///     Gets the path to a file whose version is higher than the version of <see cref="OlderFile" />.
+    /// </summary>
+    /// <remarks>The version of the file is the version of Windows.</remarks>
+    public static string NewerFile => Path.Combine(Environment.SystemDirectory, "cmd.exe");
+
+    /// <summary>
+    ///     Gets the path to a file whose version is lower than the version of <see cref="NewerFile" />.
+    /// </summary>
+    public static string OlderFile => typeof(Project).Assembly.Location;
+
+    /// <summary>
     ///     Copies the program to the specified path.
     /// </summary>
     public static void Copy(string path)
     {
-        File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), path, overwrite: true);
+        File.Copy(NewerFile, path, overwrite: true);
     }
 
     /// <summary>

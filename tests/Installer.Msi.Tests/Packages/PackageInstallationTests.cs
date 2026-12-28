@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics;
 using Installer.Msi.Abstractions.Installation;
 
 namespace Installer.Msi.Tests.Packages;
@@ -88,6 +89,55 @@ internal sealed class PackageInstallationTests
     [Test]
     [Arguments(InstallationMode.SingleUser)]
     [Arguments(InstallationMode.MultiUser)]
+    public async Task Uninstall_VersionWithNewerLauncher_PreservesNewerLauncher(InstallationMode mode, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var products = new InstalledProducts(mode);
+        var newerPackage = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken, launcher: TestPrograms.NewerFile))[mode];
+        var olderPackage = (await _content.CreatePackagesAsync("2026.1.4", cancellationToken, launcher: TestPrograms.OlderFile))[mode];
+
+        // Act
+        await products.InstallAsync(newerPackage, cancellationToken);
+        await products.InstallAsync(olderPackage, cancellationToken);
+        await products.UninstallAsync(newerPackage, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(GetFileVersion(products.LauncherPath)).IsEqualTo(GetFileVersion(TestPrograms.NewerFile));
+            await Assert.That(products.LauncherPathEntries).IsEqualTo(1);
+        }
+
+        await products.UninstallAsync(olderPackage, cancellationToken);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(File.Exists(products.LauncherPath)).IsFalse();
+            await Assert.That(products.LauncherPathEntries).IsEqualTo(0);
+        }
+    }
+
+    [Test]
+    [Arguments(InstallationMode.SingleUser)]
+    [Arguments(InstallationMode.MultiUser)]
+    public async Task Install_UpdateWithOlderLibrary_InstallsLibraryOfUpdate(InstallationMode mode, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var products = new InstalledProducts(mode);
+        var package = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken, library: TestPrograms.NewerFile))[mode];
+        var update = (await _content.CreatePackagesAsync("2027.1.0", cancellationToken, library: TestPrograms.OlderFile))[mode];
+
+        // Act
+        await products.InstallAsync(package, cancellationToken);
+        await products.InstallAsync(update, cancellationToken, replacedPackage: package);
+
+        // Assert
+        await Assert.That(GetFileVersion(products.GetAddinPath(2027, "RevitLookup", "RevitLookup.Library.dll"))).IsEqualTo(GetFileVersion(TestPrograms.OlderFile));
+    }
+
+    [Test]
+    [Arguments(InstallationMode.SingleUser)]
+    [Arguments(InstallationMode.MultiUser)]
     public async Task Install_UpdateWithoutCommandLine_PreservesSelectionAndEndsBackgroundProcess(InstallationMode mode, CancellationToken cancellationToken)
     {
         // Arrange
@@ -145,5 +195,10 @@ internal sealed class PackageInstallationTests
 
         revitProcess.Kill();
         await revitProcess.WaitForExitAsync(cancellationToken);
+    }
+
+    private static string? GetFileVersion(string path)
+    {
+        return FileVersionInfo.GetVersionInfo(path).FileVersion;
     }
 }

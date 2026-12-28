@@ -95,11 +95,13 @@ internal sealed class PackageDatabaseTests(CreatedPackages packages)
     }
 
     [Test]
-    public async Task Registry_SingleUserPackages_HaveSeparateValueForEachComponent()
+    [Arguments(InstallationMode.SingleUser)]
+    [Arguments(InstallationMode.MultiUser)]
+    public async Task Registry_TwoVersionsOfRevit_HaveSeparateValueForEachComponent(InstallationMode mode)
     {
         // Act
         var values = new[] { 2026, 2027 }
-            .SelectMany(revitVersion => packages.Read(revitVersion, InstallationMode.SingleUser, "SELECT `Registry`.`Key`, `Registry`.`Name`, `Component`.`ComponentId` FROM `Registry`, `Component` WHERE `Registry`.`Component_` = `Component`.`Component`"))
+            .SelectMany(revitVersion => packages.Read(revitVersion, mode, "SELECT `Registry`.`Key`, `Registry`.`Name`, `Component`.`ComponentId` FROM `Registry`, `Component` WHERE `Registry`.`Component_` = `Component`.`Component`"))
             .Select(row => (Value: $@"{row[0]}\{row[1]}", ComponentId: row[2]))
             .Distinct()
             .ToArray();
