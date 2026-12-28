@@ -47,9 +47,17 @@ internal sealed class FakeSearch : ISearch
             throw Failure;
         }
 
-        using var registration = cancellationToken.Register(() => _canceled.TrySetResult(true));
         _started.TrySetResult(true);
-        await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+
+        try
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            _canceled.TrySetResult(true);
+            throw;
+        }
 
         throw new InvalidOperationException("The delay is infinite.");
     }
