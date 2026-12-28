@@ -8,7 +8,6 @@
     x:DataType="workspace:WorkspaceViewModel">
 
     <Grid
-        MinHeight="40"
         Margin="4,0,0,0"
         ColumnDefinitions="Auto,Auto,*"
         ColumnSpacing="4">

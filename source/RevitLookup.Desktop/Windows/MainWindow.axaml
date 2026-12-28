@@ -20,7 +20,7 @@
     Title="{Binding Title}"
     Icon="/Assets/ProductIcon.ico"
     ExtendClientAreaToDecorationsHint="True"
-    ExtendClientAreaTitleBarHeightHint="56"
+    ExtendClientAreaTitleBarHeightHint="{StaticResource WindowBarSize}"
     WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
     appearance:WindowBackdrop.Background="{Binding Background}">
 
@@ -46,9 +46,18 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="DrawerPage#Drawer /template/ ToggleButton#PART_CompactPaneToggle">
-            <Setter Property="AutomationProperties.Name" Value="Section names" />
+            <!-- The rows of the pane are 4 apart: the button and each item of the menu have a margin of 2 on the side of the next row -->
+            <Setter Property="Margin" Value="4,4,4,2" />
             <Setter Property="ToolTip.Placement" Value="Right" />
+        </Style>
+        <!-- The template also has a name and a tip, and only a style with a condition replaces them -->
+        <Style Selector="DrawerPage#Drawer[IsOpen=False] /template/ ToggleButton#PART_CompactPaneToggle">
+            <Setter Property="AutomationProperties.Name" Value="Section names" />
             <Setter Property="ToolTip.Tip" Value="Show the names of the sections" />
+        </Style>
+        <Style Selector="DrawerPage#Drawer[IsOpen=True] /template/ ToggleButton#PART_CompactPaneToggle">
+            <Setter Property="AutomationProperties.Name" Value="Section names" />
+            <Setter Property="ToolTip.Tip" Value="Hide the names of the sections" />
         </Style>
     </Window.Styles>
 
@@ -56,7 +65,7 @@
         x:Name="Drawer"
         Background="Transparent"
         BorderThickness="0"
-        CompactDrawerLength="48"
+        CompactDrawerLength="{StaticResource WindowBarSize}"
         DrawerLayoutBehavior="CompactInline"
         DrawerLength="184">
         <DrawerPage.DrawerIcon>
@@ -65,8 +74,8 @@
         <DrawerPage.Drawer>
             <ui:NavigationMenu x:Name="SectionMenu" Margin="0,0,0,2">
                 <ui:NavigationMenu.Resources>
-                    <!-- A row of the menu has a margin of 2 above and below its fill, and the fill is as high as the button above the menu -->
-                    <x:Double x:Key="NavigationMenuItemMinHeight">40</x:Double>
+                    <!-- An item has a margin of 2 above and below its fill, and the fill is as high as the button above the menu -->
+                    <x:Double x:Key="NavigationMenuItemMinHeight">44</x:Double>
                     <Thickness x:Key="NavigationMenuItemsPadding">0</Thickness>
                 </ui:NavigationMenu.Resources>
                 <ui:NavigationMenu.ItemsSource>
@@ -115,7 +124,7 @@
             </ui:NavigationMenu>
         </DrawerPage.Drawer>
 
-        <Panel x:Name="SectionHost" Margin="0,4,4,0" />
+        <Panel x:Name="SectionHost" Margin="0,0,4,0" />
     </DrawerPage>
 
 </Window>
