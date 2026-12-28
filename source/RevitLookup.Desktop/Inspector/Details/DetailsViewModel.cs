@@ -382,16 +382,22 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     private void ShowNextDescription()
     {
-        if (_nextDescription == _visibleDescription)
+        var isEmpty = Content is null;
+
+        if (_nextDescription != _visibleDescription)
         {
-            return;
+            _visibleDescription = _nextDescription;
+            Source = _nextDescription is { Subject: not null } ? _nextDescription.Source : null;
+            ActionFailure = null;
+            Failures = GetFailures(Source);
+            ShowContent();
         }
 
-        _visibleDescription = _nextDescription;
-        Source = _nextDescription is { Subject: not null } ? _nextDescription.Source : null;
-        ActionFailure = null;
-        Failures = GetFailures(Source);
-        ShowContent();
+        // The first content of an empty pane replaces nothing
+        if (isEmpty && Content is null)
+        {
+            _updates.SkipInterval();
+        }
     }
 
     private void ShowContent()

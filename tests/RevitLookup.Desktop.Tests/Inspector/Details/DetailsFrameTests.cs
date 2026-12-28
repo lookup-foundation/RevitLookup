@@ -62,6 +62,29 @@ internal sealed class DetailsFrameTests
     }
 
     [Test]
+    public async Task Open_FirstObjectWithSlowDescription_ShowsItAtOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isInspectionDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1400, height: 1000);
+        var firstObject = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}", documentId: null, cancellationToken);
+        desktop.Addin.Revit.Delay = InspectorViewModel.ReplacementDelay * 1.5;
+
+        // Act
+        var frames = Record(window, () => window.Inspector.Open([firstObject.ObjectId]));
+
+        // Assert
+        var firstFrame = frames.First(frame => frame.Content.Title.Length > 0);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(firstFrame.Content.Title).IsEqualTo(desktop.Walls[0].Name);
+            await Assert.That(firstFrame.Time).IsEqualTo(desktop.Addin.Revit.Delay);
+        }
+    }
+
+    [Test]
     [Arguments(0)]
     [Arguments(1)]
     [Arguments(10)]
@@ -151,6 +174,7 @@ internal sealed class DetailsFrameTests
         var objectReader = desktop.GetService<ObjectReader>();
         var previousObject = await objectReader.OpenAsync($"{elements[index + 1].Id}", documentId: null, cancellationToken);
         var nextObject = await objectReader.OpenAsync($"{element.Id}", documentId: null, cancellationToken);
+        await OpenAsync(desktop, window, nextObject, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
         await OpenAsync(desktop, window, previousObject, cancellationToken);
 

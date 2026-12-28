@@ -76,6 +76,27 @@ internal sealed class UpdateThrottleTests
     }
 
     [Test]
+    public async Task SkipInterval_UpdateWithoutContent_ShowsNextContentAtOnce()
+    {
+        // Arrange
+        _throttle.Start();
+        Advance(InspectorViewModel.ReplacementDelay);
+
+        // Act
+        _throttle.SkipInterval();
+        _throttle.Report(isComplete: false);
+        var countAfterFirstContent = _updateCount;
+        _throttle.Report(isComplete: true);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(countAfterFirstContent).IsEqualTo(2);
+            await Assert.That(_updateCount).IsEqualTo(2);
+        }
+    }
+
+    [Test]
     public async Task Start_ActiveReplacement_ContinuesItsDelay()
     {
         // Act

@@ -25,7 +25,7 @@ namespace RevitLookup.Desktop.Tests.Inspector.Details;
 /// <summary>
 ///     Represents the content of the breadcrumbs and the pane in one frame.
 /// </summary>
-/// <param name="Step">The last name in the breadcrumbs.</param>
+/// <param name="Step">The last name in the breadcrumbs, or an empty text.</param>
 /// <param name="Title">The name of the object or the member in the pane, or an empty text.</param>
 /// <param name="Picture">The type of the picture, or <see langword="null" />.</param>
 /// <param name="Texts">The facts and the members with an exception.</param>
@@ -44,7 +44,7 @@ internal sealed record DetailsFrame(string Step, string Title, Type? Picture, st
         var texts = window.Details.FindVisible<TextBlock>().Where(text => text.DataContext is Fact or MemberRow).ToArray();
 
         return new DetailsFrame(
-            window.Inspector.CurrentStep!.Target.Name,
+            window.Inspector.CurrentStep?.Target.Name ?? string.Empty,
             details.Content?.Title ?? string.Empty,
             details.Picture?.GetType(),
             string.Join("; ", texts.Select(text => text.Text)),

@@ -26,7 +26,7 @@ namespace RevitLookup.Desktop.Inspector;
 internal sealed class UpdateThrottle(TimeProvider timeProvider, Action update)
 {
     private bool _isReplacing;
-    private long _startTimestamp;
+    private long? _startTimestamp;
     private CancellationTokenSource? _waiting;
 
     /// <summary>
@@ -78,6 +78,14 @@ internal sealed class UpdateThrottle(TimeProvider timeProvider, Action update)
     }
 
     /// <summary>
+    ///     Ends the time until the next update, because the last one had nothing to show.
+    /// </summary>
+    public void SkipInterval()
+    {
+        _startTimestamp = null;
+    }
+
+    /// <summary>
     ///     Cancels the next update.
     /// </summary>
     public void Stop()
@@ -90,7 +98,7 @@ internal sealed class UpdateThrottle(TimeProvider timeProvider, Action update)
 
     private async Task UpdateAfterDelayAsync()
     {
-        var delay = InspectorViewModel.ReplacementDelay - timeProvider.GetElapsedTime(_startTimestamp);
+        var delay = _startTimestamp is { } startTimestamp ? InspectorViewModel.ReplacementDelay - timeProvider.GetElapsedTime(startTimestamp) : TimeSpan.Zero;
         if (delay > TimeSpan.Zero)
         {
             using var waiting = new CancellationTokenSource();
