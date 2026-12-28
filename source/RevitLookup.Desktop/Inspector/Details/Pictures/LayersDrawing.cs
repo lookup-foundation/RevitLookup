@@ -29,6 +29,16 @@ internal sealed class LayersDrawing : PictureDrawing
     private const double LineOpacity = 0.4;
 
     /// <summary>
+    ///     The space between two labels. It is wider than the space between two words of a label.
+    /// </summary>
+    private const double LabelSpacing = 8;
+
+    /// <summary>
+    ///     The largest error of the calculated width of a label.
+    /// </summary>
+    private const double LayoutTolerance = 0.01;
+
+    /// <summary>
     ///     The width of a layer that is too thin for the scale of the drawing.
     /// </summary>
     private const double MinLayerWidth = 6;
@@ -58,14 +68,23 @@ internal sealed class LayersDrawing : PictureDrawing
         var total = CreateLabel(thickness);
         var interior = CreateLabel("Interior");
 
-        // A thickness with all digits is longer than the space between the other labels of a narrow pane
-        total.MaxTextWidth = Math.Max(area.Width - 2 * (Math.Max(exterior.Width, interior.Width) + LabelPadding), 1);
-        total.MaxLineCount = 1;
-        total.Trimming = TextTrimming.CharacterEllipsis;
+        // In a narrow pane, the outer labels use the space beside the drawing
+        var missingWidth = exterior.Width + total.Width + interior.Width + 2 * LabelSpacing - area.Width;
+        var labels = area.Inflate(new Thickness(Math.Clamp(missingWidth / 2, 0, HorizontalPadding - LabelPadding), 0));
+        var totalLeft = labels.X + exterior.Width + LabelSpacing;
+        var totalRight = labels.Right - interior.Width - LabelSpacing;
 
-        context.DrawText(exterior, new Point(area.X, labelTop));
-        context.DrawText(total, new Point(area.Center.X - total.Width / 2, labelTop));
-        context.DrawText(interior, new Point(area.Right - interior.Width, labelTop));
+        // A thickness with all digits is longer than the space between the outer labels
+        if (total.Width > totalRight - totalLeft + LayoutTolerance)
+        {
+            total.MaxTextWidth = Math.Max(totalRight - totalLeft, 1);
+            total.MaxLineCount = 1;
+            total.Trimming = TextTrimming.CharacterEllipsis;
+        }
+
+        context.DrawText(exterior, new Point(labels.X, labelTop));
+        context.DrawText(total, new Point(Math.Max(Math.Min(area.Center.X - total.Width / 2, totalRight - total.Width), totalLeft), labelTop));
+        context.DrawText(interior, new Point(labels.Right - interior.Width, labelTop));
     }
 
     private void DrawLayer(DrawingContext context, LayerItem layer, Rect bounds)

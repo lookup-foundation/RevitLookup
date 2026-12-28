@@ -27,21 +27,32 @@ internal sealed class LayersDrawingTests
     private const int MaxLetterSpace = 5;
 
     [Test]
-    [Arguments(200)]
-    [Arguments(1234.56789012345)]
-    public async Task Render_Thickness_HasSpaceBetweenLabels(double thickness)
+    [Arguments(124, true)]
+    [Arguments(1234.56789012345, false)]
+    public async Task Render_NarrowPane_HasSpaceBetweenLabels(double thickness, bool isComplete)
     {
-        // Arrange
-        var size = new PixelSize(width: 180, height: 160);
-
         // Act
-        var pixels = CreateDrawing(thickness).ReadPixels(size);
+        var narrowLabels = FindLabels(CreateDrawing(thickness), width: 180);
+        var wideLabels = FindLabels(CreateDrawing(thickness), width: 400);
 
         // Assert
-        var columns = Enumerable.Range(0, pixels.Length).Where(index => pixels[index].A > 0).Select(index => index % size.Width).Distinct().Order().ToArray();
-        var spaces = columns.Zip(columns.Skip(1), static (left, right) => right - left).Where(static space => space > MaxLetterSpace);
+        using (Assert.Multiple())
+        {
+            await Assert.That(narrowLabels).Count().IsEqualTo(3);
+            await Assert.That(wideLabels).Count().IsEqualTo(3);
+            await Assert.That(Math.Abs(wideLabels[1] - narrowLabels[1]) <= 1).IsEqualTo(isComplete).Because("a short thickness is visible completely");
+        }
+    }
 
-        await Assert.That(spaces).Count().IsEqualTo(2);
+    // Returns the widths of the labels in pixels
+    private static IReadOnlyList<int> FindLabels(LayersDrawing drawing, int width)
+    {
+        var pixels = drawing.ReadPixels(new PixelSize(width, height: 160));
+        var columns = Enumerable.Range(0, pixels.Length).Where(index => pixels[index].A > 0).Select(index => index % width).Distinct().Order().ToArray();
+        int[] starts = [columns[0], .. columns.Skip(1).Zip(columns, static (right, left) => (Right: right, Space: right - left)).Where(static column => column.Space > MaxLetterSpace).Select(static column => column.Right)];
+        int[] ends = [.. starts.Skip(1).Select(start => columns.Last(column => column < start)), columns[^1]];
+
+        return ends.Zip(starts, static (end, start) => end - start + 1).ToArray();
     }
 
     // Without a color of the layer and a brush for its frame, only the labels are visible
