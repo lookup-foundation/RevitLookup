@@ -58,6 +58,11 @@ internal sealed class IdentifierRow(string className, ApiIdentifier identifier) 
     public string ClassName { get; } = className;
 
     /// <summary>
+    ///     Gets the name of the class with its namespace.
+    /// </summary>
+    public string FullClassName => $"Autodesk.Revit.DB.{ClassName}";
+
+    /// <summary>
     ///     Gets the name of the identifier in its class.
     /// </summary>
     public string Name => _identifier.Name;

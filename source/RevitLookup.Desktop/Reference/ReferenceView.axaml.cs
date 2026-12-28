@@ -20,6 +20,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Menus;
 using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Reference;
@@ -54,6 +56,8 @@ internal sealed partial class ReferenceView : UserControl
         ShowRows();
         ShowSearch();
     }
+
+    private IdentifierRow[] SelectedRows => [..Table.SelectedItems.OfType<IdentifierRow>()];
 
     private ReferenceViewModel ViewModel => (ReferenceViewModel)DataContext!;
 
@@ -127,13 +131,47 @@ internal sealed partial class ReferenceView : UserControl
         }
     }
 
-    // The table moves the selection to the next row after this key
+    // The table moves the selection to the next row after Enter and copies the whole row after Ctrl+C
     private void OnTableKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
-        if (eventArgs is { Key: Key.Enter, KeyModifiers: KeyModifiers.None })
+        switch (eventArgs.KeyModifiers, eventArgs.Key)
         {
-            eventArgs.Handled = OpenSelectedRow();
+            case (KeyModifiers.None, Key.Enter):
+                eventArgs.Handled = OpenSelectedRow();
+                break;
+            case (KeyModifiers.Control, Key.C):
+                eventArgs.Handled = true;
+                Copy(CopyText.Join(SelectedRows.Select(static row => row.Name)));
+                break;
         }
+    }
+
+    private async void OnTableContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
+    {
+        var isRow = eventArgs.Source is Visual source && source.FindAncestorOfType<DataGridRow>(includeSelf: true) is not null;
+
+        // The keyboard opens the menu of the table for the selected rows
+        if ((isRow || eventArgs.Source == Table) && SelectedRows is { Length: > 0 } rows)
+        {
+            eventArgs.Handled = true;
+            await CommandMenu.ShowAsync(Table, eventArgs, CommandMenu.NoObjects, _ => CreateMenuGroups(rows));
+        }
+    }
+
+    private IEnumerable<IReadOnlyList<Control>> CreateMenuGroups(IReadOnlyList<IdentifierRow> rows)
+    {
+        return
+        [
+            rows.Count == 1 ? [CommandMenu.CreateItem("Open Members", new KeyGesture(Key.Enter), () => OpenSelectedRow())] : [],
+            IdentifierMenu.CreateCopyItems(rows, Copy),
+            CommandMenu.CreateDocumentationItems(rows.Count == 1 ? ViewModel.FindDocumentation(SectionPart.Content) : null, this.OpenPage)
+        ];
+    }
+
+    // The application logs an exception of the clipboard
+    private async void Copy(string text)
+    {
+        await this.CopyAsync(text);
     }
 
     private void OnTableDoubleTapped(object? sender, TappedEventArgs eventArgs)

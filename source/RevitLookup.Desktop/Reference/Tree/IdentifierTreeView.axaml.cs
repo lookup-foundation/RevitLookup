@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Windows.Input;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Presentation;
@@ -19,7 +21,9 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.Reference.Tree;
 
@@ -38,6 +42,12 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
         InitializeComponent();
         Tree.PresentationOptions = CreatePresentation();
     }
+
+    /// <summary>
+    ///     Gets or sets the command that opens a new window with the same content.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial ICommand? OpenNewWindowCommand { get; set; }
 
     /// <inheritdoc />
     public void FocusRow()
@@ -81,6 +91,40 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
         {
             _viewModel!.Tree.Toggle(node);
         }
+    }
+
+    private async void OnTreeContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
+    {
+        if (eventArgs.Source is Control source && Tree.TryGetRowModel<IdentifierNode>(source, out _) && _viewModel?.Tree.SelectedNode is { } node)
+        {
+            eventArgs.Handled = true;
+            await CommandMenu.ShowAsync(Tree, eventArgs, CommandMenu.NoObjects, _ => CreateMenuGroups(node));
+        }
+    }
+
+    private IEnumerable<IReadOnlyList<Control>> CreateMenuGroups(IdentifierNode node)
+    {
+        return
+        [
+            [CommandMenu.CreateItem("Open in New Window", new KeyGesture(Key.Enter, KeyModifiers.Shift), () => OpenNewWindowCommand?.Execute(null), Symbol.WindowNew)],
+            node.Identifier is { } identifier ? IdentifierMenu.CreateCopyItems([identifier], Copy) : [CommandMenu.CreateItem("Copy Name", new KeyGesture(Key.C, KeyModifiers.Control), () => Copy(node.Name))],
+            CommandMenu.CreateDocumentationItems(_viewModel!.FindDocumentation(), this.OpenPage)
+        ];
+    }
+
+    private void OnTreeKeyDown(object? sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs is { Key: Key.C, KeyModifiers: KeyModifiers.Control } && _viewModel?.Tree.SelectedNode is { } node)
+        {
+            eventArgs.Handled = true;
+            Copy(node.Name);
+        }
+    }
+
+    // The application logs an exception of the clipboard
+    private async void Copy(string text)
+    {
+        await this.CopyAsync(text);
     }
 
     private void OnTreeTextInput(object? sender, TextInputEventArgs eventArgs)

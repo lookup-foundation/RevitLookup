@@ -35,7 +35,9 @@
             IsVisible="{Binding !HasNoMatches}"
             Model="{Binding Tree.Source}"
             ShowColumnHeaders="False"
+            ContextRequested="OnTreeContextRequested"
             DoubleTapped="OnTreeDoubleTapped"
+            KeyDown="OnTreeKeyDown"
             TextInput="OnTreeTextInput" />
 
         <ui:EmptyState Header="No identifiers found" IsVisible="{Binding HasNoMatches}">

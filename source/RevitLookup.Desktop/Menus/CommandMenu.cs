@@ -33,6 +33,11 @@ internal static class CommandMenu
     private static readonly TimeSpan MaxDelay = TimeSpan.FromMilliseconds(100);
 
     /// <summary>
+    ///     Gets the description of rows without objects.
+    /// </summary>
+    public static Task<IReadOnlyList<InspectedObject>> NoObjects { get; } = Task.FromResult<IReadOnlyList<InspectedObject>>([]);
+
+    /// <summary>
     ///     Shows a menu.
     /// </summary>
     /// <param name="target">The control with the rows.</param>

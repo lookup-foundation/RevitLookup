@@ -10,6 +10,7 @@
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:tree="using:RevitLookup.Desktop.Reference.Tree"
     xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:windows="using:RevitLookup.Desktop.Windows"
     x:Name="View"
     x:DataType="reference:ReferenceViewModel">
 
@@ -32,7 +33,10 @@
             <explorer:ExplorerSearchBox DataContext="{Binding Tree}" Tree="{Binding #Tree}" />
         </sections:SectionLayout.SideSearchBox>
         <sections:SectionLayout.Side>
-            <tree:IdentifierTreeView x:Name="Tree" DataContext="{Binding Tree}" />
+            <tree:IdentifierTreeView
+                x:Name="Tree"
+                DataContext="{Binding Tree}"
+                OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).OpenNewWindowCommand}" />
         </sections:SectionLayout.Side>
         <sections:SectionLayout.Tools>
             <Panel>
@@ -106,6 +110,7 @@
                     IsReadOnly="True"
                     IsVisible="{Binding !IsEmpty}"
                     SelectedItem="{Binding SelectedRow}"
+                    ContextRequested="OnTableContextRequested"
                     DoubleTapped="OnTableDoubleTapped">
                     <DataGrid.Columns>
                         <DataGridTextColumn

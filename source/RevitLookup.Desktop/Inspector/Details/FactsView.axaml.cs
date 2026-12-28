@@ -14,8 +14,8 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -41,12 +41,12 @@ internal sealed partial class FactsView : UserControl
 
     private void OnTextCopyingToClipboard(object? sender, RoutedEventArgs eventArgs)
     {
-        if (eventArgs.Source is SelectableTextBlock { SelectedText: { Length: > 0 } text } textBlock && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        if (eventArgs.Source is SelectableTextBlock { SelectedText: { Length: > 0 } text } textBlock)
         {
             // If the whole text is selected, the copy also contains the digits that the rounding hides
             var completeText = text == textBlock.Text ? (textBlock.DataContext as Fact)?.CompleteText : null;
             eventArgs.Handled = true;
-            _ = clipboard.SetTextAsync(completeText ?? DetailsConverters.RemoveLineBreaks(text));
+            _ = this.CopyAsync(completeText ?? DetailsConverters.RemoveLineBreaks(text));
         }
     }
 }

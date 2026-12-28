@@ -14,7 +14,9 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using RevitLookup.Desktop.Documentation;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Reference.Tree;
 
@@ -25,6 +27,7 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
 {
     private const string AllIdentifiersName = "All identifiers";
 
+    private readonly RevitSession _session;
     private string _branchName = AllIdentifiersName;
     private IReadOnlyList<IdentifierGroup> _classes = [];
 
@@ -36,8 +39,10 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
     /// <summary>
     ///     Initializes a new instance of the <see cref="IdentifierTreeViewModel" /> class.
     /// </summary>
-    public IdentifierTreeViewModel()
+    /// <param name="session">The session with the version of Revit.</param>
+    public IdentifierTreeViewModel(RevitSession session)
     {
+        _session = session;
         Tree = _completeTree;
     }
 
@@ -119,6 +124,15 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
         Show(source._classes);
         SearchText = source.SearchText;
         IsSearchOpen = source.IsSearchOpen;
+    }
+
+    /// <summary>
+    ///     Finds the page of the class in the marked row.
+    /// </summary>
+    /// <returns>The address, or <see langword="null" /> if the row has identifiers of several classes.</returns>
+    public Uri? FindDocumentation()
+    {
+        return Tree.SelectedNode is { CanHaveSeveralClasses: false } node ? DocumentationPage.Find(node.Identifiers[0].FullClassName, _session.RevitVersion) : null;
     }
 
     /// <inheritdoc />

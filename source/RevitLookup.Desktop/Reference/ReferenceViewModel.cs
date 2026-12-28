@@ -16,6 +16,7 @@ using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using RevitLookup.Desktop.Documentation;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Reference.Elements;
@@ -35,6 +36,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     private readonly IdentifierCatalog _catalog;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
+    private readonly RevitSession _session;
     private readonly IWindowService _windowService;
     private InspectorStep? _step;
 
@@ -46,13 +48,16 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <param name="elements">The elements with the parameter or of the category.</param>
     /// <param name="objectReader">The requests that open the objects.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
+    /// <param name="session">The session with the version of Revit.</param>
     /// <param name="windowService">The service that opens a value in a new window.</param>
-    public ReferenceViewModel(IdentifierCatalog catalog, InspectorViewModel inspector, ElementsViewModel elements, ObjectReader objectReader, OpenObjects openObjects, IWindowService windowService) : base(Section.Reference)
+    public ReferenceViewModel(IdentifierCatalog catalog, InspectorViewModel inspector, ElementsViewModel elements, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, IWindowService windowService) : base(Section.Reference)
     {
         _catalog = catalog;
         _objectReader = objectReader;
         _openObjects = openObjects;
+        _session = session;
         _windowService = windowService;
+        Tree = new IdentifierTreeViewModel(session);
         Inspector = inspector;
         Elements = elements;
 
@@ -77,7 +82,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <summary>
     ///     Gets the tree of the classes.
     /// </summary>
-    public IdentifierTreeViewModel Tree { get; } = new();
+    public IdentifierTreeViewModel Tree { get; }
 
     /// <summary>
     ///     Gets the object of the open identifier.
@@ -233,6 +238,19 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         Inspector.Cancel();
 
         return true;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>An identifier has the page of its class.</remarks>
+    public override Uri? FindDocumentation(SectionPart part)
+    {
+        return part switch
+        {
+            SectionPart.Side => Tree.FindDocumentation(),
+            SectionPart.Content when HasMembers => Inspector.FindDocumentation(),
+            SectionPart.Content when DescribedIdentifier is { } identifier => DocumentationPage.Find(identifier.FullClassName, _session.RevitVersion),
+            _ => null
+        };
     }
 
     /// <inheritdoc />
