@@ -22,6 +22,7 @@ jobs:
             stages: compile test pack
           - os: ubuntu-24.04
             stages: compile test
+            display: xvfb-run --auto-servernum
     steps:
 
       - name: Checkout
@@ -42,7 +43,7 @@ jobs:
           restore-keys: ${{ runner.os }}-nuget-
 
       - name: Run the build pipeline
-        run: dotnet run -c Release -- ${{ matrix.stages }}
+        run: ${{ matrix.display }} dotnet run -c Release -- ${{ matrix.stages }}
         working-directory: "build"
         env:
           NuGetPackageSourceCredentials_lookup-foundation: Username=token;Password=${{ github.token }}

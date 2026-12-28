@@ -241,6 +241,17 @@ In the preceding code:
 - `Connect` returns the stream of the client.
 - `Revit` contains the state that the test changes.
 
+`RevitLookup.Desktop.Tests` checks the window with an emulated Revit.
+Avalonia draws the window in memory, and these tests need no display.
+
+The tests of the contracts and the playground start the real window process.
+On Linux, this process requires a display.
+On a server, run the tests in a virtual display:
+
+```shell
+xvfb-run --auto-servernum dotnet test
+```
+
 ### Benchmarks
 
 To measure the speed of the contracts:
