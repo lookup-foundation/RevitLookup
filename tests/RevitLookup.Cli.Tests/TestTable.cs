@@ -18,6 +18,7 @@ using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Contracts.Background;
+using RevitLookup.Contracts.Updates;
 
 namespace RevitLookup.Cli.Tests;
 
@@ -33,9 +34,10 @@ internal sealed class TestTable : IDisposable
     /// <summary>
     ///     Initializes a new instance of the <see cref="TestTable" /> class.
     /// </summary>
-    public TestTable()
+    /// <param name="updates">The update of RevitLookup, or <see langword="null" /> for a background process without updates.</param>
+    public TestTable(UpdateService? updates = null)
     {
-        _thread = new Thread(() => BackgroundProcess.Run(RevitVersion, TimeProvider, NullLogger.Instance, _stop.Token)) { IsBackground = true };
+        _thread = new Thread(() => BackgroundProcess.Run(RevitVersion, new SessionTable(), updates, TimeProvider, NullLogger.Instance, _stop.Token)) { IsBackground = true };
         _thread.Start();
     }
 

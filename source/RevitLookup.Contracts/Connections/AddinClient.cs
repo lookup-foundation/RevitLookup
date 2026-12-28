@@ -23,6 +23,7 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Contracts.Updates;
 using StreamJsonRpc;
 
 namespace RevitLookup.Contracts.Connections;
@@ -52,6 +53,7 @@ public sealed class AddinClient : IDisposable
         Events = rpc.Attach<IEvents>();
         Tools = rpc.Attach<ITools>();
         Scripts = rpc.Attach<IScripts>();
+        Updates = rpc.Attach<IUpdates>();
         Completion = completion;
     }
 
@@ -104,6 +106,11 @@ public sealed class AddinClient : IDisposable
     ///     Gets the run of scripts.
     /// </summary>
     public IScripts Scripts { get; }
+
+    /// <summary>
+    ///     Gets the update of RevitLookup.
+    /// </summary>
+    public IUpdates Updates { get; }
 
     /// <summary>
     ///     Gets the task that completes when either process closes the connection or the connection fails.

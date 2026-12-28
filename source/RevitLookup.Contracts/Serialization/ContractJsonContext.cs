@@ -27,6 +27,7 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Contracts.Updates;
 
 namespace RevitLookup.Contracts.Serialization;
 
@@ -92,6 +93,7 @@ namespace RevitLookup.Contracts.Serialization;
 [JsonSerializable(typeof(ListSessionsResult))]
 [JsonSerializable(typeof(ConnectSessionRequest))]
 [JsonSerializable(typeof(ConnectClientRequest))]
+[JsonSerializable(typeof(UpdateState))]
 [JsonSerializable(typeof(ProtocolMismatchError))]
 [JsonSerializable(typeof(RequestTimeoutError))]
 [JsonSerializable(typeof(ObjectDeletedError))]

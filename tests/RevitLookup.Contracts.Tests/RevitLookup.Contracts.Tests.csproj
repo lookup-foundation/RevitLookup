@@ -7,7 +7,13 @@
         <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(TargetFrameworks);net48</TargetFrameworks>
     </PropertyGroup>
 
+    <!-- The contracts for .NET Framework contain no service of the update -->
     <ItemGroup>
+        <Compile Remove="Updates\**" Condition="'$(TargetFramework)' == 'net48'"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Bogus"/>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Condition="'$(TargetFramework)' != 'net48'"/>
         <PackageReference Include="Microsoft.Extensions.Configuration"/>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
