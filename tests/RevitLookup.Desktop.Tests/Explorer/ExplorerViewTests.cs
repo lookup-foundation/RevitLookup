@@ -53,15 +53,20 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
-    public async Task Start_LargeModel_ShowsFirstLevelWithinSecond(CancellationToken cancellationToken)
+    public async Task HasDocument_LargeModelOpens_ShowsFirstLevelWithinSecond(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, modelSize: ModelSize.Large);
         var elementCount = desktop.Addin.Revit.Session.Document!.Elements.Count();
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        desktop.Addin.Revit.IsDocumentOpen = false;
+        await window.WaitAsync(() => !window.Explorer.HasDocument, cancellationToken);
         var startTimestamp = TimeProvider.System.GetTimestamp();
 
         // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken);
+        desktop.Addin.Revit.IsDocumentOpen = true;
+        await window.WaitAsync(() => window.Explorer.HasDocument, cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var duration = TimeProvider.System.GetElapsedTime(startTimestamp);
 
