@@ -17,6 +17,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup"/>
         <InternalsVisibleTo Include="RevitLookup.Contracts.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Contracts.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Playground"/>
