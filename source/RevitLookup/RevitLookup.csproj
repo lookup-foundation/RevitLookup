@@ -21,6 +21,7 @@
         <PackageReference Include="Nice3point.Revit.Api.RevitAPI"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI"/>
         <PackageReference Include="Nice3point.Revit.Api.AdWindows"/>
+        <PackageReference Include="Nice3point.Revit.Api.UIFrameworkServices"/>
         <PackageReference Include="LookupEngine"/>
         <PackageReference Include="ILRepack" PrivateAssets="all" IncludeAssets="build"/>
     </ItemGroup>
