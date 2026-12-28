@@ -35,9 +35,14 @@ internal static class InspectorExtensions
     extension(MainWindow window)
     {
         /// <summary>
-        ///     Gets the object that the section shows, or <see langword="null" /> if it shows several objects or none.
+        ///     Gets the object that the section shows, or <see langword="null" /> if it shows several objects, none, or the previous one.
         /// </summary>
-        public InspectedObject? OpenedObject => window.ViewModel.Explorer!.SelectedObjects is [var openedObject] ? openedObject : null;
+        public InspectedObject? OpenedObject => !window.IsReplacing && window.ViewModel.Explorer!.SelectedObjects is [var openedObject] ? openedObject : null;
+
+        /// <summary>
+        ///     Gets a value indicating whether the list shows the previous object while Revit reads the next one.
+        /// </summary>
+        public bool IsReplacing => window.Inspector.RequestedPath != window.Inspector.Path;
 
         /// <summary>
         ///     Gets the members of the open object in the order of the list.
@@ -114,7 +119,7 @@ internal static class InspectorExtensions
         /// <returns>A task that represents the asynchronous operation.</returns>
         public Task WaitForMembersAsync(CancellationToken cancellationToken)
         {
-            return window.WaitAsync(() => window.Members is { Count: > 0 } members && members.All(member => !member.IsUnread) && window.OpenedObject?.ObjectId == window.Inspector.ObjectIds[0], cancellationToken);
+            return window.WaitAsync(() => !window.IsReplacing && window.Members is { Count: > 0 } members && members.All(member => !member.IsUnread) && window.OpenedObject?.ObjectId == window.Inspector.ObjectIds[0], cancellationToken);
         }
     }
 

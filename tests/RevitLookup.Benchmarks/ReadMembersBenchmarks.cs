@@ -33,9 +33,9 @@ namespace RevitLookup.Benchmarks;
 //
 // | Method    | Mean      | Error     | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Allocated | Alloc Ratio |
 // |---------- |----------:|----------:|----------:|------:|--------:|-------:|-------:|----------:|------------:|
-// | Decompose | 31.557 us | 0.1835 us | 0.1717 us |  1.00 |    0.01 | 3.2959 | 1.0376 |  168162 B |       1.000 |
-// | RunSteps  |  6.565 us | 0.0198 us | 0.0176 us |  0.21 |    0.00 | 0.0076 |      - |     424 B |       0.003 |
-// | Read      | 95.632 us | 0.5380 us | 0.5032 us |  3.03 |    0.02 | 8.1787 | 3.5400 |  415181 B |       2.469 |
+// | Decompose | 33.239 us | 0.3147 us | 0.2628 us |  1.00 |    0.01 | 3.2959 | 1.0376 |  168162 B |       1.000 |
+// | RunSteps  |  6.663 us | 0.0378 us | 0.0354 us |  0.20 |    0.00 | 0.0076 |      - |     424 B |       0.003 |
+// | Read      | 99.071 us | 1.9790 us | 2.1175 us |  2.98 |    0.07 | 8.1787 | 3.5400 |  415181 B |       2.469 |
 
 /// <summary>
 ///     Measures what the add-in adds to the calls of 200 members of one object.

@@ -34,7 +34,9 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
 
     private readonly OpenObjects _openObjects;
     private readonly IReadOnlyList<string> _retainedIds;
+    private bool _isComplete;
     private CancellationTokenSource? _loading;
+    private TaskCompletionSource? _preparation;
     private Range _visibleRange;
 
     /// <summary>
@@ -122,6 +124,27 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public bool IsEmpty => IsLoaded && Failure is null && Rows.Count == 0;
 
     /// <summary>
+    ///     Gets a value indicating whether the list waits for its first rows.
+    /// </summary>
+    public bool IsPending => IsLoading && !IsLoaded;
+
+    /// <summary>
+    ///     Gets a value indicating whether the step has rows or the reason why it can't show them.
+    /// </summary>
+    public bool HasContent => IsLoaded || Failure is not null;
+
+    /// <summary>
+    ///     Gets the state of the step.
+    /// </summary>
+    public StepState State { get; private set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the window waited for the content before it showed the step.
+    /// </summary>
+    /// <remarks>The bars in place of the unread values appear at once, because their delay is over.</remarks>
+    public bool IsDelayed { get; set; }
+
+    /// <summary>
     ///     Gets or sets the vertical position of the list.
     /// </summary>
     public double ScrollOffset { get; set; }
@@ -157,32 +180,57 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public bool IsLoading => _loading is not null;
 
     /// <summary>
+    ///     Gets a value indicating whether the window shows the step.
+    /// </summary>
+    protected bool IsVisible => State is StepState.Open or StepState.Paused or StepState.Replaced;
+
+    /// <summary>
     ///     Gets the visible rows.
     /// </summary>
     protected IEnumerable<InspectorRow> VisibleRows => Rows.Take(_visibleRange);
 
     /// <summary>
-    ///     Reads the content if the step has none and shows the list.
+    ///     Gets a value indicating whether a visible row waits for its request.
     /// </summary>
-    public void Start()
-    {
-        Arrange();
+    protected abstract bool HasUnreadVisibleRows { get; }
 
-        if (!IsLoaded && Failure is null)
-        {
-            _ = LoadAsync();
-        }
+    /// <summary>
+    ///     Reads the content and the first rows before the window shows the step.
+    /// </summary>
+    /// <param name="rowCount">The number of the rows that fit into the list.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the waiting. The reading continues.</param>
+    /// <returns>A task that represents the asynchronous reading.</returns>
+    public Task PrepareAsync(int rowCount, CancellationToken cancellationToken)
+    {
+        var preparation = new TaskCompletionSource();
+
+        State = StepState.Preparing;
+        _visibleRange = ..rowCount;
+        _preparation = preparation;
+
+        Read();
+        CompletePreparation();
+
+        return preparation.Task.WaitAsync(cancellationToken);
     }
 
     /// <summary>
-    ///     Cancels the reading.
+    ///     Reads the content that the step lacks and shows the list.
     /// </summary>
-    /// <remarks>The next call of <see cref="SetVisibleRange" /> continues the reading of the rows.</remarks>
-    public void Stop()
+    public virtual void Start()
     {
-        _loading?.Cancel();
-        _loading = null;
-        StopReading();
+        State = StepState.Open;
+        Read();
+    }
+
+    /// <summary>
+    ///     Cancels the reading until the next call of <see cref="Start" />.
+    /// </summary>
+    /// <param name="state">The state without a reading.</param>
+    public void Stop(StepState state)
+    {
+        State = state;
+        Stop();
     }
 
     /// <summary>
@@ -191,12 +239,20 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public abstract void Cancel();
 
     /// <summary>
+    ///     Cancels the evaluations and the openings that a person started.
+    /// </summary>
+    public virtual void CancelCommands()
+    {
+    }
+
+    /// <summary>
     ///     Reads the content again.
     /// </summary>
     /// <remarks>The rows show their previous values until Revit returns the current ones.</remarks>
     public void Refresh()
     {
         Stop();
+        _isComplete = false;
         Failure = null;
         IsOutdated = false;
         MarkUnread();
@@ -219,7 +275,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public void SetVisibleRange(Range range)
     {
         _visibleRange = range;
-        ReadVisibleRows();
+
+        if (State is StepState.Open)
+        {
+            ReadVisibleRows();
+        }
     }
 
     /// <summary>
@@ -242,7 +302,10 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <param name="isNewWindow"><see langword="true" /> to open the value in a new window; otherwise, <see langword="false" />.</param>
     public void OpenTarget(InspectorTarget target, bool isNewWindow)
     {
-        TargetOpened?.Invoke(this, new TargetOpenedEventArgs(target with { DocumentId = target.DocumentId ?? DocumentId }, isNewWindow));
+        if (State is not StepState.Replaced)
+        {
+            TargetOpened?.Invoke(this, new TargetOpenedEventArgs(target with { DocumentId = target.DocumentId ?? DocumentId }, isNewWindow));
+        }
     }
 
     /// <summary>
@@ -342,11 +405,40 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Cancels the requests.
+    /// </summary>
+    protected void Stop()
+    {
+        _loading?.Cancel();
+        SetLoading(null);
+        StopReading();
+    }
+
+    /// <summary>
     ///     Marks the content as known.
     /// </summary>
     protected void CompleteLoading()
     {
         IsLoaded = true;
+        OnPropertyChanged(nameof(IsPending));
+    }
+
+    /// <summary>
+    ///     Completes <see cref="PrepareAsync" /> if the first rows have their content.
+    /// </summary>
+    /// <remarks>A search shows its first match or the message that the list is empty.</remarks>
+    protected void CompletePreparation()
+    {
+        if (_preparation is not { } preparation)
+        {
+            return;
+        }
+
+        if (Failure is not null || _isComplete && !HasUnreadVisibleRows && (Rows.Count > 0 || !CanCancel))
+        {
+            _preparation = null;
+            preparation.SetResult();
+        }
     }
 
     /// <summary>
@@ -358,6 +450,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         Stop();
         Status = string.Empty;
         Failure = InspectorFailure.Create(exception);
+        CompletePreparation();
     }
 
     /// <summary>
@@ -406,16 +499,25 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         }
     }
 
-    // The commands act only on the rows that a person sees
     partial void OnRowsChanged(IReadOnlyList<InspectorRow> value)
     {
-        if (SelectedRows.Count <= 1)
+        if (SelectedRows.Count > 1)
         {
-            return;
+            SelectVisibleRows();
         }
 
+        // The view reports the visible rows only after the step opens
+        if (State is StepState.Preparing)
+        {
+            ReadVisibleRows();
+        }
+    }
+
+    // The commands act only on the rows that a person sees
+    private void SelectVisibleRows()
+    {
         var selectedRows = SelectedRows.ToHashSet();
-        var visibleRows = value.Where(selectedRows.Contains).ToArray();
+        var visibleRows = Rows.Where(selectedRows.Contains).ToArray();
 
         if (visibleRows.Length > 0)
         {
@@ -432,14 +534,30 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         Arrange();
     }
 
+    private void Read()
+    {
+        Arrange();
+
+        if (!_isComplete && Failure is null && !IsLoading)
+        {
+            _ = LoadAsync();
+        }
+
+        if (VisibleRows.Any())
+        {
+            ReadVisibleRows();
+        }
+    }
+
     private async Task LoadAsync()
     {
         using var loading = new CancellationTokenSource();
-        _loading = loading;
+        SetLoading(loading);
 
         try
         {
             await LoadAsync(loading.Token);
+            _isComplete = !loading.IsCancellationRequested;
         }
         catch (OperationCanceledException) when (loading.IsCancellationRequested)
         {
@@ -455,8 +573,15 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
 
         if (_loading == loading)
         {
-            _loading = null;
+            SetLoading(null);
+            CompletePreparation();
         }
+    }
+
+    private void SetLoading(CancellationTokenSource? loading)
+    {
+        _loading = loading;
+        OnPropertyChanged(nameof(IsPending));
     }
 
     /// <summary>

@@ -86,19 +86,25 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     ///     The task result contains the response.
     /// </returns>
     /// <remarks>A request without a response releases the objects of its batch.</remarks>
-    public async Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
+    public Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
     {
-        var batch = new ObjectBatch<TDocument>(Registry);
+        return RunAsync(createSteps, isFirst: false, cancellationToken);
+    }
 
-        try
-        {
-            return await _queue.RunAsync(createSteps.Invoke(batch), cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            batch.Release();
-            throw;
-        }
+    /// <summary>
+    ///     Runs a request on the Revit thread before the waiting ones.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the response.</typeparam>
+    /// <param name="createSteps">The function that creates the steps of the request. It receives the batch that opens the objects of the response.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the response.
+    /// </returns>
+    /// <remarks>The method opens the objects that a person selects in Revit. The window cancels the waiting requests about the previous objects.</remarks>
+    public Task<TResult> RunFirstAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
+    {
+        return RunAsync(createSteps, isFirst: true, cancellationToken);
     }
 
     /// <summary>
@@ -207,6 +213,24 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             Description = ValueText.Format(elementId),
             Element = new ElementReference { DocumentId = Model.GetDocumentId(source.Document), ElementId = elementId }
         };
+    }
+
+    private async Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, bool isFirst, CancellationToken cancellationToken) where TResult : class
+    {
+        var batch = new ObjectBatch<TDocument>(Registry);
+
+        try
+        {
+            var steps = createSteps.Invoke(batch);
+            var request = isFirst ? _queue.RunFirstAsync(steps, cancellationToken) : _queue.RunAsync(steps, cancellationToken);
+
+            return await request.ConfigureAwait(false);
+        }
+        catch
+        {
+            batch.Release();
+            throw;
+        }
     }
 
     /// <inheritdoc />

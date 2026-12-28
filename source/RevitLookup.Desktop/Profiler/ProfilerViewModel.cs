@@ -57,9 +57,9 @@ internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
     public partial ProfiledMember? SelectedMember { get; set; }
 
     /// <summary>
-    ///     Gets a value indicating whether the open object has no evaluated member.
+    ///     Gets a value indicating whether Revit read the open object and evaluated no member.
     /// </summary>
-    public bool IsEmpty => Members.Count == 0;
+    public bool IsEmpty => Members.Count == 0 && _step is not { CanCancel: true };
 
     /// <inheritdoc />
     public void Dispose()
@@ -130,6 +130,11 @@ internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
         if (eventArgs.PropertyName is nameof(MembersStep.EvaluatedMembers))
         {
             ShowMembers();
+        }
+
+        if (eventArgs.PropertyName is nameof(MembersStep.EvaluatedMembers) or nameof(MembersStep.IsPending))
+        {
+            OnPropertyChanged(nameof(IsEmpty));
         }
     }
 }

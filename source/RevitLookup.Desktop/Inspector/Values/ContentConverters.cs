@@ -39,5 +39,15 @@ internal static class ContentConverters
     ///     Gets the converter from the name of a member to the width of the bar that shows the place of its value.
     /// </summary>
     /// <remarks>The widths differ, because the values have different lengths.</remarks>
-    public static IValueConverter PendingWidth { get; } = new FuncValueConverter<string, double>(name => 48 + (name?.Length ?? 0) * 37 % 112);
+    public static IValueConverter PendingWidth { get; } = new FuncValueConverter<string, double>(name => GetPendingWidth(name?.Length ?? 0));
+
+    /// <summary>
+    ///     Gets the converter from the index of a row without a name to the width of its bars.
+    /// </summary>
+    public static IValueConverter PendingRowWidth { get; } = new FuncValueConverter<int, double>(GetPendingWidth);
+
+    private static double GetPendingWidth(int number)
+    {
+        return 48 + number * 37 % 112;
+    }
 }
