@@ -45,9 +45,25 @@ Neither requires Revit: the build downloads the Revit API from NuGet.
 - [.NET SDK](https://dotnet.microsoft.com/download) — the build and the tests. [global.json](global.json) selects the version.
 - [JetBrains Rider](https://www.jetbrains.com/rider/) or [Visual Studio](https://visualstudio.microsoft.com/) — editing and debugging.
 - [The tools of Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites) — only for [publishing the window and the command line](#native-aot).
-- Revit on Windows — only for [running the add-in](#running-the-add-in).
+- A GitHub account — the [package source](#package-source).
+- Revit on Windows — only for [running the add-in](#running-the-add-in) and for the [tests in Revit](#tests-in-revit).
 
 The build for Revit 2021–2024 needs no .NET Framework installation.
+
+### Package source
+
+GitHub Packages stores [LookupEngine](https://github.com/lookup-foundation/LookupEngine) and requires a token.
+
+1. Create a [personal access token](https://github.com/settings/tokens/new?scopes=read:packages) with the `read:packages` scope.
+2. Add the token to the package source with your GitHub user name:
+
+   ```shell
+   dotnet nuget update source lookup-foundation --username <user name> --password <token>
+   ```
+
+   On Linux and macOS, add the `--store-password-in-clear-text` option.
+
+NuGet stores the token in the settings of your account, outside the repository.
 
 ## Repository layout
 
@@ -137,7 +153,20 @@ dotnet test --treenode-filter "/*/*/ProjectReferenceTests/*"
 
 `RevitLookup.Architecture.Tests` checks the [references between the projects](AGENTS.md#architecture).
 If a project has a forbidden reference, the message of the test contains its name.
-The tests read the references of every version of Revit that you compiled in the same configuration, `Debug` or `Release`.
+It also checks that each type with a descriptor in the released version has one in the new version.
+The tests read every version of Revit that you compiled in the same configuration, `Debug` or `Release`.
+
+### Tests in Revit
+
+`RevitLookup.Descriptors.Tests` checks the descriptors in a real Revit.
+You need Windows and an installed Revit with a license.
+`dotnet test` for the solution doesn't start these tests.
+
+To run them, select the configuration of your Revit:
+
+```shell
+dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
+```
 
 ## Versions of Revit
 
@@ -158,8 +187,8 @@ The [Revit MSBuild SDK](https://github.com/Nice3point/Revit.Build.Tasks) defines
 To add a version of Revit:
 
 1. Add its `Debug.R##` and `Release.R##` configurations to `RevitLookup.slnx`, together with the mapping of each project.
-2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj) and [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj).
-3. Add the version of `Nice3point.Revit.Toolkit` to [Directory.Packages.props](Directory.Packages.props).
+2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), and [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj).
+3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props).
 
 Edit these files as text: an IDE can change the mapping of the other configurations.
 
@@ -173,6 +202,7 @@ The [guide of the released version](https://github.com/lookup-foundation/RevitLo
 | Symptom                                                                          | Fix                                                                                                                                         |
 |----------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
 | `A compatible .NET SDK was not found`                                            | Install the SDK version that [global.json](global.json) selects.                                                                            |
+| `error NU1301` with `401 (Unauthorized)` for `nuget.pkg.github.com`              | Add your token to the [package source](#package-source).                                                                                    |
 | `The target Revit version cannot be resolved` for a build or a test of a project | Run the command for the solution, or add the version to the configuration: `-c Debug.R27`.                                                  |
 | A test reports a reference that you removed                                      | The files of another version of Revit are out of date. Run the [build pipeline](#build-pipeline) or delete the `obj` folder of the project. |
 | `warning : Method … not found in merged type`                                    | Ignore the warning: ILRepack prints it for the add-in of Revit 2021–2026, and the merged assembly contains the method.                      |

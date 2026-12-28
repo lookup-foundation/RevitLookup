@@ -44,7 +44,7 @@ The table below lists the extensions that are available in RevitLookup:
 | Document                  | GetLightGroupManager                         | LightGroupManager.GetLightGroupManager                                           |
 | Document                  | GetTemporaryGraphicsManager                  | TemporaryGraphicsManager.GetTemporaryGraphicsManager                             |
 | Document                  | GetAnalyticalToPhysicalAssociationManager    | AnalyticalToPhysicalAssociationManager.GetAnalyticalToPhysicalAssociationManager |
-| Document                  | CreateFamilySizeTableManager                 | FamilySizeTableManager.GetFamilySizeTableManager                                 |
+| Document                  | GetFamilySizeTableManager                    | FamilySizeTableManager.GetFamilySizeTableManager                                 |
 | Document                  | GetLightFamily                               | LightFamily.GetLightFamily                                                       |
 | Document                  | GetMacroManager                              | MacroManager.GetMacroManager                                                     |
 | Document                  | GetAssemblyCodeTable                         | AssemblyCodeTable.GetAssemblyCodeTable                                           |
@@ -156,12 +156,12 @@ The table below lists the extensions that are available in RevitLookup:
 | ExternalResourceReference | ServerSupportsIFCLinks                       | ExternalResourceServerUtils.ServerSupportsIFCLinks                               |
 | ExternalResourceReference | ServerSupportsKeynotes                       | ExternalResourceServerUtils.ServerSupportsKeynotes                               |
 | ExternalResourceReference | ServerSupportsRevitLinks                     | ExternalResourceServerUtils.ServerSupportsRevitLinks                             |
-| ForgeTypeId               | ToUnitLabel                                  | LabelUtils.GetLabelForUnit                                                       |
-| ForgeTypeId               | ToSpecLabel                                  | LabelUtils.GetLabelForSpec                                                       |
-| ForgeTypeId               | ToSymbolLabel                                | LabelUtils.GetLabelForSymbol                                                     |
-| ForgeTypeId               | ToGroupLabel                                 | LabelUtils.GetLabelForGroup                                                      |
-| ForgeTypeId               | ToDisciplineLabel                            | LabelUtils.GetLabelForDiscipline                                                 |
-| ForgeTypeId               | ToParameterLabel                             | LabelUtils.GetLabelForBuiltInParameter                                           |
+| ForgeTypeId               | GetLabelForUnit                              | LabelUtils.GetLabelForUnit                                                       |
+| ForgeTypeId               | GetLabelForSpec                              | LabelUtils.GetLabelForSpec                                                       |
+| ForgeTypeId               | GetLabelForSymbol                            | LabelUtils.GetLabelForSymbol                                                     |
+| ForgeTypeId               | GetLabelForGroup                             | LabelUtils.GetLabelForGroup                                                      |
+| ForgeTypeId               | GetLabelForDiscipline                        | LabelUtils.GetLabelForDiscipline                                                 |
+| ForgeTypeId               | GetLabelForBuiltInParameter                  | LabelUtils.GetLabelForBuiltInParameter                                           |
 | ForgeTypeId               | IsSymbol                                     | UnitUtils.IsSymbol                                                               |
 | ForgeTypeId               | IsUnit                                       | UnitUtils.IsUnit                                                                 |
 | ForgeTypeId               | IsSpec                                       | SpecUtils.IsSpec                                                                 |
