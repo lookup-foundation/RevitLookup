@@ -39,13 +39,14 @@ internal sealed class ConnectedDesktop : IDisposable
     private readonly List<MainWindow> _windows = [];
     private Stream? _stream;
 
-    private ConnectedDesktop(int revitVersion)
+    private ConnectedDesktop(int revitVersion, ModelSize modelSize, TimeProvider timeProvider)
     {
         Folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
-        Addin = new EmulatedAddin(revitVersion, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+        Addin = new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLogger.Instance);
 
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(_stream = Addin.Connect()), Folders);
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
+        builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
         _host = builder.Build();
         _openHandler = Window.WindowOpenedEvent.AddClassHandler<MainWindow>((window, _) => AddWindow(window));
     }
@@ -76,13 +77,15 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <param name="prepare">The changes before the start, or <see langword="null" />.</param>
+    /// <param name="modelSize">The size of the emulated model.</param>
+    /// <param name="timeProvider">The clock of both processes, or <see langword="null" /> for the clock of the system.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the window process.
     /// </returns>
-    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null)
+    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null, ModelSize modelSize = ModelSize.Small, TimeProvider? timeProvider = null)
     {
-        var desktop = new ConnectedDesktop(revitVersion);
+        var desktop = new ConnectedDesktop(revitVersion, modelSize, timeProvider ?? TimeProvider.System);
         prepare?.Invoke(desktop);
 
         await desktop._host.StartAsync(cancellationToken);

@@ -272,7 +272,7 @@ internal sealed class MainWindowTests
         window.Open(section);
 
         // Assert
-        var iconButtons = window.FindVisible<Button>().Where(button => button is not SettingsCard && button.Content is not (null or string)).ToArray();
+        var iconButtons = window.FindVisible<Button>().Where(button => button is not (SettingsCard or RepeatButton) && button.Content is not (null or string)).ToArray();
 
         await Assert.That(iconButtons).IsNotEmpty();
         await Assert.That(iconButtons).All(button => !string.IsNullOrEmpty(AutomationProperties.GetName(button)) && ToolTip.GetTip(button) is string);

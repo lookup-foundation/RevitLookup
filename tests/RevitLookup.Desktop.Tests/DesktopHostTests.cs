@@ -13,10 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Contracts.Sessions;
+using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground;
+using RevitLookup.Playground.Model.Elements;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests;
@@ -26,21 +28,14 @@ namespace RevitLookup.Desktop.Tests;
 internal sealed class DesktopHostTests
 {
     [Test]
-    public async Task CreateBuilder_ValidatedServices_ResolveWindowWithEachSection()
+    public async Task CreateBuilder_ValidatedServices_ResolveWindowWithEachSection(CancellationToken cancellationToken)
     {
         // Arrange
+        var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance);
         var folders = new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" };
-        var builder = DesktopHost.CreateBuilder(_ => throw new InvalidOperationException(), folders);
+        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), folders);
         await using var services = builder.Services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
-        services.GetRequiredService<RevitSession>().Initialize(new InitializeResult
-        {
-            ProtocolVersion = ProtocolVersion.Current,
-            ProductVersion = "1.0.0",
-            RevitVersion = "2027",
-            Language = "en-US",
-            Capabilities = [],
-            Documents = []
-        }, processId: null);
+        await services.GetRequiredService<AddinConnection>().StartAsync(cancellationToken);
 
         await using var scope = services.CreateAsyncScope();
 
