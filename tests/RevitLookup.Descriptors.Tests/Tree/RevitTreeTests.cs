@@ -85,6 +85,25 @@ internal sealed class RevitTreeTests : ContractsTest
     }
 
     [Test]
+    public async Task GetObjects_Category_ReturnsWall(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var roots = await Task.Run(() => Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken), cancellationToken);
+        var documentRows = await GetChildrenAsync(roots.Rows.Single(row => row.Name == RevitSession.GetName(Document)), cancellationToken);
+        var walls = documentRows.Last(row => row.Name == Wall.Category.Name);
+
+        // Act
+        var result = await Task.Run(() => Tree.GetObjectsAsync(new GetObjectsRequest { RowId = walls.RowId }, cancellationToken), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.ObjectIds).HasSingleItem();
+            await Assert.That(result.Groups.Select(static group => (group.Name, group.ObjectCount))).IsEquivalentTo([(Wall.WallType.Name, 1)]);
+        }
+    }
+
+    [Test]
     [Arguments(TreeGrouping.Category)]
     [Arguments(TreeGrouping.Level)]
     public async Task GetBranches_WallType_ReturnsGroupWithItsWall(TreeGrouping grouping, CancellationToken cancellationToken)

@@ -36,6 +36,12 @@ internal sealed class DirectTree(ITree tree) : ITree
     }
 
     /// <inheritdoc />
+    public Task<GetObjectsResult> GetObjectsAsync(GetObjectsRequest request, CancellationToken cancellationToken)
+    {
+        return DirectRequest.SendAsync(() => tree.GetObjectsAsync(request, cancellationToken));
+    }
+
+    /// <inheritdoc />
     public Task<GetBranchesResult> GetBranchesAsync(GetBranchesRequest request, CancellationToken cancellationToken)
     {
         return DirectRequest.SendAsync(() => tree.GetBranchesAsync(request, cancellationToken));

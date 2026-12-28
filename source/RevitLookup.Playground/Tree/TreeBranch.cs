@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Contracts.Tree;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 
@@ -55,6 +56,35 @@ internal sealed class TreeBranch(string id, string name, IReadOnlyList<TreeChild
     ///     Gets or initializes the type of the elements in the branch, or <see langword="null" /> if the branch doesn't group elements by their type.
     /// </summary>
     public SampleElement? ElementType { get; init; }
+
+    /// <summary>
+    ///     Returns the objects of the branch and of the branches that only group other rows.
+    /// </summary>
+    /// <returns>The objects in the order of the rows.</returns>
+    public IEnumerable<SampleObject> GetObjects()
+    {
+        return children.SelectMany(static child => child switch
+        {
+            TreeBranch { Item: { } branchItem } => [branchItem],
+            TreeBranch branch => branch.GetObjects(),
+            SampleObject item => [item]
+        });
+    }
+
+    /// <summary>
+    ///     Returns the branches that only group other rows.
+    /// </summary>
+    /// <returns>Each branch directly below this one with the number of its objects.</returns>
+    public IEnumerable<ObjectGroup> GetGroups()
+    {
+        foreach (var child in children)
+        {
+            if (child is TreeBranch { Item: null } branch)
+            {
+                yield return new ObjectGroup { RowId = branch.Id, Name = branch.Name, ObjectCount = branch.GetObjects().Count() };
+            }
+        }
+    }
 
     /// <summary>
     ///     Returns the identifier of a row in the branch.
