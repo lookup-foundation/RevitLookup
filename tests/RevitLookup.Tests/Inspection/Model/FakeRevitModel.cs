@@ -35,6 +35,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     private const double MillimetersInFoot = 304.8;
 
     private readonly List<SampleDocument> _documents = [];
+    private readonly List<SampleDocument> _linkedDocuments = [];
 
     /// <inheritdoc />
     public event EventHandler? DocumentClosed;
@@ -84,6 +85,22 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <summary>
+    ///     Links a document to another one.
+    /// </summary>
+    /// <param name="host">The document that receives the link.</param>
+    /// <param name="linkId">The ID of the link.</param>
+    /// <param name="id">The identifier of the linked document.</param>
+    /// <returns>The linked document.</returns>
+    public SampleDocument OpenLink(SampleDocument host, long linkId, string id)
+    {
+        var document = new SampleDocument(id) { Host = host, LinkId = linkId };
+        host.Add(new SampleLink(document) { Id = linkId });
+        _linkedDocuments.Add(document);
+
+        return document;
+    }
+
+    /// <summary>
     ///     Closes a document.
     /// </summary>
     /// <param name="document">The document.</param>
@@ -97,7 +114,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// <inheritdoc />
     public SampleDocument? FindDocument(string documentId)
     {
-        return _documents.Find(document => document.Id == documentId);
+        return _documents.Concat(_linkedDocuments).FirstOrDefault(document => document.Id == documentId);
     }
 
     /// <inheritdoc />
@@ -110,6 +127,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     public bool IsOpen(SampleDocument document)
     {
         return document.IsOpen;
+    }
+
+    /// <inheritdoc />
+    public SampleDocument GetHostDocument(SampleDocument document)
+    {
+        return document.Host is { } host ? GetHostDocument(host) : document;
     }
 
     /// <inheritdoc />
@@ -145,7 +168,8 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     {
         return value switch
         {
-            SampleDocument => "Document",
+            SampleDocument document => GetLinkPath(document) ?? "Document",
+            SampleElement element when GetLinkPath(element.Document) is { } linkPath => $"{linkPath}.{element.Id.ToString(CultureInfo.InvariantCulture)}",
             SampleElement element => element.Id.ToString(CultureInfo.InvariantCulture),
             _ => null
         };
@@ -166,7 +190,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// <inheritdoc />
     public string GetElementName(object element)
     {
-        return ((SampleElement)element).Name;
+        return element is SampleView view ? $"Floor Plan: {view.Name}" : ((SampleElement)element).Name;
     }
 
     /// <inheritdoc />
@@ -264,6 +288,18 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
         {
             throw new ContractException(new RevitRejectedError { Messages = RejectionMessages });
         }
+    }
+
+    private static string? GetLinkPath(SampleDocument? document)
+    {
+        if (document?.Host is not { } host)
+        {
+            return null;
+        }
+
+        var link = $"{document.LinkId.ToString(CultureInfo.InvariantCulture)}.GetLinkDocument()";
+
+        return GetLinkPath(host) is { } hostPath ? $"{hostPath}.{link}" : link;
     }
 }
 

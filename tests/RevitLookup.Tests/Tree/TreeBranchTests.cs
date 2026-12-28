@@ -128,44 +128,75 @@ internal sealed class TreeBranchTests : IDisposable
     }
 
     [Test]
-    public async Task GetBranches_ObjectOfLinkedDocument_IsEmpty(CancellationToken cancellationToken)
+    [Arguments("d:3", "201")]
+    [Arguments("d:3", "Document")]
+    [Arguments("d:4", "201")]
+    public async Task GetBranches_ObjectOfLinkedDocument_ReturnsLinkInOpenDocument(string documentId, string path, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var structure = _client.Connection.Model.OpenLink(_client.Document, linkId: 601, "d:3");
+        structure.Add(new SampleWall { Id = 201, Name = "Linked wall", Category = "Walls" });
+        _client.Connection.Model.OpenLink(structure, linkId: 602, "d:4").Add(new SampleWall { Id = 201, Name = "Wall of nested link", Category = "Walls" });
+        (_client.Document.Elements[601].Name, _client.Document.Elements[601].Category) = ("Structure.rvt", "RVT Links");
+        var openObject = await _client.Connection.OpenAsync(path, cancellationToken, documentId);
+
+        // Act
+        var branch = await _client.GetBranchAsync(openObject.ObjectId, TreeGrouping.Category, cancellationToken);
+        var rows = await _client.ReadBranchAsync(branch, TreeGrouping.Category, cancellationToken);
+
+        // Assert
+        await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo(["d:1.rvt", "RVT Links", "Structure.rvt"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task GetBranches_LinkedDocumentWithoutLink_IsEmpty(CancellationToken cancellationToken)
     {
         // Arrange
         var linkedDocument = new SampleDocument("d:3");
         var linkedWall = linkedDocument.Add(new SampleWall { Id = 201, Name = "Linked wall", Category = "Walls" });
-        var registry = _client.Connection.Objects.Registry;
-        var objectIds = new List<string>
-        {
-            registry.Add(new InspectedSource<SampleDocument>(linkedWall, linkedDocument, "201")),
-            registry.Add(new InspectedSource<SampleDocument>(linkedDocument, linkedDocument, "Document"))
-        };
+        var objectId = _client.Connection.Objects.Registry.Add(new InspectedSource<SampleDocument>(linkedWall, linkedDocument, "201"));
 
+        // Act
+        var branch = await _client.GetBranchAsync(objectId, TreeGrouping.Category, cancellationToken);
+
+        // Assert
+        await Assert.That(branch).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(TreeGrouping.Category, "101", "d:1.rvt", "Walls", SampleBuilding.BrickTypeName)]
+    [Arguments(TreeGrouping.Level, "101", "d:1.rvt", "Ground floor", "Walls", SampleBuilding.BrickTypeName)]
+    [Arguments(TreeGrouping.Level, "102", "d:1.rvt", "Roof", "Walls", "Curtain Wall")]
+    public async Task GetBranches_ElementType_ReturnsFirstGroupWithItsElements(TreeGrouping grouping, string path, params string[] expectedNames)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current!.Execution.CancellationToken;
+        var elementType = await _client.Connection.OpenAsync(path, cancellationToken);
+
+        // Act
+        var branch = await _client.GetBranchAsync(elementType.ObjectId, grouping, cancellationToken);
+        var rows = await _client.ReadBranchAsync(branch, grouping, cancellationToken);
+
+        // Assert
         using (Assert.Multiple())
         {
-            foreach (var objectId in objectIds)
-            {
-                // Act
-                var branch = await _client.GetBranchAsync(objectId, TreeGrouping.Category, cancellationToken);
-
-                // Assert
-                await Assert.That(branch).IsEmpty();
-            }
+            await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo(expectedNames, CollectionOrdering.Matching);
+            await Assert.That(branch.Select(static row => row.RowId)).IsEquivalentTo(rows.Select(static row => row.RowId), CollectionOrdering.Matching);
         }
     }
 
     [Test]
-    [Arguments(TreeGrouping.Category)]
-    [Arguments(TreeGrouping.Level)]
-    public async Task GetBranches_ElementType_IsInGroupsOfClassesOnly(TreeGrouping grouping, CancellationToken cancellationToken)
+    public async Task GetBranches_ElementTypeWithoutElements_IsEmpty(CancellationToken cancellationToken)
     {
         // Arrange
-        var wallType = await _client.Connection.OpenAsync("101", cancellationToken);
+        _client.Document.Add(new SampleWallType { Id = 103, Name = SampleBuilding.BrickTypeName, Category = "Walls" });
+        var wallType = await _client.Connection.OpenAsync("103", cancellationToken);
 
         // Act
-        var branch = await _client.GetBranchAsync(wallType.ObjectId, grouping, cancellationToken);
+        var branch = await _client.GetBranchAsync(wallType.ObjectId, TreeGrouping.Category, cancellationToken);
 
         // Assert
-        await Assert.That(branch).IsEmpty();
+        await Assert.That(branch).IsEmpty().Because("the group with the same name contains the elements of another type");
     }
 
     [Test]

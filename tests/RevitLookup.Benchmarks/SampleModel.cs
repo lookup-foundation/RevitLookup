@@ -133,6 +133,9 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public bool IsOpen(SampleDocument document) => true;
 
     /// <inheritdoc />
+    public SampleDocument GetHostDocument(SampleDocument document) => document;
+
+    /// <inheritdoc />
     public SampleDocument? GetDocument(object value) => null;
 
     /// <inheritdoc />

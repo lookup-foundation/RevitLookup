@@ -118,13 +118,6 @@ internal interface IRevitElements<TDocument> where TDocument : class
     double GetElevation(object level);
 
     /// <summary>
-    ///     Returns the title of an element.
-    /// </summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The kind and the name of a view, for example <c>Floor Plan: Level 1</c>, or the name of another element.</returns>
-    string GetTitle(object element);
-
-    /// <summary>
     ///     Returns the mark of an element.
     /// </summary>
     /// <param name="element">The element.</param>

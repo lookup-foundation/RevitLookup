@@ -67,7 +67,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRev
         return new TreeRow
         {
             RowId = TreeRowId.Create(TreeRowId.View, objects.Model.GetDocumentId(document), ValueText.Format(viewId)),
-            Name = elements.GetTitle(view),
+            Name = objects.Model.GetElementName(view),
             Description = "Active view",
             ObjectId = batch.Add(objects.CreateSource(view, document)),
             ChildCount = elements.HasVisibleElements(document, viewId) ? UncountedChildren : 0

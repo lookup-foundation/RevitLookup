@@ -145,6 +145,24 @@ internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TD
     }
 
     /// <summary>
+    ///     Finds the group with the elements of a type.
+    /// </summary>
+    /// <param name="typeId">The ID of the element type.</param>
+    /// <param name="scope">The elements and the property of the first level.</param>
+    /// <returns>The first group in the order of the rows, or <see langword="null" /> if the scope contains no element of the type.</returns>
+    public ElementBranch? FindTypeBranch(long typeId, GroupScope scope)
+    {
+        if (!_entries.TryGetValue(typeId, out var elementType) || !elementType.Properties.IsType)
+        {
+            return null;
+        }
+
+        var name = GetName(elementType);
+
+        return _groups[scope].GetDescendants().FirstOrDefault(branch => branch.IsElementType && branch.Key == name && branch.Elements.Any(entry => entry.Properties.TypeId == typeId));
+    }
+
+    /// <summary>
     ///     Sorts the elements of a branch.
     /// </summary>
     /// <param name="branch">The branch.</param>
@@ -175,7 +193,7 @@ internal sealed class ElementIndex<TDocument>(TDocument document, IRevitModel<TD
     /// <returns>The name, or an empty string if the element has none.</returns>
     public string GetName(ElementEntry entry)
     {
-        return entry.Name ??= model.FindElement(document, entry.Properties.ElementId) is { } element ? elements.GetTitle(element) : string.Empty;
+        return entry.Name ??= model.FindElement(document, entry.Properties.ElementId) is { } element ? model.GetElementName(element) : string.Empty;
     }
 
     private IEnumerable<ElementEntry> GetEntries(GroupScope scope)

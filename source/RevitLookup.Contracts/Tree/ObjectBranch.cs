@@ -23,8 +23,9 @@ public sealed record ObjectBranch
     ///     Gets or initializes the rows from the first level to the row of the object.
     /// </summary>
     /// <remarks>
-    ///     If the object has no row, the last row is the element or the document that the object belongs to.
-    ///     If the tree contains neither, or if the model doesn't contain the object, the list is empty.
+    ///     <para>If the object has no row, the last row is the element or the document that the object belongs to.</para>
+    ///     <para>For an object of a linked document, the last row is the link. For an element type in a grouping by category or level, it is the first group with the elements of this type.</para>
+    ///     <para>If the tree contains no such row, or if the model doesn't contain the object, the list is empty.</para>
     /// </remarks>
     public required IReadOnlyList<BranchRow> Rows { get; init; }
 }

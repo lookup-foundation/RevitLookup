@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Sessions;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Descriptors.Tests.Tree;
 
@@ -81,6 +82,22 @@ internal sealed class RevitTreeTests : ContractsTest
 
             await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo([$"{Wall.Id.ToInt64()}"]);
         }
+    }
+
+    [Test]
+    [Arguments(TreeGrouping.Category)]
+    [Arguments(TreeGrouping.Level)]
+    public async Task GetBranches_WallType_ReturnsGroupWithItsWall(TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
+        var wallType = await OpenAsync($"{Wall.WallType.Id.ToInt64()}", cancellationToken);
+
+        // Act
+        var result = await Task.Run(() => Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [wall.ObjectId, wallType.ObjectId], Grouping = grouping }, cancellationToken), cancellationToken);
+
+        // Assert
+        await Assert.That(result.Branches[1].Rows).IsEquivalentTo(result.Branches[0].Rows.SkipLast(1), CollectionOrdering.Matching);
     }
 
     [Test]

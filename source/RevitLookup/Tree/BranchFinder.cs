@@ -33,7 +33,7 @@ namespace RevitLookup.Tree;
 internal sealed class BranchFinder<TDocument>(IRevitModel<TDocument> model, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints) where TDocument : class
 {
     /// <summary>
-    ///     Finds the row of each object, or the row of the element or the document that its path starts with.
+    ///     Finds the row of each object, or the row of the element, the link, or the document that its path starts with.
     /// </summary>
     /// <param name="sources">The objects. The source of a missing object is <see langword="null" />.</param>
     /// <param name="grouping">The grouping of the elements.</param>
@@ -62,7 +62,8 @@ internal sealed class BranchFinder<TDocument>(IRevitModel<TDocument> model, IRev
     private IEnumerable<object?> AddRows(InspectedSource<TDocument> source, TreeGrouping grouping, IReadOnlyList<ElementIndex<TDocument>> indexes, List<BranchRow> rows)
     {
         var start = source.Path.Split('.', '[')[0];
-        var isDocument = source.Document is not null && start == model.GetPathStart(source.Document);
+        var document = source.Document is null ? null : model.GetHostDocument(source.Document);
+        var isDocument = document is not null && start == model.GetPathStart(document);
         var isElement = long.TryParse(start, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId);
 
         if (!isDocument && !isElement)
@@ -70,8 +71,8 @@ internal sealed class BranchFinder<TDocument>(IRevitModel<TDocument> model, IRev
             return AddEntryPoints(source.Path, indexes.Count, rows);
         }
 
-        // A linked document has no row
-        if (indexes.FirstOrDefault(index => index.Document.Equals(source.Document)) is not { } index)
+        // A linked document has no row, and the model can contain no link to it
+        if (indexes.FirstOrDefault(index => index.Document.Equals(document)) is not { } index)
         {
             return [];
         }
@@ -91,7 +92,7 @@ internal sealed class BranchFinder<TDocument>(IRevitModel<TDocument> model, IRev
     /// <summary>
     ///     Adds the document, the groups, and the row of an element.
     /// </summary>
-    /// <remarks>The active view has a row before the groups.</remarks>
+    /// <remarks>The active view has a row before the groups. The row of an element type can be the group with its elements.</remarks>
     private IEnumerable<object?> AddElement(long elementId, TreeGrouping grouping, ElementIndex<TDocument> index, BranchRow documentRow, List<BranchRow> rows)
     {
         var documentId = model.GetDocumentId(index.Document);
@@ -111,19 +112,25 @@ internal sealed class BranchFinder<TDocument>(IRevitModel<TDocument> model, IRev
             yield return step;
         }
 
-        if (index.Find(elementId, scope) is not var (entry, elementBranch))
+        var place = index.Find(elementId, scope);
+
+        if ((place?.Branch ?? index.FindTypeBranch(elementId, scope)) is not { } branch)
         {
             yield break;
         }
 
-        foreach (var step in index.Sort(elementBranch))
+        foreach (var step in index.Sort(branch))
         {
             yield return step;
         }
 
         rows.Add(documentRow);
-        AddBranches(elementBranch, activeViewId is null ? 0 : 1, TreeRowId.Create(TreeRowId.Group, documentId, grouping.ToString()), rows);
-        rows.Add(new BranchRow { Index = elementBranch.GetIndex(entry), RowId = TreeRowId.AppendElement(rows[^1].RowId, elementId) });
+        AddBranches(branch, activeViewId is null ? 0 : 1, TreeRowId.Create(TreeRowId.Group, documentId, grouping.ToString()), rows);
+
+        if (place is var (entry, _))
+        {
+            rows.Add(new BranchRow { Index = branch.GetIndex(entry), RowId = TreeRowId.AppendElement(rows[^1].RowId, elementId) });
+        }
     }
 
     /// <summary>

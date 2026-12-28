@@ -101,6 +101,15 @@ internal sealed class ElementBranch(string key, ElementBranch? parent)
     }
 
     /// <summary>
+    ///     Returns the branches at each depth in the order of the rows.
+    /// </summary>
+    /// <returns>The branches. A branch precedes its nested branches.</returns>
+    public IEnumerable<ElementBranch> GetDescendants()
+    {
+        return Branches.SelectMany(static branch => branch.GetDescendants().Prepend(branch));
+    }
+
+    /// <summary>
     ///     Returns the place of a nested branch in the order of the rows.
     /// </summary>
     /// <param name="branch">The branch.</param>

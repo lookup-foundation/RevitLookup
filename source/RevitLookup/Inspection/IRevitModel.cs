@@ -65,6 +65,13 @@ internal interface IRevitModel<TDocument> where TDocument : class
     bool IsOpen(TDocument document);
 
     /// <summary>
+    ///     Returns the document that the path of an object starts in.
+    /// </summary>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The document with the link for a linked document; otherwise, <paramref name="document" />.</returns>
+    TDocument GetHostDocument(TDocument document);
+
+    /// <summary>
     ///     Returns the document of an object.
     /// </summary>
     /// <param name="value">The object.</param>
@@ -89,10 +96,10 @@ internal interface IRevitModel<TDocument> where TDocument : class
     object? FindPathStart(string name, TDocument? document);
 
     /// <summary>
-    ///     Returns the name that selects an object at the start of a path.
+    ///     Returns the shortest path that selects an object in its document.
     /// </summary>
     /// <param name="value">The object.</param>
-    /// <returns>The name, or <see langword="null" /> if only a member returns the object.</returns>
+    /// <returns>The name of the object, the ID of an element, or the path through the link of a linked document. <see langword="null" /> if only a member returns the object.</returns>
     string? GetPathStart(object value);
 
     /// <summary>
@@ -113,7 +120,7 @@ internal interface IRevitModel<TDocument> where TDocument : class
     ///     Returns the name of an element.
     /// </summary>
     /// <param name="element">The element.</param>
-    /// <returns>The name, which can be empty.</returns>
+    /// <returns>The title of a view, for example <c>Floor Plan: Level 1</c>, or the name of another element. The name can be empty.</returns>
     string GetElementName(object element);
 
     /// <summary>
