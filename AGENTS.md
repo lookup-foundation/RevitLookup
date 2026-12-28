@@ -15,7 +15,9 @@ The window and the command line are separate processes that exchange data with t
 * Never open a transaction to read a member.
 * Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
 * Version the contracts. A test fixes the names of their methods and fields.
-* Never check for a type of the Revit API outside a descriptor.
+* Never check for a type of the Revit API outside a descriptor or a command.
+* Add a command to `RevitActions` if it requires only `RevitAPI.dll`, and to `RevitUiActions` if it requires the interface of Revit.
+* Check the condition of a command only for the object that a person selects, never for each row of a tree.
 * A descriptor disables a member only if the member waits for the user, closes the document, changes the document, or invalidates the object.
 * `RevitLookup.Desktop` and `RevitLookup.Cli` compile with Native AOT and without warnings. Use a source generator in place of reflection.
 * Every type of the add-in and the descriptors compiles for every supported version of Revit.
@@ -67,13 +69,13 @@ Never change the following identifiers:
 
 ## Repository map
 
-* `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, and the geometry in the views.
-* `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll`.
+* `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, the commands that require the interface of Revit, and the geometry in the views.
+* `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects.
 * `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, and the start of the window process.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Playground` — the emulator of the add-in with a generated model.
-* `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, and the types that the descriptors describe.
+* `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, and the types and the commands that the descriptors describe.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors in a real Revit.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.

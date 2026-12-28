@@ -154,6 +154,7 @@ dotnet test --treenode-filter "/*/*/ProjectReferenceTests/*"
 `RevitLookup.Architecture.Tests` checks the [references between the projects](AGENTS.md#architecture).
 If a project has a forbidden reference, the message of the test contains its name.
 It also checks that each type with a descriptor in the released version has one in the new version.
+The commands of the objects have the same check.
 The tests read every version of Revit that you compiled in the same configuration, `Debug` or `Release`.
 
 ### Tests in Revit
