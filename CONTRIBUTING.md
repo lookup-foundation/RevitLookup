@@ -70,7 +70,7 @@ NuGet stores the token in the settings of your account, outside the repository.
 | Folder    | Contains                                                             |
 |-----------|----------------------------------------------------------------------|
 | `source`  | The add-in, the window, the command line, and their shared projects. |
-| `tests`   | The tests.                                                           |
+| `tests`   | The tests and the benchmarks.                                        |
 | `build`   | The build pipeline.                                                  |
 | `wiki`    | The pages of the wiki.                                               |
 | `brand`   | The logo and the images.                                             |
@@ -168,6 +168,20 @@ To run them, select the configuration of your Revit:
 dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
 ```
 
+`RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
+On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
+
+### Benchmarks
+
+To measure the speed of the contracts:
+
+```shell
+dotnet run --project tests/RevitLookup.Contracts.Benchmarks -c Release -- --filter "*"
+```
+
+The report of the last run is a comment above the class of the benchmark.
+Replace it when you change the measured code.
+
 ## Versions of Revit
 
 One project compiles for every version of Revit.
@@ -206,3 +220,4 @@ The [guide of the released version](https://github.com/lookup-foundation/RevitLo
 | `The target Revit version cannot be resolved` for a build or a test of a project | Run the command for the solution, or add the version to the configuration: `-c Debug.R27`.                                                  |
 | A test reports a reference that you removed                                      | The files of another version of Revit are out of date. Run the [build pipeline](#build-pipeline) or delete the `obj` folder of the project. |
 | `warning : Method … not found in merged type`                                    | Ignore the warning: ILRepack prints it for the add-in of Revit 2021–2026, and the merged assembly contains the method.                      |
+| `warning : Method reference is used with definition return type / parameter`     | Ignore the warning: ILRepack prints it for the add-in of Revit 2021–2026.                                                                   |

@@ -15,6 +15,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Logging"/>
+        <PackageReference Include="Nice3point.Revit.Logging"/>
         <PackageReference Include="Nice3point.Revit.Toolkit"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPI"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI"/>
@@ -31,5 +33,30 @@
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
     </ItemGroup>
+
+    <!-- The add-in starts the window from the Desktop folder -->
+    <PropertyGroup>
+        <DesktopProject>..\RevitLookup.Desktop\RevitLookup.Desktop.csproj</DesktopProject>
+        <DesktopConfiguration>Debug</DesktopConfiguration>
+        <DesktopConfiguration Condition="$(Configuration.StartsWith('Release'))">Release</DesktopConfiguration>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(DesktopProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetConfiguration="Configuration=$(DesktopConfiguration)" Private="false"/>
+    </ItemGroup>
+
+    <Target Name="IncludeDesktop" BeforeTargets="PublishAddin">
+        <MSBuild Projects="$(DesktopProject)" Targets="GetTargetPath" Properties="Configuration=$(DesktopConfiguration)" RemoveProperties="TargetFramework;RuntimeIdentifier">
+            <Output TaskParameter="TargetOutputs" ItemName="_DesktopAssembly"/>
+        </MSBuild>
+
+        <PropertyGroup>
+            <DesktopOutputPath>@(_DesktopAssembly->'%(RootDir)%(Directory)')</DesktopOutputPath>
+        </PropertyGroup>
+
+        <ItemGroup>
+            <Content Include="$(DesktopOutputPath)*;$(DesktopOutputPath)runtimes\**" Exclude="$(DesktopOutputPath)*.pdb" PublishDirectory="Desktop" CopyToPublishDirectory="PreserveNewest" Visible="false"/>
+        </ItemGroup>
+    </Target>
 
 </Project>

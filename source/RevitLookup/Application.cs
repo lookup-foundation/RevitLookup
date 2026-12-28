@@ -12,18 +12,51 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.IO;
+using Microsoft.Extensions.Logging;
+using Nice3point.Revit.Logging;
 using Nice3point.Revit.Toolkit.External;
+using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts.Desktop;
+using RevitLookup.Desktop;
+using RevitLookup.Sessions;
 
 namespace RevitLookup;
 
 /// <summary>
-///     Represents the Revit add-in entry point.
+///     Represents the entry point of the add-in.
 /// </summary>
 [UsedImplicitly]
 public sealed class Application : ExternalApplication
 {
+    private DesktopLauncher? _desktopLauncher;
+    private ILoggerFactory? _loggerFactory;
+
     /// <inheritdoc />
     public override void OnStartup()
     {
+        var application = Application.ControlledApplication;
+
+        _loggerFactory = LoggerFactory.Create(builder => builder
+            .AddRevitJournal(application)
+            .AddFilter<RevitJournalLoggerProvider>(category: null, LogLevel.Error));
+
+        var contracts = new AddinContracts
+        {
+            Session = new RevitSession(application)
+        };
+
+        var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
+        _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), contracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
+        _desktopLauncher.Failed += DesktopFailureDialog.OnDesktopLauncherFailed;
+
+        _ = Task.Run(() => _desktopLauncher.StartAsync(CancellationToken.None));
+    }
+
+    /// <inheritdoc />
+    public override void OnShutdown()
+    {
+        _desktopLauncher?.Dispose();
+        _loggerFactory?.Dispose();
     }
 }
