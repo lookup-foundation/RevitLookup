@@ -35,13 +35,11 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                 </ui:SettingsCard>
-                <ui:SettingsCard
-                    Header="Theme"
-                    Description="{Binding ThemeText}"
-                    IsEnabled="{Binding HasThemes}">
+                <ui:SettingsCard Header="Theme" Description="{Binding ThemeText}">
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Theme"
+                        IsVisible="{Binding HasThemes}"
                         ItemsSource="{Binding Themes}"
                         SelectedItem="{Binding Theme}" />
                 </ui:SettingsCard>

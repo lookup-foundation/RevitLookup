@@ -131,15 +131,14 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public partial bool ShouldRejectTransactions { get; set; }
 
     /// <summary>
-    ///     Gets a value indicating whether the version of Revit has a dark theme.
+    ///     Gets a value indicating whether the version of Revit has a light and a dark theme.
     /// </summary>
     public bool HasThemes => EmulatedSession.GetCapabilities(Version).Contains(RevitCapability.Theme);
 
     /// <summary>
-    ///     Gets the theme that a person sees in Revit.
+    ///     Gets the theme of the control panel and of the window, or <see langword="null" /> for the theme of the system.
     /// </summary>
-    /// <remarks>A version without a dark theme is light.</remarks>
-    public RevitTheme VisibleTheme => HasThemes ? Theme : RevitTheme.Light;
+    public RevitTheme? VisibleTheme => HasThemes ? Theme : null;
 
     /// <summary>
     ///     Gets the text about the size of the document.
@@ -149,9 +148,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the text about the effect of the theme.
     /// </summary>
-    public string ThemeText => HasThemes
-        ? "The window follows Revit only with the theme \"Sync with Revit\". Select this theme in the settings of the window, on the page General."
-        : "Revit has a dark theme since version 2024.";
+    public string ThemeText => HasThemes ? "Changes the theme of Revit and of the window." : "Before Revit 2024, the window has the theme of the system.";
 
     /// <inheritdoc />
     public void Dispose()
@@ -187,7 +184,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
 
     partial void OnThemeChanged(RevitTheme value)
     {
-        _revit.Theme = value;
+        _session.ChangeTheme(value);
     }
 
     partial void OnIsDialogOpenChanged(bool value)

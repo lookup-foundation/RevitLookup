@@ -13,8 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Selection;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 
@@ -27,20 +29,26 @@ internal sealed class DesktopSession : IDisposable
 {
     private readonly string _executablePath;
     private readonly ILoggerFactory _loggerFactory;
+    private readonly string _productFolderName;
     private readonly TimeProvider _timeProvider;
+    private readonly WindowSettings _windowSettings;
     private DesktopLauncher _launcher;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="DesktopSession" /> class.
     /// </summary>
     /// <param name="executablePath">The path of <c>RevitLookup.Desktop</c>.</param>
+    /// <param name="productFolderName">The name of the folder of the settings and the logs.</param>
+    /// <param name="windowSettings">The settings in this folder.</param>
     /// <param name="timeProvider">The clock of the emulated Revit.</param>
     /// <param name="loggerFactory">The factory of the loggers.</param>
     /// <remarks>The session starts with the last version of Revit and the medium project.</remarks>
-    public DesktopSession(string executablePath, TimeProvider timeProvider, ILoggerFactory loggerFactory)
+    public DesktopSession(string executablePath, string productFolderName, WindowSettings windowSettings, TimeProvider timeProvider, ILoggerFactory loggerFactory)
     {
         _executablePath = executablePath;
+        _productFolderName = productFolderName;
         _timeProvider = timeProvider;
+        _windowSettings = windowSettings;
         _loggerFactory = loggerFactory;
 
         Addin = CreateAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
@@ -88,6 +96,17 @@ internal sealed class DesktopSession : IDisposable
         _launcher = CreateLauncher();
 
         Restarted?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    ///     Changes the theme of Revit and of the window.
+    /// </summary>
+    /// <param name="theme">The theme.</param>
+    /// <remarks>The change replaces the theme that a developer selected in the settings of the window.</remarks>
+    public void ChangeTheme(RevitTheme theme)
+    {
+        _windowSettings.FollowTheme(Addin.Revit.Session.RevitVersion);
+        Addin.Revit.Theme = theme;
     }
 
     /// <summary>
@@ -162,10 +181,18 @@ internal sealed class DesktopSession : IDisposable
 
     private DesktopLauncher CreateLauncher()
     {
-        var contracts = Addin.Contracts;
-        var launcher = new DesktopLauncher(_executablePath, () => contracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>());
+        var addin = Addin;
+        var launcher = new DesktopLauncher(_executablePath, CreateContracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>()) { ProductFolderName = _productFolderName };
         launcher.Failed += (_, eventArgs) => Failed?.Invoke(this, eventArgs);
 
         return launcher;
+
+        AddinContracts CreateContracts()
+        {
+            // A new process reads its settings after it receives the version of Revit
+            _windowSettings.FollowTheme(addin.Revit.Session.RevitVersion);
+
+            return addin.Contracts;
+        }
     }
 }

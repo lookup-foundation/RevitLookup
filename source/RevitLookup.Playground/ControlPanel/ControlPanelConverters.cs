@@ -51,5 +51,10 @@ internal static class ControlPanelConverters
     /// <summary>
     ///     Converts the <see cref="RevitTheme" /> to the <see cref="ThemeVariant" /> of the control panel.
     /// </summary>
-    public static readonly IValueConverter RevitThemeToVariant = new FuncValueConverter<RevitTheme, ThemeVariant>(static theme => theme is RevitTheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light);
+    public static readonly IValueConverter RevitThemeToVariant = new FuncValueConverter<RevitTheme?, ThemeVariant>(static theme => theme switch
+    {
+        RevitTheme.Light => ThemeVariant.Light,
+        RevitTheme.Dark => ThemeVariant.Dark,
+        _ => ThemeVariant.Default
+    });
 }

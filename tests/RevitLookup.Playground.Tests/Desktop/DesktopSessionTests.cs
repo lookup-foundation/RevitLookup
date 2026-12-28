@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Diagnostics;
-using Microsoft.Extensions.DependencyInjection;
+using System.Text.Json.Nodes;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Desktop;
 using RevitLookup.Playground.Model.Elements;
@@ -27,8 +27,8 @@ internal sealed class DesktopSessionTests
     public async Task OpenWindow_FirstCommand_ConnectsWindowProcess(CancellationToken cancellationToken)
     {
         // Arrange
-        await using var services = CreateServices();
-        var session = services.GetRequiredService<DesktopSession>();
+        await using var playground = new TestPlayground();
+        var session = playground.Session;
         var windowRequest = ObserveWindowRequest(session);
 
         // Act
@@ -48,8 +48,8 @@ internal sealed class DesktopSessionTests
     public async Task CrashWindow_NextCommand_StartsOtherProcess(CancellationToken cancellationToken)
     {
         // Arrange
-        await using var services = CreateServices();
-        var session = services.GetRequiredService<DesktopSession>();
+        await using var playground = new TestPlayground();
+        var session = playground.Session;
         await session.OpenWindowAsync([], cancellationToken);
         var firstProcessId = session.ProcessId!.Value;
         using var firstProcess = Process.GetProcessById(firstProcessId);
@@ -68,8 +68,8 @@ internal sealed class DesktopSessionTests
     public async Task Restart_OtherVersion_EndsWindowAndPreservesSettings(CancellationToken cancellationToken)
     {
         // Arrange
-        await using var services = CreateServices();
-        var session = services.GetRequiredService<DesktopSession>();
+        await using var playground = new TestPlayground();
+        var session = playground.Session;
         var memberDurations = new Dictionary<string, TimeSpan> { ["Geometry"] = TimeSpan.FromMilliseconds(100) };
         session.Addin.Revit.Delay = TimeSpan.FromMilliseconds(1);
         session.Addin.Revit.MemberDurations = memberDurations;
@@ -96,12 +96,65 @@ internal sealed class DesktopSessionTests
         }
     }
 
-    private static ServiceProvider CreateServices()
+    [Test]
+    public async Task OpenWindow_SavedDarkTheme_FollowsRevitAgain(CancellationToken cancellationToken)
     {
-        return new ServiceCollection()
-            .AddLogging()
-            .AddDesktopSession()
-            .BuildServiceProvider();
+        // Arrange
+        await using var playground = new TestPlayground();
+        var path = WriteSettings(playground, """{ "theme": "dark", "isAboveRevit": false }""");
+
+        // Act
+        await playground.Session.OpenWindowAsync([], cancellationToken);
+        var fields = JsonNode.Parse(await File.ReadAllTextAsync(path, cancellationToken))!;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((string?)fields["theme"]).IsEqualTo("system");
+            await Assert.That((bool?)fields["isAboveRevit"]).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task OpenWindow_ProductFolder_ContainsLogOfProcess(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var playground = new TestPlayground();
+        WriteSettings(playground, "{ damaged");
+        var logsPath = Path.Combine(playground.ProductFolder.LocalDataPath, "Logs");
+
+        // Act
+        await playground.Session.OpenWindowAsync([], cancellationToken);
+        while (!Directory.Exists(logsPath) || Directory.GetFiles(logsPath) is [])
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
+        }
+
+        // Assert
+        await Assert.That(Path.GetFileName(Directory.GetFiles(logsPath).Single())).Contains($"-{playground.Session.ProcessId}.");
+    }
+
+    [Test]
+    public async Task ChangeTheme_WindowWithoutSettings_CreatesNoFile()
+    {
+        // Arrange
+        await using var playground = new TestPlayground();
+
+        // Act
+        playground.Session.ChangeTheme(RevitTheme.Dark);
+
+        // Assert
+        await Assert.That(playground.Session.Addin.Revit.Theme).IsEqualTo(RevitTheme.Dark);
+        await Assert.That(Directory.Exists(playground.ProductFolder.RoamingDataPath)).IsFalse();
+    }
+
+    private static string WriteSettings(TestPlayground playground, string text)
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(playground.ProductFolder.RoamingDataPath, "2027", "Settings"));
+        var path = Path.Combine(directory.FullName, "General.json");
+        File.WriteAllText(path, text);
+
+        return path;
     }
 
     private static Task<WindowRequest> ObserveWindowRequest(DesktopSession session)

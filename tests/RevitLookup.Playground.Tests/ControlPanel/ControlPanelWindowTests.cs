@@ -37,15 +37,15 @@ namespace RevitLookup.Playground.Tests.ControlPanel;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class ControlPanelWindowTests : IAsyncDisposable
 {
-    private readonly ServiceProvider _services = PlaygroundHost.CreateBuilder([]).Services.BuildServiceProvider();
+    private readonly TestPlayground _playground = new();
 
-    private DesktopSession Session => _services.GetRequiredService<DesktopSession>();
+    private DesktopSession Session => _playground.Session;
 
-    private ControlPanelViewModel ViewModel => _services.GetRequiredService<ControlPanelViewModel>();
+    private ControlPanelViewModel ViewModel => _playground.GetService<ControlPanelViewModel>();
 
     public ValueTask DisposeAsync()
     {
-        return _services.DisposeAsync();
+        return _playground.DisposeAsync();
     }
 
     [Test]
@@ -55,7 +55,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     public async Task Show_EachTab_ContainsItsCards(int tabIndex, string expectedHeader)
     {
         // Arrange
-        var window = _services.GetRequiredService<ControlPanelWindow>();
+        var window = _playground.GetService<ControlPanelWindow>();
         window.Show();
 
         // Act
@@ -73,7 +73,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     public async Task Show_CommandsTab_HasNamesAndToolTipsOfRibbon(CancellationToken cancellationToken)
     {
         // Arrange
-        var window = _services.GetRequiredService<ControlPanelWindow>();
+        var window = _playground.GetService<ControlPanelWindow>();
         var toolTips = await ReadRibbonToolTipsAsync(cancellationToken);
 
         // Act
@@ -90,19 +90,19 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     public async Task Show_ThemeOfRevitChanges_ChangesThemeOfPanel()
     {
         // Arrange
-        var window = _services.GetRequiredService<ControlPanelWindow>();
+        var window = _playground.GetService<ControlPanelWindow>();
         window.Show();
 
         // Act
         ViewModel.Revit.Theme = RevitTheme.Dark;
         var darkTheme = window.ActualThemeVariant;
-        ViewModel.Revit.Version = 2023;
-        var themeOfVersionWithoutThemes = window.ActualThemeVariant;
+        ViewModel.Revit.Theme = RevitTheme.Light;
+        var lightTheme = window.ActualThemeVariant;
         window.Close();
 
         // Assert
         await Assert.That(darkTheme).IsEqualTo(ThemeVariant.Dark);
-        await Assert.That(themeOfVersionWithoutThemes).IsEqualTo(ThemeVariant.Light);
+        await Assert.That(lightTheme).IsEqualTo(ThemeVariant.Light);
     }
 
     [Test]

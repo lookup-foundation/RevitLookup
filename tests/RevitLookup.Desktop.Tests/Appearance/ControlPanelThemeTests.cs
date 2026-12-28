@@ -12,12 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Styling;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
@@ -31,92 +31,138 @@ namespace RevitLookup.Desktop.Tests.Appearance;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class ControlPanelThemeTests : IDisposable
 {
-    private readonly RevitViewModel _panel;
-    private readonly DesktopSession _session = new("RevitLookup.Desktop", TimeProvider.System, NullLoggerFactory.Instance);
+    private readonly ProductFolders _folders;
+    private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
+    private readonly DesktopSession _session;
 
     public ControlPanelThemeTests()
     {
-        _panel = new RevitViewModel(_session);
+        _folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
+        _session = new DesktopSession("RevitLookup.Desktop", "RevitLookup.Desktop.Tests", new WindowSettings(_folders.RoamingPath), TimeProvider.System, NullLoggerFactory.Instance);
     }
 
     public void Dispose()
     {
-        _panel.Dispose();
         _session.Dispose();
+
+        if (Directory.Exists(_path))
+        {
+            Directory.Delete(_path, recursive: true);
+        }
     }
 
     [Test]
-    public async Task Theme_SeveralChanges_ChangeWindowInBothDirections(CancellationToken cancellationToken)
+    public async Task Theme_SeveralChanges_ApplyToPanelAndWindow(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin);
+        using var panel = new OpenPanel(_session);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
         var window = await desktop.RequestWindowAsync(cancellationToken);
 
         // Act and Assert
-        await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current.Theme).IsEqualTo(WindowTheme.System);
-        await AssertWindowFollowsPanelAsync(window, cancellationToken);
+        await Assert.That(window.ActualThemeVariant).IsEqualTo(panel.Window.ActualThemeVariant);
+        await AssertWindowFollowsPanelAsync(window, panel, cancellationToken);
     }
 
     [Test]
-    public async Task Theme_OtherVersionOfRevit_ChangesNextWindow(CancellationToken cancellationToken)
+    public async Task Theme_OtherVersionOfRevit_AppliesToPanelAndNextWindow(CancellationToken cancellationToken)
     {
         // Arrange
-        using (var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin))
+        using var panel = new OpenPanel(_session);
+        using (var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders))
         {
             var window = await desktop.RequestWindowAsync(cancellationToken);
-            await AssertWindowFollowsPanelAsync(window, cancellationToken);
+            await AssertWindowFollowsPanelAsync(window, panel, cancellationToken);
         }
 
-        _panel.Theme = RevitTheme.Dark;
+        panel.ViewModel.Revit.Theme = RevitTheme.Dark;
 
         // Act
-        _panel.Version = 2025;
-        using var nextDesktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin);
+        panel.ViewModel.Revit.Version = 2025;
+        using var nextDesktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
         var nextWindow = await nextDesktop.RequestWindowAsync(cancellationToken);
 
         // Assert
         await Assert.That(_session.Addin.Revit.Session.RevitVersion).IsEqualTo(2025);
         await Assert.That(nextWindow.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);
-        await AssertWindowFollowsPanelAsync(nextWindow, cancellationToken);
+        await AssertWindowFollowsPanelAsync(nextWindow, panel, cancellationToken);
     }
 
     [Test]
-    public async Task Theme_WindowWithDarkTheme_IgnoresRevitUntilSync(CancellationToken cancellationToken)
+    [Arguments(WindowTheme.Dark)]
+    [Arguments(WindowTheme.Light)]
+    public async Task Theme_WindowWithOwnTheme_ReplacesItWithThemeOfRevit(WindowTheme theme, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin);
+        using var panel = new OpenPanel(_session);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(Section.Settings);
         var page = (GeneralPageViewModel)window.FindVisible<GeneralPage>().Single().DataContext!;
-        page.ThemeIndex = (int)WindowTheme.Dark;
-        _panel.Theme = RevitTheme.Dark;
+        page.ThemeIndex = (int)theme;
+
+        // Act and Assert
+        await AssertWindowFollowsPanelAsync(window, panel, cancellationToken);
+        await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current.Theme).IsEqualTo(WindowTheme.System);
+    }
+
+    [Test]
+    public async Task Theme_VersionWithoutThemes_IsThemeOfSystem(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var panel = new OpenPanel(_session);
+        panel.ViewModel.Revit.Theme = RevitTheme.Dark;
 
         // Act
-        _panel.Theme = RevitTheme.Light;
-        await ConnectedDesktop.WaitAsync(() => desktop.GetService<RevitSession>().State.Theme is RevitTheme.Light, cancellationToken);
-        ConnectedDesktop.Settle();
-        var chosenTheme = window.ActualThemeVariant;
-        page.ThemeIndex = (int)WindowTheme.System;
+        panel.ViewModel.Revit.Version = 2023;
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(chosenTheme).IsEqualTo(ThemeVariant.Dark);
-            await Assert.That(window.ActualThemeVariant).IsEqualTo(ThemeVariant.Light);
-            await Assert.That(_panel.ThemeText).Contains("\"Sync with Revit\"");
+            await Assert.That(panel.Window.RequestedThemeVariant).IsEqualTo(ThemeVariant.Default);
+            await Assert.That(Application.Current!.RequestedThemeVariant).IsEqualTo(ThemeVariant.Default);
+            await Assert.That(window.ActualThemeVariant).IsEqualTo(panel.Window.ActualThemeVariant);
         }
     }
 
-    private async Task AssertWindowFollowsPanelAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task AssertWindowFollowsPanelAsync(MainWindow window, OpenPanel panel, CancellationToken cancellationToken)
     {
         RevitTheme[] themes = [RevitTheme.Dark, RevitTheme.Light, RevitTheme.Dark, RevitTheme.Light];
         foreach (var theme in themes)
         {
-            _panel.Theme = theme;
+            panel.ViewModel.Revit.Theme = theme;
             var expectedTheme = theme is RevitTheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
             await ConnectedDesktop.WaitAsync(() => window.ActualThemeVariant == expectedTheme, cancellationToken);
 
-            await Assert.That(window.ActualThemeVariant).IsEqualTo(expectedTheme);
+            await Assert.That(panel.Window.ActualThemeVariant).IsEqualTo(expectedTheme);
+        }
+    }
+
+    /// <summary>
+    ///     Represents the control panel on the user interface thread of the test.
+    /// </summary>
+    private sealed class OpenPanel : IDisposable
+    {
+        public OpenPanel(DesktopSession session)
+        {
+            ViewModel = new ControlPanelViewModel(new CommandsViewModel(session), new DocumentViewModel(session), new RevitViewModel(session));
+            Window = new ControlPanelWindow(ViewModel);
+            Window.Show();
+        }
+
+        public ControlPanelViewModel ViewModel { get; }
+
+        public ControlPanelWindow Window { get; }
+
+        public void Dispose()
+        {
+            Window.Close();
+            ViewModel.Commands.Dispose();
+            ViewModel.Document.Dispose();
+            ViewModel.Revit.Dispose();
+            ViewModel.Dispose();
         }
     }
 }
