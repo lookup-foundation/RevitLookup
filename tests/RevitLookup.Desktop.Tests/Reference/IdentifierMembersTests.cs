@@ -150,6 +150,7 @@ internal sealed class IdentifierMembersTests
         desktop.Addin.Revit.IsDocumentOpen = true;
         window.FindVisible<Button>().Single(static button => button.Content is "Try Again").Command!.Execute(window.Reference.OpenIdentifier);
         await window.WaitAsync(() => window.Reference.HasMembers, cancellationToken);
+        await window.WaitForElementsAsync(cancellationToken);
 
         // Assert
         await Assert.That(failure!.Title).IsEqualTo("No open document");
