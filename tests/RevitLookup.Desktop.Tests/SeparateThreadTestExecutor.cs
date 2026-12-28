@@ -18,17 +18,18 @@ using TUnit.Core.Interfaces;
 namespace RevitLookup.Desktop.Tests;
 
 /// <summary>
-///     Runs a test on its own thread, beside the tests on the user interface thread.
+///     Runs a test on a separate thread in parallel with the tests of the window.
 /// </summary>
 /// <remarks>
-///     All continuations of the test run on this thread, as the view models require it.
-///     The test creates no object of Avalonia: the first one selects the user interface thread of the process.
+///     The continuations of the test and the events of its view models run on this thread one after another.
+///     The test must not create an object of Avalonia: the thread of the first object becomes the user interface thread of the process.
 /// </remarks>
 internal sealed class SeparateThreadTestExecutor : ITestExecutor
 {
     /// <inheritdoc />
     public async ValueTask ExecuteTest(TestContext context, Func<ValueTask> action)
     {
+        // DedicatedThreadExecutor of TUnit sleeps while it waits for a continuation, and a test with thousands of requests needs much more time with it
         await Task.Factory.StartNew(() => Run(action), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 

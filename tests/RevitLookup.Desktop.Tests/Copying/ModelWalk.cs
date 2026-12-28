@@ -31,7 +31,7 @@ namespace RevitLookup.Desktop.Tests.Copying;
 /// <summary>
 ///     Opens the objects of the emulated model one from another as a person does it.
 /// </summary>
-/// <remarks>The walk opens no window. Several walks run at the same time, each one on the thread of its test.</remarks>
+/// <remarks>The walk uses the view models without a window. Its test runs with <see cref="SeparateThreadTestExecutor" />.</remarks>
 internal sealed class ModelWalk : IDisposable
 {
     private readonly EmulatedAddin _addin;
