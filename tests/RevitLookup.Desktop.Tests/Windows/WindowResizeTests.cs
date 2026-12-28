@@ -1,0 +1,209 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Tests.Explorer;
+using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Reference;
+using RevitLookup.Desktop.Windows;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Windows;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class WindowResizeTests
+{
+    private const int MinWidth = 800;
+    private const int MaxWidth = 1400;
+    private const int MinHeight = 560;
+    private const int MaxHeight = 900;
+    private const double Tolerance = 0.001;
+
+    // The panel of the library that shares the width between the names rounds the place of each name
+    private static readonly string[] GroupingTexts = ["Category", "Level", "Class"];
+
+    /// <summary>
+    ///     Specifies the content of the window during the change of the size.
+    /// </summary>
+    internal enum WindowContent
+    {
+        Members,
+        MembersWithDetails,
+        MembersWithMenu,
+        Revit,
+        MembersInReference
+    }
+
+    [Test]
+    [Arguments(WindowContent.Members)]
+    [Arguments(WindowContent.MembersWithDetails)]
+    [Arguments(WindowContent.MembersWithMenu)]
+    [Arguments(WindowContent.Revit)]
+    [Arguments(WindowContent.MembersInReference)]
+    public async Task Width_GrowsAndShrinks_HasOneLayoutForEachWidth(WindowContent content, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await RequestWindowAsync(desktop, content, cancellationToken);
+        var widths = Enumerable.Range(MinWidth, MaxWidth - MinWidth + 1).ToArray();
+
+        // Act
+        var growth = widths.ToDictionary(width => width, width => ReadLayout(window, width, MinHeight));
+        var shrinkage = widths.Reverse().ToDictionary(width => width, width => ReadLayout(window, width, MinHeight));
+
+        // Assert
+        var differences = widths.Where(width => !growth[width].SetEquals(shrinkage[width]));
+
+        await Assert.That(differences).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(WindowContent.Members)]
+    [Arguments(WindowContent.MembersWithDetails)]
+    public async Task Height_GrowsAndShrinks_HasOneLayoutForEachHeight(WindowContent content, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await RequestWindowAsync(desktop, content, cancellationToken);
+        var heights = Enumerable.Range(MinHeight, MaxHeight - MinHeight + 1).ToArray();
+
+        // Act
+        var growth = heights.ToDictionary(height => height, height => ReadLayout(window, MinWidth, height));
+        var shrinkage = heights.Reverse().ToDictionary(height => height, height => ReadLayout(window, MinWidth, height));
+
+        // Assert
+        var differences = heights.Where(height => !growth[height].SetEquals(shrinkage[height]));
+
+        await Assert.That(differences).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(WindowContent.Members, 1100)]
+    [Arguments(WindowContent.MembersWithDetails, 958)]
+    [Arguments(WindowContent.MembersWithMenu, 1236)]
+    [Arguments(WindowContent.Revit, 1100)]
+    [Arguments(WindowContent.MembersInReference, 1100)]
+    public async Task Width_GrowsByOnePixel_MovesNoTextBackOrFurther(WindowContent content, int breakpoint, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await RequestWindowAsync(desktop, content, cancellationToken);
+        var places = ReadPlaces(window);
+        var movements = new List<string>();
+
+        // Act
+        for (var width = MinWidth + 1; width <= MaxWidth; width++)
+        {
+            Arrange(window, width, MinHeight);
+            var nextPlaces = ReadPlaces(window);
+
+            // At this width, the details appear beside the content, or the values of the open details move beside their names
+            if (width != breakpoint)
+            {
+                movements.AddRange(nextPlaces.Where(place => places.TryGetValue(place.Key, out var start) && place.Value - start is < -Tolerance or > 1 + Tolerance).Select(place => $"{place.Key.Text} at {width}: {places[place.Key]} to {place.Value}"));
+            }
+
+            places = nextPlaces;
+        }
+
+        // Assert
+        await Assert.That(movements).IsEmpty();
+    }
+
+    private static async Task<MainWindow> RequestWindowAsync(ConnectedDesktop desktop, WindowContent content, CancellationToken cancellationToken)
+    {
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForSummaryAsync(cancellationToken);
+
+        switch (content)
+        {
+            case WindowContent.MembersWithDetails:
+                window.Resize(MinWidth, MinHeight);
+                window.Press(PhysicalKey.F4);
+                break;
+            case WindowContent.MembersWithMenu:
+                await OpenMenuAsync(window, cancellationToken);
+                break;
+            case WindowContent.Revit:
+                window.Open(Section.Revit);
+                await window.WaitForRowsAsync(cancellationToken);
+                window.Click(window.FindRows()[0]);
+                await window.WaitForMembersAsync(cancellationToken);
+                break;
+            case WindowContent.MembersInReference:
+                await window.OpenReferenceAsync(cancellationToken);
+                await window.OpenMembersAsync("BuiltInCategory.OST_Walls", cancellationToken);
+                break;
+        }
+
+        window.Resize(MinWidth, MinHeight);
+
+        return window;
+    }
+
+    // The menu opens with an animation, and the islands follow it
+    private static async Task OpenMenuAsync(MainWindow window, CancellationToken cancellationToken)
+    {
+        var closedStart = window.FindIslands()[0].X;
+        var previousStart = closedStart;
+
+        window.Drawer.IsOpen = true;
+        await window.WaitAsync(() =>
+        {
+            var start = window.FindIslands()[0].X;
+            var isComplete = start > closedStart && start.Equals(previousStart);
+            previousStart = start;
+
+            return isComplete;
+        }, cancellationToken);
+    }
+
+    // During a resize, a person sees the result of one layout pass for each size
+    private static void Arrange(MainWindow window, int width, int height)
+    {
+        window.Width = width;
+        window.Height = height;
+        window.UpdateLayout();
+    }
+
+    private static HashSet<(string? Text, Rect Place)> ReadLayout(MainWindow window, int width, int height)
+    {
+        Arrange(window, width, height);
+
+        return FindTexts(window).Select(text => (text.Text, window.GetPlace(text))).ToHashSet();
+    }
+
+    private static Dictionary<(TextBlock Source, string? Text), double> ReadPlaces(MainWindow window)
+    {
+        return FindTexts(window).Where(text => !GroupingTexts.Contains(text.Text)).ToDictionary(text => (text, text.Text), text => window.GetPlace(text).X + text.TextLayout.TextLines[0].Start);
+    }
+
+    private static IEnumerable<TextBlock> FindTexts(MainWindow window)
+    {
+        return window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.Text) && IsInsideViewport(text, window));
+    }
+
+    // A list also creates rows outside its visible part, and their number depends on the previous size
+    private static bool IsInsideViewport(TextBlock text, MainWindow window)
+    {
+        var place = window.GetPlace(text);
+
+        return text.GetVisualAncestors().OfType<ScrollViewer>().All(viewer => window.GetPlace(viewer).Intersects(place));
+    }
+}
