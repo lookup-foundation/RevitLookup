@@ -14,8 +14,9 @@
 
 using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Geometry;
-using static RevitLookup.Playground.Model.Elements.ParameterUnit;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
+using static RevitLookup.Playground.Model.Units.SampleQuantity;
 
 namespace RevitLookup.Playground.Model.Elements;
 
@@ -28,11 +29,6 @@ internal static class ElementParameters
     private const string Integer = "System.Int32";
     private const string Number = "System.Double";
     private const string ElementId = "Autodesk.Revit.DB.ElementId";
-
-    /// <summary>
-    ///     The number of the digits after the point that the sums of the coordinates don't change.
-    /// </summary>
-    private const int QuantityDigits = 9;
 
     private static readonly string[] YesNo = ["No", "Yes"];
 
@@ -79,14 +75,14 @@ internal static class ElementParameters
     {
         var areaSquareMeters = wall.LengthMillimeters * wall.HeightMillimeters / 1_000_000;
 
-        yield return CreateQuantity(wall, "Length", "CURVE_ELEM_LENGTH", wall.LengthMillimeters, Millimeter, isReadOnly: true);
-        yield return CreateQuantity(wall, "Unconnected Height", "WALL_USER_HEIGHT_PARAM", wall.HeightMillimeters, Millimeter);
-        yield return CreateQuantity(wall, "Base Offset", "WALL_BASE_OFFSET", wall.Index % 7 == 3 ? -200 : 0, Millimeter);
-        yield return CreateQuantity(wall, "Top Offset", "WALL_TOP_OFFSET", 0, Millimeter);
-        yield return CreateQuantity(wall, "Base Extension Distance", "WALL_BOTTOM_EXTENSION_DIST_PARAM", 0, Millimeter, isReadOnly: true);
-        yield return CreateQuantity(wall, "Top Extension Distance", "WALL_TOP_EXTENSION_DIST_PARAM", 0, Millimeter, isReadOnly: true);
-        yield return CreateQuantity(wall, "Area", "HOST_AREA_COMPUTED", areaSquareMeters, SquareMeter, isReadOnly: true);
-        yield return CreateQuantity(wall, "Volume", "HOST_VOLUME_COMPUTED", areaSquareMeters * wall.WidthMillimeters / 1000, CubicMeter, isReadOnly: true);
+        yield return CreateQuantity(wall, "Length", "CURVE_ELEM_LENGTH", FromMillimeters(wall.LengthMillimeters), isReadOnly: true);
+        yield return CreateQuantity(wall, "Unconnected Height", "WALL_USER_HEIGHT_PARAM", FromMillimeters(wall.HeightMillimeters));
+        yield return CreateQuantity(wall, "Base Offset", "WALL_BASE_OFFSET", FromMillimeters(wall.Index % 7 == 3 ? -200 : 0));
+        yield return CreateQuantity(wall, "Top Offset", "WALL_TOP_OFFSET", FromMillimeters(0));
+        yield return CreateQuantity(wall, "Base Extension Distance", "WALL_BOTTOM_EXTENSION_DIST_PARAM", FromMillimeters(0), isReadOnly: true);
+        yield return CreateQuantity(wall, "Top Extension Distance", "WALL_TOP_EXTENSION_DIST_PARAM", FromMillimeters(0), isReadOnly: true);
+        yield return CreateQuantity(wall, "Area", "HOST_AREA_COMPUTED", FromSquareMeters(areaSquareMeters), isReadOnly: true);
+        yield return CreateQuantity(wall, "Volume", "HOST_VOLUME_COMPUTED", FromCubicMeters(areaSquareMeters * wall.WidthMillimeters / 1000), isReadOnly: true);
 
         yield return new SampleParameter(wall, "Studs at 16\"", builtInParameter: null, Text) { Value = wall.IsExterior ? NullText : "Metal" };
         yield return new SampleParameter(wall, "Fire Compartment", builtInParameter: null, Text) { Group = ParameterGroup.Construction, Value = "FC-01" };
@@ -107,36 +103,36 @@ internal static class ElementParameters
         yield return new SampleParameter(room, "Number", "ROOM_NUMBER", Text) { Value = SampleCategory.GetRoomNumber(room.Index) };
         yield return new SampleParameter(room, "Name", "ROOM_NAME", Text) { Value = room.Name.Split(' ')[0] };
         yield return new SampleParameter(room, "Level", "ROOM_LEVEL_ID", ElementId) { Value = GetLevel(room), IsReadOnly = true };
-        yield return CreateQuantity(room, "Area", "ROOM_AREA", room.Solid.Section.Area, SquareMeter, isReadOnly: true);
-        yield return CreateQuantity(room, "Perimeter", "ROOM_PERIMETER", room.Solid.Section.Perimeter * 1000, Millimeter, isReadOnly: true);
-        yield return CreateQuantity(room, "Unbounded Height", "ROOM_HEIGHT", room.Solid.Length * 1000, Millimeter, isReadOnly: true);
-        yield return CreateQuantity(room, "Volume", "ROOM_VOLUME", room.Solid.Volume, CubicMeter, isReadOnly: true);
+        yield return CreateQuantity(room, "Area", "ROOM_AREA", FromSquareMeters(room.Solid.Section.Area), isReadOnly: true);
+        yield return CreateQuantity(room, "Perimeter", "ROOM_PERIMETER", FromMillimeters(room.Solid.Section.Perimeter * 1000), isReadOnly: true);
+        yield return CreateQuantity(room, "Unbounded Height", "ROOM_HEIGHT", FromMillimeters(room.Solid.Length * 1000), isReadOnly: true);
+        yield return CreateQuantity(room, "Volume", "ROOM_VOLUME", FromCubicMeters(room.Solid.Volume), isReadOnly: true);
     }
 
     private static IEnumerable<SampleParameter> CreateFloorParameters(SampleFloor floor)
     {
         yield return CreateLevel(floor, "Level", "LEVEL_PARAM");
-        yield return CreateQuantity(floor, "Height Offset From Level", "FLOOR_HEIGHTABOVELEVEL_PARAM", 0, Millimeter);
-        yield return CreateQuantity(floor, "Area", "HOST_AREA_COMPUTED", floor.Solid.Section.Area, SquareMeter, isReadOnly: true);
-        yield return CreateQuantity(floor, "Perimeter", "HOST_PERIMETER_COMPUTED", floor.Solid.Section.Perimeter * 1000, Millimeter, isReadOnly: true);
-        yield return CreateQuantity(floor, "Thickness", "FLOOR_ATTR_THICKNESS_PARAM", floor.ThicknessMillimeters, Millimeter, isReadOnly: true);
-        yield return CreateQuantity(floor, "Volume", "HOST_VOLUME_COMPUTED", floor.Solid.Volume, CubicMeter, isReadOnly: true);
+        yield return CreateQuantity(floor, "Height Offset From Level", "FLOOR_HEIGHTABOVELEVEL_PARAM", FromMillimeters(0));
+        yield return CreateQuantity(floor, "Area", "HOST_AREA_COMPUTED", FromSquareMeters(floor.Solid.Section.Area), isReadOnly: true);
+        yield return CreateQuantity(floor, "Perimeter", "HOST_PERIMETER_COMPUTED", FromMillimeters(floor.Solid.Section.Perimeter * 1000), isReadOnly: true);
+        yield return CreateQuantity(floor, "Thickness", "FLOOR_ATTR_THICKNESS_PARAM", FromMillimeters(floor.ThicknessMillimeters), isReadOnly: true);
+        yield return CreateQuantity(floor, "Volume", "HOST_VOLUME_COMPUTED", FromCubicMeters(floor.Solid.Volume), isReadOnly: true);
     }
 
     private static IEnumerable<SampleParameter> CreateDuctParameters(SampleDuct duct)
     {
         yield return CreateLevel(duct, "Reference Level", "RBS_START_LEVEL_PARAM");
-        yield return CreateQuantity(duct, "Length", "CURVE_ELEM_LENGTH", duct.Solid.Length * 1000, Millimeter, isReadOnly: true);
-        yield return CreateQuantity(duct, "Area", "RBS_CURVE_SURFACE_AREA", duct.Solid.Section.Perimeter * duct.Solid.Length, SquareMeter, isReadOnly: true);
+        yield return CreateQuantity(duct, "Length", "CURVE_ELEM_LENGTH", FromMillimeters(duct.Solid.Length * 1000), isReadOnly: true);
+        yield return CreateQuantity(duct, "Area", "RBS_CURVE_SURFACE_AREA", FromSquareMeters(duct.Solid.Section.Perimeter * duct.Solid.Length), isReadOnly: true);
 
         if (duct.IsRound)
         {
-            yield return CreateQuantity(duct, "Diameter", "RBS_CURVE_DIAMETER_PARAM", duct.Width * 1000, Millimeter);
+            yield return CreateQuantity(duct, "Diameter", "RBS_CURVE_DIAMETER_PARAM", FromMillimeters(duct.Width * 1000));
         }
         else
         {
-            yield return CreateQuantity(duct, "Width", "RBS_CURVE_WIDTH_PARAM", duct.Width * 1000, Millimeter);
-            yield return CreateQuantity(duct, "Height", "RBS_CURVE_HEIGHT_PARAM", duct.Height * 1000, Millimeter);
+            yield return CreateQuantity(duct, "Width", "RBS_CURVE_WIDTH_PARAM", FromMillimeters(duct.Width * 1000));
+            yield return CreateQuantity(duct, "Height", "RBS_CURVE_HEIGHT_PARAM", FromMillimeters(duct.Height * 1000));
         }
     }
 
@@ -145,8 +141,8 @@ internal static class ElementParameters
         var solid = instance.Geometry!.Solid!;
 
         yield return instance.Category.Name == "Structural Columns" ? CreateLevel(instance, "Base Level", "FAMILY_BASE_LEVEL_PARAM") : CreateLevel(instance, "Reference Level", "INSTANCE_REFERENCE_LEVEL_PARAM");
-        yield return CreateQuantity(instance, "Length", "INSTANCE_LENGTH_PARAM", solid.Length * 1000, Millimeter, isReadOnly: true);
-        yield return CreateQuantity(instance, "Volume", "HOST_VOLUME_COMPUTED", solid.Volume, CubicMeter, isReadOnly: true);
+        yield return CreateQuantity(instance, "Length", "INSTANCE_LENGTH_PARAM", FromMillimeters(solid.Length * 1000), isReadOnly: true);
+        yield return CreateQuantity(instance, "Volume", "HOST_VOLUME_COMPUTED", FromCubicMeters(solid.Volume), isReadOnly: true);
     }
 
     private static IEnumerable<SampleParameter> CreateOpeningParameters(SampleFamilyInstance opening)
@@ -161,8 +157,8 @@ internal static class ElementParameters
             var box = opening.Geometry!.Box;
             var elevation = opening.Level!.ElevationMeters;
 
-            yield return CreateQuantity(opening, "Head Height", "INSTANCE_HEAD_HEIGHT_PARAM", (box.Maximum.Z - elevation) * 1000, Millimeter);
-            yield return CreateQuantity(opening, "Sill Height", "INSTANCE_SILL_HEIGHT_PARAM", (box.Minimum.Z - elevation) * 1000, Millimeter);
+            yield return CreateQuantity(opening, "Head Height", "INSTANCE_HEAD_HEIGHT_PARAM", FromMillimeters((box.Maximum.Z - elevation) * 1000));
+            yield return CreateQuantity(opening, "Sill Height", "INSTANCE_SILL_HEIGHT_PARAM", FromMillimeters((box.Minimum.Z - elevation) * 1000));
         }
     }
 
@@ -178,22 +174,22 @@ internal static class ElementParameters
         switch (elementType.Category.Name)
         {
             case "Walls" when WallStructure.GetWidth(elementType.Name) is var width and > 0:
-                yield return CreateQuantity(elementType, "Width", "WALL_ATTR_WIDTH_PARAM", width, Millimeter, isReadOnly: true);
+                yield return CreateQuantity(elementType, "Width", "WALL_ATTR_WIDTH_PARAM", FromMillimeters(width), isReadOnly: true);
                 break;
             case "Floors":
-                yield return CreateQuantity(elementType, "Default Thickness", "FLOOR_ATTR_DEFAULT_THICKNESS_PARAM", FloorLayout.GetThickness(elementType.Name) * 1000, Millimeter, isReadOnly: true);
+                yield return CreateQuantity(elementType, "Default Thickness", "FLOOR_ATTR_DEFAULT_THICKNESS_PARAM", FromMillimeters(FloorLayout.GetThickness(elementType.Name) * 1000), isReadOnly: true);
                 break;
             case "Doors" or "Windows":
                 var size = OpeningLayout.GetSize(elementType.Name);
-                yield return CreateQuantity(elementType, "Width", "FAMILY_WIDTH_PARAM", size.Width * 1000, Millimeter);
-                yield return CreateQuantity(elementType, "Height", "FAMILY_HEIGHT_PARAM", size.Height * 1000, Millimeter);
+                yield return CreateQuantity(elementType, "Width", "FAMILY_WIDTH_PARAM", FromMillimeters(size.Width * 1000));
+                yield return CreateQuantity(elementType, "Height", "FAMILY_HEIGHT_PARAM", FromMillimeters(size.Height * 1000));
                 break;
         }
     }
 
-    private static SampleParameter CreateQuantity(SampleElement element, string name, string builtInParameter, double value, ParameterUnit unit, bool isReadOnly = false)
+    private static SampleParameter CreateQuantity(SampleElement element, string name, string builtInParameter, SampleQuantity quantity, bool isReadOnly = false)
     {
-        return new SampleParameter(element, name, builtInParameter, Number) { Value = SampleParameter.CreateQuantity(Math.Round(value, QuantityDigits), unit), Unit = unit, IsReadOnly = isReadOnly };
+        return new SampleParameter(element, name, builtInParameter, Number) { Value = quantity, IsReadOnly = isReadOnly };
     }
 
     private static SampleParameter CreateOption(SampleElement element, string name, string builtInParameter, int selectedIndex, string[] options, bool isReadOnly = false)

@@ -141,8 +141,9 @@ internal static class RevitParameters
     ///     Reads the value of a parameter.
     /// </summary>
     /// <param name="parameter">The parameter of an element.</param>
-    /// <returns>The value in the units of the document as an <see cref="InspectedValue" />, or the text, the number, or the ID that Revit stores.</returns>
-    public static object Read(Parameter parameter)
+    /// <param name="converter">The converter to the units of the response.</param>
+    /// <returns>The value as an <see cref="InspectedValue" />, or the text, the number, or the ID that Revit stores.</returns>
+    public static object Read(Parameter parameter, QuantityConverter converter)
     {
         if (!parameter.HasValue)
         {
@@ -152,7 +153,7 @@ internal static class RevitParameters
         return parameter.StorageType switch
         {
             StorageType.String => parameter.AsString() ?? (object)CreateNull(NullShape.Text),
-            StorageType.Double => RevitValues.ConvertQuantity(parameter.AsDouble(), parameter.Definition, parameter.Element.Document) ?? (object)parameter.AsDouble(),
+            StorageType.Double => converter.Convert(parameter.AsDouble(), parameter.Definition) ?? (object)parameter.AsDouble(),
             // The text of a list or of a check box isn't a number
             StorageType.Integer when parameter.AsValueString() is { Length: > 0 } text && !double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) => new EnumValue { Name = text, Text = text },
             StorageType.Integer => parameter.AsInteger(),

@@ -16,6 +16,7 @@ using System.Globalization;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.RevitApi;
 using static RevitLookup.Playground.Model.SampleValues;
 
@@ -74,7 +75,7 @@ internal sealed class DefaultValues(SampleSession session, ApiCatalog catalog)
             { ReturnType: "Autodesk.Revit.DB.XYZ" } => CreateVector(member.Name, hash),
             { ReturnType: "Autodesk.Revit.DB.UV" } => string.Create(CultureInfo.InvariantCulture, $"{hash % 10 / 10d}, {hash / 10 % 10 / 10d}"),
             { ReturnType: "Autodesk.Revit.DB.Color" } => NullColor,
-            { ReturnType: "Autodesk.Revit.DB.ForgeTypeId" } => ForgeTypeId(ParameterUnit.Millimeter.ForgeTypeId, ParameterUnit.Millimeter.Label),
+            { ReturnType: "Autodesk.Revit.DB.ForgeTypeId" } => ForgeTypeId(DisplayUnit.Millimeters.TypeId, DisplayUnit.Millimeters.Label),
             { ReturnType: ElementIdType } => FindElement(owner, member.Name, hash) is { } element ? element : InvalidElementId,
             { ReturnType: "Autodesk.Revit.DB.Document" } => ((owner as SampleElement)?.Document ?? session.Document) is { } document ? document : NullObject,
             { ReturnType: "Autodesk.Revit.ApplicationServices.Application" } => session.Application,

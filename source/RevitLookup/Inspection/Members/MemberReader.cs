@@ -54,7 +54,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
     {
         var start = timeProvider.GetTimestamp();
         var timeLimit = TimeSpan.FromMilliseconds(request.TimeLimitMilliseconds);
-        var limits = new ValueLimits(request.MaxItemCount, request.MaxTextLength);
+        var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
         var paths = request.MemberPaths?.Select(PathStep.Parse).ToList();
         var objects = new List<InspectedMembers>(request.ObjectIds.Count);
         var isMemberRead = false;
@@ -103,7 +103,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                     isMemberRead = true;
                 }
 
-                yield return Convert(member, member.PathStep, type, source, limits, batch);
+                yield return Convert(member, member.PathStep, type, source, format, batch);
             }
 
             foreach (var parameter in model.GetParameters(source.Value))
@@ -116,7 +116,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
                 model.EnsureExists(source);
                 isMemberRead = true;
-                yield return ReadParameter(parameter, source, limits, batch);
+                yield return ReadParameter(parameter, source, format, batch);
             }
         }
 
@@ -149,7 +149,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                 {
                     if (model.FindParameter(reader.Source.Value, parameterKey) is { } parameter)
                     {
-                        yield return ReadParameter(parameter, reader.Source, limits, batch);
+                        yield return ReadParameter(parameter, reader.Source, format, batch);
                         continue;
                     }
 
@@ -164,7 +164,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                 }
 
                 yield return reader.Member is { } member
-                    ? Convert(member, reader.StepText, ObjectType.FromValue(reader.Owner.Value), reader.Owner, limits, batch)
+                    ? Convert(member, reader.StepText, ObjectType.FromValue(reader.Owner.Value), reader.Owner, format, batch)
                     : CreateMissingMember(ObjectType.FromValue(reader.Owner.Value), reader.MissingStep!);
             }
         }
@@ -185,7 +185,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
     public InspectedMember Evaluate(EvaluateMemberRequest request, ObjectBatch<TDocument> batch)
     {
         var source = registry.Resolve(request.ObjectId);
-        var limits = new ValueLimits(request.MaxItemCount, request.MaxTextLength);
+        var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
         var members = new MemberList<TDocument>(composer, source);
         var member = members.Find(request.MemberName) ?? throw new ContractException(new NotFoundError { MissingPart = request.MemberName });
         var type = ObjectType.FromValue(source.Value);
@@ -214,11 +214,11 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         InspectedMember ConvertMember()
         {
-            return Convert(member, member.PathStep, type, source, limits, batch);
+            return Convert(member, member.PathStep, type, source, format, batch);
         }
     }
 
-    private InspectedMember Convert(DecomposedMember member, string pathStep, ObjectType type, InspectedSource<TDocument> owner, ValueLimits limits, ObjectBatch<TDocument> batch)
+    private InspectedMember Convert(DecomposedMember member, string pathStep, ObjectType type, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
     {
         var declaration = catalog.Describe(member, type);
 
@@ -242,7 +242,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             return declaration with
             {
                 State = MemberState.Evaluated,
-                Value = _converter.Convert(member.Value, member.MemberInfo, pathStep, owner, limits, batch),
+                Value = _converter.Convert(member.Value, member.MemberInfo, pathStep, owner, format, batch),
                 ComputationMilliseconds = isCalled ? member.ComputationTime : null,
                 AllocatedBytes = isCalled ? member.AllocatedBytes : null
             };
@@ -254,7 +254,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         }
     }
 
-    private InspectedMember ReadParameter(object parameter, InspectedSource<TDocument> owner, ValueLimits limits, ObjectBatch<TDocument> batch)
+    private InspectedMember ReadParameter(object parameter, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
     {
         var declaration = model.DescribeParameter(parameter, owner.Value);
 
@@ -262,14 +262,14 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         {
             var allocatedBytes = GC.GetAllocatedBytesForCurrentThread();
             var start = timeProvider.GetTimestamp();
-            var value = model.ReadParameter(parameter);
+            var value = model.ReadParameter(parameter, format.Units);
             var computationTime = timeProvider.GetElapsedTime(start).TotalMilliseconds;
             allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBytes;
 
             return declaration with
             {
                 State = MemberState.Evaluated,
-                Value = value as InspectedValue ?? _converter.Convert(composer.ReadValue(value, owner.Document), member: null, $".{InspectionPath.CreateMemberPath(declaration)}", owner, limits, batch),
+                Value = value as InspectedValue ?? _converter.Convert(composer.ReadValue(value, owner.Document), member: null, $".{InspectionPath.CreateMemberPath(declaration)}", owner, format, batch),
                 ComputationMilliseconds = computationTime,
                 AllocatedBytes = allocatedBytes
             };

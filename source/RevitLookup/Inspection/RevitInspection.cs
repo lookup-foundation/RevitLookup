@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
@@ -101,6 +102,12 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     }
 
     /// <inheritdoc />
+    public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken)
+    {
+        return _objects.RunAsync(_ => Convert(request), cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
     {
         _objects.Registry.Release(request.ObjectIds);
@@ -174,6 +181,11 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         var descriptor = _objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
 
         yield return _model.ReadPreview(descriptor, source, request) ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
+    }
+
+    private IEnumerable<ConvertNumberResult?> Convert(ConvertNumberRequest request)
+    {
+        yield return _model.ConvertNumber(request.Value, _objects.Registry.Resolve(request.ObjectId).Document, request.Units);
     }
 
     private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source)

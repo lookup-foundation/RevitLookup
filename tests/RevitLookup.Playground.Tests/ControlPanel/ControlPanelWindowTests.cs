@@ -35,6 +35,7 @@ using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.ControlPanel;
 using RevitLookup.Playground.Desktop;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -474,6 +475,26 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(openNames).IsEquivalentTo(["Snowdon Towers Sample Architectural.rvt", "Project1"], CollectionOrdering.Matching);
             await Assert.That(Session.Addin.Revit.Session.Documents).HasSingleItem();
             await Assert.That(document.IsNewProjectOpen).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task UnitsIndex_ImperialProject_RemainsAfterRestart()
+    {
+        // Arrange
+        var document = ViewModel.Document;
+
+        // Act
+        document.UnitsIndex = 1;
+        document.UnitsIndex = -1;
+        ViewModel.Revit.ModelSize = ModelSize.Empty;
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(document.UnitsIndex).IsEqualTo(1);
+            await Assert.That(Session.Addin.Revit.Session.Document!.Units).IsSameReferenceAs(ProjectUnits.Imperial);
         }
     }
 

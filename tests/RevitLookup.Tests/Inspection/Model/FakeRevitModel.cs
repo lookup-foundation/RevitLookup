@@ -26,6 +26,7 @@ using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection;
 using RevitLookup.Inspection.Objects;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Tests.Inspection.Model;
 
@@ -236,9 +237,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
-    public object ReadParameter(object parameter)
+    /// <remarks>A parameter with a <see cref="SampleLength" /> has a unit.</remarks>
+    public object ReadParameter(object parameter, UnitSystem unitSystem)
     {
-        return ((SampleParameter)parameter).Read.Invoke();
+        var value = ((SampleParameter)parameter).Read.Invoke();
+
+        return value is SampleLength length ? ConvertLength(length.Feet, unitSystem) : value;
     }
 
     /// <inheritdoc />
@@ -297,7 +301,8 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
         {
             SampleWallTypeDescriptor { WallType: var wallType } => new CompoundStructurePreview
             {
-                Layers = wallType.Layers.ConvertAll(static layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * MillimetersInFoot })
+                Layers = wallType.Layers.ConvertAll(layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * MillimetersInFoot, Width = ConvertLength(layer.Width, request.Units) }),
+                Width = ConvertLength(wallType.Layers.Sum(static layer => layer.Width), request.Units)
             },
             SampleImageDescriptor => new ImagePreview { MediaType = "image/png", Content = Encoding.UTF8.GetBytes($"{request.MaxWidthPixels} × {request.MaxHeightPixels}") },
             _ => null
@@ -317,9 +322,18 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document)
+    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document, UnitSystem unitSystem)
     {
-        return owner is not SampleLength ? null : new QuantityValue { Value = value * MillimetersInFoot, Unit = "mm", InternalValue = value, Text = $"{(value * MillimetersInFoot).ToString("G15", CultureInfo.InvariantCulture)} mm" };
+        return owner is SampleLength ? ConvertLength(value, unitSystem) : null;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Each quantity is a length. The text of the angle is the name of the document.</remarks>
+    public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem)
+    {
+        var length = ConvertLength(value, unitSystem);
+
+        return new ConvertNumberResult { Length = length, Area = length, Volume = length, Angle = length with { Text = document?.Id ?? "No document" } };
     }
 
     /// <inheritdoc />
@@ -365,6 +379,13 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
         var link = $"{document.LinkId.ToString(CultureInfo.InvariantCulture)}.GetLinkDocument()";
 
         return GetLinkPath(host) is { } hostPath ? $"{hostPath}.{link}" : link;
+    }
+
+    private static QuantityValue ConvertLength(double feet, UnitSystem unitSystem)
+    {
+        var (value, unit) = unitSystem is UnitSystem.Imperial ? (feet, "ft") : (feet * MillimetersInFoot, "mm");
+
+        return new QuantityValue { Value = value, Unit = unit, InternalValue = feet, Text = $"{value.ToString("G15", CultureInfo.InvariantCulture)} {unit}" };
     }
 }
 

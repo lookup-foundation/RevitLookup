@@ -17,6 +17,9 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Inspection;
 using RevitLookup.Inspection.Objects;
+using RevitLookup.Inspection.Values;
+using TUnit.Assertions.Enums;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
 
@@ -26,6 +29,8 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
     ///     The difference in millimeters that the conversion from feet causes.
     /// </summary>
     private const double Tolerance = 1e-6;
+
+    private readonly QuantityConverter _converter = new RevitUnits().CreateConverter(UnitSystem.Metric, document: null);
 
     [Test]
     public async Task ToContract_Wall_ReturnsLayersInMillimeters()
@@ -44,7 +49,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
 
         // Act
         var source = GetPreviewSource(wall);
-        var preview = (CompoundStructurePreview)source.ToContract(Document, "d:1", "1")!;
+        var preview = (CompoundStructurePreview)source.ToContract(Document, "d:1", "1", _converter)!;
 
         // Assert
         var layer = preview.Layers.Single();
@@ -56,6 +61,8 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
             await Assert.That(layer.MaterialElement).IsEqualTo(new ElementReference { DocumentId = "d:1", ElementId = material.Id.ToInt64() });
             await Assert.That(layer.Color).IsEqualTo("#FF8000");
             await Assert.That(layer.WidthMillimeters).IsEqualTo(width).Within(Tolerance);
+            await Assert.That(layer.Width.Text).IsEqualTo("200 mm");
+            await Assert.That(preview.Width.Text).IsEqualTo("200 mm");
         }
     }
 
@@ -78,7 +85,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
 
         // Act
         var source = GetPreviewSource(room);
-        var preview = (RoomBoundaryPreview)source.ToContract(Document, "d:1", "1")!;
+        var preview = (RoomBoundaryPreview)source.ToContract(Document, "d:1", "1", _converter)!;
 
         // Assert
         var segments = preview.Loops.Single().Segments;
@@ -86,10 +93,25 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
         {
             await Assert.That(source.Kind).IsEqualTo(PreviewKind.RoomBoundary);
             await Assert.That(segments).Count().IsEqualTo(corners.Length);
+            await Assert.That(preview.Area.InternalValue).IsEqualTo(room.Area);
+            await Assert.That(preview.Area.Unit).IsEqualTo("m²");
             await Assert.That(segments.Select(static segment => segment.Points.Count)).IsEquivalentTo([2, 2, 2, 2]);
             await Assert.That(segments[0].Points[^1].XMillimeters).IsEqualTo(segments[1].Points[0].XMillimeters).Within(Tolerance);
             await Assert.That(segments[0].Points[^1].YMillimeters).IsEqualTo(segments[1].Points[0].YMillimeters).Within(Tolerance);
         }
+    }
+
+    [Test]
+    public async Task ToContract_RotatedBox_ReturnsPositiveSizes()
+    {
+        // Arrange
+        var box = new BoundingBoxXYZ { Min = XYZ.Zero, Max = new XYZ(1, 2, 3), Transform = Transform.CreateRotation(XYZ.BasisZ, Math.PI) };
+
+        // Act
+        var preview = (ShapePreview)GetPreviewSource(box).ToContract(Document, "d:1", "1", _converter)!;
+
+        // Assert
+        await Assert.That(preview.Size!.Select(static size => Math.Round(size.InternalValue, 9))).IsEquivalentTo([1.0, 2.0, 3.0], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -100,7 +122,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
 
         // Act
         var source = GetPreviewSource(material);
-        var preview = source.ToContract(Document, "d:1", "1");
+        var preview = source.ToContract(Document, "d:1", "1", _converter);
 
         // Assert
         using (Assert.Multiple())
@@ -132,7 +154,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
 
         // Act
         var source = GetPreviewSource(sheet);
-        var preview = (SheetPreview)source.ToContract(Document, "d:1", "1")!;
+        var preview = (SheetPreview)source.ToContract(Document, "d:1", "1", _converter)!;
 
         // Assert
         var viewport = preview.Viewports.Single();
@@ -141,6 +163,8 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
             await Assert.That(source.Kind).IsEqualTo(PreviewKind.Sheet);
             await Assert.That(preview.WidthMillimeters).IsPositive();
             await Assert.That(preview.HeightMillimeters).IsPositive();
+            await Assert.That(preview.Width.Value).IsEqualTo(preview.WidthMillimeters).Within(Tolerance);
+            await Assert.That(preview.Height.Value).IsEqualTo(preview.HeightMillimeters).Within(Tolerance);
             await Assert.That(viewport.Name).IsEqualTo("Section detail");
             await Assert.That(viewport.WidthMillimeters).IsPositive();
             await Assert.That(viewport.HeightMillimeters).IsPositive();

@@ -104,12 +104,12 @@ public sealed record NumberValue : InspectedValue
 public sealed record QuantityValue : InspectedValue
 {
     /// <summary>
-    ///     Gets or initializes the number in the unit of the document.
+    ///     Gets or initializes the number in <see cref="Unit" />.
     /// </summary>
     public required double Value { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the symbol of the unit.
+    ///     Gets or initializes the symbol of the unit, or its name if it has no symbol.
     /// </summary>
     public required string Unit { get; init; }
 

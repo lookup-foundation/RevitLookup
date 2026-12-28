@@ -31,6 +31,12 @@ public partial interface ISession
     event EventHandler<SessionState>? StateChanged;
 
     /// <summary>
+    ///     An event that is raised when the units of an open document change.
+    /// </summary>
+    [JsonRpcEvent("session/unitsChanged")]
+    event EventHandler<OpenDocument>? UnitsChanged;
+
+    /// <summary>
     ///     An event that is raised when a person starts a command of RevitLookup in Revit.
     /// </summary>
     [JsonRpcEvent("session/windowRequested")]

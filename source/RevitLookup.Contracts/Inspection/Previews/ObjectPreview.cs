@@ -14,6 +14,7 @@
 
 using System.Text.Json.Serialization;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Contracts.Inspection.Values;
 
 namespace RevitLookup.Contracts.Inspection.Previews;
 
@@ -38,6 +39,11 @@ public sealed record CompoundStructurePreview : ObjectPreview
     ///     Gets or initializes the layers from the exterior side to the interior side.
     /// </summary>
     public required IReadOnlyList<CompoundStructureLayer> Layers { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the thickness of all layers in the units of the request.
+    /// </summary>
+    public required QuantityValue Width { get; init; }
 }
 
 /// <summary>
@@ -66,9 +72,14 @@ public sealed record CompoundStructureLayer
     public string? Color { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the thickness of the layer.
+    ///     Gets or initializes the thickness of the layer in the drawing.
     /// </summary>
     public required double WidthMillimeters { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the thickness of the layer in the units of the request.
+    /// </summary>
+    public required QuantityValue Width { get; init; }
 }
 
 /// <summary>
@@ -80,6 +91,11 @@ public sealed record RoomBoundaryPreview : ObjectPreview
     ///     Gets or initializes the closed loops of the boundary.
     /// </summary>
     public required IReadOnlyList<BoundaryLoop> Loops { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the area of the room in the units of the request.
+    /// </summary>
+    public required QuantityValue Area { get; init; }
 }
 
 /// <summary>
@@ -158,6 +174,11 @@ public sealed record ShapePreview : ObjectPreview
     /// </summary>
     /// <remarks>Each line contains the positions of its points in <see cref="Points" />.</remarks>
     public IReadOnlyList<IReadOnlyList<int>> Lines { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes the lengths of a box along the three axes in the units of the request, or <see langword="null" /> for another geometry.
+    /// </summary>
+    public IReadOnlyList<QuantityValue>? Size { get; init; }
 }
 
 /// <summary>
@@ -187,14 +208,24 @@ public sealed record ShapePoint
 public sealed record SheetPreview : ObjectPreview
 {
     /// <summary>
-    ///     Gets or initializes the width of the sheet.
+    ///     Gets or initializes the width of the sheet in the drawing.
     /// </summary>
     public required double WidthMillimeters { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the height of the sheet.
+    ///     Gets or initializes the height of the sheet in the drawing.
     /// </summary>
     public required double HeightMillimeters { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the width of the sheet in the units of the request.
+    /// </summary>
+    public required QuantityValue Width { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the height of the sheet in the units of the request.
+    /// </summary>
+    public required QuantityValue Height { get; init; }
 
     /// <summary>
     ///     Gets or initializes the views on the sheet.

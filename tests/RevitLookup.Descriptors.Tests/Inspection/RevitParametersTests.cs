@@ -15,7 +15,9 @@
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection.Elements;
+using RevitLookup.Inspection.Values;
 using TUnit.Assertions.Enums;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
 
@@ -120,12 +122,13 @@ internal sealed class RevitParametersTests : DocumentTest
     {
         // Arrange
         var wall = CreateWall();
+        var converter = new RevitUnits().CreateConverter(UnitSystem.Project, Document);
 
         // Act
-        var length = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH));
-        var roomBounding = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.WALL_ATTR_ROOM_BOUNDING));
-        var level = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.WALL_BASE_CONSTRAINT));
-        var comments = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS));
+        var length = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH), converter);
+        var roomBounding = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.WALL_ATTR_ROOM_BOUNDING), converter);
+        var level = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.WALL_BASE_CONSTRAINT), converter);
+        var comments = RevitParameters.Read(wall.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS), converter);
 
         // Assert
         using (Assert.Multiple())

@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection.Objects;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Inspection;
 
@@ -160,8 +161,9 @@ internal interface IRevitModel<TDocument> where TDocument : class
     ///     Reads the value of a parameter.
     /// </summary>
     /// <param name="parameter">The parameter.</param>
-    /// <returns>The value in the units of the document as an <see cref="InspectedValue" />, or the text, the number, or the ID that Revit stores.</returns>
-    object ReadParameter(object parameter);
+    /// <param name="unitSystem">The units of a quantity.</param>
+    /// <returns>The value as an <see cref="InspectedValue" />, or the text, the number, or the ID that Revit stores.</returns>
+    object ReadParameter(object parameter, UnitSystem unitSystem);
 
     /// <summary>
     ///     Checks whether an object exists in Revit.
@@ -211,7 +213,7 @@ internal interface IRevitModel<TDocument> where TDocument : class
     /// </summary>
     /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
     /// <param name="source">The object.</param>
-    /// <param name="request">The request with the limits of an image.</param>
+    /// <param name="request">The request with the units and the limits of an image.</param>
     /// <returns>The data, or <see langword="null" /> if the object has no drawing.</returns>
     ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<TDocument> source, GetPreviewRequest request);
 
@@ -231,14 +233,24 @@ internal interface IRevitModel<TDocument> where TDocument : class
     InspectedValue? ConvertValue(object value);
 
     /// <summary>
-    ///     Converts a number to the unit of the document.
+    ///     Converts the number that a member returned to a unit.
     /// </summary>
     /// <param name="value">The number in the internal unit.</param>
     /// <param name="owner">The object that returned the number.</param>
     /// <param name="member">The member that returned the number.</param>
     /// <param name="document">The document of the object.</param>
+    /// <param name="unitSystem">The units of the quantity.</param>
     /// <returns>The converted number, or <see langword="null" /> if Revit doesn't define a specification for the member.</returns>
-    QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, TDocument? document);
+    QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, TDocument? document, UnitSystem unitSystem);
+
+    /// <summary>
+    ///     Converts a number without a specification to the quantities that it can mean.
+    /// </summary>
+    /// <param name="value">The finite number in an internal unit.</param>
+    /// <param name="document">The document of the object that returned the number, or <see langword="null" /> if the object has none.</param>
+    /// <param name="unitSystem">The units of the quantities.</param>
+    /// <returns>The number as a length, an area, a volume, and an angle.</returns>
+    ConvertNumberResult ConvertNumber(double value, TDocument? document, UnitSystem unitSystem);
 
     /// <summary>
     ///     Checks whether a type represents a color.

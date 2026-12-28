@@ -33,4 +33,12 @@ public sealed record GetPreviewRequest
     ///     Gets or initializes the maximum height of <see cref="ImagePreview" />, or <see langword="null" /> for the height of the image.
     /// </summary>
     public int? MaxHeightPixels { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the units of the quantities.
+    /// </summary>
+    /// <value>
+    ///     Defaults to <see cref="UnitSystem.Project" />.
+    /// </value>
+    public UnitSystem Units { get; init; }
 }

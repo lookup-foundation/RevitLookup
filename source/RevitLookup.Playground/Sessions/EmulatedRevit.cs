@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.RevitApi;
 
 namespace RevitLookup.Playground.Sessions;
@@ -51,6 +52,11 @@ internal sealed class EmulatedRevit
     ///     An event that is raised when the document changes.
     /// </summary>
     public event EventHandler<ModelTransaction>? TransactionCommitted;
+
+    /// <summary>
+    ///     An event that is raised for each open document when its units change.
+    /// </summary>
+    public event EventHandler<SampleDocument>? UnitsChanged;
 
     /// <summary>
     ///     Gets the size of the document.
@@ -137,6 +143,33 @@ internal sealed class EmulatedRevit
         ThemeOption.Dark => RevitTheme.Dark,
         _ => SystemTheme
     };
+
+    /// <summary>
+    ///     Gets or sets the units of the documents.
+    /// </summary>
+    /// <remarks>A change is a transaction of a person. The emulated Revit doesn't roll it back.</remarks>
+    public ProjectUnits Units
+    {
+        get => Session.Units;
+        set
+        {
+            lock (_lock)
+            {
+                if (Session.Units == value)
+                {
+                    return;
+                }
+
+                Session.Units = value;
+
+                foreach (var document in Session.Documents)
+                {
+                    ReportChange(new ModelTransaction { Name = "Project Units" });
+                    UnitsChanged?.Invoke(this, document);
+                }
+            }
+        }
+    }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the document is open.

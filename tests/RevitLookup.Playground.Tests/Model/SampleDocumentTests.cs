@@ -14,6 +14,7 @@
 
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.RevitApi;
 using TUnit.Assertions.Enums;
 
@@ -137,6 +138,6 @@ internal sealed class SampleDocumentTests
 
     private static string Describe(SampleElement element)
     {
-        return $"{element.Text} {element.Type} {element.UniqueId} {element.Level?.Name} {element.Geometry?.Box} {(element.Category.Name == "Sheets" ? SheetLayout.CreatePreview(element) : null)} {string.Join(';', element.Parameters.Select(static parameter => $"{parameter.Name}={parameter.ValueText}"))}";
+        return $"{element.Text} {element.Type} {element.UniqueId} {element.Level?.Name} {element.Geometry?.Box} {(element.Category.Name == "Sheets" ? SheetLayout.CreatePreview(element, ProjectUnits.Metric) : null)} {string.Join(';', element.Parameters.Select(static parameter => $"{parameter.Name}={parameter.ValueText}"))}";
     }
 }

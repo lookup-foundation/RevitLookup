@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Geometry;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements;
@@ -58,9 +59,9 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
     public override PreviewKind? PreviewKind => WallStructure.GetLayers(Name).Count > 0 ? Contracts.Inspection.Previews.PreviewKind.CompoundStructure : base.PreviewKind;
 
     /// <inheritdoc />
-    public override ObjectPreview? CreatePreview()
+    public override ObjectPreview? CreatePreview(ProjectUnits units)
     {
-        return PreviewKind is Contracts.Inspection.Previews.PreviewKind.CompoundStructure ? WallStructure.CreatePreview(Document, Name) : null;
+        return PreviewKind is Contracts.Inspection.Previews.PreviewKind.CompoundStructure ? WallStructure.CreatePreview(Document, Name, units) : null;
     }
 
     /// <inheritdoc />

@@ -35,6 +35,7 @@ using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Paths;
 using RevitLookup.Inspection.Values;
 using RevitLookup.Sessions;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Inspection;
 
@@ -44,7 +45,8 @@ namespace RevitLookup.Inspection;
 /// <param name="session">The session with the identifiers of the documents.</param>
 /// <param name="entryPoints">The objects that the API starts from.</param>
 /// <param name="identifiers">The identifiers of the API.</param>
-internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPoints, RevitIdentifiers identifiers) : IRevitModel<Document>
+/// <param name="units">The units of the quantities.</param>
+internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPoints, RevitIdentifiers identifiers, RevitUnits units) : IRevitModel<Document>
 {
     private const string DocumentStart = "Document";
     private const string ApplicationStart = "Application";
@@ -198,9 +200,11 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
-    public object ReadParameter(object parameter)
+    public object ReadParameter(object parameter, UnitSystem unitSystem)
     {
-        return RevitParameters.Read((Parameter)parameter);
+        var elementParameter = (Parameter)parameter;
+
+        return RevitParameters.Read(elementParameter, units.CreateConverter(unitSystem, elementParameter.Element.Document));
     }
 
     /// <inheritdoc />
@@ -252,7 +256,7 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
         {
             // An image of the ribbon belongs to no document
             ImageSource image => RevitImages.CreatePreview(image.Image, request.MaxWidthPixels, request.MaxHeightPixels),
-            { } previewSource when source.Document is { } document => previewSource.ToContract(document, session.GetDocumentId(document), source.Path),
+            { } previewSource when source.Document is { } document => previewSource.ToContract(document, session.GetDocumentId(document), source.Path, units.CreateConverter(request.Units, document)),
             _ => null
         };
     }
@@ -277,11 +281,25 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
 
     /// <inheritdoc />
     /// <remarks>The Revit API states a specification only for a parameter.</remarks>
-    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, Document? document)
+    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, Document? document, UnitSystem unitSystem)
     {
         return owner is Parameter parameter && document is not null && member?.Name == nameof(Parameter.AsDouble)
-            ? RevitValues.ConvertQuantity(value, parameter.Definition, document)
+            ? units.CreateConverter(unitSystem, document).Convert(value, parameter.Definition)
             : null;
+    }
+
+    /// <inheritdoc />
+    public ConvertNumberResult ConvertNumber(double value, Document? document, UnitSystem unitSystem)
+    {
+        var converter = units.CreateConverter(unitSystem, document);
+
+        return new ConvertNumberResult
+        {
+            Length = converter.Convert(value, SpecTypeId.Length),
+            Area = converter.Convert(value, SpecTypeId.Area),
+            Volume = converter.Convert(value, SpecTypeId.Volume),
+            Angle = converter.Convert(value, SpecTypeId.Angle)
+        };
     }
 
     /// <inheritdoc />

@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
 
 namespace RevitLookup.Playground.Sessions;
 
@@ -37,10 +38,14 @@ internal sealed class EmulatedSession : ISession
         _objects = objects;
 
         revit.StateChanged += (_, _) => StateChanged?.Invoke(this, CreateState());
+        revit.UnitsChanged += (_, document) => UnitsChanged?.Invoke(this, CreateDocument(document));
     }
 
     /// <inheritdoc />
     public event EventHandler<SessionState>? StateChanged;
+
+    /// <inheritdoc />
+    public event EventHandler<OpenDocument>? UnitsChanged;
 
     /// <inheritdoc />
     public event EventHandler<WindowRequest>? WindowRequested;
@@ -111,11 +116,16 @@ internal sealed class EmulatedSession : ISession
         return capabilities;
     }
 
+    private static OpenDocument CreateDocument(SampleDocument document)
+    {
+        return new OpenDocument { Id = document.Id, Name = document.Name };
+    }
+
     private SessionState CreateState()
     {
         return new SessionState
         {
-            Documents = [.._revit.Session.Documents.Select(static document => new OpenDocument { Id = document.Id, Name = document.Name })],
+            Documents = [.._revit.Session.Documents.Select(CreateDocument)],
             WaitReason = _revit.WaitReason,
             Theme = GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.Theme) ? _revit.Theme : null
         };
