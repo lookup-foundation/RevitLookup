@@ -19,6 +19,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.VisualTree;
 
 namespace RevitLookup.Desktop.Sections;
@@ -57,6 +58,7 @@ internal sealed partial class SectionLayout : ContentControl
     private Control?[] _sideParts = [];
     private Island? _side;
     private Island? _details;
+    private ColumnDefinition? _contentColumn;
     private bool _isNarrow;
     private bool _hasDetailsInNarrowWindow;
 
@@ -208,6 +210,7 @@ internal sealed partial class SectionLayout : ContentControl
         var columns = eventArgs.NameScope.Find<Grid>(RootPartName)?.ColumnDefinitions;
         _side = columns is null ? null : new Island(columns[0], columns[1]);
         _details = columns is null ? null : new Island(columns[4], columns[3]);
+        _contentColumn = columns?[2];
 
         UpdateIslands();
         ApplyBottomTemplate(eventArgs.NameScope);
@@ -254,8 +257,8 @@ internal sealed partial class SectionLayout : ContentControl
             return;
         }
 
-        var sideWidth = Side is null ? 0 : _side.ChosenWidth;
-        _isNarrow = Bounds.Width < sideWidth + SufficientContentWidth + _details.ChosenWidth;
+        var sideWidth = Side is null ? 0 : _side.ChosenWidth + _side.GapWidth;
+        _isNarrow = Bounds.Width < sideWidth + SufficientContentWidth + _details.GapWidth + _details.ChosenWidth;
 
         UpdateDetailsVisibility();
     }
@@ -291,30 +294,37 @@ internal sealed partial class SectionLayout : ContentControl
     // The islands at the sides give their width to the content when the window becomes narrower
     private void LimitIslands()
     {
-        if (_side is null || _details is null || Bounds.Width <= 0)
+        if (_side is null || _details is null || _contentColumn is null || Bounds.Width <= 0)
         {
             return;
         }
 
-        if (_isNarrow && _side.IsVisible && _details.IsVisible)
+        var width = Bounds.Width - (_side.IsVisible ? _side.GapWidth : 0) - (_details.IsVisible ? _details.GapWidth : 0);
+        var minSideWidth = _side.IsVisible ? MinIslandWidth : 0;
+        var minDetailsWidth = _details.IsVisible ? MinIslandWidth : 0;
+
+        _contentColumn.MinWidth = Math.Clamp(width - minSideWidth - minDetailsWidth, MinIslandWidth, SufficientContentWidth);
+
+        var islandsWidth = width - _contentColumn.MinWidth;
+        if (_side.IsVisible && _details.IsVisible && _side.ChosenWidth + _details.ChosenWidth > islandsWidth)
         {
-            ShareWidth(_side, _details, Bounds.Width - SufficientContentWidth - _side.GapWidth - _details.GapWidth);
-            return;
+            ShareWidth(_side, _details, islandsWidth);
         }
-
-        var detailsWidth = _details.IsVisible ? MinIslandWidth + _details.GapWidth : 0;
-        _side.SetMaxWidth(Bounds.Width - MinIslandWidth - _side.GapWidth - detailsWidth);
-
-        var sideWidth = _side.IsVisible ? _side.Width + _side.GapWidth : 0;
-        _details.SetMaxWidth(Bounds.Width - MinIslandWidth - _details.GapWidth - sideWidth);
+        else
+        {
+            _side.SetMaxWidth(islandsWidth - minDetailsWidth);
+            _details.SetMaxWidth(islandsWidth - minSideWidth);
+        }
     }
 
-    private static void ShareWidth(Island side, Island details, double width)
+    // A width with a fraction of a pixel moves the texts of an island back and forth during a resize
+    private void ShareWidth(Island side, Island details, double width)
     {
-        var sideWidth = Math.Min(width * side.ChosenWidth / (side.ChosenWidth + details.ChosenWidth), width - MinIslandWidth);
+        var share = LayoutHelper.RoundLayoutValue(width * side.ChosenWidth / (side.ChosenWidth + details.ChosenWidth), LayoutHelper.GetLayoutScale(this));
+        var sideWidth = Math.Max(Math.Min(share, width - MinIslandWidth), MinIslandWidth);
 
         side.SetMaxWidth(sideWidth);
-        details.SetMaxWidth(width - Math.Max(sideWidth, MinIslandWidth));
+        details.SetMaxWidth(width - sideWidth);
     }
 
     /// <summary>
@@ -336,11 +346,6 @@ internal sealed partial class SectionLayout : ContentControl
         ///     Gets the width that a person chose, which can be larger than the visible one.
         /// </summary>
         public double ChosenWidth => IsVisible ? column.Width.Value : _width.Value;
-
-        /// <summary>
-        ///     Gets the width of the visible island.
-        /// </summary>
-        public double Width => Math.Min(ChosenWidth, column.MaxWidth);
 
         /// <summary>
         ///     Gets the width of the visible gap.
