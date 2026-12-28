@@ -1,0 +1,110 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Windows.Input;
+using Avalonia.Media;
+using LookupFoundation.UI.Avalonia.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Members;
+using ColorValue = LookupFoundation.UI.Avalonia.Inspection.ColorValue;
+using NullValue = LookupFoundation.UI.Avalonia.Inspection.NullValue;
+using QuantityValue = LookupFoundation.UI.Avalonia.Inspection.QuantityValue;
+using TextValue = LookupFoundation.UI.Avalonia.Inspection.TextValue;
+using VectorValue = LookupFoundation.UI.Avalonia.Inspection.VectorValue;
+
+namespace RevitLookup.Desktop.Inspector.Values;
+
+/// <summary>
+///     Converts the values of the contract to the values that the window shows.
+/// </summary>
+/// <remarks>The conversion depends only on the kind of a value and never on a type of the Revit API.</remarks>
+internal static class ValueFormatter
+{
+    private static readonly StateValue Pending = new(string.Empty);
+    private static readonly StateValue Deferred = new("Not evaluated", "The call can change the model or take a long time. Revit rejects a change outside a transaction.");
+    private static readonly StateValue ArgumentsRequired = new("Not evaluated", "The method requires the values of its parameters.");
+    private static readonly StateValue Disabled = new("Disabled", "The call breaks the object or Revit.");
+    private static readonly StateValue Void = new("No return value", "The method returned nothing.");
+    private static readonly StateValue Unknown = new("Unknown", "Update RevitLookup to see this value.");
+
+    /// <summary>
+    ///     Converts a member to the value that its row shows.
+    /// </summary>
+    /// <param name="content">The member and the command that opens its value.</param>
+    /// <returns>The value.</returns>
+    public static FormattedValue Format(MemberContent content)
+    {
+        var member = content.Member;
+
+        return member.State switch
+        {
+            MemberState.Pending => Pending,
+            MemberState.Evaluated when member.Value is not null => Format(member.Value, content.OpenCommand),
+            MemberState.Deferred => Deferred,
+            MemberState.ArgumentsRequired => ArgumentsRequired,
+            MemberState.Disabled => Disabled,
+            MemberState.Failed when member.Exception is not null => new ErrorValue(TypeName.Shorten(member.Exception.Type), member.Exception.Message),
+            _ => Unknown
+        };
+    }
+
+    private static FormattedValue Format(InspectedValue value, ICommand openCommand)
+    {
+        return value switch
+        {
+            Contracts.Inspection.Values.NullValue nullValue => new NullValue(ConvertShape(nullValue.Shape)),
+            VoidValue => Void,
+            Contracts.Inspection.Values.TextValue text => new TextValue(text.Length > text.Text.Length ? $"{text.Text}…" : text.Text),
+            BooleanValue boolean => new FlagValue(boolean.Value),
+            NumberValue number => new TextValue(number.Text),
+            Contracts.Inspection.Values.QuantityValue quantity => FormatQuantity(quantity),
+            Contracts.Inspection.Values.VectorValue vector => FormatVector(vector),
+            Contracts.Inspection.Values.ColorValue color => Color.TryParse(color.Hex, out var parsedColor) ? new ColorValue(parsedColor) : new TextValue(color.Text),
+            EnumValue enumeration => new TextValue(enumeration.Text),
+            FileValue file => new PathValue(file.Path),
+            ForgeTypeIdValue { Label.Length: > 0 } typeId => new LabelValue { Label = typeId.Label, Id = typeId.Id },
+            ForgeTypeIdValue typeId => new TextValue(typeId.Id),
+            InvalidElementIdValue elementId => new AbsentValue { Name = "no element", Detail = $"ElementId.InvalidElementId ({elementId.Text})" },
+            ImageValue image => new PictureValue { Width = image.Width, Height = image.Height },
+            ObjectValue item => new LinkValue(item.Text, Detail: null, openCommand),
+            CollectionValue { ItemCount: 0 } => new AbsentValue { Name = value.Text },
+            CollectionValue collection => new LinkValue(collection.Text, string.Join(", ", collection.FirstItems), openCommand),
+            UnknownValue unknown => new TextValue(unknown.Text)
+        };
+    }
+
+    private static NullValueKind ConvertShape(NullShape shape)
+    {
+        return shape switch
+        {
+            NullShape.Text => NullValueKind.Text,
+            NullShape.Color => NullValueKind.Color,
+            _ => NullValueKind.Object
+        };
+    }
+
+    // The notation of some units contains no separate number, for example feet and fractional inches
+    private static FormattedValue FormatQuantity(Contracts.Inspection.Values.QuantityValue quantity)
+    {
+        var unit = $" {quantity.Unit}";
+
+        return quantity.Text.EndsWith(unit, StringComparison.Ordinal) ? new QuantityValue(quantity.Text[..^unit.Length], quantity.Unit) : new TextValue(quantity.Text);
+    }
+
+    private static FormattedValue FormatVector(Contracts.Inspection.Values.VectorValue vector)
+    {
+        return vector.Text.Split(", ") is [var x, var y, var z] ? new VectorValue(x, y, z) : new TextValue(vector.Text);
+    }
+}
