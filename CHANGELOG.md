@@ -1,5 +1,9 @@
 # Changelog
 
+# **Unreleased**
+
+- Added the **Snoop Sub-element** command to the ribbon https://github.com/lookup-foundation/RevitLookup/issues/500
+
 # **2027.0.4**
 
 A new minor release with installer fixes and improvements.
