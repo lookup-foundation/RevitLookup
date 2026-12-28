@@ -54,7 +54,7 @@ The build for Revit 2021–2024 needs no .NET Framework installation.
 | Folder    | Contains                                                             |
 |-----------|----------------------------------------------------------------------|
 | `source`  | The add-in, the window, the command line, and their shared projects. |
-| `tests`   | The tests.                                                           |
+| `tests`   | The tests and the benchmarks.                                        |
 | `build`   | The build pipeline.                                                  |
 | `wiki`    | The pages of the wiki.                                               |
 | `brand`   | The logo and the images.                                             |
@@ -138,6 +138,20 @@ dotnet test --treenode-filter "/*/*/ProjectReferenceTests/*"
 `RevitLookup.Architecture.Tests` checks the [references between the projects](AGENTS.md#architecture).
 If a project has a forbidden reference, the message of the test contains its name.
 The tests read the references of every version of Revit that you compiled in the same configuration, `Debug` or `Release`.
+
+`RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
+On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
+
+### Benchmarks
+
+To measure the speed of the contracts:
+
+```shell
+dotnet run --project tests/RevitLookup.Contracts.Benchmarks -c Release -- --filter "*"
+```
+
+The report of the last run is a comment above the class of the benchmark.
+Replace it when you change the measured code.
 
 ## Versions of Revit
 

@@ -67,11 +67,13 @@ Never change the following identifiers:
 
 * `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, and the geometry in the views.
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll`.
-* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, and the handshake.
+* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, and the start of the window process.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Playground` — the emulator of the add-in with a generated model.
 * `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects.
+* `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
+* `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `build` — the build pipeline.
 
 ## Build and verify
