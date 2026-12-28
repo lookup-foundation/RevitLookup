@@ -31,6 +31,7 @@
         <PackageReference Include="Avalonia.Desktop"/>
         <PackageReference Include="Avalonia.Fonts.Inter"/>
         <PackageReference Include="CommunityToolkit.Mvvm"/>
+        <PackageReference Include="Humanizer.Core"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.ColorPicker"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.DataGrid"/>

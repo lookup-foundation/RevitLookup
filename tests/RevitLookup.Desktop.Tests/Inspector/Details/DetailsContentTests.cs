@@ -113,7 +113,7 @@ internal sealed class DetailsContentTests
         var content = Create(CreateMember(new BooleanValue { Value = true, Text = "true" }) with { ComputationMilliseconds = 1.23456, AllocatedBytes = bytes });
 
         // Assert
-        await Assert.That(content.Performance.Select(fact => $"{fact.Name}: {fact.Text}")).IsEquivalentTo(["Time: 1.235 ms", $"Allocated size: {text}"], CollectionOrdering.Matching);
+        await Assert.That(content.Performance.Select(fact => $"{fact.Name}: {fact.Text}")).IsEquivalentTo(["Time: 1.23 ms", $"Allocated size: {text}"], CollectionOrdering.Matching);
         await Assert.That(content.Facts.Select(fact => fact.Name)).IsEquivalentTo(["Value", "Declared in"], CollectionOrdering.Matching);
     }
 

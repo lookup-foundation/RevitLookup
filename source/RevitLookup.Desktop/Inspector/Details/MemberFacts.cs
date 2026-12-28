@@ -34,9 +34,6 @@ internal static class MemberFacts
     private const double MillimetersPerFoot = 304.8;
     private const double MetersPerFoot = MillimetersPerFoot / 1000;
 
-    private const long BytesPerKilobyte = 1024;
-    private const long BytesPerMegabyte = BytesPerKilobyte * 1024;
-
     /// <summary>
     ///     Creates the facts about a member.
     /// </summary>
@@ -96,12 +93,12 @@ internal static class MemberFacts
 
         if (member.ComputationMilliseconds is { } milliseconds)
         {
-            yield return CreateNumber("Time", $"{milliseconds:0.000} ms");
+            yield return new Fact { Name = "Time", Text = PerformanceText.FormatTime(milliseconds) };
         }
 
         if (member.AllocatedBytes is { } bytes)
         {
-            yield return CreateAllocatedSize(bytes);
+            yield return new Fact { Name = "Allocated size", Text = PerformanceText.FormatSize(bytes) };
         }
     }
 
@@ -175,16 +172,6 @@ internal static class MemberFacts
         return member.Kind is MemberKind.Parameter
             ? CreateText("Access", member.CanWrite ? "Can be changed" : "Read-only")
             : CreateText("Declared in", TypeName.Format(member.DeclaringType));
-    }
-
-    private static Fact CreateAllocatedSize(long bytes)
-    {
-        return bytes switch
-        {
-            >= BytesPerMegabyte => CreateNumber("Allocated size", $"{(double)bytes / BytesPerMegabyte:0.#} MB"),
-            >= BytesPerKilobyte => CreateNumber("Allocated size", $"{(double)bytes / BytesPerKilobyte:0.#} KB"),
-            _ => CreateNumber("Allocated size", $"{bytes} B")
-        };
     }
 
     private static IEnumerable<Fact> CreatePreviousValue(InspectedMember member, string? text, int? decimalDigitCount)
