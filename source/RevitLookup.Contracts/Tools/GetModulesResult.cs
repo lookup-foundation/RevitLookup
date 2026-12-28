@@ -20,7 +20,7 @@ namespace RevitLookup.Contracts.Tools;
 public sealed record GetModulesResult
 {
     /// <summary>
-    ///     Gets or initializes the assemblies in the order of their load.
+    ///     Gets or initializes the assemblies in the order in which the process loaded them.
     /// </summary>
     public required IReadOnlyList<LoadedModule> Modules { get; init; }
 }

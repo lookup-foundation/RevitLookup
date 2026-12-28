@@ -15,12 +15,14 @@
 using Microsoft.Extensions.Logging;
 using Nerdbank.Streams;
 using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Events;
 using RevitLookup.Playground.Geometry;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Scripts;
 using RevitLookup.Playground.Search;
 using RevitLookup.Playground.Selection;
 using RevitLookup.Playground.Sessions;
@@ -33,9 +35,10 @@ namespace RevitLookup.Playground;
 ///     Represents the add-in of an emulated Revit.
 /// </summary>
 /// <remarks>The playground gives the contracts to the window process. A test of the window connects in the same process.</remarks>
-internal sealed class EmulatedAddin
+internal sealed class EmulatedAddin : IDisposable
 {
     private readonly DefaultValues _defaultValues;
+    private readonly RevitFolders _folders;
     private readonly ILogger _logger;
     private readonly ObjectMembers _members;
     private readonly RequestQueue _queue;
@@ -56,6 +59,7 @@ internal sealed class EmulatedAddin
         _queue = new RequestQueue(Revit, timeProvider);
         _members = new ObjectMembers(Revit.Catalog);
         _defaultValues = new DefaultValues(Revit.Session, Revit.Catalog);
+        _folders = new RevitFolders(revitVersion);
 
         var objects = new OpenObjects();
         var reader = new ObjectReader(Revit.Session, objects, _members, _defaultValues);
@@ -74,7 +78,7 @@ internal sealed class EmulatedAddin
             Selection = Selection,
             Geometry = new EmulatedGeometry(Revit, _queue, objects),
             Events = new EmulatedEvents(Revit, Selection, objects, timeProvider),
-            Tools = new EmulatedTools(Revit, _queue, objects)
+            Tools = new EmulatedTools(Revit, _queue, objects, _folders)
         };
     }
 
@@ -122,7 +126,8 @@ internal sealed class EmulatedAddin
             Session = CommandSession,
             Inspection = new EmulatedInspection(Revit, _queue, objects, _members, reader, new MemberEvaluator(Revit, _members, reader, _defaultValues)),
             Search = new EmulatedSearch(Revit, _queue, objects, reader),
-            Editing = new EmulatedEditing(Revit, _queue, objects, reader)
+            Editing = new EmulatedEditing(Revit, _queue, objects, reader),
+            Scripts = EmulatedSession.GetCapabilities(Revit.Session.RevitVersion).Contains(RevitCapability.Scripts) ? new EmulatedScripts(Revit, _queue, objects, reader, _members) : null
         };
     }
 
@@ -137,5 +142,12 @@ internal sealed class EmulatedAddin
         AddinServer.Open(addinStream, Contracts, _logger);
 
         return clientStream;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The add-in deletes the files with the settings of Revit.</remarks>
+    public void Dispose()
+    {
+        _folders.Dispose();
     }
 }

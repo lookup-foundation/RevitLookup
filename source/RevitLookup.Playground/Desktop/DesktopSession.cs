@@ -78,6 +78,7 @@ internal sealed class DesktopSession : IDisposable
         _launcher.Dispose();
 
         var previousRevit = Addin.Revit;
+        Addin.Dispose();
         Addin = CreateAddin(revitVersion, modelSize);
         Addin.Revit.Delay = previousRevit.Delay;
         Addin.Revit.Theme = previousRevit.Theme;
@@ -123,6 +124,7 @@ internal sealed class DesktopSession : IDisposable
     public void Dispose()
     {
         _launcher.Dispose();
+        Addin.Dispose();
     }
 
     private EmulatedAddin CreateAddin(int revitVersion, ModelSize modelSize)

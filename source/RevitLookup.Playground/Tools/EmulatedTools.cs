@@ -23,15 +23,14 @@ using RevitLookup.Playground.Sessions;
 namespace RevitLookup.Playground.Tools;
 
 /// <summary>
-///     Reads the modules and <c>Revit.ini</c> of the emulated Revit and runs the commands of its objects.
+///     Represents the modules, the files with the settings, and the commands of the emulated Revit.
 /// </summary>
 /// <param name="revit">The Revit with the document.</param>
 /// <param name="queue">The queue of the requests.</param>
 /// <param name="objects">The open objects.</param>
-internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, OpenObjects objects) : ITools
+/// <param name="folders">The folders with the settings.</param>
+internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, RevitFolders folders) : ITools
 {
-    private IReadOnlyList<ConfigurationEntry> _configuration = RevitIni.Create(revit.Session.RevitVersion);
-
     /// <inheritdoc />
     public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
     {
@@ -41,16 +40,7 @@ internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, Ope
     /// <inheritdoc />
     public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
     {
-        return Task.FromResult(new RevitConfiguration { Path = RevitIni.GetPath(revit.Session.RevitVersion), Entries = _configuration });
-    }
-
-    /// <inheritdoc />
-    /// <remarks>The next request reads the entries from the memory of the playground.</remarks>
-    public Task WriteConfigurationAsync(WriteConfigurationRequest request, CancellationToken cancellationToken)
-    {
-        _configuration = request.Entries;
-
-        return Task.CompletedTask;
+        return Task.FromResult(folders.GetConfiguration());
     }
 
     /// <inheritdoc />

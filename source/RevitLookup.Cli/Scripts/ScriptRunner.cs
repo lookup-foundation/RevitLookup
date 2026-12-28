@@ -1,0 +1,113 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Diagnostics;
+using RevitLookup.Cli.Members;
+using RevitLookup.Cli.Model;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Scripts;
+
+namespace RevitLookup.Cli.Scripts;
+
+/// <summary>
+///     Runs a compiled script and writes its output.
+/// </summary>
+/// <param name="scripts">The contract of the add-in.</param>
+/// <param name="style">The names in the messages and the form of the tables.</param>
+/// <param name="output">The writer of the standard output and the printed objects.</param>
+/// <param name="error">The writer of the standard error, the messages of Revit, and the messages about the printed objects.</param>
+internal sealed class ScriptRunner(IScripts scripts, ResponseStyle style, TextWriter output, TextWriter error)
+{
+    /// <summary>
+    ///     Runs a script.
+    /// </summary>
+    /// <param name="request">The compiled script and its arguments.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to end the script.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous run.
+    ///     The task result contains the exit code of the script.
+    /// </returns>
+    public async Task<ScriptResult> RunAsync(RunScriptRequest request, CancellationToken cancellationToken)
+    {
+        ScriptResult? result = null;
+
+        try
+        {
+            await foreach (var item in scripts.RunAsync(request, cancellationToken).WithCancellation(cancellationToken))
+            {
+                switch (item)
+                {
+                    case TextOutput text:
+                        await output.WriteAsync(text.Text);
+                        break;
+                    case ErrorOutput text:
+                        await error.WriteAsync(text.Text);
+                        break;
+                    case ObjectOutput target:
+                        await WriteObjectAsync(target);
+                        break;
+                    case FailureOutput failure:
+                        await error.WriteLineAsync(failure.IsRolledBack ? $"Revit rolled back the transaction: {failure.Text}" : $"Warning: {failure.Text}");
+                        break;
+                    case ExitOutput exit:
+                        result = new ScriptResult(exit.ExitCode, [..GetMessages(exit)]);
+                        break;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            await error.WriteLineAsync("The script is canceled. Revit undoes its changes when it ends.");
+            throw;
+        }
+
+        return result ?? throw new UnreachableException("The exit code is the last output of a script.");
+    }
+
+    private async Task WriteObjectAsync(ObjectOutput target)
+    {
+        await output.WriteAsync(target switch
+        {
+            { MemberPaths: { } memberPaths } => MemberText.FormatJson(target.Objects.Select(static item => (item.Path, item.Members)), memberPaths),
+            { Objects: [var onlyObject] } => MemberText.FormatTable(onlyObject.Members, style.HasAlignedColumns),
+            { Value: CollectionValue collection } => string.Concat(collection.FirstItems.Select(static item => $"{item}{Environment.NewLine}")),
+            _ => $"{target.Value.Text}{Environment.NewLine}"
+        });
+
+        if (target is { Value: CollectionValue { ItemCount: var itemCount, FirstItems: var firstItems } } && firstItems.Count < itemCount)
+        {
+            await error.WriteLineAsync($"Showing {firstItems.Count} of {itemCount} items.");
+        }
+
+        if (target is { MemberPaths: null, Objects: [{ Members: var members, MemberCount: var memberCount }] } && members.Count < memberCount)
+        {
+            await error.WriteLineAsync($"Showing {members.Count} of {memberCount} members. Select the members with their paths, for example Dump(\"{members[0].Name}\").");
+        }
+    }
+
+    private IEnumerable<string> GetMessages(ExitOutput exit)
+    {
+        if (exit.Exception is { } exception)
+        {
+            var position = exception.FilePath is null ? "" : $"{exception.FilePath}({exception.LineNumber}): ";
+
+            yield return $"{position}{exception.Type}: {exception.Message}";
+        }
+
+        if (exit.HasUndoneChanges)
+        {
+            yield return exit.Exception is null ? $"The changes are undone. Run the script with {style.Commit} to change the model." : "The changes are undone.";
+        }
+    }
+}

@@ -48,6 +48,7 @@ internal static class CommandLine
         Limit = "'--limit'",
         Fields = "'--json'",
         ListFields = "Run the command with '--json' and no value",
+        Commit = "'--commit'",
         HasAlignedColumns = true
     };
 
@@ -129,6 +130,7 @@ internal static class CommandLine
             new FindCommand(model),
             new GetCommand(model),
             new SetCommand(model),
+            new RunCommand(model),
             session,
             new McpCommand(connector),
             new BackgroundCommand()

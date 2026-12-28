@@ -12,15 +12,32 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Sessions;
+
+namespace RevitLookup.Tests;
 
 /// <summary>
-///     Represents the new entries of <c>Revit.ini</c>.
+///     Represents a session without documents.
 /// </summary>
-public sealed record WriteConfigurationRequest
+internal sealed class FakeSession : ISession
 {
-    /// <summary>
-    ///     Gets or initializes all entries of the file.
-    /// </summary>
-    public required IReadOnlyList<ConfigurationEntry> Entries { get; init; }
+    /// <inheritdoc />
+    public event EventHandler<SessionState>? StateChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
+    public event EventHandler<WindowRequest>? WindowRequested
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
+    public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
 }

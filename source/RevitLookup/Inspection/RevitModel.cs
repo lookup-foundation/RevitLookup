@@ -12,9 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Autodesk.Revit.Exceptions;
 using Autodesk.Revit.UI;
 using LookupEngine.Abstractions.Decomposition;
@@ -41,7 +41,8 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     private const string DocumentStart = "Document";
     private const string ApplicationStart = "Application";
 
-    private readonly ConcurrentDictionary<Type, PropertyInfo?> _validityProperties = new();
+    // The table doesn't prevent the unload of the types that a script declares
+    private readonly ConditionalWeakTable<Type, Func<object, bool>> _validityChecks = new();
 
     /// <inheritdoc />
     public event EventHandler? DocumentClosed
@@ -143,9 +144,7 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
             return element.IsValidObject;
         }
 
-        var property = _validityProperties.GetOrAdd(value.GetType(), static type => type.GetProperty(nameof(Element.IsValidObject), typeof(bool)));
-
-        return property?.GetValue(value) is not false;
+        return _validityChecks.GetValue(value.GetType(), CreateValidityCheck).Invoke(value);
     }
 
     /// <inheritdoc />
@@ -209,5 +208,12 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     public void RunInTransaction(Document document, string name, Func<bool> call)
     {
         MemberTransaction.Run(document, name, call);
+    }
+
+    private static Func<object, bool> CreateValidityCheck(Type type)
+    {
+        return type.GetProperty(nameof(Element.IsValidObject), typeof(bool)) is { } property
+            ? value => property.GetValue(value) is not false
+            : static _ => true;
     }
 }

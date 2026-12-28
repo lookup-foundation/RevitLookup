@@ -58,6 +58,7 @@
 
         <!-- User interface -->
         <PackageVersion Include="LookupFoundation.UI.Avalonia" Version="0.1.1-preview.1"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.DataGrid" Version="0.1.1-preview.1"/>
         <PackageVersion Include="LookupFoundation.UI.Avalonia.Inspection" Version="0.1.1-preview.1"/>
         <PackageVersion Include="LookupFoundation.UI.Avalonia.TreeDataGrid" Version="0.1.1-preview.1"/>
         <PackageVersion Include="Avalonia.Desktop" Version="12.2.2"/>
@@ -91,6 +92,7 @@
         <PackageVersion Include="BenchmarkDotNet" Version="0.15.8"/>
         <PackageVersion Include="Avalonia.Headless" Version="12.2.2"/>
         <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0"/>
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0"/>
     </ItemGroup>
 
     <!-- Development dependencies -->

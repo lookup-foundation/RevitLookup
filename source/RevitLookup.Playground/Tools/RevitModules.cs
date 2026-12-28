@@ -39,7 +39,7 @@ internal static class RevitModules
     ///     Creates the assemblies.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
-    /// <returns>The assemblies in the order of their load contexts.</returns>
+    /// <returns>The assemblies in the order of their loading.</returns>
     public static IReadOnlyList<LoadedModule> Create(int revitVersion)
     {
         IEnumerable<LoadedModule> modules = [.. CreateRuntimeModules(revitVersion), .. CreateRevitModules(revitVersion), .. CreateAddinModules(revitVersion)];
@@ -87,7 +87,7 @@ internal static class RevitModules
             .. CreateAddin("Dynamo", $@"C:\Program Files\Autodesk\Revit {revitVersion}\AddIns\DynamoForRevit", ("DynamoCore", "3.4.0.0"), ("DynamoCoreWpf", "3.4.0.0"), ("DynamoRevitDS", "3.4.0.0"), ("Newtonsoft.Json", "13.0.0.0"), ("ProtoGeometry", "3.4.0.0"), ("RevitNodes", "3.4.0.0"), ("RevitServices", "3.4.0.0")),
             .. CreateAddin("Office Tools", $@"{addinsFolder}\{revitVersion}\OfficeTools", ("OfficeTools", "1.4.0.0"), ("DoorTools", "1.4.0.0"), ("CommunityToolkit.Mvvm", "8.2.0.0"), ("Newtonsoft.Json", "13.0.0.0")),
             .. CreateAddin("Batch Print", $@"{addinsFolder}\{revitVersion}\BatchPrint", ("BatchPrint", "2.1.0.0"), ("Newtonsoft.Json", "12.0.0.0"), ("PdfSharp", "1.50.5147.0")),
-            new LoadedModule { Name = "Microsoft.Scripting.Generated", Version = "0.0.0.0", LoadContext = GetDefaultContext(revitVersion) }
+            new LoadedModule { Name = "Microsoft.Scripting.Generated", Version = "0.0.0.0", FullName = GetFullName("Microsoft.Scripting.Generated", "0.0.0.0"), LoadContext = GetDefaultContext(revitVersion) }
         ];
 
         IEnumerable<LoadedModule> CreateAddin(string name, string folder, params IEnumerable<(string Name, string Version)> assemblies)
@@ -125,6 +125,21 @@ internal static class RevitModules
 
     private static LoadedModule CreateModule(string name, string version, string loadContext, string folder)
     {
-        return new LoadedModule { Name = name, Version = version, LoadContext = loadContext, Path = $@"{folder}\{name}.dll" };
+        return new LoadedModule { Name = name, Version = version, FullName = GetFullName(name, version), LoadContext = loadContext, Path = $@"{folder}\{name}.dll" };
+    }
+
+    private static string GetFullName(string name, string version)
+    {
+        var publicKeyToken = name switch
+        {
+            "mscorlib" or "System" or "System.Core" or "System.Data" or "System.Numerics" or "System.Windows.Forms" or "System.Xaml" or "System.Xml" or "System.Xml.Linq" => "b77a5c561934e089",
+            "PresentationCore" or "PresentationFramework" or "UIAutomationTypes" or "WindowsBase" => "31bf3856ad364e35",
+            "System.Private.CoreLib" => "7cec85d7bea7798e",
+            "System.Private.Uri" or "System.Runtime" => "b03f5f7f11d50a3a",
+            "Newtonsoft.Json" => "30ad4fe6b2a6aeed",
+            _ => "null"
+        };
+
+        return $"{name}, Version={version}, Culture=neutral, PublicKeyToken={publicKeyToken}";
     }
 }

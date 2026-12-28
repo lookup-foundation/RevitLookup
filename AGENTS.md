@@ -13,6 +13,7 @@ The window and the command line are separate processes that exchange data with t
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
 * Never open a transaction to read a member.
+* Never store a type or an object of a script after its run. A reference prevents the unload of the script.
 * Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
 * Develop the window against `RevitLookup.Playground`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
 * Version the contracts. A test fixes the names of their methods and fields.
@@ -81,14 +82,14 @@ Never change the following identifiers:
 
 * `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, the commands that require the interface of Revit, and the geometry in the views.
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects.
-* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, and the registration of a Revit in the background process.
+* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the registration of a Revit in the background process, and the load context of a script.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Playground` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages.
 * `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, and the types and the commands that the descriptors describe.
-* `tests/RevitLookup.Tests` — the logic of the add-in that does not call the Revit API: the queue of the Revit thread, the open objects, the values, the tree, the search, and the selection.
+* `tests/RevitLookup.Tests` — the logic of the add-in that does not call the Revit API: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, and the scripts.
 * `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members, and the time of the tree without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.

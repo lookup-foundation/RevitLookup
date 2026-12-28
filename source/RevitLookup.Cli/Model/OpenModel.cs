@@ -16,11 +16,13 @@ using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Members;
 using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Paths;
+using RevitLookup.Cli.Scripts;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Sessions;
 
@@ -108,7 +110,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
     {
         using var revit = await ConnectAsync(query.Selection, cancellationToken);
         var members = new MemberReader(revit.Client, query.Limit, style);
-        var values = await Task.WhenAll(query.Paths.Select(path => members.ReadPathAsync(PathText.Normalize(path), revit.DocumentId, cancellationToken)));
+        var values = await Task.WhenAll(query.Paths.Select(path => members.ReadPathAsync(InspectionPath.Normalize(path), revit.DocumentId, cancellationToken)));
         var messages = values.SelectMany(value => value.Value is CollectionValue { ItemCount: var itemCount } ? GetCountMessages(Math.Min(itemCount, query.Limit), itemCount, "items").Select(message => $"{value.Path}: {message}") : []);
 
         if (query.Fields is { } fields)
@@ -136,7 +138,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
     public async Task<ModelResponse> SetAsync(ParameterAssignment assignment, CancellationToken cancellationToken)
     {
         using var revit = await ConnectAsync(assignment.Selection, cancellationToken);
-        var elements = await Task.WhenAll(assignment.ElementIds.Distinct().Select(id => revit.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = PathText.Normalize(id), DocumentId = revit.DocumentId }, cancellationToken)));
+        var elements = await Task.WhenAll(assignment.ElementIds.Distinct().Select(id => revit.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = InspectionPath.Normalize(id), DocumentId = revit.DocumentId }, cancellationToken)));
 
         var result = await revit.Client.Editing.WriteAsync(new WriteMembersRequest
         {
@@ -147,6 +149,52 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         var rows = result.Objects.SelectMany(static element => element.Members, (element, member) => new[] { paths[element.ObjectId], member.Name, member.Value?.Text ?? "" });
 
         return new ModelResponse(TextTable.Format(["ID", "PARAMETER", "VALUE"], rows, style.HasAlignedColumns), [..result.Warnings.Select(static warning => $"Warning: {warning}")]);
+    }
+
+    /// <summary>
+    ///     Compiles a script, runs it in Revit, and writes its output during the run.
+    /// </summary>
+    /// <param name="call">The script and its arguments.</param>
+    /// <param name="output">The writer of the standard output and the printed objects.</param>
+    /// <param name="error">The writer of the standard error, the messages of Revit, and the messages about the printed objects.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to end the script.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous run.
+    ///     The task result contains the exit code of the script.
+    /// </returns>
+    /// <exception cref="CommandException">The file doesn't exist or isn't a C# file, the call selects no Revit or no document, Revit can't run scripts, or the script has compilation errors.</exception>
+    public async Task<ScriptResult> RunAsync(ScriptCall call, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    {
+        var script = new FileInfo(call.Path);
+        if (!script.Exists)
+        {
+            throw new CommandException($"The script '{call.Path}' is not found. Write the path of a C# file.");
+        }
+
+        if (!script.Extension.Equals(".cs", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new CommandException($"The script '{call.Path}' requires the extension '.cs'.");
+        }
+
+        using var revit = await ConnectAsync(call.Selection, cancellationToken);
+        if (!revit.Session.Capabilities.Contains(RevitCapability.Scripts))
+        {
+            throw new CommandException($"A script requires Revit 2025 or later. The session is Revit {revit.Session.RevitVersion}.");
+        }
+
+        var references = await revit.Client.Scripts.GetReferencesAsync(cancellationToken);
+        using var build = await ScriptBuild.CreateAsync(script, references, cancellationToken);
+        var runner = new ScriptRunner(revit.Client.Scripts, style, output, error);
+
+        return await runner.RunAsync(new RunScriptRequest
+        {
+            AssemblyPath = build.AssemblyPath,
+            Arguments = call.Arguments,
+            DocumentId = revit.DocumentId,
+            ShouldCommit = call.ShouldCommit,
+            MaxItemCount = LimitOption.DefaultLimit,
+            MaxTextLength = MemberText.MaxCellLength
+        }, cancellationToken);
     }
 
     private static OpenDocument? SelectDocument(IReadOnlyList<OpenDocument> documents, string? title)
@@ -169,7 +217,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         {
             var state = await client.InitializeAsync(cancellationToken);
 
-            return new ConnectedRevit(client, SelectDocument(state.Documents, selection.Document)?.Id);
+            return new ConnectedRevit(client, state, SelectDocument(state.Documents, selection.Document)?.Id);
         }
         catch
         {

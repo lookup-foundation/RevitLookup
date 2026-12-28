@@ -39,8 +39,8 @@ internal sealed class ContractNameTests
     [Arguments(typeof(ISelection), "selection/select", "selection/show", "selection/pick", "selection/changed")]
     [Arguments(typeof(IGeometry), "geometry/draw", "geometry/hide", "geometry/changed")]
     [Arguments(typeof(IEvents), "events/getNames", "events/subscribe", "events/raised")]
-    [Arguments(typeof(ITools), "tools/getModules", "tools/getConfiguration", "tools/writeConfiguration", "tools/runAction")]
-    [Arguments(typeof(IScripts), "scripts/run")]
+    [Arguments(typeof(ITools), "tools/getModules", "tools/getConfiguration", "tools/runAction")]
+    [Arguments(typeof(IScripts), "scripts/getReferences", "scripts/run")]
     [Arguments(typeof(ISessionTable), "sessionTable/register", "sessionTable/list", "sessionTable/connect")]
     [Arguments(typeof(IClientConnector), "client/connect")]
     public async Task Names_Contract_MatchProtocol(Type contract, params string[] names)

@@ -12,12 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Cli.Tests.Scripts;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Mcp;
 
@@ -34,7 +37,7 @@ internal sealed class ModelServerTests
 
         // Assert
         var hints = tools.OrderBy(static tool => tool.Name).Select(static tool => (tool.Name, tool.ProtocolTool.Annotations?.ReadOnlyHint, tool.ProtocolTool.Annotations?.DestructiveHint));
-        await Assert.That(hints).IsEquivalentTo([("find", true, null), ("get", true, null), ("sessions", true, null), ("set", (bool?)false, (bool?)true)]);
+        await Assert.That(hints).IsEquivalentTo([("find", true, null), ("get", true, null), ("run", (bool?)false, (bool?)true), ("sessions", true, null), ("set", (bool?)false, (bool?)true)]);
     }
 
     [Test]
@@ -177,6 +180,114 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    public async Task Run_ScriptWithoutCommit_ReturnsOutputAndUndoesChanges(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var script = new ScriptFile("""
+                                          using RevitLookup.Playground.Scripts;
+                                          EmulatedModel.SetParameter(875267, "Comments", args[0]);
+                                          Console.WriteLine("Written");
+                                          Console.Error.WriteLine(args[1]);
+                                          EmulatedModel.GetElement(875267).Dump("Width");
+                                          """);
+
+        // Act
+        var result = await agent.CallForTextsAsync("run", $$"""{ "script": "{{JsonEncodedText.Encode(script.Path)}}", "arguments": ["Checked", "Level 1"] }""", cancellationToken);
+        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(agent.Requests).IsEquivalentTo(["run"]);
+            await Assert.That(result.IsError).IsFalse();
+            await Assert.That(result.Texts).IsEquivalentTo(
+            [
+                "Written\nLevel 1\n[\n    { \"$path\": \"875267\", \"Width\": 1.2171916010498687 }\n]",
+                "The changes are undone. Run the script with 'commit' to change the model."
+            ], CollectionOrdering.Matching);
+            await Assert.That(comments.Output).IsEqualTo($"null{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    [Arguments(false, "null")]
+    [Arguments(true, "Checked")]
+    public async Task Run_ScriptWithCommit_AsksPersonFirst(bool isConfirmed, string expectedComments, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        agent.IsChangeConfirmed = isConfirmed;
+        using var script = new ScriptFile("""RevitLookup.Playground.Scripts.EmulatedModel.SetParameter(875267, "Comments", "Checked");""");
+
+        // Act
+        await agent.CallAsync("run", $$"""{ "script": "{{JsonEncodedText.Encode(script.Path)}}", "commit": true }""", cancellationToken);
+        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+
+        // Assert
+        await Assert.That(comments.Output).IsEqualTo($"{expectedComments}{Environment.NewLine}");
+    }
+
+    [Test]
+    public async Task Run_FailedScript_ReturnsErrorWithLine(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var script = new ScriptFile("int width = \"wide\";");
+        var arguments = $$"""{ "script": "{{JsonEncodedText.Encode(script.Path)}}" }""";
+
+        // Act
+        var compilation = await agent.CallForTextsAsync("run", arguments, cancellationToken);
+        script.Write("""
+                     Console.WriteLine("Started");
+                     throw new InvalidOperationException("No level");
+                     """);
+        var exception = await agent.CallForTextsAsync("run", arguments, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(compilation.IsError).IsTrue();
+            await Assert.That(compilation.Texts).IsEquivalentTo([$"{script.Path}(1,13): error CS0029: Cannot implicitly convert type 'string' to 'int'"]);
+            await Assert.That(exception.IsError).IsTrue();
+            await Assert.That(exception.Texts).IsEquivalentTo(["Started", $"{script.Path}(2): System.InvalidOperationException: No level\nThe exit code of the script is 1."], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Run_LongOutput_ReturnsFirstLinesAndFullSize(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        using var script = new ScriptFile("""
+                                          for (var index = 0; index < 100_000; index++)
+                                          {
+                                              Console.Write("123456789\n");
+                                          }
+                                          """);
+
+        // Act
+        var result = await agent.CallForTextsAsync("run", $$"""{ "script": "{{JsonEncodedText.Encode(script.Path)}}" }""", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.IsError).IsFalse();
+            await Assert.That(result.Texts[0]).StartsWith("123456789\n");
+            await Assert.That(result.Texts[0].Length).IsEqualTo(17_999);
+            await Assert.That(result.Texts[1]).StartsWith($"The response is cut. Showing 17,999 of 999,999 characters, about 10,000 of 555,555 tokens.");
+        }
+    }
+
+    [Test]
     public async Task Get_SeveralSessions_ListsSessionsAndRequestsArgument(CancellationToken cancellationToken)
     {
         // Arrange
@@ -259,6 +370,9 @@ internal sealed class ModelServerTests
     [Arguments("find", """{ "limit": 0 }""", "The argument 'limit' requires a whole number from 1.")]
     [Arguments("find", """{ "where": ["Length"] }""", "The condition 'Length' requires a parameter, a sign (= != > >= < <=), and a value, for example \"Length > 5000\".")]
     [Arguments("find", """{ "document": "Closed" }""", "The document 'Closed' is closed. Open it in Revit, or select an open one: 'Snowdon Towers Sample Architectural.rvt'.")]
+    [Arguments("run", """{ "arguments": ["Level 1"] }""", "The argument 'script' is required.")]
+    [Arguments("run", """{ "script": "missing.cs" }""", "The script 'missing.cs' is not found. Write the path of a C# file.")]
+    [Arguments("run", """{ "script": "missing.cs", "commit": "yes" }""", "The argument 'commit' requires true or false.")]
     [Arguments("set", """{ "ids": [875267], "parameters": { "Mark": null } }""", "The argument 'parameters' requires an object with names and texts, for example { \"Mark\": \"W-12\" }.")]
     public async Task Call_WrongArguments_ReturnsNextAction(string tool, string arguments, string expectedText, CancellationToken cancellationToken)
     {

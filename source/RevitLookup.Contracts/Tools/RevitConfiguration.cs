@@ -15,17 +15,24 @@
 namespace RevitLookup.Contracts.Tools;
 
 /// <summary>
-///     Represents the contents of <c>Revit.ini</c>.
+///     Represents the files that contain the settings of the running Revit.
 /// </summary>
+/// <remarks>Each file can be missing.</remarks>
 public sealed record RevitConfiguration
 {
     /// <summary>
-    ///     Gets or initializes the path of the file.
+    ///     Gets or initializes the path of <c>Revit.ini</c> of the user.
     /// </summary>
     public required string Path { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the entries in the order of the file.
+    ///     Gets or initializes the path of <c>Revit.ini</c> that Revit copies for a new user.
     /// </summary>
-    public required IReadOnlyList<ConfigurationEntry> Entries { get; init; }
+    public required string DefaultPath { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the path of the journal that the running Revit writes.
+    /// </summary>
+    /// <remarks>The folder contains the journals of the previous starts.</remarks>
+    public required string JournalPath { get; init; }
 }
