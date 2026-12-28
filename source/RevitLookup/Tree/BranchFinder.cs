@@ -23,7 +23,7 @@ using RevitLookup.Inspection.Values;
 namespace RevitLookup.Tree;
 
 /// <summary>
-///     Finds the place of an object in the tree.
+///     Finds the places of objects in the tree.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="model">The model that finds the elements.</param>
@@ -33,22 +33,30 @@ namespace RevitLookup.Tree;
 internal sealed class BranchFinder<TDocument>(IRevitModel<TDocument> model, IRevitElements<TDocument> elements, IRevitEntryPoints entryPoints) where TDocument : class
 {
     /// <summary>
-    ///     Finds the row of an object, or the row of the element or the document that its path starts with.
+    ///     Finds the row of each object, or the row of the element or the document that its path starts with.
     /// </summary>
-    /// <param name="source">The object.</param>
+    /// <param name="sources">The objects. The source of a missing object is <see langword="null" />.</param>
     /// <param name="grouping">The grouping of the elements.</param>
     /// <param name="indexes">The indexes of the open documents in the order of their rows.</param>
     /// <returns>The steps of the request. The last step returns the rows from the first level.</returns>
-    public IEnumerable<GetBranchResult?> Find(InspectedSource<TDocument> source, TreeGrouping grouping, IReadOnlyList<ElementIndex<TDocument>> indexes)
+    public IEnumerable<GetBranchesResult?> Find(IEnumerable<InspectedSource<TDocument>?> sources, TreeGrouping grouping, IReadOnlyList<ElementIndex<TDocument>> indexes)
     {
-        var rows = new List<BranchRow>();
+        var branches = new List<ObjectBranch>();
 
-        foreach (var _ in AddRows(source, grouping, indexes, rows))
+        foreach (var source in sources)
         {
+            var rows = new List<BranchRow>();
+
+            foreach (var _ in source is null ? [] : AddRows(source, grouping, indexes, rows))
+            {
+                yield return null;
+            }
+
+            branches.Add(new ObjectBranch { Rows = rows });
             yield return null;
         }
 
-        yield return new GetBranchResult { Rows = rows };
+        yield return new GetBranchesResult { Branches = branches };
     }
 
     private IEnumerable<object?> AddRows(InspectedSource<TDocument> source, TreeGrouping grouping, IReadOnlyList<ElementIndex<TDocument>> indexes, List<BranchRow> rows)

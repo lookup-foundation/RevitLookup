@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Playground.Editing;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Tree;
@@ -234,7 +235,7 @@ internal sealed class EmulatedTreeTests
     [Arguments(TreeGrouping.Class, "875211", "Wall")]
     [Arguments(TreeGrouping.Category, "875211.Geometry[0].GetEnumerator()[0].Faces[0]", "Walls")]
     [Arguments(TreeGrouping.Category, "875211.Location.Curve.GetEndPoint()[0]", "Walls")]
-    public async Task GetBranch_WallOrItsPart_ReturnsPlacesOfWall(TreeGrouping grouping, string path, string expectedGroup, CancellationToken cancellationToken)
+    public async Task GetBranches_WallOrItsPart_ReturnsPlacesOfWall(TreeGrouping grouping, string path, string expectedGroup, CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
@@ -261,7 +262,7 @@ internal sealed class EmulatedTreeTests
     [Arguments("UIApplication.ActiveUIDocument", "Autodesk Revit 2027", "UIApplication")]
     [Arguments("Ribbon[\"Architecture\"]", "Autodesk Revit 2027", "UI components", "Architecture")]
     [Arguments("875211.WallType")]
-    public async Task GetBranch_OtherObject_ReturnsPlacesOfItsRows(string path, params string[] expectedNames)
+    public async Task GetBranches_OtherObject_ReturnsPlacesOfItsRows(string path, params string[] expectedNames)
     {
         // Arrange
         var cancellationToken = TestContext.Current!.Execution.CancellationToken;
@@ -276,7 +277,7 @@ internal sealed class EmulatedTreeTests
     }
 
     [Test]
-    public async Task GetBranch_LevelOfSecondDocument_ReturnsPlacesInThisDocument(CancellationToken cancellationToken)
+    public async Task GetBranches_LevelOfSecondDocument_ReturnsPlacesInThisDocument(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
@@ -292,7 +293,28 @@ internal sealed class EmulatedTreeTests
     }
 
     [Test]
-    public async Task GetBranch_ClosedDocument_IsRejected(CancellationToken cancellationToken)
+    public async Task GetBranches_DeletedElementBetweenOthers_ReturnsBranchOfEachObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var levels = connection.Addin.Revit.Session.Document!.GetElements("Levels").Take(3).ToArray();
+        var objectIds = new List<string>();
+
+        foreach (var level in levels)
+        {
+            objectIds.Add((await connection.OpenAsync($"{level.Id}", cancellationToken)).ObjectId);
+        }
+
+        // Act
+        EmulatedEditing.Delete(connection.Addin.Revit, [levels[1]]);
+        var result = await connection.Client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = objectIds, Grouping = TreeGrouping.Category }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Branches.Select(static branch => branch.Rows.Count)).IsEquivalentTo([3, 0, 3], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task GetBranches_ClosedDocument_IsEmpty(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
@@ -300,10 +322,23 @@ internal sealed class EmulatedTreeTests
         connection.Addin.Revit.IsDocumentOpen = false;
 
         // Act
-        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Tree.GetBranchAsync(new GetBranchRequest { ObjectId = document.ObjectId, Grouping = TreeGrouping.Category }, cancellationToken));
+        var result = await connection.Client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [document.ObjectId], Grouping = TreeGrouping.Category }, cancellationToken);
 
         // Assert
-        await Assert.That(error).IsTypeOf<DocumentClosedError>();
+        await Assert.That(result.Branches.Single().Rows).IsEmpty();
+    }
+
+    [Test]
+    public async Task GetBranches_ReleasedObject_IsRejected(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = ["o:unknown"], Grouping = TreeGrouping.Category }, cancellationToken));
+
+        // Assert
+        await Assert.That(error).IsTypeOf<NotFoundError>();
     }
 
     [Test]
@@ -323,12 +358,12 @@ internal sealed class EmulatedTreeTests
 
     private static async Task<IReadOnlyList<TreeRow>> ReadBranchAsync(EmulatedConnection connection, string objectId, TreeGrouping grouping, CancellationToken cancellationToken)
     {
-        var branch = await connection.Client.Tree.GetBranchAsync(new GetBranchRequest { ObjectId = objectId, Grouping = grouping }, cancellationToken);
+        var result = await connection.Client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [objectId], Grouping = grouping }, cancellationToken);
         var roots = await connection.Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, cancellationToken);
         var level = roots.Rows;
         var rows = new List<TreeRow>();
 
-        foreach (var place in branch.Rows)
+        foreach (var place in result.Branches.Single().Rows)
         {
             var row = level[place.Index];
             await Assert.That(row.RowId).IsEqualTo(place.RowId);

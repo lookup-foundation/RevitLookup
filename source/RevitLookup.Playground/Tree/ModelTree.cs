@@ -67,39 +67,57 @@ internal sealed class ModelTree
     }
 
     /// <summary>
-    ///     Finds the place of an object, or of the element or the document that its path starts with.
+    ///     Finds the place of each object, or of the element or the document that its path starts with.
     /// </summary>
-    /// <param name="openObject">The object.</param>
+    /// <param name="openObjects">The objects. A missing object is <see langword="null" />.</param>
     /// <returns>The rows from the first level, or an empty list if the tree contains neither.</returns>
-    public IReadOnlyList<BranchRow> FindRows(OpenObject openObject)
+    public IReadOnlyList<ObjectBranch> FindBranches(IReadOnlyList<OpenObject?> openObjects)
     {
-        if (openObject.IsFromEvent)
-        {
-            return [];
-        }
+        var owners = openObjects.Select(FindOwner).ToArray();
+        var rows = owners.OfType<SampleObject>().Distinct().ToDictionary(static owner => owner, static _ => (IReadOnlyList<BranchRow>)[]);
+        AddRows(Root, [], rows);
 
-        var owner = openObject.Element ?? openObject.Document ?? GetObjects(Revit)
-            .Where(item => item.Key is { } key && openObject.Path.StartsWith(key, StringComparison.Ordinal) && (openObject.Path.Length == key.Length || openObject.Path[key.Length] is '.' or '['))
-            .MaxBy(static item => item.Key!.Length);
-
-        return owner is null ? [] : FindRows(Root, owner);
+        return [..owners.Select(owner => new ObjectBranch { Rows = owner is null ? [] : rows[owner] })];
     }
 
+    private SampleObject? FindOwner(OpenObject? openObject)
+    {
+        if (openObject is null or { IsFromEvent: true })
+        {
+            return null;
+        }
+
+        return openObject.Element ?? openObject.Document ?? GetObjects(Revit)
+            .Where(item => item.Key is { } key && openObject.Path.StartsWith(key, StringComparison.Ordinal) && (openObject.Path.Length == key.Length || openObject.Path[key.Length] is '.' or '['))
+            .MaxBy(static item => item.Key!.Length);
+    }
+
+    /// <summary>
+    ///     Adds the first place of each object below a branch.
+    /// </summary>
     /// <remarks>The elements of the active view have their places in the groups.</remarks>
-    private static IReadOnlyList<BranchRow> FindRows(TreeBranch parent, SampleObject item)
+    private static void AddRows(TreeBranch parent, IReadOnlyList<BranchRow> parentRows, Dictionary<SampleObject, IReadOnlyList<BranchRow>> rows)
     {
         foreach (var (index, child) in parent.Children.Index())
         {
-            var isFound = child is SampleObject childItem ? childItem == item : child is TreeBranch { Item: { } branchItem } && branchItem == item;
-            IReadOnlyList<BranchRow> rows = isFound || child is not TreeBranch { Item: not SampleElement } branch ? [] : FindRows(branch, item);
-
-            if (isFound || rows.Count > 0)
+            var item = child switch
             {
-                return [new BranchRow { Index = index, RowId = parent.GetRowId(child) }, ..rows];
-            }
-        }
+                TreeBranch childBranch => childBranch.Item,
+                SampleObject childItem => childItem
+            };
 
-        return [];
+            if (item is not null && rows.TryGetValue(item, out var itemRows) && itemRows.Count == 0)
+            {
+                rows[item] = CreateRows();
+            }
+
+            if (child is TreeBranch { Item: not SampleElement } branch)
+            {
+                AddRows(branch, CreateRows(), rows);
+            }
+
+            IReadOnlyList<BranchRow> CreateRows() => [..parentRows, new BranchRow { Index = index, RowId = parent.GetRowId(child) }];
+        }
     }
 
     private static IEnumerable<SampleObject> GetObjects(TreeChild child)

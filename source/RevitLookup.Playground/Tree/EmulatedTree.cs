@@ -68,15 +68,27 @@ internal sealed class EmulatedTree : ITree
     }
 
     /// <inheritdoc />
-    public Task<GetBranchResult> GetBranchAsync(GetBranchRequest request, CancellationToken cancellationToken)
+    public Task<GetBranchesResult> GetBranchesAsync(GetBranchesRequest request, CancellationToken cancellationToken)
     {
-        return _queue.RunAsync(() => new GetBranchResult { Rows = GetTree(request.Grouping).FindRows(_objects.Get(request.ObjectId)) }, cancellationToken);
+        return _queue.RunAsync(() => new GetBranchesResult { Branches = GetTree(request.Grouping).FindBranches([..request.ObjectIds.Select(FindObject)]) }, cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<TreeRows> FindAsync(FindRowsRequest request, CancellationToken cancellationToken)
     {
         return _queue.RunAsync(() => CreateRows(Find(request.Text).Root, request.Skip, request.Take), cancellationToken);
+    }
+
+    private OpenObject? FindObject(string id)
+    {
+        try
+        {
+            return _objects.Get(id);
+        }
+        catch (ContractException exception) when (exception.Error is ObjectDeletedError or DocumentClosedError)
+        {
+            return null;
+        }
     }
 
     private FoundTree Find(string text)

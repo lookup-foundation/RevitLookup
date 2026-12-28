@@ -98,9 +98,24 @@ internal sealed class TreeClient : IDisposable
     /// </returns>
     public async Task<IReadOnlyList<BranchRow>> GetBranchAsync(string objectId, TreeGrouping grouping, CancellationToken cancellationToken)
     {
-        var result = await Connection.CompleteAsync(Tree.GetBranchAsync(new GetBranchRequest { ObjectId = objectId, Grouping = grouping }, cancellationToken));
+        return (await GetBranchesAsync([objectId], grouping, cancellationToken)).Single().Rows;
+    }
 
-        return result.Rows;
+    /// <summary>
+    ///     Finds the places of objects.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="grouping">The grouping of the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the branch of each object.
+    /// </returns>
+    public async Task<IReadOnlyList<ObjectBranch>> GetBranchesAsync(IReadOnlyList<string> objectIds, TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        var result = await Connection.CompleteAsync(Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = objectIds, Grouping = grouping }, cancellationToken));
+
+        return result.Branches;
     }
 
     /// <summary>

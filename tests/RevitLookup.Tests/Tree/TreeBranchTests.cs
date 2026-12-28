@@ -48,7 +48,7 @@ internal sealed class TreeBranchTests : IDisposable
     [Arguments(TreeGrouping.UnknownFutureValue, "301", "d:1.rvt", "Doors", "Door 1")]
     [Arguments(TreeGrouping.Category, "501", "d:1.rvt", "Floor Plan: Level 1")]
     [Arguments(TreeGrouping.Category, "Document", "d:1.rvt")]
-    public async Task GetBranch_ObjectWithRow_ReturnsPlacesOfItsRows(TreeGrouping grouping, string path, params string[] expectedNames)
+    public async Task GetBranches_ObjectWithRow_ReturnsPlacesOfItsRows(TreeGrouping grouping, string path, params string[] expectedNames)
     {
         // Arrange
         var cancellationToken = TestContext.Current!.Execution.CancellationToken;
@@ -70,7 +70,7 @@ internal sealed class TreeBranchTests : IDisposable
     [Arguments("201.GetGeometryObjectFromReference()", "201")]
     [Arguments("201.GlobalPoint", "201")]
     [Arguments("Document.Settings.Categories[3]", "d:1.rvt")]
-    public async Task GetBranch_ObjectWithoutRow_ReturnsItsOwner(string path, string expectedName, CancellationToken cancellationToken)
+    public async Task GetBranches_ObjectWithoutRow_ReturnsItsOwner(string path, string expectedName, CancellationToken cancellationToken)
     {
         // Arrange
         var objectId = _client.Connection.Objects.Registry.Add(new InspectedSource<SampleDocument>(new SampleLayer("Face", width: 0), _client.Document, path));
@@ -88,7 +88,7 @@ internal sealed class TreeBranchTests : IDisposable
     [Arguments("Application.Documents", "Autodesk Revit 2027", "SampleColor")]
     [Arguments("Ribbon[\"Structure\"][\"Wall\"].Text", "Autodesk Revit 2027", "UI components", "Structure", "Wall")]
     [Arguments("Rules[\"Unused materials\"]", "Autodesk Revit 2027", "Performance adviser", "Unused materials")]
-    public async Task GetBranch_ObjectOfRevit_ReturnsPlacesAfterDocuments(string path, params string[] expectedNames)
+    public async Task GetBranches_ObjectOfRevit_ReturnsPlacesAfterDocuments(string path, params string[] expectedNames)
     {
         // Arrange
         var cancellationToken = TestContext.Current!.Execution.CancellationToken;
@@ -108,7 +108,7 @@ internal sealed class TreeBranchTests : IDisposable
     }
 
     [Test]
-    public async Task GetBranch_ElementOfSecondDocument_ReturnsItsPlaceInThisDocument(CancellationToken cancellationToken)
+    public async Task GetBranches_ElementOfSecondDocument_ReturnsItsPlaceInThisDocument(CancellationToken cancellationToken)
     {
         // Arrange
         var secondDocument = _client.Connection.Model.OpenDocument("d:2");
@@ -128,7 +128,7 @@ internal sealed class TreeBranchTests : IDisposable
     }
 
     [Test]
-    public async Task GetBranch_ObjectOfLinkedDocument_IsEmpty(CancellationToken cancellationToken)
+    public async Task GetBranches_ObjectOfLinkedDocument_IsEmpty(CancellationToken cancellationToken)
     {
         // Arrange
         var linkedDocument = new SampleDocument("d:3");
@@ -156,7 +156,7 @@ internal sealed class TreeBranchTests : IDisposable
     [Test]
     [Arguments(TreeGrouping.Category)]
     [Arguments(TreeGrouping.Level)]
-    public async Task GetBranch_ElementType_IsInGroupsOfClassesOnly(TreeGrouping grouping, CancellationToken cancellationToken)
+    public async Task GetBranches_ElementType_IsInGroupsOfClassesOnly(TreeGrouping grouping, CancellationToken cancellationToken)
     {
         // Arrange
         var wallType = await _client.Connection.OpenAsync("101", cancellationToken);
@@ -169,7 +169,7 @@ internal sealed class TreeBranchTests : IDisposable
     }
 
     [Test]
-    public async Task GetBranch_ValueOfEvent_IsEmpty(CancellationToken cancellationToken)
+    public async Task GetBranches_ValueOfEvent_IsEmpty(CancellationToken cancellationToken)
     {
         // Arrange
         var objectId = _client.Connection.Objects.Registry.Add(new InspectedSource<SampleDocument>(new SampleLayer("Value", width: 0), _client.Document, "ViewActivated.Status"));
@@ -182,22 +182,44 @@ internal sealed class TreeBranchTests : IDisposable
     }
 
     [Test]
-    public async Task GetBranch_DeletedElement_ThrowsObjectDeleted(CancellationToken cancellationToken)
+    public async Task GetBranches_DeletedElementBetweenOthers_ReturnsBranchOfEachObject(CancellationToken cancellationToken)
     {
         // Arrange
+        var door = await _client.Connection.OpenAsync("301", cancellationToken);
         var wall = await _client.Connection.OpenAsync("201", cancellationToken);
+        var document = await _client.Connection.OpenAsync("Document", cancellationToken);
         _client.Document.Elements.Remove(201);
 
         // Act
-        var response = _client.GetBranchAsync(wall.ObjectId, TreeGrouping.Category, cancellationToken);
+        var branches = await _client.GetBranchesAsync([door.ObjectId, wall.ObjectId, document.ObjectId], TreeGrouping.Category, cancellationToken);
+        var rowsOfDoor = await _client.ReadBranchAsync(branches[0].Rows, TreeGrouping.Category, cancellationToken);
 
         // Assert
-        var exception = await Assert.That(async () => await response).Throws<ContractException>();
-        await Assert.That(exception!.Error).IsTypeOf<ObjectDeletedError>();
+        using (Assert.Multiple())
+        {
+            await Assert.That(branches).Count().IsEqualTo(3);
+            await Assert.That(rowsOfDoor[^1].Name).IsEqualTo("Door 1");
+            await Assert.That(branches[1].Rows).IsEmpty();
+            await Assert.That(branches[2].Rows).HasSingleItem();
+        }
     }
 
     [Test]
-    public async Task GetBranch_ChangedCategory_ReturnsNewPlace(CancellationToken cancellationToken)
+    public async Task GetBranches_ReleasedObject_ThrowsNotFound(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wall = await _client.Connection.OpenAsync("201", cancellationToken);
+
+        // Act
+        var response = _client.GetBranchesAsync([wall.ObjectId, "o:unknown"], TreeGrouping.Category, cancellationToken);
+
+        // Assert
+        var exception = await Assert.That(async () => await response).Throws<ContractException>();
+        await Assert.That(exception!.Error).IsTypeOf<NotFoundError>();
+    }
+
+    [Test]
+    public async Task GetBranches_ChangedCategory_ReturnsNewPlace(CancellationToken cancellationToken)
     {
         // Arrange
         var door = await _client.Connection.OpenAsync("301", cancellationToken);
@@ -219,14 +241,14 @@ internal sealed class TreeBranchTests : IDisposable
     }
 
     [Test]
-    public async Task GetBranch_FirstRequest_LetsRevitProcessInput(CancellationToken cancellationToken)
+    public async Task GetBranches_FirstRequest_LetsRevitProcessInput(CancellationToken cancellationToken)
     {
         // Arrange
         var wall = await _client.Connection.OpenAsync("201", cancellationToken);
         _client.Elements.ReadTime = TimeSpan.FromMilliseconds(20);
 
         // Act
-        var response = _client.Tree.GetBranchAsync(new GetBranchRequest { ObjectId = wall.ObjectId, Grouping = TreeGrouping.Category }, cancellationToken);
+        var response = _client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [wall.ObjectId], Grouping = TreeGrouping.Category }, cancellationToken);
         _client.Connection.RevitThread.RunIdle();
 
         // Assert

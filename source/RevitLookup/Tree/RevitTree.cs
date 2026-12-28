@@ -73,9 +73,9 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
 
     /// <inheritdoc />
     /// <remarks>An unknown grouping is replaced with the grouping by category.</remarks>
-    public Task<GetBranchResult> GetBranchAsync(GetBranchRequest request, CancellationToken cancellationToken)
+    public Task<GetBranchesResult> GetBranchesAsync(GetBranchesRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(_ => _branches.Find(_objects.Registry.Resolve(request.ObjectId), ReplaceUnknown(request.Grouping), GetIndexes()), cancellationToken);
+        return _objects.RunAsync(_ => _branches.Find(request.ObjectIds.Select(FindSource), ReplaceUnknown(request.Grouping), GetIndexes()), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -113,6 +113,22 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
         foreach (var documentId in closedDocuments)
         {
             _indexes.Remove(documentId);
+        }
+    }
+
+    /// <summary>
+    ///     Finds an open object.
+    /// </summary>
+    /// <returns>The object, or <see langword="null" /> if it is deleted or its document is closed.</returns>
+    private InspectedSource<TDocument>? FindSource(string objectId)
+    {
+        try
+        {
+            return _objects.Registry.Resolve(objectId);
+        }
+        catch (ContractException exception) when (exception.Error is ObjectDeletedError or DocumentClosedError)
+        {
+            return null;
         }
     }
 

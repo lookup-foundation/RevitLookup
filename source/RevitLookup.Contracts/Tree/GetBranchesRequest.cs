@@ -15,16 +15,17 @@
 namespace RevitLookup.Contracts.Tree;
 
 /// <summary>
-///     Represents the place of an object in the tree.
+///     Represents a request for the places of objects in the tree.
 /// </summary>
-public sealed record GetBranchResult
+public sealed record GetBranchesRequest
 {
     /// <summary>
-    ///     Gets or initializes the rows from the first level to the row of the object.
+    ///     Gets or initializes the identifiers of the objects.
     /// </summary>
-    /// <remarks>
-    ///     If the object has no row, the last row is the element or the document that the object belongs to.
-    ///     If the tree contains neither, the list is empty.
-    /// </remarks>
-    public required IReadOnlyList<BranchRow> Rows { get; init; }
+    public required IReadOnlyList<string> ObjectIds { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the property that groups the elements.
+    /// </summary>
+    public required TreeGrouping Grouping { get; init; }
 }

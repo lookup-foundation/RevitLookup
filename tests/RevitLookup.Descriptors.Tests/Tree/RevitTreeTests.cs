@@ -58,17 +58,18 @@ internal sealed class RevitTreeTests : ContractsTest
     [Arguments(TreeGrouping.Category)]
     [Arguments(TreeGrouping.Level)]
     [Arguments(TreeGrouping.Class)]
-    public async Task GetBranch_Wall_ReturnsPlacesOfItsRows(TreeGrouping grouping, CancellationToken cancellationToken)
+    public async Task GetBranches_Wall_ReturnsPlacesOfItsRows(TreeGrouping grouping, CancellationToken cancellationToken)
     {
         // Arrange
         var wall = await OpenAsync($"{Wall.Id.ToInt64()}", cancellationToken);
         var roots = await Task.Run(() => Tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, cancellationToken), cancellationToken);
 
         // Act
-        var branch = await Task.Run(() => Tree.GetBranchAsync(new GetBranchRequest { ObjectId = wall.ObjectId, Grouping = grouping }, cancellationToken), cancellationToken);
+        var result = await Task.Run(() => Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [wall.ObjectId], Grouping = grouping }, cancellationToken), cancellationToken);
 
         // Assert
         var rows = roots.Rows;
+        var branch = result.Branches.Single();
 
         using (Assert.Multiple())
         {
@@ -83,16 +84,16 @@ internal sealed class RevitTreeTests : ContractsTest
     }
 
     [Test]
-    public async Task GetBranch_ActiveView_ReturnsFirstRowOfDocument(CancellationToken cancellationToken)
+    public async Task GetBranches_ActiveView_ReturnsFirstRowOfDocument(CancellationToken cancellationToken)
     {
         // Arrange
         var view = await OpenAsync($"{Document.ActiveView.Id.ToInt64()}", cancellationToken);
 
         // Act
-        var branch = await Task.Run(() => Tree.GetBranchAsync(new GetBranchRequest { ObjectId = view.ObjectId, Grouping = TreeGrouping.Category }, cancellationToken), cancellationToken);
+        var result = await Task.Run(() => Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [view.ObjectId], Grouping = TreeGrouping.Category }, cancellationToken), cancellationToken);
 
         // Assert
-        await Assert.That(branch.Rows.Skip(1).Select(static row => row.Index)).IsEquivalentTo([0]);
+        await Assert.That(result.Branches.Single().Rows.Skip(1).Select(static row => row.Index)).IsEquivalentTo([0]);
     }
 
     [Test]
