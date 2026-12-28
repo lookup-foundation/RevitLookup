@@ -38,7 +38,7 @@ internal static class ModelServer
         Limit = $"'{ModelTool.LimitArgument}'",
         Fields = $"'{ModelTool.FieldsArgument}'",
         ListFields = $"Call '{GetTool.Name}' without '{ModelTool.FieldsArgument}'",
-        Commit = "'commit'",
+        Commit = $"'{RunTool.CommitArgument}'",
         HasAlignedColumns = false
     };
 
@@ -70,6 +70,6 @@ internal static class ModelServer
     /// <returns>The tools in the order of a typical task.</returns>
     public static IReadOnlyList<ModelTool> CreateTools(OpenModel model)
     {
-        return [new SessionsTool(model), new FindTool(model), new GetTool(model), new SetTool(model)];
+        return [new SessionsTool(model), new FindTool(model), new GetTool(model), new SetTool(model), new RunTool(model)];
     }
 }
