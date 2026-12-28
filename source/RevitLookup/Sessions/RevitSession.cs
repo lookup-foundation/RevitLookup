@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics;
 using System.IO;
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
@@ -32,6 +33,7 @@ internal sealed class RevitSession : ISession
     private readonly List<(string Id, Document Document)> _nestedDocuments = [];
     private readonly List<(string Id, Document Document)> _openDocuments = [];
     private readonly RevitQueue _queue;
+    private readonly string? _revitBuild;
     private readonly string _revitVersion;
 
     private int _lastDocumentNumber;
@@ -49,6 +51,7 @@ internal sealed class RevitSession : ISession
 
         _queue = queue;
         _revitVersion = controlledApplication.VersionNumber;
+        _revitBuild = GetRevitBuild();
         _language = GetLanguageTag(controlledApplication.Language);
         _state = ReadState();
 
@@ -91,6 +94,7 @@ internal sealed class RevitSession : ISession
             ProtocolVersion = ProtocolVersion.Current,
             ProductVersion = ProductVersion.Current,
             RevitVersion = _revitVersion,
+            RevitBuild = _revitBuild,
             Language = _language,
             Capabilities =
             [
@@ -239,6 +243,13 @@ internal sealed class RevitSession : ISession
             Theme = UIThemeManager.CurrentTheme is UITheme.Dark ? RevitTheme.Dark : RevitTheme.Light
 #endif
         };
+    }
+
+    private static string? GetRevitBuild()
+    {
+        using var process = Process.GetCurrentProcess();
+
+        return process.MainModule?.FileVersionInfo.FileVersion;
     }
 
     private static string GetLanguageTag(LanguageType language)

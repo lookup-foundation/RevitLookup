@@ -24,6 +24,7 @@ using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop;
 using RevitLookup.Events;
 using RevitLookup.Geometry;
@@ -88,13 +89,12 @@ public sealed class Application : ExternalApplication
         var tools = new RevitTools(Application.ControlledApplication.FindConfiguration(), _queue, identifiers);
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
+        _sessionRegistration = new SessionRegistration(Path.Combine(addinDirectory, "Cli", "RevitLookup.Cli.exe"), session, CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<SessionRegistration>());
         _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), CreateWindowContracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
         _desktopLauncher.Failed += DesktopFailureDialog.OnDesktopLauncherFailed;
         Window = new WindowOpener<Document>(new WindowProcess(_desktopLauncher), model, elements, selection, _loggerFactory.CreateLogger<WindowOpener<Document>>());
 
         _ = Task.Run(() => _desktopLauncher.StartAsync(CancellationToken.None));
-
-        _sessionRegistration = new SessionRegistration(Path.Combine(addinDirectory, "Cli", "RevitLookup.Cli.exe"), session, CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<SessionRegistration>());
         _ = Task.Run(_sessionRegistration.RunAsync);
 
         var configuration = new ConfigurationBuilder();
@@ -114,15 +114,15 @@ public sealed class Application : ExternalApplication
         {
             var objects = new OpenObjects<Document>(_queue, model);
 
-            return CreateObjectContracts(objects, Window.CreateSession(session, objects), new RevitGeometry<Document>(objects, views, geometryLogger));
+            return CreateObjectContracts(objects, Window.CreateSession(session, objects), new RevitGeometry<Document>(objects, views, geometryLogger), _sessionRegistration.Updates);
         }
 
         AddinContracts CreateContracts()
         {
-            return CreateObjectContracts(new OpenObjects<Document>(_queue, model), session, geometry: null);
+            return CreateObjectContracts(new OpenObjects<Document>(_queue, model), session, geometry: null, updates: null);
         }
 
-        AddinContracts CreateObjectContracts(OpenObjects<Document> objects, ISession objectSession, IGeometry? geometry)
+        AddinContracts CreateObjectContracts(OpenObjects<Document> objects, ISession objectSession, IGeometry? geometry, IUpdates? updates)
         {
             return new AddinContracts
             {
@@ -134,6 +134,7 @@ public sealed class Application : ExternalApplication
                 Geometry = geometry,
                 Events = new RevitEvents<Document>(objects, _eventSenders, callFinder, TimeProvider.System),
                 Tools = tools,
+                Updates = updates,
 #if REVIT2025_OR_GREATER
                 Scripts = new RevitScripts<Document>(objects, new RevitTransactions(session), RevitContext.Application.VersionNumber, typeof(Document).Assembly, typeof(UIApplication).Assembly)
 #endif
