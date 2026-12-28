@@ -13,6 +13,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="..\RevitLookup.Contracts.Tests\Desktop\TestProductFolder.cs" Link="Desktop\TestProductFolder.cs"/>
         <Compile Include="..\RevitLookup.Contracts.Tests\Scripts\CompiledScript.cs" Link="Scripts\CompiledScript.cs"/>
     </ItemGroup>
 

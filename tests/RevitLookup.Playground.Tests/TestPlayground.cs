@@ -12,10 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Folders;
+using RevitLookup.Contracts.Tests.Desktop;
 using RevitLookup.Playground.Desktop;
 
 namespace RevitLookup.Playground.Tests;
@@ -25,7 +25,16 @@ namespace RevitLookup.Playground.Tests;
 /// </summary>
 internal sealed class TestPlayground : IAsyncDisposable
 {
-    private readonly ServiceProvider _services = PlaygroundHost.CreateBuilder([$"--ProductFolder:Name=RevitLookup.Playground.Tests.{Guid.NewGuid():N}"]).Services.BuildServiceProvider();
+    private readonly TestProductFolder _productFolder = new();
+    private readonly ServiceProvider _services;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="TestPlayground" /> class.
+    /// </summary>
+    public TestPlayground()
+    {
+        _services = PlaygroundHost.CreateBuilder([$"--ProductFolder:Name={_productFolder.Name}"]).Services.BuildServiceProvider();
+    }
 
     /// <summary>
     ///     Gets the emulated add-in with its window process.
@@ -52,31 +61,9 @@ internal sealed class TestPlayground : IAsyncDisposable
     /// </summary>
     public async ValueTask DisposeAsync()
     {
-        string[] folders = [ProductFolder.RoamingDataPath, ProductFolder.LocalDataPath];
-        using var process = FindProcess();
+        using var process = TestProductFolder.FindProcess(Session.ProcessId);
 
         await _services.DisposeAsync();
-        if (process is not null)
-        {
-            await process.WaitForExitAsync();
-        }
-
-        foreach (var folder in folders.Where(Directory.Exists))
-        {
-            Directory.Delete(folder, recursive: true);
-        }
-    }
-
-    private Process? FindProcess()
-    {
-        try
-        {
-            return Session.ProcessId is { } processId ? Process.GetProcessById(processId) : null;
-        }
-        catch (ArgumentException)
-        {
-            // The process already ended
-            return null;
-        }
+        await _productFolder.DeleteAsync(process);
     }
 }
