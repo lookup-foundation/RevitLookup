@@ -92,7 +92,7 @@ internal sealed class DesktopProcess : IDisposable
     /// </returns>
     /// <exception cref="InvalidOperationException">The process ended before the handshake.</exception>
     /// <exception cref="TimeoutException">The timeout elapsed before the handshake.</exception>
-    /// <exception cref="ContractException">The versions of the add-in and the window don't fit.</exception>
+    /// <exception cref="ContractException">The major versions of the protocol differ.</exception>
     public async Task<AddinServer> ConnectAsync(AddinContracts contracts, TimeSpan timeout, ILogger logger, CancellationToken cancellationToken)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _exit.Token);

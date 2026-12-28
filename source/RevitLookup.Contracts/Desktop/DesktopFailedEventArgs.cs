@@ -22,6 +22,6 @@ public sealed class DesktopFailedEventArgs : EventArgs
     /// <summary>
     ///     Gets or initializes the last failure.
     /// </summary>
-    /// <remarks>If the versions of the add-in and the window don't fit, the failure is <see cref="Errors.ContractException" />.</remarks>
+    /// <remarks>If the major versions of the protocol differ, the failure is <see cref="Errors.ContractException" />.</remarks>
     public required Exception Exception { get; init; }
 }
