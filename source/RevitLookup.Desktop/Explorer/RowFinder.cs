@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Explorer;
 
@@ -22,7 +23,8 @@ namespace RevitLookup.Desktop.Explorer;
 /// </summary>
 /// <param name="tree">The rows that the window has.</param>
 /// <param name="reader">The requests of the rows and of the objects.</param>
-internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader)
+/// <param name="session">The session with the documents of the tree.</param>
+internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitSession session)
 {
     /// <summary>
     ///     The number of the pages that the window requests for the rows of several objects.
@@ -114,33 +116,37 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader)
     ///     Adds the descriptions of the open objects to their rows.
     /// </summary>
     /// <param name="objects">The open objects.</param>
-    /// <remarks>The method ignores an object without an element, because its row can contain the owner.</remarks>
+    /// <remarks>The method ignores an object whose row can contain the owner or a group.</remarks>
     public void Describe(IReadOnlyList<InspectedObject> objects)
     {
         var elements = objects
-            .Where(openObject => openObject.Element is not null && _rowIds.ContainsKey(openObject.ObjectId))
+            .Where(openObject => IsElementOfTree(openObject) && _rowIds.ContainsKey(openObject.ObjectId))
             .DistinctBy(openObject => _rowIds[openObject.ObjectId])
             .ToDictionary(openObject => _rowIds[openObject.ObjectId]);
 
         foreach (var row in tree.FindRows(elements.Keys))
         {
-            row.Object = elements[row.Content!.RowId] with { ObjectId = row.Content.ObjectId! };
+            if (row.Content is { ObjectId: { } rowObjectId, RowId: var rowId })
+            {
+                row.Object = elements[rowId] with { ObjectId = rowObjectId };
+            }
         }
     }
 
     /// <summary>
     ///     Finds the row of an object or of its owner.
     /// </summary>
+    /// <remarks>The group with the elements of an open type has no object.</remarks>
     private async Task<FoundRows> FindRowAsync(FoundRows foundRows, Func<Task<IReadOnlyList<InspectedObject>>> describe, TreeGrouping grouping, CancellationToken cancellationToken)
     {
-        if (await ReadBranchesAsync(foundRows, grouping, cancellationToken) is not [{ ObjectId: { } rowObjectId } row] || await describe.Invoke() is not [var openObject])
+        if (await ReadBranchesAsync(foundRows, grouping, cancellationToken) is not [var row] || await describe.Invoke() is not [var openObject])
         {
             return foundRows;
         }
 
-        var rowObject = await DescribeRowAsync(rowObjectId, openObject, cancellationToken);
+        var rowObject = row.ObjectId is { } rowObjectId ? await DescribeRowAsync(rowObjectId, openObject, cancellationToken) : null;
 
-        return foundRows with { Rows = [new FoundRow(row.RowId, rowObject)], Owner = rowObject.Identity.Equals(openObject.Identity) ? null : rowObject };
+        return foundRows with { Rows = [new FoundRow(row.RowId, rowObject)], Owner = rowObject?.Identity.Equals(openObject.Identity) is true ? null : rowObject };
     }
 
     /// <summary>
@@ -205,16 +211,25 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader)
     }
 
     /// <summary>
-    ///     Describes the object of a row. The row of an element contains the element itself, and the row of another object can contain its owner.
+    ///     Describes the object of a row. The row of an element contains the element itself, and the row of another object can contain its owner or the link of its document.
     /// </summary>
     private async Task<InspectedObject> DescribeRowAsync(string rowObjectId, InspectedObject openObject, CancellationToken cancellationToken)
     {
-        if (openObject.Element is null && await reader.DescribeAsync([rowObjectId], cancellationToken) is [var rowObject])
+        if (!IsElementOfTree(openObject) && await reader.DescribeAsync([rowObjectId], cancellationToken) is [var rowObject])
         {
             return rowObject;
         }
 
         return openObject with { ObjectId = rowObjectId };
+    }
+
+    /// <summary>
+    ///     Determines whether an object is an element of a document in the tree.
+    /// </summary>
+    /// <remarks>The tree has no row for an element of a linked document.</remarks>
+    private bool IsElementOfTree(InspectedObject openObject)
+    {
+        return openObject.Element is { } element && session.State.Documents.Any(document => document.Id == element.DocumentId);
     }
 
     /// <summary>

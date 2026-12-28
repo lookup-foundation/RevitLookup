@@ -26,6 +26,8 @@ namespace RevitLookup.Desktop.Inspector;
 /// </summary>
 internal closed record InspectorTarget
 {
+    private const string ViewType = "Autodesk.Revit.DB.View";
+
     /// <summary>
     ///     Gets the name of the step.
     /// </summary>
@@ -62,10 +64,13 @@ internal closed record InspectorTarget
     ///     Returns the name of the first step.
     /// </summary>
     /// <param name="inspectedObject">The object of the step.</param>
-    /// <returns>The class with the ID of an element, for example <c>Wall 850211</c>, or the name of another object.</returns>
+    /// <returns>The class with the ID of an element, for example <c>Wall 850211</c>, or the name of a view and of an object that isn't an element.</returns>
+    /// <remarks>An element often has the name of its type. The name of a view belongs to one view.</remarks>
     public static string GetName(InspectedObject inspectedObject)
     {
-        return inspectedObject.Element is { } element ? $"{TypeName.Shorten(inspectedObject.Type)} {element.ElementId}" : inspectedObject.Name;
+        var isView = inspectedObject.Type == ViewType || inspectedObject.BaseTypes.Contains(ViewType);
+
+        return inspectedObject.Element is { } element && !isView ? $"{TypeName.Shorten(inspectedObject.Type)} {element.ElementId}" : inspectedObject.Name;
     }
 
     /// <summary>

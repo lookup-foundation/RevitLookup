@@ -154,7 +154,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _documentIds = GetDocumentIds();
 
         Tree = new ExplorerTree(openObjects);
-        _rowFinder = new RowFinder(Tree, _reader);
+        _rowFinder = new RowFinder(Tree, _reader, session);
         Tree.SelectionChanged += OnTreeSelectionChanged;
         requests.IsWaitingChanged += OnRequestsIsWaitingChanged;
         session.StateChanged += OnSessionStateChanged;

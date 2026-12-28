@@ -135,17 +135,88 @@ internal sealed class RowFinderTests
     }
 
     [Test]
-    public async Task Open_ActiveView_SelectsRowWithTitle(CancellationToken cancellationToken)
+    [Arguments("Views", 0, "Floor Plan: Level 1")]
+    [Arguments("Views", 1, "Floor Plan: Level 2")]
+    [Arguments("Schedules", 0, "Schedule: Room Finish Schedule 1")]
+    public async Task Open_View_HasOneNameInWindow(string category, int index, string expectedName, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
 
         // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.ActiveView);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements(category)[index]);
         await window.WaitForObjectAsync(cancellationToken);
 
         // Assert
-        await Assert.That(window.Explorer.Tree.SelectedRows.Single().Name).IsEqualTo("Floor Plan: Level 1");
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Explorer.Tree.SelectedRows.Single().Name).IsEqualTo(expectedName);
+            await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo(expectedName);
+            await Assert.That(window.Inspector.Details.Content!.Title).IsEqualTo(expectedName);
+        }
+    }
+
+    [Test]
+    public async Task Pick_LinkedElement_SelectsRowOfLink(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var link = desktop.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+
+        // Act
+        await PickAsync(desktop, window, PickKind.LinkedElement, cancellationToken);
+        await window.WaitForObjectAsync(cancellationToken);
+
+        // Assert
+        var row = window.Explorer.Tree.SelectedRows.Single();
+        var linkedWall = window.OpenedObject!;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(row.Parent!.Name).IsEqualTo("RVT Links");
+            await Assert.That(row.Object!.Element!.ElementId).IsEqualTo(link.Id).Because("the commands of the row concern the link");
+            await Assert.That(linkedWall.Path).IsEqualTo($"{link.Id}.GetLinkDocument().{linkedWall.Element!.ElementId}");
+            await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"RevitLinkInstance {link.Id}", $"Wall {linkedWall.Element.ElementId}"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    [Arguments(TreeGrouping.Category, "Walls")]
+    [Arguments(TreeGrouping.Level, "Basement", "Walls")]
+    [Arguments(TreeGrouping.Class, "WallType")]
+    public async Task Open_ElementType_SelectsGroupOrRowOfType(TreeGrouping grouping, params string[] expectedParents)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current!.Execution.CancellationToken;
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var wallType = desktop.Addin.Revit.Session.Document!.GetElementTypes("Walls").Single(elementType => elementType.Name == "Interior - Partition");
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Explorer.Grouping = grouping;
+        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+
+        // Act
+        await desktop.RequestWindowAsync(cancellationToken, wallType);
+        await window.WaitForObjectAsync(cancellationToken);
+
+        // Assert
+        var row = window.Explorer.Tree.SelectedRows.Single();
+        var parents = new Stack<string>();
+
+        for (var parent = row.Parent!; parent.Parent!.Parent is not null; parent = parent.Parent)
+        {
+            parents.Push(parent.Name!);
+        }
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(row.Name).IsEqualTo("Interior - Partition");
+            await Assert.That(parents).IsEquivalentTo(expectedParents, CollectionOrdering.Matching);
+            await Assert.That(row.Object?.Element?.ElementId).IsEqualTo(grouping is TreeGrouping.Class ? wallType.Id : null).Because("the group contains the walls and has no commands of the type");
+            await Assert.That(window.Inspector.Path).HasSingleItem();
+        }
     }
 
     [Test]
