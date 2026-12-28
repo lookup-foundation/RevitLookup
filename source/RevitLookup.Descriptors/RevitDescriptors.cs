@@ -14,6 +14,7 @@
 
 using System.Collections;
 using Autodesk.Revit.DB.ExtensibleStorage;
+using RevitLookup.Descriptors.Elements;
 using RevitLookup.Descriptors.Storage;
 
 namespace RevitLookup.Descriptors;
@@ -37,6 +38,22 @@ public static class RevitDescriptors
         .Add<APIObject>(static _ => new ApiObjectDescriptor())
         .Add<IDisposable>(static _ => new DisposableDescriptor())
         .Add<IEnumerable>(static collection => new EnumerableDescriptor(collection))
+
+        // Elements
+        .Add<Element>(static element => new ElementDescriptor(element))
+        .Add<ElementType>(static elementType => new ElementTypeDescriptor(elementType))
+        .Add<ElementId>(static elementId => new ElementIdDescriptor(elementId))
+        .Add<Category>(static category => new CategoryDescriptor(category))
+        .Add<Subelement>(static subelement => new SubelementDescriptor(subelement))
+        .Add<AssemblyInstance>(static assemblyInstance => new AssemblyInstanceDescriptor(assemblyInstance))
+        .Add<CurveElement>(static curveElement => new CurveElementDescriptor(curveElement))
+        .Add<Part>(static part => new PartDescriptor(part))
+        .Add<PartMaker>(static partMaker => new PartMakerDescriptor(partMaker))
+        .Add<BasePoint>(static basePoint => new BasePointDescriptor(basePoint))
+        .Add<InternalOrigin>(static internalOrigin => new InternalOriginDescriptor(internalOrigin))
+#if REVIT2022_OR_GREATER
+        .Add<RevisionNumberingSequence>(static sequence => new RevisionNumberingSequenceDescriptor(sequence))
+#endif
 
         // Extensible Storage
         .Add<Entity>(static entity => new EntityDescriptor(entity))
