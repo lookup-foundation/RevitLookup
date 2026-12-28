@@ -80,7 +80,7 @@ internal sealed partial class RevitIniViewModel : SectionViewModel, IDisposable
     /// <summary>
     ///     Gets the visible entries.
     /// </summary>
-    /// <remarks>A change of an entry doesn't remove its row. The filters apply again after a change of a filter.</remarks>
+    /// <remarks>The row of a changed entry is visible until a filter changes.</remarks>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     public partial IReadOnlyList<EntryRow> Rows { get; private set; } = [];
