@@ -635,8 +635,13 @@ internal sealed class DetailsViewTests
     public async Task Refresh_ObjectWithPicture_ShowsPreviousPictureUntilResponse(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWall(desktop));
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForMembersAsync(cancellationToken);
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        await window.WaitForDetailsAsync(cancellationToken);
         var pictures = new List<Picture?>();
         window.Inspector.Details.PropertyChanged += (_, eventArgs) =>
         {
@@ -648,11 +653,13 @@ internal sealed class DetailsViewTests
 
         // Act
         window.Press(PhysicalKey.F5);
+        await window.WaitAsync(() => window.Inspector.Details.ReadCommand.IsRunning, cancellationToken);
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitAsync(() => desktop.Requests!.Count("inspection/getPreview") == 2, cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
-        await Assert.That(pictures).All(picture => picture is LayersPicture).Because("an empty pane between two pictures flickers");
+        await Assert.That(pictures).IsNotEmpty().And.All(picture => picture is LayersPicture).Because("an empty pane between two pictures flickers");
     }
 
     [Test]
@@ -775,6 +782,7 @@ internal sealed class DetailsViewTests
         window.Resize(width: 1400, height: 860);
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
+        await window.WaitForSummaryAsync(cancellationToken);
 
         return window;
     }

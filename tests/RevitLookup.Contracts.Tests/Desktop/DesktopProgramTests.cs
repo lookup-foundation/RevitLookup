@@ -16,6 +16,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Pipes;
 using RevitLookup.Contracts.Tests.Connections;
 
@@ -23,6 +24,16 @@ namespace RevitLookup.Contracts.Tests.Desktop;
 
 internal sealed class DesktopProgramTests
 {
+    private readonly TestProductFolder _productFolder = new();
+    private int? _processId;
+
+    [After(Test)]
+    public async Task DeleteProductFolderAsync()
+    {
+        using var process = TestProductFolder.FindProcess(_processId);
+        await _productFolder.DeleteAsync(process);
+    }
+
     [Test]
     public async Task Start_WithoutPipeName_ExitsWithUsageError(CancellationToken cancellationToken)
     {
@@ -61,7 +72,7 @@ internal sealed class DesktopProgramTests
         await Assert.That(exitCode).IsEqualTo(1);
     }
 
-    private static async Task<int> RunAsync(FakeSession session, Func<AddinServer, Task> useConnection, CancellationToken cancellationToken)
+    private async Task<int> RunAsync(FakeSession session, Func<AddinServer, Task> useConnection, CancellationToken cancellationToken)
     {
         var pipeName = $"RevitLookup.Tests.{Guid.NewGuid():N}";
         using var pipe = PipeServer.Create(pipeName);
@@ -75,11 +86,16 @@ internal sealed class DesktopProgramTests
         return process.ExitCode;
     }
 
-    private static Process Start(string arguments)
+    private Process Start(string arguments)
     {
-        return Process.Start(new ProcessStartInfo(DesktopExecutable.Path, arguments)
+        var process = Process.Start(new ProcessStartInfo(DesktopExecutable.Path, arguments)
         {
-            UseShellExecute = false
+            UseShellExecute = false,
+            Environment = { [ProductFolderOptions.NameVariable] = _productFolder.Name }
         })!;
+
+        _processId = process.Id;
+
+        return process;
     }
 }

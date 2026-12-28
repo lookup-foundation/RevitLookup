@@ -279,9 +279,11 @@ internal sealed class ShapeViewTests
     public async Task Picture_NextShape_ReplacesPreviousOneInOneStep(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await OpenFacesAsync(desktop, cancellationToken);
         SelectFace(window, 0);
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
         var details = window.Inspector.Details;
         var previousPicture = details.Picture;
@@ -296,6 +298,7 @@ internal sealed class ShapeViewTests
 
         // Act
         SelectFace(window, 1);
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert

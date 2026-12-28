@@ -103,6 +103,33 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     }
 
     /// <summary>
+    ///     Splits the visible rows into requests again if this results in fewer requests.
+    /// </summary>
+    /// <remarks>If <see cref="IsSequential" /> is <see langword="true" />, the first request remains, because a new one would follow the requests of the other parts of the window.</remarks>
+    public void Resplit()
+    {
+        if (_run is not { } run)
+        {
+            return;
+        }
+
+        var requests = run.Requests.Skip(IsSequential ? 1 : 0).ToArray();
+        var rows = requests.SelectMany(request => request.Rows).Where(row => row.IsUnread && VisibleRows.Contains(row)).ToArray();
+        if (SplitVisibleRows(rows, EnumerateQueue(run)).Count() >= requests.Length)
+        {
+            return;
+        }
+
+        foreach (var request in requests)
+        {
+            request.Cancel();
+            run.End(request);
+        }
+
+        ReadVisibleRows(run);
+    }
+
+    /// <summary>
     ///     Cancels the requests.
     /// </summary>
     /// <remarks>The next call of <see cref="SetVisibleRows" /> continues the reading.</remarks>
@@ -266,6 +293,11 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
         public bool IsReadingQueue { get; set; }
 
         /// <summary>
+        ///     Gets the active requests for visible rows in the order of their start.
+        /// </summary>
+        public IReadOnlyList<Request> Requests => _requests;
+
+        /// <summary>
         ///     Gets the last request for visible rows, or <see langword="null" /> if no request is active.
         /// </summary>
         public Request? LastRequest => _requests.LastOrDefault();
@@ -330,13 +362,16 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
         }
 
         /// <summary>
-        ///     Removes a completed request.
+        ///     Removes a completed or a canceled request.
         /// </summary>
         /// <param name="request">The request.</param>
         public void End(Request request)
         {
-            _requests.Remove(request);
-            Free(request.Rows);
+            // Another request can already contain the rows of a canceled one
+            if (_requests.Remove(request))
+            {
+                Free(request.Rows);
+            }
         }
 
         /// <summary>

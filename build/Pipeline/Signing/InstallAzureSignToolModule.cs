@@ -1,3 +1,5 @@
+using Build.Pipeline.Signing.Vault;
+using Microsoft.Extensions.Options;
 using ModularPipelines.Context;
 using ModularPipelines.DotNet.Options;
 using ModularPipelines.FileSystem;
@@ -7,11 +9,21 @@ namespace Build.Pipeline.Signing;
 /// <summary>
 ///     Represents the pipeline step that installs AzureSignTool to a temporary folder.
 /// </summary>
-/// <remarks>Every signing step of the run uses the executable that this step installs.</remarks>
-public sealed class InstallAzureSignToolModule : Module<FilePath>
+/// <param name="signingOptions">The Azure Key Vault that stores the certificate.</param>
+/// <remarks>
+///     Every signing step of the run uses the executable that this step installs.
+///     If the options contain no Azure Key Vault, the pipeline skips this step and the signing steps. The <c>publish</c> stage requires the vault.
+/// </remarks>
+public sealed class InstallAzureSignToolModule(IOptions<SigningOptions> signingOptions) : Module<FilePath>
 {
     // renovate: datasource=nuget depName=AzureSignTool
     private const string ToolVersion = "7.0.1";
+
+    /// <inheritdoc />
+    protected override void Configure(ModuleConfigurationBuilder module)
+    {
+        module.WithSkipWhen(_ => string.IsNullOrWhiteSpace(signingOptions.Value.VaultUri), "The files remain unsigned: the option 'Signing:VaultUri' is empty");
+    }
 
     /// <inheritdoc />
     protected override async Task<FilePath> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)

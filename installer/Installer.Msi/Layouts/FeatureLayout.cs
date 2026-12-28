@@ -12,6 +12,18 @@ namespace Installer.Msi.Layouts;
 public static class FeatureLayout
 {
     /// <summary>
+    ///     The identifier of the feature that installs the add-in and the window.
+    /// </summary>
+    /// <remarks>An update preserves the selection of a feature with the same identifier.</remarks>
+    public const string AddinFeatureId = "RevitLookup";
+
+    /// <summary>
+    ///     The identifier of the feature that installs the launcher of the command line.
+    /// </summary>
+    /// <remarks>An update preserves the selection of a feature with the same identifier.</remarks>
+    public const string CommandLineFeatureId = "CommandLine";
+
+    /// <summary>
     ///     The first version of Revit that reads the add-in manifests of all users from Program Files in place of ProgramData.
     /// </summary>
     private const int ProgramFilesAddinsRevitVersion = 2027;
@@ -23,42 +35,65 @@ public static class FeatureLayout
     extension(InstallerManifest manifest)
     {
         /// <summary>
-        ///     Creates the <see cref="Dir" /> tree that installs the files of the manifest to the add-ins directory of Revit.
+        ///     Creates the <see cref="Dir" /> trees that install the files of the manifest to the add-ins directory of Revit and to the directory of the launcher.
         /// </summary>
         /// <param name="contentRoot">The root directory of the relative content paths.</param>
         /// <param name="scope">The installation scope of the package.</param>
         /// <param name="mediaLayout">The cabinet layout of the package.</param>
-        /// <returns>The add-ins directory, whose path a person can change in the installer.</returns>
+        /// <returns>The add-ins directory, and the directory of the launcher if the manifest contains one.</returns>
         /// <exception cref="DirectoryNotFoundException">The base directory of a file set doesn't exist.</exception>
         /// <exception cref="InvalidDataException">A file set matches no files.</exception>
-        public Dir CreateFeatureLayout(DirectoryInfo contentRoot, InstallScope scope, MediaLayout mediaLayout)
+        /// <remarks>
+        ///     A person cannot turn off the add-in.
+        ///     The feature of the command line is a child of the add-in, and Windows Installer installs a child only with its parent.
+        /// </remarks>
+        public Dir[] CreateFeatureLayout(DirectoryInfo contentRoot, InstallScope scope, MediaLayout mediaLayout)
         {
-            var revitVersion = manifest.RevitVersion.ToString(CultureInfo.InvariantCulture);
-            var revitFeature = new Feature
+            var addinFeature = new Feature
             {
-                Name = "Revit Add-in",
-                Description = "Revit add-in installation files",
-                Display = FeatureDisplay.expand
+                Id = AddinFeatureId,
+                Name = manifest.DisplayName,
+                Description = "Installs the add-in and its window",
+                Display = FeatureDisplay.expand,
+                AllowChange = false
             };
 
-            var versionFeature = new Feature
-            {
-                Name = revitVersion,
-                Description = $"Install add-in for Revit {revitVersion}",
-                ConfigurableDir = $"INSTALL{revitVersion}"
-            };
-
-            revitFeature.Add(versionFeature);
-
-            var fileSets = manifest.Files
-                .Select(fileSet => CreateFiles(fileSet, versionFeature, contentRoot, mediaLayout))
+            var addinFiles = manifest.Files
+                .Where(static fileSet => fileSet.Role != FileSetRoles.Launcher)
+                .Select(fileSet => CreateFiles(fileSet, addinFeature, contentRoot, mediaLayout))
                 .Cast<WixEntity>()
                 .ToArray();
 
-            var versionDirectory = new Dir(new Id($"INSTALL{revitVersion}"), revitVersion, fileSets);
+            var versionDirectory = new Dir(new Id(manifest.AddinDirectoryId), manifest.RevitVersion.ToString(CultureInfo.InvariantCulture), addinFiles);
+            var addinsDirectory = new InstallDir(ResolveAddinsRoot(manifest.RevitVersion, scope), versionDirectory);
 
-            return new InstallDir(ResolveAddinsRoot(manifest.RevitVersion, scope), versionDirectory);
+            var launcherFiles = manifest.Files.SingleOrDefault(static fileSet => fileSet.Role == FileSetRoles.Launcher);
+            if (launcherFiles is null)
+            {
+                return [addinsDirectory];
+            }
+
+            var commandLineFeature = new Feature
+            {
+                Id = CommandLineFeatureId,
+                Name = "Command line and MCP server",
+                Description = "Adds the revitlookup command to PATH"
+            };
+
+            addinFeature.Add(commandLineFeature);
+
+            return
+            [
+                addinsDirectory,
+                new Dir(new Id(LauncherLayout.DirectoryId), LauncherLayout.ResolveDirectory(scope), CreateFiles(launcherFiles, commandLineFeature, contentRoot, mediaLayout))
+            ];
         }
+
+        /// <summary>
+        ///     Gets the identifier of the directory that contains <c>RevitLookup.addin</c>.
+        /// </summary>
+        /// <remarks>A formatted value of Windows Installer references the directory as <c>[INSTALL2027]</c>.</remarks>
+        public string AddinDirectoryId => $"INSTALL{manifest.RevitVersion.ToString(CultureInfo.InvariantCulture)}";
     }
 
     /// <summary>

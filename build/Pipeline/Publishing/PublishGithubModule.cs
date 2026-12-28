@@ -18,6 +18,7 @@ namespace Build.Pipeline.Publishing;
 [SkipIfNoGitHubToken]
 [DependsOn<ResolveVersioningModule>]
 [DependsOn<TestProjectsModule>]
+[DependsOn<TestInstallersModule>]
 [DependsOn<SignAssembliesModule>]
 [DependsOn<CreateInstallersModule>]
 [DependsOn<SignInstallersModule>]

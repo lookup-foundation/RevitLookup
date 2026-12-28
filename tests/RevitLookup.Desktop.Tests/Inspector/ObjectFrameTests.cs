@@ -69,6 +69,27 @@ internal sealed class ObjectFrameTests
     }
 
     [Test]
+    [Arguments(10)]
+    [Arguments(20)]
+    [Arguments(100)]
+    public async Task Open_NextObjectAfterFasterResponses_ShowsPreviousAndCompleteNextOne(int responseMilliseconds, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var profiler = window.OpenProfiler();
+        var nextWall = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
+        var recorder = CreateRecorder(window, profiler);
+
+        // Act
+        recorder.Record(RecordingDuration, () => window.Inspector.Open([nextWall.ObjectId]));
+
+        // Assert
+        await AssertReplacedOnceAsync(recorder, $"Wall {desktop.Walls[0].Id}", $"Wall {desktop.Walls[1].Id}", profiler);
+    }
+
+    [Test]
     [Arguments(1)]
     [Arguments(10)]
     [Arguments(100)]
@@ -92,6 +113,26 @@ internal sealed class ObjectFrameTests
         // Assert
         await AssertReplacedOnceAsync(recorder, $"Wall {desktop.Walls[2].Id}", $"Wall {desktop.Walls[1].Id}", profiler);
         await Assert.That(recorder.Frames).Count().IsEqualTo(2).Because("the tree marks the object together with the list");
+    }
+
+    [Test]
+    [Arguments(10)]
+    [Arguments(20)]
+    public async Task Follow_NextObjectAfterFasterResponses_ShowsPreviousAndCompleteNextOne(int responseMilliseconds, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var profiler = window.OpenProfiler();
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
+        var recorder = CreateRecorder(window, profiler);
+
+        // Act
+        await FollowAsync(desktop, window, desktop.Walls[1], cancellationToken);
+        recorder.Record(RecordingDuration, () => { });
+
+        // Assert
+        await AssertReplacedOnceAsync(recorder, $"Wall {desktop.Walls[0].Id}", $"Wall {desktop.Walls[1].Id}", profiler);
     }
 
     [Test]
@@ -194,11 +235,12 @@ internal sealed class ObjectFrameTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
         var level = desktop.Addin.Revit.Session.Document!.GetElements("Levels")[0];
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(50);
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
         var recorder = new FrameRecorder<(string Step, string Status, int MemberCount)>(_timeProvider, () => (window.Inspector.CurrentStep!.Target.Name, window.Inspector.CurrentStep!.Status, profiler.Members.Count));
 
         // Act
-        recorder.Record(TimeSpan.FromSeconds(3), () => desktop.Addin.Selection.Select([level]));
+        await FollowAsync(desktop, window, level, cancellationToken);
+        recorder.Record(TimeSpan.FromSeconds(3), () => { });
 
         // Assert
         var times = recorder.Frames.Skip(1).Select(frame => frame.Time).ToArray();

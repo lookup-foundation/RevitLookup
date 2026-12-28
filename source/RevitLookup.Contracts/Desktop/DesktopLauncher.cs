@@ -52,7 +52,7 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
     internal string? ProductFolderName { get; init; }
 
     /// <summary>
-    ///     Gets the identifier of the last connected process.
+    ///     Gets the identifier of the last started process.
     /// </summary>
     internal int? ProcessId { get; private set; }
 
@@ -94,9 +94,9 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
             _process?.Dispose();
             _process = null;
             _process = DesktopProcess.Start(executablePath, ProductFolderName);
+            ProcessId = _process.Id;
 
             var connection = await _process.ConnectAsync(createContracts, ConnectTimeout, logger, cancellation.Token).ConfigureAwait(false);
-            ProcessId = _process.Id;
             LogConnected(_process.Id);
             _ = ObserveAsync(connection);
 
