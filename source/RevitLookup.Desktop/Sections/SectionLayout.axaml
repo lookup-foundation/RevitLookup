@@ -48,12 +48,9 @@
                                     DockPanel.Dock="Right"
                                     WindowDecorationProperties.ElementRole="User"
                                     Content="{TemplateBinding SideTools}" />
-                                <TextBlock
-                                    Theme="{StaticResource BodyStrongTextBlockStyle}"
-                                    Margin="12,0,0,0"
-                                    VerticalAlignment="Center"
-                                    TextTrimming="CharacterEllipsis"
-                                    Text="{TemplateBinding Header}" />
+                                <sections:CompleteContentDecorator Margin="12,0,0,0">
+                                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" Text="{TemplateBinding Header}" />
+                                </sections:CompleteContentDecorator>
                             </DockPanel>
                         </sections:SearchStrip>
                     </Border>
