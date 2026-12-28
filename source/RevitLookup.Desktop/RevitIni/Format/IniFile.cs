@@ -37,7 +37,12 @@ internal sealed class IniFile(string path)
     {
         try
         {
-            return IniDocument.Decode(File.ReadAllBytes(Path));
+            // Another program can replace the file during the reading. A program that writes to the file blocks the reading.
+            using var stream = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            var content = new byte[stream.Length];
+            stream.ReadExactly(content);
+
+            return IniDocument.Decode(content);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
