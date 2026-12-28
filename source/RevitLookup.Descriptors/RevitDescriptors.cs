@@ -1,0 +1,39 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Collections;
+
+namespace RevitLookup.Descriptors;
+
+/// <summary>
+///     Represents the descriptors of the Revit API.
+/// </summary>
+/// <remarks>
+///     The map describes the types of <c>RevitAPI.dll</c> and works in Revit without its interface.
+///     The descriptors read the context of the decomposition as a <see cref="Document" />.
+/// </remarks>
+[PublicAPI]
+public static class RevitDescriptors
+{
+    /// <summary>
+    ///     Gets the map of the types that the library describes.
+    /// </summary>
+    /// <remarks>The types of .NET have a separate map: <c>DescriptorMap.Combine(SystemDescriptors.Default, RevitDescriptors.Default)</c> returns a map of both.</remarks>
+    public static DescriptorMap Default { get; } = new DescriptorMapBuilder()
+        // Common base types
+        .Add<APIObject>(static _ => new ApiObjectDescriptor())
+        .Add<IDisposable>(static _ => new DisposableDescriptor())
+        .Add<IEnumerable>(static collection => new EnumerableDescriptor(collection))
+        .Build();
+}
