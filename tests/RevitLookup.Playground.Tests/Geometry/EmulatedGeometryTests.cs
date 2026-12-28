@@ -162,7 +162,7 @@ internal sealed class EmulatedGeometryTests
     }
 
     [Test]
-    public async Task Delete_DrawnElement_RemovesShape(CancellationToken cancellationToken)
+    public async Task Delete_DrawnElement_ShapeIsVisible(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
@@ -175,8 +175,10 @@ internal sealed class EmulatedGeometryTests
         // Act
         await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
 
+        await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = face.ObjectId, Style = Style with { Color = "#FF0000" } }, cancellationToken);
+
         // Assert
-        await Assert.That((await states.ReadAsync(cancellationToken)).Shapes).IsEmpty();
+        await Assert.That(connection.Addin.Geometry.VisibleStyles.Values.Select(static style => style.Color)).IsEquivalentTo(["#FF0000"]).Because("the drawing is a copy of the geometry");
     }
 
     [Test]

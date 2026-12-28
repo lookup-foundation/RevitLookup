@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Playground.Inspection;
+using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Sessions;
 
@@ -44,7 +45,6 @@ internal sealed class EmulatedGeometry : IGeometry
         _objects = objects;
 
         revit.StateChanged += (_, _) => OnRevitStateChanged();
-        revit.TransactionCommitted += (_, _) => RemoveMissingObjects();
         objects.Cleared += (_, _) => _shapes.Clear();
     }
 
@@ -80,7 +80,7 @@ internal sealed class EmulatedGeometry : IGeometry
                 throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
             }
 
-            shape = _shapes.Find(shape => shape.Object.IsSame(openObject)) ?? new EmulatedShape($"s:{++_lastShapeNumber}", openObject, sampleShape, openObject.Document?.Id ?? _revit.Session.Document.Id, request.Style);
+            shape = _shapes.Find(shape => shape.Object.IsSame(openObject)) ?? new EmulatedShape($"s:{++_lastShapeNumber}", openObject, sampleShape, _revit.Session.Document, request.Style);
         }
 
         var isVisible = _shapes.Contains(shape) && shape.ErrorMessage is null;
@@ -107,7 +107,7 @@ internal sealed class EmulatedGeometry : IGeometry
 
     private void OnRevitStateChanged()
     {
-        RemoveMissingObjects();
+        Remove(shape => shape.ViewDocument != _revit.Session.Document);
         FailShapes();
     }
 
@@ -124,11 +124,6 @@ internal sealed class EmulatedGeometry : IGeometry
         }
 
         RaiseChanged();
-    }
-
-    private void RemoveMissingObjects()
-    {
-        Remove(shape => !shape.Object.Exists(_revit.Session.Document));
     }
 
     private int Remove(Predicate<EmulatedShape> match)
@@ -151,14 +146,14 @@ internal sealed class EmulatedGeometry : IGeometry
                 ShapeId = shape.Id,
                 ObjectId = shape.Object.Id,
                 ShapeKind = shape.Shape.Kind,
-                DocumentId = shape.DocumentId,
+                DocumentId = shape.Object.Document?.Id ?? shape.ViewDocument.Id,
                 Path = shape.Object.Path,
                 ErrorMessage = shape.ErrorMessage
             })
         });
     }
 
-    private sealed class EmulatedShape(string id, OpenObject openObject, SampleShape shape, string documentId, ShapeStyle style)
+    private sealed class EmulatedShape(string id, OpenObject openObject, SampleShape shape, SampleDocument viewDocument, ShapeStyle style)
     {
         public string Id => id;
 
@@ -166,7 +161,7 @@ internal sealed class EmulatedGeometry : IGeometry
 
         public SampleShape Shape => shape;
 
-        public string DocumentId => documentId;
+        public SampleDocument ViewDocument => viewDocument;
 
         public ShapeStyle Style { get; set; } = style;
 
