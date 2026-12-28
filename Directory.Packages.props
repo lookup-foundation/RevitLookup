@@ -45,6 +45,9 @@
         <PackageVersion Include="System.CommandLine" Version="3.0.1"/>
         <PackageVersion Include="System.Text.Json" Version="11.0.1"/>
 
+        <!-- Serialization -->
+        <PackageVersion Include="Tomlyn" Version="2.11.6"/>
+
         <!-- User interface -->
         <PackageVersion Include="LookupFoundation.UI.Avalonia" Version="0.1.1-preview.1"/>
         <PackageVersion Include="Avalonia.Desktop" Version="12.2.2"/>
