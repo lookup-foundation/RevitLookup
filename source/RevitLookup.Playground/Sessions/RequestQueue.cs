@@ -26,7 +26,7 @@ internal sealed class RequestQueue(EmulatedRevit revit, TimeProvider timeProvide
     /// <summary>
     ///     The time that a request waits for a dialog or a command.
     /// </summary>
-    public static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(30);
 
     private readonly SemaphoreSlim _turn = new(1, 1);
 

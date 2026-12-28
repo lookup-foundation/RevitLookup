@@ -175,7 +175,7 @@ You can change the state of Revit while the window runs:
 | Revit    | Model                     | Starts Revit again with an empty project, an office building, or a model of 300,000 elements.                                  |
 | Revit    | Theme                     | Changes the theme of Revit 2024 and later versions.                                                                            |
 | Revit    | Delay                     | Delays each response.                                                                                                          |
-| Revit    | Dialog, Command           | Blocks the requests of the window. A request fails after 60 seconds.                                                           |
+| Revit    | Dialog, Command           | Blocks the requests of the window. A request fails after 30 seconds.                                                           |
 
 ### Running the add-in
 
