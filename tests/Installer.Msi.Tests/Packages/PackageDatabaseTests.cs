@@ -39,17 +39,17 @@ internal sealed class PackageDatabaseTests(CreatedPackages packages)
     {
         // Act
         var features = packages
-            .Read(2027, mode, "SELECT `Feature`, `Feature_Parent`, `Title`, `Level`, `Attributes` FROM `Feature`")
+            .Read(2027, mode, "SELECT `Feature`, `Feature_Parent`, `Title`, `Description`, `Level`, `Attributes` FROM `Feature`")
             .ToDictionary(row => row[0]);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(features.Keys).IsEquivalentTo(["RevitLookup", "CommandLine"]);
-            await Assert.That(features["RevitLookup"][1..4]).IsEquivalentTo(["", "RevitLookup for Revit 2027", "1"]);
-            await Assert.That(features["CommandLine"][1..4]).IsEquivalentTo(["RevitLookup", "Command line and MCP server", "1"]);
-            await Assert.That(int.Parse(features["RevitLookup"][4]) & DisallowAbsent).IsEqualTo(DisallowAbsent);
-            await Assert.That(int.Parse(features["CommandLine"][4]) & DisallowAbsent).IsEqualTo(0);
+            await Assert.That(features["RevitLookup"][1..5]).IsEquivalentTo(["", "RevitLookup for Revit 2027", "Installs the add-in and its window", "1"]);
+            await Assert.That(features["CommandLine"][1..5]).IsEquivalentTo(["RevitLookup", "Command line and MCP server", "Adds the revitlookup command to PATH", "1"]);
+            await Assert.That(int.Parse(features["RevitLookup"][5]) & DisallowAbsent).IsEqualTo(DisallowAbsent);
+            await Assert.That(int.Parse(features["CommandLine"][5]) & DisallowAbsent).IsEqualTo(0);
         }
     }
 

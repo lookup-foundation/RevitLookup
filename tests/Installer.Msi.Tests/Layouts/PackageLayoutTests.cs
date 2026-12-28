@@ -79,10 +79,12 @@ internal sealed class PackageLayoutTests
         {
             await Assert.That(addinFeature.Id).IsEqualTo("RevitLookup");
             await Assert.That(addinFeature.Name).IsEqualTo("RevitLookup for Revit 2027");
+            await Assert.That(addinFeature.Description).IsEqualTo("Installs the add-in and its window");
             await Assert.That(addinFeature.AllowChange).IsFalse();
             await Assert.That(addinFeature.Children).IsEquivalentTo([commandLineFeature]);
             await Assert.That(commandLineFeature.Id).IsEqualTo("CommandLine");
             await Assert.That(commandLineFeature.Name).IsEqualTo("Command line and MCP server");
+            await Assert.That(commandLineFeature.Description).IsEqualTo("Adds the revitlookup command to PATH");
             await Assert.That(commandLineFeature.AllowChange).IsTrue();
             await Assert.That(commandLineFeature.IsEnabled).IsTrue();
         }

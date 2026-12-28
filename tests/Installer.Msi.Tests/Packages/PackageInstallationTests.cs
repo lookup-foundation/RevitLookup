@@ -184,13 +184,18 @@ internal sealed class PackageInstallationTests
         using var revitProcess = TestPrograms.Start(revit);
 
         // Act
+        string log;
         await using (new FileStream(assembly, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            await products.InstallAsync(update, cancellationToken, exitCode: InstalledProducts.InstallFailure);
+            log = await products.FailInstallationAsync(update, cancellationToken);
         }
 
         // Assert
-        await Assert.That(await File.ReadAllTextAsync(assembly, cancellationToken)).IsEqualTo("2027.0.4");
+        using (Assert.Multiple())
+        {
+            await Assert.That(log).Contains("Revit 2027 is using RevitLookup. Close Revit 2027 and try again.");
+            await Assert.That(await File.ReadAllTextAsync(assembly, cancellationToken)).IsEqualTo("2027.0.4");
+        }
 
         revitProcess.Kill();
         await revitProcess.WaitForExitAsync(cancellationToken);

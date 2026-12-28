@@ -26,7 +26,7 @@ internal sealed class InstalledProducts : IAsyncDisposable
     /// <summary>
     ///     The <see href="https://learn.microsoft.com/windows/win32/msi/error-codes">exit code</see> of an installation that stopped with an error and changed nothing.
     /// </summary>
-    public const int InstallFailure = 1603;
+    private const int InstallFailure = 1603;
 
     private readonly InstallationMode _mode;
     private readonly List<string> _packages = [];
@@ -113,20 +113,29 @@ internal sealed class InstalledProducts : IAsyncDisposable
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <param name="replacedPackage">The path to the installed package that the new one replaces.</param>
     /// <param name="features">The identifiers of the features, or <see langword="null" /> to install the default features.</param>
-    /// <param name="exitCode">The expected exit code.</param>
-    public async Task InstallAsync(string package, CancellationToken cancellationToken, string? replacedPackage = null, string? features = null, int exitCode = 0)
+    public async Task InstallAsync(string package, CancellationToken cancellationToken, string? replacedPackage = null, string? features = null)
     {
-        await RunAsync(["/i", package, .. features is null ? Array.Empty<string>() : [$"ADDLOCAL={features}"]], exitCode, cancellationToken);
-        if (exitCode != 0)
-        {
-            return;
-        }
+        await RunAsync(["/i", package, .. features is null ? Array.Empty<string>() : [$"ADDLOCAL={features}"]], expectedExitCode: 0, cancellationToken);
 
         _packages.Add(package);
         if (replacedPackage is not null)
         {
             _packages.Remove(replacedPackage);
         }
+    }
+
+    /// <summary>
+    ///     Starts the installation of a package and verifies that Windows Installer stops it with an error.
+    /// </summary>
+    /// <param name="package">The path to the package.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous installation.
+    ///     The task result contains the installation log.
+    /// </returns>
+    public async Task<string> FailInstallationAsync(string package, CancellationToken cancellationToken)
+    {
+        return await RunAsync(["/i", package], InstallFailure, cancellationToken);
     }
 
     /// <summary>
@@ -152,18 +161,22 @@ internal sealed class InstalledProducts : IAsyncDisposable
     /// <summary>
     ///     Runs Windows Installer without a user interface.
     /// </summary>
+    /// <returns>
+    ///     A task that represents the asynchronous operation of Windows Installer.
+    ///     The task result contains the installation log.
+    /// </returns>
     /// <exception cref="InvalidOperationException">Windows Installer returned another exit code. The message contains the installation log.</exception>
-    private static async Task RunAsync(string[] arguments, int expectedExitCode, CancellationToken cancellationToken)
+    private static async Task<string> RunAsync(string[] arguments, int expectedExitCode, CancellationToken cancellationToken)
     {
         var logPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.log");
         using var process = Process.Start(Path.Combine(Environment.SystemDirectory, "msiexec.exe"), [.. arguments, "/quiet", "/norestart", "/L*v", logPath]);
         await process.WaitForExitAsync(cancellationToken);
 
-        if (process.ExitCode != expectedExitCode)
-        {
-            throw new InvalidOperationException($"Windows Installer returned {process.ExitCode} for '{string.Join(' ', arguments)}'. The test expects {expectedExitCode}. {await File.ReadAllTextAsync(logPath, cancellationToken)}");
-        }
-
+        var log = await File.ReadAllTextAsync(logPath, cancellationToken);
         File.Delete(logPath);
+
+        return process.ExitCode == expectedExitCode
+            ? log
+            : throw new InvalidOperationException($"Windows Installer returned {process.ExitCode} for '{string.Join(' ', arguments)}'. The test expects {expectedExitCode}. {log}");
     }
 }
