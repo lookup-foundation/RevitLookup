@@ -1,0 +1,57 @@
+using Build.Pipeline.Testing;
+using Build.Pipeline.Versioning;
+using ModularPipelines.Context;
+using ModularPipelines.DotNet.Options;
+using ModularPipelines.FileSystem;
+using Sourcy.DotNet;
+
+namespace Build.Pipeline.Compilation.Executables;
+
+/// <summary>
+///     Represents the pipeline step that publishes the window and the command line with Native AOT for Windows x64.
+/// </summary>
+/// <remarks>The step publishes the projects one after another, because both compile the contracts.</remarks>
+[DependsOn<CompileProjectsModule>]
+[DependsOn<TestProjectsModule>]
+[DependsOn<ResolveVersioningModule>]
+public sealed class PublishNativeExecutablesModule : Module<PublishNativeExecutablesResult>
+{
+    /// <inheritdoc />
+    protected override async Task<PublishNativeExecutablesResult> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
+    {
+        var versioningResult = await context.GetModule<ResolveVersioningModule>();
+        var versioning = versioningResult.Value;
+
+        return new PublishNativeExecutablesResult
+        {
+            Desktop = await PublishAsync(context, new FilePath(Projects.RevitLookup_Desktop.FullName), versioning, cancellationToken),
+            Cli = await PublishAsync(context, new FilePath(Projects.RevitLookup_Cli.FullName), versioning, cancellationToken)
+        };
+    }
+
+    /// <summary>
+    ///     Publishes the specified project to the <c>bin/native</c> folder of the project.
+    /// </summary>
+    private static async Task<FolderPath> PublishAsync(IModuleContext context, FilePath project, ResolveVersioningResult versioning, CancellationToken cancellationToken)
+    {
+        var outputDirectory = project.Folder!
+            .GetFolder("bin")
+            .GetFolder("native");
+
+        if (outputDirectory.Exists)
+        {
+            outputDirectory.Clean();
+        }
+
+        await context.RunSubModuleAsync(project.NameWithoutExtension, token => context.Tools.DotNet.PublishAsync(new DotNetPublishOptions
+        {
+            ProjectSolution = project.Path,
+            Configuration = "Release",
+            Runtime = "win-x64",
+            Output = outputDirectory.Path,
+            Properties = [("Version", versioning.Version)]
+        }, cancellationToken: token), cancellationToken);
+
+        return outputDirectory;
+    }
+}

@@ -1,0 +1,64 @@
+using Installer.Msi.Abstractions.Installation;
+using Installer.Msi.Abstractions.Manifest;
+using Installer.Msi.Abstractions.WindowsInstaller;
+using WixSharp;
+
+namespace Installer.Msi.Layouts;
+
+/// <summary>
+///     Provides extension methods for <see cref="InstallerManifest" /> to create the package of an installation mode.
+/// </summary>
+public static class PackageLayout
+{
+    /// <summary>
+    ///     Defines extensions for <see cref="InstallerManifest" />.
+    /// </summary>
+    /// <param name="manifest">The manifest of the packages.</param>
+    extension(InstallerManifest manifest)
+    {
+        /// <summary>
+        ///     Creates the <see cref="Project" /> of the package for the specified installation mode.
+        /// </summary>
+        /// <param name="contentRoot">The root directory of the relative content paths.</param>
+        /// <param name="mode">The installation mode of the package.</param>
+        /// <returns>The project that builds the package.</returns>
+        /// <exception cref="DirectoryNotFoundException">The base directory of a file set doesn't exist.</exception>
+        /// <exception cref="InvalidDataException">A file set matches no files.</exception>
+        public Project CreatePackageLayout(DirectoryInfo contentRoot, InstallationMode mode)
+        {
+            var scope = mode switch
+            {
+                InstallationMode.SingleUser => InstallScope.perUser,
+                InstallationMode.MultiUser => InstallScope.perMachine,
+                _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null)
+            };
+
+            var mediaLayout = new MediaLayout(manifest);
+            var project = new Project
+            {
+                OutDir = manifest.OutputDirectory,
+                OutFileName = Path.GetFileNameWithoutExtension(manifest.GetPackageFileName(mode)),
+                Name = InstallerManifest.ProductName,
+                GUID = manifest.UpgradeCode,
+                UpgradeCode = manifest.UpgradeCode,
+                Version = MsiVersion.Parse(manifest.Version),
+                Platform = Platform.x64,
+                Scope = scope,
+                Dirs = [manifest.CreateFeatureLayout(contentRoot, scope, mediaLayout)],
+                Media = mediaLayout.CreateMedia(),
+                MajorUpgrade = MajorUpgrade.Default,
+                ControlPanelInfo =
+                {
+                    Manufacturer = "Lookup Foundation",
+                    HelpLink = "https://github.com/lookup-foundation/RevitLookup/issues",
+                    ProductIcon = Path.Combine(AppContext.BaseDirectory, "Resources", "Icons", "ShellIcon.ico")
+                }
+            };
+
+            // A wildcard adds every directory of the content, including one whose files the file set excludes.
+            project.ResolveWildCards(pruneEmptyDirectories: true);
+
+            return project;
+        }
+    }
+}

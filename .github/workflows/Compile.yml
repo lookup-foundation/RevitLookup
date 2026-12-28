@@ -17,7 +17,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ windows-2025, ubuntu-24.04 ]
+        include:
+          - os: windows-2025
+            stages: compile test pack
+          - os: ubuntu-24.04
+            stages: compile test
     steps:
 
       - name: Checkout
@@ -37,8 +41,16 @@ jobs:
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'nuget.config') }}
           restore-keys: ${{ runner.os }}-nuget-
 
-      - name: Compile and test
-        run: dotnet run -c Release -- compile test
+      - name: Run the build pipeline
+        run: dotnet run -c Release -- ${{ matrix.stages }}
         working-directory: "build"
         env:
           NuGetPackageSourceCredentials_lookup-foundation: Username=token;Password=${{ github.token }}
+
+      - name: Upload the installers and the bundle
+        if: contains(matrix.stages, 'pack')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: RevitLookup
+          path: output/*
+          if-no-files-found: error

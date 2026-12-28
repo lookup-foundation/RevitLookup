@@ -1,17 +1,12 @@
-using Build.Pipeline.Compilation;
-using Build.Pipeline.Testing;
+using Build.Pipeline;
+using Microsoft.Extensions.Configuration;
 
 var builder = Pipeline.CreateBuilder(args);
 
-if (args.Length == 0 || args.Contains("compile"))
-{
-    builder.AddModule<ResolveConfigurationsModule>();
-    builder.AddModule<CompileProjectsModule>();
-}
+builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
+builder.Configuration.AddEnvironmentVariables();
 
-if (args.Contains("test"))
-{
-    builder.AddModule<TestProjectsModule>();
-}
+builder.AddStages(args);
+builder.AddStageRequirements(args);
 
 await builder.RunAsync();

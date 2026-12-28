@@ -52,9 +52,16 @@
         <PackageVersion Include="Sourcy.DotNet" Version="1.1.1"/>
         <PackageVersion Include="ModularPipelines" Version="4.2.1"/>
         <PackageVersion Include="ModularPipelines.Git" Version="4.2.1"/>
+        <PackageVersion Include="ModularPipelines.GitHub" Version="4.2.1"/>
         <PackageVersion Include="ModularPipelines.DotNet" Version="4.2.1"/>
         <PackageVersion Include="Microsoft.VisualStudio.SolutionPersistence" Version="1.0.52"/>
+        <PackageVersion Include="Autodesk.PackageBuilder" Version="2.0.2"/>
         <PackageVersion Include="ILRepack" Version="2.0.49"/>
+
+        <!-- Installer -->
+        <PackageVersion Include="WixSharp.Core" Version="2.15.0"/>
+        <PackageVersion Include="WixSharp.Msi.Core" Version="2.15.0"/>
+        <PackageVersion Include="Microsoft.Extensions.FileSystemGlobbing" Version="11.0.1"/>
 
         <!-- Testing -->
         <PackageVersion Include="TUnit" Version="1.95.10"/>

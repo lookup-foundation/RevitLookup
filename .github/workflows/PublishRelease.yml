@@ -1,0 +1,53 @@
+name: Publish release
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  discussions: write
+  packages: read
+
+jobs:
+  windows:
+    name: windows-2025
+    runs-on: windows-2025
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'nuget.config') }}
+          restore-keys: ${{ runner.os }}-nuget-
+
+      - name: Publish release
+        run: dotnet run -c Release -- publish
+        working-directory: "build"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NuGetPackageSourceCredentials_lookup-foundation: Username=token;Password=${{ github.token }}
+          Publish__Version: ${{ github.ref_name }}
+          Publish__WinGetToken: ${{ secrets.WINGET_TOKEN }}
+          Signing__VaultUri: ${{ secrets.AZURE_VAULT_URI }}
+          Signing__TenantId: ${{ secrets.AZURE_VAULT_TENANT_ID }}
+          Signing__ClientId: ${{ secrets.AZURE_VAULT_CLIENT_ID }}
+          Signing__ClientSecret: ${{ secrets.AZURE_VAULT_CLIENT_SECRET }}
+          Signing__CertificateName: ${{ secrets.AZURE_VAULT_CERTIFICATE_NAME }}
