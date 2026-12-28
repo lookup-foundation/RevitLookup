@@ -38,12 +38,17 @@ internal sealed class SessionRegistrationTests
         var firstProcessId = revit.Registration.BackgroundProcessId!.Value;
 
         // Act
-        Kill(firstProcessId);
+        await KillAsync(firstProcessId, cancellationToken);
         await TestTable.WaitAsync(() => IsRestarted(revit, firstProcessId), cancellationToken);
-        await TestTable.WaitForSessionsAsync(revitVersion, static sessions => sessions.Count == 1, cancellationToken);
+        await TestTable.WaitForSessionsAsync(revitVersion, sessions =>
+        {
+            _timeProvider.Advance(TimeSpan.FromSeconds(5));
+
+            return sessions.Count == 1;
+        }, cancellationToken);
 
         // Assert
-        Kill(revit.Registration.BackgroundProcessId.Value);
+        await KillAsync(revit.Registration.BackgroundProcessId.Value, cancellationToken);
         await Assert.That(revit.Completion.IsCompleted).IsFalse();
     }
 
@@ -105,10 +110,13 @@ internal sealed class SessionRegistrationTests
         return revit.Registration.BackgroundProcessId != previousProcessId;
     }
 
-    private static void Kill(int processId)
+    private static async Task KillAsync(int processId, CancellationToken cancellationToken)
     {
         using var process = Process.GetProcessById(processId);
         process.Kill();
+
+        // The clock of the test moves faster than a process ends, and three failed connections to it stop the restarts
+        await process.WaitForExitAsync(cancellationToken);
     }
 
     /// <summary>
