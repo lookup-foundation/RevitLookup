@@ -258,7 +258,7 @@ internal sealed class WorkspaceViewTests
         var canCancelList = window.Inspector.CanCancel;
         var pickAfterFirstKey = window.Explorer.ActivePick;
         window.Press(PhysicalKey.Escape);
-        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null, cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is null && window.Explorer.ActivePick is null, cancellationToken);
 
         // Assert
         await Assert.That(canCancelList).IsFalse();

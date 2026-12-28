@@ -58,10 +58,10 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings) : Sett
     /// </summary>
     public IReadOnlyList<McpTool> Tools { get; } =
     [
-        new("sessions", "Lists the running Revit and the open documents"),
+        new("sessions", "Lists the running Revit sessions and their open documents"),
         new("find", "Finds elements by category, class, or the value of a parameter"),
-        new("get", "Reads the selected members of an object by its path"),
-        new("set", "Writes parameters in one transaction", ChangesModel: true),
+        new("get", "Reads elements, their parameters, and the members of the Revit API"),
+        new("set", "Changes parameters of elements in one transaction", ChangesModel: true),
         new("run", "Runs a C# script inside Revit", ChangesModel: true)
     ];
 

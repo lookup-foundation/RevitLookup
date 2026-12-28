@@ -147,7 +147,7 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Width="248*" MinWidth="120" Header="Called from">
+                    <DataGridTemplateColumn Width="248*" MinWidth="120" Header="Caller">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="events:EventRow">
                                 <TextBlock

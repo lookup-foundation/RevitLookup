@@ -7,7 +7,6 @@
     x:DataType="inspector:InspectorViewModel">
 
     <StackPanel
-        MinHeight="40"
         Margin="0,0,12,0"
         HorizontalAlignment="Right"
         Orientation="Horizontal"

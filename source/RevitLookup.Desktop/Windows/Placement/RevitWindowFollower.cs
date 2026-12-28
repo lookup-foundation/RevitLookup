@@ -23,7 +23,7 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace RevitLookup.Desktop.Windows.Placement;
 
 /// <summary>
-///     Represents the hooks that place one window right above the main window of Revit.
+///     Represents the hooks that place one window directly in front of the main window of Revit.
 /// </summary>
 /// <remarks>
 ///     <para>An owner window in another process blocks the owned window together with that process, and the window has no owner.</para>

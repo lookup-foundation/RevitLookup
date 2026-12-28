@@ -142,7 +142,7 @@
         </Setter>
 
         <Style Selector="^ /template/ Border.strip">
-            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Height" Value="{StaticResource WindowBarSize}" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
@@ -186,6 +186,10 @@
 
         <Style Selector="^:has-bottom /template/ GridSplitter#PART_BottomSplitter, ^:has-bottom /template/ Border#BottomIsland">
             <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <Style Selector="^:has-footer /template/ ContentPresenter#PART_FooterPresenter">
+            <Setter Property="Height" Value="{StaticResource WindowBarSize}" />
         </Style>
 
         <Style Selector="^:not(:has-footer) /template/ Grid#PART_Root">

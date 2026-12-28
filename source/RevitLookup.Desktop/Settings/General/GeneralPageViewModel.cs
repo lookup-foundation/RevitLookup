@@ -41,7 +41,7 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     public GeneralPageViewModel(SettingsFile<GeneralSettings> settings, RevitSession session)
     {
         _settings = settings;
-        SystemThemeName = session.HasCapability(RevitCapability.Theme) ? "Same as Revit" : "Same as Windows";
+        SystemThemeName = session.HasCapability(RevitCapability.Theme) ? "Sync with Revit" : "Sync with OS";
 
         settings.Changed += OnSettingsChanged;
     }
@@ -87,7 +87,7 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the windows are above the main window of Revit.
+    ///     Gets or sets a value indicating whether the windows are always in front of the main window of Revit.
     /// </summary>
     public bool IsAboveRevit
     {
@@ -117,7 +117,7 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     ///     Gets or sets the index of the number of digits in the order all, 2, 3, 6.
     /// </summary>
     /// <remarks>If the file contains another number, no item is selected. A control without a selected item sends -1, and the number is unchanged.</remarks>
-    public int DecimalDigitIndex
+    public int RoundingIndex
     {
         get => Array.IndexOf(DecimalDigitCounts, _settings.Current.DecimalDigitCount);
         set => _settings.Update(settings => value < 0 ? settings : settings with { DecimalDigitCount = DecimalDigitCounts[value] });
@@ -126,13 +126,13 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     /// <summary>
     ///     Gets a number with the selected digits.
     /// </summary>
-    public string DecimalDigitExample
+    public string RoundingExample
     {
         get
         {
             var number = NumberText.Round(ExampleNumber, _settings.Current.DecimalDigitCount);
 
-            return number == ExampleNumber ? $"Example: {number}" : $"Example: {number}. Copy takes {ExampleNumber}.";
+            return number == ExampleNumber ? $"Example: {number}" : $"Example: {number}. A copied value has all digits: {ExampleNumber}.";
         }
     }
 

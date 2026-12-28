@@ -28,7 +28,7 @@
                 <Button
                     Classes="subtle icon"
                     AutomationProperties.Name="Pick in Revit"
-                    ToolTip.Tip="Pick a face, an edge, a point, or a nested element in Revit">
+                    ToolTip.Tip="Pick a face, an edge, a point, or a subelement in Revit">
                     <ui:SymbolIcon Symbol="CursorClick" />
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedLeft">
@@ -45,11 +45,11 @@
                                 Command="{Binding PickCommand}"
                                 CommandParameter="{x:Static selection:PickKind.Point}" />
                             <MenuItem
-                                Header="Nested Element"
+                                Header="Subelement"
                                 Command="{Binding PickCommand}"
                                 CommandParameter="{x:Static selection:PickKind.SubElement}" />
                             <MenuItem
-                                Header="Element of a Link"
+                                Header="Linked Element"
                                 Command="{Binding PickCommand}"
                                 CommandParameter="{x:Static selection:PickKind.LinkedElement}" />
                         </MenuFlyout>

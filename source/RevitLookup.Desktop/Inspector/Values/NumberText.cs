@@ -64,6 +64,7 @@ internal static class NumberText
     /// <param name="number">The text of the number.</param>
     /// <param name="digitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The rounded number without zeros at the end, or the same text if it has no more digits or isn't a decimal number.</returns>
+    /// <remarks>If the rounding of a small number results in zero, the digits count from the first digit that isn't zero: with two digits, 0.0005233 becomes 0.00052.</remarks>
     public static string Round(string number, int? digitCount)
     {
         if (digitCount is not { } count || !decimal.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
@@ -72,6 +73,12 @@ internal static class NumberText
         }
 
         var roundedValue = decimal.Round(value, count, MidpointRounding.AwayFromZero);
+
+        // A number below the range of the decimal type is also zero here
+        if (roundedValue == 0 && double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture) is not 0 and var smallNumber)
+        {
+            return smallNumber.ToString($"G{Math.Max(count, 1)}", CultureInfo.InvariantCulture);
+        }
 
         return roundedValue == value ? number : roundedValue.ToString("0.###############", CultureInfo.InvariantCulture);
     }

@@ -29,7 +29,7 @@ internal sealed class DetailsContentTests
     public static IEnumerable<Func<(InspectedValue Value, string[] Facts)>> GetValues()
     {
         yield return () => (new BooleanValue { Value = true, Text = "true" }, ["Value: true"]);
-        yield return () => (new QuantityValue { Value = 200, Unit = "mm", InternalValue = 0.65616797900262469, Text = "200 mm" }, ["Value: 200 mm", "Internal: 0.6561679790026247"]);
+        yield return () => (new QuantityValue { Value = 200, Unit = "mm", InternalValue = 0.65616797900262469, Text = "200 mm" }, ["Value: 200 mm", "Internal units: 0.6561679790026247"]);
         yield return () => (new ColorValue { Hex = "#FF0000", Text = "#FF0000" }, ["HEX: #FF0000", "RGB: 255, 0, 0", "HSL: 0°, 100 %, 50 %"]);
         yield return () => (new FileValue { Path = @"C:\Models\Office.rvt", Text = @"C:\Models\Office.rvt" }, ["Name: Office.rvt", @"Folder: C:\Models\"]);
         yield return () => (new ForgeTypeIdValue { Id = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters", Text = "Millimeters" }, ["Label: Millimeters", "TypeId: autodesk.unit.unit:millimeters-1.0.1"]);
@@ -55,17 +55,29 @@ internal sealed class DetailsContentTests
     }
 
     [Test]
-    [Arguments(1.0, new[] { "Length: 304.8 mm", "Area: 0.0929 m²", "Volume: 0.0283 m³", "Angle: 57.3°" })]
-    [Arguments(0.0, new string[0])]
-    [Arguments(double.NaN, new string[0])]
-    [Arguments(double.PositiveInfinity, new string[0])]
-    public async Task Create_Number_ConvertsItFromInternalUnits(double number, string[] conversions)
+    [Arguments(1.0, null, new[] { "Length: 304.8 mm", "Area: 0.09290304 m²", "Volume: 0.028316846592 m³", "Angle: 57.2957795130823°" })]
+    [Arguments(1.0, 3, new[] { "Length: 304.8 mm", "Area: 0.093 m²", "Volume: 0.028 m³", "Angle: 57.296°" })]
+    [Arguments(0.0005233832795, 2, new[] { "Length: 0.16 mm", "Area: 4.9E-05 m²", "Volume: 1.5E-05 m³", "Angle: 0.03°" })]
+    [Arguments(0.0, null, new string[0])]
+    [Arguments(double.NaN, null, new string[0])]
+    [Arguments(double.PositiveInfinity, null, new string[0])]
+    public async Task Create_Number_ConvertsItFromInternalUnits(double number, int? decimalDigitCount, string[] conversions)
     {
         // Act
-        var content = Create(CreateMember(new NumberValue { Value = number, Text = "" }) with { ReturnType = DoubleType });
+        var content = Create(CreateMember(new NumberValue { Value = number, Text = "" }) with { ReturnType = DoubleType }, decimalDigitCount);
 
         // Assert
         await Assert.That(content.Conversions.Select(fact => $"{fact.Name}: {fact.Text}")).IsEquivalentTo(conversions, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Create_RoundedConversion_HasCompleteTextOfRoundedRows()
+    {
+        // Act
+        var content = Create(CreateMember(new NumberValue { Value = 1, Text = "1" }) with { ReturnType = DoubleType }, decimalDigitCount: 2);
+
+        // Assert
+        await Assert.That(content.Conversions.Select(fact => fact.CompleteText)).IsEquivalentTo([null, "0.09290304 m²", "0.028316846592 m³", "57.2957795130823°"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -90,7 +102,18 @@ internal sealed class DetailsContentTests
         var content = Create(CreateMember(new BooleanValue { Value = true, Text = "true" }) with { ComputationMilliseconds = 1.23456, AllocatedBytes = bytes });
 
         // Assert
-        await Assert.That(GetFacts(content).TakeLast(2)).IsEquivalentTo(["Time: 1.235 ms", $"Memory: {text}"], CollectionOrdering.Matching);
+        await Assert.That(content.Performance.Select(fact => $"{fact.Name}: {fact.Text}")).IsEquivalentTo(["Time: 1.235 ms", $"Allocated size: {text}"], CollectionOrdering.Matching);
+        await Assert.That(content.Facts.Select(fact => fact.Name)).IsEquivalentTo(["Value", "Declared in"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Create_MemberWithoutEvaluation_HasNoPerformance()
+    {
+        // Act
+        var content = Create(CreateMember(value: null) with { State = MemberState.ArgumentsRequired });
+
+        // Assert
+        await Assert.That(content.Performance).IsEmpty();
     }
 
     [Test]
@@ -103,7 +126,7 @@ internal sealed class DetailsContentTests
         var content = DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member, PreviousText = "1" }, DetailsSupplement.Empty, decimalDigitCount: null);
 
         // Assert
-        await Assert.That(GetFacts(content)).Contains("Before: 1");
+        await Assert.That(GetFacts(content)).Contains("Previous value: 1");
     }
 
     [Test]
@@ -193,7 +216,8 @@ internal sealed class DetailsContentTests
         var content = Create(CreateMember(value: null) with { State = MemberState.Pending });
 
         // Assert
-        await Assert.That(content.Facts.Where(fact => fact.Text is null).Select(fact => fact.Name)).IsEquivalentTo(["Value", "Time", "Memory"], CollectionOrdering.Matching);
+        await Assert.That(content.Facts.Where(fact => fact.Text is null).Select(fact => fact.Name)).IsEquivalentTo(["Value"], CollectionOrdering.Matching);
+        await Assert.That(content.Performance.Where(fact => fact.Text is null).Select(fact => fact.Name)).IsEquivalentTo(["Time", "Allocated size"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -222,9 +246,9 @@ internal sealed class DetailsContentTests
         }
     }
 
-    private static DetailsContent Create(InspectedMember member)
+    private static DetailsContent Create(InspectedMember member, int? decimalDigitCount = null)
     {
-        return DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member with { State = MemberState.Pending, Value = null } }, DetailsSupplement.Empty, decimalDigitCount: null);
+        return DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member with { State = MemberState.Pending, Value = null } }, DetailsSupplement.Empty, decimalDigitCount);
     }
 
     private static InspectedMember CreateMember(InspectedValue? value)

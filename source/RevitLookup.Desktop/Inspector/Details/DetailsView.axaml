@@ -33,7 +33,8 @@
         <DataTemplate DataType="details:Fact">
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" MinWidth="80" />
+                    <!-- The values of all facts start at one line: the longest name, "Previous value", is 89 wide -->
+                    <ColumnDefinition Width="Auto" MinWidth="92" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock
@@ -220,11 +221,15 @@
             </StackPanel>
             <ItemsControl IsVisible="{Binding Content.Facts.Count}" ItemsSource="{Binding Content.Facts}" />
             <StackPanel IsVisible="{Binding Content.Conversions.Count}" Spacing="4">
-                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="In usual units, if it's" />
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Converter" />
                 <ItemsControl ItemsSource="{Binding Content.Conversions}" />
             </StackPanel>
+            <StackPanel IsVisible="{Binding Content.Performance.Count}" Spacing="4">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Performance" />
+                <ItemsControl ItemsSource="{Binding Content.Performance}" />
+            </StackPanel>
             <StackPanel IsVisible="{Binding Failures.Count}" Spacing="4">
-                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Members with an exception" />
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Exceptions" />
                 <ItemsControl ItemsSource="{Binding Failures}" />
             </StackPanel>
         </StackPanel>

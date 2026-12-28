@@ -282,6 +282,26 @@ internal sealed class MainWindowTests
     }
 
     [Test]
+    [Arguments(false, "Show the names of the sections")]
+    [Arguments(true, "Hide the names of the sections")]
+    public async Task Drawer_PaneButton_DescribesNextAction(bool isOpen, string expectedTip, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+
+        // Act
+        window.Drawer.IsOpen = isOpen;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var button = window.FindVisible<ToggleButton>().Single(button => button.Name is "PART_CompactPaneToggle");
+
+        await Assert.That(AutomationProperties.GetName(button)).IsEqualTo("Section names");
+        await Assert.That(ToolTip.GetTip(button)).IsEqualTo(expectedTip);
+    }
+
+    [Test]
     public async Task Title_DocumentCloses_NamesRevitOnly(CancellationToken cancellationToken)
     {
         // Arrange

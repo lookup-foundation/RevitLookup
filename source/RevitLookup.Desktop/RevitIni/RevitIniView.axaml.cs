@@ -174,9 +174,9 @@ internal sealed partial class RevitIniView : UserControl
         Dispatcher.UIThread.Post(() => ViewModel.SetValue(row, value));
     }
 
-    private void OnSetDefaultClick(object? sender, RoutedEventArgs eventArgs)
+    private void OnRevertClick(object? sender, RoutedEventArgs eventArgs)
     {
-        ViewModel.SetDefault([GetRow(sender)]);
+        ViewModel.RevertToDefault([GetRow(sender)]);
     }
 
     private void OnDeleteClick(object? sender, RoutedEventArgs eventArgs)
@@ -199,17 +199,17 @@ internal sealed partial class RevitIniView : UserControl
         await CopyAsync(static state => $"{state.Key.Name}={state.Value}");
     }
 
-    private void OnSetSelectedDefaultClick(object? sender, RoutedEventArgs eventArgs)
+    private void OnRevertSelectedClick(object? sender, RoutedEventArgs eventArgs)
     {
-        ViewModel.SetDefault(SelectedRows);
+        ViewModel.RevertToDefault(SelectedRows);
     }
 
-    private void OnTurnSelectedOnClick(object? sender, RoutedEventArgs eventArgs)
+    private void OnEnableSelectedClick(object? sender, RoutedEventArgs eventArgs)
     {
         ViewModel.SetIsEnabled(SelectedRows, isEnabled: true);
     }
 
-    private void OnTurnSelectedOffClick(object? sender, RoutedEventArgs eventArgs)
+    private void OnDisableSelectedClick(object? sender, RoutedEventArgs eventArgs)
     {
         ViewModel.SetIsEnabled(SelectedRows, isEnabled: false);
     }

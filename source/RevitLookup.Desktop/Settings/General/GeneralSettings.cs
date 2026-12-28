@@ -37,7 +37,7 @@ internal sealed record GeneralSettings
     public bool HasWindowsAccentColor { get; init; } = true;
 
     /// <summary>
-    ///     Gets or initializes a value indicating whether the windows are above the main window of Revit.
+    ///     Gets or initializes a value indicating whether the windows are always in front of the main window of Revit.
     /// </summary>
     public bool IsAboveRevit { get; init; } = true;
 

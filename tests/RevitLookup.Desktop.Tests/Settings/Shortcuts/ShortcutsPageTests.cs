@@ -164,6 +164,10 @@ internal sealed class ShortcutsPageTests
     private static async Task FocusMemberAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
     {
         window.Open(Section.Model);
+
+        // F6 selects the wall in Revit, and the window would read it again between two keys
+        window.Explorer.IsFollowing = false;
+
         if (window.OpenedObject?.Type != "Autodesk.Revit.DB.Wall")
         {
             desktop.Addin.Session.RequestWindow([desktop.Addin.Revit.Session.Document!.Walls[0]]);
@@ -171,6 +175,9 @@ internal sealed class ShortcutsPageTests
 
         await window.WaitForMembersAsync(cancellationToken);
         window.Select("WallType");
+
+        // F8 evaluates the member again, and the next key requires its value
+        await window.WaitAsync(() => window.GetMember("WallType").CanRepeat, cancellationToken);
     }
 
     private static async Task StartPickAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
