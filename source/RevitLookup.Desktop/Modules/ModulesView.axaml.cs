@@ -12,15 +12,27 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 
 namespace RevitLookup.Desktop.Modules;
 
 /// <summary>
-///     Represents the view of the section Modules.
+///     Represents the view of the section with the loaded assemblies.
 /// </summary>
+/// <remarks>Revit loads assemblies during its work. The view reads them when it becomes visible and when the window becomes active.</remarks>
 internal sealed partial class ModulesView : UserControl
 {
+    /// <summary>
+    ///     The width of the table that fits the median name and the median file name of the assemblies in Revit 2027.
+    /// </summary>
+    private const double WidthWithPath = 760;
+
+    private Window? _window;
+
     /// <summary>
     ///     Initializes a new instance of the <see cref="ModulesView" /> class.
     /// </summary>
@@ -37,5 +49,103 @@ internal sealed partial class ModulesView : UserControl
     public ModulesView(ModulesViewModel viewModel) : this()
     {
         DataContext = viewModel;
+    }
+
+    private ModulesViewModel ViewModel => (ModulesViewModel)DataContext!;
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs eventArgs)
+    {
+        base.OnAttachedToVisualTree(eventArgs);
+
+        _window = TopLevel.GetTopLevel(this) as Window;
+        _window?.Activated += OnWindowActivated;
+        Refresh();
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs eventArgs)
+    {
+        _window?.Activated -= OnWindowActivated;
+        _window = null;
+
+        base.OnDetachedFromVisualTree(eventArgs);
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == IsVisibleProperty)
+        {
+            Refresh();
+        }
+    }
+
+    private void Refresh()
+    {
+        if (_window is not null && IsVisible)
+        {
+            ViewModel.RefreshCommand.Execute(null);
+        }
+    }
+
+    private void OnWindowActivated(object? sender, EventArgs eventArgs)
+    {
+        Refresh();
+    }
+
+    // The panel of details shows the path if the table is narrow
+    private void OnTableSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
+    {
+        Table.Columns[^1].IsVisible = eventArgs.NewSize.Width >= WidthWithPath;
+    }
+
+    private void OnCopyClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        var row = (ModuleRow)((Button)sender!).DataContext!;
+        ViewModel.Show(row);
+        Table.ScrollIntoView(row, column: null);
+    }
+
+    private async void OnOpenFolderClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (ViewModel.SelectedRow?.Module.Path is { } path)
+        {
+            await _window!.Launcher.LaunchDirectoryInfoAsync(new FileInfo(path).Directory!);
+        }
+    }
+
+    private async void OnCopyNameClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        await CopyAsync(static row => row.Module.Name);
+    }
+
+    private async void OnCopyFullNameClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        await CopyAsync(static row => row.Module.FullName);
+    }
+
+    private async void OnCopyVersionClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        await CopyAsync(static row => row.Module.Version);
+    }
+
+    private async void OnCopyLoadContextClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        await CopyAsync(static row => row.Module.LoadContext);
+    }
+
+    private async void OnCopyPathClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        await CopyAsync(static row => row.Module.Path);
+    }
+
+    private Task CopyAsync(Func<ModuleRow, string?> select)
+    {
+        var lines = Table.SelectedItems.OfType<ModuleRow>().OrderBy(static row => row.Order).Select(select);
+
+        return _window!.Clipboard!.SetTextAsync(string.Join(Environment.NewLine, lines));
     }
 }
