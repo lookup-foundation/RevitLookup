@@ -49,7 +49,9 @@ public static class PipelineRegistration
             if (stages.Contains(PackStage))
             {
                 builder.AddModule<CleanProjectsModule>();
+                builder.AddModule<SignAssembliesModule>();
                 builder.AddModule<CreateInstallersModule>();
+                builder.AddModule<SignInstallersModule>();
                 builder.AddModule<CreateBundleModule>();
             }
 
