@@ -46,11 +46,6 @@
             AutomationProperties.Name="Grouping"
             IsVisible="{Binding HasGrouping}"
             SelectedIndex="{Binding GroupingIndex}">
-            <ui:Segmented.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <ui:EqualPanel Spacing="{DynamicResource SegmentedItemSpacing}" />
-                </ItemsPanelTemplate>
-            </ui:Segmented.ItemsPanel>
             <ui:Segmented.Styles>
                 <!-- The names fit into the narrowest island, where the panel gives each of them its own width -->
                 <Style Selector="ui|SegmentedItem">
