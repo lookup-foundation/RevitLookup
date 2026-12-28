@@ -632,7 +632,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         return exception.DeserializedErrorData switch
         {
             RevitRejectedError error => string.Join(Environment.NewLine, error.Messages),
-            ObjectDeletedError => "The element is deleted. Press F5 to read the tree again.",
+            ObjectDeletedError => "The element is deleted.",
             DocumentClosedError => "The document of the object is closed.",
             NotFoundError => "Revit selects and shows only the objects that a view contains.",
             _ => exception.Message
