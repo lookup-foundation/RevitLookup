@@ -549,6 +549,62 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    [Arguments("Parameters", 29)]
+    [Arguments("ParametersMap", 29)]
+    [Arguments("GetOrderedParameters()", 17)]
+    public async Task GetMembers_OpenCollectionOfParameters_ContainsThemInOrderOfElement(string member, int expectedCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var collection = await connection.OpenAsync($"{Wall}.{member}", cancellationToken);
+
+        // Act
+        var pathsOfWall = await GetParameterPathsAsync(wall.ObjectId);
+        var pathsOfCollection = await GetParameterPathsAsync(collection.ObjectId);
+        var values = await connection.ReadAsync(collection.ObjectId, cancellationToken, "Parameters[\"WALL_USER_HEIGHT_PARAM\"]");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(pathsOfCollection).Count().IsEqualTo(expectedCount);
+            await Assert.That(pathsOfCollection).IsEquivalentTo(pathsOfWall.Intersect(pathsOfCollection), CollectionOrdering.Matching);
+            await Assert.That((values[0].Name, values[0].Value?.Text)).IsEqualTo(("Unconnected Height", "3200 mm"));
+        }
+
+        async Task<string[]> GetParameterPathsAsync(string objectId)
+        {
+            var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = objectId, Filter = new MemberFilter() }, cancellationToken);
+
+            return result.Members.Where(static parameter => parameter.Kind is MemberKind.Parameter).Select(InspectionPath.CreateMemberPath).ToArray();
+        }
+    }
+
+    [Test]
+    public async Task GetMembers_CollectionAfterItsItems_ContainsParameters(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var collection = (CollectionValue)(await connection.ReadAsync(wall.ObjectId, cancellationToken, "Parameters"))[0].Value!;
+
+        // Act
+        var countBefore = await CountParametersAsync();
+        await connection.Client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = collection.ObjectId }, cancellationToken);
+        var countAfter = await CountParametersAsync();
+
+        // Assert
+        await Assert.That((countBefore, countAfter)).IsEqualTo((0, 29));
+
+        async Task<int> CountParametersAsync()
+        {
+            var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = collection.ObjectId, Filter = new MemberFilter() }, cancellationToken);
+
+            return result.Members.Count(static member => member.Kind is MemberKind.Parameter);
+        }
+    }
+
+    [Test]
     public async Task GetMembers_ElementOfList_ContainsParametersAfterItsDescription(CancellationToken cancellationToken)
     {
         // Arrange

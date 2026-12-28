@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using JetBrains.Annotations;
 using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection.Elements;
@@ -186,9 +187,37 @@ internal class SampleElement
     internal Dictionary<string, ProjectValue> Parameters { get; } = [];
 
     /// <summary>
+    ///     Gets a collection of the parameters in another order than in the Properties palette.
+    /// </summary>
+    public SampleParameterSet ParameterSet => new(this, OrderedParameters.AsEnumerable().Reverse());
+
+    /// <summary>
     ///     Gets the parameters in the order of the Properties palette.
     /// </summary>
     internal List<SampleParameter> OrderedParameters { get; } = [];
+}
+
+/// <summary>
+///     Represents a collection of parameters.
+/// </summary>
+/// <param name="element">The element with the parameters.</param>
+/// <param name="parameters">The parameters.</param>
+internal sealed class SampleParameterSet(SampleElement element, IEnumerable<SampleParameter> parameters) : IEnumerable
+{
+    private readonly SampleParameter[] _parameters = parameters.ToArray();
+
+    /// <summary>
+    ///     Gets the number of the parameters.
+    /// </summary>
+    public int Size => _parameters.Length;
+
+    /// <summary>
+    ///     Gets the element with the parameters.
+    /// </summary>
+    internal SampleElement Element => element;
+
+    /// <inheritdoc />
+    public IEnumerator GetEnumerator() => _parameters.GetEnumerator();
 }
 
 /// <summary>

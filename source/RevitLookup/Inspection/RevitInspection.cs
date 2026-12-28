@@ -67,7 +67,10 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     /// <inheritdoc />
     /// <remarks>
     ///     <para>Before the first <see cref="DescribeAsync" /> or <see cref="OpenAsync" /> of an object of the type, the result has no extensions, and no member is disabled.</para>
-    ///     <para>The result contains the parameters of an element after <see cref="OpenAsync" /> or a <see cref="DescribeAsync" /> that requests only this element.</para>
+    ///     <para>
+    ///         The result contains the parameters of an element after <see cref="OpenAsync" /> or a <see cref="DescribeAsync" /> that requests only this element.
+    ///         The result for a collection of the parameters of one element also contains them after <see cref="GetItemsAsync" />.
+    ///     </para>
     /// </remarks>
     public Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken)
     {
@@ -160,6 +163,8 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
             yield return null;
         }
 
+        FindParameters(request.ObjectId, source);
+
         yield return new GetItemsResult { ObjectIds = objectIds };
     }
 
@@ -178,8 +183,13 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
     private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source)
     {
-        _objects.Registry.SetParameters(objectId, _model.GetParameters(source.Value).Select(parameter => _model.DescribeParameter(parameter, source.Value)).ToArray());
+        FindParameters(objectId, source);
 
         return _objects.Describe(objectId, source) with { Actions = _model.GetActions(source.Value, source.Document) };
+    }
+
+    private void FindParameters(string objectId, InspectedSource<TDocument> source)
+    {
+        _objects.Registry.SetParameters(objectId, _model.GetParameters(source.Value).Select(parameter => _model.DescribeParameter(parameter, source.Value)).ToArray());
     }
 }
