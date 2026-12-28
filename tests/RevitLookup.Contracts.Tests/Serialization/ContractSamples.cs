@@ -1,0 +1,172 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Editing;
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Events;
+using RevitLookup.Contracts.Geometry;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Scripts;
+using RevitLookup.Contracts.Search;
+using RevitLookup.Contracts.Selection;
+using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Tools;
+using RevitLookup.Contracts.Tree;
+
+namespace RevitLookup.Contracts.Tests.Serialization;
+
+/// <summary>
+///     Contains a value of every contract type with its JSON.
+/// </summary>
+internal static class ContractSamples
+{
+    private static readonly OpenDocument Tower = new() { Id = "d:1", Name = "Tower.rvt" };
+
+    private static readonly InspectedMember WallType = new()
+    {
+        Kind = MemberKind.Property,
+        Name = "WallType",
+        DeclaringType = "Autodesk.Revit.DB.Wall",
+        ReturnType = "Autodesk.Revit.DB.WallType",
+        CanWrite = true,
+        State = MemberState.Evaluated,
+        Value = new ObjectValue { ObjectId = "o:42", Text = "Interior - Partition, ID6515" },
+        ComputationMilliseconds = 0.021,
+        AllocatedBytes = 312
+    };
+
+    private const string WallTypeJson = """{"kind":"property","name":"WallType","declaringType":"Autodesk.Revit.DB.Wall","returnType":"Autodesk.Revit.DB.WallType","canWrite":true,"state":"evaluated","value":{"kind":"object","objectId":"o:42","text":"Interior - Partition, ID6515"},"computationMilliseconds":0.021,"allocatedBytes":312}""";
+
+    private static readonly InspectedObject Wall = new()
+    {
+        ObjectId = "o:41",
+        Path = "850211",
+        Name = "Interior - Partition",
+        Description = "850211",
+        Type = "Autodesk.Revit.DB.Wall",
+        BaseTypes = ["Autodesk.Revit.DB.HostObject", "Autodesk.Revit.DB.Element"],
+        Element = new ElementReference { DocumentId = "d:1", ElementId = 850211 },
+        PreviewKind = PreviewKind.CompoundStructure,
+        Actions = [new ObjectAction { Id = "delete", Name = "Delete", Shortcut = "Delete", CanExecute = true, ChangesModel = true }]
+    };
+
+    private const string WallJson = """{"objectId":"o:41","path":"850211","name":"Interior - Partition","description":"850211","type":"Autodesk.Revit.DB.Wall","baseTypes":["Autodesk.Revit.DB.HostObject","Autodesk.Revit.DB.Element"],"element":{"documentId":"d:1","elementId":850211},"previewKind":"compoundStructure","actions":[{"id":"delete","name":"Delete","shortcut":"Delete","canExecute":true,"changesModel":true}]}""";
+
+    /// <summary>
+    ///     Returns the samples of the requests, the responses, the events, and the errors.
+    /// </summary>
+    public static IEnumerable<(object Contract, string Json)> Messages()
+    {
+        yield return (new InitializeRequest { ProtocolVersion = "1.0", ProductVersion = "2027.1.0" }, """{"protocolVersion":"1.0","productVersion":"2027.1.0"}""");
+        yield return (new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "2027.1.0", RevitVersion = "2027", Language = "en-US", Capabilities = [RevitCapability.UserInterface, RevitCapability.Theme, RevitCapability.GeometrySelection, RevitCapability.Scripts], Documents = [Tower] }, """{"protocolVersion":"1.0","productVersion":"2027.1.0","revitVersion":"2027","language":"en-US","capabilities":["userInterface","theme","geometrySelection","scripts"],"documents":[{"id":"d:1","name":"Tower.rvt"}]}""");
+        yield return (new SessionState { Documents = [Tower], WaitReason = WaitReason.DialogOpen }, """{"documents":[{"id":"d:1","name":"Tower.rvt"}],"waitReason":"dialogOpen"}""");
+
+        yield return (new GetRootsRequest { Grouping = TreeGrouping.Category }, """{"grouping":"category"}""");
+        yield return (new GetChildrenRequest { RowId = "r:7", Skip = 100, Take = 50 }, """{"rowId":"r:7","skip":100,"take":50}""");
+        yield return (new FindRowsRequest { Text = "wall", Skip = 0, Take = 50 }, """{"text":"wall","skip":0,"take":50}""");
+        yield return (new TreeRows { Rows = [new TreeRow { RowId = "r:8", Name = "Interior - Partition", Description = "850211", ObjectId = "o:41", ChildCount = 0 }], Skip = 100, TotalCount = 101 }, """{"rows":[{"rowId":"r:8","name":"Interior - Partition","description":"850211","objectId":"o:41","childCount":0}],"skip":100,"totalCount":101}""");
+
+        yield return (new OpenObjectRequest { Path = "850211.WallType", DocumentId = "d:1" }, """{"path":"850211.WallType","documentId":"d:1"}""");
+        yield return (Wall, WallJson);
+        yield return (new DescribeObjectsRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
+        yield return (new DescribeObjectsResult { Objects = [Wall] }, $$"""{"objects":[{{WallJson}}]}""");
+        yield return (new GetItemsRequest { ObjectId = "o:50" }, """{"objectId":"o:50"}""");
+        yield return (new GetItemsResult { ObjectIds = ["o:51", "o:52"] }, """{"objectIds":["o:51","o:52"]}""");
+        yield return (new GetMembersRequest { ObjectId = "o:41", Filter = new MemberFilter { IncludeFields = true, IncludePrivateMembers = true, IncludeStaticMembers = true, IncludeUnsupported = true } }, """{"objectId":"o:41","filter":{"includeFields":true,"includePrivateMembers":true,"includeStaticMembers":true,"includeUnsupported":true}}""");
+        yield return (new InspectedMembers { ObjectId = "o:41", Members = [WallType] }, $$"""{"objectId":"o:41","members":[{{WallTypeJson}}]}""");
+        yield return (new ReadMembersRequest { ObjectIds = ["o:41"], MemberPaths = ["WallType.Name"], MaxItemCount = 10, MaxTextLength = 1000, TimeLimitMilliseconds = 100 }, """{"objectIds":["o:41"],"memberPaths":["WallType.Name"],"maxItemCount":10,"maxTextLength":1000,"timeLimitMilliseconds":100}""");
+        yield return (new ReadMembersResult { Objects = [new InspectedMembers { ObjectId = "o:41", Members = [WallType] }] }, $$"""{"objects":[{"objectId":"o:41","members":[{{WallTypeJson}}]}]}""");
+        yield return (new EvaluateMemberRequest { ObjectId = "o:41", MemberName = "GetMaterialIds", Arguments = ["true"], IsInTransaction = false }, """{"objectId":"o:41","memberName":"GetMaterialIds","arguments":["true"],"isInTransaction":false}""");
+        yield return (WallType, WallTypeJson);
+        yield return (new InspectedMember { Kind = MemberKind.Method, Name = "GetMaterialIds", DeclaringType = "Autodesk.Revit.DB.Element", ReturnType = "System.Collections.Generic.ICollection`1", Attributes = [MemberAttribute.Static, MemberAttribute.Private], CanWrite = false, Parameters = [new MemberParameter { Name = "returnPaintMaterials", Type = "System.Boolean", DefaultValue = "false", Options = ["false", "true"] }], Options = ["None"], State = MemberState.Failed, Exception = new MemberException { Type = "System.InvalidOperationException", Message = "The element is deleted." } }, """{"kind":"method","name":"GetMaterialIds","declaringType":"Autodesk.Revit.DB.Element","returnType":"System.Collections.Generic.ICollection\u00601","attributes":["static","private"],"canWrite":false,"parameters":[{"name":"returnPaintMaterials","type":"System.Boolean","defaultValue":"false","options":["false","true"]}],"options":["None"],"state":"failed","exception":{"type":"System.InvalidOperationException","message":"The element is deleted."}}""");
+        yield return (new GetPreviewRequest { ObjectId = "o:42" }, """{"objectId":"o:42"}""");
+        yield return (new ReleaseObjectsRequest { ObjectIds = ["o:41", "o:42"] }, """{"objectIds":["o:41","o:42"]}""");
+
+        yield return (new FindElementsRequest { DocumentId = "d:1", Text = "Partition", Category = "Walls", Class = "Wall", Level = "Level 1", Conditions = ["Length = 5000"], Skip = 0, Take = 20 }, """{"documentId":"d:1","text":"Partition","category":"Walls","class":"Wall","level":"Level 1","conditions":["Length = 5000"],"skip":0,"take":20}""");
+        yield return (new FindElementsResult { Objects = [Wall], Skip = 0, TotalCount = 1 }, $$"""{"objects":[{{WallJson}}],"skip":0,"totalCount":1}""");
+
+        yield return (new WriteMembersRequest { Changes = [new MemberChange { ObjectId = "o:41", MemberPath = "WallType", Value = "6515" }] }, """{"changes":[{"objectId":"o:41","memberPath":"WallType","value":"6515"}]}""");
+        yield return (new WriteMembersResult { Objects = [new InspectedMembers { ObjectId = "o:41", Members = [WallType] }], Warnings = ["The walls overlap."] }, $$"""{"objects":[{"objectId":"o:41","members":[{{WallTypeJson}}]}],"warnings":["The walls overlap."]}""");
+        yield return (new DeleteElementsRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
+        yield return (new DeleteElementsResult { DeletedCount = 3, Warnings = [] }, """{"deletedCount":3,"warnings":[]}""");
+
+        yield return (new SelectionState { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
+        yield return (new SelectObjectsRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
+        yield return (new ShowObjectsRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
+        yield return (new PickObjectRequest { PickKind = PickKind.SubElement }, """{"pickKind":"subElement"}""");
+        yield return (new PickObjectResult { ObjectId = "o:60" }, """{"objectId":"o:60"}""");
+
+        yield return (new GeometryState { Shapes = [new DrawnShape { ShapeId = "s:1", ObjectId = "o:41" }] }, """{"shapes":[{"shapeId":"s:1","objectId":"o:41"}]}""");
+        yield return (new DrawShapeRequest { ObjectId = "o:41", Style = new ShapeStyle { Color = "#FF8800", TransparencyPercent = 40 } }, """{"objectId":"o:41","style":{"color":"#FF8800","transparencyPercent":40}}""");
+        yield return (new DrawShapeResult { ShapeId = "s:1" }, """{"shapeId":"s:1"}""");
+        yield return (new HideShapesRequest { ShapeIds = ["s:1"] }, """{"shapeIds":["s:1"]}""");
+
+        yield return (new GetEventNamesResult { Names = ["Autodesk.Revit.UI.UIApplication.Idling"] }, """{"names":["Autodesk.Revit.UI.UIApplication.Idling"]}""");
+        yield return (new SubscribeRequest { Names = ["Autodesk.Revit.UI.UIApplication.Idling"] }, """{"names":["Autodesk.Revit.UI.UIApplication.Idling"]}""");
+        yield return (new RecordedEvent { Name = "Autodesk.Revit.UI.UIApplication.Idling", RaisedAt = new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero), ObjectId = "o:70", CalledFrom = "Tower.Tools.Command.Execute" }, """{"name":"Autodesk.Revit.UI.UIApplication.Idling","raisedAt":"2026-12-28T09:30:00+00:00","objectId":"o:70","calledFrom":"Tower.Tools.Command.Execute"}""");
+
+        yield return (new GetModulesResult { Modules = [new LoadedModule { Name = "RevitAPI", Version = "27.0.4.0", LoadContext = "Default", Path = "RevitAPI.dll" }] }, """{"modules":[{"name":"RevitAPI","version":"27.0.4.0","loadContext":"Default","path":"RevitAPI.dll"}]}""");
+        yield return (new RevitConfiguration { Path = "Revit.ini", Entries = [new ConfigurationEntry { Section = "Graphics", Name = "Tooltips", Value = "0", DefaultValue = "1", IsEnabled = true }] }, """{"path":"Revit.ini","entries":[{"section":"Graphics","name":"Tooltips","value":"0","defaultValue":"1","isEnabled":true}]}""");
+        yield return (new WriteConfigurationRequest { Entries = [new ConfigurationEntry { Section = "Graphics", Name = "Tooltips", Value = "0", IsEnabled = false }] }, """{"entries":[{"section":"Graphics","name":"Tooltips","value":"0","isEnabled":false}]}""");
+        yield return (new RunActionRequest { ObjectId = "o:41", ActionId = "delete" }, """{"objectId":"o:41","actionId":"delete"}""");
+        yield return (new RunActionResult { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
+
+        yield return (new RunScriptRequest { Assembly = [77, 90], Arguments = ["--level", "1"] }, """{"assembly":"TVo=","arguments":["--level","1"]}""");
+        yield return (new RunScriptResult { ExitCode = 0, Output = "42 walls" }, """{"exitCode":0,"output":"42 walls"}""");
+
+        yield return (new ProtocolMismatchError { ProtocolVersion = "1.0", ProductVersion = "2027.1.0" }, """{"protocolVersion":"1.0","productVersion":"2027.1.0"}""");
+        yield return (new RequestTimeoutError { WaitReason = WaitReason.CommandActive }, """{"waitReason":"commandActive"}""");
+        yield return (new ObjectDeletedError(), "{}");
+        yield return (new DocumentClosedError(), "{}");
+        yield return (new NotFoundError { MissingPart = "WallTypes" }, """{"missingPart":"WallTypes"}""");
+        yield return (new RevitRejectedError { Messages = ["The walls overlap."] }, """{"messages":["The walls overlap."]}""");
+    }
+
+    /// <summary>
+    ///     Returns a sample of every kind of a preview.
+    /// </summary>
+    public static IEnumerable<(ObjectPreview Contract, string Json)> Previews()
+    {
+        yield return (new CompoundStructurePreview { Layers = [new CompoundStructureLayer { Function = "Structure", Material = "Metal Stud", Color = "#C0C0C0", WidthMillimeters = 92 }] }, """{"kind":"compoundStructure","layers":[{"function":"Structure","material":"Metal Stud","color":"#C0C0C0","widthMillimeters":92}]}""");
+        yield return (new RoomBoundaryPreview { Loops = [new BoundaryLoop { Points = [new BoundaryPoint { XMillimeters = 0, YMillimeters = 6500.5 }] }] }, """{"kind":"roomBoundary","loops":[{"points":[{"xMillimeters":0,"yMillimeters":6500.5}]}]}""");
+    }
+
+    /// <summary>
+    ///     Returns a sample of every kind of a value.
+    /// </summary>
+    public static IEnumerable<(InspectedValue Contract, string Json)> Values()
+    {
+        yield return (new NullValue { Shape = NullShape.Object, Text = "null" }, """{"kind":"null","shape":"object","text":"null"}""");
+        yield return (new VoidValue { Text = "No return value" }, """{"kind":"void","text":"No return value"}""");
+        yield return (new TextValue { Text = "Gypsum" }, """{"kind":"text","text":"Gypsum"}""");
+        yield return (new TextValue { Length = 5000, Text = "Gyp" }, """{"kind":"text","length":5000,"text":"Gyp"}""");
+        yield return (new BooleanValue { Value = true, Text = "true" }, """{"kind":"boolean","value":true,"text":"true"}""");
+        yield return (new NumberValue { Value = 0.4101049869, Text = "0.4101049869" }, """{"kind":"number","value":0.4101049869,"text":"0.4101049869"}""");
+        yield return (new NumberValue { Value = double.NaN, Text = "NaN" }, """{"kind":"number","value":"NaN","text":"NaN"}""");
+        yield return (new QuantityValue { Value = 6500, Unit = "mm", InternalValue = 21.325, Text = "6500 mm" }, """{"kind":"quantity","value":6500,"unit":"mm","internalValue":21.325,"text":"6500 mm"}""");
+        yield return (new VectorValue { X = 0, Y = -1, Z = double.PositiveInfinity, Text = "0, -1, Infinity" }, """{"kind":"vector","x":0,"y":-1,"z":"Infinity","text":"0, -1, Infinity"}""");
+        yield return (new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" }, """{"kind":"color","hex":"#E4E2DC","text":"#E4E2DC"}""");
+        yield return (new EnumValue { Name = "NonBearing", Text = "NonBearing" }, """{"kind":"enum","name":"NonBearing","text":"NonBearing"}""");
+        yield return (new FileValue { Path = "Tower.rvt", Text = "Tower.rvt" }, """{"kind":"file","path":"Tower.rvt","text":"Tower.rvt"}""");
+        yield return (new ForgeTypeIdValue { Id = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters", Text = "Millimeters" }, """{"kind":"forgeTypeId","id":"autodesk.unit.unit:millimeters-1.0.1","label":"Millimeters","text":"Millimeters"}""");
+        yield return (new InvalidElementIdValue { Text = "-1" }, """{"kind":"invalidElementId","text":"-1"}""");
+        yield return (new ImageValue { Width = 32, Height = 32, Text = "32 x 32 pixels" }, """{"kind":"image","width":32,"height":32,"text":"32 x 32 pixels"}""");
+        yield return (new ObjectValue { ObjectId = "o:42", Text = "Interior - Partition, ID6515" }, """{"kind":"object","objectId":"o:42","text":"Interior - Partition, ID6515"}""");
+        yield return (new CollectionValue { ObjectId = "o:43", ItemCount = 35, FirstItems = ["850211", "850212"], Text = "35 items" }, """{"kind":"collection","objectId":"o:43","itemCount":35,"firstItems":["850211","850212"],"text":"35 items"}""");
+        yield return (new UnknownValue { Text = "Hologram" }, """{"kind":"unknown","text":"Hologram"}""");
+    }
+}
