@@ -43,6 +43,11 @@ internal class SampleObject(string type, string name)
     public virtual string Text => Name;
 
     /// <summary>
+    ///     Gets or initializes the name in the Revit API, which also finds the object, or <see langword="null" /> if it equals <see cref="Name" />.
+    /// </summary>
+    public string? Alias { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the text that distinguishes the object from its neighbors.
     /// </summary>
     public virtual string? Description { get; init; }

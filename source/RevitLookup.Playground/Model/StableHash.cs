@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Buffers.Binary;
 using System.Globalization;
 
 namespace RevitLookup.Playground.Model;
@@ -22,6 +23,9 @@ namespace RevitLookup.Playground.Model;
 /// <remarks>The same text gives the same number in every run and on every computer.</remarks>
 internal static class StableHash
 {
+    private const string IfcCharacters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";
+    private const int IfcGuidLength = 22;
+
     /// <summary>
     ///     Computes the FNV-1a hash of a text.
     /// </summary>
@@ -44,5 +48,24 @@ internal static class StableHash
         var third = Compute($"{text}:3");
 
         return string.Create(CultureInfo.InvariantCulture, $"{first:x8}-{second >> 16:x4}-4{second & 0xfff:x3}-9{third >> 20:x3}-{Compute($"{text}:4"):x8}{third & 0xffff:x4}");
+    }
+
+    /// <summary>
+    ///     Creates a GUID in the format of IFC from a text.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The 22 characters of the <see href="https://technical.buildingsmart.org/resources/ifcimplementationguidance/ifc-guid/">compressed GUID</see>.</returns>
+    public static string CreateIfcGuid(string text)
+    {
+        var number = BinaryPrimitives.ReadUInt128BigEndian(Guid.Parse(CreateGuid(text)).ToByteArray(bigEndian: true));
+
+        return string.Create(IfcGuidLength, number, static (characters, remainder) =>
+        {
+            for (var index = characters.Length - 1; index >= 0; index--)
+            {
+                characters[index] = IfcCharacters[(int)(remainder % (uint)IfcCharacters.Length)];
+                remainder /= (uint)IfcCharacters.Length;
+            }
+        });
     }
 }

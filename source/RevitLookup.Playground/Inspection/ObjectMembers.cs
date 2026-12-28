@@ -76,6 +76,8 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
         var signatures = new HashSet<string>();
         foreach (var type in hierarchy)
         {
+            var isStaticClass = type.Members.All(static member => member.IsStatic);
+
             foreach (var member in type.Members.Concat(DescriptorExtensions.Get(type.Name)))
             {
                 var parameterTypes = member.Parameters?.Select(static parameter => parameter.Type) ?? [];
@@ -83,7 +85,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
                 // A class that overrides a member hides the declaration of its base class
                 if (signatures.Add($"{member.Kind} {member.Name}({string.Join(',', parameterTypes)})"))
                 {
-                    yield return CreateMember(type.Name, member);
+                    yield return CreateMember(type.Name, member) with { BelongsToStaticClass = isStaticClass };
                 }
             }
         }
