@@ -170,7 +170,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <remarks>
     ///     The next object replaces the previous one together with its row, but at most after <see cref="ReplacementDelay" />.
-    ///     An object that opens during the requests of the tree reads its hidden members after them.
+    ///     During the requests of the tree, the next object reads only its visible members, one after another.
     /// </remarks>
     public bool IsFindingRows
     {
@@ -186,7 +186,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             var rowSearch = _rowSearch;
             _rowSearch = null;
             rowSearch?.SetResult();
-            (CurrentStep as MembersStep)?.ReadsHiddenMembers = true;
+
+            foreach (var step in Path.Concat(RequestedPath).OfType<MembersStep>())
+            {
+                step.IsYielding = false;
+            }
         }
     }
 
@@ -265,8 +269,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="path">The path from the first object to the open one.</param>
     public void OpenPath(IReadOnlyList<InspectorTarget> path)
     {
-        Show(path.Select(CreateStep).ToArray());
-        Navigated?.Invoke(this, EventArgs.Empty);
+        Navigate(path.Select(CreateStep).ToArray());
     }
 
     /// <summary>
@@ -372,8 +375,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        Show(RequestedPath.TakeWhile(other => other != step).Append(step).ToArray());
-        Navigated?.Invoke(this, EventArgs.Empty);
+        Navigate(RequestedPath.TakeWhile(other => other != step).Append(step).ToArray());
     }
 
     /// <summary>
@@ -578,9 +580,17 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Opens a path that a person selected in the window.
+    /// </summary>
+    private void Navigate(IReadOnlyList<InspectorStep> path)
+    {
+        Show(path, Task.CompletedTask, isNavigation: true);
+    }
+
+    /// <summary>
     ///     Opens a path. The visible step remains until the last step of the path has its first content and the pause is over.
     /// </summary>
-    private void Show(IReadOnlyList<InspectorStep> path, Task pause)
+    private void Show(IReadOnlyList<InspectorStep> path, Task pause, bool isNavigation = false)
     {
         CancelReplacement();
 
@@ -596,6 +606,12 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
         RequestedPath = path;
 
+        if (isNavigation)
+        {
+            // The tree sends its request before the values of the object
+            Navigated?.Invoke(this, EventArgs.Empty);
+        }
+
         if (CurrentStep is { HasContent: true } step && path is [.., { HasContent: false } nextStep])
         {
             step.Stop(StepState.Replaced);
@@ -610,6 +626,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private async Task ReplaceAsync(InspectorStep previousStep, InspectorStep nextStep, Task pause)
     {
         var searchText = previousStep.SearchText;
+        (nextStep as MembersStep)?.IsYielding = IsFindingRows;
 
         using var replacement = new CancellationTokenSource();
         using var delay = new CancellationTokenSource(ReplacementDelay, _timeProvider);
@@ -672,7 +689,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (CurrentStep is { } step)
         {
             step.TargetOpened += OnCurrentStepTargetOpened;
-            (step as MembersStep)?.ReadsHiddenMembers = !IsFindingRows;
+            (step as MembersStep)?.IsYielding = IsFindingRows;
             step.Start();
         }
 
@@ -692,8 +709,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
         else
         {
-            Show([.. RequestedPath, CreateStep(eventArgs.Target)]);
-            Navigated?.Invoke(this, EventArgs.Empty);
+            Navigate([.. RequestedPath, CreateStep(eventArgs.Target)]);
         }
     }
 

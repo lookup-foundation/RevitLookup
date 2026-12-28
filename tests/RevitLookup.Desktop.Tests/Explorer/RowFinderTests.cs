@@ -378,6 +378,54 @@ internal sealed class RowFinderTests
     }
 
     [Test]
+    public async Task Follow_ClassWithKnownMembers_MarksRowBeforeLastVisibleMember(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var nextWall = desktop.Addin.Revit.Session.Document!.GetElements("Walls")[^1];
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        desktop.Addin.Revit.Delay = RequestDelay;
+
+        // Act
+        desktop.Addin.Selection.Select([nextWall]);
+        await AdvanceAsync(window, () => window.Explorer.Tree.SelectedRows is [{ Object.Element: { } element }] && element.ElementId == nextWall.Id, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.OpenedObject!.Element!.ElementId).IsEqualTo(nextWall.Id);
+            await Assert.That(window.VisibleRows.Any(row => row.IsUnread)).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Open_ValueWithKnownMembers_MarksRowBeforeLastVisibleMember(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Explorer.Grouping = TreeGrouping.Class;
+        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        desktop.Addin.Revit.Delay = RequestDelay;
+
+        // Act
+        window.GetMember("Host").OpenCommand.Execute(null);
+        await AdvanceAsync(window, () => window.Explorer.Tree.SelectedRows is [{ Object.Type: "Autodesk.Revit.DB.Wall" }], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
+            await Assert.That(window.VisibleRows.Any(row => row.IsUnread)).IsTrue();
+        }
+    }
+
+    [Test]
     [Arguments(TreeGrouping.Category)]
     [Arguments(TreeGrouping.Level)]
     [Arguments(TreeGrouping.Class)]
