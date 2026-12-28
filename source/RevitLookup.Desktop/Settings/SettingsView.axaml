@@ -7,6 +7,7 @@
     xmlns:mcp="using:RevitLookup.Desktop.Settings.Mcp"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:settings="using:RevitLookup.Desktop.Settings"
+    xmlns:shortcuts="using:RevitLookup.Desktop.Settings.Shortcuts"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="settings:SettingsViewModel">
 
@@ -19,6 +20,9 @@
         </DataTemplate>
         <DataTemplate DataType="commandLine:CommandLinePageViewModel">
             <commandLine:CommandLinePage />
+        </DataTemplate>
+        <DataTemplate DataType="shortcuts:ShortcutsPageViewModel">
+            <shortcuts:ShortcutsPage />
         </DataTemplate>
     </UserControl.DataTemplates>
 
