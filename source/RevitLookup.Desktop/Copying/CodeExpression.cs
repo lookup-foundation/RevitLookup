@@ -16,6 +16,7 @@ using System.Globalization;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Paths;
 
 namespace RevitLookup.Desktop.Copying;
 
@@ -29,6 +30,7 @@ namespace RevitLookup.Desktop.Copying;
 internal sealed record CodeExpression
 {
     private const string CategoryType = "Autodesk.Revit.DB.Category";
+    private const string DocumentType = "Autodesk.Revit.DB.Document";
     private const string ElementIdType = "Autodesk.Revit.DB.ElementId";
     private const string ElementType = "Autodesk.Revit.DB.Element";
     private const string ObjectType = "System.Object";
@@ -63,14 +65,13 @@ internal sealed record CodeExpression
     {
         return inspectedObject switch
         {
-            { Element: { } element } => new CodeExpression($"doc.GetElement(new ElementId({FormatId(element.ElementId, revitVersion)}))", ElementType),
-            { Path: "Document" } => new CodeExpression("doc", "Autodesk.Revit.DB.Document"),
+            { Path: "Document" } => new CodeExpression("doc", DocumentType),
             { Path: "Application" } => new CodeExpression("app", "Autodesk.Revit.ApplicationServices.Application"),
             { Path: "UIApplication" } => new CodeExpression("uiapp", "Autodesk.Revit.UI.UIApplication"),
             { Path: "PerformanceAdviser" } => new CodeExpression("PerformanceAdviser.GetPerformanceAdviser()", "Autodesk.Revit.DB.PerformanceAdviser"),
             _ when FindKey(inspectedObject.Path, "Commands") is { } command => new CodeExpression($"RevitCommandId.LookupPostableCommandId(PostableCommand.{command})", "Autodesk.Revit.UI.RevitCommandId"),
             _ when FindKey(inspectedObject.Path, "Schemas") is { } schema => new CodeExpression($"Autodesk.Revit.DB.ExtensibleStorage.Schema.Lookup(new System.Guid(\"{schema}\"))", "Autodesk.Revit.DB.ExtensibleStorage.Schema"),
-            _ => null
+            _ => CreateElement(inspectedObject.Path, revitVersion)
         };
     }
 
@@ -90,7 +91,7 @@ internal sealed record CodeExpression
     {
         if (member.Kind is MemberKind.Parameter)
         {
-            return owner?.Convert(ownerObject, ElementType) is { } element ? new CodeExpression($"{element.Text}.LookupParameter({FormatText(member.Name)})", "Autodesk.Revit.DB.Parameter") : null;
+            return owner?.Convert(ownerObject, ElementType) is { } element ? new CodeExpression($"{element.Text}.{FormatParameter(member)}", "Autodesk.Revit.DB.Parameter") : null;
         }
 
         if (member is not { Kind: MemberKind.Property or MemberKind.Method or MemberKind.Field, HasParameters: false } || member.Has(MemberAttribute.Private) || TypeName.HasTypeParameter(member.ReturnType) || member.ReturnType.EndsWith('*'))
@@ -158,6 +159,38 @@ internal sealed record CodeExpression
         }
 
         return IsCompatible(inspectedObject) ? Cast(inspectedObject.Type) : null;
+    }
+
+    // An element of a linked document has the ID of the link before its own ID, for example 731204.GetLinkDocument().850211
+    private static CodeExpression? CreateElement(string path, string revitVersion)
+    {
+        if (!ValuePath.TryParse(path, out var valuePath))
+        {
+            return null;
+        }
+
+        var expression = new CodeExpression("doc", DocumentType);
+        foreach (var step in valuePath.Steps.Prepend(valuePath.Start))
+        {
+            switch (expression.Type)
+            {
+                case DocumentType when long.TryParse(step, NumberStyles.None, CultureInfo.InvariantCulture, out var elementId):
+                    expression = new CodeExpression($"{expression.Text}.GetElement(new ElementId({FormatId(elementId, revitVersion)}))", ElementType);
+                    break;
+                case ElementType when step is ValuePath.LinkedDocumentStep:
+                    expression = new CodeExpression($"((RevitLinkInstance){expression.Text}).{step}()", DocumentType);
+                    break;
+                default:
+                    return null;
+            }
+        }
+
+        return expression;
+    }
+
+    private static string FormatParameter(InspectedMember parameter)
+    {
+        return parameter.BuiltInParameter is { } identifier ? $"get_Parameter(BuiltInParameter.{identifier})" : $"LookupParameter({FormatText(parameter.Name)})";
     }
 
     private CodeExpression? Convert(InspectedObject inspectedObject, string requiredType)

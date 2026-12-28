@@ -36,7 +36,7 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
     /// <returns>The different identifiers in the order of the members.</returns>
     public static IReadOnlyList<string> GetObjectIds(IReadOnlyList<MemberRow> rows)
     {
-        return rows.Select(row => row.Member.Value).OfType<ObjectValue>().Select(value => value.ObjectId).Distinct().ToArray();
+        return rows.Select(row => row.Member.Value).Where(value => value is ObjectValue or ImageValue).Select(value => value!.ObjectId!).Distinct().ToArray();
     }
 
     /// <summary>
@@ -88,7 +88,7 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
             case CopyFormat.Id or CopyFormat.ObjectName:
                 return await new ObjectCopier(objectReader).CreateAsync(format, await FindObjectsAsync(rows, cancellationToken), cancellationToken);
             case CopyFormat.Json:
-                return MemberJson.FormatArray([MemberJson.FormatObject(owner.Path, await ReadMembersAsync(rows, cancellationToken))]);
+                return InspectionJson.FormatArray([InspectionJson.FormatObject(owner.Path, owner.Content.ItemCount, (await ReadMembersAsync(rows, cancellationToken)).Select(member => (member.Path, member)))]);
         }
 
         var texts = new List<string?>(rows.Count);
@@ -115,7 +115,7 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
     /// <returns>The path, or <see langword="null" /> if the member waits for arguments or Revit finds another member by the same name.</returns>
     public string? GetPath(MemberRow row)
     {
-        var isFound = owner.Path is not null && row.Declaration.State is not MemberState.ArgumentsRequired && FindFirst(row.Declaration) == row;
+        var isFound = owner.Path is not null && row.Declaration.State is not MemberState.ArgumentsRequired && FindFirst(row) == row;
 
         return isFound ? $"{owner.Path}.{row.Path}" : null;
     }
@@ -127,16 +127,16 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
     /// <returns>The expression, or <see langword="null" /> if the member has none.</returns>
     public CodeExpression? GetCode(MemberRow row)
     {
-        var firstRow = FindFirst(row.Declaration);
-
         // The Revit API finds only the first of the parameters with the same name
-        return row.Declaration.Kind is MemberKind.Parameter && firstRow != row ? null : CodeExpression.CreateMember(owner.Code, owner.Content, row.Declaration, isHidden: firstRow != row);
+        var isUnknown = row.Declaration is { Kind: MemberKind.Parameter, BuiltInParameter: null } && members.Any(member => member != row && member.IsParameter && member.Name == row.Name);
+
+        return isUnknown ? null : CodeExpression.CreateMember(owner.Code, owner.Content, row.Declaration, isHidden: FindFirst(row) != row);
     }
 
-    // A path contains only a name. Revit prefers the members that an empty filter selects, and then a derived class and a method without parameters
-    private MemberRow FindFirst(InspectedMember declaration)
+    // A path of a member contains only a name. Revit prefers the members that an empty filter selects, and then a derived class and a method without parameters
+    private MemberRow FindFirst(MemberRow row)
     {
-        var candidates = members.Where(member => member.Declaration.Name == declaration.Name && member.Declaration.Kind is MemberKind.Parameter == declaration.Kind is MemberKind.Parameter).ToArray();
+        var candidates = members.Where(member => member.Path == row.Path).ToArray();
         var types = candidates.Select(member => member.Declaration.DeclaringType).Distinct().ToArray();
 
         return candidates

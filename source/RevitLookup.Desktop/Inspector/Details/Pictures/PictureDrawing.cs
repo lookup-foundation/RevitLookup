@@ -31,6 +31,7 @@ internal abstract partial class PictureDrawing : Control
     protected const double LabelHeight = 16;
 
     private const double LabelFontSize = 12;
+    private const double CaptionBottomPadding = 8;
 
     static PictureDrawing()
     {
@@ -71,6 +72,32 @@ internal abstract partial class PictureDrawing : Control
     protected static Point Project(double x, double y, double z)
     {
         return new Point((x + y) * Math.Cos(Math.PI / 6), (x - y) * Math.Sin(Math.PI / 6) - z);
+    }
+
+    /// <summary>
+    ///     Creates the head of an arrow.
+    /// </summary>
+    /// <param name="tip">The middle of the head.</param>
+    /// <param name="direction">The unit vector of the arrow.</param>
+    /// <param name="size">The distance from the middle of the head to its ends.</param>
+    /// <returns>The triangle.</returns>
+    protected static PolylineGeometry CreateArrowHead(Point tip, Point direction, double size)
+    {
+        var forward = direction * size;
+        var side = new Point(-forward.Y, forward.X);
+
+        return new PolylineGeometry([tip + forward, tip - forward + side, tip - forward - side], isFilled: true);
+    }
+
+    /// <summary>
+    ///     Draws a text in the middle of the line below the drawing.
+    /// </summary>
+    /// <param name="context">The context of the drawing.</param>
+    /// <param name="text">The text.</param>
+    protected void DrawCaption(DrawingContext context, string text)
+    {
+        var label = CreateLabel(text);
+        context.DrawText(label, new Point((Bounds.Width - label.Width) / 2, Bounds.Height - label.Height - CaptionBottomPadding));
     }
 
     /// <summary>

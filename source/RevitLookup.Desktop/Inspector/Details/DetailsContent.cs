@@ -12,8 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
@@ -40,6 +43,11 @@ internal sealed record DetailsContent
     ///     Gets the full name of the type or the declaration of the member.
     /// </summary>
     public string Subtitle { get; init; } = string.Empty;
+
+    /// <summary>
+    ///     Gets the explanation of a rule, an updater, a service, or a schema, or <see langword="null" />.
+    /// </summary>
+    public string? Summary { get; init; }
 
     /// <summary>
     ///     Gets the reason why the member has no value, or <see langword="null" />.
@@ -101,7 +109,7 @@ internal sealed record DetailsContent
             Title = subject.Member.DisplayName,
             Subtitle = subject.Member.Signature,
             Explanation = ValueFormatter.Explain(subject.Member),
-            Picture = supplement is { Preview: { } preview, Object: { } value } ? Picture.Create(preview, value) : Picture.Create(subject.Member, supplement?.Text),
+            Picture = CreatePicture(subject.Member, supplement),
             Facts = MemberFacts.Create(subject, supplement, decimalDigitCount).ToArray(),
             Conversions = MemberFacts.CreateConversions(subject.Member, decimalDigitCount).ToArray(),
             Performance = MemberFacts.CreatePerformance(subject.Member).ToArray()
@@ -114,6 +122,7 @@ internal sealed record DetailsContent
         {
             Title = inspectedObject.Name,
             Subtitle = TypeName.Format(inspectedObject.Type),
+            Summary = string.IsNullOrWhiteSpace(inspectedObject.Summary) ? null : inspectedObject.Summary,
             Picture = CreatePicture(inspectedObject, supplement),
             ObjectId = inspectedObject.ObjectId,
             Actions = inspectedObject.Actions.Where(action => action is { Shortcut: null, ChangesModel: false }).ToArray(),
@@ -126,6 +135,16 @@ internal sealed record DetailsContent
         return supplement?.Object is { } collection
             ? Create(collection, supplement) with { Title = target.Name }
             : new DetailsContent { Title = target.Name };
+    }
+
+    private static Picture? CreatePicture(InspectedMember member, DetailsSupplement? supplement)
+    {
+        return supplement switch
+        {
+            { Preview: { } preview, Object: { } value } => Picture.Create(preview, value),
+            null when member.Value is ImageValue => new PendingPicture(),
+            _ => Picture.Create(member, supplement?.Text)
+        };
     }
 
     private static Picture? CreatePicture(InspectedObject inspectedObject, DetailsSupplement? supplement)
@@ -144,6 +163,11 @@ internal sealed record DetailsContent
         if (inspectedObject is { Element: null, Description: { Length: > 0 } description })
         {
             yield return new Fact { Name = "Value", Text = description };
+        }
+
+        if (inspectedObject.ItemCount is { } itemCount)
+        {
+            yield return new Fact { Name = "Count", Text = itemCount.ToString("N0", CultureInfo.InvariantCulture) };
         }
 
         var baseTypes = inspectedObject.BaseTypes.Where(baseType => baseType is not RootType).Select(TypeName.Shorten).ToArray();

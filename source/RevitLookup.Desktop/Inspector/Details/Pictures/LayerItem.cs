@@ -14,6 +14,7 @@
 
 using System.Globalization;
 using Avalonia.Media;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 
 namespace RevitLookup.Desktop.Inspector.Details.Pictures;
@@ -31,6 +32,11 @@ internal sealed record LayerItem
     ///     Gets the name of the material.
     /// </summary>
     public required string Material { get; init; }
+
+    /// <summary>
+    ///     Gets the document and the ID of the material, or <see langword="null" /> if the layer has no material.
+    /// </summary>
+    public required ElementReference? MaterialElement { get; init; }
 
     /// <summary>
     ///     Gets the function of the layer in the Revit API.
@@ -62,6 +68,7 @@ internal sealed record LayerItem
         return new LayerItem
         {
             Material = layer.Material ?? "By category",
+            MaterialElement = layer.MaterialElement,
             Function = layer.Function,
             Color = Avalonia.Media.Color.TryParse(layer.Color, out var color) ? color : null,
             Width = layer.WidthMillimeters

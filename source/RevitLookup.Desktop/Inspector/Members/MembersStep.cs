@@ -392,8 +392,8 @@ internal sealed partial class MembersStep : InspectorStep
     {
         await Task.WhenAll(LoadMembersAsync(cancellationToken), LoadObjectAsync(cancellationToken));
 
-        // Revit finds the extensions of a type when it reads the first object of this type
-        if (!_members.Any(member => member.Key.Kind is MemberKind.Extension))
+        // Revit finds the extensions of a type and the parameters of an element when it reads the object
+        if (!_members.Any(member => member.Key.Kind is MemberKind.Extension) || InspectedObject is { Element: not null } && !_members.Any(member => member.IsParameter))
         {
             ShowMembers(await _objectReader.GetMembersAsync(_objectId, cancellationToken));
         }

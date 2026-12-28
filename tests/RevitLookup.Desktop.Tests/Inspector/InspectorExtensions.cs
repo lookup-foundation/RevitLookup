@@ -16,6 +16,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
@@ -120,6 +121,18 @@ internal static class InspectorExtensions
         public Task WaitForMembersAsync(CancellationToken cancellationToken)
         {
             return window.WaitAsync(() => !window.IsReplacing && window.Members is { Count: > 0 } members && members.All(member => !member.IsUnread) && window.OpenedObject?.ObjectId == window.Inspector.ObjectIds[0], cancellationToken);
+        }
+
+        /// <summary>
+        ///     Selects the view of the parameters and waits for their values.
+        /// </summary>
+        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        public Task ShowParametersAsync(CancellationToken cancellationToken)
+        {
+            window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind is MemberKind.Parameter);
+
+            return window.WaitForMembersAsync(cancellationToken);
         }
     }
 

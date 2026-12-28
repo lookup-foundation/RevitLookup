@@ -44,7 +44,7 @@ internal sealed class DetailsContentTests
         yield return () => (new ColorValue { Hex = "#FF0000", Text = "#FF0000" }, ["HEX: #FF0000", "RGB: 255, 0, 0", "HSL: 0°, 100 %, 50 %"]);
         yield return () => (new FileValue { Path = @"C:\Models\Office.rvt", Text = @"C:\Models\Office.rvt" }, ["Name: Office.rvt", @"Folder: C:\Models\"]);
         yield return () => (new ForgeTypeIdValue { Id = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters", Text = "Millimeters" }, ["Label: Millimeters", "TypeId: autodesk.unit.unit:millimeters-1.0.1"]);
-        yield return () => (new ImageValue { Width = 128, Height = 96, Text = "128 × 96" }, ["Size: 128 × 96 px"]);
+        yield return () => (new ImageValue { ObjectId = "1", Width = 128, Height = 96, Text = "128 × 96" }, ["Size: 128 × 96 px"]);
         yield return () => (new CollectionValue { ObjectId = "1", ItemCount = 4, FirstItems = ["A", "B", "C"], Text = "4 items" }, ["Value: 4 items", "Contains: A, B, C, …"]);
         yield return () => (new CollectionValue { ObjectId = "1", ItemCount = 2, FirstItems = ["A", "B"], Text = "2 items" }, ["Value: 2 items", "Contains: A, B"]);
         yield return () => (new CollectionValue { ObjectId = "1", ItemCount = 0, FirstItems = [], Text = "0 items" }, ["Value: 0 items"]);
@@ -266,9 +266,14 @@ internal sealed class DetailsContentTests
 
     private static BoundaryLoop CreateSquare(double size)
     {
-        (double X, double Y)[] corners = [(0, 0), (size, 0), (size, size), (0, size)];
+        BoundaryPoint[] corners = [CreatePoint(0, 0), CreatePoint(size, 0), CreatePoint(size, size), CreatePoint(0, size)];
 
-        return new BoundaryLoop { Points = corners.Select(corner => new BoundaryPoint { XMillimeters = corner.X, YMillimeters = corner.Y }).ToArray() };
+        return new BoundaryLoop { Segments = corners.Zip([..corners.Skip(1), corners[0]], static (start, end) => new BoundarySegment { Points = [start, end] }).ToArray() };
+
+        static BoundaryPoint CreatePoint(double x, double y)
+        {
+            return new BoundaryPoint { XMillimeters = x, YMillimeters = y };
+        }
     }
 
     private static IEnumerable<string> GetFacts(DetailsContent content)

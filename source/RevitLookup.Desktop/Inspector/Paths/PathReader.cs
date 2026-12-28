@@ -111,6 +111,10 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
                 var itemCode = int.TryParse(step.AsSpan(1..^1), out var index) ? code?.CreateItem(index, owner) : null;
                 target = await OpenAsync($"{owner.Path}{step}", openedPath, documentId, itemCode, cancellationToken);
             }
+            else if (ValuePath.IsElementId(step))
+            {
+                target = await OpenAsync($"{owner.Path}.{step}", openedPath, documentId, code: null, cancellationToken);
+            }
             else
             {
                 var member = (await objectReader.ReadAsync(owner.ObjectId, [step], cancellationToken))[0];

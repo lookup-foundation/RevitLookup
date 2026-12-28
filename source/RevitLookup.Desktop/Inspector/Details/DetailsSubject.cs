@@ -62,9 +62,9 @@ internal sealed record MemberSubject : DetailsSubject
     public string? PreviousText { get; init; }
 
     /// <summary>
-    ///     Gets the identifier of the object that the member returned, or <see langword="null" />.
+    ///     Gets the identifier of the object or the image that the member returned, or <see langword="null" />.
     /// </summary>
-    public string? ValueId => (Member.Value as ObjectValue)?.ObjectId;
+    public string? ValueId => Member.Value is ObjectValue or ImageValue ? Member.Value.ObjectId : null;
 
     /// <summary>
     ///     Gets a value indicating whether the list received only the start of a text.

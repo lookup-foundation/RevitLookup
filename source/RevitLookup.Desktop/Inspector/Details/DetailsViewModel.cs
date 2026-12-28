@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -178,6 +179,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         (Picture as IDisposable)?.Dispose();
         ClearPictureCommand.Cancel();
         RunActionCommand.Cancel();
+        OpenMaterialCommand.Cancel();
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -259,6 +261,30 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         try
         {
             step.OpenResult(action, await _objectReader.RunActionAsync(objectId, action.Id, cancellationToken));
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            LogRequestFailed(_logger, exception);
+            ActionFailure = step == _step ? exception.Message : null;
+        }
+    }
+
+    [RelayCommand]
+    private async Task OpenMaterialAsync(LayerItem layer, CancellationToken cancellationToken)
+    {
+        if (_step is not { } step || layer.MaterialElement is not { } material)
+        {
+            return;
+        }
+
+        ActionFailure = null;
+
+        try
+        {
+            step.OpenElement(await _objectReader.OpenAsync(material.ElementId.ToString(CultureInfo.InvariantCulture), material.DocumentId, cancellationToken));
         }
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {

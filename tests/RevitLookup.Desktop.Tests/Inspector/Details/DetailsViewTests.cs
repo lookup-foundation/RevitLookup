@@ -12,9 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.Extensions.Time.Testing;
@@ -64,7 +68,7 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
-        await ShowParametersAsync(window, cancellationToken);
+        await window.ShowParametersAsync(cancellationToken);
         var quantity = (QuantityValue)window.GetMember("Length").Member.Value!;
 
         // Act
@@ -345,7 +349,145 @@ internal sealed class DetailsViewTests
         var window = await OpenAsync(desktop, GetDocument(desktop).GetElements("Rooms")[0], cancellationToken);
 
         // Assert
-        await Assert.That(window.Details.FindVisible<BoundaryDrawing>()).HasSingleItem();
+        var drawing = window.Details.FindVisible<BoundaryDrawing>().Single();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(AutomationProperties.GetHelpText(drawing)).IsEqualTo("47.64 m², 6 segments");
+            await Assert.That(drawing.CountRegions(static drawing => drawing.LineBrush)).IsEqualTo(6).Because("each segment has an arrow");
+        }
+    }
+
+    [Test]
+    public async Task Show_Sheet_DrawsPlaceOfEachView(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenAsync(desktop, GetDocument(desktop).GetElements("Sheets")[0], cancellationToken);
+
+        // Assert
+        var drawing = window.Details.FindVisible<SheetDrawing>().Single();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(AutomationProperties.GetHelpText(drawing)).IsEqualTo("841 × 594 mm, 3 views");
+            await Assert.That(drawing.CountRegions(static drawing => drawing.AccentBrush)).IsEqualTo(3);
+        }
+    }
+
+    [Test]
+    public async Task Show_Material_ShowsItsColor(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var material = GetDocument(desktop).GetElements("Materials")[0];
+        var color = (ColorPreview)material.CreatePreview()!;
+
+        // Act
+        var window = await OpenAsync(desktop, material, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Details.FindVisible<ColorSwatch>().Single().Color).IsEqualTo(Avalonia.Media.Color.Parse(color.Color));
+    }
+
+    [Test]
+    public async Task Show_LargeImage_ReceivesPixelsForPlaceInPane(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        GetWall(desktop).Write("Location", new SampleImage("System.Drawing.Bitmap", width: 4000, height: 3000));
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        await window.ShowMemberAsync("Location", cancellationToken);
+
+        // Assert
+        var image = window.Details.FindVisible<Image>().Single();
+        var place = image.FindAncestorOfType<Border>()!;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Facts["Size"]).IsEqualTo("4000 × 3000 px");
+            await Assert.That(((Bitmap)image.Source!).PixelSize).IsEqualTo(new PixelSize(421, 316)).Because("the height of the place is 158, and a screen has at most two pixels for each unit");
+            await Assert.That(place.Bounds.Deflate(place.BorderThickness).Size).IsEqualTo(new Size(276, 158));
+        }
+    }
+
+    [Test]
+    public async Task Click_Layer_OpensMaterial(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var layer = ((CompoundStructurePreview)GetWall(desktop).CreatePreview()!).Layers[0];
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        window.Click(window.Details.FindVisible<Button>().First(static button => button.DataContext is LayerItem));
+        await window.WaitAsync(() => window.Members is { Count: > 0 } members && members[0].Declaration.DeclaringType == "Autodesk.Revit.DB.Material", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"Wall {GetWall(desktop).Id}", layer.Material!], CollectionOrdering.Matching);
+            await Assert.That(window.GetMember("Id").Path).IsEqualTo("Id");
+        }
+    }
+
+    [Test]
+    public async Task Show_RuleOfPerformance_ShowsItsSummary(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var rule = desktop.Addin.Revit.Session.PerformanceRules.Single(static rule => rule.Name == "Overlapping walls");
+
+        // Act
+        var window = await OpenAsync(desktop, rule, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(rule.Summary).IsNotNull();
+            await Assert.That(window.DetailsTexts[2]).IsEqualTo(rule.Summary).Because("the line is under the name and the class");
+        }
+    }
+
+    [Test]
+    public async Task Show_ObjectWithItems_ShowsTheirNumber(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        window.Members.Single(static row => row.Member.Name == "Geometry").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.VisibleRows is [ItemRow { IsUnread: false }, ..], cancellationToken);
+        ((ItemRow)window.VisibleRows[0]).OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.DetailsTexts.Contains("Autodesk.Revit.DB.GeometryElement"), cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Facts.GetValueOrDefault("Count")).IsEqualTo("1").Because("the geometry of a wall has one solid");
+    }
+
+    [Test]
+    public async Task Show_Parameter_ShowsItsGroupAndIdentifier(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        await window.ShowParametersAsync(cancellationToken);
+
+        // Act
+        await window.ShowMemberAsync("Length", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.DetailsTexts[1]).IsEqualTo("double parameter CURVE_ELEM_LENGTH");
+            await Assert.That(window.Facts["Group"]).IsEqualTo("Dimensions");
+        }
     }
 
     [Test]
@@ -632,12 +774,6 @@ internal sealed class DetailsViewTests
         await window.WaitForDetailsAsync(cancellationToken);
 
         return window;
-    }
-
-    private static async Task ShowParametersAsync(MainWindow window, CancellationToken cancellationToken)
-    {
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind is MemberKind.Parameter);
-        await window.WaitForMembersAsync(cancellationToken);
     }
 
     private static Button FindFailure(MainWindow window, string name)

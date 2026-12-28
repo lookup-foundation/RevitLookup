@@ -77,8 +77,6 @@ internal sealed class DirectionDrawing : PictureDrawing
             return;
         }
 
-        var forward = (tip - center) / length * ArrowSize;
-        var side = new Point(-forward.Y, forward.X);
-        context.DrawGeometry(AccentBrush, pen: null, new PolylineGeometry([tip + forward, tip - forward + side, tip - forward - side], isFilled: true));
+        context.DrawGeometry(AccentBrush, pen: null, CreateArrowHead(tip, (tip - center) / length, ArrowSize));
     }
 }

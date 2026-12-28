@@ -126,7 +126,7 @@ internal static class MemberFacts
             ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(parsedColor),
             FileValue file => CreatePath(new PathValue(file.Path)),
             ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
-            ImageValue image => [CreateNumber("Size", $"{image.Width} × {image.Height} px")],
+            ImageValue image => [CreateNumber("Size", $"{image.Width} × {image.Height} px"), .. CreateClass(supplement)],
             TextValue { IsLong: true } text => [CreateNumber("Length", $"{text.FullLength:N0} characters")],
             ObjectValue => [.. CreateText("Value", value.Text), .. CreateClass(supplement)],
             CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateText("Contains", FormatItems(collection))],
@@ -173,7 +173,7 @@ internal static class MemberFacts
     private static IEnumerable<Fact> CreateDeclaration(InspectedMember member)
     {
         return member.Kind is MemberKind.Parameter
-            ? CreateText("Access", member.CanWrite ? "Can be changed" : "Read-only")
+            ? [.. CreateText("Group", member.Group), .. CreateText("Access", member.CanWrite ? "Can be changed" : "Read-only")]
             : CreateText("Declared in", TypeName.Format(member.DeclaringType));
     }
 

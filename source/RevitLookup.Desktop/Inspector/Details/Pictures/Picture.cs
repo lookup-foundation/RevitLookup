@@ -12,7 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
@@ -68,6 +70,9 @@ internal closed record Picture
             CompoundStructurePreview { Layers.Count: > 0 } structure => new LayersPicture(structure.Layers.Select(LayerItem.Create).ToArray()),
             RoomBoundaryPreview boundary => BoundaryPicture.Create(boundary),
             ShapePreview shape => ShapePicture.Create(shape, inspectedObject),
+            SheetPreview { WidthMillimeters: > 0, HeightMillimeters: > 0 } sheet => new SheetPicture(sheet),
+            ColorPreview value when Color.TryParse(value.Color, out var color) => new ColorPicture(color),
+            ImagePreview image => ImagePicture.Create(image),
             _ => null
         };
     }
@@ -116,3 +121,34 @@ internal sealed record TextPicture(string Text) : Picture;
 /// </summary>
 /// <param name="Layers">The layers from the exterior side to the interior side.</param>
 internal sealed record LayersPicture(IReadOnlyList<LayerItem> Layers) : Picture;
+
+/// <summary>
+///     Represents a sheet and the views on it.
+/// </summary>
+/// <param name="Sheet">The size of the sheet and the places of the views.</param>
+internal sealed record SheetPicture(SheetPreview Sheet) : Picture
+{
+    /// <summary>
+    ///     Gets the text below the drawing.
+    /// </summary>
+    public string Caption => string.Create(CultureInfo.InvariantCulture, $"{Sheet.WidthMillimeters:0} × {Sheet.HeightMillimeters:0} mm, {Sheet.Viewports.Count:N0} {(Sheet.Viewports.Count == 1 ? "view" : "views")}");
+}
+
+/// <summary>
+///     Represents the pixels of an image.
+/// </summary>
+/// <param name="Bitmap">The image, which can have fewer pixels than the image in Revit.</param>
+internal sealed record ImagePicture(Bitmap Bitmap) : Picture
+{
+    /// <summary>
+    ///     Creates an <see cref="ImagePicture" /> from the bytes of a file.
+    /// </summary>
+    /// <param name="preview">The bytes.</param>
+    /// <returns>The <see cref="ImagePicture" />.</returns>
+    public static ImagePicture Create(ImagePreview preview)
+    {
+        using var content = new MemoryStream(preview.Content, writable: false);
+
+        return new ImagePicture(new Bitmap(content));
+    }
+}

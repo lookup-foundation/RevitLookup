@@ -87,7 +87,7 @@ internal sealed class ValueFormatterTests
         yield return () => (new FileValue { Path = @"C:\Models\Tower.rvt", Text = @"C:\Models\Tower.rvt" }, new PathValue(@"C:\Models\Tower.rvt"));
         yield return () => (new ForgeTypeIdValue { Id = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters", Text = "Millimeters" }, new LabelValue { Label = "Millimeters", Id = "autodesk.unit.unit:millimeters-1.0.1" });
         yield return () => (new InvalidElementIdValue { Text = "-1" }, new AbsentValue { Name = "no element", Detail = "ElementId.InvalidElementId (-1)" });
-        yield return () => (new ImageValue { Width = 64, Height = 32, Text = "64 × 32" }, new PictureValue { Width = 64, Height = 32 });
+        yield return () => (new ImageValue { ObjectId = "o:3", Width = 64, Height = 32, Text = "64 × 32" }, new PictureValue { Width = 64, Height = 32 });
         yield return () => (new ObjectValue { ObjectId = "o:1", Text = "Level 1, ID311" }, new LinkValue("Level 1, ID311", Detail: null, OpenCommand));
         yield return () => (new CollectionValue { ObjectId = "o:2", ItemCount = 0, FirstItems = [], Text = "0 items" }, new AbsentValue { Name = "0 items" });
         yield return () => (new CollectionValue { ObjectId = "o:2", ItemCount = 2, FirstItems = ["Comments", "Mark"], Text = "2 items" }, new LinkValue("2 items", "Comments, Mark", OpenCommand));

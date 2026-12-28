@@ -52,21 +52,26 @@ internal sealed record CopiedObject
     /// <param name="hasPath"><see langword="true" /> if Revit finds the object by the members in its path; <see langword="false" /> if only an object with its own key has a path.</param>
     /// <param name="source">The C# expression of the member or the item that returned the object, or <see langword="null" />.</param>
     /// <returns>The <see cref="CopiedObject" />.</returns>
-    /// <remarks>An object of a link has neither a path nor an expression, because its ID identifies another element in the document that a person opened.</remarks>
+    /// <remarks>
+    ///     The path of an object in a linked document starts with the ID of the link.
+    ///     Without this ID, the object has neither a path nor an expression, because the same ID identifies another element in the document that a person opened.
+    /// </remarks>
     public static CopiedObject Create(InspectedObject content, RevitSession session, string? documentId = null, bool hasPath = false, CodeExpression? source = null)
     {
         var ownDocumentId = content.Element?.DocumentId ?? documentId;
-        if (ownDocumentId is not null && session.State.Documents.All(document => document.Id != ownDocumentId))
+        var path = ValuePath.TryParse(content.Path, out var parsedPath) ? parsedPath : null;
+        if (ownDocumentId is not null && path?.Steps.Contains(ValuePath.LinkedDocumentStep) is not true && session.State.Documents.All(document => document.Id != ownDocumentId))
         {
             return new CopiedObject(content);
         }
 
-        var hasKey = content.Element is not null || ValuePath.TryParse(content.Path, out var path) && path.Steps.Count == 0;
+        var start = CodeExpression.CreateStart(content, session.RevitVersion);
+        var hasKey = start is not null || path?.Steps.Count == 0;
 
         return new CopiedObject(content)
         {
             Path = hasKey || hasPath ? content.Path : null,
-            Code = CodeExpression.CreateStart(content, session.RevitVersion) ?? source?.CreateObject(content)
+            Code = start ?? source?.CreateObject(content)
         };
     }
 }

@@ -12,21 +12,26 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
+using RevitLookup.Contracts.Inspection.Previews;
 
 namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 
 /// <summary>
-///     Represents a control that draws the boundary of a room and its area.
+///     Represents a control that draws the boundary of a room, the directions of its segments, and its area.
 /// </summary>
 internal sealed class BoundaryDrawing : PictureDrawing
 {
     private const double Padding = 20;
-    private const double LabelBottomPadding = 8;
     private const double FillOpacity = 0.5;
     private const double LineThickness = 2;
+    private const double MaxArrowSize = 5;
+
+    /// <summary>
+    ///     The part of a segment that its arrow occupies.
+    /// </summary>
+    private const double ArrowPart = 0.15;
 
     /// <inheritdoc />
     public override void Render(DrawingContext context)
@@ -36,8 +41,9 @@ internal sealed class BoundaryDrawing : PictureDrawing
             return;
         }
 
-        var loops = boundary.Loops.Select(loop => loop.Points.Select(point => Project(point.XMillimeters, point.YMillimeters, z: 0)).ToArray()).ToArray();
-        var geometry = CreateGeometry(loops, CreateTransform(loops));
+        var loops = boundary.Loops.Select(ProjectPoints).ToArray();
+        var transform = CreateTransform(loops);
+        var geometry = CreateGeometry(loops, transform);
 
         using (context.PushOpacity(FillOpacity))
         {
@@ -46,8 +52,56 @@ internal sealed class BoundaryDrawing : PictureDrawing
 
         context.DrawGeometry(brush: null, new Pen(AccentBrush, LineThickness, lineJoin: PenLineJoin.Round), geometry);
 
-        var label = CreateLabel(string.Create(CultureInfo.InvariantCulture, $"{boundary.SquareMeters:0.##} m²"));
-        context.DrawText(label, new Point((Bounds.Width - label.Width) / 2, Bounds.Height - label.Height - LabelBottomPadding));
+        foreach (var segment in boundary.Segments)
+        {
+            DrawArrow(context, [..ProjectPoints(segment).Select(point => point.Transform(transform))]);
+        }
+
+        DrawCaption(context, boundary.Caption);
+    }
+
+    private static Point[] ProjectPoints(IReadOnlyList<BoundaryPoint> points)
+    {
+        return [..points.Select(point => Project(point.XMillimeters, point.YMillimeters, z: 0))];
+    }
+
+    private void DrawArrow(DrawingContext context, Point[] segment)
+    {
+        var start = GetPoint(segment, (1 - ArrowPart) / 2);
+        var end = GetPoint(segment, (1 + ArrowPart) / 2);
+        var length = Point.Distance(start, end);
+        if (length == 0)
+        {
+            return;
+        }
+
+        // The head occupies at most a half of a short segment
+        var size = Math.Min(MaxArrowSize, GetLength(segment) / 4);
+        context.DrawLine(new Pen(LineBrush, LineThickness), start, end);
+        context.DrawGeometry(LineBrush, pen: null, CreateArrowHead(end, (end - start) / length, size));
+    }
+
+    private static double GetLength(Point[] line)
+    {
+        return line.Zip(line.Skip(1), Point.Distance).Sum();
+    }
+
+    private static Point GetPoint(Point[] line, double part)
+    {
+        var distance = GetLength(line) * part;
+
+        foreach (var (start, end) in line.Zip(line.Skip(1)))
+        {
+            var length = Point.Distance(start, end);
+            if (distance <= length)
+            {
+                return start + (end - start) * (distance / length);
+            }
+
+            distance -= length;
+        }
+
+        return line[^1];
     }
 
     private Matrix CreateTransform(IReadOnlyList<Point[]> loops)
