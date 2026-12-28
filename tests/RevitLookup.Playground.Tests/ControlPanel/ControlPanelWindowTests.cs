@@ -12,11 +12,16 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Runtime.InteropServices;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
@@ -37,6 +42,8 @@ namespace RevitLookup.Playground.Tests.ControlPanel;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class ControlPanelWindowTests : IAsyncDisposable
 {
+    private const int RibbonIconSize = 32;
+
     private readonly TestPlayground _playground = new();
 
     private DesktopSession Session => _playground.Session;
@@ -74,7 +81,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     {
         // Arrange
         var window = _playground.GetService<ControlPanelWindow>();
-        var toolTips = await ReadRibbonToolTipsAsync(cancellationToken);
+        var buttons = await ReadRibbonButtonsAsync(cancellationToken);
 
         // Act
         window.Show();
@@ -83,7 +90,70 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         window.Close();
 
         // Assert
-        await Assert.That(commands.Concat(ViewModel.Commands.Picks.Select(static pick => (pick.Name, pick.Description)))).IsEquivalentTo(toolTips, CollectionOrdering.Matching);
+        await Assert.That(commands.Concat(ViewModel.Commands.Picks.Select(static pick => (pick.Name, pick.Description)))).IsEquivalentTo(buttons.Select(static button => (button.Name, button.ToolTip)), CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Show_CommandsTab_HasIconsOfRibbon(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var window = _playground.GetService<ControlPanelWindow>();
+        var iconNames = (await ReadRibbonButtonsAsync(cancellationToken)).Where(static button => button.IconName is not null).Select(static button => button.IconName!).ToArray();
+        var ribbonIcons = iconNames.ToDictionary(static iconName => iconName, static iconName => Draw(new Image { Source = ReadRibbonIcon(iconName) }));
+
+        // Act
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var icons = window.GetVisualDescendants().OfType<SettingsCard>().Where(static card => card.IsClickEnabled).Select(static card => card.HeaderIcon).ToArray();
+        window.Close();
+
+        var symbols = icons.OfType<SymbolIcon>().Select(static icon => icon.Symbol).Concat(ViewModel.Commands.Picks.Select(static pick => pick.Icon));
+        var mostSimilarNames = symbols.Select(symbol => Draw(new SymbolIcon { FontSize = RibbonIconSize, Symbol = symbol })).Select(picture => ribbonIcons.MinBy(ribbonIcon => GetDifference(ribbonIcon.Value, picture)).Key);
+
+        // Assert
+        await Assert.That(icons[0]).IsTypeOf<ImageIcon>();
+        await Assert.That(mostSimilarNames).IsEquivalentTo(iconNames, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(1)]
+    [Arguments(2)]
+    public async Task Show_EachTab_HasDifferentIconOnEachCard(int tabIndex)
+    {
+        // Arrange
+        ViewModel.SelectedTabIndex = tabIndex;
+        var window = _playground.GetService<ControlPanelWindow>();
+
+        // Act
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var tabIcons = window.GetVisualDescendants().OfType<SegmentedItem>().Select(static item => (item.Icon as SymbolIcon)?.Glyph).ToArray();
+        var cardIcons = window.GetVisualDescendants().OfType<SettingsCard>().Where(static card => card.IsEffectivelyVisible).Select(static card => card.HeaderIcon).ToArray();
+        window.Close();
+
+        // Assert
+        await Assert.That(tabIcons).All(static glyph => !string.IsNullOrEmpty(glyph)).And.HasDistinctItems();
+        await Assert.That(cardIcons).All(static icon => icon is ImageIcon { Source: not null } or SymbolIcon { Glyph.Length: > 0 });
+        await Assert.That(cardIcons.OfType<SymbolIcon>().Select(static icon => icon.Symbol)).HasDistinctItems();
+    }
+
+    [Test]
+    public async Task SelectedPick_OtherObject_ChangesIconOfCard()
+    {
+        // Arrange
+        var commands = ViewModel.Commands;
+        var window = _playground.GetService<ControlPanelWindow>();
+        window.Show();
+
+        // Act
+        commands.SelectedPick = commands.Picks.Single(static pick => pick.Kind is PickKind.LinkedElement);
+        Dispatcher.UIThread.RunJobs();
+        var icon = window.GetVisualDescendants().OfType<SettingsCard>().Single(static card => card.Header is "Pick Linked Element").HeaderIcon;
+        window.Close();
+
+        // Assert
+        await Assert.That(icon).IsTypeOf<SymbolIcon>().And.Member(static symbolIcon => symbolIcon.Symbol, static symbol => symbol.IsEqualTo(Symbol.Link));
     }
 
     [Test]
@@ -106,8 +176,9 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
-    [Arguments(ModelSize.Empty, "12 elements")]
-    [Arguments(ModelSize.Large, "300,000 elements")]
+    [Arguments(ModelSize.Empty, "0 model elements")]
+    [Arguments(ModelSize.Medium, "5,000 model elements")]
+    [Arguments(ModelSize.Large, "300,000 model elements")]
     public async Task ModelText_ModelSize_ContainsNumberOfGenerator(ModelSize modelSize, string expectedText)
     {
         // Act
@@ -216,6 +287,27 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    public async Task Document_ProjectWithoutDoors_DisablesCommandsOfDoors()
+    {
+        // Arrange
+        var document = ViewModel.Document;
+        var hadDoors = document.SelectDoorsCommand.CanExecute(null) && document.RenumberDoorsCommand.CanExecute(null);
+
+        // Act
+        ViewModel.Revit.ModelSize = ModelSize.Empty;
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(hadDoors).IsTrue();
+            await Assert.That(document.SelectDoorsCommand.CanExecute(null)).IsFalse();
+            await Assert.That(document.RenumberDoorsCommand.CanExecute(null)).IsFalse();
+            await Assert.That(document.SelectNextElementCommand.CanExecute(null)).IsTrue();
+        }
+    }
+
+    [Test]
     [Arguments(1)]
     [Arguments(10_000)]
     public async Task Document_RaiseEvents_RaisesSelectedNumber(int eventCount, CancellationToken cancellationToken)
@@ -298,7 +390,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(pickText).IsEqualTo("The window waits for a face.");
+            await Assert.That(pickText).IsEqualTo("The window is waiting for a face.");
             await Assert.That(selectedTabIndex).IsEqualTo(1);
             await Assert.That(document.IsPickActive).IsFalse();
             await Assert.That(document.PickCommand.CanExecute(null)).IsFalse();
@@ -377,9 +469,10 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     /// <summary>
-    ///     Reads the texts of the buttons with their tooltips from the source of the ribbon.
+    ///     Reads the texts, the icons, and the tooltips of the buttons from the source of the ribbon.
     /// </summary>
-    private static async Task<IReadOnlyList<(string Name, string ToolTip)>> ReadRibbonToolTipsAsync(CancellationToken cancellationToken)
+    /// <remarks>The button that opens the window has the icon of the product, which has no name in the result.</remarks>
+    private static async Task<IReadOnlyList<(string Name, string? IconName, string ToolTip)>> ReadRibbonButtonsAsync(CancellationToken cancellationToken)
     {
         await using var source = typeof(ControlPanelWindowTests).Assembly.GetManifestResourceStream("RevitRibbon.cs")!;
         var root = await CSharpSyntaxTree.ParseText(SourceText.From(source), cancellationToken: cancellationToken).GetRootAsync(cancellationToken);
@@ -395,16 +488,56 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         return calls
             .Select(call => call switch
             {
-                { Method: GenericNameSyntax { Identifier.Text: "AddCommand" }, Arguments: [_, var name, _, var toolTip] } => (name, toolTip),
-                { Method: MemberAccessExpressionSyntax { Name.Identifier.Text: "SetToolTip" }, Arguments: [var toolTip] } => (openName, toolTip),
-                _ => default
+                { Method: GenericNameSyntax { Identifier.Text: "AddCommand" }, Arguments: [_, var name, var iconName, var toolTip] } => (name, iconName, toolTip),
+                { Method: MemberAccessExpressionSyntax { Name.Identifier.Text: "SetToolTip" }, Arguments: [var toolTip] } => (openName, null, toolTip),
+                _ => default((string Name, string? IconName, string ToolTip))
             })
-            .Where(static command => command != default)
+            .Where(static button => button != default)
             .ToArray();
 
         static string GetText(ExpressionSyntax expression)
         {
             return expression is LiteralExpressionSyntax literal ? literal.Token.ValueText : $"{expression}";
         }
+    }
+
+    private static Bitmap ReadRibbonIcon(string iconName)
+    {
+        using var stream = typeof(ControlPanelWindowTests).Assembly.GetManifestResourceStream($"{iconName}{RibbonIconSize}-Light.png")!;
+
+        return new Bitmap(stream);
+    }
+
+    /// <summary>
+    ///     Draws an icon in the size of the large ribbon button.
+    /// </summary>
+    /// <returns>The channels of the pixels.</returns>
+    private static byte[] Draw(Control icon)
+    {
+        var window = new Window
+        {
+            Width = RibbonIconSize,
+            Height = RibbonIconSize,
+            Background = Brushes.White,
+            Foreground = Brushes.Black,
+            RequestedThemeVariant = ThemeVariant.Light,
+            WindowDecorations = WindowDecorations.None,
+            Content = icon
+        };
+
+        window.Show();
+        using var frame = window.CaptureRenderedFrame()!;
+        window.Close();
+
+        using var buffer = frame.Lock();
+        var pixels = new byte[buffer.RowBytes * buffer.Size.Height];
+        Marshal.Copy(buffer.Address, pixels, startIndex: 0, pixels.Length);
+
+        return pixels;
+    }
+
+    private static int GetDifference(byte[] first, byte[] second)
+    {
+        return first.Zip(second, static (firstChannel, secondChannel) => Math.Abs(firstChannel - secondChannel)).Sum();
     }
 }

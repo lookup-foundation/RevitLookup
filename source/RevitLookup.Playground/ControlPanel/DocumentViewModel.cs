@@ -60,7 +60,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     ///     Gets or sets a value indicating whether the document is open.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SelectNextElementCommand), nameof(SelectDoorsCommand), nameof(RenumberDoorsCommand), nameof(SaveCommand), nameof(CancelSaveCommand), nameof(FailExportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectNextElementCommand), nameof(SaveCommand), nameof(CancelSaveCommand), nameof(FailExportCommand))]
     public partial bool IsDocumentOpen { get; set; }
 
     /// <summary>
@@ -68,6 +68,13 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     /// </summary>
     [ObservableProperty]
     public partial bool IsNewProjectOpen { get; set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the open document contains doors.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SelectDoorsCommand), nameof(RenumberDoorsCommand))]
+    public partial bool HasDoors { get; private set; }
 
     /// <summary>
     ///     Gets the selected elements.
@@ -128,12 +135,12 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     /// </summary>
     public string PickText => ActivePickKind switch
     {
-        PickKind.Face => "The window waits for a face.",
-        PickKind.Edge => "The window waits for an edge.",
-        PickKind.Point => "The window waits for a point.",
-        PickKind.SubElement => "The window waits for a subelement.",
-        PickKind.LinkedElement => "The window waits for a linked element.",
-        _ => "Picks the object that the window requests."
+        PickKind.Face => "The window is waiting for a face.",
+        PickKind.Edge => "The window is waiting for an edge.",
+        PickKind.Point => "The window is waiting for a point.",
+        PickKind.SubElement => "The window is waiting for a subelement.",
+        PickKind.LinkedElement => "The window is waiting for a linked element.",
+        _ => "Picks the object that the window asks for."
     };
 
     private bool CanDeleteSelection => SelectedElements.Count > 0;
@@ -175,7 +182,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         _addin.Selection.Select([elements[nextIndex]]);
     }
 
-    [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
+    [RelayCommand(CanExecute = nameof(HasDoors))]
     private void SelectDoors()
     {
         var doors = _addin.Revit.Run(() => _addin.Revit.Session.Document?.GetElements("Doors").GroupBy(static door => door.Level).FirstOrDefault()?.ToArray() ?? []);
@@ -188,7 +195,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         Commit(() => EmulatedEditing.Delete(_addin.Revit, _addin.Selection.SelectedElements));
     }
 
-    [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
+    [RelayCommand(CanExecute = nameof(HasDoors))]
     private void RenumberDoors()
     {
         Commit(() => DoorRenumbering.Run(_addin.Revit));
@@ -290,6 +297,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         IsDocumentOpen = _addin.Revit.IsDocumentOpen;
         IsNewProjectOpen = _addin.Revit.IsNewProjectOpen;
+        HasDoors = _addin.Revit is { IsDocumentOpen: true, ModelSize: not ModelSize.Empty };
         SelectedElements = _addin.Selection.SelectedElements;
         ActivePickKind = _addin.Selection.ActivePickKind;
     }

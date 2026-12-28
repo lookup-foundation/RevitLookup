@@ -22,24 +22,39 @@
 
             <ui:SettingsGroup Header="Document">
                 <ui:SettingsCard Header="Open document" Description="Opens the document in Revit.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="FolderOpen" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ToggleSwitch AutomationProperties.Name="Open document" IsChecked="{Binding IsDocumentOpen}" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Open new project" Description="Opens a second document in Revit.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="DocumentAdd" />
+                    </ui:SettingsCard.HeaderIcon>
                     <ToggleSwitch AutomationProperties.Name="Open new project" IsChecked="{Binding IsNewProjectOpen}" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Selection">
                 <ui:SettingsCard Header="Selected elements" Description="{Binding SelectionText}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="SelectObject" />
+                    </ui:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Command="{Binding SelectNextElementCommand}" Content="Select Next" />
                         <Button Command="{Binding DeleteSelectionCommand}" Content="Delete" />
                     </StackPanel>
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Multiple elements" Description="Selects the doors of one level.">
+                <ui:SettingsCard Header="Multiple elements" Description="Selects all doors on one level.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="SelectAllOn" />
+                    </ui:SettingsCard.HeaderIcon>
                     <Button Command="{Binding SelectDoorsCommand}" Content="Select" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Pick for the window" Description="{Binding PickText}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="CursorClick" />
+                    </ui:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Classes="accent" Command="{Binding PickCommand}" Content="Pick" />
                         <Button Command="{Binding CancelPickCommand}" Content="Cancel" />
@@ -49,21 +64,36 @@
 
             <ui:SettingsGroup Header="Changes">
                 <ui:SettingsCard Header="External command" Description="Another add-in changes the doors.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="PuzzlePiece" />
+                    </ui:SettingsCard.HeaderIcon>
                     <Button Command="{Binding RenumberDoorsCommand}" Content="Run" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Save" Description="Saves the document.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Save" />
+                    </ui:SettingsCard.HeaderIcon>
                     <Button Command="{Binding SaveCommand}" Content="Save" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Canceled save" Description="Another add-in cancels the save.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="DocumentDismiss" />
+                    </ui:SettingsCard.HeaderIcon>
                     <Button Command="{Binding CancelSaveCommand}" Content="Save" />
                 </ui:SettingsCard>
                 <ui:SettingsCard Header="Failed export" Description="Revit can't write the file.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="ArrowExport" />
+                    </ui:SettingsCard.HeaderIcon>
                     <Button Command="{Binding FailExportCommand}" Content="Export" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Events">
-                <ui:SettingsCard Header="Random events" Description="Raises random events that the window records.">
+                <ui:SettingsCard Header="Random events" Description="Raises events that the window records.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Flash" />
+                    </ui:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ComboBox
                             MinWidth="100"

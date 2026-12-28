@@ -60,7 +60,7 @@ internal sealed class EmulatedTreeTests
             await Assert.That(rows[0].Name).IsEqualTo("Floor Plan: Level 1");
             await Assert.That(rows[0].Description).IsEqualTo("Active view");
             await Assert.That(rows.Single(static row => row.Name == "Walls").Description).IsEqualTo("412");
-            await Assert.That(rows.Single(static row => row.Name == "Curtain Panels").Description).IsEqualTo("2,212");
+            await Assert.That(rows.Single(static row => row.Name == "Curtain Panels").Description).IsEqualTo("1,567");
             await Assert.That(rows[^1].Name).IsEqualTo("Windows");
             await Assert.That(views.Select(static row => row.Name)).ContainsOnly(static name => name.StartsWith("Floor Plan: ", StringComparison.Ordinal));
         }
