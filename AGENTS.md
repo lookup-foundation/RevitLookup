@@ -87,7 +87,8 @@ Never change the following identifiers:
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Playground` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
-* `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages.
+* `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages and of the custom actions.
+* `installer/Installer.Msi.CustomActions` — the library that Windows Installer calls to check the open Revit and to end the processes of the installed add-in.
 * `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, the types and the commands that the descriptors describe, and the identifiers that the add-in finds in `RevitAPI.dll`.
 * `tests/RevitLookup.Tests` — the logic of the add-in that does not call the Revit API: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the geometry in the views, the events, the scripts, the requests for the window, and the settings of the ribbon.
 * `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree and of the vertices of a mesh without the calls of the Revit API.
