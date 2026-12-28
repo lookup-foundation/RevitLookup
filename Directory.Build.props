@@ -10,6 +10,12 @@
         <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
     </PropertyGroup>
 
+    <!-- Polyfill configuration -->
+    <PropertyGroup>
+        <PolyArgumentExceptions>true</PolyArgumentExceptions>
+        <PolyUseEmbeddedAttribute>true</PolyUseEmbeddedAttribute>
+    </PropertyGroup>
+
     <!-- Global usings -->
     <ItemGroup>
         <Using Include="JetBrains.Annotations"/>
