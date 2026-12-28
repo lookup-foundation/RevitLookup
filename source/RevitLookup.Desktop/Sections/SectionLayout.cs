@@ -29,13 +29,14 @@ namespace RevitLookup.Desktop.Sections;
 ///     <para>The details hide in a narrow window. The control remembers the choice of a person separately for a wide and a narrow window.</para>
 /// </remarks>
 [TemplatePart(RootPartName, typeof(Grid))]
-[PseudoClasses(HasSidePseudoClass, HasDetailsPseudoClass, HasFooterPseudoClass)]
+[PseudoClasses(HasSidePseudoClass, HasDetailsPseudoClass, HasFooterPseudoClass, SideSearchOpenPseudoClass)]
 internal sealed partial class SectionLayout : ContentControl
 {
     private const string RootPartName = "PART_Root";
     private const string HasSidePseudoClass = ":has-side";
     private const string HasDetailsPseudoClass = ":has-details";
     private const string HasFooterPseudoClass = ":has-footer";
+    private const string SideSearchOpenPseudoClass = ":side-search-open";
 
     /// <summary>
     ///     The width of the content that is sufficient for the names and the values of the members.
@@ -70,6 +71,18 @@ internal sealed partial class SectionLayout : ContentControl
     /// </summary>
     [GeneratedStyledProperty]
     public partial object? SideTools { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the search of the island at the left, which covers <see cref="Header" /> and <see cref="SideTools" /> while it is open.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial TextBox? SideSearchBox { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether <see cref="SideSearchBox" /> is open.
+    /// </summary>
+    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
+    public partial bool IsSideSearchOpen { get; set; }
 
     /// <summary>
     ///     Gets or sets the tools above the content.
@@ -120,6 +133,19 @@ internal sealed partial class SectionLayout : ContentControl
         SearchBox?.Focus(NavigationMethod.Directional);
     }
 
+    /// <summary>
+    ///     Opens the search of the island at the left and selects its text.
+    /// </summary>
+    public void OpenSideSearch()
+    {
+        if (SideSearchBox is not null)
+        {
+            SetCurrentValue(IsSideSearchOpenProperty, true);
+            SideSearchBox.Focus();
+            SideSearchBox.SelectAll();
+        }
+    }
+
     /// <inheritdoc />
     protected override void OnApplyTemplate(TemplateAppliedEventArgs eventArgs)
     {
@@ -142,6 +168,10 @@ internal sealed partial class SectionLayout : ContentControl
             UpdateIsNarrow();
             LimitIslands();
         }
+        else if (change.Property == IsSideSearchOpenProperty)
+        {
+            UpdateSideSearch(change.GetNewValue<bool>());
+        }
         else if (change.Property == IsDetailsVisibleProperty)
         {
             RememberDetails(change.GetNewValue<bool>());
@@ -154,6 +184,19 @@ internal sealed partial class SectionLayout : ContentControl
         else if (change.Property == FooterProperty)
         {
             PseudoClasses.Set(HasFooterPseudoClass, change.NewValue is not null);
+        }
+    }
+
+    private void UpdateSideSearch(bool isOpen)
+    {
+        PseudoClasses.Set(SideSearchOpenPseudoClass, isOpen);
+
+        if (isOpen && SideSearchBox is not null)
+        {
+            // The first layout after the opening adds the text box to the window
+            UpdateLayout();
+            SideSearchBox.Focus();
+            SideSearchBox.CaretIndex = SideSearchBox.Text?.Length ?? 0;
         }
     }
 
