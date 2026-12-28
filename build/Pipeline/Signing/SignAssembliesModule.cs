@@ -9,7 +9,7 @@ using ModularPipelines.FileSystem;
 namespace Build.Pipeline.Signing;
 
 /// <summary>
-///     Represents the pipeline step that signs the assemblies of the add-in, the window, and the command line before the packages are created.
+///     Represents the pipeline step that signs the assemblies of the add-in, the window, the command line, and the custom actions before the packages are created.
 /// </summary>
 /// <param name="signingOptions">The Azure Key Vault and the certificate that sign the files.</param>
 /// <remarks>The step also signs the assemblies of the referenced packages that have no signature.</remarks>
@@ -30,6 +30,7 @@ public sealed partial class SignAssembliesModule(IOptions<SigningOptions> signin
         [
             executables.Desktop,
             executables.Cli,
+            executables.CustomActions,
             .. addinsResult.Value.Select(publishedAddin => publishedAddin.Directory)
         ];
 

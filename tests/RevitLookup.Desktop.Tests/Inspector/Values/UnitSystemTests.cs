@@ -139,6 +139,45 @@ internal sealed class UnitSystemTests
     }
 
     [Test]
+    [Arguments("Parameters")]
+    [Arguments("ParametersMap")]
+    [Arguments("GetOrderedParameters()")]
+    public async Task UnitSystem_Change_AppliesToEachListOfParameters(string memberName, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
+        await window.OpenParametersAsync(cancellationToken, memberName);
+        var textBefore = window.GetMember(Height).Text;
+
+        // Act
+        SelectUnits(desktop, UnitSystem.Imperial);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That((textBefore, window.GetMember(Height).Text)).IsEqualTo((MetricHeight, ImperialHeight));
+    }
+
+    [Test]
+    public async Task UnitSystem_Change_AppliesToPinnedParameter(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenParametersAsync(desktop, cancellationToken);
+        window.GetMember(Height).TogglePinCommand.Execute(null);
+        window.Inspector.GoBackCommand.Execute(null);
+        await window.WaitForMembersAsync(cancellationToken);
+        var textBefore = window.GetMember(Height).Text;
+
+        // Act
+        SelectUnits(desktop, UnitSystem.Imperial);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That((window.Inspector.Path.Count, textBefore, window.GetMember(Height).Text)).IsEqualTo((1, MetricHeight, ImperialHeight));
+    }
+
+    [Test]
     [Arguments(UnitSystem.Project, ImperialHeight)]
     [Arguments(UnitSystem.Metric, MetricHeight)]
     public async Task UnitsOfProject_Change_AppliesOnlyToProjectUnits(UnitSystem unitSystem, string expectedText, CancellationToken cancellationToken)
@@ -180,7 +219,7 @@ internal sealed class UnitSystemTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(recorder.Frames.Select(static frame => frame.Content.StepCount)).IsEquivalentTo([2, 1], CollectionOrdering.Matching);
+            await Assert.That(recorder.Frames.Select(static frame => frame.Content.StepCount)).IsEquivalentTo([3, 2], CollectionOrdering.Matching);
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.List)).ContainsOnly(static list => !list.Contains(" mm"));
             await Assert.That(recorder.Frames[^1].Content.List).Contains(ImperialHeight);
             await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
@@ -199,7 +238,7 @@ internal sealed class UnitSystemTests
         var height = window.Facts["Value"];
         await window.ShowMemberAsync("Area", cancellationToken);
         var area = window.Facts["Value"];
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds[0];
+        window.Inspector.GoBackCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
         await window.ShowMemberAsync("Width", cancellationToken);
 
@@ -248,7 +287,7 @@ internal sealed class UnitSystemTests
 
     private async Task ShowHeightAsync(MainWindow window, CancellationToken cancellationToken)
     {
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
         window.GetMember(Height).Find();
         await WaitForDetailsAsync(window, cancellationToken);
     }

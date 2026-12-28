@@ -20,8 +20,9 @@ namespace RevitLookup.Desktop.Inspector.Members;
 ///     Arranges members into groups.
 /// </summary>
 /// <param name="options">The order of the members.</param>
+/// <param name="kind">The kind of the members.</param>
 /// <param name="pinnedMembers">The members of the first group.</param>
-internal sealed class MemberArrangement(MemberListOptions options, PinnedMembers pinnedMembers)
+internal sealed class MemberArrangement(MemberListOptions options, MemberKindFilter kind, PinnedMembers pinnedMembers)
 {
     private const string PinnedGroupName = "Pinned";
 
@@ -48,7 +49,7 @@ internal sealed class MemberArrangement(MemberListOptions options, PinnedMembers
     {
         var sortedMembers = members.OrderBy(member => member.Name, StringComparer.OrdinalIgnoreCase);
 
-        yield return (options.SelectedKind.Name, options.IsReversed ? sortedMembers.Reverse().ToArray() : sortedMembers.ToArray());
+        yield return (kind.Name, options.IsReversed ? sortedMembers.Reverse().ToArray() : sortedMembers.ToArray());
     }
 
     private static IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateClassGroups(IEnumerable<MemberRow> members)

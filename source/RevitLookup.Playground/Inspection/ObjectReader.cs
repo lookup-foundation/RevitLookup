@@ -146,10 +146,10 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
 
         if (objectPath.Parts is [.. var ownerParts, { Name: "Parameters", IsIndex: false }, { IsIndex: true, Index: null } parameterPart])
         {
-            var element = Follow(openObject, ownerParts);
-            var parameter = SampleParameter.Find((element.Item as SampleElement)?.Parameters ?? [], parameterPart.Name) ?? throw NotFound(parameterPart.Text);
+            var parameterOwner = Follow(openObject, ownerParts);
+            var parameter = SampleParameter.Find(ObjectMembers.GetParameters(parameterOwner.Item), parameterPart.Name) ?? throw NotFound(parameterPart.Text);
 
-            return (element, members.GetMembers(element.Item).First(member => member.Parameter == parameter));
+            return (parameterOwner, members.GetMembers(parameterOwner.Item).First(member => member.Parameter == parameter));
         }
 
         var owner = Follow(openObject, objectPath.Parts.SkipLast(1));
@@ -422,6 +422,14 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
 
     private static string GetPath(OpenObject owner, ObjectMember member)
     {
+        // The path of a collection already contains the member that returned the parameters
+        if (owner.Item is OpenCollection && member.Parameter is not null)
+        {
+            var parameterPath = InspectionPath.CreateMemberPath(member.Description);
+
+            return $"{owner.Path}{parameterPath[parameterPath.IndexOf('[')..]}";
+        }
+
         return member.Declaration.Kind is MemberKind.Method or MemberKind.Extension
             ? $"{owner.Path}.{member.Declaration.Name}()"
             : $"{owner.Path}.{InspectionPath.CreateMemberPath(member.Description)}";

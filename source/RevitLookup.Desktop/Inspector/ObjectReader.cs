@@ -128,6 +128,21 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
     }
 
     /// <summary>
+    ///     Reads the parameters of an element that a collection contains.
+    /// </summary>
+    /// <param name="objectId">The identifier of the collection.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the parameters without values, or an empty list if the collection contains other objects.
+    /// </returns>
+    /// <remarks>Revit finds the parameters during <see cref="GetItemsAsync" /> or a <see cref="DescribeAsync" /> that requests only the collection.</remarks>
+    public async Task<IReadOnlyList<InspectedMember>> GetParametersAsync(string objectId, CancellationToken cancellationToken)
+    {
+        return [..(await GetMembersAsync(objectId, cancellationToken)).Where(member => member.Kind is MemberKind.Parameter)];
+    }
+
+    /// <summary>
     ///     Reads the identifiers of the items of a collection.
     /// </summary>
     /// <param name="objectId">The identifier of the collection.</param>

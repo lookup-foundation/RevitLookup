@@ -80,6 +80,63 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
+    public async Task GetAllInCollection_CollectionsOfWall_HaveTheOrderOfTheWall()
+    {
+        // Arrange
+        var wall = CreateWall();
+
+        // Act
+        var parameterIds = GetIds(RevitParameters.GetAll(wall));
+        var idsOfSet = GetIds(RevitParameters.GetAllInCollection(wall.Parameters));
+        var idsOfMap = GetIds(RevitParameters.GetAllInCollection(wall.ParametersMap));
+        var idsOfList = GetIds(RevitParameters.GetAllInCollection(wall.GetOrderedParameters()));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(idsOfSet.SequenceEqual(parameterIds)).IsTrue();
+            await Assert.That(idsOfMap).Count().IsEqualTo(wall.ParametersMap.Size);
+            await Assert.That(idsOfMap.SequenceEqual(parameterIds.Intersect(idsOfMap))).IsTrue();
+            await Assert.That(idsOfList).Count().IsEqualTo(wall.GetOrderedParameters().Count);
+            await Assert.That(idsOfList.SequenceEqual(parameterIds.Intersect(idsOfList))).IsTrue();
+        }
+
+        static ElementId[] GetIds(IReadOnlyList<Parameter> parameters) => [.. parameters.Select(static parameter => parameter.Id)];
+    }
+
+    [Test]
+    public async Task GetAllInCollection_OtherCollections_ReturnsNoParameters()
+    {
+        // Arrange
+        var wall = CreateWall();
+        var otherWall = CreateWall();
+        List<Parameter> parametersOfTwoWalls = [wall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH), otherWall.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH)];
+
+        // Act
+        var parameters = RevitParameters.GetAllInCollection(parametersOfTwoWalls);
+        var parametersOfIds = RevitParameters.GetAllInCollection(wall.GetMaterialIds(returnPaintMaterials: false));
+
+        // Assert
+        await Assert.That(parameters).IsEmpty();
+        await Assert.That(parametersOfIds).IsEmpty();
+    }
+
+    [Test]
+    public async Task FindInCollection_Identifier_ReturnsParameterOfTheWall()
+    {
+        // Arrange
+        var wall = CreateWall();
+
+        // Act
+        var parameter = RevitParameters.FindInCollection(wall.ParametersMap, nameof(BuiltInParameter.CURVE_ELEM_LENGTH));
+        var missingParameter = RevitParameters.FindInCollection(wall.ParametersMap, "No such parameter");
+
+        // Assert
+        await Assert.That(parameter!.Id).IsEqualTo(new ElementId(BuiltInParameter.CURVE_ELEM_LENGTH));
+        await Assert.That(missingParameter).IsNull();
+    }
+
+    [Test]
     public async Task Find_IdentifierAndName_ReturnTheSameParameter()
     {
         // Arrange

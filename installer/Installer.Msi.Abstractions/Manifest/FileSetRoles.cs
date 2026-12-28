@@ -12,6 +12,12 @@ public static class FileSetRoles
     public const string Payload = "payload";
 
     /// <summary>
+    ///     The launcher <c>revitlookup.exe</c>, the only file of its set.
+    /// </summary>
+    /// <remarks>The installers of all versions of Revit share the launcher.</remarks>
+    public const string Launcher = "launcher";
+
+    /// <summary>
     ///     The add-in manifest that Revit loads, installed after the payload.
     /// </summary>
     public const string AddinManifest = "addin";

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using System.Globalization;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
@@ -44,6 +45,46 @@ internal static class RevitParameters
             // The property with the parameters shows the exception among the members of the element
             return [];
         }
+    }
+
+    /// <summary>
+    ///     Returns the parameters that a collection contains.
+    /// </summary>
+    /// <param name="collection">The value of a member, for example of <see cref="Element.ParametersMap" />.</param>
+    /// <returns>The parameters in the same order as for their element. The list is empty if the object isn't a collection of parameters, if the element doesn't have all of them, or if Revit rejects the request.</returns>
+    public static IReadOnlyList<Parameter> GetAllInCollection(object collection)
+    {
+        try
+        {
+            var parameters = GetItems(collection).ToArray();
+            if (parameters is not [{ Element: { } element }, ..] || parameters.Any(parameter => !IsSame(parameter.Element, element)))
+            {
+                return [];
+            }
+
+            var parameterIds = new HashSet<ElementId>(parameters.Select(static parameter => parameter.Id));
+
+            var orderedParameters = GetAll(element).Where(parameter => parameterIds.Contains(parameter.Id)).ToArray();
+
+            return orderedParameters.Length == parameterIds.Count ? orderedParameters : [];
+        }
+        catch (Autodesk.Revit.Exceptions.ApplicationException)
+        {
+            // The request of the items returns the exception
+            return [];
+        }
+    }
+
+    /// <summary>
+    ///     Finds the parameter that a path selects in a collection.
+    /// </summary>
+    /// <param name="collection">The value of a member, for example of <see cref="Element.ParametersMap" />.</param>
+    /// <param name="key">The name of the <see cref="BuiltInParameter" />, the GUID, or the name of the parameter.</param>
+    /// <returns>The parameter, or <see langword="null" /> if the object isn't a collection of parameters or has no such parameter.</returns>
+    public static Parameter? FindInCollection(object collection, string key)
+    {
+        // The element finds a parameter by its identifier without a comparison of the names
+        return GetItems(collection).FirstOrDefault()?.Element is { } element && Find(element, key) is { } parameter && GetItems(collection).Any(item => item.Id == parameter.Id && IsSame(item.Element, element)) ? parameter : null;
     }
 
     /// <summary>
@@ -160,6 +201,16 @@ internal static class RevitParameters
             StorageType.ElementId => parameter.AsElementId(),
             _ => CreateNull(NullShape.Object)
         };
+    }
+
+    private static IEnumerable<Parameter> GetItems(object collection)
+    {
+        return collection is ParameterSet or ParameterMap or ICollection<Parameter> ? ((IEnumerable)collection).OfType<Parameter>() : [];
+    }
+
+    private static bool IsSame(Element? element, Element other)
+    {
+        return element is not null && element.Id == other.Id && element.Document.Equals(other.Document);
     }
 
     private static NullValue CreateNull(NullShape shape)

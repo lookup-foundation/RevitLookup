@@ -35,6 +35,11 @@ internal sealed class SampleParameter(SampleElement element, string name, string
     public const string MarkName = "Mark";
 
     /// <summary>
+    ///     Gets the element with the parameter.
+    /// </summary>
+    public SampleElement Element => element;
+
+    /// <summary>
     ///     Gets the name of the parameter in the Revit API, or <see langword="null" /> for a shared parameter.
     /// </summary>
     public string? BuiltInParameter => builtInParameter;

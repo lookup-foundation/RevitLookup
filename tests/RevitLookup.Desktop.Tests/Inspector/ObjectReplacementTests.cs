@@ -145,6 +145,27 @@ internal sealed class ObjectReplacementTests
     }
 
     [Test]
+    public async Task Open_ParametersAndReturn_ShowsNoEmptyContent(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
+        var hasItems = false;
+        window.Inspector.PropertyChanged += (_, _) => hasItems |= window.Inspector.CurrentStep is ItemsStep;
+
+        // Act
+        await window.OpenParametersAsync(cancellationToken);
+        window.Inspector.GoBackCommand.Execute(null);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await AssertCompleteAsync(recorder);
+        await Assert.That(recorder.Contents.Select(content => content.Step).Distinct()).IsEquivalentTo(["Parameters (29)", $"Wall {desktop.Walls[0].Id}"]);
+        await Assert.That(hasItems).IsFalse().Because("the window knows the parameters before the previous list closes");
+    }
+
+    [Test]
     public async Task Follow_NextSelectionOfSeveralObjects_ShowsNoEmptyList(CancellationToken cancellationToken)
     {
         // Arrange
@@ -472,20 +493,19 @@ internal sealed class ObjectReplacementTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        var options = window.Inspector.Options;
-        options.SelectedKind = options.Kinds.Single(kind => kind.Kind is MemberKind.Parameter);
-        ConnectedDesktop.Settle();
+        await window.OpenParametersAsync(cancellationToken);
         var step = window.Inspector.CurrentStep!;
-        var kinds = new List<MemberKind?>();
-        step.PropertyChanged += (_, _) => kinds.Add(window.Inspector.CurrentStep == step ? options.SelectedKind.Kind : MemberKind.Parameter);
+        var parameterNames = step.Rows.Select(static row => row.Name).ToArray();
+        var visibleNames = new List<string[]>();
+        window.Inspector.PropertyChanged += (_, _) => visibleNames.Add(window.Inspector.CurrentStep!.Rows.Select(static row => row.Name).ToArray());
 
         // Act
         window.Members[0].OpenParameter(isNewWindow: false);
-        await window.WaitAsync(() => window.Inspector.HasPath, cancellationToken);
+        await window.WaitAsync(() => window.Inspector.CurrentStep != step, cancellationToken);
 
         // Assert
-        await Assert.That(kinds).All(kind => kind is MemberKind.Parameter);
-        await Assert.That(options.SelectedKind).IsEqualTo(options.Kinds[0]);
+        await Assert.That(visibleNames).All(names => names.SequenceEqual(parameterNames) || names.Contains("Definition"));
+        await Assert.That(window.Inspector.Path).Count().IsEqualTo(3);
     }
 
     private async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

@@ -95,8 +95,7 @@ internal sealed class DecimalDigitsTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(static kind => kind.Kind is MemberKind.Parameter);
-        await window.WaitForMembersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
         await window.ShowMemberAsync("Volume", cancellationToken);
 
         // Act

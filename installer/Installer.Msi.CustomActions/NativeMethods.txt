@@ -1,0 +1,11 @@
+MsiGetProperty
+MsiProcessMessage
+MsiCreateRecord
+MsiRecordSetString
+MsiCloseHandle
+MESSAGEBOX_STYLE
+WIN32_ERROR
+OpenProcess
+QueryFullProcessImageName
+PROCESS_ACCESS_RIGHTS
+PROCESS_NAME_FORMAT

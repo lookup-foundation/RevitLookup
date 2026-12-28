@@ -128,9 +128,15 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
                     openedPath.Own(valueId);
                 }
 
+                var source = CopiedObject.Create(owner, session, documentId, hasPath: true, code);
+                if (member.Kind is MemberKind.Parameter && await OpenParametersAsync(source, step[..step.IndexOf('[')], openedPath, cancellationToken) is { } parameters)
+                {
+                    openedPath.Add(parameters with { DocumentId = documentId, HasPath = true });
+                }
+
                 var memberCode = CodeExpression.CreateMember(code, owner, member, isHidden: false);
                 var opensByPath = member.Value is ColorValue or VectorValue or ForgeTypeIdValue || member.Kind is MemberKind.Parameter && position < path.Steps.Count - 1;
-                target = opensByPath ? await OpenAsync($"{owner.Path}.{step}", openedPath, documentId, memberCode, cancellationToken) with { Name = member.DisplayName } : InspectorTarget.Create(member, memberCode);
+                target = opensByPath ? await OpenAsync($"{owner.Path}.{step}", openedPath, documentId, memberCode, cancellationToken) with { Name = member.DisplayName } : InspectorTarget.Create(member, memberCode, source);
 
                 if (target is null)
                 {
@@ -150,6 +156,28 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
         }
 
         return true;
+    }
+
+    /// <summary>
+    ///     Opens the list from which a person selects a parameter.
+    /// </summary>
+    private async Task<InspectorTarget?> OpenParametersAsync(CopiedObject element, string memberName, OpenedPath openedPath, CancellationToken cancellationToken)
+    {
+        var member = (await objectReader.ReadAsync(element.Content.ObjectId, [memberName], cancellationToken))[0];
+        if (member.Value?.ObjectId is { } valueId)
+        {
+            openedPath.Own(valueId);
+        }
+
+        if (InspectorTarget.Create(member, CodeExpression.CreateMember(element.Code, element.Content, member, isHidden: false), element) is not CollectionTarget collection)
+        {
+            return null;
+        }
+
+        await objectReader.DescribeAsync([collection.ObjectId], cancellationToken);
+        var parameters = await objectReader.GetParametersAsync(collection.ObjectId, cancellationToken);
+
+        return collection.CreateParameters(parameters) ?? (InspectorTarget)collection;
     }
 
     private async Task<InspectorTarget> OpenAsync(string path, OpenedPath openedPath, string? documentId, CodeExpression? code, CancellationToken cancellationToken)

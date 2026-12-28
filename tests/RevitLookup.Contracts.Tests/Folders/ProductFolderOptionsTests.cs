@@ -28,8 +28,8 @@ internal sealed class ProductFolderOptionsTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(options.RoamingDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RevitLookup"));
-            await Assert.That(options.LocalDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RevitLookup"));
+            await Assert.That(options.RoamingDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LookupFoundation", "RevitLookup"));
+            await Assert.That(options.LocalDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LookupFoundation", "RevitLookup"));
         }
     }
 

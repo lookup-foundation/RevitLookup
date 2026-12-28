@@ -43,8 +43,7 @@ internal sealed partial class MemberListOptions : ObservableObject
         new(MemberKind.Property, "Properties"),
         new(MemberKind.Method, "Methods"),
         new(MemberKind.Event, "Events"),
-        new(MemberKind.Extension, "Extensions"),
-        new(MemberKind.Parameter, "Parameters")
+        new(MemberKind.Extension, "Extensions")
     ];
 
     /// <summary>
@@ -140,7 +139,7 @@ internal sealed partial class MemberListOptions : ObservableObject
 
         if (!SelectedKind.Contains(row))
         {
-            SelectedKind = Kinds.First(kind => kind.Contains(row));
+            SelectedKind = Kinds[0];
         }
     }
 

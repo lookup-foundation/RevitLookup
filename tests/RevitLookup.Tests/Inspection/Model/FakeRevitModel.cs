@@ -206,19 +206,19 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// <inheritdoc />
     public IReadOnlyList<object> GetParameters(object value)
     {
-        return (value as SampleElement)?.OrderedParameters ?? [];
+        return FindParameters(value);
     }
 
     /// <inheritdoc />
     public object? FindParameter(object value, string key)
     {
-        var parameters = (value as SampleElement)?.OrderedParameters ?? [];
+        var parameters = FindParameters(value);
 
         return parameters.Find(parameter => parameter.BuiltInParameter == key || parameter.Guid?.ToString() == key) ?? parameters.Find(parameter => parameter.Name == key);
     }
 
     /// <inheritdoc />
-    public InspectedMember DescribeParameter(object parameter, object element)
+    public InspectedMember DescribeParameter(object parameter, object owner)
     {
         var sampleParameter = (SampleParameter)parameter;
 
@@ -229,7 +229,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
             Group = sampleParameter.Group,
             BuiltInParameter = sampleParameter.BuiltInParameter,
             Guid = sampleParameter.Guid,
-            DeclaringType = element.GetType().ToString(),
+            DeclaringType = (owner is SampleParameterSet parameters ? parameters.Element : owner).GetType().ToString(),
             ReturnType = "System.Object",
             CanWrite = false,
             State = MemberState.Pending
@@ -367,6 +367,16 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
         {
             throw new ContractException(new RevitRejectedError { Messages = RejectionMessages });
         }
+    }
+
+    private static List<SampleParameter> FindParameters(object value)
+    {
+        return value switch
+        {
+            SampleElement element => element.OrderedParameters,
+            SampleParameterSet parameters => parameters.Element.OrderedParameters,
+            _ => []
+        };
     }
 
     private static string? GetLinkPath(SampleDocument? document)

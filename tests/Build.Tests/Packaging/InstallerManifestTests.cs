@@ -34,7 +34,7 @@ internal sealed class InstallerManifestTests
         };
 
         // Act
-        var manifest = CreateInstallersModule.CreateManifest(addin, upgradeCode, "publish", "output");
+        var manifest = CreateInstallersModule.CreateManifest(addin, upgradeCode, "publish", "Installer.Msi.CustomActions.dll", "output");
 
         // Assert
         using (Assert.Multiple())
@@ -42,6 +42,7 @@ internal sealed class InstallerManifestTests
             await Assert.That(manifest.RevitVersion).IsEqualTo(2026);
             await Assert.That(manifest.UpgradeCode).IsEqualTo(upgradeCode);
             await Assert.That(manifest.OutputDirectory).IsEqualTo("output");
+            await Assert.That(manifest.CustomActionsLibrary).IsEqualTo("Installer.Msi.CustomActions.dll");
             await Assert.That(manifest.GetPackageFileName(InstallationMode.SingleUser)).IsEqualTo("RevitLookup-2026.1.4-SingleUser.msi");
             await Assert.That(manifest.Files.Select(fileSet => fileSet.Role)).IsEquivalentTo(["payload", "addin"], CollectionOrdering.Matching).Because("Revit loads the add-in manifest, which is installed after the assemblies");
             await Assert.That(manifest.Files.Select(fileSet => fileSet.BasePath).Distinct()).IsEquivalentTo(["publish"]);

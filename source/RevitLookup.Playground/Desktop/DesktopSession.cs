@@ -73,7 +73,7 @@ internal sealed class DesktopSession : IDisposable
     public EmulatedAddin Addin { get; private set; }
 
     /// <summary>
-    ///     Gets the identifier of the last connected window process.
+    ///     Gets the identifier of the last started window process.
     /// </summary>
     public int? ProcessId => _launcher.ProcessId;
 

@@ -48,6 +48,11 @@ internal sealed class ItemsStep : InspectorStep
         _items.Failed += OnItemsFailed;
     }
 
+    /// <summary>
+    ///     An event that is raised when Revit returns the parameters of an element for the collection.
+    /// </summary>
+    public event EventHandler<ParametersTarget>? ParametersFound;
+
     /// <inheritdoc />
     public override string SearchPrompt => "Search objects";
 
@@ -58,16 +63,24 @@ internal sealed class ItemsStep : InspectorStep
     /// <remarks>Only the search reads items that a person can cancel.</remarks>
     public override bool CanCancel => _items.HasUnreadRows;
 
-    /// <summary>
-    ///     Gets the number of the items.
-    /// </summary>
-    public string CountText => _items.Rows.Count == 1 ? "1 item" : string.Create(CultureInfo.InvariantCulture, $"{_items.Rows.Count:N0} items");
+    /// <inheritdoc />
+    public override string CountText => FormatCount(_items.Rows.Count);
 
     /// <inheritdoc />
     protected override bool HasUnreadVisibleRows => _items.HasUnreadVisibleRows;
 
     // The objects that a person selected don't have a common path
     private bool HasPath => _target is CollectionTarget && Target.HasPath;
+
+    /// <summary>
+    ///     Formats a number of items.
+    /// </summary>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the noun, for example <c>35 items</c>.</returns>
+    public static string FormatCount(int count)
+    {
+        return count == 1 ? "1 item" : string.Create(CultureInfo.InvariantCulture, $"{count:N0} items");
+    }
 
     /// <inheritdoc />
     public override void Arrange()
@@ -126,6 +139,13 @@ internal sealed class ItemsStep : InspectorStep
         {
             case CollectionTarget collection:
                 await _items.LoadAsync(collection.ObjectId, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
+
+                if (!IsLoaded && collection.Element is not null && collection.CreateParameters(await _objectReader.GetParametersAsync(collection.ObjectId, cancellationToken)) is { } target)
+                {
+                    ParametersFound?.Invoke(this, target);
+                    return;
+                }
+
                 break;
             case SelectionTarget selection:
                 _items.Show(selection.SelectedIds);

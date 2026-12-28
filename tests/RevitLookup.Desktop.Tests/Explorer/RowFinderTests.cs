@@ -199,7 +199,7 @@ internal sealed class RowFinderTests
     }
 
     [Test]
-    public async Task Paste_PathThroughLink_SelectsRowOfLinkAndShowsParameters(CancellationToken cancellationToken)
+    public async Task Paste_PathThroughLink_SelectsRowOfLinkAndOpensParameters(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
@@ -213,7 +213,7 @@ internal sealed class RowFinderTests
         await window.SearchAsync($"{link.Id}.GetLinkDocument().{linkedWall.Id}", cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
         var rowObjects = await window.Explorer.DescribeSelectionAsync();
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -225,7 +225,7 @@ internal sealed class RowFinderTests
     }
 
     [Test]
-    public async Task Click_ElementOfTree_ShowsItsParameters(CancellationToken cancellationToken)
+    public async Task Open_ParametersOfElementInTree_ShowsThemWithValues(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -238,7 +238,7 @@ internal sealed class RowFinderTests
         // Act
         await window.SelectAsync(level, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -428,21 +428,25 @@ internal sealed class RowFinderTests
         var walls = desktop.Walls;
         var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
         await window.WaitForObjectAsync(cancellationToken);
-        var states = new List<(string, long?)>();
+        var states = new List<(string Name, long? ElementId)> { GetState() };
 
         // Act
         desktop.Addin.Selection.Select([walls[1]]);
         await window.WaitAsync(() =>
         {
-            var state = (window.Inspector.CurrentStep!.Target.Name, window.Explorer.Tree.SelectedRows.SingleOrDefault()?.Object?.Element?.ElementId);
-            states.Add(state);
+            states.Add(GetState());
 
-            return state.ElementId == walls[1].Id;
+            return states[^1].ElementId == walls[1].Id;
         }, cancellationToken);
         await window.WaitForObjectAsync(cancellationToken);
 
         // Assert
         await Assert.That(states.Distinct()).IsEquivalentTo([($"Wall {walls[0].Id}", walls[0].Id), ($"Wall {walls[1].Id}", (long?)walls[1].Id)], CollectionOrdering.Matching);
+
+        (string, long?) GetState()
+        {
+            return (window.Inspector.CurrentStep!.Target.Name, window.Explorer.Tree.SelectedRows.SingleOrDefault()?.Object?.Element?.ElementId);
+        }
     }
 
     [Test]
@@ -519,7 +523,7 @@ internal sealed class RowFinderTests
     public async Task Follow_ClassWithKnownMembers_MarksRowBeforeLastVisibleMember(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var nextWall = desktop.Addin.Revit.Session.Document!.GetElements("Walls")[^1];
         desktop.Addin.Revit.Delay = RequestDelay;
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
@@ -542,7 +546,7 @@ internal sealed class RowFinderTests
     public async Task Open_ValueWithKnownMembers_MarksRowBeforeLastVisibleMember(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
         await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0]);
@@ -690,19 +694,24 @@ internal sealed class RowFinderTests
         var panels = desktop.Addin.Revit.Session.Document!.GetElements("Curtain Panels").Take(3 * ExplorerReader.PageSize).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForObjectAsync(cancellationToken);
-        var states = new List<(bool IsList, int SelectedRowCount)>();
+        var states = new List<(bool IsList, int SelectedRowCount)> { GetState() };
 
         // Act
         desktop.Addin.Selection.Select(panels);
         await window.WaitAsync(() =>
         {
-            states.Add((window.Inspector.CurrentStep is ItemsStep, window.Explorer.Tree.SelectedRows.Count));
+            states.Add(GetState());
 
-            return window.Explorer.Tree.SelectedRows.Count == panels.Length;
+            return states[^1].SelectedRowCount == panels.Length;
         }, cancellationToken);
 
         // Assert
         await Assert.That(states.Distinct()).IsEquivalentTo([(false, 1), (true, panels.Length)], CollectionOrdering.Matching);
+
+        (bool, int) GetState()
+        {
+            return (window.Inspector.CurrentStep is ItemsStep, window.Explorer.Tree.SelectedRows.Count);
+        }
     }
 
     [Test]

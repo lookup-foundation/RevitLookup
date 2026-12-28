@@ -125,7 +125,7 @@ internal static class InspectorExtensions
         }
 
         /// <summary>
-        ///     Waits until the status bar and the profiler contain all values of the open object.
+        ///     Waits until the status bar, the profiler, and the exceptions contain all values of the open object.
         /// </summary>
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
         /// <returns>A task that represents the asynchronous operation.</returns>
@@ -133,20 +133,21 @@ internal static class InspectorExtensions
         public async Task WaitForSummaryAsync(CancellationToken cancellationToken)
         {
             await window.WaitForMembersAsync(cancellationToken);
-            var summary = $"{window.Members.Count(member => member.Member.ComputationMilliseconds is not null)} evaluated, ";
-            await window.WaitAsync(() => window.Inspector.CurrentStep!.Status.StartsWith(summary, StringComparison.Ordinal), cancellationToken);
+            await window.WaitAsync(() => window.Inspector.CurrentStep!.Status.StartsWith($"{window.Members.Count(member => member.Member.ComputationMilliseconds is not null)} evaluated, ", StringComparison.Ordinal), cancellationToken);
         }
 
         /// <summary>
-        ///     Selects the view of the parameters and waits for their values.
+        ///     Opens the parameters of the open element and waits for their values.
         /// </summary>
+        /// <param name="name">The member that returns the parameters.</param>
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
         /// <returns>A task that represents the asynchronous operation.</returns>
-        public Task ShowParametersAsync(CancellationToken cancellationToken)
+        public async Task OpenParametersAsync(CancellationToken cancellationToken, string name = "Parameters")
         {
-            window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind is MemberKind.Parameter);
-
-            return window.WaitForMembersAsync(cancellationToken);
+            await window.WaitForMembersAsync(cancellationToken);
+            window.GetMember(name).OpenCommand.Execute(null);
+            await window.WaitAsync(() => window.Inspector.CurrentStep is MembersStep { HasKinds: false }, cancellationToken);
+            await window.WaitForMembersAsync(cancellationToken);
         }
     }
 

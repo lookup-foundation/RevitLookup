@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
 
 namespace RevitLookup.Playground.Inspection;
 
@@ -27,4 +28,18 @@ internal sealed class OpenCollection(string type, SampleCollection collection) :
     ///     Gets the items.
     /// </summary>
     public IReadOnlyList<SampleObject> Items => field ??= collection.GetItems().ToArray();
+
+    /// <summary>
+    ///     Gets the parameters in the order of their element, or an empty list if the collection contains other objects or the parameters of several elements.
+    /// </summary>
+    public IReadOnlyList<SampleParameter> Parameters
+    {
+        get
+        {
+            var parameters = Items.OfType<SampleParameter>().ToHashSet();
+            var elements = parameters.Select(static parameter => parameter.Element).Distinct().ToArray();
+
+            return elements is [var element] && parameters.Count == Items.Count ? element.Parameters.Where(parameters.Contains).ToArray() : [];
+        }
+    }
 }

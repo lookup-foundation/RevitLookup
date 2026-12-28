@@ -130,9 +130,9 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
     }
 
     /// <summary>
-    ///     Stores the parameters of an element.
+    ///     Stores the parameters of an object.
     /// </summary>
-    /// <param name="objectId">The identifier of the element.</param>
+    /// <param name="objectId">The identifier of the element or of the collection.</param>
     /// <param name="parameters">The declarations of the parameters.</param>
     public void SetParameters(string objectId, IReadOnlyList<InspectedMember> parameters)
     {
@@ -142,7 +142,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
     /// <summary>
     ///     Returns the parameters that <see cref="SetParameters" /> stored.
     /// </summary>
-    /// <param name="objectId">The identifier of the element.</param>
+    /// <param name="objectId">The identifier of the object.</param>
     /// <returns>The declarations of the parameters, or an empty list.</returns>
     /// <exception cref="ContractException">The identifier isn't valid, or the document is closed.</exception>
     public IReadOnlyList<InspectedMember> GetParameters(string objectId)

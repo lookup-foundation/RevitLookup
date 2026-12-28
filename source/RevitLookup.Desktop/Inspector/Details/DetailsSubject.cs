@@ -103,7 +103,7 @@ internal sealed record ObjectSubject : DetailsSubject
 ///     Represents the open collection.
 /// </summary>
 /// <param name="Target">The collection.</param>
-internal sealed record CollectionSubject(CollectionTarget Target) : DetailsSubject;
+internal sealed record CollectionSubject(InspectorTarget Target) : DetailsSubject;
 
 /// <summary>
 ///     Represents several objects that a person selected.

@@ -55,7 +55,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
     ///     Selects the members of an object.
     /// </summary>
     /// <param name="item">The object.</param>
-    /// <returns>The members of the class, of its base classes, and the parameters of the element.</returns>
+    /// <returns>The members of the class, of its base classes, and the parameters from <see cref="GetParameters" />.</returns>
     public IEnumerable<ObjectMember> GetMembers(SampleObject item)
     {
         ObjectMember[]? members;
@@ -68,7 +68,22 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
             }
         }
 
-        return item is SampleElement element ? members.Concat(element.Parameters.Select(parameter => CreateMember(element, parameter))) : members;
+        return members.Concat(GetParameters(item).Select(static parameter => CreateMember(parameter.Element, parameter)));
+    }
+
+    /// <summary>
+    ///     Selects the parameters of an object.
+    /// </summary>
+    /// <param name="item">The object.</param>
+    /// <returns>The parameters of an element or of a collection that contains only the parameters of one element. Another object has none.</returns>
+    public static IReadOnlyList<SampleParameter> GetParameters(SampleObject item)
+    {
+        return item switch
+        {
+            SampleElement element => element.Parameters,
+            OpenCollection collection => collection.Parameters,
+            _ => []
+        };
     }
 
     private IEnumerable<ObjectMember> CreateMembers(IEnumerable<ApiType> hierarchy)
