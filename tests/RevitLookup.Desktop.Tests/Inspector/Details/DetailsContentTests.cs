@@ -24,6 +24,17 @@ namespace RevitLookup.Desktop.Tests.Inspector.Details;
 
 internal sealed class DetailsContentTests
 {
+    private static readonly InspectedObject InspectedObject = new()
+    {
+        ObjectId = "1",
+        Path = "Application",
+        Name = "Application",
+        Description = "Autodesk Revit 2027",
+        Type = "System.Collections.Generic.List`1[Autodesk.Revit.DB.ElementId]",
+        BaseTypes = ["System.Object"],
+        Actions = []
+    };
+
     private const string DoubleType = "System.Double";
 
     public static IEnumerable<Func<(InspectedValue Value, string[] Facts)>> GetValues()
@@ -158,7 +169,7 @@ internal sealed class DetailsContentTests
     public async Task Create_BoundaryWithHole_SubtractsItsArea()
     {
         // Act
-        var picture = (BoundaryPicture)Picture.Create(new RoomBoundaryPreview { Loops = [CreateSquare(10_000), CreateSquare(2_000)] })!;
+        var picture = (BoundaryPicture)Picture.Create(new RoomBoundaryPreview { Loops = [CreateSquare(10_000), CreateSquare(2_000)] }, InspectedObject)!;
 
         // Assert
         await Assert.That(picture.SquareMeters).IsEqualTo(96).Within(1e-9);
@@ -175,14 +186,14 @@ internal sealed class DetailsContentTests
         ];
 
         // Act
-        var picture = (LayersPicture)Picture.Create(new CompoundStructurePreview { Layers = layers })!;
+        var picture = (LayersPicture)Picture.Create(new CompoundStructurePreview { Layers = layers }, InspectedObject)!;
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(picture.Layers.Select(layer => $"{layer.Material}: {layer.Detail}")).IsEquivalentTo(["Concrete: 200 mm", "By category: Membrane"], CollectionOrdering.Matching);
             await Assert.That(picture.Layers[1].Color).IsNull();
-            await Assert.That(Picture.Create(new CompoundStructurePreview { Layers = [] })).IsNull();
+            await Assert.That(Picture.Create(new CompoundStructurePreview { Layers = [] }, InspectedObject)).IsNull();
         }
     }
 
@@ -199,20 +210,8 @@ internal sealed class DetailsContentTests
     [Test]
     public async Task Create_ObjectWithoutElement_ShowsDescriptionAsValue()
     {
-        // Arrange
-        var inspectedObject = new InspectedObject
-        {
-            ObjectId = "1",
-            Path = "Application",
-            Name = "Application",
-            Description = "Autodesk Revit 2027",
-            Type = "System.Collections.Generic.List`1[Autodesk.Revit.DB.ElementId]",
-            BaseTypes = ["System.Object"],
-            Actions = []
-        };
-
         // Act
-        var content = DetailsContent.Create(new ObjectSubject { Object = inspectedObject }, DetailsSupplement.Empty, decimalDigitCount: null);
+        var content = DetailsContent.Create(new ObjectSubject { Object = InspectedObject }, DetailsSupplement.Empty, decimalDigitCount: null);
 
         // Assert
         using (Assert.Multiple())

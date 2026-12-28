@@ -14,7 +14,7 @@
 
 using Avalonia.Controls;
 using RevitLookup.Desktop.Sections;
-using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 
 namespace RevitLookup.Desktop.Tests.Settings;
@@ -31,16 +31,30 @@ internal static class SettingsExtensions
     extension(MainWindow window)
     {
         /// <summary>
+        ///     Finds the name of a page in the list of the settings.
+        /// </summary>
+        /// <param name="name">The name of the page.</param>
+        /// <returns>The name, or <see langword="null" /> if the list doesn't show the page.</returns>
+        public TextBlock? FindPageItem(string name)
+        {
+            return window.FindVisible<TreeView>().Single().FindVisible<TextBlock>().SingleOrDefault(text => text.Text == name);
+        }
+
+        /// <summary>
         ///     Opens a page of the settings and gives the keyboard focus to its name in the list.
         /// </summary>
         /// <param name="name">The name of the page.</param>
         public void OpenPage(string name)
         {
             window.Open(Section.Settings);
-            var item = window.FindVisible<ListBoxItem>().Single(item => item.Content is SettingsPageViewModel page && page.Name == name);
-            item.IsSelected = true;
-            item.Focus();
-            ConnectedDesktop.Settle();
+
+            if (window.FindPageItem(name) is null)
+            {
+                // The list shows the pages of the geometry after the page Geometry opens
+                window.OpenPage("Geometry");
+            }
+
+            window.Click(window.FindPageItem(name)!);
         }
     }
 }

@@ -1,0 +1,256 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Controls;
+using Avalonia.Input;
+using LookupFoundation.UI.Avalonia.Controls;
+using RevitLookup.Contracts.Geometry;
+using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Inspector.Details;
+using RevitLookup.Desktop.Windows;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Geometry;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class ShapeViewTests
+{
+    [Test]
+    public async Task ShowInRevit_Door_DrawsBoxWithLookOfSettings(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var options = desktop.GetOptions(ShapeKind.BoundingBox);
+        options.Parts[0].Color = Avalonia.Media.Color.Parse("#123456");
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var textBefore = window.ShapesText;
+
+        // Act
+        window.Click(window.ShowButton);
+        await desktop.WaitForShapesAsync(1, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(textBefore).IsNull();
+            await Assert.That(window.ShapesText).IsEqualTo("1 shape in Revit");
+            await Assert.That(window.ShowButton.IsChecked).IsTrue();
+            await Assert.That(desktop.VisibleStyles.Single().Parts!.Select(static part => $"{part.Part} {part.Color} {part.IsVisible}")).IsEquivalentTo(["Surface #123456 True", "Edges #1E51FF True", "Axes #FF591E True"], CollectionOrdering.Matching);
+            await Assert.That(desktop.VisibleStyles.Single().TransparencyPercent).IsEqualTo(60);
+        }
+    }
+
+    [Test]
+    public async Task ShowInRevit_VisibleShape_HidesIt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.ShowDoorAsync(cancellationToken);
+
+        // Act
+        window.Click(window.ShowButton);
+        await desktop.WaitForShapesAsync(0, cancellationToken);
+
+        // Assert
+        await Assert.That(window.ShowButton.IsChecked).IsFalse();
+        await Assert.That(window.ShapesText).IsNull();
+    }
+
+    [Test]
+    public async Task ShowInRevit_ThreeClicks_AppliesLastChoice(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        window.Click(window.ShowButton);
+        window.Click(window.ShowButton);
+        window.Click(window.ShowButton);
+        var isCheckedBeforeResponse = window.ShowButton.IsChecked;
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await desktop.WaitForShapesAsync(1, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isCheckedBeforeResponse).IsTrue();
+            await Assert.That(window.ShowButton.IsChecked).IsTrue();
+            await Assert.That(desktop.Requests!.Count("geometry/draw")).IsEqualTo(1);
+            await Assert.That(desktop.Requests.Count("geometry/hide")).IsEqualTo(0);
+        }
+    }
+
+    [Test]
+    public async Task ShowInRevit_TwoWindows_ShowSameState(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        await window.ShowMemberAsync("Location", cancellationToken);
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        await window.WaitAsync(() => desktop.Windows.Count == 2, cancellationToken);
+        var secondWindow = desktop.Windows[1];
+        secondWindow.Resize(width: 1400, height: 860);
+        await secondWindow.WaitForMembersAsync(cancellationToken);
+        window.RowList.SelectedItem = null;
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Act
+        window.Click(window.ShowButton);
+        await desktop.WaitForShapesAsync(1, cancellationToken);
+        var secondTextAfterShow = secondWindow.ShapesText;
+        await HideAllAsync(desktop, secondWindow, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(secondTextAfterShow).IsEqualTo("1 shape in Revit");
+            await Assert.That(window.ShowButton.IsChecked).IsFalse();
+            await Assert.That(window.ShapesText).IsNull();
+        }
+    }
+
+    [Test]
+    public async Task HideAll_TwoShapes_HidesThem(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.ShowDoorAsync(cancellationToken);
+        await window.ShowMemberAsync("Location", cancellationToken);
+        window.Press(PhysicalKey.Enter);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowMemberAsync("Point", cancellationToken);
+        window.Press(PhysicalKey.Enter);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
+        window.Click(window.ShowButton);
+        await desktop.WaitForShapesAsync(2, cancellationToken);
+        var textBefore = window.ShapesText;
+
+        // Act
+        await HideAllAsync(desktop, window, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(textBefore).IsEqualTo("2 shapes in Revit");
+            await Assert.That(window.ShapesText).IsNull();
+            await Assert.That(window.FindVisible<Button>().Where(static button => button.Content is "Hide All")).IsEmpty().Because("the list closes together with the last shape");
+        }
+    }
+
+    [Test]
+    public async Task CloseDocument_VisibleShape_RemovesItFromWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.ShowDoorAsync(cancellationToken);
+
+        // Act
+        desktop.Addin.Revit.IsDocumentOpen = false;
+        await desktop.WaitForShapesAsync(0, cancellationToken);
+        desktop.Addin.Revit.IsDocumentOpen = true;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(desktop.VisibleStyles).IsEmpty();
+        await Assert.That(window.ShapesText).IsNull();
+    }
+
+    [Test]
+    public async Task Drawing_Failure_ShowsMessageUntilNextAttempt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.ShowDoorAsync(cancellationToken);
+
+        // Act
+        desktop.Addin.Revit.ShouldFailDrawing = true;
+        await desktop.WaitForShapesAsync(0, cancellationToken);
+        var (failure, isChecked, text) = (window.FindVisible<InfoBar>().Single(), window.ShowButton.IsChecked, window.ShapesText);
+        var (title, message) = (failure.Title, failure.Message);
+        desktop.Addin.Revit.ShouldFailDrawing = false;
+        window.Click(window.ShowButton);
+        await desktop.WaitForShapesAsync(1, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(title).IsEqualTo("The drawing failed");
+            await Assert.That(message).IsEqualTo("The vertex buffer is invalid.");
+            await Assert.That(isChecked).IsFalse();
+            await Assert.That(text).IsEqualTo("0 shapes in Revit");
+            await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
+            await Assert.That(window.ShapesText).IsEqualTo("1 shape in Revit");
+        }
+    }
+
+    [Test]
+    public async Task ShowInRevit_OpenDialog_ShowsThatRequestWaits(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        window.Click(window.ShowButton);
+        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await desktop.WaitForShapesAsync(1, cancellationToken);
+
+        // Assert
+        await Assert.That(titles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
+        await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
+    }
+
+    [Test]
+    public async Task Options_FlyoutBesidePicture_ChangesSettingsAndPicture(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var button = window.FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Colors and visible parts");
+        window.Click(button);
+
+        // Act
+        var options = window.FindVisible<ShapeOptionsView>().Single();
+        options.FindVisible<CheckBox>().Single(static checkBox => checkBox.Content is "Edges").IsChecked = false;
+        options.FindVisible<Slider>().Single().Value = 30;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var style = desktop.GetOptions(ShapeKind.BoundingBox).Style;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(style.TransparencyPercent).IsEqualTo(30);
+            await Assert.That(style.Parts!.Where(static part => !part.IsVisible).Select(static part => part.Part)).IsEquivalentTo([ShapePart.Edges]);
+            await Assert.That(options.FindVisible<TextBlock>().Select(static text => text.Text)).Contains("30 %");
+        }
+    }
+
+    private static async Task HideAllAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
+    {
+        window.Click(window.ShapesButton!);
+        window.Click(window.FindVisible<Button>().Single(static button => button.Content is "Hide All"));
+        await desktop.WaitForShapesAsync(0, cancellationToken);
+    }
+}

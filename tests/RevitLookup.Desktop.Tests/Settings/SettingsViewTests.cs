@@ -12,16 +12,20 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
+using LookupFoundation.UI.Avalonia.Navigation;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -32,7 +36,13 @@ namespace RevitLookup.Desktop.Tests.Settings;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class SettingsViewTests
 {
-    private static readonly string[] PageNames = ["General", "MCP Server", "Command Line", "Shortcuts"];
+    private static readonly string[] PageNames = ["General", "Geometry", "MCP Server", "Command Line", "Shortcuts"];
+    private static readonly string[] ShapePageNames = ["Bounding box", "Face", "Mesh", "Solid", "Curve", "Curve loop", "Point"];
+
+    /// <summary>
+    ///     The largest difference of the width of four tiles that have whole pixels.
+    /// </summary>
+    private const double TileRounding = 4 * 0.5;
 
     [Test]
     public async Task Pages_Section_HaveOrderOfDesign(CancellationToken cancellationToken)
@@ -48,7 +58,85 @@ internal sealed class SettingsViewTests
         var pages = ((SettingsViewModel)window.ViewModel.GetSection(window.ViewModel.Section)).Pages;
 
         await Assert.That(pages.Select(static page => page.Name)).IsEquivalentTo(PageNames, CollectionOrdering.Matching);
-        await Assert.That(pages.Where(static page => page.HasDefaults).Select(static page => page.Name)).IsEquivalentTo(["General"]);
+        await Assert.That(pages.Where(static page => page.HasDefaults).Select(static page => page.Name)).IsEquivalentTo(["General", "Geometry"]);
+        await Assert.That(pages.SelectMany(static page => page.Children).Select(static page => page.Name)).IsEquivalentTo(ShapePageNames, CollectionOrdering.Matching);
+        await Assert.That(window.FindPageItem("Solid")).IsNull().Because("the list shows the kinds after the page Geometry opens");
+    }
+
+    [Test]
+    public async Task SelectedPage_TileAndPath_OpenPages(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.OpenPage("Geometry");
+        var settings = (SettingsViewModel)window.ViewModel.GetSection(window.ViewModel.Section);
+
+        // Act
+        window.Click(FindPage(window).FindVisible<Button>().Single(static button => AutomationProperties.GetName(button) is "Solid"));
+        var (pageAfterTile, pathAfterTile) = (settings.SelectedPage.Name, settings.Path.Select(static page => page.Name).ToArray());
+        window.Click(window.FindVisible<BreadcrumbBarItem>().First());
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(pageAfterTile).IsEqualTo("Solid");
+            await Assert.That(pathAfterTile).IsEquivalentTo(["Geometry", "Solid"], CollectionOrdering.Matching);
+            await Assert.That(settings.SelectedPage.Name).IsEqualTo("Geometry");
+            await Assert.That(settings.Path.Count).IsEqualTo(1);
+            await Assert.That(window.FindPageItem("Solid")).IsNotNull();
+        }
+    }
+
+    [Test]
+    public async Task SelectedPage_CollapsedParent_OpensParent(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.OpenPage("Solid");
+        var settings = (SettingsViewModel)window.ViewModel.GetSection(window.ViewModel.Section);
+
+        // Act
+        window.FindPageItem("Geometry")!.FindAncestorOfType<TreeViewItem>()!.IsExpanded = false;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(settings.SelectedPage.Name).IsEqualTo("Geometry");
+        await Assert.That(window.FindPageItem("Solid")).IsNull();
+    }
+
+    [Test]
+    public async Task SelectedPage_ControlClick_PreservesPage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.OpenPage("Geometry");
+
+        // Act
+        window.Click(window.FindPageItem("Geometry")!, RawInputModifiers.Control);
+
+        // Assert
+        await Assert.That(((SettingsPageViewModel)FindPage(window).DataContext!).Name).IsEqualTo("Geometry");
+    }
+
+    [Test]
+    public async Task SelectedPage_EachPage_WritesNoSettings(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+
+        // Act
+        foreach (var name in PageNames.Concat(ShapePageNames))
+        {
+            window.OpenPage(name);
+        }
+
+        // Assert
+        await Assert.That(desktop.GetService<SettingsFile<GeometrySettings>>().Current).IsEqualTo(new GeometrySettings());
+        await Assert.That(File.Exists(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "Geometry.json"))).IsFalse();
     }
 
     [Test]
@@ -110,7 +198,7 @@ internal sealed class SettingsViewTests
 
         using (Assert.Multiple())
         {
-            foreach (var name in PageNames)
+            foreach (var name in PageNames.Concat(ShapePageNames))
             {
                 // Act
                 window.OpenPage(name);
@@ -122,7 +210,7 @@ internal sealed class SettingsViewTests
                 await Assert.That(pagePlace.Center.X).IsEqualTo(islandPlace.Center.X).Within(1).Because(name);
                 await Assert.That(pagePlace.Left - islandPlace.Left).IsGreaterThanOrEqualTo(12).Because(name);
                 await Assert.That(pagePlace.Width).IsLessThanOrEqualTo(708).Because(name);
-                await Assert.That(page.GetVisualDescendants().OfType<Control>().Where(static control => control.IsEffectivelyVisible && control.FindAncestorOfType<Viewbox>() is null).Select(window.GetPlace)).All(place => place.Right <= pagePlace.Right + 1).Because(name);
+                await Assert.That(page.GetVisualDescendants().OfType<Control>().Where(static control => control.IsEffectivelyVisible && control.FindAncestorOfType<Viewbox>() is null).Select(window.GetPlace)).All(place => place.Right <= pagePlace.Right + TileRounding).Because(name);
             }
         }
     }
@@ -140,7 +228,7 @@ internal sealed class SettingsViewTests
 
         using (Assert.Multiple())
         {
-            foreach (var name in PageNames)
+            foreach (var name in PageNames.Concat(ShapePageNames))
             {
                 // Act
                 window.OpenPage(name);
@@ -153,6 +241,9 @@ internal sealed class SettingsViewTests
 
     [Test]
     [Arguments("General")]
+    [Arguments("Geometry")]
+    [Arguments("Face")]
+    [Arguments("Point")]
     [Arguments("MCP Server")]
     [Arguments("Command Line")]
     [Arguments("Shortcuts")]
@@ -163,7 +254,7 @@ internal sealed class SettingsViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.OpenPage(name);
         var page = FindPage(window);
-        var expectedControls = page.GetVisualDescendants().OfType<Control>().Where(static control => control is { IsEffectivelyVisible: true } and (ToggleSwitch or Button or ListBox or Segmented or SelectableTextBlock) and not SettingsCard && control.TemplatedParent is null).ToArray();
+        var expectedControls = page.GetVisualDescendants().OfType<Control>().Where(static control => control is { IsEffectivelyVisible: true } and (ToggleSwitch or Button { IsTabStop: true } or CheckBox or Slider or ColorPicker or ListBox or Segmented or SelectableTextBlock) and not SettingsCard && control.TemplatedParent is null).ToArray();
 
         // Act
         var focusedControls = new List<Control>();
