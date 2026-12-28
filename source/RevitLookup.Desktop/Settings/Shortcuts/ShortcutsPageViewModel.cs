@@ -45,7 +45,7 @@ internal sealed class ShortcutsPageViewModel : SettingsPageViewModel
             new Shortcut("Open a section", "Ctrl+1 to Ctrl+7"),
             new Shortcut("Search in the tree", "Ctrl+K"),
             new Shortcut("Search in the members or on the page", "Ctrl+F"),
-            new Shortcut("Open the API documentation", "F1"),
+            new Shortcut("Open the external documentation", "F1"),
             new Shortcut("Show or hide the details", "F4"),
             new Shortcut("Open the selected object in a new window", "Shift+Enter"),
             new Shortcut("Open a value in a new window", "Ctrl+Click"),
