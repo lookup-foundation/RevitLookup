@@ -124,7 +124,7 @@ public sealed partial class BoundingBoxVisualizationViewModel(
 
     partial void OnShowAxisChanged(bool value)
     {
-        settingsService.VisualizationSettings.BoundingBoxSettings.ShowEdge = value;
+        settingsService.VisualizationSettings.BoundingBoxSettings.ShowAxis = value;
         UpdateShowAxis(value);
     }
 

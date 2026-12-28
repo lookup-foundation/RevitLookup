@@ -1,5 +1,9 @@
 # Changelog
 
+# **Unreleased**
+
+- Fixed the **Axis** setting of a bounding box being saved as the setting of the edges https://github.com/lookup-foundation/RevitLookup/issues/495
+
 # **2027.0.4**
 
 A new minor release with installer fixes and improvements.
