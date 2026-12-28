@@ -82,7 +82,7 @@ internal sealed class InspectionJsonTests
     {
         yield return static () => (new NullValue { Shape = NullShape.Object, Text = "null" }, "null");
         yield return static () => (new BooleanValue { Value = true, Text = "true" }, "true");
-        yield return static () => (new NumberValue { Value = 0.9514435695538058, Text = "0.95" }, "0.9514435695538058");
+        yield return static () => (new NumberValue { Value = 16.404199475065617, Text = "16.4" }, "16.404199475065617");
         yield return static () => (new NumberValue { Value = double.NaN, Text = "NaN" }, "\"NaN\"");
         yield return static () => (new QuantityValue { Value = 5000, Unit = "mm", InternalValue = 16.404199475065617, Text = "5000 mm" }, """{ "internalValue": 16.404199475065617, "text": "5000 mm" }""");
         yield return static () => (new VectorValue { X = 1, Y = -0.5, Z = 0, Text = "1, -0.5, 0" }, """{ "x": 1, "y": -0.5, "z": 0 }""");
