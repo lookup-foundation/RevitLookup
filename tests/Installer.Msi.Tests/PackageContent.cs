@@ -23,7 +23,7 @@ namespace Installer.Msi.Tests;
 /// <summary>
 ///     Represents the published files of RevitLookup in a temporary folder, and the packages that the installer project creates from them.
 /// </summary>
-/// <remarks>The upgrade codes differ from the codes of the release. A test package never replaces an installed RevitLookup.</remarks>
+/// <remarks>By default, the upgrade codes differ from the codes of the release, because a test package must not replace an installed RevitLookup.</remarks>
 internal sealed class PackageContent : IDisposable
 {
     /// <summary>
@@ -121,14 +121,20 @@ internal sealed class PackageContent : IDisposable
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <param name="launcher">The path to the executable that replaces the text file of the launcher.</param>
     /// <param name="library">The path to the assembly that the package installs as <c>RevitLookup.Library.dll</c>.</param>
+    /// <param name="upgradeCode">The upgrade code of the installed product that the package replaces, or <see langword="null" /> to use the upgrade code of the test packages.</param>
     /// <returns>
     ///     A task that represents the asynchronous creation of the packages.
     ///     The task result contains the paths to the packages.
     /// </returns>
     /// <exception cref="InvalidOperationException">The executable created no packages.</exception>
-    public async Task<Dictionary<InstallationMode, string>> CreatePackagesAsync(string version, CancellationToken cancellationToken, string? launcher = null, string? library = null)
+    public async Task<Dictionary<InstallationMode, string>> CreatePackagesAsync(string version, CancellationToken cancellationToken, string? launcher = null, string? library = null, Guid? upgradeCode = null)
     {
         var manifest = CreateManifest(version);
+        if (upgradeCode is not null)
+        {
+            manifest = manifest with { UpgradeCode = upgradeCode.Value };
+        }
+
         if (launcher is not null)
         {
             File.Copy(launcher, Path.Combine(Root.FullName, "launcher", "revitlookup.exe"), overwrite: true);
