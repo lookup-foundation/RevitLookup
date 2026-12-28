@@ -356,6 +356,27 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    public async Task IsNewProjectOpen_ModelSizeChanges_FollowsRevit()
+    {
+        // Arrange
+        var document = ViewModel.Document;
+
+        // Act
+        document.IsNewProjectOpen = true;
+        var openNames = Session.Addin.Revit.Session.Documents.Select(static openDocument => openDocument.Name).ToArray();
+        ViewModel.Revit.ModelSize = ModelSize.Empty;
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(openNames).IsEquivalentTo(["Snowdon Towers Sample Architectural.rvt", "Project1"], CollectionOrdering.Matching);
+            await Assert.That(Session.Addin.Revit.Session.Documents).HasSingleItem();
+            await Assert.That(document.IsNewProjectOpen).IsFalse();
+        }
+    }
+
+    [Test]
     public async Task Document_Closed_DisablesActions()
     {
         // Arrange
