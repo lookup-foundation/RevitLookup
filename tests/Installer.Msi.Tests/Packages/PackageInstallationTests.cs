@@ -80,6 +80,31 @@ internal sealed class PackageInstallationTests
         using (Assert.Multiple())
         {
             await Assert.That(Directory.Exists(products.GetAddinPath(2026, "RevitLookup"))).IsFalse();
+            await Assert.That(Directory.Exists(products.CompanyFolder)).IsFalse();
+            await Assert.That(products.LauncherPathEntries).IsEqualTo(0);
+        }
+    }
+
+    [Test]
+    [Arguments(InstallationMode.SingleUser)]
+    [Arguments(InstallationMode.MultiUser)]
+    public async Task Uninstall_OtherFileInCompanyFolder_DeletesOnlyLauncher(InstallationMode mode, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var products = InstalledProducts.Create(mode);
+        var package = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken))[mode];
+        var otherFile = Path.Combine(products.CompanyFolder, "other.txt");
+
+        await products.InstallAsync(package, cancellationToken);
+        await File.WriteAllTextAsync(otherFile, "other", cancellationToken);
+
+        // Act
+        await products.UninstallAsync(package, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(File.Exists(otherFile)).IsTrue();
             await Assert.That(Directory.Exists(Path.GetDirectoryName(products.LauncherPath))).IsFalse();
             await Assert.That(products.LauncherPathEntries).IsEqualTo(0);
         }

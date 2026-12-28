@@ -49,10 +49,10 @@ internal sealed class PackageLayoutTests
     }
 
     [Test]
-    [Arguments("2026.1.4", InstallationMode.SingleUser, @"%AppDataFolder%\Autodesk\Revit\Addins\2026", @"%LocalAppDataFolder%\Programs\RevitLookup")]
-    [Arguments("2026.1.4", InstallationMode.MultiUser, @"%CommonAppDataFolder%\Autodesk\Revit\Addins\2026", @"%ProgramFiles%\RevitLookup")]
-    [Arguments("2027.0.4", InstallationMode.SingleUser, @"%AppDataFolder%\Autodesk\Revit\Addins\2027", @"%LocalAppDataFolder%\Programs\RevitLookup")]
-    [Arguments("2027.0.4", InstallationMode.MultiUser, @"%ProgramFiles%\Autodesk\Revit\Addins\2027", @"%ProgramFiles%\RevitLookup")]
+    [Arguments("2026.1.4", InstallationMode.SingleUser, @"%AppDataFolder%\Autodesk\Revit\Addins\2026", @"%LocalAppDataFolder%\Programs\LookupFoundation\RevitLookup")]
+    [Arguments("2026.1.4", InstallationMode.MultiUser, @"%CommonAppDataFolder%\Autodesk\Revit\Addins\2026", @"%ProgramFiles%\LookupFoundation\RevitLookup")]
+    [Arguments("2027.0.4", InstallationMode.SingleUser, @"%AppDataFolder%\Autodesk\Revit\Addins\2027", @"%LocalAppDataFolder%\Programs\LookupFoundation\RevitLookup")]
+    [Arguments("2027.0.4", InstallationMode.MultiUser, @"%ProgramFiles%\Autodesk\Revit\Addins\2027", @"%ProgramFiles%\LookupFoundation\RevitLookup")]
     public async Task CreateFeatureLayout_VersionOfRevit_InstallsToFoldersOfScope(string version, InstallationMode mode, string addinFolder, string launcherFolder)
     {
         // Arrange

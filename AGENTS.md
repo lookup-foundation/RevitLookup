@@ -68,7 +68,7 @@ Never change the following identifiers:
 | Add-in                 | `AddInId`, `VendorId`, and `FullClassName` in [RevitLookup.addin](source/RevitLookup/RevitLookup.addin)                                                |
 | Installer              | `UpgradeCodes` in [build/appsettings.json](build/appsettings.json), a separate one for each version of Revit                                           |
 | Features               | `RevitLookup` and `CommandLine` in [FeatureLayout.cs](installer/Installer.Msi/Layouts/FeatureLayout.cs). An update finds the selected features by them |
-| Launcher               | The component codes in [LauncherLayout.cs](installer/Installer.Msi/Layouts/LauncherLayout.cs), the same for every version of Revit                     |
+| Launcher               | The component codes and the folders in [LauncherLayout.cs](installer/Installer.Msi/Layouts/LauncherLayout.cs), the same for every version of Revit     |
 | Files of a release     | `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi`. The released version finds its update by these names                 |
 | Version                | The major number is the version of Revit. `Versions` in [build/appsettings.json](build/appsettings.json) lists the last released versions              |
 | Packages of WinGet     | `LookupFoundation.RevitLookup.<version of Revit>`                                                                                                      |

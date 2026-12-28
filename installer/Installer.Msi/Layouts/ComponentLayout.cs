@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using RevitLookup.Contracts.Folders;
 using WixSharp;
 
 namespace Installer.Msi.Layouts;
@@ -8,7 +9,7 @@ namespace Installer.Msi.Layouts;
 /// </summary>
 public static class ComponentLayout
 {
-    private const string RegistryKey = @"Software\Lookup Foundation\RevitLookup\Components";
+    private const string RegistryKey = $@"Software\{ProductFolderOptions.CompanyFolderName}\{ProductFolderOptions.DefaultName}\Components";
 
     /// <summary>
     ///     Defines extensions for <see cref="Project" />.

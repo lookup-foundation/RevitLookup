@@ -55,16 +55,21 @@ internal sealed class InstalledProducts : IAsyncDisposable
         }
     }
 
-    private string LauncherFolder => _mode is InstallationMode.SingleUser
-        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "RevitLookup")
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RevitLookup");
+    /// <summary>
+    ///     Gets the path to the folder of the company, which contains the folder of the launcher.
+    /// </summary>
+    public string CompanyFolder => _mode is InstallationMode.SingleUser
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "LookupFoundation")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "LookupFoundation");
+
+    private string LauncherFolder => Path.Combine(CompanyFolder, "RevitLookup");
 
     /// <summary>
     ///     Creates an <see cref="InstalledProducts" /> for a computer without RevitLookup for Revit 2026 and Revit 2027.
     /// </summary>
     /// <param name="mode">The installation mode of the packages.</param>
     /// <exception cref="InvalidOperationException">The computer is not a runner of GitHub Actions.</exception>
-    /// <remarks>The method deletes the files that the compilation of the solution copied to the add-ins folders of the user.</remarks>
+    /// <remarks>The method deletes the folder of the company and the files that the compilation of the solution copied to the add-ins folders of the user.</remarks>
     public static InstalledProducts Create(InstallationMode mode)
     {
         if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true")
@@ -73,6 +78,11 @@ internal sealed class InstalledProducts : IAsyncDisposable
         }
 
         var products = new InstalledProducts(mode);
+        if (Directory.Exists(products.CompanyFolder))
+        {
+            Directory.Delete(products.CompanyFolder, recursive: true);
+        }
+
         foreach (var revitVersion in new[] { 2026, 2027 })
         {
             var addinDirectory = new DirectoryInfo(products.GetAddinPath(revitVersion, "RevitLookup"));

@@ -107,8 +107,12 @@ internal sealed class PackageDatabaseTests(CreatedPackages packages)
             .ToArray();
 
         // Assert
-        await Assert.That(values).IsNotEmpty();
-        await Assert.That(values.Select(value => value.Value)).HasDistinctItems();
+        using (Assert.Multiple())
+        {
+            await Assert.That(values).IsNotEmpty();
+            await Assert.That(values.Select(value => value.Value)).HasDistinctItems();
+            await Assert.That(values).All(value => value.Value.StartsWith(@"Software\LookupFoundation\RevitLookup\Components\", StringComparison.Ordinal));
+        }
     }
 
     [Test]

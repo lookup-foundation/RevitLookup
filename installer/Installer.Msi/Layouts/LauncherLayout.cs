@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using RevitLookup.Contracts.Folders;
 using WixSharp;
 
 namespace Installer.Msi.Layouts;
@@ -46,8 +47,8 @@ public static class LauncherLayout
     internal static string ResolveDirectory(InstallScope scope)
     {
         return scope is InstallScope.perUser
-            ? @"%LocalAppDataFolder%\Programs\RevitLookup"
-            : @"%ProgramFiles%\RevitLookup";
+            ? $@"%LocalAppDataFolder%\Programs\{ProductFolderOptions.CompanyFolderName}\{ProductFolderOptions.DefaultName}"
+            : $@"%ProgramFiles%\{ProductFolderOptions.CompanyFolderName}\{ProductFolderOptions.DefaultName}";
     }
 
     /// <summary>
