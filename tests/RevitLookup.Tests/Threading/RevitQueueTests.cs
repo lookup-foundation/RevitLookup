@@ -148,7 +148,7 @@ internal sealed class RevitQueueTests
         {
             await Assert.That(await nextRequest).IsEqualTo("Next");
             await Assert.That(canceledSteps).IsEmpty();
-            await Assert.That(canceledRequests).All(request => request.IsCanceled);
+            await Assert.That(async () => await Task.WhenAll(canceledRequests)).Throws<OperationCanceledException>();
         }
     }
 

@@ -105,8 +105,7 @@ internal sealed class ModelWalk : IDisposable
 
     private async Task VisitStepAsync(Func<IReadOnlyList<InspectorRow>, Task> visit, CancellationToken cancellationToken)
     {
-        await ConnectedDesktop.WaitAsync(() => Inspector.RequestedPath == Inspector.Path, cancellationToken);
-        var step = Inspector.CurrentStep!;
+        var step = Inspector.RequestedPath[^1];
         await ConnectedDesktop.WaitAsync(() => step.Rows.Count > 0 || step.IsEmpty || step.Failure is not null, cancellationToken);
 
         if (!_visitedTypes.Add($"{(step as MembersStep)?.InspectedObject?.Type} {step.Target.Code?.Type}"))
@@ -114,6 +113,7 @@ internal sealed class ModelWalk : IDisposable
             return;
         }
 
+        await ConnectedDesktop.WaitAsync(() => Inspector.CurrentStep == step, cancellationToken);
         step.SetVisibleRange(..step.Rows.Count);
         var items = step.Rows.OfType<ItemRow>().Take(2).ToArray();
         var members = step.Rows.OfType<MemberRow>().ToArray();
