@@ -45,6 +45,10 @@ internal sealed class RevitQueue : IDisposable
     /// <summary>
     ///     The time that Revit has to start the next portion of a request.
     /// </summary>
+    /// <remarks>
+    ///     The <see href="https://github.com/modelcontextprotocol/typescript-sdk/blob/1.32.3/src/shared/protocol.ts">SDK of the Model Context Protocol</see> ends a request after 60 seconds (<c>DEFAULT_REQUEST_TIMEOUT_MSEC</c>).
+    ///     The client receives the reason for the wait before its own limit.
+    /// </remarks>
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(30);
 
     private readonly Lock _lock = new();
