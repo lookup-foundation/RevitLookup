@@ -23,6 +23,7 @@
         <PackageReference Include="Avalonia.Fonts.Inter"/>
         <PackageReference Include="CommunityToolkit.Mvvm"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia"/>
+        <PackageReference Include="LookupFoundation.UI.Avalonia.DataGrid"/>
         <PackageReference Include="Microsoft.Extensions.Hosting"/>
         <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all"/>
         <PackageReference Include="Tomlyn"/>
