@@ -72,7 +72,8 @@
             <ui:SymbolIcon Symbol="Navigation" />
         </DrawerPage.DrawerIcon>
         <DrawerPage.Drawer>
-            <ui:NavigationMenu x:Name="SectionMenu" Margin="0,0,0,2">
+            <!-- The last item has a margin of 2 below its fill, and the fill ends on the line of the panels -->
+            <ui:NavigationMenu x:Name="SectionMenu" Margin="0,0,0,-2">
                 <ui:NavigationMenu.Resources>
                     <!-- An item has a margin of 2 above and below its fill, and the fill is as high as the button above the menu -->
                     <x:Double x:Key="NavigationMenuItemMinHeight">44</x:Double>
@@ -123,6 +124,10 @@
                 </ui:NavigationMenu.FooterItemsSource>
             </ui:NavigationMenu>
         </DrawerPage.Drawer>
+        <DrawerPage.DrawerFooter>
+            <!-- The menu ends above the status bar -->
+            <Border Height="{StaticResource StatusBarHeight}" />
+        </DrawerPage.DrawerFooter>
 
         <Panel x:Name="SectionHost" Margin="0,0,4,0" />
     </DrawerPage>

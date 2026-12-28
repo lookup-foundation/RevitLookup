@@ -7,6 +7,12 @@
     xmlns:workspace="using:RevitLookup.Desktop.Workspace"
     x:DataType="workspace:WorkspaceViewModel">
 
+    <UserControl.Resources>
+        <!-- The buttons of the compact density -->
+        <x:Double x:Key="ButtonMinHeight">28</x:Double>
+        <Thickness x:Key="ButtonPadding">9,3</Thickness>
+    </UserControl.Resources>
+
     <Grid
         Margin="4,0,0,0"
         ColumnDefinitions="Auto,Auto,*"
