@@ -75,9 +75,10 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Facts["Value"]).IsEqualTo(quantity.Text).And.EndsWith(" mm");
-            await Assert.That(double.Parse(window.Facts["Internal"], System.Globalization.CultureInfo.InvariantCulture)).IsEqualTo(quantity.InternalValue);
+            await Assert.That(double.Parse(window.Facts["Internal value"], System.Globalization.CultureInfo.InvariantCulture)).IsEqualTo(quantity.InternalValue);
             await Assert.That(quantity.InternalValue * 304.8).IsEqualTo(quantity.Value).Within(1e-9);
             await Assert.That(window.Facts["Access"]).IsEqualTo("Read-only");
+            await Assert.That(window.Details.FindVisible<SelectableTextBlock>().Where(static text => text.DataContext is Fact).Select(text => window.GetPlace(text).Left).Distinct()).HasSingleItem().Because("the values of all facts start at one line");
         }
     }
 
@@ -178,6 +179,7 @@ internal sealed class DetailsViewTests
             await Assert.That(window.Facts["Time"]).Matches(@"^\d+\.\d{3} ms$");
             await Assert.That(window.Facts["Memory"]).Matches(@"^[\d.]+ (B|KB|MB)$");
             await Assert.That(window.Facts["Length"]).EndsWith(" mm");
+            await Assert.That(window.DetailsTexts.Where(text => text is "Declared in" or "Converter" or "Length" or "Performance" or "Time")).IsEquivalentTo(["Declared in", "Converter", "Length", "Performance", "Time"], CollectionOrdering.Matching);
             await Assert.That(window.DetailsTexts).DoesNotContain("Members with an exception");
         }
     }

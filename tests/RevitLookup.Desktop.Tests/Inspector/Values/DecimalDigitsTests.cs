@@ -74,7 +74,7 @@ internal sealed class DecimalDigitsTests
 
         // Assert
         await Assert.That(window.Facts["Value"]).IsEqualTo("2.6 m³");
-        await Assert.That(window.Facts["Internal"]).IsEqualTo("91.1");
+        await Assert.That(window.Facts["Internal value"]).IsEqualTo("91.1");
     }
 
     [Test]
@@ -100,6 +100,49 @@ internal sealed class DecimalDigitsTests
         // Assert
         await Assert.That(wholeText).IsEqualTo(CompleteWidth);
         await Assert.That(selectedText).IsEqualTo("41");
+    }
+
+    [Test]
+    public async Task Copy_RoundedConversion_TakesAllDigitsWithUnit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        SetDigitCount(desktop, 2);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        await window.ShowMemberAsync("Width", cancellationToken);
+        var fact = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is Fact { Name: "Area" });
+        var visibleText = window.Facts["Area"];
+
+        // Act
+        fact.SelectAll();
+        fact.Copy();
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(visibleText).IsEqualTo("0.04 m²");
+        await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo("0.0377952 m²");
+    }
+
+    [Test]
+    public async Task DecimalDigitCount_SmallNumber_ShowsItsFirstDigits(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Application);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowMemberAsync("VertexTolerance", cancellationToken);
+
+        // Act
+        SetDigitCount(desktop, 2);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(ReadRow(window, "VertexTolerance")).IsEqualTo("0.00052");
+            await Assert.That(window.Facts["Value"]).IsEqualTo("0.00052");
+            await Assert.That(window.Facts["Area"]).IsEqualTo("4.9E-05 m²");
+        }
     }
 
     [Test]

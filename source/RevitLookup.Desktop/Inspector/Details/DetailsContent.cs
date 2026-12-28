@@ -67,9 +67,14 @@ internal sealed record DetailsContent
     public IReadOnlyList<Fact> Facts { get; init; } = [];
 
     /// <summary>
-    ///     Gets the number in the usual units.
+    ///     Gets the number as a length, an area, a volume, and an angle in metric units and degrees.
     /// </summary>
     public IReadOnlyList<Fact> Conversions { get; init; } = [];
+
+    /// <summary>
+    ///     Gets the time and the memory of the evaluation.
+    /// </summary>
+    public IReadOnlyList<Fact> Performance { get; init; } = [];
 
     /// <summary>
     ///     Creates a <see cref="DetailsContent" /> for a subject.
@@ -98,7 +103,8 @@ internal sealed record DetailsContent
             Explanation = ValueFormatter.Explain(subject.Member),
             Picture = supplement?.Preview is { } preview ? Picture.Create(preview) : Picture.Create(subject.Member, supplement?.Text),
             Facts = MemberFacts.Create(subject, supplement, decimalDigitCount).ToArray(),
-            Conversions = MemberFacts.CreateConversions(subject.Member).ToArray()
+            Conversions = MemberFacts.CreateConversions(subject.Member, decimalDigitCount).ToArray(),
+            Performance = MemberFacts.CreatePerformance(subject.Member).ToArray()
         };
     }
 
