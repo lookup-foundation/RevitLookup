@@ -138,15 +138,17 @@ internal static class InspectorExtensions
         }
 
         /// <summary>
-        ///     Selects the view of the parameters and waits for their values.
+        ///     Opens the parameters of the open element and waits for their values.
         /// </summary>
+        /// <param name="name">The member that returns the parameters.</param>
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
         /// <returns>A task that represents the asynchronous operation.</returns>
-        public Task ShowParametersAsync(CancellationToken cancellationToken)
+        public async Task OpenParametersAsync(CancellationToken cancellationToken, string name = "Parameters")
         {
-            window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind is MemberKind.Parameter);
-
-            return window.WaitForMembersAsync(cancellationToken);
+            await window.WaitForMembersAsync(cancellationToken);
+            window.GetMember(name).OpenCommand.Execute(null);
+            await window.WaitAsync(() => window.Inspector.CurrentStep is MembersStep { HasKinds: false }, cancellationToken);
+            await window.WaitForMembersAsync(cancellationToken);
         }
     }
 

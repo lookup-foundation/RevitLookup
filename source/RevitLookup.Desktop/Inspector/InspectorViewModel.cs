@@ -68,6 +68,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _replacement;
 
     /// <summary>
+    ///     The start of the waiting for the next object, or <see langword="null" />.
+    /// </summary>
+    private ReplacementStart? _replacementStart;
+
+    /// <summary>
     ///     The search of the tree for the rows of the open objects, or <see langword="null" />.
     /// </summary>
     private TaskCompletionSource? _rowSearch;
@@ -132,7 +137,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Gets the path from the first object to the visible one.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CurrentStep), nameof(HasPath), nameof(HasMembers))]
+    [NotifyPropertyChangedFor(nameof(CurrentStep), nameof(HasPath), nameof(HasMembers), nameof(HasKinds))]
     public partial IReadOnlyList<InspectorStep> Path { get; private set; } = [];
 
     /// <summary>
@@ -158,7 +163,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Gets the identifiers of the objects on each step of <see cref="RequestedPath" />.
     /// </summary>
     /// <remarks>The property excludes the collections, because they contain other objects.</remarks>
-    public IReadOnlyList<IReadOnlyList<string>> ObjectPath => [..RequestedPath.Select(step => step.Target).Where(target => target is not CollectionTarget).Select(target => target.ObjectIds)];
+    public IReadOnlyList<IReadOnlyList<string>> ObjectPath => [..RequestedPath.Select(step => step.Target).Where(target => target is not (CollectionTarget or ParametersTarget)).Select(target => target.ObjectIds)];
 
     /// <summary>
     ///     Gets a value indicating whether the window shows the previous path in place of <see cref="RequestedPath" />.
@@ -207,9 +212,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public bool HasPath => Path.Count > 1;
 
     /// <summary>
-    ///     Gets a value indicating whether the list contains members of an object.
+    ///     Gets a value indicating whether the list contains members of an object or parameters.
     /// </summary>
     public bool HasMembers => CurrentStep is null or MembersStep;
+
+    /// <summary>
+    ///     Gets a value indicating whether a person selects the kind of the members in the list.
+    /// </summary>
+    public bool HasKinds => CurrentStep is null or MembersStep { HasKinds: true };
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.
@@ -244,7 +254,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (Path.OfType<MembersStep>().LastOrDefault() is { } membersStep)
+        if (Path.OfType<MembersStep>().LastOrDefault(step => step.HasKinds) is { } membersStep)
         {
             _searchText = membersStep.SearchText;
         }
@@ -563,16 +573,24 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private static IReadOnlyList<string> GetObjectIds(IReadOnlyList<InspectorStep> path)
     {
-        return path.Select(step => step.Target).LastOrDefault(target => target is not CollectionTarget)?.ObjectIds ?? [];
+        return path.Select(step => step.Target).LastOrDefault(target => target is not (CollectionTarget or ParametersTarget))?.ObjectIds ?? [];
     }
 
     private InspectorStep CreateStep(InspectorTarget target)
     {
         return target switch
         {
-            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
-            ItemsTarget items => new ItemsStep(items, _objectReader, _openObjects, _session, _timeProvider)
+            MembersTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
+            ItemsTarget items => CreateItemsStep(items)
         };
+    }
+
+    private ItemsStep CreateItemsStep(ItemsTarget target)
+    {
+        var step = new ItemsStep(target, _objectReader, _openObjects, _session, _timeProvider);
+        step.ParametersFound += OnItemsStepParametersFound;
+
+        return step;
     }
 
     private void Show(IReadOnlyList<InspectorStep> path)
@@ -591,7 +609,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Opens a path. The visible step remains until the last step of the path has its first content and the pause is over.
     /// </summary>
-    private void Show(IReadOnlyList<InspectorStep> path, Task pause, bool isNavigation = false)
+    private void Show(IReadOnlyList<InspectorStep> path, Task pause, bool isNavigation = false, ReplacementStart? start = null)
     {
         CancelReplacement();
 
@@ -616,7 +634,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (CurrentStep is { HasContent: true } step && path is [.., { HasContent: false } nextStep])
         {
             step.Stop(StepState.Replaced);
-            _ = ReplaceAsync(step, nextStep, pause);
+            _ = ReplaceAsync(step, nextStep, pause, start ?? new ReplacementStart(_timeProvider.GetTimestamp(), step.SearchText));
         }
         else
         {
@@ -624,15 +642,16 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task ReplaceAsync(InspectorStep previousStep, InspectorStep nextStep, Task pause)
+    private async Task ReplaceAsync(InspectorStep previousStep, InspectorStep nextStep, Task pause, ReplacementStart start)
     {
-        var searchText = previousStep.SearchText;
         (nextStep as MembersStep)?.IsYielding = IsFindingRows;
 
         using var replacement = new CancellationTokenSource();
-        using var delay = new CancellationTokenSource(ReplacementDelay, _timeProvider);
+        var remainingDelay = ReplacementDelay - _timeProvider.GetElapsedTime(start.Timestamp);
+        using var delay = new CancellationTokenSource(remainingDelay > TimeSpan.Zero ? remainingDelay : TimeSpan.Zero, _timeProvider);
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(replacement.Token, delay.Token);
         _replacement = replacement;
+        _replacementStart = start;
 
         try
         {
@@ -649,9 +668,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
 
         _replacement = null;
+        _replacementStart = null;
 
         // The search box of the previous object accepts the text of the next one
-        if (previousStep.SearchText != searchText)
+        if (previousStep.SearchText != start.SearchText)
         {
             nextStep.SearchText = previousStep.SearchText;
         }
@@ -676,6 +696,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         var replacement = _replacement;
         _replacement = null;
+        _replacementStart = null;
         replacement?.Cancel();
     }
 
@@ -721,6 +742,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
+    private void OnItemsStepParametersFound(object? sender, ParametersTarget target)
+    {
+        var parameters = CreateStep(target);
+        parameters.SearchText = ((ItemsStep)sender!).SearchText;
+
+        Show(RequestedPath.Select(step => step == sender ? parameters : step).ToArray(), Task.CompletedTask, start: _replacementStart);
+    }
+
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
     {
         _synchronizationContext.Post(_ => MarkOutdated(), null);
@@ -759,4 +788,9 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     [LoggerMessage(LogLevel.Warning, "A command of the list failed")]
     private static partial void LogRequestFailed(ILogger logger, Exception exception);
+
+    /// <summary>
+    ///     Represents the moment when a person opened another path and the search text at this moment.
+    /// </summary>
+    private readonly record struct ReplacementStart(long Timestamp, string SearchText);
 }

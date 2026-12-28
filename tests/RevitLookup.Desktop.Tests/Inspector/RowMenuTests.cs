@@ -208,13 +208,13 @@ internal sealed class RowMenuTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(1400, 1200);
         await window.WaitForMembersAsync(cancellationToken);
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
 
         // Act
         await window.OpenMenuAsync(window.FindListRow("Mark"), cancellationToken);
         var texts = window.MenuTexts;
         window.ClickMenu("Open Parameter");
-        await window.WaitAsync(() => window.Inspector.HasPath && window.Members.Count > 0, cancellationToken);
+        await window.WaitAsync(() => window.Inspector.Path.Count == 3 && window.Members.Count > 0, cancellationToken);
 
         // Assert
         using (Assert.Multiple())

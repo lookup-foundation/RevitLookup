@@ -3,20 +3,16 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
-    xmlns:items="using:RevitLookup.Desktop.Inspector.Items"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="inspector:InspectorViewModel">
 
     <UserControl.DataTemplates>
-        <DataTemplate DataType="items:ItemsStep">
+        <DataTemplate DataType="inspector:InspectorStep">
             <TextBlock
                 Margin="4,0,0,0"
                 VerticalAlignment="Center"
                 Text="{Binding CountText}" />
-        </DataTemplate>
-        <DataTemplate DataType="members:MembersStep">
-            <Panel />
         </DataTemplate>
     </UserControl.DataTemplates>
 
@@ -24,7 +20,7 @@
         <ComboBox
             Margin="-8,0,0,0"
             AutomationProperties.Name="Kind of the members"
-            IsVisible="{Binding HasMembers}"
+            IsVisible="{Binding HasKinds}"
             ItemsSource="{Binding Options.Kinds}"
             SelectedItem="{Binding Options.SelectedKind}">
             <ComboBox.Resources>
@@ -62,7 +58,7 @@
                             Classes="kind"
                             Width="16"
                             Margin="0,0,8,0">
-                            <ui:SymbolIcon IsVisible="{Binding Kind, Converter={x:Static members:MemberIcons.HasSymbol}}" Symbol="{Binding Kind, Converter={x:Static members:MemberIcons.KindSymbol}}" />
+                            <ui:SymbolIcon Symbol="{Binding Kind, Converter={x:Static members:MemberIcons.KindSymbol}}" />
                         </Panel>
                         <TextBlock
                             Grid.Column="1"
@@ -106,7 +102,7 @@
             </Panel>
             <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight">
-                    <members:MemberFilterView DataContext="{Binding Options}" />
+                    <members:MemberFilterView />
                 </Flyout>
             </Button.Flyout>
         </Button>

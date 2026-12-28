@@ -18,7 +18,7 @@ using RevitLookup.Contracts.Inspection.Members;
 namespace RevitLookup.Desktop.Inspector.Members;
 
 /// <summary>
-///     Represents a kind of members that a person selects above the list.
+///     Represents the kind of the members in a list.
 /// </summary>
 /// <param name="kind">The kind, or <see langword="null" /> for the members of all kinds.</param>
 /// <param name="name">The name of the kind.</param>
@@ -61,9 +61,9 @@ internal sealed partial class MemberKindFilter(MemberKind? kind, string name) : 
     /// </summary>
     /// <param name="member">The member.</param>
     /// <returns><see langword="true" /> if the member has the kind; otherwise, <see langword="false" />.</returns>
-    /// <remarks>A parameter belongs only to its own kind, because the class of the object doesn't declare it.</remarks>
+    /// <remarks>The members of all kinds include only the pinned parameters, because the class of the object declares no parameter.</remarks>
     public bool Contains(MemberRow member)
     {
-        return Kind is null ? member.Key.Kind is not MemberKind.Parameter : member.Key.Kind == Kind;
+        return Kind is null ? member.IsPinned || !member.IsParameter : member.Key.Kind == Kind;
     }
 }

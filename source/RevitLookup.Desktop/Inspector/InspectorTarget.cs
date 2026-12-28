@@ -55,7 +55,7 @@ internal closed record InspectorTarget
     /// </summary>
     public IReadOnlyList<string> ObjectIds => this switch
     {
-        ObjectTarget item => [item.ObjectId],
+        MembersTarget item => [item.ObjectId],
         CollectionTarget collection => [collection.ObjectId],
         SelectionTarget selection => selection.SelectedIds
     };
@@ -78,32 +78,49 @@ internal closed record InspectorTarget
     /// </summary>
     /// <param name="member">The member with its value.</param>
     /// <param name="code">The C# expression that returns the value, or <see langword="null" />.</param>
+    /// <param name="owner">The object with the member.</param>
     /// <returns>The <see cref="InspectorTarget" />, or <see langword="null" /> if the value is neither an object, nor an image, nor a collection with items.</returns>
-    public static InspectorTarget? Create(InspectedMember member, CodeExpression? code)
+    public static InspectorTarget? Create(InspectedMember member, CodeExpression? code, CopiedObject? owner)
     {
         return member.Value switch
         {
             ObjectValue or ImageValue => new ObjectTarget { ObjectId = member.Value.ObjectId!, Name = member.DisplayName, Code = code },
-            CollectionValue { ItemCount: > 0 } value => new CollectionTarget { ObjectId = value.ObjectId, Name = string.Create(CultureInfo.InvariantCulture, $"{member.DisplayName} ({value.ItemCount:N0})"), Code = code },
+            CollectionValue { ItemCount: > 0 } value => new CollectionTarget { ObjectId = value.ObjectId, Name = string.Create(CultureInfo.InvariantCulture, $"{member.DisplayName} ({value.ItemCount:N0})"), Code = code, Element = owner?.Content.Element is null ? null : owner },
             _ => null
         };
     }
 }
 
 /// <summary>
-///     Represents an object with its members.
+///     Represents a list of members with their values.
 /// </summary>
-internal sealed record ObjectTarget : InspectorTarget
+internal closed record MembersTarget : InspectorTarget
 {
     /// <summary>
-    ///     Gets the identifier of the object.
+    ///     Gets the identifier of the object with the members.
     /// </summary>
     public required string ObjectId { get; init; }
+}
+
+/// <summary>
+///     Represents an object with its members.
+/// </summary>
+internal sealed record ObjectTarget : MembersTarget;
+
+/// <summary>
+///     Represents the parameters that a member of an element returned.
+/// </summary>
+internal sealed record ParametersTarget : MembersTarget
+{
+    /// <summary>
+    ///     Gets the element with the parameters.
+    /// </summary>
+    public required CopiedObject Element { get; init; }
 
     /// <summary>
-    ///     Gets a value indicating whether the object is a parameter of an element.
+    ///     Gets the parameters without their values.
     /// </summary>
-    public bool IsParameter { get; init; }
+    public required IReadOnlyList<InspectedMember> Parameters { get; init; }
 }
 
 /// <summary>
@@ -120,6 +137,21 @@ internal sealed record CollectionTarget : ItemsTarget
     ///     Gets the identifier of the collection.
     /// </summary>
     public required string ObjectId { get; init; }
+
+    /// <summary>
+    ///     Gets the element whose member returned the collection, or <see langword="null" /> if another object returned it.
+    /// </summary>
+    public CopiedObject? Element { get; init; }
+
+    /// <summary>
+    ///     Creates a <see cref="ParametersTarget" /> from the collection.
+    /// </summary>
+    /// <param name="parameters">The parameters that Revit returned for the collection.</param>
+    /// <returns>The <see cref="ParametersTarget" />, or <see langword="null" /> if the collection contains other objects.</returns>
+    public ParametersTarget? CreateParameters(IReadOnlyList<InspectedMember> parameters)
+    {
+        return Element is null || parameters.Count == 0 ? null : new ParametersTarget { ObjectId = ObjectId, Name = Name, DocumentId = DocumentId, Code = Code, HasPath = HasPath, Element = Element, Parameters = parameters };
+    }
 }
 
 /// <summary>

@@ -160,6 +160,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public abstract string EmptyText { get; }
 
     /// <summary>
+    ///     Gets the number of the rows without a filter, or an empty text if the list of the kinds shows it.
+    /// </summary>
+    public abstract string CountText { get; }
+
+    /// <summary>
     ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.
     /// </summary>
     public abstract bool CanCancel { get; }

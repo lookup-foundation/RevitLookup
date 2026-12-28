@@ -287,7 +287,7 @@ internal sealed class CopyTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
         var row = window.Members.Last(static row => row.Name == "Fire Compartment");
         row.Find();
 
@@ -311,9 +311,8 @@ internal sealed class CopyTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
         var path = window.Members.Where(static row => row.Name == "Fire Compartment").ElementAt(position).Path;
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds[0];
 
         // Act
         await window.SearchAsync($"{desktop.Walls[0].Id}.{path}", cancellationToken);
@@ -326,12 +325,51 @@ internal sealed class CopyTests
     }
 
     [Test]
+    [Arguments("Parameters")]
+    [Arguments("ParametersMap")]
+    [Arguments("GetOrderedParameters()")]
+    public async Task Copy_ParameterOfEachCollection_CopiesTextsOfItsElement(string member, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.OpenParametersAsync(cancellationToken, member);
+        window.GetMember("Unconnected Height").Find();
+
+        // Act
+        var texts = new List<string>();
+        foreach (var format in window.Inspector.CurrentStep!.GetCopyOptions([]).Formats)
+        {
+            texts.Add($"{format}: {await window.Inspector.CreateCopyTextAsync(format)}");
+        }
+
+        // Assert
+        var wallId = desktop.Walls[0].Id;
+
+        await Assert.That(texts).IsEquivalentTo(
+        [
+            "Value: 3200 mm",
+            "MemberName: Unconnected Height",
+            "NameAndValue: Unconnected Height: 3200 mm",
+            $"Path: {wallId}.Parameters[\"WALL_USER_HEIGHT_PARAM\"]",
+            $"Code: doc.GetElement(new ElementId({wallId})).get_Parameter(BuiltInParameter.WALL_USER_HEIGHT_PARAM)",
+            $"Id: {wallId}",
+            $"ObjectName: {desktop.Walls[0].Name}",
+            $$"""
+              Json: [
+                  { "$path": "{{wallId}}", "Parameters[\"WALL_USER_HEIGHT_PARAM\"]": { "internalValue": 10.498687664041995, "text": "3200 mm" } }
+              ]
+              """.ReplaceLineEndings()
+        ], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task Copy_Parameter_CopiesIdentifierOfApi(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.ShowParametersAsync(cancellationToken);
+        await window.OpenParametersAsync(cancellationToken);
         window.GetMember("Length").Find();
 
         // Act

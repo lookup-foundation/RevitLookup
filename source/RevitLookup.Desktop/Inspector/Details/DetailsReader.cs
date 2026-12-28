@@ -46,7 +46,7 @@ internal sealed class DetailsReader(ObjectReader objectReader)
             MemberSubject { ValueId: { } valueId } => ReadObjectAsync(valueId, cancellationToken),
             ObjectSubject { IsListItem: true } item => ReadObjectAsync(item.Object.ObjectId, cancellationToken),
             ObjectSubject item => ReadPreviewAsync(new DetailsSupplement { Object = item.Object }, cancellationToken),
-            CollectionSubject collection => ReadObjectAsync(collection.Target.ObjectId, cancellationToken),
+            CollectionSubject collection => ReadObjectAsync(collection.Target.ObjectIds[0], cancellationToken),
             _ => Task.FromResult(DetailsSupplement.Empty)
         };
     }
