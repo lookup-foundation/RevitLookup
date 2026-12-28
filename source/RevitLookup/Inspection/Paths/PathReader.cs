@@ -102,7 +102,7 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
     {
         if (step is ItemStep)
         {
-            return composer.ReadItem(Source.Value, Source.Document, MemberPath.Parse(step.ToString()));
+            return composer.ReadItem(model.GetItemSource(Source.Value), Source.Document, MemberPath.Parse(step.ToString()));
         }
 
         var member = _members.Find(step.ToString());

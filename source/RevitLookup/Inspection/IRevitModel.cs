@@ -86,6 +86,13 @@ internal interface IRevitModel<TDocument> where TDocument : class
     string? GetPathStart(object value);
 
     /// <summary>
+    ///     Returns the collection that a path selects the items of an object from.
+    /// </summary>
+    /// <param name="value">The object before the square brackets of a path.</param>
+    /// <returns>The collection with the children of a part of the ribbon, or the object itself.</returns>
+    object GetItemSource(object value);
+
+    /// <summary>
     ///     Returns the ID of an element.
     /// </summary>
     /// <param name="value">The object.</param>
@@ -121,6 +128,13 @@ internal interface IRevitModel<TDocument> where TDocument : class
     /// <param name="document">The document of the object.</param>
     /// <returns>The commands, or an empty list if the object has none.</returns>
     IReadOnlyList<ObjectAction> GetActions(object value, TDocument? document);
+
+    /// <summary>
+    ///     Returns the text that distinguishes an object from its neighbors in a tree.
+    /// </summary>
+    /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
+    /// <returns>The text, or <see langword="null" /> if the descriptor defines none.</returns>
+    string? GetRowText(Descriptor? descriptor);
 
     /// <summary>
     ///     Returns the kind of the drawing of an object.

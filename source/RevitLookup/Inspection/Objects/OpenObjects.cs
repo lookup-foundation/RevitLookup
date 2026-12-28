@@ -1,0 +1,210 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Inspection.Members;
+using RevitLookup.Inspection.Paths;
+using RevitLookup.Inspection.Values;
+using RevitLookup.Threading;
+
+namespace RevitLookup.Inspection.Objects;
+
+/// <summary>
+///     Represents the objects that one client opens through all contracts of its connection.
+/// </summary>
+/// <typeparam name="TDocument">The type of a document.</typeparam>
+internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : class
+{
+    private readonly RevitQueue _queue;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="OpenObjects{TDocument}" /> class.
+    /// </summary>
+    /// <param name="queue">The queue of the Revit thread.</param>
+    /// <param name="model">The model that finds the objects.</param>
+    public OpenObjects(RevitQueue queue, IRevitModel<TDocument> model)
+    {
+        _queue = queue;
+        Model = model;
+        Composer = new ObjectComposer<TDocument>(model.Descriptors);
+        Converter = new ValueConverter<TDocument>(model, Composer);
+        Registry = new ObjectRegistry<TDocument>(model, Composer);
+        Model.DocumentClosed += OnModelDocumentClosed;
+    }
+
+    /// <summary>
+    ///     Gets the object that replaces <see langword="null" /> in a collection.
+    /// </summary>
+    public object NullItem { get; } = new();
+
+    /// <summary>
+    ///     Gets the model that finds the objects.
+    /// </summary>
+    public IRevitModel<TDocument> Model { get; }
+
+    /// <summary>
+    ///     Gets the reader of the objects.
+    /// </summary>
+    public ObjectComposer<TDocument> Composer { get; }
+
+    /// <summary>
+    ///     Gets the converter of the values.
+    /// </summary>
+    public ValueConverter<TDocument> Converter { get; }
+
+    /// <summary>
+    ///     Gets the objects with the identifiers that the client received.
+    /// </summary>
+    public ObjectRegistry<TDocument> Registry { get; }
+
+    /// <summary>
+    ///     Gets the members of the types that the client opened.
+    /// </summary>
+    public MemberCatalog Catalog { get; } = new();
+
+    /// <summary>
+    ///     Runs a request on the Revit thread.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the response.</typeparam>
+    /// <param name="createSteps">The function that creates the steps of the request. It receives the batch that opens the objects of the response.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the response.
+    /// </returns>
+    /// <remarks>A request without a response releases the objects of its batch.</remarks>
+    public async Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
+    {
+        var batch = new ObjectBatch<TDocument>(Registry);
+
+        try
+        {
+            return await _queue.RunAsync(createSteps.Invoke(batch), cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            batch.Release();
+            throw;
+        }
+    }
+
+    /// <summary>
+    ///     Finds the object at a path.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <param name="documentId">The identifier of the document, or <see langword="null" /> for the active document.</param>
+    /// <returns>The steps of the request. The last step returns the object.</returns>
+    /// <exception cref="ContractException">A part of the path has no object, or the document is closed.</exception>
+    public IEnumerable<InspectedSource<TDocument>?> Find(string path, string? documentId)
+    {
+        var steps = PathStep.Parse(path);
+        var document = documentId is null
+            ? Model.ActiveDocument
+            : Model.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
+
+        var start = steps[0] is MemberStep { Name: var name } ? Model.FindPathStart(name, document) : null;
+
+        if (start is null)
+        {
+            throw new ContractException(new NotFoundError { MissingPart = steps[0].ToString() });
+        }
+
+        var source = new InspectedSource<TDocument>(start, Model.GetDocument(start) ?? document, Model.GetPathStart(start) ?? steps[0].ToString());
+        var reader = new PathReader<TDocument>(Model, Composer, new MemberList<TDocument>(Composer, source), [..steps.Skip(1)]);
+
+        while (reader.ReadNext())
+        {
+            yield return null;
+            Model.EnsureExists(source);
+        }
+
+        if (reader.MissingStep is { } missingStep)
+        {
+            throw new ContractException(new NotFoundError { MissingPart = missingStep.ToString() });
+        }
+
+        yield return null;
+        yield return reader.Source;
+    }
+
+    /// <summary>
+    ///     Creates the source of an element.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="document">The document of the element.</param>
+    /// <returns>The element with the path that opens it.</returns>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    public InspectedSource<TDocument> CreateSource(object element, TDocument document)
+    {
+        return new InspectedSource<TDocument>(element, document, Model.GetPathStart(element)!);
+    }
+
+    /// <summary>
+    ///     Describes an open object.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="source">The object.</param>
+    /// <returns>The description without the commands of the object.</returns>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    public InspectedObject Describe(string objectId, InspectedSource<TDocument> source)
+    {
+        var type = ObjectType.FromValue(source.Value);
+        var decomposedObject = Composer.ReadObject(source.Value, source.Document);
+
+        if (!Catalog.Contains(type))
+        {
+            Catalog.Add(type, Composer.ListMembers(source.Value, source.Document, MemberCatalog.CompleteFilter));
+        }
+
+        var description = new InspectedObject
+        {
+            ObjectId = objectId,
+            Path = source.Path,
+            Name = source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, int.MaxValue),
+            Description = decomposedObject.Description ?? source.Description,
+            Type = type.Type.ToString(),
+            BaseTypes = [..type.GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
+            PreviewKind = Model.GetPreviewKind(decomposedObject.Descriptor),
+            Actions = []
+        };
+
+        if (Model.GetElementId(source.Value) is not { } elementId || source.Document is null)
+        {
+            return description;
+        }
+
+        var elementName = Model.GetElementName(source.Value);
+
+        return description with
+        {
+            Name = elementName.Length > 0 ? elementName : decomposedObject.TypeName,
+            Description = ValueText.Format(elementId),
+            Element = new ElementReference { DocumentId = Model.GetDocumentId(source.Document), ElementId = elementId }
+        };
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The client loses every object.</remarks>
+    public void Dispose()
+    {
+        Model.DocumentClosed -= OnModelDocumentClosed;
+        Registry.Dispose();
+    }
+
+    private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)
+    {
+        Registry.ReleaseClosedDocuments();
+    }
+}

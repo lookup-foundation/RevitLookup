@@ -101,7 +101,17 @@ internal sealed record ItemStep(string Text) : PathStep
     /// <returns><see langword="true" /> if the key is the description; otherwise, <see langword="false" />.</returns>
     public bool IsKey(string? description)
     {
-        return description is not null && Text == $"[\"{description.Replace("\\", @"\\").Replace("\"", "\\\"")}\"]";
+        return description is not null && Text == FormatKey(description);
+    }
+
+    /// <summary>
+    ///     Returns the text of the step that selects an item by its key.
+    /// </summary>
+    /// <param name="key">The key of the item.</param>
+    /// <returns>The key in quotation marks and square brackets.</returns>
+    public static string FormatKey(string key)
+    {
+        return $"[\"{key.Replace("\\", @"\\").Replace("\"", "\\\"")}\"]";
     }
 
     /// <inheritdoc />

@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection;
+using RevitLookup.Inspection.Objects;
 using RevitLookup.Threading;
 
 namespace RevitLookup.Benchmarks;
@@ -30,11 +31,11 @@ namespace RevitLookup.Benchmarks;
 //
 // Job=InProcess  Toolchain=InProcessEmitToolchain
 //
-// | Method    | Mean       | Error     | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Allocated | Alloc Ratio |
-// |---------- |-----------:|----------:|----------:|------:|--------:|-------:|-------:|----------:|------------:|
-// | Decompose |  32.558 us | 0.5010 us | 0.4686 us |  1.00 |    0.02 | 3.2959 | 1.0376 |  168162 B |       1.000 |
-// | RunSteps  |   6.851 us | 0.0250 us | 0.0222 us |  0.21 |    0.00 | 0.0076 |      - |     424 B |       0.003 |
-// | Read      | 100.495 us | 1.7907 us | 1.6750 us |  3.09 |    0.07 | 8.1787 | 3.5400 |  415181 B |       2.469 |
+// | Method    | Mean      | Error     | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Allocated | Alloc Ratio |
+// |---------- |----------:|----------:|----------:|------:|--------:|-------:|-------:|----------:|------------:|
+// | Decompose | 31.557 us | 0.1835 us | 0.1717 us |  1.00 |    0.01 | 3.2959 | 1.0376 |  168162 B |       1.000 |
+// | RunSteps  |  6.565 us | 0.0198 us | 0.0176 us |  0.21 |    0.00 | 0.0076 |      - |     424 B |       0.003 |
+// | Read      | 95.632 us | 0.5380 us | 0.5032 us |  3.03 |    0.02 | 8.1787 | 3.5400 |  415181 B |       2.469 |
 
 /// <summary>
 ///     Measures what the add-in adds to the calls of 200 members of one object.
@@ -43,7 +44,7 @@ namespace RevitLookup.Benchmarks;
 [MemoryDiagnoser]
 public class ReadMembersBenchmarks
 {
-    private readonly SampleModel _model = new();
+    private readonly SampleModel _model = new(new SampleDocument());
     private readonly object _object = new SampleObject();
     private readonly RevitQueue _queue = new(new ImmediateRevitThread(), TimeProvider.System);
     private RevitInspection<SampleDocument> _inspection = null!;
@@ -55,7 +56,7 @@ public class ReadMembersBenchmarks
     [GlobalSetup]
     public async Task OpenAsync()
     {
-        _inspection = new RevitInspection<SampleDocument>(_queue, _model, TimeProvider.System);
+        _inspection = new RevitInspection<SampleDocument>(new OpenObjects<SampleDocument>(_queue, _model), TimeProvider.System);
         var description = await _inspection.OpenAsync(new OpenObjectRequest { Path = "Object" }, CancellationToken.None);
 
         _request = new ReadMembersRequest

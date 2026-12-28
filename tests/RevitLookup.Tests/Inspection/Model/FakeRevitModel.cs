@@ -56,6 +56,16 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// <inheritdoc />
     public DescriptorMap Descriptors { get; } = descriptors;
 
+    /// <summary>
+    ///     Gets the open documents.
+    /// </summary>
+    public IReadOnlyList<SampleDocument> Documents => _documents;
+
+    /// <summary>
+    ///     Gets the objects of the session by their names in a path.
+    /// </summary>
+    public Dictionary<string, object> PathStarts { get; } = [];
+
     /// <inheritdoc />
     public SampleDocument? ActiveDocument => _documents.Count > 0 ? _documents[0] : null;
 
@@ -115,6 +125,11 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
             return document;
         }
 
+        if (PathStarts.TryGetValue(name, out var pathStart))
+        {
+            return pathStart;
+        }
+
         return document is not null && long.TryParse(name, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId) ? FindElement(document, elementId) : null;
     }
 
@@ -127,6 +142,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
             SampleElement element => element.Id.ToString(CultureInfo.InvariantCulture),
             _ => null
         };
+    }
+
+    /// <inheritdoc />
+    public object GetItemSource(object value)
+    {
+        return value is SampleRibbon ribbon ? ribbon.Tabs : value;
     }
 
     /// <inheritdoc />
@@ -164,6 +185,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
         CheckedElements.Add(element);
 
         return [new ObjectAction { Id = "delete", Name = "Delete", CanExecute = document is { IsOpen: true }, ChangesModel = true }];
+    }
+
+    /// <inheritdoc />
+    public string? GetRowText(Descriptor? descriptor)
+    {
+        return (descriptor as SampleRuleDescriptor)?.RowText;
     }
 
     /// <inheritdoc />
@@ -250,4 +277,16 @@ internal sealed class SampleWallTypeDescriptor(SampleWallType wallType) : Descri
     ///     Gets the type of walls.
     /// </summary>
     public SampleWallType WallType { get; } = wallType;
+}
+
+/// <summary>
+///     Describes a rule, which has a text in the tree.
+/// </summary>
+/// <param name="rule">The rule.</param>
+internal sealed class SampleRuleDescriptor(SampleRule rule) : Descriptor
+{
+    /// <summary>
+    ///     Gets the text in the tree.
+    /// </summary>
+    public string? RowText => rule.IsEnabled ? null : "Off";
 }

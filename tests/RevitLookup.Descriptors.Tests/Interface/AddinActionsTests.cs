@@ -90,7 +90,7 @@ internal sealed class AddinActionsTests : RevitApiUiTest
         {
             await Assert.That(action.Id).IsEqualTo("runInRevit");
             await Assert.That(action.CanExecute).IsTrue();
-            await Assert.That(descriptor.Name).IsEqualTo(commandId.Name);
+            await Assert.That(descriptor.Name).IsEqualTo("Architectural Wall");
             await Assert.That(((IDescriptorAnnotator)descriptor).RowText).IsEqualTo("WA").Because("Revit assigns these keys to the command by default");
         }
     }

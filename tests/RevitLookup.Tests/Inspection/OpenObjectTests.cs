@@ -96,7 +96,7 @@ internal sealed class OpenObjectTests : IDisposable
         {
             await Assert.That(exception!.Error).IsEqualTo(new NotFoundError { MissingPart = expectedPart });
             await Assert.That(wall.DemolishCount).IsEqualTo(0);
-            await Assert.That(_client.Inspection.OpenObjectCount).IsEqualTo(0);
+            await Assert.That(_client.Objects.Registry.Count).IsEqualTo(0);
         }
     }
 
