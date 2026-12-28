@@ -1,49 +1,28 @@
-<Project Sdk="Nice3point.Revit.Sdk/6.3.1">
+<Project Sdk="Nice3point.Revit.Sdk/6.4.0">
 
     <PropertyGroup>
-        <UseWPF>true</UseWPF>
         <DeployAddin>true</DeployAddin>
         <LaunchRevit>true</LaunchRevit>
-        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <EnableDynamicLoading>true</EnableDynamicLoading>
         <Configurations>Debug.R21;Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;Debug.R27</Configurations>
         <Configurations>$(Configurations);Release.R21;Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
-        <DefineConstants>$(DefineConstants);ENVIRONMENT_$(Environment)</DefineConstants>
     </PropertyGroup>
 
     <!-- Compatibility -->
-    <PropertyGroup Condition="'$(RevitVersion)' &lt; '2027'">
-        <IsRepackable>true</IsRepackable>
-        <RepackBinariesExcludes>LookupEngine*.dll</RepackBinariesExcludes>
+    <PropertyGroup>
+        <IsRepackable Condition="'$(RevitVersion)' &lt; '2027'">true</IsRepackable>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="Nice3point.Revit.Toolkit"/>
-        <PackageReference Include="Nice3point.Revit.Extensions"/>
-        <PackageReference Include="Nice3point.Revit.Logging"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPI"/>
-        <PackageReference Include="Nice3point.Revit.Api.AdWindows"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI"/>
-        <PackageReference Include="Nice3point.Revit.Api.RevitAPIMacros"/>
-        <PackageReference Include="Nice3point.Revit.Api.UIFramework"/>
-        <PackageReference Include="Nice3point.Revit.Api.UIFrameworkServices"/>
-        <PackageReference Include="Scrutor"/>
-        <PackageReference Include="Riok.Mapperly"/>
-        <PackageReference Include="CommunityToolkit.Mvvm"/>
-        <PackageReference Include="Microsoft.Extensions.Http"/>
         <PackageReference Include="ILRepack" PrivateAssets="all" IncludeAssets="build"/>
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\LookupEngine\source\LookupEngine\LookupEngine.csproj"/>
-        <ProjectReference Include="..\RevitLookup.Abstractions\RevitLookup.Abstractions.csproj"/>
-        <ProjectReference Include="..\RevitLookup.ServiceDefaults\RevitLookup.ServiceDefaults.csproj"/>
-        <ProjectReference Include="..\RevitLookup.UI.Framework\RevitLookup.UI.Framework.csproj"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <Resource Include="Resources\Images\RibbonIcon16.png"/>
-        <Resource Include="Resources\Images\RibbonIcon32.png"/>
+        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Descriptors\RevitLookup.Descriptors.csproj"/>
     </ItemGroup>
 
 </Project>

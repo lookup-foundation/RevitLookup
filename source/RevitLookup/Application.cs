@@ -12,66 +12,18 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Windows.Interop;
-using System.Windows.Media;
 using Nice3point.Revit.Toolkit.External;
-using RevitLookup.Abstractions.Settings;
 
 namespace RevitLookup;
 
 /// <summary>
-///     Represents the RevitLookup Revit add-in application.
+///     Represents the Revit add-in entry point.
 /// </summary>
 [UsedImplicitly]
-public partial class Application : AsyncExternalApplication
+public sealed class Application : ExternalApplication
 {
     /// <inheritdoc />
-    public override async Task OnStartupAsync()
+    public override void OnStartup()
     {
-        await Host.StartAsync();
-        EnableHardwareRendering();
-    }
-
-    /// <inheritdoc />
-    public override async Task OnShutdownAsync()
-    {
-        await Host.StopAsync();
-    }
-
-    /// <summary>
-    ///     Enables GPU-accelerated rendering for the process when the application settings request it.
-    /// </summary>
-    /// <remarks>Revit overrides the render mode during its own initialization. This method runs through an <see cref="ExternalEvent" /> after initialization completes.</remarks>
-    public static void EnableHardwareRendering()
-    {
-        var settingsService = Host.GetService<ISettingsService>();
-        if (!settingsService.ApplicationSettings.UseHardwareRendering)
-        {
-            return;
-        }
-
-        //Revit overrides render mode during initialization
-        //ExternalEvent is called after initialization
-        EnableHardwareRenderingAfterInitializationEvent.Raise();
-    }
-
-    /// <summary>
-    ///     Disables GPU-accelerated rendering for the process when the application settings do not request it.
-    /// </summary>
-    public static void DisableHardwareRendering()
-    {
-        var settingsService = Host.GetService<ISettingsService>();
-        if (settingsService.ApplicationSettings.UseHardwareRendering)
-        {
-            return;
-        }
-
-        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
-    }
-
-    [ExternalEvent]
-    private static void EnableHardwareRenderingAfterInitialization()
-    {
-        RenderOptions.ProcessRenderMode = RenderMode.Default;
     }
 }

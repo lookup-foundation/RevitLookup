@@ -6,13 +6,8 @@
         <LangVersion>latest</LangVersion>
         <ImplicitUsings>true</ImplicitUsings>
         <PlatformTarget>AnyCPU</PlatformTarget>
-        <EnableWindowsTargeting>true</EnableWindowsTargeting>
-        <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
-    </PropertyGroup>
-
-    <!-- Polyfill configuration -->
-    <PropertyGroup>
-        <PolyArgumentExceptions>true</PolyArgumentExceptions>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
     </PropertyGroup>
 
     <!-- Global usings -->
