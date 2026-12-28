@@ -91,6 +91,25 @@ internal sealed class DesktopLauncherTests
     }
 
     [Test]
+    public async Task StartAsync_MissingExecutableRequestedByPerson_ReportsEachFailureOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var launcher = CreateLauncher("RevitLookup.Missing");
+        var reportCount = 0;
+        launcher.Failed += (_, _) => reportCount++;
+
+        for (var attempt = 1; attempt <= RestartPolicy.FailureLimit; attempt++)
+        {
+            // Act
+            var isStarted = await launcher.StartAsync(isRequestedByPerson: true, cancellationToken);
+
+            // Assert
+            await Assert.That(isStarted).IsFalse();
+            await Assert.That(reportCount).IsEqualTo(attempt);
+        }
+    }
+
+    [Test]
     public async Task StartAsync_ProcessThatExits_ReportsExitCode(CancellationToken cancellationToken)
     {
         // Arrange

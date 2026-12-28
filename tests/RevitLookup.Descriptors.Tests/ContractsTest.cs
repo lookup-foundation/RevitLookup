@@ -62,6 +62,11 @@ internal abstract class ContractsTest : RevitApiUiTest
     protected RevitSelection<Document> Selection { get; private set; } = null!;
 
     /// <summary>
+    ///     Gets the selection in the window of Revit.
+    /// </summary>
+    protected WindowSelection WindowSelection { get; private set; } = null!;
+
+    /// <summary>
     ///     Gets the tree of the client.
     /// </summary>
     protected RevitTree<Document> Tree { get; private set; } = null!;
@@ -84,7 +89,8 @@ internal abstract class ContractsTest : RevitApiUiTest
         Tree = new RevitTree<Document>(objects, elements, entryPoints);
         Inspection = new RevitInspection<Document>(objects, TimeProvider.System);
         Search = new RevitSearch<Document>(objects, elements);
-        Selection = new RevitSelection<Document>(objects, new WindowSelection(application, revitThread, model));
+        WindowSelection = new WindowSelection(application, revitThread, model);
+        Selection = new RevitSelection<Document>(objects, WindowSelection);
 
         Document = UiApplication.OpenAndActivateDocument(_documentPath).Document;
     }

@@ -64,6 +64,12 @@ internal sealed class WindowSelection : IRevitSelection<Document>
     public event EventHandler<SelectedReferences<Document>>? Changed;
 
     /// <inheritdoc />
+    public SelectedReferences<Document>? GetSelection()
+    {
+        return RevitContext.ActiveUiDocument is { } uiDocument ? new SelectedReferences<Document>(uiDocument.Document, ReadReferences(uiDocument)) : null;
+    }
+
+    /// <inheritdoc />
     public InspectedSource<Document>? FindObject(Document document, object reference)
     {
         return reference is ElementId elementId ? CreateSource(document.GetElement(elementId), document) : FindObject(document, (Reference)reference);
@@ -180,10 +186,19 @@ internal sealed class WindowSelection : IRevitSelection<Document>
     {
         if (Changed is not null && RevitContext.ActiveUiDocument is { } uiDocument)
         {
-            RaiseChanged(uiDocument.Document, [..uiDocument.Selection.GetElementIds()]);
+            RaiseChanged(uiDocument.Document, ReadReferences(uiDocument));
         }
     }
 #endif
+
+    private static IReadOnlyList<object> ReadReferences(UIDocument uiDocument)
+    {
+#if REVIT2023_OR_GREATER
+        return [..uiDocument.Selection.GetReferences()];
+#else
+        return [..uiDocument.Selection.GetElementIds()];
+#endif
+    }
 
     private void RaiseChanged(Document document, IReadOnlyList<object> references)
     {
@@ -206,17 +221,14 @@ internal sealed class WindowSelection : IRevitSelection<Document>
         if (references.Any(static reference => reference is Reference))
         {
             uiDocument.Selection.SetReferences([..references.Select(reference => reference as Reference ?? new Reference(uiDocument.Document.GetElement((ElementId)reference)))]);
-            RaiseChanged(uiDocument.Document, [..uiDocument.Selection.GetReferences()]);
+            RaiseChanged(uiDocument.Document, ReadReferences(uiDocument));
 
             return;
         }
+#endif
 
         uiDocument.Selection.SetElementIds([..references.Cast<ElementId>()]);
-        RaiseChanged(uiDocument.Document, [..uiDocument.Selection.GetReferences()]);
-#else
-        uiDocument.Selection.SetElementIds([..references.Cast<ElementId>()]);
-        RaiseChanged(uiDocument.Document, [..uiDocument.Selection.GetElementIds()]);
-#endif
+        RaiseChanged(uiDocument.Document, ReadReferences(uiDocument));
     }
 
     /// <summary>
