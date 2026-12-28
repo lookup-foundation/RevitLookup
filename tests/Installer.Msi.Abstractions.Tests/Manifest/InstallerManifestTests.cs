@@ -30,6 +30,12 @@ internal sealed class InstallerManifestTests
     }
 
     [Test]
+    public async Task DisplayName_VersionOfRevit_NamesProductAndRevit()
+    {
+        await Assert.That(CreateManifest().DisplayName).IsEqualTo("RevitLookup for Revit 2027");
+    }
+
+    [Test]
     public async Task Serialize_Manifest_ReadsBackWithSameValues()
     {
         // Arrange

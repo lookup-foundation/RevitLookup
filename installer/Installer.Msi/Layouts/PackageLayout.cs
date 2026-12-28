@@ -24,6 +24,7 @@ public static class PackageLayout
         /// <returns>The project that builds the package.</returns>
         /// <exception cref="DirectoryNotFoundException">The base directory of a file set doesn't exist.</exception>
         /// <exception cref="InvalidDataException">A file set matches no files.</exception>
+        /// <remarks>A prerelease and its release have the same product version, therefore the package also replaces a product with the same version.</remarks>
         public Project CreatePackageLayout(DirectoryInfo contentRoot, InstallationMode mode)
         {
             var scope = mode switch
@@ -38,15 +39,21 @@ public static class PackageLayout
             {
                 OutDir = manifest.OutputDirectory,
                 OutFileName = Path.GetFileNameWithoutExtension(manifest.GetPackageFileName(mode)),
-                Name = InstallerManifest.ProductName,
+                Name = manifest.DisplayName,
                 GUID = manifest.UpgradeCode,
                 UpgradeCode = manifest.UpgradeCode,
+                ProductId = Guid.NewGuid(),
                 Version = MsiVersion.Parse(manifest.Version),
                 Platform = Platform.x64,
                 Scope = scope,
-                Dirs = [manifest.CreateFeatureLayout(contentRoot, scope, mediaLayout)],
+                Dirs = manifest.CreateFeatureLayout(contentRoot, scope, mediaLayout),
                 Media = mediaLayout.CreateMedia(),
-                MajorUpgrade = MajorUpgrade.Default,
+                MajorUpgrade = new MajorUpgrade
+                {
+                    Schedule = UpgradeSchedule.afterInstallInitialize,
+                    AllowSameVersionUpgrades = true,
+                    DowngradeErrorMessage = MajorUpgrade.Default.DowngradeErrorMessage
+                },
                 ControlPanelInfo =
                 {
                     Manufacturer = "Lookup Foundation",
@@ -57,6 +64,9 @@ public static class PackageLayout
 
             // A wildcard adds every directory of the content, including one whose files the file set excludes.
             project.ResolveWildCards(pruneEmptyDirectories: true);
+
+            project.ShareLauncher(scope);
+            project.SeparateComponents();
 
             return project;
         }

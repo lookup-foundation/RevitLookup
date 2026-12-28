@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Installer.Msi.Abstractions.Installation;
 
 namespace Installer.Msi.Abstractions.Manifest;
@@ -12,7 +13,7 @@ namespace Installer.Msi.Abstractions.Manifest;
 public sealed record InstallerManifest
 {
     /// <summary>
-    ///     The name of the product that the packages install.
+    ///     The name of the product in the file names of the packages.
     /// </summary>
     public const string ProductName = "RevitLookup";
 
@@ -44,6 +45,13 @@ public sealed record InstallerManifest
     /// </summary>
     /// <remarks>The file sets are installed in the order in which their roles first appear in the manifest.</remarks>
     public required IReadOnlyList<FileSet> Files { get; init; }
+
+    /// <summary>
+    ///     Gets the name of the product in the installer and in the list of the installed apps.
+    /// </summary>
+    /// <example><c>RevitLookup for Revit 2027</c>.</example>
+    [JsonIgnore]
+    public string DisplayName => $"{ProductName} for Revit {RevitVersion}";
 
     /// <summary>
     ///     Gets the file name of the package of the specified installation mode.
