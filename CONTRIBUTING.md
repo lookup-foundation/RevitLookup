@@ -221,7 +221,7 @@ The [Revit MSBuild SDK](https://github.com/Nice3point/Revit.Build.Tasks) defines
 To add a version of Revit:
 
 1. Add its `Debug.R##` and `Release.R##` configurations to `RevitLookup.slnx`, together with the mapping of each project.
-2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), and [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj).
+2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), and [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj).
 3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props).
 4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
 5. After the first release for this version of Revit, [register its WinGet package](.agents/skills/revitlookup-winget-publishing/SKILL.md).

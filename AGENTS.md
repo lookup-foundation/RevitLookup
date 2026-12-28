@@ -82,6 +82,7 @@ Never change the following identifiers:
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages.
 * `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, and the types that the descriptors describe.
+* `tests/RevitLookup.Tests` — the logic of the add-in that does not call the Revit API: the queue of the Revit thread, the open objects, and the values.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors in a real Revit.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.

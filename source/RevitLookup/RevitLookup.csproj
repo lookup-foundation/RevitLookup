@@ -32,6 +32,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Tests"/>
     </ItemGroup>
 
     <!--
