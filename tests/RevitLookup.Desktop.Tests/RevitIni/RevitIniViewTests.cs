@@ -479,6 +479,7 @@ internal sealed class RevitIniViewTests
     }
 
     [Test]
+    [Arguments(800)]
     [Arguments(900)]
     [Arguments(1200)]
     public async Task Table_Width_FitsColumns(int width, CancellationToken cancellationToken)

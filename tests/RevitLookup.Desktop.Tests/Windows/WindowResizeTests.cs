@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using RevitLookup.Desktop.RevitIni;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -48,7 +49,12 @@ internal sealed class WindowResizeTests
         MembersWithDetails,
         MembersWithMenu,
         Revit,
-        MembersInReference
+        MembersInReference,
+        Reference,
+        ReferenceWithDetails,
+        ReferenceWithMenu,
+        RevitIni,
+        RevitIniWithChange
     }
 
     [Test]
@@ -57,6 +63,11 @@ internal sealed class WindowResizeTests
     [Arguments(WindowContent.MembersWithMenu)]
     [Arguments(WindowContent.Revit)]
     [Arguments(WindowContent.MembersInReference)]
+    [Arguments(WindowContent.Reference)]
+    [Arguments(WindowContent.ReferenceWithDetails)]
+    [Arguments(WindowContent.ReferenceWithMenu)]
+    [Arguments(WindowContent.RevitIni)]
+    [Arguments(WindowContent.RevitIniWithChange)]
     public async Task Width_GrowsAndShrinks_HasOneLayoutForEachWidth(WindowContent content, CancellationToken cancellationToken)
     {
         // Arrange
@@ -100,6 +111,8 @@ internal sealed class WindowResizeTests
     [Arguments(WindowContent.MembersWithMenu, 1236)]
     [Arguments(WindowContent.Revit, 1100)]
     [Arguments(WindowContent.MembersInReference, 1100)]
+    [Arguments(WindowContent.Reference, 1100)]
+    [Arguments(WindowContent.RevitIni, MinWidth)]
     public async Task Width_GrowsByOnePixel_MovesNoTextBackOrFurther(WindowContent content, int breakpoint, CancellationToken cancellationToken)
     {
         // Arrange
@@ -151,11 +164,38 @@ internal sealed class WindowResizeTests
                 await window.OpenReferenceAsync(cancellationToken);
                 await window.OpenMembersAsync("BuiltInCategory.OST_Walls", cancellationToken);
                 break;
+            case WindowContent.Reference:
+                await window.OpenReferenceAsync(cancellationToken);
+                break;
+            case WindowContent.ReferenceWithDetails:
+                await window.OpenReferenceAsync(cancellationToken);
+                window.Resize(MinWidth, MinHeight);
+                window.Press(PhysicalKey.F4);
+                break;
+            case WindowContent.ReferenceWithMenu:
+                await window.OpenReferenceAsync(cancellationToken);
+                await OpenMenuAsync(window, cancellationToken);
+                break;
+            case WindowContent.RevitIni:
+                await OpenRevitIniAsync(window, cancellationToken);
+                break;
+            case WindowContent.RevitIniWithChange:
+                var viewModel = await OpenRevitIniAsync(window, cancellationToken);
+                viewModel.SetValue(viewModel.Rows[0], "17");
+                break;
         }
 
         window.Resize(MinWidth, MinHeight);
 
         return window;
+    }
+
+    private static async Task<RevitIniViewModel> OpenRevitIniAsync(MainWindow window, CancellationToken cancellationToken)
+    {
+        window.Open(Section.RevitIni);
+        await window.WaitAsync(() => window.FindVisible<DataGridRow>().Any(), cancellationToken);
+
+        return (RevitIniViewModel)window.FindVisible<RevitIniView>().Single().DataContext!;
     }
 
     // The menu opens with an animation, and the islands follow it

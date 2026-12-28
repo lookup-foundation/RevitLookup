@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.Reference.ReferenceView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:elements="using:RevitLookup.Desktop.Reference.Elements"
     xmlns:explorer="using:RevitLookup.Desktop.Explorer"
@@ -95,19 +96,26 @@
                     Grid.Row="2"
                     AutoGenerateColumns="False"
                     GridLinesVisibility="None"
-                    HorizontalScrollBarVisibility="Disabled"
                     IsReadOnly="True"
                     IsVisible="{Binding !IsEmpty}"
                     SelectedItem="{Binding SelectedRow}"
                     ContextRequested="OnTableContextRequested"
                     DoubleTapped="OnTableDoubleTapped">
                     <DataGrid.Columns>
-                        <DataGridTextColumn
-                            Width="5*"
+                        <!-- The smallest width fits the header with the icon of the sorting -->
+                        <DataGridTemplateColumn
+                            Width="*"
+                            MinWidth="81"
                             x:DataType="reference:IdentifierRow"
-                            Binding="{Binding Name}"
+                            CanUserSort="True"
                             CustomSortComparer="{x:Static reference:IdentifierRow.NameComparer}"
-                            Header="Name" />
+                            Header="Name">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="reference:IdentifierRow">
+                                    <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Name}" appearance:TrimmedText.HasToolTip="True" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <!-- The longest name of a class, "ParameterTypeId", is 105 wide, and the padding of a cell is 24 -->
                         <DataGridTextColumn
                             Width="130"
@@ -116,10 +124,9 @@
                             CustomSortComparer="{x:Static reference:IdentifierRow.ClassComparer}"
                             Header="Class"
                             IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasSeveralClasses}" />
-                        <!-- The smallest width fits the header with the icon of the sorting -->
+                        <!-- The table is 398 wide in a small window with the open details or the open menu. The column fills the place beside Class, Value, and the smallest Name. -->
                         <DataGridTemplateColumn
-                            Width="3*"
-                            MinWidth="80"
+                            Width="102"
                             x:DataType="reference:IdentifierRow"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static reference:IdentifierRow.LabelComparer}"
@@ -127,7 +134,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="reference:IdentifierRow">
                                     <Panel>
-                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Label}" appearance:TrimmedText.HasToolTip="True" />
                                         <ui:Skeleton
                                             Width="80"
                                             Margin="12,0"
@@ -138,10 +145,9 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The smallest width fits a number of BuiltInParameter and the header with the icon of the sorting. A type ID is longer than the column. -->
+                        <!-- The longest number of BuiltInParameter is 61 wide, and the padding of a cell is 24. A type ID is longer than the column. -->
                         <DataGridTemplateColumn
-                            Width="2*"
-                            MinWidth="85"
+                            Width="85"
                             x:DataType="reference:IdentifierRow"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static reference:IdentifierRow.ValueComparer}"
@@ -149,7 +155,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="reference:IdentifierRow">
                                     <Panel>
-                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Value}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Value}" appearance:TrimmedText.HasToolTip="True" />
                                         <ui:Skeleton
                                             Width="80"
                                             Margin="12,0"
