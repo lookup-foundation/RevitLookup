@@ -80,7 +80,7 @@ internal sealed class UpdateServiceTests
     }
 
     [Test]
-    public async Task Check_WithoutConnectionAfterDownload_KeepsVerifiedInstaller(CancellationToken cancellationToken)
+    public async Task Check_WithoutConnectionAfterDownload_OffersVerifiedInstaller(CancellationToken cancellationToken)
     {
         // Arrange
         using var update = new TestUpdate();

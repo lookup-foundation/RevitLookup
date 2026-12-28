@@ -193,6 +193,10 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
             update = await ReleaseSelection.FindLatestAsync(releases, product, cancellation.Token).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return CreateState(UpdateStage.Checking);
+        }
         catch (Exception exception)
         {
             LogStepFailed(UpdateStep.Check, exception);

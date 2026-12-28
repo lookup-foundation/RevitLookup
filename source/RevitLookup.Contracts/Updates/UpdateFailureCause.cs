@@ -66,5 +66,10 @@ public enum UpdateFailureCause
     /// <summary>
     ///     The installer failed.
     /// </summary>
-    Installer
+    Installer,
+
+    /// <summary>
+    ///     The background process of RevitLookup returned no response.
+    /// </summary>
+    BackgroundProcess
 }

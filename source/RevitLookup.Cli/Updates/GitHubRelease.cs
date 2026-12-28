@@ -102,7 +102,7 @@ internal sealed record GitHubAsset
 }
 
 /// <summary>
-///     Provides the metadata that reads the responses of GitHub without reflection.
+///     Contains the generated metadata of the responses of GitHub.
 /// </summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(IReadOnlyList<GitHubRelease>))]
