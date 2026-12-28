@@ -1,0 +1,4 @@
+AssignProcessToJobObject
+CreateJobObject
+JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+SetInformationJobObject

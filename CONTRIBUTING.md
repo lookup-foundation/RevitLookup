@@ -44,7 +44,7 @@ Neither requires Revit: the build downloads the Revit API from NuGet.
 
 - [.NET SDK](https://dotnet.microsoft.com/download) — the build and the tests. [global.json](global.json) selects the version.
 - [JetBrains Rider](https://www.jetbrains.com/rider/) or [Visual Studio](https://visualstudio.microsoft.com/) — editing and debugging.
-- [The tools of Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites) — only for [publishing the window and the command line](#native-aot) and for [creating the installers](#installers-and-the-autodesk-bundle).
+- [The tools of Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites) — only for [publishing the window, the command line, and its launcher](#native-aot) and for [creating the installers](#installers-and-the-autodesk-bundle).
 - A GitHub account — the [package source](#package-source).
 - Revit on Windows — only for [running the add-in](#running-the-add-in) and for the [tests in Revit](#tests-in-revit).
 
@@ -140,11 +140,12 @@ On your computer, these tests are skipped and the installed products don't chang
 ### Native AOT
 
 A Native AOT build reports the code that doesn't work without the JIT compiler.
-To publish the window and the command line:
+To publish the window, the command line, and its launcher:
 
 ```shell
 dotnet publish source/RevitLookup.Desktop -c Release
 dotnet publish source/RevitLookup.Cli -c Release
+dotnet publish source/RevitLookup.Launcher -c Release
 ```
 
 The `publish` folder of each project contains a native executable for your operating system.
@@ -235,6 +236,46 @@ The variable replaces this version.
 
 The playground and the add-in start `RevitLookup.Cli` as a background process.
 It contains the table of the open Revit processes and ends five minutes after the last connection.
+
+### Running the launcher without Revit
+
+The command `revitlookup` is a launcher.
+It selects the version of Revit and starts the command line of this version.
+In an installed RevitLookup, the launcher finds the versions in the registry.
+In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
+
+1. Start the `RevitLookup.Playground` project.
+2. Build the command line and the launcher:
+
+   ```shell
+   dotnet build source/RevitLookup.Cli
+   dotnet build source/RevitLookup.Launcher
+   ```
+
+3. Write the year and the path of the command line of each version to the variable.
+   In bash:
+
+   ```shell
+   cli="$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli"
+   export REVITLOOKUP_VERSIONS="2026=$cli:2027=$cli"
+   ```
+
+   In PowerShell:
+
+   ```powershell
+   $cli = "$PWD\source\RevitLookup.Cli\bin\Debug\net11.0\RevitLookup.Cli.exe"
+   $env:REVITLOOKUP_VERSIONS = "2026=$cli;2027=$cli"
+   ```
+
+4. Run a command:
+
+   ```shell
+   dotnet run --project source/RevitLookup.Launcher -- session list
+   dotnet run --project source/RevitLookup.Launcher -- find Brick --session 2027
+   ```
+
+The first command prints the open Revit of both versions.
+The second one starts only the command line of Revit 2027.
 
 ### Running a script without Revit
 
@@ -364,6 +405,7 @@ In the preceding code:
 `RevitLookup.Cli.Tests` runs the commands against the emulated Revit.
 A test of the MCP server calls its tools through a real client of the protocol in the same process.
 Several tests start the real executable as a command, as the background process, and as the MCP server.
+The tests of the launcher start it with several versions of the emulated Revit.
 
 `RevitLookup.Desktop.Tests` checks the window with an emulated Revit.
 Avalonia draws the window in memory, and these tests need no display.
