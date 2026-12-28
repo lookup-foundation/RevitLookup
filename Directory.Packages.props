@@ -23,6 +23,9 @@
 
     <!-- Core dependencies -->
     <ItemGroup>
+        <!-- Decomposition -->
+        <PackageVersion Include="LookupEngine" Version="3.0.0-preview.1"/>
+
         <!-- Build automation -->
         <PackageVersion Include="Sourcy.DotNet" Version="1.1.1"/>
         <PackageVersion Include="ModularPipelines" Version="4.2.1"/>
