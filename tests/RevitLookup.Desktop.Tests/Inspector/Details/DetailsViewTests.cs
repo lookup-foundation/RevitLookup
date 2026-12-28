@@ -606,7 +606,8 @@ internal sealed class DetailsViewTests
     public async Task Show_HiddenPane_SendsNoRequestUntilItIsVisible(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1400, height: 860);
         window.Press(PhysicalKey.F4);
@@ -614,9 +615,11 @@ internal sealed class DetailsViewTests
         // Act
         desktop.Addin.Session.RequestWindow([GetWall(desktop)]);
         await window.WaitForMembersAsync(cancellationToken);
-        await Task.Delay(2 * DetailsViewModel.RequestDelay, cancellationToken);
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        ConnectedDesktop.Settle();
         var countOfHiddenPane = desktop.Requests!.Count("inspection/getPreview");
         window.Press(PhysicalKey.F4);
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert

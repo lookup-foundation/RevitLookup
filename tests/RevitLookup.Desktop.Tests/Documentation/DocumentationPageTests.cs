@@ -23,8 +23,6 @@ using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Documentation;
 
-[NotInParallel("headless")]
-[TestExecutor<HeadlessTestExecutor>]
 internal sealed class DocumentationPageTests
 {
     [Test]
@@ -35,11 +33,11 @@ internal sealed class DocumentationPageTests
     [Arguments(2025)]
     [Arguments(2026)]
     [Arguments(2027)]
+    [TestExecutor<SeparateThreadTestExecutor>]
     public async Task Find_MembersOfEmulatedModel_ReturnsPagesOfDocumentedMembers(int revitVersion, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, revitVersion);
-        using var walk = new ModelWalk(desktop);
+        using var walk = await ModelWalk.StartAsync(cancellationToken, revitVersion);
         var members = new HashSet<InspectedMember>();
         await walk.VisitAsync(rows =>
         {

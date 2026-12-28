@@ -363,6 +363,17 @@ Several tests start the real executable as a command, as the background process,
 `RevitLookup.Desktop.Tests` checks the window with an emulated Revit.
 Avalonia draws the window in memory, and these tests need no display.
 
+A process has one user interface thread of Avalonia.
+Select the thread of a test class by the objects that it creates:
+
+- A class that opens a window has the attributes `[NotInParallel("headless")]` and `[TestExecutor<HeadlessTestExecutor>]`.
+  These classes run one after another.
+- A class that uses only view models with a connection has the attribute `[TestExecutor<SeparateThreadTestExecutor>]`.
+  These classes run in parallel with all others.
+- Any other class needs no attribute.
+
+If a test checks a delay, pass a `FakeTimeProvider` to `ConnectedDesktop.StartAsync` and advance it.
+
 The tests of the contracts and the playground start the real window process.
 On Linux, this process requires a display.
 On a server, run the tests in a virtual display:
