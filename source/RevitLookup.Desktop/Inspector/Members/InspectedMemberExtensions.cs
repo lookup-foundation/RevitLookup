@@ -47,7 +47,8 @@ internal static class InspectedMemberExtensions
         /// <summary>
         ///     Gets the declaration in the notation of C#.
         /// </summary>
-        public string Signature => $"{TypeName.Shorten(member.ReturnType)} {TypeName.Shorten(member.DeclaringType)}.{member.Title}";
+        /// <remarks>No class declares a parameter, and its text contains only the type of the value.</remarks>
+        public string Signature => member.Kind is MemberKind.Parameter ? $"{TypeName.Shorten(member.ReturnType)} parameter" : $"{TypeName.Shorten(member.ReturnType)} {TypeName.Shorten(member.DeclaringType)}.{member.Title}";
 
         /// <summary>
         ///     Gets the path from the object to the member.

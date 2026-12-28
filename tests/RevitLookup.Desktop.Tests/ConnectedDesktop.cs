@@ -38,7 +38,6 @@ internal sealed class ConnectedDesktop : IDisposable
     private readonly IDisposable _openHandler;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
     private readonly List<MainWindow> _windows = [];
-    private Stream? _stream;
 
     private ConnectedDesktop(int revitVersion, ModelSize modelSize, TimeProvider timeProvider)
     {
@@ -46,7 +45,7 @@ internal sealed class ConnectedDesktop : IDisposable
         ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
         Addin = new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLogger.Instance);
 
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(_stream = Addin.Connect()), Folders);
+        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect())), Folders);
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
         builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
@@ -73,6 +72,11 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     Gets the fake main window of Revit.
     /// </summary>
     public FakeRevitWindow RevitWindow { get; } = new();
+
+    /// <summary>
+    ///     Gets the requests to the add-in, or <see langword="null" /> before the connection.
+    /// </summary>
+    public RequestRecorder? Requests { get; private set; }
 
     /// <summary>
     ///     Gets the windows in the order in which they opened for the first time.
@@ -135,7 +139,7 @@ internal sealed class ConnectedDesktop : IDisposable
     /// </summary>
     public void CloseRevit()
     {
-        _stream!.Dispose();
+        Requests!.Dispose();
     }
 
     /// <summary>

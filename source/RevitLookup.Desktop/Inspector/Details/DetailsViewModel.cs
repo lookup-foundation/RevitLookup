@@ -1,0 +1,350 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.ComponentModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Settings;
+
+namespace RevitLookup.Desktop.Inspector.Details;
+
+/// <summary>
+///     Represents the description of the selected member or, without a selection, of the open object.
+/// </summary>
+/// <remarks>The pane shows the data of the list at once. It requests the rest only if a person selects no other row within <see cref="RequestDelay" />.</remarks>
+internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
+{
+    /// <summary>
+    ///     The time between the selection of a row and the request of its data.
+    /// </summary>
+    /// <remarks>
+    ///     The time is longer than the pause between two repetitions of a pressed key, which is about <see href="https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-systemparametersinfow">33 milliseconds</see> at the fastest setting of Windows.
+    ///     It is half of the <see href="https://web.dev/articles/rail">100 milliseconds</see> in which a person perceives a response as immediate.
+    /// </remarks>
+    public static readonly TimeSpan RequestDelay = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>
+    ///     The time in which the pane shows the previous object while Revit reads the next one.
+    /// </summary>
+    /// <remarks>The bars in place of the unread values appear after the same time.</remarks>
+    public static readonly TimeSpan ClearDelay = TimeSpan.FromMilliseconds(300);
+
+    private readonly DetailsReader _detailsReader;
+    private readonly ILogger<DetailsViewModel> _logger;
+    private readonly ObjectReader _objectReader;
+    private readonly OpenObjects _openObjects;
+    private readonly SettingsFile<DetailsSettings> _settings;
+    private readonly TimeProvider _timeProvider;
+    private InspectorRow? _row;
+    private InspectorStep? _step;
+    private DetailsSubject? _subject;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="DetailsViewModel" /> class.
+    /// </summary>
+    /// <param name="objectReader">The requests to Revit.</param>
+    /// <param name="openObjects">The objects that the windows opened.</param>
+    /// <param name="settings">The choice of a person for the pane.</param>
+    /// <param name="timeProvider">The clock of the delays.</param>
+    /// <param name="logger">The logger of the failures.</param>
+    public DetailsViewModel(ObjectReader objectReader, OpenObjects openObjects, SettingsFile<DetailsSettings> settings, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
+    {
+        _detailsReader = new DetailsReader(objectReader);
+        _objectReader = objectReader;
+        _openObjects = openObjects;
+        _settings = settings;
+        _timeProvider = timeProvider;
+        _logger = logger;
+
+        settings.Changed += OnSettingsChanged;
+    }
+
+    /// <summary>
+    ///     Gets the row or the step that <see cref="Content" /> describes, or <see langword="null" />.
+    /// </summary>
+    [ObservableProperty]
+    public partial object? Source { get; private set; }
+
+    /// <summary>
+    ///     Gets the texts and the picture, or <see langword="null" /> if no object is open.
+    /// </summary>
+    [ObservableProperty]
+    public partial DetailsContent? Content { get; private set; }
+
+    /// <summary>
+    ///     Gets the members of the open object that threw an exception.
+    /// </summary>
+    /// <remarks>The list is empty while a member is selected.</remarks>
+    [ObservableProperty]
+    public partial IReadOnlyList<MemberRow> Failures { get; private set; } = [];
+
+    /// <summary>
+    ///     Gets the message of a command that failed, or <see langword="null" />.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? ActionFailure { get; private set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the window shows the pane.
+    /// </summary>
+    /// <remarks>A hidden pane sends no requests.</remarks>
+    [ObservableProperty]
+    public partial bool IsVisible { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether a person wants to see the pane in a window that is wide enough for it.
+    /// </summary>
+    /// <remarks>The choice applies to all windows and to the next start.</remarks>
+    public bool IsVisibleInWideWindow
+    {
+        get => _settings.Current.IsVisible;
+        set => _settings.Update(_ => new DetailsSettings { IsVisible = value });
+    }
+
+    /// <summary>
+    ///     Describes another step.
+    /// </summary>
+    /// <param name="step">The open step, or <see langword="null" /> if the window has no object.</param>
+    public void Show(InspectorStep? step)
+    {
+        _step?.PropertyChanged -= OnStepPropertyChanged;
+        _step = step;
+        _step?.PropertyChanged += OnStepPropertyChanged;
+
+        FollowRow();
+        Update();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _settings.Changed -= OnSettingsChanged;
+        Show(null);
+        RunActionCommand.Cancel();
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task ReadAsync(DetailsSubject subject, CancellationToken cancellationToken)
+    {
+        DetailsSupplement supplement;
+
+        try
+        {
+            await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
+            supplement = await _detailsReader.ReadAsync(subject, cancellationToken);
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            LogRequestFailed(_logger, exception);
+            supplement = DetailsSupplement.Empty;
+        }
+
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            Show(subject, supplement);
+        }
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task ClearAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(ClearDelay, _timeProvider, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        Clear();
+    }
+
+    [RelayCommand]
+    private async Task RunActionAsync(ObjectAction action, CancellationToken cancellationToken)
+    {
+        if (_step is not { } step || Content?.ObjectId is not { } objectId)
+        {
+            return;
+        }
+
+        ActionFailure = null;
+
+        try
+        {
+            var objectIds = await _objectReader.RunActionAsync(objectId, action.Id, cancellationToken);
+            if (objectIds.Count > 0)
+            {
+                step.OpenTarget(new SelectionTarget { SelectedIds = objectIds, Name = string.Create(CultureInfo.InvariantCulture, $"{action.Name} ({objectIds.Count:N0})") }, isNewWindow: false);
+                _openObjects.Release(objectIds);
+            }
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            LogRequestFailed(_logger, exception);
+            ActionFailure = step == _step ? exception.Message : null;
+        }
+    }
+
+    [RelayCommand]
+    private static void Find(MemberRow member)
+    {
+        member.Find();
+    }
+
+    private void Update()
+    {
+        if (!IsVisible)
+        {
+            return;
+        }
+
+        var source = (object?)_row ?? _step;
+        var subject = CreateSubject();
+
+        if (subject is not null)
+        {
+            Failures = source is MembersStep membersStep ? membersStep.Failures : [];
+        }
+
+        if (subject == _subject && source == Source)
+        {
+            return;
+        }
+
+        _subject = subject;
+        ReadCommand.Cancel();
+
+        switch (subject)
+        {
+            case null when Content is null || ClearCommand.IsRunning && _step is { Failure: null }:
+                break;
+            case null when _step is { Failure: null }:
+                ClearCommand.Execute(null);
+                break;
+            case null:
+                Clear();
+                break;
+            case { HasUnreadData: true }:
+                // The previous picture of the same row is visible until Revit returns the current one
+                if (source != Source)
+                {
+                    Show(subject, supplement: null);
+                }
+
+                ReadCommand.Execute(subject);
+                break;
+            default:
+                Show(subject, DetailsSupplement.Empty);
+                break;
+        }
+    }
+
+    private DetailsSubject? CreateSubject()
+    {
+        return (_row, _step) switch
+        {
+            (_, { Failure: not null }) => null,
+            (MemberRow member, MembersStep { Target: ObjectTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, PreviousText = member.PreviousText },
+            (ItemRow { Item: { } item }, _) => new ObjectSubject { Object = item, IsListItem = true },
+            (null, MembersStep { InspectedObject: { } inspectedObject }) => new ObjectSubject { Object = inspectedObject },
+            (null, { Target: CollectionTarget target }) => new CollectionSubject(target),
+            (null, { Target: SelectionTarget target }) => new SelectionSubject(target),
+            _ => null
+        };
+    }
+
+    private void Show(DetailsSubject subject, DetailsSupplement? supplement)
+    {
+        ClearCommand.Cancel();
+        Source = (object?)_row ?? _step;
+        ActionFailure = null;
+        Content = DetailsContent.Create(subject, supplement);
+    }
+
+    private void Clear()
+    {
+        ClearCommand.Cancel();
+        Source = null;
+        ActionFailure = null;
+        Content = null;
+        Failures = [];
+    }
+
+    private void FollowRow()
+    {
+        _row?.PropertyChanged -= OnRowPropertyChanged;
+        _row = _step?.SelectedRow is MemberRow or ItemRow ? _step.SelectedRow : null;
+        _row?.PropertyChanged += OnRowPropertyChanged;
+    }
+
+    partial void OnIsVisibleChanged(bool value)
+    {
+        if (value)
+        {
+            Update();
+            return;
+        }
+
+        // The next opening of the pane repeats a request that the closing cancels
+        if (ReadCommand.IsRunning)
+        {
+            ReadCommand.Cancel();
+            _subject = null;
+        }
+    }
+
+    private void OnStepPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        switch (eventArgs.PropertyName)
+        {
+            case nameof(InspectorStep.SelectedRow):
+                FollowRow();
+                Update();
+                break;
+            case nameof(InspectorStep.Failure) or nameof(InspectorStep.Target) or nameof(MembersStep.InspectedObject) or nameof(MembersStep.Failures):
+                Update();
+                break;
+        }
+    }
+
+    private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(MemberRow.Member) or nameof(MemberRow.PreviousText) or nameof(ItemRow.Content))
+        {
+            Update();
+        }
+    }
+
+    private void OnSettingsChanged(object? sender, EventArgs eventArgs)
+    {
+        OnPropertyChanged(nameof(IsVisibleInWideWindow));
+    }
+
+    [LoggerMessage(LogLevel.Warning, "A request of the details failed")]
+    private static partial void LogRequestFailed(ILogger logger, Exception exception);
+}

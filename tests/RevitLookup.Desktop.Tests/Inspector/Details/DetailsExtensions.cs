@@ -1,0 +1,74 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Controls;
+using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Windows;
+
+namespace RevitLookup.Desktop.Tests.Inspector.Details;
+
+/// <summary>
+///     Contains extension members for <see cref="MainWindow" /> to read the pane at the right of the members.
+/// </summary>
+internal static class DetailsExtensions
+{
+    /// <summary>
+    ///     Defines extensions for <see cref="MainWindow" />.
+    /// </summary>
+    /// <param name="window">The visible window.</param>
+    extension(MainWindow window)
+    {
+        /// <summary>
+        ///     Gets the pane.
+        /// </summary>
+        public DetailsView Details => window.FindVisible<DetailsView>().Single();
+
+        /// <summary>
+        ///     Gets the visible texts of the pane from top to bottom.
+        /// </summary>
+        public IReadOnlyList<string> DetailsTexts => window.Details.FindVisible<TextBlock>().Select(text => DetailsConverters.RemoveLineBreaks(text.Text ?? string.Empty)).ToArray();
+
+        /// <summary>
+        ///     Gets the visible facts with their names.
+        /// </summary>
+        public IReadOnlyDictionary<string, string> Facts => window.Details.FindVisible<SelectableTextBlock>()
+            .Where(text => text.DataContext is Fact)
+            .ToDictionary(text => ((Fact)text.DataContext!).Name, text => DetailsConverters.RemoveLineBreaks(text.Text!));
+
+        /// <summary>
+        ///     Selects a member of the open object and waits until the pane describes it.
+        /// </summary>
+        /// <param name="name">The name in the list.</param>
+        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        public Task ShowMemberAsync(string name, CancellationToken cancellationToken)
+        {
+            window.GetMember(name).Find();
+
+            return window.WaitForDetailsAsync(cancellationToken);
+        }
+
+        /// <summary>
+        ///     Waits until Revit returns the data of the pane.
+        /// </summary>
+        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        public Task WaitForDetailsAsync(CancellationToken cancellationToken)
+        {
+            var details = window.Inspector.Details;
+
+            return window.WaitAsync(() => details is { Content: not null, ReadCommand.IsRunning: false, ClearCommand.IsRunning: false }, cancellationToken);
+        }
+    }
+}

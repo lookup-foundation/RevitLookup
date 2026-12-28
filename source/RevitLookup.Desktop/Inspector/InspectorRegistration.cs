@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 
@@ -30,15 +31,17 @@ internal static class InspectorRegistration
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the members, the items, and the path of the open object to the specified <see cref="IServiceCollection" />.
+        ///     Adds the members, the items, the path, and the details of the open object to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>Each section of a window has its own open object. The pinned members are the same in all windows.</remarks>
+        /// <remarks>Each section of a window has its own open object. The pinned members and the visibility of the details are the same in all windows.</remarks>
         public IServiceCollection AddInspector()
         {
             services.AddSettingsFile("PinnedMembers.json", SettingsJsonContext.Default.PinnedMembers);
+            services.AddSettingsFile("Details.json", SettingsJsonContext.Default.DetailsSettings);
             services.AddSingleton<SlowMembers>();
             services.AddTransient<InspectorViewModel>();
+            services.AddTransient<DetailsViewModel>();
             services.AddTransient<ObjectReader>();
 
             return services;

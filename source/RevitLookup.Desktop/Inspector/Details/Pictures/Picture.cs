@@ -1,0 +1,115 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Media;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
+
+namespace RevitLookup.Desktop.Inspector.Details.Pictures;
+
+/// <summary>
+///     Represents the picture of a value or an object.
+/// </summary>
+/// <remarks>The picture depends only on the kind of the value and the data of a descriptor.</remarks>
+internal closed record Picture
+{
+    /// <summary>
+    ///     The number of the characters that a line of facts shows.
+    /// </summary>
+    public const int MaxLineLength = 60;
+
+    /// <summary>
+    ///     The difference between the length of a unit vector and one.
+    /// </summary>
+    /// <remarks>The Revit API compares coordinates with the same tolerance.</remarks>
+    private const double UnitLengthTolerance = 1e-9;
+
+    /// <summary>
+    ///     Creates a <see cref="Picture" /> from the value of a member.
+    /// </summary>
+    /// <param name="member">The member with its value.</param>
+    /// <param name="fullText">The full text of the value, or <see langword="null" /> if the member contains it.</param>
+    /// <returns>The <see cref="Picture" />, or <see langword="null" /> if a line of facts is sufficient for the value.</returns>
+    public static Picture? Create(InspectedMember member, string? fullText)
+    {
+        return member.Value switch
+        {
+            VectorValue vector when Math.Abs(Math.Sqrt(vector.X * vector.X + vector.Y * vector.Y + vector.Z * vector.Z) - 1) <= UnitLengthTolerance => new DirectionPicture { X = vector.X, Y = vector.Y, Z = vector.Z },
+            ColorValue value when Color.TryParse(value.Hex, out var color) => new ColorPicture(color),
+            { } value when member.Options is { Count: > 1 } options && OptionsPicture.Create(options, value) is { } picture => picture,
+            TextValue text when text.IsLong => new TextPicture(fullText ?? (text.IsCut ? $"{text.Text}…" : text.Text)),
+            _ => null
+        };
+    }
+
+    /// <summary>
+    ///     Creates a <see cref="Picture" /> from the data of a descriptor.
+    /// </summary>
+    /// <param name="preview">The data.</param>
+    /// <returns>The <see cref="Picture" />, or <see langword="null" /> if the data contains nothing to draw.</returns>
+    public static Picture? Create(ObjectPreview preview)
+    {
+        return preview switch
+        {
+            CompoundStructurePreview { Layers.Count: > 0 } structure => new LayersPicture(structure.Layers.Select(LayerItem.Create).ToArray()),
+            RoomBoundaryPreview boundary => BoundaryPicture.Create(boundary),
+            _ => null
+        };
+    }
+}
+
+/// <summary>
+///     Represents the place of a picture that Revit hasn't returned.
+/// </summary>
+internal sealed record PendingPicture : Picture;
+
+/// <summary>
+///     Represents a unit vector.
+/// </summary>
+internal sealed record DirectionPicture : Picture
+{
+    /// <summary>
+    ///     Gets the first coordinate.
+    /// </summary>
+    public required double X { get; init; }
+
+    /// <summary>
+    ///     Gets the second coordinate.
+    /// </summary>
+    public required double Y { get; init; }
+
+    /// <summary>
+    ///     Gets the third coordinate.
+    /// </summary>
+    public required double Z { get; init; }
+}
+
+/// <summary>
+///     Represents a color.
+/// </summary>
+/// <param name="Color">The color.</param>
+internal sealed record ColorPicture(Color Color) : Picture;
+
+/// <summary>
+///     Represents a text that is longer than a line of facts.
+/// </summary>
+/// <param name="Text">The text.</param>
+internal sealed record TextPicture(string Text) : Picture;
+
+/// <summary>
+///     Represents the layers of a wall, a floor, a roof, or a ceiling.
+/// </summary>
+/// <param name="Layers">The layers from the exterior side to the interior side.</param>
+internal sealed record LayersPicture(IReadOnlyList<LayerItem> Layers) : Picture;

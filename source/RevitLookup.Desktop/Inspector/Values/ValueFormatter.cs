@@ -60,6 +60,27 @@ internal static class ValueFormatter
         };
     }
 
+    /// <summary>
+    ///     Explains why a member has no value.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>The explanation, or <see langword="null" /> if the member has a value or an exception.</returns>
+    public static string? Explain(InspectedMember member)
+    {
+        var state = member.State switch
+        {
+            MemberState.Pending or MemberState.Failed => null,
+            MemberState.Evaluated when member.Value is VoidValue => Void,
+            MemberState.Evaluated when member.Value is not (null or UnknownValue) => null,
+            MemberState.Deferred => Deferred,
+            MemberState.ArgumentsRequired => ArgumentsRequired,
+            MemberState.Disabled => Disabled,
+            _ => Unknown
+        };
+
+        return state?.Reason;
+    }
+
     private static FormattedValue Format(InspectedValue value, ICommand openCommand)
     {
         return value switch

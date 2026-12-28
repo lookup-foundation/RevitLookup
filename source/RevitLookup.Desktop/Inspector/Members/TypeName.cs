@@ -28,6 +28,21 @@ internal static class TypeName
     /// <returns>The name, for example <c>IList&lt;ElementId&gt;</c>.</returns>
     public static string Shorten(string fullName)
     {
+        return Convert(fullName, ShortenIdentifier);
+    }
+
+    /// <summary>
+    ///     Converts the name of a type to the notation of C# with the namespaces.
+    /// </summary>
+    /// <param name="fullName">The name in the format of <see cref="Type.ToString" />.</param>
+    /// <returns>The name, for example <c>System.Collections.Generic.IList&lt;Autodesk.Revit.DB.ElementId&gt;</c>.</returns>
+    public static string Format(string fullName)
+    {
+        return Convert(fullName, identifier => identifier.ToString().Replace('+', '.'));
+    }
+
+    private static string Convert(string fullName, Func<ReadOnlySpan<char>, string> convertIdentifier)
+    {
         var name = new StringBuilder();
         var genericDepth = 0;
         var position = 0;
@@ -35,7 +50,7 @@ internal static class TypeName
         while (position < fullName.Length)
         {
             var length = fullName.AsSpan(position).IndexOfAny("`[],&*") is var end and >= 0 ? end : fullName.Length - position;
-            name.Append(ShortenIdentifier(fullName.AsSpan(position, length)));
+            name.Append(convertIdentifier(fullName.AsSpan(position, length)));
             position += length;
 
             if (position == fullName.Length)

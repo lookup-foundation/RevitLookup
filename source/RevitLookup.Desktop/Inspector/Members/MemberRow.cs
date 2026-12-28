@@ -193,6 +193,14 @@ internal sealed partial class MemberRow : InspectorRow
     }
 
     /// <summary>
+    ///     Selects the member in the list of its object.
+    /// </summary>
+    public void Find()
+    {
+        _step.Find(this);
+    }
+
+    /// <summary>
     ///     Opens the value in a new window.
     /// </summary>
     public void OpenInNewWindow()

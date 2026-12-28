@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.Workspace.WorkspaceView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:explorer="using:RevitLookup.Desktop.Explorer"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
@@ -13,6 +14,8 @@
     <sections:SectionLayout
         x:Name="Layout"
         Header="{Binding #View.Header}"
+        IsDetailsVisible="{Binding Inspector.Details.IsVisible, Mode=OneWayToSource}"
+        IsDetailsVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
         IsSideSearchOpen="{Binding Explorer.IsSearchOpen}">
         <sections:SectionLayout.SideTools>
             <explorer:ExplorerTools DataContext="{Binding Explorer}" />
@@ -30,7 +33,7 @@
             <inspector:InspectorToolsView x:Name="InspectorTools" DataContext="{Binding Inspector}" />
         </sections:SectionLayout.Tools>
         <sections:SectionLayout.Details>
-            <Panel />
+            <details:DetailsView DataContext="{Binding Inspector.Details}" />
         </sections:SectionLayout.Details>
         <sections:SectionLayout.Footer>
             <inspector:InspectorStatusView DataContext="{Binding Inspector}" />

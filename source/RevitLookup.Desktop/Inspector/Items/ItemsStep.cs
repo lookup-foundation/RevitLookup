@@ -79,17 +79,6 @@ internal sealed class ItemsStep : InspectorStep
         _items.ReadVisible();
     }
 
-    /// <summary>
-    ///     Opens an item.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="isNewWindow"><see langword="true" /> to open the item in a new window; otherwise, <see langword="false" />.</param>
-    public void Open(ItemRow item, bool isNewWindow)
-    {
-        SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name }, isNewWindow);
-    }
-
     /// <inheritdoc />
     public override void Dispose()
     {
@@ -138,6 +127,12 @@ internal sealed class ItemsStep : InspectorStep
     protected override void MarkRowsOutdated()
     {
         _items.MarkOutdated();
+    }
+
+    private void Open(ItemRow item, bool isNewWindow)
+    {
+        SelectedRow = item;
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name }, isNewWindow);
     }
 
     private void UpdateStatus()

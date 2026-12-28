@@ -14,7 +14,9 @@
 
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Tools;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector;
@@ -22,11 +24,12 @@ namespace RevitLookup.Desktop.Inspector;
 /// <summary>
 ///     Reads the objects of Revit, their members, and their items.
 /// </summary>
-/// <param name="inspection">The contract of the add-in.</param>
+/// <param name="inspection">The contract that reads the objects.</param>
+/// <param name="tools">The contract that runs the commands of the objects.</param>
 /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <remarks>The caller owns the objects of a response and releases them through <see cref="OpenObjects" />.</remarks>
-internal sealed class ObjectReader(IInspection inspection, RevitRequests requests, OpenObjects openObjects)
+internal sealed class ObjectReader(IInspection inspection, ITools tools, RevitRequests requests, OpenObjects openObjects)
 {
     /// <summary>
     ///     The number of the first items that describe a collection in one row.
@@ -148,21 +151,63 @@ internal sealed class ObjectReader(IInspection inspection, RevitRequests request
     ///     The task result contains the members in the order of <paramref name="memberPaths" />.
     /// </returns>
     /// <remarks>Revit reads at least one member. The members after the end of the time have the state <see cref="MemberState.Pending" />.</remarks>
-    public async Task<IReadOnlyList<InspectedMember>> ReadAsync(string objectId, IReadOnlyList<string> memberPaths, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<InspectedMember>> ReadAsync(string objectId, IReadOnlyList<string> memberPaths, CancellationToken cancellationToken)
     {
-        var request = new ReadMembersRequest
-        {
-            ObjectIds = [objectId],
-            MemberPaths = memberPaths,
-            MaxItemCount = MaxItemCount,
-            MaxTextLength = MaxTextLength,
-            TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds
-        };
-        var result = await requests.SendAsync(token => inspection.ReadAsync(request, token), cancellationToken);
-        var members = result.Objects[0].Members;
-        Receive(members.Select(member => member.Value?.ObjectId).OfType<string>().ToArray(), cancellationToken);
+        return ReadAsync(objectId, memberPaths, MaxTextLength, cancellationToken);
+    }
 
-        return members;
+    /// <summary>
+    ///     Reads a member with the full text of its value.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="memberPath">The path from the object to the member.</param>
+    /// <param name="textLength">The number of the characters in the text.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the text, or <see langword="null" /> if the member returned another value.
+    /// </returns>
+    public async Task<string?> ReadTextAsync(string objectId, string memberPath, int textLength, CancellationToken cancellationToken)
+    {
+        var value = (await ReadAsync(objectId, [memberPath], textLength, cancellationToken))[0].Value;
+        openObjects.Release(value?.ObjectId is { } valueId ? [valueId] : []);
+
+        return (value as TextValue)?.Text;
+    }
+
+    /// <summary>
+    ///     Reads the data of the picture of an object.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the data of the picture.
+    /// </returns>
+    public Task<ObjectPreview> GetPreviewAsync(string objectId, CancellationToken cancellationToken)
+    {
+        var request = new GetPreviewRequest { ObjectId = objectId };
+
+        return requests.SendAsync(token => inspection.GetPreviewAsync(request, token), cancellationToken);
+    }
+
+    /// <summary>
+    ///     Runs a command of an object.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="actionId">The identifier of the command.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous run.
+    ///     The task result contains the identifiers of the objects that the command returned.
+    /// </returns>
+    public async Task<IReadOnlyList<string>> RunActionAsync(string objectId, string actionId, CancellationToken cancellationToken)
+    {
+        var request = new RunActionRequest { ObjectId = objectId, ActionId = actionId };
+        var result = await requests.SendAsync(token => tools.RunActionAsync(request, token), cancellationToken);
+        Receive(result.ObjectIds, cancellationToken);
+
+        return result.ObjectIds;
     }
 
     /// <summary>
@@ -189,6 +234,23 @@ internal sealed class ObjectReader(IInspection inspection, RevitRequests request
         Receive(member.Value?.ObjectId is { } valueId ? [valueId] : [], cancellationToken);
 
         return member;
+    }
+
+    private async Task<IReadOnlyList<InspectedMember>> ReadAsync(string objectId, IReadOnlyList<string> memberPaths, int maxTextLength, CancellationToken cancellationToken)
+    {
+        var request = new ReadMembersRequest
+        {
+            ObjectIds = [objectId],
+            MemberPaths = memberPaths,
+            MaxItemCount = MaxItemCount,
+            MaxTextLength = maxTextLength,
+            TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds
+        };
+        var result = await requests.SendAsync(token => inspection.ReadAsync(request, token), cancellationToken);
+        var members = result.Objects[0].Members;
+        Receive(members.Select(member => member.Value?.ObjectId).OfType<string>().ToArray(), cancellationToken);
+
+        return members;
     }
 
     // A response can arrive after the cancellation, and its objects have no owner then

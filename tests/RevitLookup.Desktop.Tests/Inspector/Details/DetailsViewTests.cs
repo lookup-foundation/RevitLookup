@@ -1,0 +1,655 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Icons;
+using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Sessions;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Inspector.Details;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class DetailsViewTests
+{
+    private const string LongText = "The wall separates the corridor from the offices and has a fire rating of 60 minutes on both sides.";
+
+    [Test]
+    public async Task Show_OpenWall_DescribesObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.DetailsTexts.Take(2)).IsEquivalentTo([GetWall(desktop).Name, "Autodesk.Revit.DB.Wall"], CollectionOrdering.Matching);
+            await Assert.That(window.Facts).IsEquivalentTo(new Dictionary<string, string> { ["Inherits"] = "HostObject, Element" });
+        }
+    }
+
+    [Test]
+    public async Task Show_QuantityInFeet_ShowsInternalValueBesideValueOfDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        await ShowParametersAsync(window, cancellationToken);
+        var quantity = (QuantityValue)window.GetMember("Length").Member.Value!;
+
+        // Act
+        window.Click(window.FindListRow("Length"));
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Facts["Value"]).IsEqualTo(quantity.Text).And.EndsWith(" mm");
+            await Assert.That(double.Parse(window.Facts["Internal"], System.Globalization.CultureInfo.InvariantCulture)).IsEqualTo(quantity.InternalValue);
+            await Assert.That(quantity.InternalValue * 304.8).IsEqualTo(quantity.Value).Within(1e-9);
+            await Assert.That(window.Facts["Access"]).IsEqualTo("Read-only");
+        }
+    }
+
+    [Test]
+    public async Task Show_ObjectWithThreeErrors_ListsMembersWithMessages(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Assert
+        var texts = window.DetailsTexts;
+
+        await Assert.That(texts.SkipWhile(text => text != "Members with an exception")).IsEquivalentTo(
+        [
+            "Members with an exception",
+            "GetBottomFaces()",
+            "The host object is not a roof, a floor, or a ceiling.",
+            "GetTopFaces()",
+            "The host object is not a roof, a floor, or a ceiling.",
+            "GetExternalFileReference()",
+            "This Element does not represent an external file."
+        ], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Click_FailureHiddenByEachFilter_SelectsVisibleRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        var step = window.Inspector.CurrentStep!;
+        step.Rows.OfType<GroupRow>().Single(group => group.Name == "Element").ToggleCommand.Execute(null);
+        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind is MemberKind.Property);
+        step.SearchText = "Width";
+        ConnectedDesktop.Settle();
+        var isVisibleBefore = window.Members.Any(member => member.Name == "GetExternalFileReference()");
+
+        // Act
+        window.Click(FindFailure(window, "GetExternalFileReference()"));
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        var row = window.FindListRow("GetExternalFileReference()");
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(isVisibleBefore).IsFalse();
+            await Assert.That(step.SelectedRow?.Name).IsEqualTo("GetExternalFileReference()");
+            await Assert.That(row.IsSelected).IsTrue();
+            await Assert.That(row.IsFocused).IsTrue();
+            await Assert.That(window.GetPlace(window.RowList).Contains(window.GetPlace(row).Center)).IsTrue();
+            await Assert.That(window.DetailsTexts[0]).IsEqualTo("GetExternalFileReference()");
+        }
+    }
+
+    [Test]
+    public async Task Click_VisibleFailure_PreservesFilters(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        var kindOfMember = window.Inspector.Options.Kinds.Single(kind => kind.Kind == window.GetMember("GetTopFaces()").Key.Kind);
+        var step = window.Inspector.CurrentStep!;
+        window.Inspector.Options.SelectedKind = kindOfMember;
+        step.SearchText = "Faces";
+        ConnectedDesktop.Settle();
+
+        // Act
+        window.Click(FindFailure(window, "GetTopFaces()"));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(step.SelectedRow?.Name).IsEqualTo("GetTopFaces()");
+            await Assert.That(step.SearchText).IsEqualTo("Faces");
+            await Assert.That(window.Inspector.Options.SelectedKind).IsEqualTo(kindOfMember);
+        }
+    }
+
+    [Test]
+    public async Task Show_Member_ShowsDeclarationAndCost(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        await window.ShowMemberAsync("Width", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.DetailsTexts.Take(2)).IsEquivalentTo(["Width", "double Wall.Width"], CollectionOrdering.Matching);
+            await Assert.That(window.Facts["Declared in"]).IsEqualTo("Autodesk.Revit.DB.Wall");
+            await Assert.That(window.Facts["Time"]).Matches(@"^\d+\.\d{3} ms$");
+            await Assert.That(window.Facts["Memory"]).Matches(@"^[\d.]+ (B|KB|MB)$");
+            await Assert.That(window.Facts["Length"]).EndsWith(" mm");
+            await Assert.That(window.DetailsTexts).DoesNotContain("Members with an exception");
+        }
+    }
+
+    [Test]
+    public async Task Show_MemberWithException_ShowsTypeAndMessage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        await window.ShowMemberAsync("GetTopFaces()", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Facts["Exception"]).IsEqualTo("Autodesk.Revit.Exceptions.ArgumentException");
+            await Assert.That(window.Facts["Message"]).IsEqualTo("The host object is not a roof, a floor, or a ceiling.");
+            await Assert.That(window.Facts.Keys).DoesNotContain("Value");
+        }
+    }
+
+    [Test]
+    public async Task Show_MemberWithoutEvaluation_ExplainsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        await window.ShowMemberAsync("Flip()", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.DetailsTexts[2]).IsEqualTo("The call can change the model or take a long time. Revit rejects a change outside a transaction.");
+            await Assert.That(window.Facts.Keys).IsEquivalentTo(["Declared in"]);
+        }
+    }
+
+    [Test]
+    public async Task Show_CutText_ReadsFullText(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var text = string.Join(' ', Enumerable.Repeat(LongText, 40));
+        GetWall(desktop).Write("UniqueId", text);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        await window.ShowMemberAsync("UniqueId", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.GetMember("UniqueId").Text!.Length).IsLessThan(text.Length);
+            await Assert.That(window.DetailsTexts).Contains(text);
+            await Assert.That(window.Facts["Length"]).IsEqualTo($"{text.Length:N0} characters");
+        }
+    }
+
+    [Test]
+    public async Task Show_ObjectValue_ShowsClassAndPictureOfObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        await window.ShowMemberAsync("WallType", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Facts["Class"]).IsEqualTo("Autodesk.Revit.DB.WallType");
+            await Assert.That(window.Details.FindVisible<LayersDrawing>()).HasSingleItem();
+        }
+    }
+
+    [Test]
+    public async Task Show_UnitVector_DrawsDirection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        await window.ShowMemberAsync("Orientation", cancellationToken);
+
+        // Assert
+        await Assert.That(window.Details.FindVisible<DirectionDrawing>()).HasSingleItem();
+    }
+
+    [Test]
+    public async Task Show_Color_ShowsSampleAndNotations(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var material = GetDocument(desktop).GetElements("Materials")[0];
+        material.Write("Color", new ColorValue { Hex = "#336699", Text = "#336699" });
+        var window = await OpenAsync(desktop, material, cancellationToken);
+
+        // Act
+        await window.ShowMemberAsync("Color", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Details.FindVisible<ColorSwatch>().Single().Color).IsEqualTo(Avalonia.Media.Color.FromRgb(0x33, 0x66, 0x99));
+            await Assert.That(window.Facts["HEX"]).IsEqualTo("#336699");
+            await Assert.That(window.Facts["RGB"]).IsEqualTo("51, 102, 153");
+            await Assert.That(window.Facts["HSL"]).IsEqualTo("210°, 50 %, 40 %");
+        }
+    }
+
+    [Test]
+    public async Task Show_Enumeration_MarksCurrentValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        await window.ShowMemberAsync("StructuralUsage", cancellationToken);
+
+        // Assert
+        var currentValue = window.Details.FindVisible<SymbolIcon>().Single(icon => icon.DataContext is OptionItem).DataContext;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(((OptionItem)currentValue!).Name).IsEqualTo(window.Facts["Value"]);
+            await Assert.That(window.DetailsTexts).Contains("Possible values").And.Contains("Shear");
+        }
+    }
+
+    [Test]
+    public async Task Show_Wall_DrawsLayersWithMaterials(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var layers = ((CompoundStructurePreview)GetWall(desktop).CreatePreview()!).Layers;
+
+        // Act
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Details.FindVisible<LayersDrawing>()).HasSingleItem();
+            await Assert.That(window.Details.FindVisible<ColorSwatch>()).Count().IsEqualTo(layers.Count);
+            await Assert.That(window.DetailsTexts).Contains(layers[0].Material!);
+        }
+    }
+
+    [Test]
+    public async Task Show_Room_DrawsBoundary(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenAsync(desktop, GetDocument(desktop).GetElements("Rooms")[0], cancellationToken);
+
+        // Assert
+        await Assert.That(window.Details.FindVisible<BoundaryDrawing>()).HasSingleItem();
+    }
+
+    [Test]
+    public async Task Show_SelectionRemoved_DescribesObjectAgain(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        await window.ShowMemberAsync("Width", cancellationToken);
+
+        // Act
+        window.Click(window.FindListRow("Width"), RawInputModifiers.Control);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.DetailsTexts[0]).IsEqualTo(GetWall(desktop).Name);
+        await Assert.That(window.DetailsTexts).Contains("Members with an exception");
+    }
+
+    [Test]
+    public async Task Show_ItemOfCollection_DescribesItem(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = GetDocument(desktop).Walls.Where(wall => wall.PreviewKind is PreviewKind.CompoundStructure).Take(2).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls[0], walls[1]);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 2, cancellationToken);
+        var textsWithoutSelection = window.DetailsTexts;
+
+        // Act
+        window.Inspector.CurrentStep!.SelectedRow = window.VisibleRows[^1];
+        await window.WaitAsync(() => window.Details.FindVisible<LayersDrawing>().Any(), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(textsWithoutSelection).IsEquivalentTo(["2 objects"]);
+            await Assert.That(window.DetailsTexts.Take(2)).IsEquivalentTo([walls[1].Name, "Autodesk.Revit.DB.Wall"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Show_Collection_DescribesCollection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        window.GetMember("GetSideFaces()").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.DetailsTexts is ["GetSideFaces() (2)", { Length: > 0 }, ..], cancellationToken);
+
+        // Assert
+        await Assert.That(window.DetailsTexts[1]).IsEqualTo("System.Collections.Generic.IList<Autodesk.Revit.DB.Reference>");
+    }
+
+    [Test]
+    public async Task Select_EachRowWithArrowKey_RequestsOnlyLastValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        foreach (var memberName in new[] { "CrossSection", "CurtainGrid", "Flipped", "IsStackedWall" })
+        {
+            GetWall(desktop).Write(memberName, new SampleObject("Autodesk.Revit.DB.ElementId", memberName));
+        }
+
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWall(desktop));
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForMembersAsync(cancellationToken);
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        await window.WaitForDetailsAsync(cancellationToken);
+        window.Select("CrossSection");
+        var countBefore = desktop.Requests!.Count("inspection/describe");
+
+        // Act
+        for (var index = 0; index < 3; index++)
+        {
+            timeProvider.Advance(DetailsViewModel.RequestDelay - TimeSpan.FromMilliseconds(1));
+            window.Press(PhysicalKey.ArrowDown);
+        }
+
+        var titleBeforeRequest = window.DetailsTexts[0];
+        var countDuringMovement = desktop.Requests.Count("inspection/describe");
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(titleBeforeRequest).IsEqualTo("IsStackedWall").Because("the data of the list appears at once");
+            await Assert.That(countDuringMovement).IsEqualTo(countBefore);
+            await Assert.That(desktop.Requests.Count("inspection/describe")).IsEqualTo(countBefore + 1);
+            await Assert.That(window.Facts["Class"]).IsEqualTo("Autodesk.Revit.DB.ElementId");
+        }
+    }
+
+    [Test]
+    public async Task Show_ValueOfList_SendsNoRequest(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        var countBefore = desktop.Requests!.Count("inspection/describe") + desktop.Requests.Count("inspection/getPreview") + desktop.Requests.Count("inspection/read");
+
+        // Act
+        await window.ShowMemberAsync("Width", cancellationToken);
+        await window.ShowMemberAsync("Orientation", cancellationToken);
+        await window.ShowMemberAsync("GetSideFaces()", cancellationToken);
+
+        // Assert
+        await Assert.That(desktop.Requests.Count("inspection/describe") + desktop.Requests.Count("inspection/getPreview") + desktop.Requests.Count("inspection/read")).IsEqualTo(countBefore);
+    }
+
+    [Test]
+    public async Task Show_HiddenPane_SendsNoRequestUntilItIsVisible(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1400, height: 860);
+        window.Press(PhysicalKey.F4);
+
+        // Act
+        desktop.Addin.Session.RequestWindow([GetWall(desktop)]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await Task.Delay(2 * DetailsViewModel.RequestDelay, cancellationToken);
+        var countOfHiddenPane = desktop.Requests!.Count("inspection/getPreview");
+        window.Press(PhysicalKey.F4);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(countOfHiddenPane).IsEqualTo(0);
+            await Assert.That(desktop.Requests.Count("inspection/getPreview")).IsEqualTo(1);
+            await Assert.That(window.Details.FindVisible<LayersDrawing>()).HasSingleItem();
+        }
+    }
+
+    [Test]
+    public async Task Refresh_ObjectWithPicture_ShowsPreviousPictureUntilResponse(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        var pictures = new List<Picture?>();
+        window.Inspector.Details.PropertyChanged += (_, eventArgs) =>
+        {
+            if (eventArgs.PropertyName is nameof(DetailsViewModel.Content))
+            {
+                pictures.Add(window.Inspector.Details.Content?.Picture);
+            }
+        };
+
+        // Act
+        window.Press(PhysicalKey.F5);
+        await window.WaitAsync(() => desktop.Requests!.Count("inspection/getPreview") == 2, cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(pictures).All(picture => picture is LayersPicture).Because("an empty pane between two pictures flickers");
+    }
+
+    [Test]
+    public async Task Show_ObjectClosed_IsEmpty(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Act
+        window.Inspector.Open([]);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(window.DetailsTexts).IsEmpty();
+    }
+
+    [Test]
+    public async Task Show_NextObject_ShowsPreviousObjectUntilClearDelay(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWall(desktop));
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForMembersAsync(cancellationToken);
+        timeProvider.Advance(DetailsViewModel.RequestDelay);
+        await window.WaitForDetailsAsync(cancellationToken);
+        var typeId = ((ObjectValue)window.GetMember("WallType").Member.Value!).ObjectId;
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        window.Inspector.Open([typeId]);
+        timeProvider.Advance(DetailsViewModel.ClearDelay - TimeSpan.FromMilliseconds(1));
+        ConnectedDesktop.Settle();
+        var titleBeforeDelay = window.Inspector.Details.Content?.Title;
+        timeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        await window.WaitAsync(() => window.Inspector.Details.Content is null, cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await window.WaitAsync(() => window.Inspector.Details.Content is not null, cancellationToken);
+
+        // Assert
+        await Assert.That(titleBeforeDelay).IsEqualTo(GetWall(desktop).Name);
+        await Assert.That(window.DetailsTexts[1]).IsEqualTo("Autodesk.Revit.DB.WallType");
+    }
+
+    [Test]
+    public async Task Show_DeletedValue_ShowsDataOfList(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        var type = GetDocument(desktop).FindElement(long.Parse(window.GetMember("WallType").Text!.Split("ID")[1], System.Globalization.CultureInfo.InvariantCulture))!;
+        desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = type.Document.Delete([type]) });
+
+        // Act
+        await window.ShowMemberAsync("WallType", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Facts.Keys).Contains("Value").And.DoesNotContain("Class");
+            await Assert.That(window.Details.FindVisible<Skeleton>()).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Click_CheckOfRule_OpensReturnedObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var rule = desktop.Addin.Revit.Session.PerformanceRules.Single(rule => rule.Name == "Overlapping walls");
+        var window = await OpenAsync(desktop, rule, cancellationToken);
+
+        // Act
+        window.Click(window.Details.FindVisible<Button>().Single(button => button.Content is "Check the Model"));
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 6, cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.Path.Select(openStep => openStep.Target.Name)).IsEquivalentTo(["Overlapping walls", "Check the Model (6)"], CollectionOrdering.Matching);
+        await Assert.That(window.DetailsTexts).IsEquivalentTo(["Check the Model (6)"]);
+    }
+
+    [Test]
+    public async Task Show_Element_ExcludesCommandsWithKeys(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+
+        // Assert
+        await Assert.That(window.OpenedObject!.Actions).IsNotEmpty();
+        await Assert.That(window.Inspector.Details.Content!.Actions).IsEmpty();
+    }
+
+    [Test]
+    public async Task Copy_NameOfType_ContainsOnlyVisibleCharacters(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
+        await window.ShowMemberAsync("Width", cancellationToken);
+        var fact = window.Details.FindVisible<SelectableTextBlock>().Single(text => text.DataContext is Fact { Name: "Declared in" });
+
+        // Act
+        fact.SelectAll();
+        fact.Copy();
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo("Autodesk.Revit.DB.Wall");
+    }
+
+    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, SampleObject item, CancellationToken cancellationToken)
+    {
+        var window = await desktop.RequestWindowAsync(cancellationToken, item);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        return window;
+    }
+
+    private static async Task ShowParametersAsync(MainWindow window, CancellationToken cancellationToken)
+    {
+        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Kind is MemberKind.Parameter);
+        await window.WaitForMembersAsync(cancellationToken);
+    }
+
+    private static Button FindFailure(MainWindow window, string name)
+    {
+        return window.Details.FindVisible<Button>().Single(button => button.DataContext is MemberRow member && member.Name == name);
+    }
+
+    private static SampleDocument GetDocument(ConnectedDesktop desktop)
+    {
+        return desktop.Addin.Revit.Session.Document!;
+    }
+
+    private static SampleElement GetWall(ConnectedDesktop desktop)
+    {
+        return GetDocument(desktop).Walls[0];
+    }
+}

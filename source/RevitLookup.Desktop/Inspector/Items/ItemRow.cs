@@ -49,6 +49,11 @@ internal sealed partial class ItemRow : InspectorRow
     public override string Name => Content?.Name ?? string.Empty;
 
     /// <summary>
+    ///     Gets the object, or <see langword="null" /> if Revit hasn't returned it.
+    /// </summary>
+    public InspectedObject? Item { get; private set; }
+
+    /// <summary>
     ///     Gets a value indicating whether Revit hasn't returned the object.
     /// </summary>
     [ObservableProperty]
@@ -73,6 +78,7 @@ internal sealed partial class ItemRow : InspectorRow
     /// <param name="item">The object.</param>
     public void Show(InspectedObject item)
     {
+        Item = item;
         Show(new ItemContent { Name = item.Name, Description = item.Description });
     }
 
@@ -81,6 +87,7 @@ internal sealed partial class ItemRow : InspectorRow
     /// </summary>
     public void ShowDeleted()
     {
+        Item = null;
         Show(new ItemContent { Name = Name, IsDeleted = true });
     }
 

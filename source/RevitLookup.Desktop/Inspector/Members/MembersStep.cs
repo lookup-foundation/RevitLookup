@@ -77,6 +77,13 @@ internal sealed partial class MembersStep : InspectorStep
     [ObservableProperty]
     public partial InspectedObject? InspectedObject { get; private set; }
 
+    /// <summary>
+    ///     Gets the members that threw an exception.
+    /// </summary>
+    /// <remarks>The list also contains the members that a filter hides.</remarks>
+    [ObservableProperty]
+    public partial IReadOnlyList<MemberRow> Failures { get; private set; } = [];
+
     /// <inheritdoc />
     public override string SearchPrompt => _options.SelectedKind.SearchPrompt;
 
@@ -166,14 +173,21 @@ internal sealed partial class MembersStep : InspectorStep
     }
 
     /// <summary>
-    ///     Opens an item of the object.
+    ///     Selects a member in the list and removes only the filters that hide it.
     /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="isNewWindow"><see langword="true" /> to open the item in a new window; otherwise, <see langword="false" />.</param>
-    public void Open(ItemRow item, bool isNewWindow)
+    /// <param name="member">The member.</param>
+    public void Find(MemberRow member)
     {
-        SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name }, isNewWindow);
+        if (SearchText.Length > 0 && !IsFound(member))
+        {
+            SearchText = string.Empty;
+        }
+
+        _options.Include(member);
+        _collapsedGroups.Remove(CreateGroups([member]).Single().Name);
+
+        Arrange();
+        ShowRow(member);
     }
 
     /// <summary>
@@ -189,7 +203,7 @@ internal sealed partial class MembersStep : InspectorStep
         try
         {
             Release(member.Show(await _objectReader.EvaluateAsync(_objectId, member.Member.Name, isInTransaction, _evaluations.Token)));
-            UpdateStatus();
+            UpdateSummary();
         }
         catch (OperationCanceledException) when (_evaluations.IsCancellationRequested)
         {
@@ -307,6 +321,12 @@ internal sealed partial class MembersStep : InspectorStep
         }
     }
 
+    private void Open(ItemRow item, bool isNewWindow)
+    {
+        SelectedRow = item;
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name }, isNewWindow);
+    }
+
     private async Task OpenPathAsync(MemberRow member, bool isNewWindow)
     {
         var cancellationToken = _evaluations.Token;
@@ -394,15 +414,21 @@ internal sealed partial class MembersStep : InspectorStep
         }
     }
 
-    private void UpdateStatus()
+    private void UpdateSummary()
     {
+        var failures = _members.Where(member => member.Member.State is MemberState.Failed).ToArray();
+        if (!failures.SequenceEqual(Failures))
+        {
+            Failures = failures;
+        }
+
         var times = _members.Select(member => member.Member.ComputationMilliseconds).OfType<double>().ToArray();
         Status = times.Length == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{times.Length:N0} {(times.Length == 1 ? "member" : "members")}, {times.Sum():N1} ms");
     }
 
     private void OnMemberReaderRowsRead(object? sender, EventArgs eventArgs)
     {
-        UpdateStatus();
+        UpdateSummary();
 
         if (SearchText.Length > 0)
         {
