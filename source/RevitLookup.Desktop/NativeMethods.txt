@@ -1,0 +1,15 @@
+EVENT_OBJECT_REORDER
+EVENT_SYSTEM_FOREGROUND
+GetForegroundWindow
+GetMonitorInfo
+GetNamedPipeServerProcessId
+GetWindow
+GetWindowLong
+GetWindowThreadProcessId
+HWND_TOP
+MonitorFromWindow
+SetWindowPos
+SetWinEventHook
+UnhookWinEvent
+WINDOW_EX_STYLE
+WINEVENT_OUTOFCONTEXT

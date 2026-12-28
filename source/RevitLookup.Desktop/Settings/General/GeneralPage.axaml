@@ -1,0 +1,108 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Settings.General.GeneralPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
+    xmlns:general="using:RevitLookup.Desktop.Settings.General"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="general:GeneralPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="ListBox.tiles">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" ColumnSpacing="8" />
+                </ItemsPanelTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.tiles ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Border.tile">
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected Border.tile">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="24">
+        <StackPanel Spacing="8">
+            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Theme" />
+            <ListBox Classes="tiles" AutomationProperties.Name="Theme" SelectedIndex="{Binding ThemeIndex}">
+                <ListBoxItem AutomationProperties.Name="{Binding SystemThemeName}">
+                    <StackPanel Spacing="8">
+                        <Border Classes="tile">
+                            <Viewbox>
+                                <Panel>
+                                    <ThemeVariantScope RequestedThemeVariant="Light">
+                                        <general:WindowSample />
+                                    </ThemeVariantScope>
+                                    <ThemeVariantScope RequestedThemeVariant="Dark">
+                                        <general:WindowSample Classes="dark" Clip="M 76,0 H 152 V 96 H 76 Z" />
+                                    </ThemeVariantScope>
+                                </Panel>
+                            </Viewbox>
+                        </Border>
+                        <TextBlock HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding SystemThemeName}" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Light">
+                    <StackPanel Spacing="8">
+                        <Border Classes="tile">
+                            <Viewbox>
+                                <ThemeVariantScope RequestedThemeVariant="Light">
+                                    <general:WindowSample />
+                                </ThemeVariantScope>
+                            </Viewbox>
+                        </Border>
+                        <TextBlock HorizontalAlignment="Center" Text="Light" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Dark">
+                    <StackPanel Spacing="8">
+                        <Border Classes="tile">
+                            <Viewbox>
+                                <ThemeVariantScope RequestedThemeVariant="Dark">
+                                    <general:WindowSample Classes="dark" />
+                                </ThemeVariantScope>
+                            </Viewbox>
+                        </Border>
+                        <TextBlock HorizontalAlignment="Center" Text="Dark" />
+                    </StackPanel>
+                </ListBoxItem>
+            </ListBox>
+        </StackPanel>
+
+        <ui:SettingsGroup Header="Window">
+            <ui:SettingsCard Header="Background" Description="{Binding $parent[Window].(appearance:WindowBackdrop.IsReplaced), Converter={x:Static appearance:WindowBackdrop.ToNote}}">
+                <ui:Segmented AutomationProperties.Name="Background" SelectedIndex="{Binding BackgroundIndex}">
+                    <ui:SegmentedItem Content="Solid" />
+                    <ui:SegmentedItem Content="Blur" />
+                    <ui:SegmentedItem Content="Acrylic" />
+                    <ui:SegmentedItem Content="Mica" />
+                </ui:Segmented>
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Windows accent color" Description="Buttons, links, and marks take the color from the personalization of Windows">
+                <ToggleSwitch AutomationProperties.Name="Windows accent color" IsChecked="{Binding HasWindowsAccentColor}" />
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Keep above Revit">
+                <ToggleSwitch AutomationProperties.Name="Keep above Revit" IsChecked="{Binding IsAboveRevit}" />
+            </ui:SettingsCard>
+            <ui:SettingsCard Header="Remember the window size">
+                <ToggleSwitch AutomationProperties.Name="Remember the window size" IsChecked="{Binding IsWindowSizeRemembered}" />
+            </ui:SettingsCard>
+        </ui:SettingsGroup>
+    </StackPanel>
+
+</UserControl>

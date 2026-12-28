@@ -1,0 +1,57 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Text.Json.Serialization.Metadata;
+using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Settings.General;
+
+namespace RevitLookup.Desktop.Settings;
+
+/// <summary>
+///     Contains extension members for <see cref="IServiceCollection" /> to add the settings.
+/// </summary>
+internal static class SettingsRegistration
+{
+    /// <summary>
+    ///     Defines extensions for <see cref="IServiceCollection" />.
+    /// </summary>
+    /// <param name="services">The <see cref="IServiceCollection" /> to add the services to.</param>
+    extension(IServiceCollection services)
+    {
+        /// <summary>
+        ///     Adds the settings files and the pages of the section Settings to the specified <see cref="IServiceCollection" />.
+        /// </summary>
+        /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
+        /// <remarks>The section shows the pages in the order of their registration.</remarks>
+        public IServiceCollection AddSettings()
+        {
+            services.AddSettingsFile("General.json", SettingsJsonContext.Default.GeneralSettings);
+            services.AddScoped<SettingsPageViewModel, GeneralPageViewModel>();
+
+            return services;
+        }
+
+        /// <summary>
+        ///     Adds a file with settings to the specified <see cref="IServiceCollection" />.
+        /// </summary>
+        /// <typeparam name="TSettings">The type of the settings.</typeparam>
+        /// <param name="fileName">The name of the file.</param>
+        /// <param name="typeInfo">The JSON contract of the settings.</param>
+        /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
+        public IServiceCollection AddSettingsFile<TSettings>(string fileName, JsonTypeInfo<TSettings> typeInfo) where TSettings : class, new()
+        {
+            return services.AddSingleton(provider => ActivatorUtilities.CreateInstance<SettingsFile<TSettings>>(provider, fileName, typeInfo));
+        }
+    }
+}

@@ -1,0 +1,21 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Modules.ModulesView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:modules="using:RevitLookup.Desktop.Modules"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="modules:ModulesViewModel">
+
+    <sections:SectionLayout Header="Modules">
+        <sections:SectionLayout.Details>
+            <Panel />
+        </sections:SectionLayout.Details>
+        <ui:EmptyState Header="Modules" Description="This section is in development">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="PuzzlePiece" />
+            </ui:EmptyState.Icon>
+        </ui:EmptyState>
+    </sections:SectionLayout>
+
+</UserControl>

@@ -1,0 +1,85 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Controls;
+using Avalonia.Input;
+using LookupFoundation.UI.Avalonia.Controls;
+using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Windows;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Settings.General;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class GeneralPageTests
+{
+    [Test]
+    public async Task Controls_Change_WritesSettings(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Settings);
+
+        // Act
+        window.FindVisible<ListBox>().Single(list => list.Classes.Contains("tiles")).SelectedIndex = 2;
+        window.FindVisible<Segmented>().Single().SelectedIndex = 3;
+        foreach (var toggle in window.FindVisible<ToggleSwitch>())
+        {
+            toggle.IsChecked = !toggle.IsChecked;
+        }
+
+        // Assert
+        await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current).IsEqualTo(new GeneralSettings
+        {
+            Theme = WindowTheme.Dark,
+            Background = WindowBackground.Mica,
+            HasWindowsAccentColor = false,
+            IsAboveRevit = false,
+            IsWindowSizeRemembered = true
+        });
+    }
+
+    [Test]
+    public async Task RestoreDefaults_ChangedSettings_UpdatesEachWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Settings);
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        var settings = desktop.GetService<SettingsFile<GeneralSettings>>();
+        settings.Update(current => current with { Theme = WindowTheme.Dark, Background = WindowBackground.Blur });
+        var indexesBefore = desktop.Windows.Select(GetIndexes).ToArray();
+
+        // Act
+        var button = window.FindVisible<Button>().Single(button => button.Content is "Restore Defaults");
+        button.Command!.Execute(null);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(indexesBefore).All(indexes => indexes is (2, 1));
+        await Assert.That(desktop.Windows.Select(GetIndexes)).All(indexes => indexes is (0, 0));
+        await Assert.That(settings.Current).IsEqualTo(new GeneralSettings());
+    }
+
+    private static (int ThemeIndex, int BackgroundIndex) GetIndexes(MainWindow window)
+    {
+        return (window.FindVisible<ListBox>().Single(list => list.Classes.Contains("tiles")).SelectedIndex, window.FindVisible<Segmented>().Single().SelectedIndex);
+    }
+}

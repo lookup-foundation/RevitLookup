@@ -12,4 +12,26 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-return 0;
+using System.Text;
+using RevitLookup.Cli.Commands;
+using RevitLookup.Cli.Sessions;
+
+var consoleEncoding = Console.OutputEncoding;
+
+if (OperatingSystem.IsWindows())
+{
+    // The default code page of a console has no signs for the names of many models
+    Console.OutputEncoding = Encoding.UTF8;
+}
+
+try
+{
+    return await CommandLine.RunAsync(args, InstalledRevit.FindVersion(), Console.Out, Console.Error, CancellationToken.None);
+}
+finally
+{
+    if (OperatingSystem.IsWindows())
+    {
+        Console.OutputEncoding = consoleEncoding;
+    }
+}

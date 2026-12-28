@@ -21,6 +21,9 @@ The window and the command line are separate processes that exchange data with t
 * Check the condition of a command only for the object that a person selects, never for each row of a tree.
 * A descriptor disables a member only if the member waits for the user, closes the document, changes the document, or invalidates the object.
 * `RevitLookup.Desktop` and `RevitLookup.Cli` compile with Native AOT and without warnings. Use a source generator in place of reflection.
+* Print the texts of the contracts in the command line. Never format a value of Revit in `RevitLookup.Cli`.
+* A command writes its data to the standard output and each message to the standard error. The exit code is 0 after a success, 1 after a failure, and 2 for a wrong command line.
+* Add a command or an option in the commit that implements its behavior.
 * Every type of the add-in and the descriptors compiles for every supported version of Revit.
 
 ## Code
@@ -78,7 +81,7 @@ Never change the following identifiers:
 
 * `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, the commands that require the interface of Revit, and the geometry in the views.
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects.
-* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, and the start of the window process.
+* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, and the registration of a Revit in the background process.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Playground` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
@@ -89,6 +92,8 @@ Never change the following identifiers:
 * `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members, and the time of the tree without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
+* `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, and the real executable.
+* `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the keys, the themes, the settings, and the place of the window.
 * `tests/RevitLookup.Playground.Tests` — the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.

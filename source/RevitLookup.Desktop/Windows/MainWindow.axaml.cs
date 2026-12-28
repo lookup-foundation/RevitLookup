@@ -1,0 +1,132 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.ComponentModel;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Navigation;
+using RevitLookup.Desktop.Sections;
+
+namespace RevitLookup.Desktop.Windows;
+
+/// <summary>
+///     Represents the window with the section bar and the sections.
+/// </summary>
+internal sealed partial class MainWindow : Window
+{
+    private readonly IReadOnlyDictionary<Section, NavigationItem> _items;
+    private readonly INavigationPageFactory? _viewFactory;
+    private readonly MainViewModel? _viewModel;
+    private readonly Dictionary<Section, Control> _views = [];
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="MainWindow" /> class.
+    /// </summary>
+    [UsedImplicitly(Reason = "Avalonia previewer")]
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        _items = SectionMenu.ItemsSource!
+            .Concat(SectionMenu.FooterItemsSource!)
+            .ToDictionary(item => (Section)item.Parameter!);
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="MainWindow" /> class.
+    /// </summary>
+    /// <param name="viewModel">The view model.</param>
+    /// <param name="viewFactory">The factory of the sections.</param>
+    public MainWindow(MainViewModel viewModel, INavigationPageFactory viewFactory) : this()
+    {
+        DataContext = viewModel;
+        _viewModel = viewModel;
+        _viewFactory = viewFactory;
+
+        ShowSection(viewModel.Section);
+        SectionMenu.PropertyChanged += OnSectionMenuPropertyChanged;
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
+    }
+
+    /// <inheritdoc />
+    protected override void OnKeyDown(KeyEventArgs eventArgs)
+    {
+        base.OnKeyDown(eventArgs);
+
+        if (eventArgs.Handled || _viewModel is null)
+        {
+            return;
+        }
+
+        switch (eventArgs.KeyModifiers, eventArgs.Key)
+        {
+            case (KeyModifiers.Control, >= Key.D1 and <= Key.D7):
+                _viewModel.Section = (Section)(eventArgs.Key - Key.D1);
+                break;
+            case (KeyModifiers.Control, Key.F):
+                FindLayout(_viewModel.Section)?.FocusSearch();
+                break;
+            case (KeyModifiers.None, Key.F4):
+                FindLayout(_viewModel.Section)?.ToggleDetails();
+                break;
+            case (KeyModifiers.Shift, Key.Enter):
+                _viewModel.OpenNewWindowCommand.Execute(null);
+                break;
+            default:
+                return;
+        }
+
+        eventArgs.Handled = true;
+    }
+
+    private void OnSectionMenuPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.Property == NavigationMenu.SelectedItemProperty && eventArgs.NewValue is NavigationItem item)
+        {
+            _viewModel!.Section = (Section)item.Parameter!;
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(MainViewModel.Section))
+        {
+            ShowSection(_viewModel!.Section);
+        }
+    }
+
+    private void ShowSection(Section section)
+    {
+        if (!_views.ContainsKey(section))
+        {
+            var view = _viewFactory!.Create(_items[section].PageType!);
+            _views.Add(section, view);
+            SectionHost.Children.Add(view);
+        }
+
+        foreach (var (key, view) in _views)
+        {
+            view.IsVisible = key == section;
+        }
+
+        SectionMenu.SelectedItem = _items[section];
+    }
+
+    private SectionLayout? FindLayout(Section section)
+    {
+        return _views[section].FindDescendantOfType<SectionLayout>();
+    }
+}

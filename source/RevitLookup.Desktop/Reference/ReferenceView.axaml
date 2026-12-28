@@ -1,0 +1,24 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Reference.ReferenceView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:reference="using:RevitLookup.Desktop.Reference"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="reference:ReferenceViewModel">
+
+    <sections:SectionLayout Header="Reference">
+        <sections:SectionLayout.Side>
+            <Panel />
+        </sections:SectionLayout.Side>
+        <sections:SectionLayout.Details>
+            <Panel />
+        </sections:SectionLayout.Details>
+        <ui:EmptyState Header="Reference" Description="This section is in development">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="Library" />
+            </ui:EmptyState.Icon>
+        </ui:EmptyState>
+    </sections:SectionLayout>
+
+</UserControl>

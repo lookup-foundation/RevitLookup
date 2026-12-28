@@ -1,0 +1,70 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Contracts.Background;
+using RevitLookup.Playground;
+using RevitLookup.Playground.Model.Elements;
+
+namespace RevitLookup.Cli.Tests;
+
+/// <summary>
+///     Represents an emulated Revit with its registration in the table.
+/// </summary>
+internal sealed class TestRevit : IDisposable
+{
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="TestRevit" /> class.
+    /// </summary>
+    /// <param name="revitVersion">The version, which is a part of the name of the pipe.</param>
+    /// <param name="processId">The identifier of the process in the table.</param>
+    /// <param name="executablePath">The path of the background process.</param>
+    /// <param name="timeProvider">The clock of the attempts.</param>
+    /// <param name="logger">The logger of the registration.</param>
+    public TestRevit(string revitVersion, int processId, string executablePath, TimeProvider timeProvider, ILogger logger)
+    {
+        ProcessId = processId;
+        Addin = new EmulatedAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+        Registration = new SessionRegistration(executablePath, new TestSession(Addin.CommandSession, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
+        Completion = Task.Run(Registration.RunAsync);
+    }
+
+    /// <summary>
+    ///     Gets the identifier of the process in the table.
+    /// </summary>
+    public int ProcessId { get; }
+
+    /// <summary>
+    ///     Gets the emulated add-in.
+    /// </summary>
+    public EmulatedAddin Addin { get; }
+
+    /// <summary>
+    ///     Gets the registration.
+    /// </summary>
+    public SessionRegistration Registration { get; }
+
+    /// <summary>
+    ///     Gets the task that completes when the registration ends.
+    /// </summary>
+    public Task Completion { get; }
+
+    /// <inheritdoc />
+    /// <remarks>The pipes close, as they do when Revit closes or crashes.</remarks>
+    public void Dispose()
+    {
+        Registration.Dispose();
+    }
+}

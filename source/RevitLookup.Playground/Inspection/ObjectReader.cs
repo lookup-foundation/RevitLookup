@@ -106,7 +106,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         if (objectPath.Parts is [.. var ownerParts, { Name: "Parameters", IsIndex: false }, { IsIndex: true, Index: null } parameterPart])
         {
             var element = Follow(openObject, ownerParts);
-            var parameter = members.GetMembers(element.Item).FirstOrDefault(member => member.Parameter?.Name == parameterPart.Name);
+            var parameter = members.GetMembers(element.Item).FirstOrDefault(member => member.Parameter?.HasKey(parameterPart.Name) is true);
 
             return (element, parameter ?? throw NotFound(parameterPart.Text));
         }
@@ -261,13 +261,14 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         {
             SampleObject item => objects.Open(item, GetPath(owner, member), owner),
             SampleCollection collection => OpenCollection(owner, member, collection),
+            InspectedValue and ColorValue color => objects.Open(new SampleColor(color), GetPath(owner, member), owner),
             _ => throw NotFound(part.Text)
         };
     }
 
     private OpenObject SelectItem(OpenObject collection, PathPart part)
     {
-        return (part.Index is { } index ? OpenItems(collection).ElementAtOrDefault(index) : OpenItems(collection).FirstOrDefault(item => item.Item.Name == part.Name)) ?? throw NotFound(part.Text);
+        return (part.Index is { } index ? OpenItems(collection).ElementAtOrDefault(index) : OpenItems(collection).FirstOrDefault(item => item.Item is SampleParameter parameter ? parameter.HasKey(part.Name) : item.Item.Name == part.Name)) ?? throw NotFound(part.Text);
     }
 
     private SampleValue GetValue(OpenObject owner, ObjectMember member)

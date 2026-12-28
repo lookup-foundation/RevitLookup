@@ -90,8 +90,14 @@ public sealed class AddinServer : IDisposable
         _rpc.Dispose();
     }
 
+    /// <summary>
+    ///     Adds the implementation of a contract to a connection.
+    /// </summary>
+    /// <typeparam name="TContract">The interface of the contract.</typeparam>
+    /// <param name="rpc">The connection before its start.</param>
+    /// <param name="implementation">The implementation, or <see langword="null" /> if this process has none.</param>
 #if NET
-    private static void AddContract<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)] TContract>(ContractRpc rpc, TContract? implementation) where TContract : class, IShapeable<TContract>
+    internal static void AddContract<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)] TContract>(ContractRpc rpc, TContract? implementation) where TContract : class, IShapeable<TContract>
     {
         if (implementation is not null)
         {
@@ -99,7 +105,7 @@ public sealed class AddinServer : IDisposable
         }
     }
 #else
-    private static void AddContract<TContract>(ContractRpc rpc, TContract? implementation) where TContract : class
+    internal static void AddContract<TContract>(ContractRpc rpc, TContract? implementation) where TContract : class
     {
         if (implementation is not null)
         {

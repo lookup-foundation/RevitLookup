@@ -32,6 +32,8 @@ internal sealed class EmulatedInspectionTests
     [Arguments($"{Wall}.WallType", "Autodesk.Revit.DB.WallType", "Interior - Partition")]
     [Arguments($"{Wall}.WallType.GetCompoundStructure()", "Autodesk.Revit.DB.CompoundStructure", "CompoundStructure")]
     [Arguments($"{Wall}.Parameters[\"Length\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
+    [Arguments($"{Wall}.Parameters[\"CURVE_ELEM_LENGTH\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
+    [Arguments("575211.Color", "Autodesk.Revit.DB.Color", "#AA5C46")]
     [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[1]", "Autodesk.Revit.DB.PlanarFace", "Interior")]
     [Arguments($"{Room}.Level", "Autodesk.Revit.DB.Level", "Level 1")]
     [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Level 1")]

@@ -1,0 +1,44 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- No designer preview: the file contains only brushes -->
+
+    <!-- An island is lighter than the window in the light theme and darker in the dark one -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <StaticResource x:Key="WindowFillBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
+            <StaticResource x:Key="IslandFillBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
+            <StaticResource x:Key="IslandStrokeBrush" ResourceKey="CardStrokeColorDefaultBrush" />
+
+            <!-- The selected row of the library has the fill of a row under the pointer, which is invisible on a white island -->
+            <StaticResource x:Key="RowFillSelectedBrush" ResourceKey="ControlAltFillColorQuarternaryBrush" />
+
+            <StaticResource x:Key="NavigationMenuItemBackgroundPointerOver" ResourceKey="ControlAltFillColorTertiaryBrush" />
+            <StaticResource x:Key="NavigationMenuItemBackgroundSelected" ResourceKey="ControlAltFillColorTertiaryBrush" />
+            <StaticResource x:Key="NavigationMenuItemBackgroundSelectedPointerOver" ResourceKey="ControlAltFillColorTertiaryBrush" />
+
+            <StaticResource x:Key="SettingsGroupFillBrush" ResourceKey="ControlAltFillColorSecondaryBrush" />
+            <StaticResource x:Key="SettingsCardBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="SettingsGroupBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="SettingsGroupItemBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <StaticResource x:Key="WindowFillBrush" ResourceKey="SolidBackgroundFillColorQuarternaryBrush" />
+            <StaticResource x:Key="IslandFillBrush" ResourceKey="SolidBackgroundFillColorSecondaryBrush" />
+            <StaticResource x:Key="IslandStrokeBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+
+            <StaticResource x:Key="RowFillSelectedBrush" ResourceKey="ControlAltFillColorQuarternaryBrush" />
+
+            <StaticResource x:Key="NavigationMenuItemBackgroundPointerOver" ResourceKey="ControlAltFillColorTertiaryBrush" />
+            <StaticResource x:Key="NavigationMenuItemBackgroundSelected" ResourceKey="ControlAltFillColorTertiaryBrush" />
+            <StaticResource x:Key="NavigationMenuItemBackgroundSelectedPointerOver" ResourceKey="ControlAltFillColorTertiaryBrush" />
+
+            <StaticResource x:Key="SettingsGroupFillBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
+            <StaticResource x:Key="SettingsCardBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="SettingsGroupBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="SettingsGroupItemBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+</ResourceDictionary>

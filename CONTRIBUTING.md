@@ -177,6 +177,40 @@ You can change the state of Revit while the window runs:
 | Revit    | Delay                     | Delays each response.                                                                                                          |
 | Revit    | Dialog, Command           | Blocks the requests of the window. A request fails after 30 seconds.                                                           |
 
+### Running a command without Revit
+
+The playground registers its emulated Revit for the command line in the same way as the add-in.
+
+1. Start the `RevitLookup.Playground` project.
+2. Set the `REVITLOOKUP_REVIT` variable to the version on the **Revit** tab of the playground.
+   In bash:
+
+   ```shell
+   export REVITLOOKUP_REVIT=2027
+   ```
+
+   In PowerShell:
+
+   ```powershell
+   $env:REVITLOOKUP_REVIT = "2027"
+   ```
+
+3. Run a command:
+
+   ```shell
+   dotnet run --project source/RevitLookup.Cli -- session list
+   dotnet run --project source/RevitLookup.Cli -- find Brick --category Walls
+   ```
+
+The first command prints the process of the playground and its document.
+The second one prints the identifiers of the walls, which you can pass to `get` and `set`.
+
+In an installed RevitLookup, the command line finds the version in the add-in next to it.
+The variable replaces this version.
+
+The playground and the add-in start `RevitLookup.Cli` as a background process.
+It contains the table of the open Revit processes and ends five minutes after the last connection.
+
 ### Running the add-in
 
 You need Windows and an installed Revit.
@@ -243,6 +277,20 @@ In the preceding code:
 
 - `Connect` returns the stream of the client.
 - `Revit` contains the state that the test changes.
+
+`RevitLookup.Cli.Tests` runs the commands against the emulated Revit.
+Several tests start the real executable as a command and as the background process.
+
+`RevitLookup.Desktop.Tests` checks the window with an emulated Revit.
+Avalonia draws the window in memory, and these tests need no display.
+
+The tests of the contracts and the playground start the real window process.
+On Linux, this process requires a display.
+On a server, run the tests in a virtual display:
+
+```shell
+xvfb-run --auto-servernum dotnet test
+```
 
 ### Benchmarks
 
@@ -347,6 +395,7 @@ The workflow reads the following secrets of the repository:
 | `A compatible .NET SDK was not found`                                            | Install the SDK version that [global.json](global.json) selects.                                                                            |
 | `error NU1301` with `401 (Unauthorized)` for `nuget.pkg.github.com`              | Add your token to the [package source](#package-source).                                                                                    |
 | `The target Revit version cannot be resolved` for a build or a test of a project | Run the command for the solution, or add the version to the configuration: `-c Debug.R27`.                                                  |
+| `error MSB3027` or `error MSB3021` for `RevitLookup.Cli.exe`                     | The background process uses the file. Close Revit and the playground, then end `RevitLookup.Cli` in the Task Manager or wait five minutes.  |
 | A test reports a reference that you removed                                      | The files of another version of Revit are out of date. Run the [build pipeline](#build-pipeline) or delete the `obj` folder of the project. |
 | `warning : Method … not found in merged type`                                    | Ignore the warning: ILRepack prints it for the add-in of Revit 2021–2026, and the merged assembly contains the method.                      |
 | `warning : Method reference is used with definition return type / parameter`     | Ignore the warning: ILRepack prints it for the add-in of Revit 2021–2026.                                                                   |

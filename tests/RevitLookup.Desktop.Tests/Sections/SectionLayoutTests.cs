@@ -1,0 +1,111 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Controls;
+using Avalonia.Input;
+using RevitLookup.Desktop.Sections;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Sections;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class SectionLayoutTests
+{
+    [Test]
+    public async Task IsDetailsVisible_WidthChanges_HasChoiceForEachWidth(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1200, height: 800);
+        var isVisibleInWideWindow = window.Layout.IsDetailsVisible;
+
+        // Act
+        window.Resize(width: 900, height: 800);
+        var isVisibleInNarrowWindow = window.Layout.IsDetailsVisible;
+        window.Press(PhysicalKey.F4);
+        window.Resize(width: 1200, height: 800);
+        window.Press(PhysicalKey.F4);
+        var isVisibleAfterKey = window.Layout.IsDetailsVisible;
+        window.Resize(width: 900, height: 800);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isVisibleInWideWindow).IsTrue();
+            await Assert.That(isVisibleInNarrowWindow).IsFalse();
+            await Assert.That(isVisibleAfterKey).IsFalse();
+            await Assert.That(window.Layout.IsDetailsVisible).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task IsDetailsVisible_NarrowestWindow_PreservesMinimumOfEachIsland(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(window.MinWidth, window.MinHeight);
+
+        // Act
+        window.Press(PhysicalKey.F4);
+
+        // Assert
+        var islands = window.FindIslands();
+
+        await Assert.That(islands).Count().IsEqualTo(3);
+        await Assert.That(islands.Select(island => island.Width)).All(width => width >= 170);
+        await Assert.That(islands[^1].Right).IsEqualTo(window.MinWidth - 4);
+    }
+
+    [Test]
+    public async Task Splitter_ArrowKeys_ChangeWidthOfIsland(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1200, height: 800);
+        var width = window.FindIslands()[0].Width;
+        window.FindVisible<GridSplitter>().First().Focus();
+
+        // Act
+        window.Press(PhysicalKey.ArrowLeft);
+        var changedWidth = window.FindIslands()[0].Width;
+        window.Open(Section.About);
+        window.Open(Section.Model);
+
+        // Assert
+        await Assert.That(changedWidth).IsLessThan(width);
+        await Assert.That(window.FindIslands()[0].Width).IsEqualTo(changedWidth);
+    }
+
+    [Test]
+    public async Task FocusSearch_ControlAndF_FocusesSearchOfSection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var searchBox = new TextBox();
+        window.Layout.Tools = searchBox;
+        window.Layout.SearchBox = searchBox;
+        ConnectedDesktop.Settle();
+
+        // Act
+        window.Press(PhysicalKey.F, RawInputModifiers.Control);
+
+        // Assert
+        await Assert.That(searchBox.IsFocused).IsTrue();
+    }
+}

@@ -1,0 +1,163 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Cli.Background;
+using RevitLookup.Cli.Commands;
+using RevitLookup.Cli.Sessions;
+using RevitLookup.Contracts.Background;
+
+namespace RevitLookup.Cli.Tests;
+
+/// <summary>
+///     Runs the background process on a thread of the test and connects emulated Revit processes to it.
+/// </summary>
+internal sealed class TestTable : IDisposable
+{
+    private readonly List<TestRevit> _openRevits = [];
+    private readonly CancellationTokenSource _stop = new();
+    private readonly Thread _thread;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="TestTable" /> class.
+    /// </summary>
+    public TestTable()
+    {
+        _thread = new Thread(() => BackgroundProcess.Run(RevitVersion, TimeProvider, NullLogger.Instance, _stop.Token)) { IsBackground = true };
+        _thread.Start();
+    }
+
+    /// <summary>
+    ///     Gets the version, which no other test uses.
+    /// </summary>
+    public string RevitVersion { get; } = CreateVersion();
+
+    /// <summary>
+    ///     Gets the clock of the background process.
+    /// </summary>
+    public FakeTimeProvider TimeProvider { get; } = new();
+
+    /// <summary>
+    ///     Gets a value indicating whether the background process runs.
+    /// </summary>
+    public bool IsRunning => _thread.IsAlive;
+
+    /// <summary>
+    ///     Creates a version that no other test uses.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public static string CreateVersion()
+    {
+        return $"{Guid.NewGuid():N}";
+    }
+
+    /// <summary>
+    ///     Opens a Revit and waits until the table contains its row.
+    /// </summary>
+    /// <param name="processId">The identifier of the process in the table.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the emulated Revit.
+    /// </returns>
+    public async Task<TestRevit> OpenRevitAsync(int processId, CancellationToken cancellationToken)
+    {
+        await WaitAsync(() => BackgroundInstance.Exists(BackgroundPipe.CreateName(RevitVersion)), cancellationToken);
+
+        var revit = new TestRevit(RevitVersion, processId, CliExecutable.Path, TimeProvider, NullLogger.Instance);
+        _openRevits.Add(revit);
+        await WaitForSessionsAsync(RevitVersion, sessions => sessions.Any(session => session.ProcessId == processId), cancellationToken);
+
+        return revit;
+    }
+
+    /// <summary>
+    ///     Runs a command in the process of the test.
+    /// </summary>
+    /// <param name="arguments">The arguments of the command line.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous command.
+    ///     The task result contains the exit code and the output.
+    /// </returns>
+    public Task<CommandResult> RunAsync(string[] arguments, CancellationToken cancellationToken)
+    {
+        return RunAsync(RevitVersion, arguments, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Runs a command in the process of the test.
+    /// </summary>
+    /// <param name="revitVersion">The version of Revit, or <see langword="null" /> if the program has no add-in.</param>
+    /// <param name="arguments">The arguments of the command line.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous command.
+    ///     The task result contains the exit code and the output.
+    /// </returns>
+    public static async Task<CommandResult> RunAsync(string? revitVersion, string[] arguments, CancellationToken cancellationToken)
+    {
+        await using var output = new StringWriter();
+        await using var error = new StringWriter();
+        var exitCode = await CommandLine.RunAsync(arguments, revitVersion, output, error, cancellationToken);
+
+        return new CommandResult(exitCode, output.ToString(), error.ToString());
+    }
+
+    /// <summary>
+    ///     Waits until the table has the expected rows.
+    /// </summary>
+    /// <param name="revitVersion">The version of Revit.</param>
+    /// <param name="isExpected">The function that checks the rows.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous wait.</returns>
+    public static Task WaitForSessionsAsync(string revitVersion, Func<IReadOnlyList<OpenSession>, bool> isExpected, CancellationToken cancellationToken)
+    {
+        var connector = new RevitConnector(revitVersion);
+
+        return WaitAsync(async () => isExpected(await connector.GetSessionsAsync(cancellationToken)), cancellationToken);
+    }
+
+    /// <summary>
+    ///     Waits until a condition is met.
+    /// </summary>
+    /// <param name="isMet">The function that checks the condition.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous wait.</returns>
+    public static Task WaitAsync(Func<bool> isMet, CancellationToken cancellationToken)
+    {
+        return WaitAsync(() => Task.FromResult(isMet()), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        foreach (var revit in _openRevits)
+        {
+            revit.Dispose();
+        }
+
+        _stop.Cancel();
+        _thread.Join();
+    }
+
+    private static async Task WaitAsync(Func<Task<bool>> isMet, CancellationToken cancellationToken)
+    {
+        while (!await isMet())
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
+        }
+    }
+}

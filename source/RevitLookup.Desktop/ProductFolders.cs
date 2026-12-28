@@ -1,0 +1,40 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+namespace RevitLookup.Desktop;
+
+/// <summary>
+///     Represents the folders with the files that the window process writes.
+/// </summary>
+internal sealed record ProductFolders
+{
+    /// <summary>
+    ///     Gets the folders of the current user.
+    /// </summary>
+    public static ProductFolders CurrentUser { get; } = new()
+    {
+        RoamingPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RevitLookup"),
+        LocalPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RevitLookup")
+    };
+
+    /// <summary>
+    ///     Gets or initializes the folder of the settings, which move with the user to another computer.
+    /// </summary>
+    public required string RoamingPath { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the folder of the logs, which belong to this computer.
+    /// </summary>
+    public required string LocalPath { get; init; }
+}
