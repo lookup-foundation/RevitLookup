@@ -125,7 +125,7 @@ internal sealed class ItemsStep : InspectorStep
         switch (_target)
         {
             case CollectionTarget collection:
-                await _items.LoadAsync(collection.ObjectId, cancellationToken);
+                await _items.LoadAsync(collection.ObjectId, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
                 break;
             case SelectionTarget selection:
                 _items.Show(selection.SelectedIds);

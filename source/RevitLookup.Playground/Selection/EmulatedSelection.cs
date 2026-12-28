@@ -196,18 +196,18 @@ internal sealed class EmulatedSelection : ISelection
 
         return kind switch
         {
-            PickKind.Face => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Faces[0]"),
-            PickKind.Edge => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Edges[0]"),
-            PickKind.Point => _reader.Open($"{wall.Id}.Location.Curve.GetEndPoint()[0]"),
+            PickKind.Face => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Faces[0]", document),
+            PickKind.Edge => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Edges[0]", document),
+            PickKind.Point => _reader.Open($"{wall.Id}.Location.Curve.GetEndPoint()[0]", document),
             PickKind.SubElement => _objects.Open(document.GetOpenings(wall).FirstOrDefault() ?? wall),
-            PickKind.LinkedElement => document.GetElements("RVT Links") is [var link, ..] ? _objects.Open(link) : null,
+            PickKind.LinkedElement => document.GetElements("RVT Links") is [var link, ..] ? _objects.Open(document.GetLinkedDocument(link).Walls[0]) : null,
             _ => null
         };
     }
 
     private OpenObject GetSelectableObject(string id)
     {
-        var openObject = _objects.Get(id, _revit.Session.Document);
+        var openObject = _objects.Get(id);
 
         return openObject.Item is SampleElement || _reader.CanSelectGeometry(openObject) ? openObject : throw new ContractException(new NotFoundError { MissingPart = id });
     }
@@ -227,7 +227,7 @@ internal sealed class EmulatedSelection : ISelection
 
     private void RemoveMissingObjects()
     {
-        SelectObjects(_selectedObjects.Where(selectedObject => selectedObject.Exists(_revit.Session.Document)).ToArray());
+        SelectObjects(_selectedObjects.Where(static selectedObject => selectedObject.Exists).ToArray());
     }
 
     private sealed record PendingPick(PickKind Kind, TaskCompletionSource<OpenObject?> Completion);

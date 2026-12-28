@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using LookupEngine;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Enums;
@@ -108,6 +109,20 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
         if (step is ItemStep)
         {
             return composer.ReadItem(model.GetItemSource(Source.Value), Source.Document, MemberPath.Parse(step.ToString()));
+        }
+
+        // The path of an element in a linked document contains the document
+        if (Source.Value is TDocument document && long.TryParse(step.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId))
+        {
+            return model.FindElement(document, elementId) is not { } element ? null : new DecomposedMember
+            {
+                Name = step.ToString(),
+                Depth = 0,
+                DeclaringTypeName = typeof(TDocument).Name,
+                DeclaringTypeFullName = typeof(TDocument).ToString(),
+                State = MemberState.Evaluated,
+                Value = composer.ReadValue(element, document)
+            };
         }
 
         var member = _members.Find(step.ToString());

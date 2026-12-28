@@ -51,6 +51,16 @@ internal sealed class SampleDocument(string id)
     public Dictionary<long, SampleElement> Elements { get; } = [];
 
     /// <summary>
+    ///     Gets or initializes the document with the link, or <see langword="null" /> if the document isn't linked.
+    /// </summary>
+    internal SampleDocument? Host { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the ID of the link in <see cref="Host" />.
+    /// </summary>
+    internal long LinkId { get; init; }
+
+    /// <summary>
     ///     Gets or sets a value indicating whether the document is open.
     /// </summary>
     public bool IsOpen { get; set; } = true;
@@ -174,6 +184,20 @@ internal class SampleElement
     ///     Gets the parameters by their names.
     /// </summary>
     internal Dictionary<string, ProjectValue> Parameters { get; } = [];
+}
+
+/// <summary>
+///     Represents the place of a linked document.
+/// </summary>
+/// <param name="document">The linked document.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+internal sealed class SampleLink(SampleDocument document) : SampleElement
+{
+    /// <summary>
+    ///     Gets the linked document.
+    /// </summary>
+    /// <remarks>The member of Revit is a method. The add-in calls the methods of .NET and of the Revit API, therefore the sample has a property.</remarks>
+    public SampleDocument GetLinkDocument => document;
 }
 
 /// <summary>

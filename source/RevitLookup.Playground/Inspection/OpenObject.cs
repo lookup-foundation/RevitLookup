@@ -63,12 +63,7 @@ internal sealed record OpenObject
     }
 
     /// <summary>
-    ///     Determines whether Revit contains the object.
+    ///     Gets a value indicating whether the document of the object is open and contains its element.
     /// </summary>
-    /// <param name="activeDocument">The document that is open in Revit, or <see langword="null" /> if no document is open.</param>
-    /// <returns><see langword="false" /> if the document is closed or the element is deleted; otherwise, <see langword="true" />.</returns>
-    public bool Exists(SampleDocument? activeDocument)
-    {
-        return (Document is null || Document == activeDocument) && Element is not { IsDeleted: true };
-    }
+    public bool Exists => Document?.Host is not { IsClosed: true } && Element is not { IsDeleted: true };
 }

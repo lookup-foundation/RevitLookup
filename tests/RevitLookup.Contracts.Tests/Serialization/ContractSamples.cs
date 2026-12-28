@@ -84,6 +84,8 @@ internal static class ContractSamples
 
         yield return (new GetRootsRequest { Grouping = TreeGrouping.Category }, """{"grouping":"category"}""");
         yield return (new GetChildrenRequest { RowId = "r:7", Skip = 100, Take = 50 }, """{"rowId":"r:7","skip":100,"take":50}""");
+        yield return (new GetBranchesRequest { ObjectIds = ["o:57", "o:58"], Grouping = TreeGrouping.Level }, """{"objectIds":["o:57","o:58"],"grouping":"level"}""");
+        yield return (new GetBranchesResult { Branches = [new ObjectBranch { Rows = [new BranchRow { Index = 0, RowId = "r:1" }, new BranchRow { Index = 214, RowId = "r:8" }] }, new ObjectBranch { Rows = [] }] }, """{"branches":[{"rows":[{"index":0,"rowId":"r:1"},{"index":214,"rowId":"r:8"}]},{"rows":[]}]}""");
         yield return (new FindRowsRequest { Text = "wall", Skip = 0, Take = 50 }, """{"text":"wall","skip":0,"take":50}""");
         yield return (new TreeRows { Rows = [new TreeRow { RowId = "r:8", Name = "Interior - Partition", Description = "850211", ObjectId = "o:41", ChildCount = 0 }], Skip = 100, TotalCount = 101 }, """{"rows":[{"rowId":"r:8","name":"Interior - Partition","description":"850211","objectId":"o:41","childCount":0}],"skip":100,"totalCount":101}""");
 

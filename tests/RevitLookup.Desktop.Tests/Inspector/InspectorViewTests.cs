@@ -24,6 +24,7 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
@@ -752,7 +753,7 @@ internal sealed class InspectorViewTests
         var openObjects = desktop.GetService<OpenObjects>();
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        var countOfWall = openObjects.Count;
+        var countOfWall = CountValues();
 
         // Act
         for (var index = 1; index <= 3; index++)
@@ -765,7 +766,10 @@ internal sealed class InspectorViewTests
 
         // Assert
         await Assert.That(countOfWall).IsGreaterThan(1);
-        await Assert.That(openObjects.Count).IsBetween(countOfWall - 5, countOfWall + 5).Because("the walls have almost the same number of values with an identifier");
+        await Assert.That(CountValues()).IsBetween(countOfWall - 5, countOfWall + 5).Because("the walls have almost the same number of values with an identifier");
+
+        // The tree has the page of each wall
+        int CountValues() => openObjects.Count - window.Explorer.Tree.LoadedRows.Count(row => row.Content!.ObjectId is not null);
     }
 
     [Test]

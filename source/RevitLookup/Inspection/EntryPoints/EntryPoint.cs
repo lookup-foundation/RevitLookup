@@ -37,9 +37,29 @@ internal sealed record EntryPoint(string Name, string Path)
     public string? ChildLabel { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the path of the collection with the children, or <see langword="null" /> if the paths of the children start with <see cref="Path" />.
+    /// </summary>
+    public string? ChildPath { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the function that lists the children, or <see langword="null" /> if the entry point has none.
     /// </summary>
     public Func<IReadOnlyList<EntryPoint>>? GetChildren { get; init; }
+
+    /// <summary>
+    ///     Checks whether a path starts with the entry point or with its children.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <returns><see langword="true" /> if the path starts with <see cref="Path" /> or <see cref="ChildPath" />; otherwise, <see langword="false" />.</returns>
+    public bool Contains(string path)
+    {
+        return IsStart(Path) || (ChildPath is not null && IsStart(ChildPath));
+
+        bool IsStart(string start)
+        {
+            return path.StartsWith(start, StringComparison.Ordinal) && (path.Length == start.Length || path[start.Length] is '.' or '[');
+        }
+    }
 
     /// <summary>
     ///     Finds the entry point at a path.

@@ -108,9 +108,42 @@ internal sealed class EmulatedConnection : IDisposable
     }
 
     /// <summary>
+    ///     Reads the active view and the groups of a document.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="grouping">The grouping of the elements.</param>
+    /// <param name="documentIndex">The number of the documents before the document.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the rows.
+    /// </returns>
+    public async Task<IReadOnlyList<TreeRow>> GetGroupsAsync(CancellationToken cancellationToken, TreeGrouping grouping = TreeGrouping.Category, int documentIndex = 0)
+    {
+        var roots = await Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, cancellationToken);
+
+        return await GetChildrenAsync(roots.Rows[documentIndex], cancellationToken);
+    }
+
+    /// <summary>
+    ///     Reads all children of a row.
+    /// </summary>
+    /// <param name="row">The row.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the rows.
+    /// </returns>
+    public async Task<IReadOnlyList<TreeRow>> GetChildrenAsync(TreeRow row, CancellationToken cancellationToken)
+    {
+        var children = await Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = row.RowId, Skip = 0, Take = int.MaxValue }, cancellationToken);
+
+        return children.Rows;
+    }
+
+    /// <summary>
     ///     Reads all children of a branch with a name.
     /// </summary>
-    /// <param name="name">The name of the branch on the first level.</param>
+    /// <param name="name">The name of the group in the document, or the name of a row on the first level.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous request.
@@ -119,10 +152,9 @@ internal sealed class EmulatedConnection : IDisposable
     public async Task<IReadOnlyList<TreeRow>> GetChildrenAsync(string name, CancellationToken cancellationToken)
     {
         var roots = await Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken);
-        var branch = roots.Rows.Single(row => row.Name == name && row.ChildCount > 0);
-        var children = await Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = branch.RowId, Skip = 0, Take = branch.ChildCount }, cancellationToken);
+        var groups = await GetGroupsAsync(cancellationToken);
 
-        return children.Rows;
+        return await GetChildrenAsync(roots.Rows.Concat(groups).Single(row => row.Name == name && row.ChildCount > 0), cancellationToken);
     }
 
     /// <inheritdoc />

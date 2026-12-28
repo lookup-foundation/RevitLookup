@@ -35,7 +35,7 @@ internal sealed class EmulatedTree : ITree
     /// <summary>
     ///     Initializes a new instance of the <see cref="EmulatedTree" /> class.
     /// </summary>
-    /// <param name="revit">The Revit with the document.</param>
+    /// <param name="revit">The Revit with the documents.</param>
     /// <param name="queue">The queue of the requests.</param>
     /// <param name="objects">The open objects.</param>
     /// <param name="reader">The reader of the objects.</param>
@@ -68,21 +68,39 @@ internal sealed class EmulatedTree : ITree
     }
 
     /// <inheritdoc />
+    public Task<GetBranchesResult> GetBranchesAsync(GetBranchesRequest request, CancellationToken cancellationToken)
+    {
+        return _queue.RunAsync(() => new GetBranchesResult { Branches = GetTree(request.Grouping).FindBranches([..request.ObjectIds.Select(FindObject)]) }, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<TreeRows> FindAsync(FindRowsRequest request, CancellationToken cancellationToken)
     {
         return _queue.RunAsync(() => CreateRows(Find(request.Text).Root, request.Skip, request.Take), cancellationToken);
     }
 
+    private OpenObject? FindObject(string id)
+    {
+        try
+        {
+            return _objects.Get(id);
+        }
+        catch (ContractException exception) when (exception.Error is ObjectDeletedError or DocumentClosedError)
+        {
+            return null;
+        }
+    }
+
     private FoundTree Find(string text)
     {
-        return new FoundTree(text, GetTree(TreeGrouping.Category), _revit.Session.Document, FindByPath);
+        return new FoundTree(text, GetTree(TreeGrouping.Category), FindByPath);
     }
 
     private SampleObject? FindByPath(string path)
     {
         try
         {
-            return _reader.Open(path).Item;
+            return _reader.Open(path, _revit.Session.Document).Item;
         }
         catch (ContractException)
         {
@@ -138,15 +156,15 @@ internal sealed class EmulatedTree : ITree
     private TreeRow CreateRow(SampleObject item, TreeBranch parent)
     {
         var element = item as SampleElement;
-        var hasRepeatedName = element is not null && element.Name.Equals(parent.Name, StringComparison.OrdinalIgnoreCase);
+        var hasRepeatedName = element is not null && item.Title.Equals(parent.Name, StringComparison.OrdinalIgnoreCase);
 
         // Only the path in the search finds an object without a key
-        var openObject = item.Key is null ? _reader.Open(FoundTree.FindText(parent.Id)!) : _objects.Open(item);
+        var openObject = item.Key is null ? _reader.Open(FoundTree.FindText(parent.Id)!, _revit.Session.Document) : _objects.Open(item);
 
         return new TreeRow
         {
-            RowId = $"{parent.Id}/{item.Key}",
-            Name = hasRepeatedName ? element!.Key : item.Name,
+            RowId = parent.GetRowId(item),
+            Name = hasRepeatedName ? element!.Key : item.Title,
             Description = hasRepeatedName ? element!.Mark : item.Description,
             ObjectId = openObject.Id,
             ChildCount = 0

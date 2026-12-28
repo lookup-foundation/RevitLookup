@@ -81,11 +81,52 @@ internal sealed class ExplorerTree : IDisposable
     public IReadOnlyList<ExplorerRow> SelectedRows => [..Selection.SelectedItems.OfType<ExplorerRow>()];
 
     /// <summary>
+    ///     Gets a value indicating whether the first level is loaded.
+    /// </summary>
+    public bool HasFirstLevel => Root.TotalCount is not null;
+
+    /// <summary>
+    ///     Gets the state of each row in the first level.
+    /// </summary>
+    /// <value><see langword="true" /> for an expanded row.</value>
+    public IReadOnlyList<bool> RootExpansions => HasFirstLevel ? [..Root.Children.Select(IsExpanded)] : [];
+
+    /// <summary>
     ///     Gets the loaded rows of the expanded and the collapsed branches.
     /// </summary>
     public IEnumerable<ExplorerRow> LoadedRows => GetLoadedRows(Root);
 
     private ITreeDataGridRowSelectionModel<ExplorerRow> Selection => Source.RowSelection!;
+
+    /// <summary>
+    ///     Adds pages of several levels.
+    /// </summary>
+    /// <param name="pages">The pages in any order. The tree becomes the owner of their objects.</param>
+    /// <remarks>The tree ignores a page if it has no row above it.</remarks>
+    public void Apply(IReadOnlyList<LevelPage> pages)
+    {
+        var remainingPages = pages.ToList();
+        var isChanged = true;
+
+        // The rows of one page can be above the rows of another one
+        while (isChanged)
+        {
+            var parents = LoadedRows.DistinctBy(row => row.Content!.RowId).ToDictionary(row => row.Content!.RowId);
+            isChanged = false;
+
+            foreach (var page in remainingPages.ToArray())
+            {
+                if ((page.ParentId is { } parentId ? parents.GetValueOrDefault(parentId) : Root) is { } parent && Contains(parent))
+                {
+                    remainingPages.Remove(page);
+                    Apply(parent, page.Rows);
+                    isChanged = true;
+                }
+            }
+        }
+
+        Release(remainingPages.SelectMany(page => page.Rows.Rows));
+    }
 
     /// <summary>
     ///     Adds a page of a level.
@@ -100,6 +141,7 @@ internal sealed class ExplorerTree : IDisposable
     {
         Update(() =>
         {
+            var selectedRows = SelectedRows;
             var pageSize = Math.Max(ExplorerReader.PageSize, page.Rows.Count);
             var places = FindPlaces(parent, page, pageSize);
             var previousContent = GetContent(places ?? parent.Children);
@@ -116,6 +158,7 @@ internal sealed class ExplorerTree : IDisposable
             }
 
             RestoreExpansions(parent);
+            RestoreSelection(selectedRows);
             Release(previousContent.Except<TreeRow>(GetContent(places.Take(page.Rows.Count)), ReferenceEqualityComparer.Instance));
         });
     }
@@ -199,6 +242,31 @@ internal sealed class ExplorerTree : IDisposable
     }
 
     /// <summary>
+    ///     Finds loaded rows.
+    /// </summary>
+    /// <param name="rowIds">The identifiers of the rows.</param>
+    /// <returns>The rows in the order of the identifiers. The list excludes the rows that the tree doesn't have.</returns>
+    public IReadOnlyList<ExplorerRow> FindRows(IReadOnlyCollection<string> rowIds)
+    {
+        var remainingIds = rowIds.ToHashSet();
+        var rows = LoadedRows.Where(row => remainingIds.Remove(row.Content!.RowId)).ToDictionary(row => row.Content!.RowId);
+
+        return [..rowIds.Select(rowId => rows.GetValueOrDefault(rowId)).OfType<ExplorerRow>()];
+    }
+
+    /// <summary>
+    ///     Selects the rows of a new first level that the tree will expand without loaded children.
+    /// </summary>
+    /// <param name="roots">The rows of the first level.</param>
+    /// <returns>The rows whose children become visible together with the level.</returns>
+    public IReadOnlyList<TreeRow> SelectUnloadedBranches(IReadOnlyList<TreeRow> roots)
+    {
+        var loadedIds = Root.Children.Where(row => row is { IsLoaded: true, TotalCount: not null }).Select(row => row.Content!.RowId).ToHashSet();
+
+        return [..roots.Where(root => root.ChildCount > 0 && _expansions.GetValueOrDefault(root.RowId, roots.Count == 1) && !loadedIds.Contains(root.RowId))];
+    }
+
+    /// <summary>
     ///     Selects rows in place of the selected ones.
     /// </summary>
     /// <param name="rows">The rows.</param>
@@ -241,18 +309,36 @@ internal sealed class ExplorerTree : IDisposable
     }
 
     /// <summary>
-    ///     Expands the branches above a row.
+    ///     Expands the branches above rows.
     /// </summary>
-    /// <param name="row">The row.</param>
-    /// <returns>The place of the row among the rows of the expanded branches.</returns>
-    public int Reveal(ExplorerRow row)
+    /// <param name="rows">At least one row.</param>
+    /// <returns>The place of the first row among the rows of the expanded branches.</returns>
+    public int Reveal(IReadOnlyList<ExplorerRow> rows)
     {
-        if (row.Parent is { } parent && parent != Root)
+        foreach (var parent in rows.Select(row => row.Parent!).Where(parent => parent != Root).Distinct())
         {
             Source.Expand(GetPath(parent));
         }
 
-        return Source.Rows.ModelIndexToRowIndex(GetPath(row));
+        return Source.Rows.ModelIndexToRowIndex(GetPath(rows[0]));
+    }
+
+    /// <summary>
+    ///     Expands or collapses the rows of a new first level.
+    /// </summary>
+    /// <param name="roots">The rows of the first level.</param>
+    /// <param name="expansions">The state of each row. The method ignores another number of rows.</param>
+    public void SetExpansions(IReadOnlyList<TreeRow> roots, IReadOnlyList<bool> expansions)
+    {
+        if (roots.Count != expansions.Count)
+        {
+            return;
+        }
+
+        foreach (var (root, isExpanded) in roots.Zip(expansions))
+        {
+            _expansions[root.RowId] = isExpanded;
+        }
     }
 
     /// <summary>
@@ -396,6 +482,15 @@ internal sealed class ExplorerTree : IDisposable
             {
                 Source.Expand(GetPath(row));
             }
+        }
+    }
+
+    // The control clears the selection if a level has other rows
+    private void RestoreSelection(IReadOnlyList<ExplorerRow> selectedRows)
+    {
+        if (selectedRows.Count > 0 && !SelectedRows.SequenceEqual(selectedRows))
+        {
+            Select(selectedRows.Where(Contains));
         }
     }
 

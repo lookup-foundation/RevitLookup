@@ -27,6 +27,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     private int _position;
     private TRow[] _queue = [];
     private Run? _run;
+    private TaskCompletionSource? _sequence;
     private IReadOnlyList<TRow>? _visibleRows;
 
     /// <summary>
@@ -49,6 +50,27 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     /// </summary>
     /// <remarks>The property ignores a visible row that is read after all others.</remarks>
     public bool HasUnreadVisibleRows => SplitVisibleRows([.. VisibleRows.Where(row => row.IsUnread)]).Any();
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether a request for visible rows waits for the response to the previous one.
+    /// </summary>
+    /// <remarks>Between these requests, Revit processes the requests of other parts of the window. When the value becomes <see langword="false" />, the waiting requests start at once.</remarks>
+    public bool IsSequential
+    {
+        get => _sequence is not null;
+        set
+        {
+            if (value)
+            {
+                _sequence ??= new TaskCompletionSource();
+                return;
+            }
+
+            var sequence = _sequence;
+            _sequence = null;
+            sequence?.SetResult();
+        }
+    }
 
     /// <summary>
     ///     Gets the rows that the list shows.
@@ -140,8 +162,15 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
 
     private async Task ReadPartAsync(Run run, TRow[] rows)
     {
+        var turn = _sequence is { } sequence && run.LastRequest is { } previousRequest ? Task.WhenAny(previousRequest.Completion, sequence.Task) : Task.CompletedTask;
+
         using var request = run.Start(rows);
-        await ReadAsync(run, rows, request.Token);
+        await turn.WaitAsync(request.Token).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+
+        if (!request.Token.IsCancellationRequested)
+        {
+            await ReadAsync(run, rows, request.Token);
+        }
     }
 
     private async Task ReadQueueAsync(Run run)
@@ -224,6 +253,11 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
         ///     Gets or sets a value indicating whether the reading of the queue is active.
         /// </summary>
         public bool IsReadingQueue { get; set; }
+
+        /// <summary>
+        ///     Gets the last request for visible rows, or <see langword="null" /> if no request is active.
+        /// </summary>
+        public Request? LastRequest => _requests.LastOrDefault();
 
         /// <summary>
         ///     Determines whether a row has neither content nor an active request.

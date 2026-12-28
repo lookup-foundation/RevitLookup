@@ -39,7 +39,7 @@ internal sealed class TreeChildrenTests : IDisposable
         SampleBuilding.AddTo(_client.Document);
         _client.Document.Add(new SampleElement { Id = 206, Name = "Wall sweep", Category = "Walls" });
         _client.Document.Add(new SampleElement { Id = 205, Name = "Wall opening", Category = "Walls" });
-        var walls = await GetRootAsync("Walls", cancellationToken);
+        var walls = await GetWallsAsync(cancellationToken);
 
         // Act
         var children = await _client.GetChildrenAsync(walls, cancellationToken);
@@ -119,7 +119,7 @@ internal sealed class TreeChildrenTests : IDisposable
 
         // Act
         _client.Elements.Change(_client.Document, 101);
-        var walls = await GetRootAsync("Walls", cancellationToken);
+        var walls = await GetWallsAsync(cancellationToken);
         var types = await _client.GetChildrenAsync(walls, cancellationToken);
         var children = await _client.GetChildrenAsync(types.Rows[1], cancellationToken);
 
@@ -171,7 +171,7 @@ internal sealed class TreeChildrenTests : IDisposable
     {
         // Arrange
         SampleBuilding.AddTo(_client.Document);
-        var walls = await GetRootAsync("Walls", cancellationToken);
+        var walls = await GetWallsAsync(cancellationToken);
         _client.Connection.Model.CloseDocument(_client.Document);
 
         // Act
@@ -186,10 +186,10 @@ internal sealed class TreeChildrenTests : IDisposable
     public async Task GetChildren_Revit_DescribesObjectsAndGroups(CancellationToken cancellationToken)
     {
         // Arrange
-        var revit = await GetRootAsync("Autodesk Revit 2027", cancellationToken);
+        var roots = await _client.GetRootsAsync(TreeGrouping.Category, cancellationToken);
 
         // Act
-        var objects = await _client.GetChildrenAsync(revit, cancellationToken);
+        var objects = await _client.GetChildrenAsync(roots[^1], cancellationToken);
         var tabs = await _client.GetChildrenAsync(objects.Rows[1], cancellationToken);
         var buttons = await _client.GetChildrenAsync(tabs.Rows[0], cancellationToken);
         var commands = await _client.GetChildrenAsync(objects.Rows[2], cancellationToken);
@@ -198,7 +198,7 @@ internal sealed class TreeChildrenTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(objects.Rows.GetTexts()).IsEquivalentTo(["SampleColor", "UI components | 2 tabs", "Commands | 2", "Rules | 2"], CollectionOrdering.Matching).Because("the class of the first object repeats its name");
+            await Assert.That(objects.Rows.GetTexts()).IsEquivalentTo(["SampleColor", "UI components | 2 tabs", "Commands | 2", "Performance adviser | 2"], CollectionOrdering.Matching).Because("the class of the first object repeats its name");
             await Assert.That(objects.Rows.Select(static row => row.ObjectId is null)).IsEquivalentTo([false, false, true, true], CollectionOrdering.Matching).Because("a group opens no object");
             await Assert.That(tabs.Rows.GetTexts()).IsEquivalentTo(["Architecture | 1 button", "Structure | 1 button"], CollectionOrdering.Matching);
             await Assert.That(buttons.Rows.GetTexts()).IsEquivalentTo(["Wall | SampleLayer"]);
@@ -229,16 +229,16 @@ internal sealed class TreeChildrenTests : IDisposable
         return new WeakReference(tree);
     }
 
-    private async Task<TreeRow> GetRootAsync(string name, CancellationToken cancellationToken)
+    private async Task<TreeRow> GetWallsAsync(CancellationToken cancellationToken)
     {
-        var roots = await _client.GetRootsAsync(TreeGrouping.Category, cancellationToken);
+        var groups = await _client.GetGroupsAsync(TreeGrouping.Category, cancellationToken);
 
-        return roots.Single(row => row.Name == name);
+        return groups.Single(static row => row.Name == "Walls");
     }
 
     private async Task<TreeRow> GetBrickWallsAsync(CancellationToken cancellationToken)
     {
-        var walls = await GetRootAsync("Walls", cancellationToken);
+        var walls = await GetWallsAsync(cancellationToken);
         var types = await _client.GetChildrenAsync(walls, cancellationToken);
 
         return types.Rows.Single(static row => row.Name == SampleBuilding.BrickTypeName);

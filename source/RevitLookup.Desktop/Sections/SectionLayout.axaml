@@ -189,7 +189,7 @@
         </Style>
 
         <Style Selector="^:has-footer /template/ ContentPresenter#PART_FooterPresenter">
-            <Setter Property="Height" Value="{StaticResource WindowBarSize}" />
+            <Setter Property="Height" Value="{StaticResource StatusBarHeight}" />
         </Style>
 
         <Style Selector="^:not(:has-footer) /template/ Grid#PART_Root">

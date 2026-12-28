@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using System.Reflection;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
@@ -132,6 +133,9 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public bool IsOpen(SampleDocument document) => true;
 
     /// <inheritdoc />
+    public SampleDocument GetHostDocument(SampleDocument document) => document;
+
+    /// <inheritdoc />
     public SampleDocument? GetDocument(object value) => null;
 
     /// <inheritdoc />
@@ -141,13 +145,13 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public object FindPathStart(string name, SampleDocument? document) => _object;
 
     /// <inheritdoc />
-    public string? GetPathStart(object value) => null;
+    public string? GetPathStart(object value) => value is SampleDocument ? "Document" : GetElementId(value)?.ToString(CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
     public object GetItemSource(object value) => value;
 
     /// <inheritdoc />
-    public long? GetElementId(object value) => null;
+    public long? GetElementId(object value) => (value as SampleElement)?.Properties.ElementId;
 
     /// <inheritdoc />
     public string GetElementName(object element) => ((SampleElement)element).Name;

@@ -22,11 +22,9 @@ namespace RevitLookup.Playground.Model.Elements;
 /// <param name="Name">The name of the category.</param>
 /// <param name="BuiltInCategory">The name of the category in the Revit API.</param>
 /// <param name="ElementClass">The full name of the class of the elements.</param>
-/// <param name="ElementCount">The number of the elements in the medium project.</param>
-internal sealed record SampleCategory(string Name, string BuiltInCategory, string ElementClass, int ElementCount)
+/// <param name="ElementCount">The number of the elements in the medium project, or <see langword="null" /> if the category completes the number of the model elements in each project.</param>
+internal sealed record SampleCategory(string Name, string BuiltInCategory, string ElementClass, int? ElementCount)
 {
-    private const int LargeElementCount = 300_000;
-
     private static readonly string[] MaterialNames = ["Brick, Common", "Concrete Masonry Units", "Gypsum Wall Board", "Metal Stud Layer", "Rigid Insulation", "Glass, Clear Glazing", "Concrete, Cast-in-Place", "Oak, White"];
     private static readonly string[] RoomNames = ["Office", "Meeting", "Corridor", "Lobby", "Storage", "Restroom", "Kitchen"];
 
@@ -36,7 +34,7 @@ internal sealed record SampleCategory(string Name, string BuiltInCategory, strin
     public static IReadOnlyList<SampleCategory> All { get; } =
     [
         new("Casework", "OST_Casework", "Autodesk.Revit.DB.FamilyInstance", 118) { HasLevel = true, TypeNames = ["Base Cabinet - 600", "Upper Cabinet - 600", "Counter Top", "Vanity Counter"] },
-        new("Curtain Panels", "OST_CurtainWallPanels", "Autodesk.Revit.DB.Panel", 2212) { HasLevel = true, TypeClass = "Autodesk.Revit.DB.PanelType", TypeNames = ["Glazed", "Solid", "Empty Panel"] },
+        new("Curtain Panels", "OST_CurtainWallPanels", "Autodesk.Revit.DB.Panel", ElementCount: null) { HasLevel = true, TypeClass = "Autodesk.Revit.DB.PanelType", TypeNames = ["Glazed", "Solid", "Empty Panel"] },
         new("Doors", "OST_Doors", "Autodesk.Revit.DB.FamilyInstance", 142) { HasLevel = true, TypeNames = ["Single Flush 900 x 2100", "Single Flush 800 x 2100", "Double Glass 1800 x 2100", "Curtain Wall Single Glass"] },
         new("Ducts", "OST_DuctCurves", "Autodesk.Revit.DB.Mechanical.Duct", 386) { HasLevel = true, TypeClass = "Autodesk.Revit.DB.Mechanical.DuctType", TypeNames = ["Rectangular Duct - Mitered Elbows", "Round Duct - Taps"] },
         new("Electrical Fixtures", "OST_ElectricalFixtures", "Autodesk.Revit.DB.FamilyInstance", 264) { HasLevel = true, TypeNames = ["Duplex Receptacle", "Data Device", "Floor Box"] },
@@ -68,7 +66,7 @@ internal sealed record SampleCategory(string Name, string BuiltInCategory, strin
     public int EmptyElementCount { get; init; }
 
     /// <summary>
-    ///     Gets a value indicating whether the elements belong to a level.
+    ///     Gets a value indicating whether the elements are model elements, which belong to a level.
     /// </summary>
     public bool HasLevel { get; init; }
 
@@ -102,26 +100,32 @@ internal sealed record SampleCategory(string Name, string BuiltInCategory, strin
     /// </summary>
     /// <param name="size">The size of the model.</param>
     /// <returns>The number of the elements.</returns>
-    /// <remarks>The large project repeats the elements with a level. The most frequent category completes its count.</remarks>
+    /// <remarks>The large project repeats the model elements of the medium one.</remarks>
     public int GetElementCount(ModelSize size)
     {
         return size switch
         {
             ModelSize.Empty => EmptyElementCount,
-            ModelSize.Large when this == LargestCategory => LargeElementCount - All.Where(category => category != this).Sum(category => category.GetElementCount(size)),
-            ModelSize.Large when HasLevel => ElementCount * LargeModelScale,
-            _ => ElementCount
+            _ when ElementCount is null => GetModelElementCount(size) - All.Where(static category => category is { HasLevel: true, ElementCount: not null }).Sum(category => category.GetElementCount(size)),
+            ModelSize.Large when HasLevel => ElementCount.Value * (GetModelElementCount(ModelSize.Large) / GetModelElementCount(ModelSize.Medium)),
+            _ => ElementCount.Value
         };
     }
 
     /// <summary>
-    ///     Counts the elements of all categories in a model.
+    ///     Returns the number of the model elements in a model.
     /// </summary>
     /// <param name="size">The size of the model.</param>
-    /// <returns>The number of the elements.</returns>
-    public static int GetTotalElementCount(ModelSize size)
+    /// <returns>The number without the elements that belong to no level: the levels, the grids, the views, the sheets, the schedules, the materials, and the links.</returns>
+    public static int GetModelElementCount(ModelSize size)
     {
-        return All.Sum(category => category.GetElementCount(size));
+        return size switch
+        {
+            ModelSize.Empty => 0,
+            ModelSize.Medium => 5_000,
+            ModelSize.Large => 300_000,
+            _ => throw new ArgumentOutOfRangeException(nameof(size), size, message: null)
+        };
     }
 
     /// <summary>
@@ -162,8 +166,4 @@ internal sealed record SampleCategory(string Name, string BuiltInCategory, strin
             }
         };
     }
-
-    private static SampleCategory LargestCategory => field ??= All.MaxBy(static category => category.ElementCount)!;
-
-    private static int LargeModelScale => LargeElementCount / All.Sum(static category => category.ElementCount);
 }

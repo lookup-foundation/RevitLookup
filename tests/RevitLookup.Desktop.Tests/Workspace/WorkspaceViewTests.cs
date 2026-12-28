@@ -79,11 +79,11 @@ internal sealed class WorkspaceViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitForRowsAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Casework")[0]);
+        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 1, cancellationToken);
 
         // Act
-        window.Click(window.FindRow("Casework"));
+        window.Click(window.Explorer.Tree.SelectedRows[0].Parent!);
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep).IsNull();
@@ -181,13 +181,13 @@ internal sealed class WorkspaceViewTests
         await window.Explorer.ShowCommand.ExecutionTask!.WaitAsync(cancellationToken);
 
         // Assert
-        await Assert.That(rowsOfWall).IsEmpty().Because("the branch of the wall isn't loaded");
+        await Assert.That(rowsOfWall.Single().Object!.Element!.ElementId).IsEqualTo(wall.Id);
         await Assert.That(window.Explorer.Tree.SelectedRows.Single()).IsEqualTo(rows.Single(row => row.Name == wall.FindLevel()!.Name));
         await Assert.That(window.Inspector.Path).Count().IsEqualTo(2);
     }
 
     [Test]
-    public async Task Open_ValueWithoutLoadedRow_PreservesSelectedRow(CancellationToken cancellationToken)
+    public async Task Open_ValueWithoutRow_PreservesSelectedRow(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -197,7 +197,7 @@ internal sealed class WorkspaceViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        await OpenValueAsync(window, "Document", cancellationToken);
+        await OpenValueAsync(window, "Category", cancellationToken);
         await window.Explorer.ShowCommand.ExecutionTask!.WaitAsync(cancellationToken);
         var rowsOfValue = window.Explorer.Tree.SelectedRows;
         FocusPart(window, SectionPart.Content);

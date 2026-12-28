@@ -14,6 +14,7 @@
 
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Paths;
@@ -47,6 +48,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         BottomContent = CreateBottomContent();
 
         explorer.PropertyChanged += OnExplorerPropertyChanged;
+        explorer.OwnerFound += OnExplorerOwnerFound;
         explorer.PathOpened += OnExplorerPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
@@ -167,7 +169,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     {
         Explorer.CopyFrom(source.Explorer);
         Inspector.CopyFrom(source.Inspector, path);
-        Explorer.ShowCommand.Execute(Inspector.ObjectIds);
+        Explorer.ShowCommand.Execute(Inspector.ObjectPath);
     }
 
     private void OnExplorerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
@@ -187,6 +189,9 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
             case nameof(ExplorerViewModel.IsFindingObjects):
                 Inspector.Resume();
                 break;
+            case nameof(ExplorerViewModel.IsFindingRows):
+                Inspector.IsFindingRows = Explorer.IsFindingRows;
+                break;
             case nameof(ExplorerViewModel.IsWaiting):
                 OnPropertyChanged(nameof(IsWaiting));
                 break;
@@ -202,6 +207,11 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         }
     }
 
+    private void OnExplorerOwnerFound(object? sender, InspectedObject owner)
+    {
+        Inspector.ShowOwner(owner);
+    }
+
     private void OnExplorerPathOpened(object? sender, OpenedPath path)
     {
         Inspector.Open(path);
@@ -209,9 +219,14 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
 
     private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(InspectorViewModel.IsWaiting))
+        switch (eventArgs.PropertyName)
         {
-            OnPropertyChanged(nameof(IsWaiting));
+            case nameof(InspectorViewModel.IsWaiting):
+                OnPropertyChanged(nameof(IsWaiting));
+                break;
+            case nameof(InspectorViewModel.Path) or nameof(InspectorViewModel.RequestedPath):
+                Explorer.IsReplacingObjects = Inspector.IsReplacing;
+                break;
         }
     }
 
@@ -227,7 +242,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
 
     private void OnInspectorNavigated(object? sender, EventArgs eventArgs)
     {
-        Explorer.ShowCommand.Execute(Inspector.ObjectIds);
+        Explorer.ShowCommand.Execute(Inspector.ObjectPath);
     }
 
     private void OnInspectorNewWindowRequested(object? sender, IReadOnlyList<InspectorTarget> path)
