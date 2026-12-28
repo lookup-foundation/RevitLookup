@@ -18,7 +18,9 @@ using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
+using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Reference;
 
@@ -50,7 +52,7 @@ internal sealed partial class ReferenceView : UserControl
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.LabelsRead += OnViewModelLabelsRead;
         ShowRows();
-        ShowContent();
+        ShowSearch();
     }
 
     private ReferenceViewModel ViewModel => (ReferenceViewModel)DataContext!;
@@ -71,16 +73,21 @@ internal sealed partial class ReferenceView : UserControl
         Table.ItemsSource = _rows;
     }
 
-    private void ShowContent()
+    private void ShowSearch()
     {
-        var isFocused = Table.IsKeyboardFocusWithin || Members.IsKeyboardFocusWithin;
         Layout.SearchBox = ViewModel.IsInspecting ? MemberTools.SearchBox : SearchBox;
+    }
 
-        if (isFocused)
+    private void FocusContent()
+    {
+        InputElement? content = ViewModel switch
         {
-            UpdateLayout();
-            (ViewModel.IsInspecting ? (InputElement)Members : Table).Focus();
-        }
+            { HasMembers: true } => Members.FindDescendantOfType<ListBox>(),
+            { IsInspecting: true } => RetryButton,
+            _ => Table
+        };
+
+        content?.Focus();
     }
 
     private bool OpenSelectedRow()
@@ -102,8 +109,12 @@ internal sealed partial class ReferenceView : UserControl
             case nameof(ReferenceViewModel.Rows):
                 ShowRows();
                 break;
+            case nameof(ReferenceViewModel.OpenIdentifier) when Layout.FocusedPart is not SectionPart.Side:
+                // The focused control hides after this event, and the next one is visible after the layout
+                Dispatcher.UIThread.Post(FocusContent, DispatcherPriority.Loaded);
+                break;
             case nameof(ReferenceViewModel.IsInspecting):
-                ShowContent();
+                ShowSearch();
                 break;
         }
     }

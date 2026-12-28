@@ -7,17 +7,17 @@
     xmlns:reference="using:RevitLookup.Desktop.Reference"
     x:DataType="reference:ReferenceViewModel">
 
-    <ScrollViewer IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <ScrollViewer IsVisible="{Binding DescribedIdentifier, Converter={x:Static ObjectConverters.IsNotNull}}">
         <StackPanel Margin="16" Spacing="16">
             <StackPanel Spacing="4">
                 <TextBlock
                     Theme="{StaticResource BodyLargeStrongTextBlockStyle}"
-                    Text="{Binding SelectedRow.Name}"
+                    Text="{Binding DescribedIdentifier.Name}"
                     TextWrapping="Wrap" />
                 <TextBlock
                     Theme="{StaticResource CaptionTextBlockStyle}"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="{Binding SelectedRow.ClassName}"
+                    Text="{Binding DescribedIdentifier.ClassName}"
                     TextWrapping="Wrap" />
             </StackPanel>
             <details:FactsView Facts="{Binding Facts}" />
@@ -27,7 +27,8 @@
                     HorizontalContentAlignment="Center"
                     Command="{Binding OpenMembersCommand}"
                     CommandParameter="{Binding SelectedRow}"
-                    Content="Open Members" />
+                    Content="Open Members"
+                    IsVisible="{Binding !IsInspecting}" />
                 <elements:ElementsView DataContext="{Binding Elements}" IsVisible="{Binding IsVisible}" />
             </StackPanel>
         </StackPanel>

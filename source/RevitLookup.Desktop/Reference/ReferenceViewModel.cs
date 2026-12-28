@@ -100,7 +100,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets or sets the selected identifier of the table.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Facts))]
+    [NotifyPropertyChangedFor(nameof(DescribedIdentifier), nameof(Facts))]
     public partial IdentifierRow? SelectedRow { get; set; }
 
     /// <summary>
@@ -113,7 +113,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets the identifier whose object replaces the table, or <see langword="null" /> while the table is visible.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(HasElementsOfObject))]
+    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(HasElementsOfObject), nameof(DescribedIdentifier), nameof(Facts))]
     public partial IdentifierRow? OpenIdentifier { get; private set; }
 
     /// <summary>
@@ -149,9 +149,14 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     public bool IsEmpty => _catalog.Classes.Count > 0 && Rows.Count == 0;
 
     /// <summary>
-    ///     Gets the description of the selected identifier.
+    ///     Gets the open identifier, or the selected one while the table is visible.
     /// </summary>
-    public IReadOnlyList<Fact> Facts => SelectedRow is not { } row
+    public IdentifierRow? DescribedIdentifier => OpenIdentifier ?? SelectedRow;
+
+    /// <summary>
+    ///     Gets the description of <see cref="DescribedIdentifier" />.
+    /// </summary>
+    public IReadOnlyList<Fact> Facts => DescribedIdentifier is not { } row
         ? []
         :
         [

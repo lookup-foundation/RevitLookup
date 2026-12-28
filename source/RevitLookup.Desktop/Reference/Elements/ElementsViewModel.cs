@@ -248,7 +248,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         catch (RemoteRpcException exception)
         {
             LogRequestFailed(_logger, exception);
-            ErrorMessage = exception.Message;
+            ErrorMessage = IdentifierFailure.Create(identifier, exception).Reason;
         }
     }
 

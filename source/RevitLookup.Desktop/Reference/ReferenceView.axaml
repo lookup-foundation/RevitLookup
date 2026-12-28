@@ -64,8 +64,8 @@
         </sections:SectionLayout.Tools>
         <sections:SectionLayout.Details>
             <Panel>
-                <reference:IdentifierView IsVisible="{Binding !IsInspecting}" />
-                <details:DetailsView DataContext="{Binding Inspector.Details}" IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).IsInspecting}">
+                <reference:IdentifierView IsVisible="{Binding !HasMembers}" />
+                <details:DetailsView DataContext="{Binding Inspector.Details}" IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}">
                     <details:DetailsView.ObjectCommand>
                         <elements:ElementsView DataContext="{Binding #View.((reference:ReferenceViewModel)DataContext).Elements}" IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasElementsOfObject}" />
                     </details:DetailsView.ObjectCommand>
@@ -125,7 +125,6 @@
                             Width="3*"
                             x:DataType="reference:IdentifierRow"
                             CanUserSort="True"
-                            ClipboardContentBinding="{Binding Label}"
                             CustomSortComparer="{x:Static reference:IdentifierRow.LabelComparer}"
                             Header="Label">
                             <DataGridTemplateColumn.CellTemplate>
@@ -148,7 +147,6 @@
                             MinWidth="85"
                             x:DataType="reference:IdentifierRow"
                             CanUserSort="True"
-                            ClipboardContentBinding="{Binding Value}"
                             CustomSortComparer="{x:Static reference:IdentifierRow.ValueComparer}"
                             Header="Value">
                             <DataGridTemplateColumn.CellTemplate>
@@ -189,6 +187,7 @@
                     <ui:SymbolIcon Symbol="ErrorCircle" />
                 </ui:EmptyState.Icon>
                 <Button
+                    x:Name="RetryButton"
                     Command="{Binding OpenMembersCommand}"
                     CommandParameter="{Binding OpenIdentifier}"
                     Content="Try Again" />
