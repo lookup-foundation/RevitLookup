@@ -68,9 +68,9 @@ internal sealed class EmulatedRevit
     public SampleSession Session { get; }
 
     /// <summary>
-    ///     Gets or sets the time of a request.
+    ///     Gets or sets the time before Revit processes a request.
     /// </summary>
-    public ResponseDelay Delay { get; set; }
+    public TimeSpan Delay { get; set; }
 
     /// <summary>
     ///     Gets or sets the times of slow members by their names.

@@ -33,9 +33,9 @@ internal static partial class WindowBackdrop
     }
 
     /// <summary>
-    ///     Gets the converter from <see cref="GetIsReplacedProperty" /> to the note under the setting.
+    ///     Gets the converter from <see cref="GetIsReplacedProperty" /> to the text under the setting.
     /// </summary>
-    public static IValueConverter ToNote { get; } = new FuncValueConverter<bool, string?>(isReplaced => isReplaced ? "This system shows a solid background" : null);
+    public static IValueConverter ToNote { get; } = new FuncValueConverter<bool, string>(isReplaced => isReplaced ? "This system shows a solid background" : "Fills the space around the panels");
 
     /// <summary>
     ///     Gets the background that the window requests from the system.

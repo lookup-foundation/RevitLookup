@@ -13,7 +13,11 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using RevitLookup.Contracts.Folders;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
@@ -32,8 +36,8 @@ internal sealed class DesktopHostTests
     {
         // Arrange
         using var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance);
-        var folders = new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" };
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), folders);
+        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
+        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = "Roaming", LocalPath = "Local" }));
         await using var services = builder.Services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         await services.GetRequiredService<AddinConnection>().StartAsync(cancellationToken);
 
@@ -46,5 +50,42 @@ internal sealed class DesktopHostTests
         // Assert
         await Assert.That(window.DataContext).IsTypeOf<MainViewModel>();
         await Assert.That(sections).IsEquivalentTo(Enum.GetValues<Section>());
+    }
+
+    [Test]
+    [Arguments("Production", "RevitLookup")]
+    [Arguments("Development", "RevitLookup.Custom")]
+    public async Task CreateBuilder_EnvironmentVariableOfProductFolder_IsUsedOnlyOutsideProduction(string environmentName, string expectedName)
+    {
+        // Arrange
+        Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, "RevitLookup.Custom");
+        var builder = DesktopHost.CreateBuilder(_ => throw new NotSupportedException(), environmentName);
+        Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, null);
+
+        // Act
+        await using var services = builder.Services.BuildServiceProvider();
+        var folders = services.GetRequiredService<ProductFolders>();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(folders.RoamingPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), expectedName));
+            await Assert.That(folders.LocalPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), expectedName));
+        }
+    }
+
+    [Test]
+    [Arguments("")]
+    [Arguments("../RevitLookup")]
+    [Arguments("RevitLookup/Playground")]
+    public async Task CreateBuilder_NameWithPath_Throws(string name)
+    {
+        // Arrange
+        var builder = DesktopHost.CreateBuilder(_ => throw new NotSupportedException(), Environments.Production);
+        builder.Configuration[$"{ProductFolderOptions.ConfigurationSectionName}:{nameof(ProductFolderOptions.Name)}"] = name;
+        await using var services = builder.Services.BuildServiceProvider();
+
+        // Act & Assert
+        await Assert.That(() => services.GetRequiredService<ProductFolders>()).Throws<OptionsValidationException>();
     }
 }

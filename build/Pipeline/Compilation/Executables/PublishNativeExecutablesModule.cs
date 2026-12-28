@@ -43,15 +43,27 @@ public sealed class PublishNativeExecutablesModule : Module<PublishNativeExecuta
             outputDirectory.Clean();
         }
 
-        await context.RunSubModuleAsync(project.NameWithoutExtension, token => context.Tools.DotNet.PublishAsync(new DotNetPublishOptions
+        await context.RunSubModuleAsync(project.NameWithoutExtension, token => context.Tools.DotNet.PublishAsync(CreateOptions(project, outputDirectory, versioning), cancellationToken: token), cancellationToken);
+
+        return outputDirectory;
+    }
+
+    /// <summary>
+    ///     Creates the options of the command that publishes an executable of a release.
+    /// </summary>
+    internal static DotNetPublishOptions CreateOptions(FilePath project, FolderPath outputDirectory, ResolveVersioningResult versioning)
+    {
+        return new DotNetPublishOptions
         {
             ProjectSolution = project.Path,
             Configuration = "Release",
             Runtime = "win-x64",
             Output = outputDirectory.Path,
-            Properties = [("Version", versioning.Version)]
-        }, cancellationToken: token), cancellationToken);
-
-        return outputDirectory;
+            Properties =
+            [
+                ("Environment", "Production"),
+                ("Version", versioning.Version)
+            ]
+        };
     }
 }

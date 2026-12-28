@@ -31,7 +31,7 @@ internal sealed class FakeRevitWindow : IRevitWindow
     public PixelPoint? DisplayCenter { get; set; }
 
     /// <summary>
-    ///     Gets the windows above the main window of Revit.
+    ///     Gets the windows in front of the main window of Revit.
     /// </summary>
     public IReadOnlyList<Window> WindowsAbove => _windowsAbove;
 

@@ -270,7 +270,7 @@ internal sealed partial class RevitIniEditor(ITools tools, TimeProvider timeProv
             return originalValue is "" ? "was empty" : $"was {originalValue}";
         }
 
-        return original is { IsEnabled: true } ? "was on" : "was off";
+        return original is { IsEnabled: true } ? "was enabled" : "was disabled";
     }
 
     private bool IsChanged(EntryKey key)

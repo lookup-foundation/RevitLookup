@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Desktop;
@@ -27,7 +27,7 @@ namespace RevitLookup.Playground.ControlPanel;
 /// <remarks>A change of the version or of the model starts Revit again. The other changes apply to the running Revit.</remarks>
 internal sealed partial class RevitViewModel : ObservableObject, IDisposable
 {
-    private static readonly ReadOnlyDictionary<string, TimeSpan> SlowGeometry = new(new Dictionary<string, TimeSpan> { ["Geometry"] = TimeSpan.FromSeconds(10) });
+    private const string GeometryMember = "Geometry";
 
     private readonly DesktopSession _session;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
@@ -46,6 +46,9 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         ModelSize = _revit.ModelSize;
         Refresh();
 
+        // The nearest step to the time of the member in MemberCost
+        GeometryDuration = TimeSpan.FromMilliseconds(10);
+
         _revit.StateChanged += OnRevitStateChanged;
     }
 
@@ -60,9 +63,16 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public IReadOnlyList<ModelSize> ModelSizes { get; } = Enum.GetValues<ModelSize>();
 
     /// <summary>
-    ///     Gets the delays of the responses.
+    ///     Gets the steps for <see cref="Delay" /> and <see cref="GeometryDuration" />.
     /// </summary>
-    public IReadOnlyList<ResponseDelay> Delays { get; } = Enum.GetValues<ResponseDelay>();
+    public IReadOnlyList<TimeSpan> Durations { get; } =
+    [
+        TimeSpan.Zero,
+        TimeSpan.FromMilliseconds(1),
+        TimeSpan.FromMilliseconds(10),
+        TimeSpan.FromMilliseconds(100),
+        TimeSpan.FromSeconds(1)
+    ];
 
     /// <summary>
     ///     Gets the themes of Revit.
@@ -73,25 +83,33 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ///     Gets or sets the year in the name of the version.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasThemes))]
+    [NotifyPropertyChangedFor(nameof(HasThemes), nameof(VisibleTheme), nameof(ThemeText))]
     public partial int Version { get; set; }
 
     /// <summary>
     ///     Gets or sets the size of the document.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ModelText))]
     public partial ModelSize ModelSize { get; set; }
 
     /// <summary>
-    ///     Gets or sets the delay of the responses.
+    ///     Gets or sets the time before Revit processes a request.
     /// </summary>
     [ObservableProperty]
-    public partial ResponseDelay Delay { get; set; }
+    public partial TimeSpan Delay { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the time in which Revit reads the geometry of an element.
+    /// </summary>
+    [ObservableProperty]
+    public partial TimeSpan GeometryDuration { get; set; }
 
     /// <summary>
     ///     Gets or sets the theme of the user interface.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VisibleTheme))]
     public partial RevitTheme Theme { get; set; }
 
     /// <summary>
@@ -107,15 +125,30 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public partial bool IsCommandActive { get; set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether Revit reads the geometry of an element longer than the other members.
+    ///     Gets or sets a value indicating whether Revit rolls back each transaction.
     /// </summary>
     [ObservableProperty]
-    public partial bool IsGeometrySlow { get; set; }
+    public partial bool ShouldRejectTransactions { get; set; }
 
     /// <summary>
-    ///     Gets a value indicating whether the version of Revit has a dark theme.
+    ///     Gets a value indicating whether the version of Revit has a light and a dark theme.
     /// </summary>
     public bool HasThemes => EmulatedSession.GetCapabilities(Version).Contains(RevitCapability.Theme);
+
+    /// <summary>
+    ///     Gets the theme of the control panel and of the window, or <see langword="null" /> for the theme of the system.
+    /// </summary>
+    public RevitTheme? VisibleTheme => HasThemes ? Theme : null;
+
+    /// <summary>
+    ///     Gets the text about the size of the document.
+    /// </summary>
+    public string ModelText => string.Create(CultureInfo.InvariantCulture, $"{SampleCategory.GetTotalElementCount(ModelSize):N0} elements");
+
+    /// <summary>
+    ///     Gets the text about the effect of the theme.
+    /// </summary>
+    public string ThemeText => HasThemes ? "Changes the theme of Revit and of the window." : "Before Revit 2024, the window has the theme of the system.";
 
     /// <inheritdoc />
     public void Dispose()
@@ -139,14 +172,19 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         }
     }
 
-    partial void OnDelayChanged(ResponseDelay value)
+    partial void OnDelayChanged(TimeSpan value)
     {
         _revit.Delay = value;
     }
 
+    partial void OnGeometryDurationChanged(TimeSpan value)
+    {
+        _revit.MemberDurations = new Dictionary<string, TimeSpan> { [GeometryMember] = value };
+    }
+
     partial void OnThemeChanged(RevitTheme value)
     {
-        _revit.Theme = value;
+        _session.ChangeTheme(value);
     }
 
     partial void OnIsDialogOpenChanged(bool value)
@@ -159,9 +197,9 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _revit.IsCommandActive = value;
     }
 
-    partial void OnIsGeometrySlowChanged(bool value)
+    partial void OnShouldRejectTransactionsChanged(bool value)
     {
-        _revit.MemberDurations = value ? SlowGeometry : ReadOnlyDictionary<string, TimeSpan>.Empty;
+        _revit.ShouldRejectTransactions = value;
     }
 
     private void Restart()
@@ -182,9 +220,10 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         Delay = _revit.Delay;
+        GeometryDuration = _revit.MemberDurations.GetValueOrDefault(GeometryMember);
         Theme = _revit.Theme;
         IsDialogOpen = _revit.IsDialogOpen;
         IsCommandActive = _revit.IsCommandActive;
-        IsGeometrySlow = _revit.MemberDurations.Count > 0;
+        ShouldRejectTransactions = _revit.ShouldRejectTransactions;
     }
 }

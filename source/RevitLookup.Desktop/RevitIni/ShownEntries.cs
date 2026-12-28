@@ -32,5 +32,5 @@ internal enum ShownEntries
     /// <summary>
     ///     Shows the enabled entries with another value than in a new installation.
     /// </summary>
-    Changed
+    Modified
 }

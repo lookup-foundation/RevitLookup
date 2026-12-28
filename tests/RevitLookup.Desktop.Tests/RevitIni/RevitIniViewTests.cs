@@ -103,7 +103,7 @@ internal sealed class RevitIniViewTests
         Click(window, FindCheckBox(window, "BackgroundColor"));
 
         // Assert
-        await Assert.That(FindRow(window, "BackgroundColor").State).Member(static state => state.IsEnabled, static isEnabled => isEnabled.IsFalse()).And.Member(static state => state.Note, static note => note.IsEqualTo("was on"));
+        await Assert.That(FindRow(window, "BackgroundColor").State).Member(static state => state.IsEnabled, static isEnabled => isEnabled.IsFalse()).And.Member(static state => state.Note, static note => note.IsEqualTo("was enabled"));
         await Assert.That(await ReadLinesAsync(window, cancellationToken)).Contains(";BackgroundColor=2171169");
     }
 
@@ -137,7 +137,7 @@ internal sealed class RevitIniViewTests
     }
 
     [Test]
-    public async Task Switch_OnAndChanged_FiltersEntries(CancellationToken cancellationToken)
+    public async Task Switch_EnabledAndModified_FiltersEntries(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -150,30 +150,30 @@ internal sealed class RevitIniViewTests
         Click(window, switches[1]);
         var enabledRows = viewModel.Rows;
         Click(window, switches[2]);
-        var changedRows = viewModel.Rows;
+        var modifiedRows = viewModel.Rows;
 
         // Assert
         await Assert.That(enabledRows).IsEquivalentTo(allRows.Where(static row => row.State.IsEnabled));
-        await Assert.That(changedRows).IsEquivalentTo(allRows.Where(static row => row.State.IsEnabled && row.State.Value != row.State.DefaultValue));
-        await Assert.That(changedRows.Count).IsBetween(1, enabledRows.Count - 1);
+        await Assert.That(modifiedRows).IsEquivalentTo(allRows.Where(static row => row.State.IsEnabled && row.State.Value != row.State.DefaultValue));
+        await Assert.That(modifiedRows.Count).IsBetween(1, enabledRows.Count - 1);
     }
 
     [Test]
-    public async Task Switch_ChangedEntryWithDefault_ShowsRowUntilNextFilter(CancellationToken cancellationToken)
+    public async Task Switch_RevertedEntry_ShowsRowUntilNextFilter(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         var viewModel = GetViewModel(window);
-        viewModel.ShownIndex = (int)ShownEntries.Changed;
+        viewModel.ShownIndex = (int)ShownEntries.Modified;
         var row = FindRow(window, "BackgroundColor");
 
         // Act
-        viewModel.SetDefault([row]);
+        viewModel.RevertToDefault([row]);
         ConnectedDesktop.Settle();
         var rowsAfterChange = viewModel.Rows;
         viewModel.ShownIndex = (int)ShownEntries.Enabled;
-        viewModel.ShownIndex = (int)ShownEntries.Changed;
+        viewModel.ShownIndex = (int)ShownEntries.Modified;
 
         // Assert
         await Assert.That(row.State.Value).IsEqualTo(row.State.DefaultValue);
@@ -349,7 +349,7 @@ internal sealed class RevitIniViewTests
     }
 
     [Test]
-    public async Task Buttons_SelectedRow_SetDefaultAndDelete(CancellationToken cancellationToken)
+    public async Task Buttons_SelectedRow_RevertToDefaultAndDelete(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -360,7 +360,7 @@ internal sealed class RevitIniViewTests
         ConnectedDesktop.Settle();
 
         // Act
-        Click(window, FindRowButton(window, "Set the default"));
+        Click(window, FindRowButton(window, "Revert to Default"));
         var defaultState = row.State;
         Click(window, FindRowButton(window, "Delete the entry"));
 

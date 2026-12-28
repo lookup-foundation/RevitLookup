@@ -7,13 +7,12 @@
     xmlns:controlPanel="using:RevitLookup.Playground.ControlPanel"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="controlPanel:CommandsViewModel"
-    d:DesignWidth="528"
+    d:DesignWidth="560"
     mc:Ignorable="d">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="0,16,16,16" Spacing="4">
+        <StackPanel Margin="16,24" Spacing="24">
             <ui:InfoBar
-                Margin="0,0,0,8"
                 IsClosable="False"
                 IsOpen="{Binding HasFailed}"
                 IsVisible="{Binding HasFailed}"
@@ -21,52 +20,53 @@
                 Severity="Error"
                 Title="The window failed" />
 
-            <ui:SettingsCard
-                Header="RevitLookup"
-                Description="Opens the window with its last content."
-                IsClickEnabled="True"
-                Command="{Binding OpenWindowCommand}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="Window" />
-                </ui:SettingsCard.HeaderIcon>
-            </ui:SettingsCard>
-            <ui:SettingsCard
-                Header="Selection"
-                Description="Opens the selected element. If the selection is empty, the window shows the active view."
-                IsClickEnabled="True"
-                Command="{Binding OpenSelectionCommand}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="Cursor" />
-                </ui:SettingsCard.HeaderIcon>
-            </ui:SettingsCard>
-            <ui:SettingsCard
-                Header="Active view"
-                Description="Opens the view in Revit."
-                IsClickEnabled="True"
-                Command="{Binding OpenActiveViewCommand}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="Eye" />
-                </ui:SettingsCard.HeaderIcon>
-            </ui:SettingsCard>
-            <ui:SettingsCard
-                Header="Document"
-                Description="Opens the document in Revit."
-                IsClickEnabled="True"
-                Command="{Binding OpenDocumentCommand}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="Document" />
-                </ui:SettingsCard.HeaderIcon>
-            </ui:SettingsCard>
+            <ui:SettingsGroup Header="Ribbon">
+                <ui:SettingsCard
+                    Header="Open RevitLookup"
+                    Description="Opens the window or brings it to the front."
+                    IsClickEnabled="True"
+                    Command="{Binding OpenWindowCommand}" />
+                <ui:SettingsCard
+                    Header="Inspect Selection"
+                    Description="Shows the properties and methods of the selected elements. If the selection is empty, the window shows the active view."
+                    IsClickEnabled="True"
+                    Command="{Binding OpenSelectionCommand}" />
+                <ui:SettingsCard
+                    Header="Inspect Active View"
+                    Description="Shows the properties and methods of the active view."
+                    IsClickEnabled="True"
+                    Command="{Binding OpenActiveViewCommand}" />
+                <ui:SettingsCard
+                    Header="Inspect Document"
+                    Description="Shows the properties and methods of the active document."
+                    IsClickEnabled="True"
+                    Command="{Binding OpenDocumentCommand}" />
+                <ui:SettingsCard Header="{Binding SelectedPick.Name}" Description="{Binding SelectedPick.Description}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ComboBox
+                            MinWidth="140"
+                            AutomationProperties.Name="Object to pick"
+                            ItemsSource="{Binding Picks}"
+                            SelectedItem="{Binding SelectedPick}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="controlPanel:PickOption">
+                                    <TextBlock Text="{Binding ObjectName}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Command="{Binding PickCommand}" Content="Pick" />
+                    </StackPanel>
+                </ui:SettingsCard>
+            </ui:SettingsGroup>
 
-            <ui:SettingsCard
-                Margin="0,12,0,0"
-                Header="Crash of the window"
-                Description="{Binding ProcessText}">
-                <ui:SettingsCard.HeaderIcon>
-                    <ui:SymbolIcon Symbol="Bug" />
-                </ui:SettingsCard.HeaderIcon>
-                <Button Content="Crash" Command="{Binding CrashWindowCommand}" />
-            </ui:SettingsCard>
+            <ui:SettingsGroup Header="Process">
+                <ui:SettingsCard Header="Process ID" Description="{Binding ProcessText}">
+                    <SelectableTextBlock AutomationProperties.Name="Process ID" Text="{Binding ProcessId}" />
+                </ui:SettingsCard>
+                <ui:SettingsCard Header="Crash" Description="Ends the window process.">
+                    <Button Command="{Binding CrashWindowCommand}" Content="Crash" />
+                </ui:SettingsCard>
+            </ui:SettingsGroup>
         </StackPanel>
     </ScrollViewer>
 

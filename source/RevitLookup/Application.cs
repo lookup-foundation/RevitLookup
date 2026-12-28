@@ -13,12 +13,15 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.IO;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Nice3point.Revit.Logging;
 using Nice3point.Revit.Toolkit.External;
+using RevitLookup.Contracts;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
+using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop;
 using RevitLookup.Events;
@@ -89,7 +92,14 @@ public sealed class Application : ExternalApplication
         _sessionRegistration = new SessionRegistration(Path.Combine(addinDirectory, "Cli", "RevitLookup.Cli.exe"), session, CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<SessionRegistration>());
         _ = Task.Run(_sessionRegistration.RunAsync);
 
-        var settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RevitLookup", Application.ControlledApplication.VersionNumber, "Settings", "General.json");
+        var configuration = new ConfigurationBuilder();
+        if (!BuildEnvironment.IsProduction)
+        {
+            configuration.AddEnvironmentVariables();
+        }
+
+        var productFolder = ProductFolderOptions.FromConfiguration(configuration.Build());
+        var settingsPath = Path.Combine(productFolder.RoamingDataPath, Application.ControlledApplication.VersionNumber, "Settings", "General.json");
         _ribbonSettings = new RibbonSettings(settingsPath, _loggerFactory.CreateLogger<RibbonSettings>());
         new RevitRibbon(Application, _ribbonSettings).Create();
 

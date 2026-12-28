@@ -39,18 +39,18 @@ internal sealed class RowMenuTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(texts).IsEquivalentTo(["Open Value (Enter)", "Open in New Window (Shift+Enter)", "Evaluate Again (F8)", "", "Select in Revit (F6)", "Show in Revit (F7)", "", "Pin to Top", "Refresh (F5)", "", "Copy Value (Ctrl+C)", "Copy", "", "API Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(texts).IsEquivalentTo(["Open Value (Enter)", "Open in New Window (Shift+Enter)", "Evaluate Again (F8)", "", "Select in Revit (F6)", "Show in Revit (F7)", "", "Pin to Top", "Refresh (F5)", "", "Copy Value (Ctrl+C)", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
             await Assert.That(window.MenuTexts.Skip(texts.Count)).IsEquivalentTo(["Member Name", "Name and Value", "Path", "C# Expression", "", "ID", "Object Name", "JSON"], CollectionOrdering.Matching);
         }
     }
 
     [Test]
     [Arguments("Width", "Evaluate Again (F8)", "Open Value")]
-    [Arguments("Width", "API Documentation (F1)", "Select in Revit")]
+    [Arguments("Width", "External Documentation (F1)", "Select in Revit")]
     [Arguments("Flip()", "Evaluate (Enter)", "Copy Value")]
     [Arguments("Flip()", "Evaluate in a Transaction (Alt+F8)", "Evaluate Again")]
     [Arguments("CurtainGrid", "Copy Value (Ctrl+C)", "Evaluate in a Transaction")]
-    [Arguments("IsJoinAllowedAtEnd()", "Copy Value (Ctrl+C)", "API Documentation")]
+    [Arguments("IsJoinAllowedAtEnd()", "Copy Value (Ctrl+C)", "External Documentation")]
     public async Task Open_Member_ShowsOnlyCommandsThatApply(string name, string expectedCommand, string absentCommand, CancellationToken cancellationToken)
     {
         // Arrange
@@ -131,7 +131,7 @@ internal sealed class RowMenuTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(texts).IsEquivalentTo(["Open Value (Enter)", "Open in New Window (Shift+Enter)", "", "Select in Revit (F6)", "Show in Revit (F7)", "", "Refresh (F5)", "", "Copy", "", "API Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(texts).IsEquivalentTo(["Open Value (Enter)", "Open in New Window (Shift+Enter)", "", "Select in Revit (F6)", "Show in Revit (F7)", "", "Refresh (F5)", "", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
             await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([walls[1]]);
         }
     }

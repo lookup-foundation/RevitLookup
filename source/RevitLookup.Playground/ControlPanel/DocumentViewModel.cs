@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Desktop;
 using RevitLookup.Playground.Editing;
+using RevitLookup.Playground.Events;
 using RevitLookup.Playground.Model.Elements;
 
 namespace RevitLookup.Playground.ControlPanel;
@@ -28,15 +29,17 @@ namespace RevitLookup.Playground.ControlPanel;
 internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
 {
     /// <summary>
-    ///     The number of the events that the command raises at once.
+    ///     The seed of the random events.
     /// </summary>
-    private const int IdlingEventCount = 1_000;
+    /// <remarks>With a constant seed, a defect of the window repeats after a restart of the playground.</remarks>
+    private const int EventSeed = 1;
 
     private static readonly string[] SelectableCategories = ["Walls", "Doors", "Rooms", "Levels"];
 
     private readonly DesktopSession _session;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private EmulatedAddin _addin;
+    private EventGenerator _eventGenerator;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="DocumentViewModel" /> class.
@@ -46,6 +49,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         _session = session;
         _addin = session.Addin;
+        _eventGenerator = CreateEventGenerator();
 
         Subscribe();
         Refresh();
@@ -56,28 +60,23 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     ///     Gets or sets a value indicating whether the document is open.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SelectNextElementCommand), nameof(RenumberDoorsCommand), nameof(SaveCommand), nameof(CancelSaveCommand), nameof(FailExportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectNextElementCommand), nameof(SelectDoorsCommand), nameof(RenumberDoorsCommand), nameof(SaveCommand), nameof(CancelSaveCommand), nameof(FailExportCommand))]
     public partial bool IsDocumentOpen { get; set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether Revit rolls back each transaction.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool ShouldRejectTransactions { get; set; }
-
-    /// <summary>
-    ///     Gets the selected element, or <see langword="null" /> if the selection is empty.
+    ///     Gets the selected elements.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectionText))]
     [NotifyCanExecuteChangedFor(nameof(DeleteSelectionCommand))]
-    public partial SampleElement? SelectedElement { get; private set; }
+    public partial IReadOnlyList<SampleElement> SelectedElements { get; private set; } = [];
 
     /// <summary>
     ///     Gets the kind of the object that the window asks a person to pick, or <see langword="null" /> if no pick is active.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPickActive), nameof(PickText))]
+    [NotifyCanExecuteChangedFor(nameof(PickCommand), nameof(CancelPickCommand))]
     public partial PickKind? ActivePickKind { get; private set; }
 
     /// <summary>
@@ -86,6 +85,17 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRejection))]
     public partial string? RejectionMessage { get; private set; }
+
+    /// <summary>
+    ///     Gets the numbers of the events that <see cref="RaiseEventsCommand" /> can raise.
+    /// </summary>
+    public IReadOnlyList<int> EventCounts { get; } = [1, 100, 1_000, 10_000];
+
+    /// <summary>
+    ///     Gets or sets the number of the events that <see cref="RaiseEventsCommand" /> raises.
+    /// </summary>
+    [ObservableProperty]
+    public partial int EventCount { get; set; } = 1;
 
     /// <summary>
     ///     Gets a value indicating whether Revit rejected the last transaction.
@@ -100,7 +110,12 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the text about the selection.
     /// </summary>
-    public string SelectionText => SelectedElement is { } element ? $"{element.Category.Name}: {element.Name}, ID {element.Id}" : "The selection is empty.";
+    public string SelectionText => SelectedElements switch
+    {
+        [] => "The selection is empty.",
+        [var element] => $"{element.Category.Name}: {element.Name}, ID {element.Id}",
+        [var element, ..] => $"{element.Category.Name}: {SelectedElements.Count} elements"
+    };
 
     /// <summary>
     ///     Gets the text about the active pick.
@@ -111,11 +126,11 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         PickKind.Edge => "The window waits for an edge.",
         PickKind.Point => "The window waits for a point.",
         PickKind.SubElement => "The window waits for a subelement.",
-        PickKind.LinkedElement => "The window waits for an element of a link.",
-        _ => string.Empty
+        PickKind.LinkedElement => "The window waits for a linked element.",
+        _ => "Picks the object that the window requests."
     };
 
-    private bool CanDeleteSelection => SelectedElement is not null;
+    private bool CanDeleteSelection => SelectedElements.Count > 0;
 
     /// <inheritdoc />
     public void Dispose()
@@ -129,9 +144,9 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         _addin.Revit.IsDocumentOpen = value;
     }
 
-    partial void OnShouldRejectTransactionsChanged(bool value)
+    [RelayCommand]
+    private void CloseRejection()
     {
-        _addin.Revit.ShouldRejectTransactions = value;
         RejectionMessage = null;
     }
 
@@ -147,6 +162,13 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         var selectedCategory = _addin.Selection.SelectedElements.FirstOrDefault()?.Category;
         var nextIndex = (Array.FindIndex(elements, element => element.Category == selectedCategory) + 1) % elements.Length;
         _addin.Selection.Select([elements[nextIndex]]);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
+    private void SelectDoors()
+    {
+        var doors = _addin.Revit.Run(() => _addin.Revit.Session.Document?.GetElements("Doors").GroupBy(static door => door.Level).FirstOrDefault()?.ToArray() ?? []);
+        _addin.Selection.Select(doors);
     }
 
     [RelayCommand(CanExecute = nameof(CanDeleteSelection))]
@@ -180,21 +202,29 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void Idle()
+    private void RaiseEvents()
     {
-        _addin.Events.Idle(IdlingEventCount);
+        for (var index = 0; index < EventCount && _eventGenerator.Create(_addin.Events.SubscribedNames) is { } randomEvent; index++)
+        {
+            _addin.Events.Raise(randomEvent);
+        }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(IsPickActive))]
     private void Pick()
     {
         _addin.Selection.CompletePick(isCanceled: false);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(IsPickActive))]
     private void CancelPick()
     {
         _addin.Selection.CompletePick(isCanceled: true);
+    }
+
+    private EventGenerator CreateEventGenerator()
+    {
+        return new EventGenerator(_addin.Revit, _addin.Events.ArgumentTypes, EventSeed);
     }
 
     private void Commit(Action transaction)
@@ -215,6 +245,8 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         Unsubscribe();
         _addin = _session.Addin;
+        _eventGenerator = CreateEventGenerator();
+        RejectionMessage = null;
         Subscribe();
         Refresh();
     }
@@ -246,8 +278,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         IsDocumentOpen = _addin.Revit.IsDocumentOpen;
-        ShouldRejectTransactions = _addin.Revit.ShouldRejectTransactions;
-        SelectedElement = _addin.Selection.SelectedElements.FirstOrDefault();
+        SelectedElements = _addin.Selection.SelectedElements;
         ActivePickKind = _addin.Selection.ActivePickKind;
     }
 }

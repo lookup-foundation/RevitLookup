@@ -31,7 +31,7 @@ namespace RevitLookup.Desktop.Windows;
 /// </summary>
 /// <param name="scopeFactory">The factory of the service scope of each window.</param>
 /// <param name="session">The session with the requests of Revit.</param>
-/// <param name="settings">The settings with the choice to place the windows above Revit.</param>
+/// <param name="settings">The settings with the choice to place the windows in front of Revit.</param>
 /// <param name="appearance">The theme and the accent color of the windows.</param>
 /// <param name="placer">The places of the windows.</param>
 /// <param name="revitWindow">The main window of Revit.</param>
@@ -212,12 +212,12 @@ internal sealed partial class WindowService(
     private sealed record OpenWindow(MainWindow Window, MainViewModel ViewModel, IServiceScope Scope)
     {
         /// <summary>
-        ///     Gets or sets the object that places the window above Revit, or <see langword="null" /> if the settings or the system exclude it.
+        ///     Gets or sets the object that places the window in front of Revit, or <see langword="null" /> if the settings or the system exclude it.
         /// </summary>
         public IDisposable? PlacementAboveRevit { get; set; }
 
         /// <summary>
-        ///     Ends the placement above Revit.
+        ///     Ends the placement in front of Revit.
         /// </summary>
         public void StopPlacementAboveRevit()
         {

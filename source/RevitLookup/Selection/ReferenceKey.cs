@@ -21,7 +21,7 @@ namespace RevitLookup.Selection;
 /// </summary>
 /// <param name="ElementId">The ID of the element in the document of the window.</param>
 /// <param name="LinkedElementId">The ID of the element in the linked document, or -1 for an element of the document itself.</param>
-/// <param name="Geometry">The stable representation of a nested element or geometry, or <see langword="null" /> for a whole element.</param>
+/// <param name="Geometry">The stable representation of a subelement or geometry, or <see langword="null" /> for a whole element.</param>
 internal readonly record struct ReferenceKey(long ElementId, long LinkedElementId, string? Geometry)
 {
     /// <summary>

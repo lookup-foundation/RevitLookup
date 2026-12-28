@@ -12,7 +12,8 @@
             <DataTemplate x:DataType="details:Fact">
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" MinWidth="80" />
+                        <!-- The values of all facts start at one line: the longest name, "Previous value", is 89 wide -->
+                        <ColumnDefinition Width="Auto" MinWidth="92" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock

@@ -156,29 +156,44 @@ It starts the same window process as the add-in and exchanges data with it throu
    dotnet run --project source/RevitLookup.Playground
    ```
 
-2. Select a command on the **Commands** tab, for example **Document**.
+2. Select a command on the **Commands** tab, for example **Inspect Document**.
    The playground starts the window process.
-   The **Crash of the window** card then shows the identifier of the process.
+   The **Process ID** card then shows the identifier of the process.
 3. To debug the window, attach the debugger to the process with this identifier.
 
+The playground doesn't change the settings of an installed RevitLookup.
+Its window stores the files in the folder `RevitLookup.Playground`:
+
+| Files    | Windows                                 | Linux                                   |
+|----------|-----------------------------------------|-----------------------------------------|
+| Settings | `%AppData%\RevitLookup.Playground`      | `~/.config/RevitLookup.Playground`      |
+| Logs     | `%LocalAppData%\RevitLookup.Playground` | `~/.local/share/RevitLookup.Playground` |
+
+To select another folder for the playground or for your build of the add-in, set its name in the `ProductFolder__Name` environment variable before the start.
+A released RevitLookup ignores this variable.
+
+The **Commands** tab has the commands of the ribbon with the same tooltips.
 You can change the state of Revit while the window runs:
 
-| Tab      | Setting                   | Effect                                                                                                                         |
-|----------|---------------------------|--------------------------------------------------------------------------------------------------------------------------------|
-| Commands | Crash of the window       | Ends the window process. The next command starts it again. After the third crash within five minutes, the tab shows a message. |
-| Document | Document                  | Opens or closes the document. A reopened document has another identifier.                                                      |
-| Document | Selection                 | Selects the next element or deletes the selected one.                                                                          |
-| Document | Command of another add-in | Changes the marks of the doors in a transaction.                                                                               |
-| Document | Transactions              | Rejects each change of the document.                                                                                           |
-| Document | Files                     | Raises the events of a save, a canceled save, or a failed export.                                                              |
-| Document | Idle Revit                | Raises 1,000 `Idling` events at once.                                                                                          |
-| Document | Pick                      | Completes or cancels the pick that the window requested. The card is visible only during a pick.                               |
-| Revit    | Version                   | Starts Revit again with the API and the functions of the selected version.                                                     |
-| Revit    | Model                     | Starts Revit again with an empty project, an office building, or a model of 300,000 elements.                                  |
-| Revit    | Theme                     | Changes the theme of Revit 2024 and later versions.                                                                            |
-| Revit    | Delay                     | Delays each response.                                                                                                          |
-| Revit    | Geometry                  | Reads the geometry of an element for 10 seconds. The next requests wait.                                                       |
-| Revit    | Dialog, Command           | Blocks the requests of the window. A request fails after 30 seconds.                                                           |
+| Tab      | Group           | Setting             | Effect                                                                                                                                                                                                               |
+|----------|-----------------|---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Commands | Process         | Crash               | Ends the window process. The next command starts it again. After the third crash within five minutes, the tab shows a message.                                                                                       |
+| Document | Document        | Open document       | Opens or closes the document. A reopened document has another identifier.                                                                                                                                            |
+| Document | Selection       | Selected elements   | Selects the next element or deletes the selected ones.                                                                                                                                                               |
+| Document | Selection       | Multiple elements   | Selects the doors of one level.                                                                                                                                                                                      |
+| Document | Selection       | Pick for the window | Completes or cancels the pick that the window requested. The tab opens when the pick starts.                                                                                                                         |
+| Document | Changes         | External command    | Another add-in changes the marks of the doors in a transaction. The event `DocumentChanged` reports the change.                                                                                                      |
+| Document | Changes         | Save, Canceled save | Raises the events `DocumentSaving` and `DocumentSaved`. After a canceled save, `DocumentSaved` has the status `Cancelled`.                                                                                           |
+| Document | Changes         | Failed export       | Raises the event `FileExported` with the status `Failed`.                                                                                                                                                            |
+| Document | Events          | Random events       | Raises 1 to 10,000 random events that the window records. After a restart of the playground, the events follow in the same order.                                                                                    |
+| Revit    | Application     | Version             | Starts Revit again with the API and the functions of the selected version.                                                                                                                                           |
+| Revit    | Application     | Model               | Starts Revit again with an empty, a medium, or a large project. The card shows the number of the elements.                                                                                                           |
+| Revit    | Application     | Theme               | Changes the theme of the panel, of Revit, and of the window. The change replaces the theme that is selected in the settings of the window. Before Revit 2024, the panel and the window have the theme of the system. |
+| Revit    | Performance     | Response delay      | Delays each response, from 0 ms to 1 second.                                                                                                                                                                         |
+| Revit    | Performance     | Geometry            | Sets the time in which Revit reads the geometry of one element, from 0 ms to 1 second. The next requests wait.                                                                                                       |
+| Revit    | Request Timeout | Modal dialog        | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                 |
+| Revit    | Request Timeout | Active command      | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                 |
+| Revit    | Failures        | Roll back changes   | Rolls back each transaction.                                                                                                                                                                                         |
 
 ### Running a command without Revit
 
@@ -327,7 +342,7 @@ On Windows, the tests run a second time on .NET Framework, which Revit 2021–20
 A test of the window connects to the emulated Revit in the same process:
 
 ```csharp
-var addin = new EmulatedAddin(2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
 using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
 await client.InitializeAsync(cancellationToken);
 

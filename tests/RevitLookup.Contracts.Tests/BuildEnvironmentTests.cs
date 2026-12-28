@@ -12,25 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Sessions;
+namespace RevitLookup.Contracts.Tests;
 
-/// <summary>
-///     Determines how long the emulated Revit processes a request.
-/// </summary>
-internal enum ResponseDelay
+internal sealed class BuildEnvironmentTests
 {
-    /// <summary>
-    ///     Processes a request at once.
-    /// </summary>
-    None,
-
-    /// <summary>
-    ///     Delays the response to the time that a person perceives as instant.
-    /// </summary>
-    Short,
-
-    /// <summary>
-    ///     Delays the response to the time that interrupts the thoughts of a person.
-    /// </summary>
-    Long
+    [Test]
+    public async Task Name_BuildWithoutProperty_IsDevelopment()
+    {
+        await Assert.That(BuildEnvironment.Name).IsEqualTo("Development").Because("only the release pipeline compiles a Production build");
+        await Assert.That(BuildEnvironment.IsProduction).IsFalse();
+    }
 }

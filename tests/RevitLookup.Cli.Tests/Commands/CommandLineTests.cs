@@ -31,8 +31,8 @@ internal sealed class CommandLineTests
 
             COMMANDS
               find        Find elements in the open document
-              get         Read an object by its path
-              set         Write the parameters of elements
+              get         Read members of elements by their IDs
+              set         Change parameters of elements
               run         Run a C# script in Revit
               session     List the open Revit sessions
               mcp         Start the MCP server for an AI client

@@ -19,5 +19,5 @@ namespace RevitLookup.Selection;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="Document">The document of the window that contains the selection.</param>
-/// <param name="References">The references to the elements, their nested elements, and their geometry.</param>
+/// <param name="References">The references to the elements, their subelements, and their geometry.</param>
 internal sealed record SelectedReferences<TDocument>(TDocument Document, IReadOnlyList<object> References) where TDocument : class;

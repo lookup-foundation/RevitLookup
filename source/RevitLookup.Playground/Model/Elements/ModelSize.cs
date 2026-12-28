@@ -25,12 +25,12 @@ internal enum ModelSize
     Empty,
 
     /// <summary>
-    ///     An office building of about 6,000 elements.
+    ///     A project of an office building.
     /// </summary>
-    Small,
+    Medium,
 
     /// <summary>
-    ///     A complex of 300,000 elements.
+    ///     A project that repeats the elements of the office building.
     /// </summary>
     Large
 }

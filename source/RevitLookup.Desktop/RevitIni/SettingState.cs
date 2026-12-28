@@ -47,10 +47,10 @@ internal sealed record SettingState(EntryKey Key, string Value)
     ///     Gets a value indicating whether Revit uses another value than a new installation.
     /// </summary>
     /// <remarks>An enabled entry with an unknown default value counts as another value.</remarks>
-    public bool IsChanged => IsEnabled && Value != DefaultValue;
+    public bool IsModified => IsEnabled && Value != DefaultValue;
 
     /// <summary>
-    ///     Gets a value indicating whether the entry can return to its default value.
+    ///     Gets a value indicating whether the entry can revert to its default value.
     /// </summary>
-    public bool CanSetDefault => IsChanged && DefaultValue is not null;
+    public bool CanRevertToDefault => IsModified && DefaultValue is not null;
 }

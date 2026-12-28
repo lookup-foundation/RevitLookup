@@ -28,7 +28,8 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
 {
     private const string PanelName = "RevitLookup";
     private const string SelectionShortcut = "Fn12";
-    private const string SelectionToolTip = "Opens the selected elements. If the selection is empty, the window shows the active view.";
+    private const string SelectionText = "Inspect Selection";
+    private const string SelectionToolTip = "Shows the properties and methods of the selected elements. If the selection is empty, the window shows the active view.";
 
     private RibbonPanel? _modifyPanel;
 
@@ -40,18 +41,18 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
     {
         var button = application.CreatePanel(PanelName).AddSplitButton("RevitLookup", "RevitLookup");
 
-        var openButton = button.AddPushButton<OpenWindowCommand>("RevitLookup").SetAvailabilityController<AlwaysAvailableController>();
+        var openButton = button.AddPushButton<OpenWindowCommand>("Open RevitLookup").SetAvailabilityController<AlwaysAvailableController>();
         SetProductIcon(openButton);
-        openButton.SetToolTip("Opens the window with its last content.");
+        openButton.SetToolTip("Opens the window or brings it to the front.");
 
-        var selectionButton = AddCommand<OpenSelectionCommand>(button, "Selection", "Selection", SelectionToolTip);
-        AddCommand<OpenActiveViewCommand>(button, "Active View", "ActiveView", "Opens the active view.");
-        AddCommand<OpenDocumentCommand>(button, "Document", "Document", "Opens the active document.");
-        AddCommand<PickFaceCommand>(button, "Face", "Face", "Select a face in the view to open it.");
-        AddCommand<PickEdgeCommand>(button, "Edge", "Edge", "Select an edge in the view to open it.");
-        AddCommand<PickPointCommand>(button, "Point", "Point", "Select a point on an element to open it.");
-        AddCommand<PickNestedElementCommand>(button, "Nested Element", "NestedElement", "Select a nested element in the view to open it.");
-        AddCommand<PickLinkedElementCommand>(button, "Linked Element", "LinkedElement", "Select an element of a link to open it.");
+        var selectionButton = AddCommand<OpenSelectionCommand>(button, SelectionText, "Selection", SelectionToolTip);
+        AddCommand<OpenActiveViewCommand>(button, "Inspect Active View", "ActiveView", "Shows the properties and methods of the active view.");
+        AddCommand<OpenDocumentCommand>(button, "Inspect Document", "Document", "Shows the properties and methods of the active document.");
+        AddCommand<PickFaceCommand>(button, "Pick Face", "Face", "Select a face in the view to see its properties and methods.");
+        AddCommand<PickEdgeCommand>(button, "Pick Edge", "Edge", "Select an edge in the view to see its properties and methods.");
+        AddCommand<PickPointCommand>(button, "Pick Point", "Point", "Select a point on an element to see its coordinates.");
+        AddCommand<PickSubelementCommand>(button, "Pick Subelement", "Subelement", "Select a subelement in the view to see its properties and methods.");
+        AddCommand<PickLinkedElementCommand>(button, "Pick Linked Element", "LinkedElement", "Select a linked element to see its properties and methods.");
 
         // A click on the button runs its first command, whatever command of the menu ran last
         button.IsSynchronizedWithCurrentItem = false;
@@ -70,7 +71,7 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
         {
             _modifyPanel = application.CreatePanel(PanelName, "Modify");
 
-            var button = _modifyPanel.AddPushButton<OpenSelectionCommand>("Selection");
+            var button = _modifyPanel.AddPushButton<OpenSelectionCommand>(SelectionText);
             SetProductIcon(button);
             button.SetToolTip(SelectionToolTip);
         }

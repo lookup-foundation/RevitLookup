@@ -12,21 +12,28 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Autodesk.Revit.Attributes;
 using RevitLookup.Contracts.Selection;
 
-namespace RevitLookup.Commands;
+namespace RevitLookup.Playground.ControlPanel;
 
 /// <summary>
-///     Represents the command that opens a nested element that the person picks.
+///     Represents a command on the ribbon that opens a picked object.
 /// </summary>
-[UsedImplicitly]
-[Transaction(TransactionMode.Manual)]
-public sealed class PickNestedElementCommand : WindowCommand
+/// <param name="Kind">The kind of the object.</param>
+internal sealed record PickOption(PickKind Kind)
 {
-    /// <inheritdoc />
-    public override void Execute()
-    {
-        _ = Window.PickAsync(PickKind.SubElement);
-    }
+    /// <summary>
+    ///     Gets or initializes the name of the object.
+    /// </summary>
+    public required string ObjectName { get; init; }
+
+    /// <summary>
+    ///     Gets the text of the button on the ribbon.
+    /// </summary>
+    public string Name => $"Pick {ObjectName}";
+
+    /// <summary>
+    ///     Gets or initializes the tooltip of the button on the ribbon.
+    /// </summary>
+    public required string Description { get; init; }
 }

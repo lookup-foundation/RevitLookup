@@ -64,9 +64,9 @@ internal sealed class RequestQueue(EmulatedRevit revit, TimeProvider timeProvide
         await WaitForTurnAsync(cancellationToken);
         try
         {
-            if (GetDuration(revit.Delay) is { Ticks: > 0 } duration)
+            if (revit.Delay is { Ticks: > 0 } delay)
             {
-                await Task.Delay(duration, timeProvider, cancellationToken);
+                await Task.Delay(delay, timeProvider, cancellationToken);
             }
 
             var result = revit.Run(request);
@@ -78,25 +78,6 @@ internal sealed class RequestQueue(EmulatedRevit revit, TimeProvider timeProvide
         {
             _turn.Release();
         }
-    }
-
-    /// <summary>
-    ///     Returns the time that Revit needs for a request.
-    /// </summary>
-    /// <param name="delay">The setting of the developer.</param>
-    /// <returns>The time.</returns>
-    /// <remarks>
-    ///     The numbers are the limits of <see href="https://www.nngroup.com/articles/response-times-3-important-limits/">Response Times: The 3 Important Limits</see>:
-    ///     0.1 seconds for an instant reaction and 1 second for an uninterrupted flow of thought.
-    /// </remarks>
-    private static TimeSpan GetDuration(ResponseDelay delay)
-    {
-        return delay switch
-        {
-            ResponseDelay.Short => TimeSpan.FromSeconds(0.1),
-            ResponseDelay.Long => TimeSpan.FromSeconds(1),
-            _ => TimeSpan.Zero
-        };
     }
 
     private async Task WaitForTurnAsync(CancellationToken cancellationToken)
