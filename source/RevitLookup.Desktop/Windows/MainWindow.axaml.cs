@@ -94,8 +94,8 @@ internal sealed partial class MainWindow : Window
             case (KeyModifiers.None, Key.F7):
                 _viewModel.Explorer?.ShowInRevitCommand.Execute(null);
                 break;
-            case (KeyModifiers.None, Key.Escape):
-                _viewModel.Explorer?.PickCommand.Cancel();
+            case (KeyModifiers.None, Key.Escape) when _viewModel.Explorer is { PickCommand.IsRunning: true } explorer:
+                explorer.PickCommand.Cancel();
                 break;
             case (KeyModifiers.Shift, Key.Enter):
                 _viewModel.OpenNewWindowCommand.Execute(null);
