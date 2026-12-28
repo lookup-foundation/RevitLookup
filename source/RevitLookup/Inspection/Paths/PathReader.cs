@@ -49,6 +49,11 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
     public DecomposedMember? Member { get; private set; }
 
     /// <summary>
+    ///     Gets the text that leads from <see cref="Owner" /> to the value of <see cref="Member" />.
+    /// </summary>
+    public string StepText { get; private set; } = string.Empty;
+
+    /// <summary>
     ///     Gets the step that has no object, or <see langword="null" /> if each read step has one.
     /// </summary>
     public PathStep? MissingStep { get; private set; }
@@ -77,6 +82,7 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
 
         Owner = Source;
         Member = ReadMember(step);
+        StepText = step is MemberStep && Member is not null ? Member.PathStep : step.ToString();
 
         if (Member is not { State: MemberState.Evaluated, Value.RawValue: { } value })
         {
@@ -86,8 +92,7 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
             return false;
         }
 
-        var stepText = step is MemberStep ? Member.PathStep : step.ToString();
-        var source = new InspectedSource<TDocument>(value, model.GetDocument(value) ?? Owner.Document, model.GetPathStart(value) ?? $"{Owner.Path}{stepText}")
+        var source = new InspectedSource<TDocument>(value, model.GetDocument(value) ?? Owner.Document, model.GetPathStart(value) ?? $"{Owner.Path}{StepText}")
         {
             Description = Member.Value.Description
         };
