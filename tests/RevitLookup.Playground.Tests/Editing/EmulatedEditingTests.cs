@@ -1,0 +1,143 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Editing;
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection.Values;
+
+namespace RevitLookup.Playground.Tests.Editing;
+
+internal sealed class EmulatedEditingTests
+{
+    private const string Wall = "875211";
+    private const string Door = "350211";
+
+    [Test]
+    public async Task Write_SeveralObjects_ReturnsNewValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var door = await connection.OpenAsync(Door, cancellationToken);
+
+        // Act
+        var result = await connection.Client.Editing.WriteAsync(new WriteMembersRequest
+        {
+            Changes =
+            [
+                new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Unconnected Height\"]", Value = "2700" },
+                new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Location Line\"]", Value = "Core Centerline" },
+                new MemberChange { ObjectId = door.ObjectId, MemberPath = "Pinned", Value = "true" }
+            ]
+        }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Objects.Select(static members => members.ObjectId)).IsEquivalentTo([wall.ObjectId, door.ObjectId]);
+            await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(new QuantityValue { Value = 2700, Unit = "mm", InternalValue = 2700 / 304.8, Text = "2700 mm" });
+            await Assert.That(result.Objects[0].Members[1].Value!.Text).IsEqualTo("Core Centerline");
+            await Assert.That(result.Objects[1].Members[0].Value!.Text).IsEqualTo("true");
+            await Assert.That(result.Warnings).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Write_DuplicateMark_ReturnsWarning(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var door = await connection.OpenAsync(Door, cancellationToken);
+
+        // Act
+        var result = await connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = door.ObjectId, MemberPath = "Parameters[\"Mark\"]", Value = "2" }] }, cancellationToken);
+        var description = await connection.OpenAsync(Door, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Warnings).IsEquivalentTo(["Elements have duplicate \"Mark\" values."]);
+        await Assert.That(description.Description).IsEqualTo("2");
+    }
+
+    [Test]
+    [Arguments("Parameters[\"Length\"]", "100", "\"Length\" is read-only.")]
+    [Arguments("Parameters[\"Base Offset\"]", "low", "\"low\" is not a valid value of \"Base Offset\".")]
+    [Arguments("Parameters[\"Structural\"]", "Maybe", "\"Maybe\" is not a valid value of \"Structural\".")]
+    [Arguments("CrossSection", "Round", "\"Round\" is not a valid value of \"CrossSection\".")]
+    public async Task Write_InvalidChange_ChangesNothing(string path, string value, string expectedMessage, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var request = new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Comments\"]", Value = "Demolish" }, new MemberChange { ObjectId = wall.ObjectId, MemberPath = path, Value = value }] };
+
+        // Act
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.WriteAsync(request, cancellationToken));
+        var comments = await connection.ReadAsync(wall.ObjectId, cancellationToken, "Parameters[\"Comments\"]");
+
+        // Assert
+        await Assert.That(((RevitRejectedError)error).Messages).IsEquivalentTo([expectedMessage]);
+        await Assert.That(comments[0].Value).IsTypeOf<NullValue>();
+    }
+
+    [Test]
+    public async Task ShouldRejectTransactions_ChangeAndDeletion_ChangeNothing(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        connection.Addin.Revit.ShouldRejectTransactions = true;
+
+        // Act
+        var writeError = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Mark\"]", Value = "W-1" }] }, cancellationToken));
+        var deletionError = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken));
+        var mark = await connection.ReadAsync(wall.ObjectId, cancellationToken, "Parameters[\"Mark\"]");
+
+        // Assert
+        await Assert.That(writeError).IsTypeOf<RevitRejectedError>();
+        await Assert.That(deletionError).IsTypeOf<RevitRejectedError>();
+        await Assert.That(mark[0].Value).IsTypeOf<NullValue>();
+    }
+
+    [Test]
+    public async Task Delete_Wall_CountsDependentElements(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var dependentElements = await connection.ReadAsync(wall.ObjectId, cancellationToken, "GetDependentElements");
+
+        // Act
+        var result = await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+        var walls = await connection.GetChildrenAsync("Walls", cancellationToken);
+
+        // Assert
+        await Assert.That(result.DeletedCount).IsEqualTo(((CollectionValue)dependentElements[0].Value!).ItemCount);
+        await Assert.That(walls.Count).IsEqualTo(411);
+    }
+
+    [Test]
+    public async Task Delete_ActiveView_IsRejected(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var view = await connection.OpenAsync("Document.ActiveView", cancellationToken);
+
+        // Act
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [view.ObjectId] }, cancellationToken));
+
+        // Assert
+        await Assert.That(view.Actions.Single().CanExecute).IsFalse();
+        await Assert.That(((RevitRejectedError)error).Messages).IsEquivalentTo(["ElementId cannot be deleted."]);
+    }
+}

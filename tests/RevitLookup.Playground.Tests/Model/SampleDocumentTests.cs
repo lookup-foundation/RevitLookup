@@ -1,0 +1,103 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.RevitApi;
+using TUnit.Assertions.Enums;
+
+namespace RevitLookup.Playground.Tests.Model;
+
+internal sealed class SampleDocumentTests
+{
+    [Test]
+    [Arguments(ModelSize.Empty, 12)]
+    [Arguments(ModelSize.Large, 300_000)]
+    public async Task Elements_ModelSize_HasExactCount(ModelSize modelSize, int expectedCount)
+    {
+        // Act
+        var document = new SampleSession(2027, modelSize, new ApiCatalog(2027)).Document!;
+
+        // Assert
+        await Assert.That(document.Elements.Count()).IsEqualTo(expectedCount);
+    }
+
+    [Test]
+    public async Task Elements_SecondSession_AreSame()
+    {
+        // Act
+        var firstDocument = new SampleSession(2027, ModelSize.Small, new ApiCatalog(2027)).Document!;
+        var secondDocument = new SampleSession(2027, ModelSize.Small, new ApiCatalog(2027)).Document!;
+
+        // Assert
+        await Assert.That(firstDocument.Elements.Select(Describe)).IsEquivalentTo(secondDocument.Elements.Select(Describe), CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Categories_EachVersion_ExistInRevitApi()
+    {
+        // Arrange
+        var catalogs = Enumerable.Range(2021, 7).Select(static version => new ApiCatalog(version)).ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            foreach (var category in SampleCategory.All)
+            {
+                await Assert.That(catalogs.All(catalog => catalog.GetEnumerationNames("Autodesk.Revit.DB.BuiltInCategory")!.Contains(category.BuiltInCategory))).IsTrue().Because(category.BuiltInCategory);
+                await Assert.That(catalogs.All(catalog => catalog.HasClass(category.ElementClass))).IsTrue().Because(category.ElementClass);
+                await Assert.That(catalogs.All(catalog => catalog.HasClass(category.TypeClass))).IsTrue().Because(category.TypeClass);
+            }
+        }
+    }
+
+    [Test]
+    public async Task Parameters_EachCategory_ExistInRevitApi()
+    {
+        // Arrange
+        var names = new ApiCatalog(2021).GetEnumerationNames("Autodesk.Revit.DB.BuiltInParameter")!;
+        var document = new SampleSession(2021, ModelSize.Small, new ApiCatalog(2021)).Document!;
+
+        // Act
+        var parameters = SampleCategory.All.SelectMany(category => document.GetElements(category.Name).Take(1).Concat(document.GetElementTypes(category.Name))).SelectMany(static element => element.Parameters);
+
+        // Assert
+        await Assert.That(parameters.Select(static parameter => parameter.BuiltInParameter).Distinct().Except(names)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Delete_Wall_DeletesItsOpenings()
+    {
+        // Arrange
+        var document = new SampleSession(2027, ModelSize.Small, new ApiCatalog(2027)).Document!;
+        var door = (SampleFamilyInstance)document.GetElements("Doors")[0];
+        var wall = door.FindHost()!;
+
+        // Act
+        var deletedElements = document.Delete([wall]);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(deletedElements).Contains(door);
+            await Assert.That(document.FindElement(wall.Id)).IsNull();
+            await Assert.That(document.GetElements("Doors")).DoesNotContain(door);
+        }
+    }
+
+    private static string Describe(SampleElement element)
+    {
+        return $"{element.Text} {element.Type} {element.UniqueId} {element.Level?.Name} {BuildingLayout.GetFootprint(element)} {string.Join(';', element.Parameters.Select(static parameter => $"{parameter.Name}={parameter.ValueText}"))}";
+    }
+}

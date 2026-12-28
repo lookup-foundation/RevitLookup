@@ -25,6 +25,11 @@
         <EmbeddedResource Include="RevitApi\RevitApi.json" LogicalName="RevitApi.json"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
+    </ItemGroup>
+
     <!-- The add-in has the window process in the same folder -->
     <Target Name="IncludeDesktop" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
         <PropertyGroup>
