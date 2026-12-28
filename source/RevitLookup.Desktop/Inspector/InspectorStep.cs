@@ -160,6 +160,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public abstract string EmptyText { get; }
 
     /// <summary>
+    ///     Gets a value indicating whether <see cref="ShowAll" /> can add rows to an empty list.
+    /// </summary>
+    public virtual bool CanShowAll => true;
+
+    /// <summary>
     ///     Gets the number of the rows without a filter, or an empty text if the list of the kinds shows it.
     /// </summary>
     public abstract string CountText { get; }
@@ -322,10 +327,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <param name="isNewWindow"><see langword="true" /> to open the value in a new window; otherwise, <see langword="false" />.</param>
     public void OpenTarget(InspectorTarget target, bool isNewWindow)
     {
-        if (State is not StepState.Replaced)
-        {
-            TargetOpened?.Invoke(this, new TargetOpenedEventArgs(target with { DocumentId = target.DocumentId ?? DocumentId }, isNewWindow));
-        }
+        OpenTargets([target], isNewWindow);
     }
 
     /// <summary>
@@ -423,6 +425,19 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Marks the content of the rows as unread.
     /// </summary>
     protected abstract void MarkUnread();
+
+    /// <summary>
+    ///     Opens the value of an object together with the object.
+    /// </summary>
+    /// <param name="targets">The next steps of the breadcrumbs.</param>
+    /// <param name="isNewWindow"><see langword="true" /> to open the value in a new window; otherwise, <see langword="false" />.</param>
+    protected void OpenTargets(IReadOnlyList<InspectorTarget> targets, bool isNewWindow)
+    {
+        if (State is not StepState.Replaced)
+        {
+            TargetOpened?.Invoke(this, new TargetOpenedEventArgs([..targets.Select(target => target with { DocumentId = target.DocumentId ?? DocumentId })], isNewWindow));
+        }
+    }
 
     /// <summary>
     ///     Selects a row and scrolls the list to it.

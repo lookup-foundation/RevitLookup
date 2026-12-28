@@ -161,7 +161,7 @@ internal sealed class ExplorerViewTests
         var elementIds = window.SelectedElementIds.ToArray();
 
         // Act
-        window.FindVisible<Segmented>().Single().SelectedIndex = (int)TreeGrouping.Class;
+        window.FindVisible<ExplorerView>().Single().FindVisible<Segmented>().Single().SelectedIndex = (int)TreeGrouping.Class;
         await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var elementIdsAfterChange = window.SelectedElementIds.ToArray();

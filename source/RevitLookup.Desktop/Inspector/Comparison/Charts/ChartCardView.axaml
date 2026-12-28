@@ -1,0 +1,75 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Comparison.Charts.ChartCardView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
+    x:DataType="charts:ChartCard">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Button.title">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.title:pointerover TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock
+                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                IsVisible="{Binding Member, Converter={x:Static ObjectConverters.IsNull}}"
+                Text="{Binding Name}" />
+            <Button
+                Classes="title"
+                HorizontalAlignment="Left"
+                Command="{Binding SelectCommand}"
+                IsVisible="{Binding Member, Converter={x:Static ObjectConverters.IsNotNull}}"
+                ToolTip.Tip="{Binding Member.Signature}">
+                <TextBlock
+                    Theme="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="{Binding Name}"
+                    TextTrimming="CharacterEllipsis" />
+            </Button>
+            <TextBlock
+                Classes="muted"
+                Grid.Column="1"
+                Text="{Binding Summary.CountText}" />
+        </Grid>
+        <charts:DistributionChart ColumnHeight="160" Content="{Binding Summary.Content}" />
+        <TextBlock
+            Classes="muted"
+            IsVisible="{Binding Summary.RestText, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Text="{Binding Summary.RestText}" />
+        <Grid
+            ColumnDefinitions="Auto,*"
+            ColumnSpacing="16"
+            IsVisible="{Binding Summary.Sum, Converter={x:Static ObjectConverters.IsNotNull}}"
+            RowDefinitions="Auto,Auto"
+            RowSpacing="4">
+            <TextBlock Classes="muted" Text="Average" />
+            <SelectableTextBlock Grid.Column="1" Text="{Binding Summary.Average}" />
+            <TextBlock
+                Classes="muted"
+                Grid.Row="1"
+                Text="Sum" />
+            <SelectableTextBlock
+                Grid.Row="1"
+                Grid.Column="1"
+                Text="{Binding Summary.Sum}" />
+        </Grid>
+        <TextBlock
+            Classes="muted"
+            Theme="{StaticResource CaptionTextBlockStyle}"
+            IsVisible="{Binding Summary.SameMembers, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Text="{Binding Summary.SameMembers}"
+            TextWrapping="Wrap" />
+    </StackPanel>
+
+</UserControl>

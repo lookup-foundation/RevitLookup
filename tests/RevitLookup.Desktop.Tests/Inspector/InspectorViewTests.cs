@@ -22,10 +22,12 @@ using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
@@ -820,21 +822,6 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
-    public async Task Open_SeveralObjects_ShowsThemAsItems(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var walls = GetWalls(desktop);
-
-        // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, walls[0], walls[1]);
-        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 2, cancellationToken);
-
-        // Assert
-        await Assert.That(window.VisibleRows.Select(row => row.Name)).IsEquivalentTo([walls[0].Name, walls[1].Name], CollectionOrdering.Matching);
-    }
-
-    [Test]
     public async Task Open_OtherObject_ReleasesObjectsOfPreviousOne(CancellationToken cancellationToken)
     {
         // Arrange
@@ -1000,24 +987,26 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
-    public async Task Refresh_SelectedItemOfSelection_PreservesSelection(CancellationToken cancellationToken)
+    public async Task Refresh_SelectedObjectOfSet_PreservesSelection(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var walls = GetWalls(desktop);
         var window = await desktop.RequestWindowAsync(cancellationToken, walls[0], walls[1]);
-        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 2, cancellationToken);
-        var step = window.Inspector.CurrentStep!;
-        var selectedRow = window.VisibleRows[1];
-        step.SelectedRow = selectedRow;
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+        var step = window.Comparison;
+        var comparison = step.Comparison;
+        step.SelectedRow = step.Rows[1];
 
         // Act
         window.Press(PhysicalKey.F5);
-        await window.WaitAsync(() => step.SelectedRow != selectedRow, cancellationToken);
+        await window.WaitAsync(() => step.Comparison != comparison, cancellationToken);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
 
         // Assert
         await Assert.That(step.SelectedRow).IsEqualTo(step.Rows[1]).And.IsNotNull();
-        await Assert.That(window.RowList.FindVisible<ListBoxItem>().Single(item => item.IsSelected).DataContext).IsEqualTo(step.Rows[1]);
+        await Assert.That(window.ObjectTable.SelectedItem).IsEqualTo(step.Rows[1]);
     }
 
     [Test]

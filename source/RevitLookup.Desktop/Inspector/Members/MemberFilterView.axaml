@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
+    xmlns:table="using:RevitLookup.Desktop.Inspector.Comparison.Table"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="inspector:InspectorViewModel">
 
@@ -26,14 +27,13 @@
             <Button
                 Classes="subtle"
                 Grid.Column="1"
-                Command="{Binding Options.ResetCommand}"
+                Command="{Binding ResetFilterCommand}"
                 Content="Reset"
-                IsVisible="{Binding Options.IsChanged}" />
+                IsVisible="{Binding IsFilterChanged}" />
         </Grid>
         <Grid
             ColumnDefinitions="80,*"
-            RowDefinitions="Auto,Auto"
-            RowSpacing="12">
+            RowDefinitions="Auto,Auto,Auto">
             <TextBlock VerticalAlignment="Center" Text="Sort by" />
             <ui:Segmented
                 Grid.Column="1"
@@ -45,11 +45,13 @@
             </ui:Segmented>
             <TextBlock
                 Grid.Row="1"
+                Margin="0,12,0,0"
                 VerticalAlignment="Center"
                 Text="Order" />
             <ui:Segmented
                 Grid.Row="1"
                 Grid.Column="1"
+                Margin="0,12,0,0"
                 HorizontalAlignment="Stretch"
                 AutomationProperties.Name="Order"
                 SelectedIndex="{Binding Options.IsReversed, Converter={x:Static members:BooleanIndexConverter.Instance}}">
@@ -64,14 +66,41 @@
                     </ui:SegmentedItem.Icon>
                 </ui:SegmentedItem>
             </ui:Segmented>
+            <TextBlock
+                Grid.Row="2"
+                Margin="0,12,0,0"
+                VerticalAlignment="Center"
+                IsVisible="{Binding CanHideCommonValues}"
+                Text="Values" />
+            <ui:Segmented
+                Grid.Row="2"
+                Grid.Column="1"
+                Margin="0,12,0,0"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="Values"
+                IsVisible="{Binding CanHideCommonValues}"
+                SelectedIndex="{Binding Comparison.ValuesIndex}">
+                <ui:SegmentedItem Content="All" />
+                <ui:SegmentedItem Content="Different" />
+            </ui:Segmented>
         </Grid>
         <StackPanel IsVisible="{Binding HasKinds}">
-            <CheckBox Content="Static members" IsChecked="{Binding Options.HasStaticMembers}" />
+            <CheckBox
+                Content="Static members"
+                IsChecked="{Binding Options.HasStaticMembers}"
+                IsVisible="{Binding !HasLayouts}" />
             <CheckBox Content="Methods with parameters" IsChecked="{Binding Options.HasMethodsWithParameters}" />
-            <CheckBox Content="Non-public members" IsChecked="{Binding Options.HasPrivateMembers}" />
-            <CheckBox Content="Fields" IsChecked="{Binding Options.HasFields}" />
+            <CheckBox
+                Content="Non-public members"
+                IsChecked="{Binding Options.HasPrivateMembers}"
+                IsVisible="{Binding !HasLayouts}" />
+            <CheckBox
+                Content="Fields"
+                IsChecked="{Binding Options.HasFields}"
+                IsVisible="{Binding !HasLayouts}" />
             <CheckBox Content="Members of System.Object" IsChecked="{Binding Options.HasRootMembers}" />
         </StackPanel>
+        <table:ColumnListView DataContext="{Binding TableStep}" IsVisible="{Binding $parent[members:MemberFilterView].((inspector:InspectorViewModel)DataContext).TableStep, Converter={x:Static ObjectConverters.IsNotNull}}" />
     </StackPanel>
 
 </UserControl>

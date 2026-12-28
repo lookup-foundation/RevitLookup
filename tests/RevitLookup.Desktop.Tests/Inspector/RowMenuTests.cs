@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Input;
+using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Tests.Menus;
 using TUnit.Assertions.Enums;
@@ -148,17 +150,19 @@ internal sealed class RowMenuTests
     }
 
     [Test]
-    public async Task Open_Item_ShowsCommandsOfObject(CancellationToken cancellationToken)
+    public async Task Open_CellOfTable_ShowsCommandsOfObject(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var walls = desktop.Walls.Take(3).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, [..walls]);
-        await window.WaitAsync(() => window.VisibleRows.Count == walls.Length, cancellationToken);
-        window.Click(window.FindListRow(window.VisibleRows[1].Name));
+        window.Resize(width: 1400, height: 860);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        await window.WaitForSetAsync(walls.Length, cancellationToken);
+        window.ShowColumn("Orientation");
 
         // Act
-        await window.OpenMenuAsync(window.FindListRow(window.VisibleRows[1].Name), cancellationToken);
+        await window.OpenMenuAsync(window.GetCells("Orientation")[1], cancellationToken);
         var texts = window.MenuTexts;
         window.ClickMenu("Select in Revit");
         await window.Inspector.SelectInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
@@ -166,7 +170,7 @@ internal sealed class RowMenuTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(texts).IsEquivalentTo(["Open Value (Enter)", "Open in New Window (Shift+Enter)", "", "Select in Revit (F6)", "Show in Revit (F7)", "", "Refresh (F5)", "", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(texts).IsEquivalentTo(["Open Object", "Open Value (Enter)", "Open in New Window (Shift+Enter)", "Keep Only This Value", "", "Select in Revit (F6)", "Show in Revit (F7)", "", "Refresh (F5)", "", "Copy Value (Ctrl+C)", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
             await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([walls[1]]);
         }
     }

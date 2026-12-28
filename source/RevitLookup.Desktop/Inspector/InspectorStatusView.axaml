@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.Inspector.InspectorStatusView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -28,6 +29,26 @@
             VerticalAlignment="Center"
             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
             Text="{Binding CurrentStep.Status}" />
+        <ContentControl VerticalAlignment="Center" Content="{Binding CurrentStep}">
+            <ContentControl.DataTemplates>
+                <DataTemplate DataType="comparison:ComparisonStep">
+                    <Panel>
+                        <Button
+                            Classes="subtle"
+                            Command="{Binding $parent[inspector:InspectorStatusView].((inspector:InspectorViewModel)DataContext).CancelCommand}"
+                            Content="Cancel"
+                            IsVisible="{Binding IsReading}"
+                            ToolTip.Tip="Cancel (Esc)" />
+                        <Button
+                            Classes="subtle"
+                            Command="{Binding $parent[inspector:InspectorStatusView].((inspector:InspectorViewModel)DataContext).ReadAllCommand}"
+                            Content="Read All"
+                            IsVisible="{Binding CanReadAll}" />
+                    </Panel>
+                </DataTemplate>
+                <DataTemplate DataType="inspector:InspectorStep" />
+            </ContentControl.DataTemplates>
+        </ContentControl>
     </StackPanel>
 
 </UserControl>

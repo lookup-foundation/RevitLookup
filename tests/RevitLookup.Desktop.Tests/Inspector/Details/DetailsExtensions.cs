@@ -14,6 +14,7 @@
 
 using Avalonia.Controls;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
@@ -73,7 +74,7 @@ internal static class DetailsExtensions
             var inspector = window.Inspector;
 
             return window.WaitAsync(() => inspector.Details is { Content: { } content, ReadCommand.IsRunning: false } details
-                && details.Source == (inspector.CurrentStep!.SelectedRow is MemberRow or ItemRow ? inspector.CurrentStep.SelectedRow : (object)inspector.CurrentStep)
+                && details.Source == (inspector.CurrentStep!.SelectedRow is MemberRow or ItemRow or ComparedRow ? inspector.CurrentStep.SelectedRow : (object)inspector.CurrentStep)
                 && content.Picture is not PendingPicture
                 && content.Facts.All(fact => fact.Text is not null)
                 && (details.Source is not MemberRow { HasCutText: true, Member.Value: TextValue value } || content.Picture is TextPicture picture && picture.Text.Length == value.FullLength), cancellationToken);

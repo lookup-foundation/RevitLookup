@@ -30,8 +30,9 @@ internal sealed class MemberArrangement(MemberListOptions options, MemberKindFil
     ///     Arranges members into groups.
     /// </summary>
     /// <param name="members">The members in the order of the classes, from the class of the object to its base classes.</param>
+    /// <typeparam name="TRow">The type of the rows with the members.</typeparam>
     /// <returns>The groups with their names and members.</returns>
-    public IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateGroups(IReadOnlyList<MemberRow> members)
+    public IEnumerable<(string Name, IReadOnlyList<TRow> Members)> CreateGroups<TRow>(IReadOnlyList<TRow> members) where TRow : DeclaredRow
     {
         var pinned = pinnedMembers.Find(members).ToArray();
         var others = members.Except(pinned);
@@ -45,19 +46,19 @@ internal sealed class MemberArrangement(MemberListOptions options, MemberKindFil
         return groups.Prepend((PinnedGroupName, pinned)).Where(group => group.Members.Count > 0);
     }
 
-    private IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateAlphabeticalGroup(IEnumerable<MemberRow> members)
+    private IEnumerable<(string Name, IReadOnlyList<TRow> Members)> CreateAlphabeticalGroup<TRow>(IEnumerable<TRow> members) where TRow : DeclaredRow
     {
         var sortedMembers = members.OrderBy(member => member.Name, StringComparer.OrdinalIgnoreCase);
 
         yield return (kind.Name, options.IsReversed ? sortedMembers.Reverse().ToArray() : sortedMembers.ToArray());
     }
 
-    private static IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateClassGroups(IEnumerable<MemberRow> members)
+    private static IEnumerable<(string Name, IReadOnlyList<TRow> Members)> CreateClassGroups<TRow>(IEnumerable<TRow> members) where TRow : DeclaredRow
     {
         return members.GroupBy(member => member.Declaration.Group ?? TypeName.Shorten(member.Key.DeclaringType)).Select(group => (group.Key, SortClassMembers(group)));
     }
 
-    private static IReadOnlyList<MemberRow> SortClassMembers(IEnumerable<MemberRow> members)
+    private static IReadOnlyList<TRow> SortClassMembers<TRow>(IEnumerable<TRow> members) where TRow : DeclaredRow
     {
         return members
             .OrderBy(member => GetRank(member.Key.Kind))

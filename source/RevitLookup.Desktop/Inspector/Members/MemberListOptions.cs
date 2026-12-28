@@ -112,9 +112,9 @@ internal sealed partial class MemberListOptions : ObservableObject
     /// </summary>
     /// <param name="row">The member.</param>
     /// <returns><see langword="true" /> if the options include the member; otherwise, <see langword="false" />.</returns>
-    public bool Contains(MemberRow row)
+    public bool Contains(DeclaredRow row)
     {
-        var member = row.Member;
+        var member = row.Declaration;
 
         return (HasStaticMembers || !member.Has(MemberAttribute.Static))
                && (HasMethodsWithParameters || member.State is not MemberState.ArgumentsRequired)
@@ -127,9 +127,9 @@ internal sealed partial class MemberListOptions : ObservableObject
     ///     Changes the options that exclude a member.
     /// </summary>
     /// <param name="row">The member.</param>
-    public void Include(MemberRow row)
+    public void Include(DeclaredRow row)
     {
-        var member = row.Member;
+        var member = row.Declaration;
 
         HasStaticMembers |= member.Has(MemberAttribute.Static);
         HasMethodsWithParameters |= member.State is MemberState.ArgumentsRequired;

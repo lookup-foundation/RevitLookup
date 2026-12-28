@@ -16,7 +16,16 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <Grid ColumnDefinitions="Auto,*,240,Auto" ColumnSpacing="8">
+    <Grid ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <!-- A narrow window makes the search smaller -->
+            <ColumnDefinition Width="1000*" MaxWidth="240" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
         <ComboBox
             Margin="-8,0,0,0"
             AutomationProperties.Name="Kind of the members"
@@ -87,17 +96,39 @@
                 <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
             </TextBox.InnerLeftContent>
         </TextBox>
+        <ui:Segmented
+            Grid.Column="3"
+            VerticalAlignment="Center"
+            AutomationProperties.Name="Layout"
+            IsVisible="{Binding HasLayouts}"
+            SelectedIndex="{Binding Comparison.LayoutIndex}">
+            <ui:SegmentedItem AutomationProperties.Name="List" ToolTip.Tip="List">
+                <ui:SegmentedItem.Icon>
+                    <ui:SymbolIcon Symbol="TextAlignLeft" />
+                </ui:SegmentedItem.Icon>
+            </ui:SegmentedItem>
+            <ui:SegmentedItem AutomationProperties.Name="Table" ToolTip.Tip="Table">
+                <ui:SegmentedItem.Icon>
+                    <ui:SymbolIcon Symbol="Table" />
+                </ui:SegmentedItem.Icon>
+            </ui:SegmentedItem>
+            <ui:SegmentedItem AutomationProperties.Name="Charts" ToolTip.Tip="Charts">
+                <ui:SegmentedItem.Icon>
+                    <ui:SymbolIcon Symbol="DataHistogram" />
+                </ui:SegmentedItem.Icon>
+            </ui:SegmentedItem>
+        </ui:Segmented>
         <Button
             Classes="subtle icon"
-            Grid.Column="3"
+            Grid.Column="4"
             AutomationProperties.Name="Filter and sort"
             IsVisible="{Binding HasMembers}"
             ToolTip.Tip="Filter and sort">
             <Panel>
-                <ui:SymbolIcon IsVisible="{Binding !Options.IsChanged}" Symbol="Filter" />
+                <ui:SymbolIcon IsVisible="{Binding !IsFilterChanged}" Symbol="Filter" />
                 <ui:SymbolIcon
                     Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                    IsVisible="{Binding Options.IsChanged}"
+                    IsVisible="{Binding IsFilterChanged}"
                     Symbol="Filter" />
             </Panel>
             <Button.Flyout>

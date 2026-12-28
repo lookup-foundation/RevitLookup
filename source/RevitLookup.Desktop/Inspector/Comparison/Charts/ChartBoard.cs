@@ -1,0 +1,299 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Globalization;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Members;
+
+namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
+
+/// <summary>
+///     Selects the members of a set that a chart shows.
+/// </summary>
+/// <param name="step">The step with the set.</param>
+/// <param name="barCount">The number of the bars in a card.</param>
+/// <remarks>
+///     A member has no chart if all objects have the same value or if most of them have a separate value.
+///     Two members that divide the objects into the same groups have one chart.
+/// </remarks>
+internal sealed class ChartBoard(ComparisonStep step, int barCount)
+{
+    private readonly Dictionary<string, ChartCard> _summaryCards = [];
+    private readonly Dictionary<MemberKey, ChartCard> _memberCards = [];
+
+    /// <summary>
+    ///     Gets the cards in the order of the window.
+    /// </summary>
+    public IReadOnlyList<ChartCard> Cards { get; private set; } = [];
+
+    /// <summary>
+    ///     Gets or sets the scroll position of the cards for the return to the step.
+    /// </summary>
+    public double ScrollOffset { get; set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the measure changes the length of a bar.
+    /// </summary>
+    public bool HasMeasuredBars { get; private set; }
+
+    /// <summary>
+    ///     Gets the number of the members whose value is the same for all objects.
+    /// </summary>
+    public int CommonMemberCount { get; private set; }
+
+    /// <summary>
+    ///     Gets the names of the members whose value is different for each object.
+    /// </summary>
+    public IReadOnlyList<string> UniqueMembers { get; private set; } = [];
+
+    /// <summary>
+    ///     Selects the charts again.
+    /// </summary>
+    /// <param name="members">The members in the order of the list.</param>
+    /// <param name="groups">The branches of the set in the tree.</param>
+    /// <param name="measure">The meaning of the length of a bar.</param>
+    public void Update(IReadOnlyList<ComparedRow> members, IReadOnlyList<ObjectGroup> groups, ChartMeasure measure)
+    {
+        var chartMembers = members.Where(member => member.Values.IsDifferent && ChartFactory.HasGroups(member)).ToArray();
+        CommonMemberCount = members.Count(member => !member.Values.IsDifferent);
+        UniqueMembers = [..members.Where(member => member.HasOnlyUniqueValues && !ChartFactory.HasGroups(member)).Select(member => member.Name).Distinct()];
+
+        var partitions = new List<Partition>();
+        if (groups.Count > 1)
+        {
+            partitions.Add(CreateContents(groups));
+        }
+
+        foreach (var member in chartMembers)
+        {
+            var partition = new Partition(member, member.Values.Shares.Count, member.Values.GetShareIndex);
+
+            // A histogram has the average and the sum of its member, and another member can't replace them
+            if (!member.Distribution.HasRanges && partitions.Find(other => HasSameGroups(partition, other)) is { } samePartition)
+            {
+                samePartition.SameMembers.Add(member.Name);
+            }
+            else
+            {
+                partitions.Add(partition);
+            }
+        }
+
+        HasMeasuredBars = partitions.Count > 0;
+        Cards =
+        [
+            ..partitions.OrderBy(GetRank).Select(partition => partition.Member is { } member ? ShowMember(partition, member, measure) : ShowContents(partition, groups, measure)),
+            ..ShowEmptyParameters(members)
+        ];
+    }
+
+    private static int GetRank(Partition partition)
+    {
+        return partition.Member switch
+        {
+            null => 0,
+            { Distribution.HasRanges: true } => 1,
+            { } member when ChartFactory.IsDirection(member.Values) => 2,
+            _ => 3
+        };
+    }
+
+    private ChartCard ShowMember(Partition partition, ComparedRow member, ChartMeasure measure)
+    {
+        var distribution = member.Distribution;
+        var numbers = distribution.HasRanges ? distribution.Numbers : null;
+        var hasBars = numbers is null && !ChartFactory.IsDirection(member.Values);
+        var summary = new ChartSummary(() => ChartFactory.Create(step, member, measure, barCount))
+        {
+            CountText = string.Create(CultureInfo.InvariantCulture, $"{distribution.ValueCount:N0} values"),
+            RestText = hasBars ? ChartFactory.GetRestText(distribution.ValueCount, barCount, "rarer values") : null,
+            Average = numbers?.FormatResult(numbers.Average, step.DecimalDigitCount),
+            Sum = numbers?.FormatResult(numbers.Sum, step.DecimalDigitCount),
+            SameMembers = partition.CreateText(member.Name)
+        };
+
+        if (_memberCards.TryGetValue(member.Values.Key, out var card) && card.Member == member)
+        {
+            card.Summary = summary;
+        }
+        else
+        {
+            card = new ChartCard(step, member.Name, member, summary);
+            _memberCards[member.Values.Key] = card;
+        }
+
+        return card;
+    }
+
+    private ChartCard ShowContents(Partition partition, IReadOnlyList<ObjectGroup> groups, ChartMeasure measure)
+    {
+        return ShowSummary("Contents", new ChartSummary(CreateContent)
+        {
+            CountText = groups.Count.ToString("N0", CultureInfo.InvariantCulture),
+            RestText = ChartFactory.GetRestText(groups.Count, barCount, "smaller branches"),
+            SameMembers = partition.CreateText(name: null)
+        });
+
+        ChartContent CreateContent()
+        {
+            var sums = GetGroupSums(groups, measure);
+            var bars = groups.Select((group, index) => new ChartBar { Name = group.Name, Value = sums[index], Open = _ => step.OpenBranch(group) }).OrderByDescending(bar => bar.Value).ToArray();
+
+            return new ChartContent { Bars = bars[..ChartFactory.GetBarCount(bars.Length, barCount)], Maximum = sums.Sum(), Format = sum => measure.Format(sum, step.DecimalDigitCount) };
+        }
+    }
+
+    private double[] GetGroupSums(IReadOnlyList<ObjectGroup> groups, ChartMeasure measure)
+    {
+        if (measure.Member is not { } member)
+        {
+            return [..groups.Select(group => (double)group.ObjectCount)];
+        }
+
+        var sums = new double[groups.Count];
+        var groupIndexes = CreateGroupIndexes(groups);
+        for (var index = 0; index < step.Comparison.ObjectCount; index++)
+        {
+            if (step.Comparison.IsRead(index) && groupIndexes[index] < groups.Count)
+            {
+                sums[groupIndexes[index]] += member.Shares[member.GetShareIndex(index)].Number ?? 0;
+            }
+        }
+
+        return sums;
+    }
+
+    private IEnumerable<ChartCard> ShowEmptyParameters(IReadOnlyList<ComparedRow> members)
+    {
+        var parameters = members.Where(member => member.Declaration is { Kind: MemberKind.Parameter, CanWrite: true }).Select(member => (Member: member, Values: FindEmptyValues(member.Values))).Where(item => item.Values.ObjectCount > 0).OrderByDescending(item => item.Values.ObjectCount).ToArray();
+        if (parameters.Length == 0)
+        {
+            yield break;
+        }
+
+        yield return ShowSummary("Empty parameters", new ChartSummary(CreateContent)
+        {
+            CountText = parameters.Length.ToString("N0", CultureInfo.InvariantCulture),
+            RestText = ChartFactory.GetRestText(parameters.Length, barCount, "parameters")
+        });
+
+        ChartContent CreateContent()
+        {
+            return new ChartContent
+            {
+                Bars = [..parameters.Take(ChartFactory.GetBarCount(parameters.Length, barCount)).Select(item => new ChartBar { Name = item.Member.Name, Value = item.Values.ObjectCount, Open = isNewWindow => step.Filter(item.Member, item.Values, isNewWindow) })],
+                Maximum = step.Comparison.ReadCount,
+                Format = count => ChartMeasure.ObjectCount.Format(count, decimalDigitCount: null)
+            };
+        }
+    }
+
+    private static ValueGroup FindEmptyValues(ComparedMember member)
+    {
+        var shares = member.Shares.Index().Where(share => share.Item.Member.Value is NullValue or TextValue { Text.Length: 0 }).ToArray();
+
+        return new ValueGroup { Text = "null", ObjectCount = shares.Sum(share => share.Item.ObjectCount), ShareIndexes = [..shares.Select(share => share.Index)] };
+    }
+
+    // The card remains in the window while its chart changes
+    private ChartCard ShowSummary(string name, ChartSummary summary)
+    {
+        if (_summaryCards.TryGetValue(name, out var card))
+        {
+            card.Summary = summary;
+        }
+        else
+        {
+            card = new ChartCard(step, name, member: null, summary);
+            _summaryCards[name] = card;
+        }
+
+        return card;
+    }
+
+    private Partition CreateContents(IReadOnlyList<ObjectGroup> groups)
+    {
+        var groupIndexes = CreateGroupIndexes(groups);
+
+        return new Partition(Member: null, groups.Count, index => groupIndexes[index]);
+    }
+
+    // The set starts with the objects of the branches in the order of the tree
+    private int[] CreateGroupIndexes(IReadOnlyList<ObjectGroup> groups)
+    {
+        var groupIndexes = new int[step.Comparison.ObjectCount];
+        Array.Fill(groupIndexes, groups.Count);
+        var start = 0;
+
+        foreach (var (groupIndex, group) in groups.Index())
+        {
+            var count = Math.Min(group.ObjectCount, groupIndexes.Length - start);
+            Array.Fill(groupIndexes, groupIndex, start, count);
+            start += count;
+        }
+
+        return groupIndexes;
+    }
+
+    private bool HasSameGroups(Partition partition, Partition other)
+    {
+        if (partition.GroupCount != other.GroupCount)
+        {
+            return false;
+        }
+
+        var otherIndexes = new int?[partition.GroupCount + 1];
+        for (var index = 0; index < step.Comparison.ObjectCount; index++)
+        {
+            if (step.Comparison.IsRead(index) && (otherIndexes[partition.GetIndex(index)] ??= other.GetIndex(index)) != other.GetIndex(index))
+            {
+                return false;
+            }
+        }
+
+        // Two groups of one member can belong to the same group of the other one
+        var knownIndexes = otherIndexes.OfType<int>().ToArray();
+
+        return knownIndexes.Distinct().Count() == knownIndexes.Length;
+    }
+
+    /// <summary>
+    ///     Represents a division of the objects into groups.
+    /// </summary>
+    /// <param name="Member">The member, or <see langword="null" /> for the branches of the tree.</param>
+    /// <param name="GroupCount">The number of the groups.</param>
+    /// <param name="GetIndex">The function that returns the group of an object.</param>
+    private sealed record Partition(ComparedRow? Member, int GroupCount, Func<int, int> GetIndex)
+    {
+        /// <summary>
+        ///     Gets the names of the other members with the same groups.
+        /// </summary>
+        public List<string> SameMembers { get; } = [];
+
+        /// <summary>
+        ///     Creates the text with <see cref="SameMembers" />.
+        /// </summary>
+        /// <param name="name">The name in the title of the card.</param>
+        /// <returns>The text, or <see langword="null" /> if the other members have the same name or don't exist.</returns>
+        public string? CreateText(string? name)
+        {
+            var names = SameMembers.Where(member => member != name).Distinct().ToArray();
+
+            return names.Length == 0 ? null : $"Same groups: {string.Join(", ", names)}";
+        }
+    }
+}

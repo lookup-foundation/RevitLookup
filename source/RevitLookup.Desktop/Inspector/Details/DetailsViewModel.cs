@@ -22,6 +22,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
@@ -139,9 +140,16 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <remarks>The choice applies to all windows and to the next start.</remarks>
     public bool IsVisibleInWideWindow
     {
-        get => _settings.Current.IsVisible;
-        set => _settings.Update(_ => new DetailsSettings { IsVisible = value });
+        get => HasWideContent ? _settings.Current.IsVisibleForWideContent : _settings.Current.IsVisible;
+        set => _settings.Update(settings => HasWideContent ? settings with { IsVisibleForWideContent = value } : settings with { IsVisible = value });
     }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the window shows a table or charts, which require the width of the pane.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsVisibleInWideWindow))]
+    public partial bool HasWideContent { get; set; }
 
     /// <summary>
     ///     Reads the data of a step for the next call of <see cref="Show(InspectorStep)" />.
@@ -371,11 +379,12 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         return (row, step) switch
         {
             (_, { Failure: not null }) => null,
+            (ComparedRow comparedMember, _) => new ComparedMemberSubject(comparedMember, comparedMember.Distribution),
             (MemberRow member, MembersStep { Target: MembersTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, PreviousText = member.PreviousText, HasCutText = member.HasCutText },
             (ItemRow { Item: { } item }, _) => new ObjectSubject { Object = item, IsListItem = true },
             (null, MembersStep { InspectedObject: { } inspectedObject }) => new ObjectSubject { Object = inspectedObject },
+            (null, ComparisonStep set) => new SetSubject(set.Overview),
             (null, { Target: CollectionTarget or ParametersTarget }) => new CollectionSubject(step.Target),
-            (null, { Target: SelectionTarget target }) => new SelectionSubject(target),
             _ => null
         };
     }
@@ -413,7 +422,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private void FollowRow()
     {
         _row?.PropertyChanged -= OnRowPropertyChanged;
-        _row = _step?.SelectedRow is MemberRow or ItemRow ? _step.SelectedRow : null;
+        _row = _step?.SelectedRow is MemberRow or ItemRow or ComparedRow ? _step.SelectedRow : null;
         _row?.PropertyChanged += OnRowPropertyChanged;
     }
 
@@ -462,7 +471,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
                 FollowRow();
                 Update();
                 break;
-            case nameof(InspectorStep.Failure) or nameof(InspectorStep.Target) or nameof(MembersStep.InspectedObject) or nameof(MembersStep.Failures):
+            case nameof(InspectorStep.Failure) or nameof(InspectorStep.Target) or nameof(MembersStep.InspectedObject) or nameof(MembersStep.Failures) or nameof(ComparisonStep.Comparison):
                 Update();
                 break;
         }
@@ -470,7 +479,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MemberRow.Member) or nameof(MemberRow.PreviousText) or nameof(ItemRow.Content))
+        if (eventArgs.PropertyName is nameof(MemberRow.Member) or nameof(MemberRow.PreviousText) or nameof(ItemRow.Content) or nameof(ComparedRow.Values))
         {
             Update();
         }

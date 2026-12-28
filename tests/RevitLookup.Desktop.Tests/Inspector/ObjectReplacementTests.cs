@@ -26,6 +26,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Explorer;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
@@ -171,13 +172,13 @@ internal sealed class ObjectReplacementTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], desktop.Walls[1]);
-        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 2, cancellationToken);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
         var names = new List<string?>();
         window.Inspector.PropertyChanged += (_, _) => names.AddRange(window.Inspector.CurrentStep!.Rows.Select(row => row.Name).DefaultIfEmpty());
 
         // Act
         desktop.Addin.Selection.Select([.. desktop.Walls.Skip(2).Take(3)]);
-        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 3, cancellationToken);
+        await window.WaitForSetAsync(objectCount: 3, cancellationToken);
 
         // Assert
         await Assert.That(names).IsNotEmpty().And.DoesNotContain((string?)null).And.DoesNotContain(string.Empty);

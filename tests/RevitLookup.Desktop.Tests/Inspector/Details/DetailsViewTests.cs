@@ -26,10 +26,12 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
@@ -507,25 +509,73 @@ internal sealed class DetailsViewTests
     }
 
     [Test]
-    public async Task Show_ItemOfCollection_DescribesItem(CancellationToken cancellationToken)
+    public async Task Show_ObjectOfSet_DescribesObject(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var walls = GetDocument(desktop).Walls.Where(wall => wall.PreviewKind is PreviewKind.CompoundStructure).Take(2).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, walls[0], walls[1]);
         window.Resize(width: 1400, height: 860);
-        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 2, cancellationToken);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
         var textsWithoutSelection = window.DetailsTexts;
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        window.Inspector.Details.IsVisibleInWideWindow = true;
 
         // Act
-        window.Inspector.CurrentStep!.SelectedRow = window.VisibleRows[^1];
+        window.Comparison.SelectedRow = window.Comparison.Rows[^1];
         await window.WaitAsync(() => window.Details.FindVisible<LayersDrawing>().Any(), cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(textsWithoutSelection).IsEquivalentTo(["2 objects"]);
+            await Assert.That(textsWithoutSelection.Take(2)).IsEquivalentTo(["2 objects", "Autodesk.Revit.DB.Wall"], CollectionOrdering.Matching);
             await Assert.That(window.DetailsTexts.Take(2)).IsEquivalentTo([walls[1].Name, "Autodesk.Revit.DB.Wall"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task IsVisibleInWideWindow_Table_HasSeparateSetting(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], desktop.Walls[1]);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+
+        // Act
+        var states = new List<bool>();
+        foreach (var layout in new[] { ComparisonLayout.List, ComparisonLayout.Table, ComparisonLayout.Charts, ComparisonLayout.List })
+        {
+            window.Inspector.Comparison.Layout = layout;
+            ConnectedDesktop.Settle();
+            states.Add(window.FindVisible<DetailsView>().Any());
+        }
+
+        // Assert
+        await Assert.That(states).IsEquivalentTo([true, false, false, true], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Show_MemberOfSet_DescribesItsNumbers(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = GetDocument(desktop).Walls.Take(30).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, [..walls]);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForSetAsync(walls.Length, cancellationToken);
+
+        // Act
+        window.Comparison.SelectedRow = window.Comparison.Rows.OfType<ComparedRow>().Single(row => row.Name == "Length");
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        var lengths = window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Length").Shares.Select(share => share.Number!.Value).ToArray();
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Facts["Minimum"]).IsEqualTo($"{lengths.Min()} mm");
+            await Assert.That(window.Facts["Maximum"]).IsEqualTo($"{lengths.Max()} mm");
         }
     }
 
@@ -737,11 +787,11 @@ internal sealed class DetailsViewTests
 
         // Act
         window.Click(window.Details.FindVisible<Button>().Single(button => button.Content is "Check the Model"));
-        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 6, cancellationToken);
+        await window.WaitForSetAsync(objectCount: 6, cancellationToken);
 
         // Assert
         await Assert.That(window.Inspector.Path.Select(openStep => openStep.Target.Name)).IsEquivalentTo(["Overlapping walls", "Check the Model (6)"], CollectionOrdering.Matching);
-        await Assert.That(window.DetailsTexts).IsEquivalentTo(["Check the Model (6)"]);
+        await Assert.That(window.DetailsTexts[0]).IsEqualTo("Check the Model (6)");
     }
 
     [Test]

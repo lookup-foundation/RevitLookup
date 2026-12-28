@@ -15,6 +15,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Paths;
@@ -53,6 +54,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
+        inspector.BranchOpened += OnInspectorBranchOpened;
         bottomPanel.PropertyChanged += OnBottomPanelPropertyChanged;
     }
 
@@ -179,7 +181,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
             case nameof(ExplorerViewModel.ObjectIds):
                 OpenSelectedObjects();
                 break;
-            case nameof(ExplorerViewModel.SelectedObjects) when Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count:
+            case nameof(ExplorerViewModel.SelectedObjects) when Explorer.Branch is null && Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count:
                 // The list shows why Revit didn't return an object
                 Inspector.Refresh();
                 break;
@@ -201,7 +203,16 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     // A refresh of the tree and an object that the list opened don't replace the path
     private void OpenSelectedObjects()
     {
-        if (!Explorer.ObjectIds.SequenceEqual(Inspector.ObjectIds))
+        if (Explorer.ObjectIds.SequenceEqual(Inspector.ObjectIds))
+        {
+            return;
+        }
+
+        if (Explorer.Branch is { } branch)
+        {
+            Inspector.Open(branch.ObjectIds, branch.Name, branch.Groups);
+        }
+        else
         {
             Inspector.Open(Explorer.ObjectIds);
         }
@@ -243,6 +254,11 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     private void OnInspectorNavigated(object? sender, EventArgs eventArgs)
     {
         Explorer.ShowCommand.Execute(Inspector.ObjectPath);
+    }
+
+    private void OnInspectorBranchOpened(object? sender, ObjectGroup group)
+    {
+        Explorer.OpenGroupCommand.Execute(group);
     }
 
     private void OnInspectorNewWindowRequested(object? sender, IReadOnlyList<InspectorTarget> path)

@@ -328,6 +328,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public bool IsWaiting => _requests.IsWaiting && (ActivePick is null || _session.State.WaitReason is WaitReason.DialogOpen);
 
     /// <summary>
+    ///     Gets the branch whose objects are open, or <see langword="null" /> if the open objects have separate rows.
+    /// </summary>
+    public ExplorerBranch? Branch => _rowFinder.Branch is { } branch && branch.ObjectIds == ObjectIds ? branch : null;
+
+    /// <summary>
     ///     Gets a value indicating whether <see cref="SelectedObjects" /> describes <see cref="ObjectIds" />.
     /// </summary>
     private bool HasDescriptions => ObjectIds.SequenceEqual(GetObjectIds(SelectedObjects));
@@ -385,6 +390,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         Grouping = source.Grouping;
         SearchText = source.SearchText;
         IsSearchOpen = source.IsSearchOpen;
+        _rowFinder.Branch = source._rowFinder.Branch;
         Tree.CopyExpansions(source.Tree);
     }
 
@@ -717,7 +723,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task FollowAsync(IReadOnlyList<string> objectIds)
     {
-        if (!HasDescriptions || ObjectIds.Count != objectIds.Count)
+        // The objects of a branch have no descriptions until a person selects them in Revit
+        var hasDescriptions = HasDescriptions || Branch is not null && _session.IsSelectionRequested;
+
+        if (!hasDescriptions || ObjectIds.Count != objectIds.Count)
         {
             return ChangeObjectsAsync(token => SelectRowsAsync(() => SetPath([objectIds]), shouldReveal: true, token));
         }
@@ -725,7 +734,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         return ChangeObjectsAsync(token => FindRowsAsync(async () =>
         {
             var previousPath = _openPath;
-            var previousObjects = SelectedObjects;
+            var previousIds = ObjectIds;
+            var previousObjects = HasDescriptions ? SelectedObjects : null;
             var retainedIds = _openObjects.Retain(ObjectIds);
 
             try
@@ -741,7 +751,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
                 var objects = await reading;
 
-                if (HasSameObjects(objects, previousObjects))
+                if (HasSameObjects(objects, previousObjects ?? await ReadObjectsAsync(previousIds, token)))
                 {
                     SetPath(previousPath);
                 }
@@ -761,9 +771,69 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }));
     }
 
+    private async Task OpenBranchAsync(IReadOnlyList<TreeRow> rows, bool isSelected, CancellationToken cancellationToken)
+    {
+        var branch = await _reader.ReadBranchAsync(rows, cancellationToken);
+        _rowFinder.Branch = branch;
+
+        if (isSelected)
+        {
+            OpenMarkedObjects(branch.ObjectIds, Tree.SelectedRows.Count);
+        }
+        else
+        {
+            SetPath(branch.ObjectIds.Count == 0 ? [] : [branch.ObjectIds]);
+        }
+
+        SelectedObjects = [];
+        IsFindingObjects = false;
+        _openObjects.Release(branch.ObjectIds);
+    }
+
+    /// <summary>
+    ///     Opens the objects of the rows that are already selected.
+    /// </summary>
+    private void OpenMarkedObjects(IReadOnlyList<string> objectIds, int rowCount)
+    {
+        // The change of the path clears a selection that doesn't mark its objects
+        _markedIds = objectIds;
+        SetPath(objectIds.Count == 0 ? [] : [objectIds]);
+        _markedRowCount = rowCount;
+        _hasMissingRows = false;
+    }
+
+    private static bool HasSelectedParent(ExplorerRow row, IReadOnlyList<ExplorerRow> selectedRows)
+    {
+        for (var parent = row.Parent; parent is not null; parent = parent.Parent)
+        {
+            // A row with an object represents only this object
+            if (parent.Content is { ObjectId: null } && selectedRows.Contains(parent))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool HasSameObjects(IEnumerable<InspectedObject> objects, IEnumerable<InspectedObject> otherObjects)
     {
         return objects.Select(inspectedObject => inspectedObject.Identity).ToHashSet().SetEquals(otherObjects.Select(inspectedObject => inspectedObject.Identity));
+    }
+
+    /// <summary>
+    ///     Opens a branch and selects its row.
+    /// </summary>
+    /// <param name="group">The branch.</param>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task OpenGroupAsync(ObjectGroup group)
+    {
+        return ChangeObjectsAsync(async token =>
+        {
+            IsFindingObjects = true;
+            await OpenBranchAsync([new TreeRow { RowId = group.RowId, Name = group.Name, ChildCount = group.ObjectCount }], isSelected: false, token);
+            await FindRowsAsync(() => FindOpenRowsAsync(() => ReadSelectedObjectsAsync(token), shouldReveal: true, token));
+        });
     }
 
     /// <summary>
@@ -786,11 +856,15 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
                 }
             }
 
+            if (rows.Any(row => row.Content is { ObjectId: null }))
+            {
+                IsFindingObjects = true;
+                await OpenBranchAsync([..rows.Where(row => row.Content is not null && !HasSelectedParent(row, rows)).Select(row => row.Content!)], isSelected: true, token);
+                return;
+            }
+
             var objectRows = rows.Where(row => row.Content?.ObjectId is not null).ToArray();
-            _markedIds = [..objectRows.Select(row => row.Content!.ObjectId!)];
-            SetPath(_markedIds.Count == 0 ? [] : [_markedIds]);
-            _markedRowCount = objectRows.Length;
-            _hasMissingRows = false;
+            OpenMarkedObjects([..objectRows.Select(row => row.Content!.ObjectId!)], objectRows.Length);
             IsFindingObjects = false;
 
             foreach (var row in objectRows)
@@ -812,13 +886,28 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         Tree.Invalidate();
         Load(TimeSpan.Zero);
-        ReloadObjects();
+
+        // The branch can contain other objects than before
+        if (Branch is { } branch && Tree.FindRows(branch.RowIds) is { Count: > 0 } rows)
+        {
+            ReloadBranchCommand.Execute([..rows.Select(row => row.Content!)]);
+        }
+        else
+        {
+            ReloadObjects();
+        }
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task ReloadBranchAsync(IReadOnlyList<TreeRow> rows)
+    {
+        return ChangeObjectsAsync(token => OpenBranchAsync(rows, isSelected: true, token));
     }
 
     private void ReloadObjects()
     {
         // The objects of a running command replace the selected ones
-        if (IsWindowVisible && ObjectIds.Count > 0 && !OpenCommand.IsRunning && !ShowCommand.IsRunning)
+        if (IsWindowVisible && ObjectIds.Count > 0 && Branch is null && !OpenCommand.IsRunning && !ShowCommand.IsRunning)
         {
             ReloadObjectsCommand.Execute(null);
         }
@@ -1005,6 +1094,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     private async Task<IReadOnlyList<InspectedObject>> ReadSelectedObjectsAsync(CancellationToken cancellationToken)
     {
+        // The table describes the objects of a branch, which can contain the whole model
+        if (Branch is not null)
+        {
+            return [];
+        }
+
         return HasDescriptions ? SelectedObjects : await ReadObjectsAsync(ObjectIds, cancellationToken);
     }
 

@@ -1,0 +1,128 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Comparison.Table.ObjectTableView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
+    xmlns:items="using:RevitLookup.Desktop.Inspector.Items"
+    xmlns:table="using:RevitLookup.Desktop.Inspector.Comparison.Table"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
+    x:DataType="comparison:ComparisonStep">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.muted">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <!-- The names of the columns are on one line, with a chart and without it -->
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+        </Style>
+        <Style Selector="DataGridColumnHeader:sortascending /template/ ui|SymbolIcon#SortIcon, DataGridColumnHeader:sortdescending /template/ ui|SymbolIcon#SortIcon">
+            <Setter Property="Margin" Value="0,12,0,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style Selector="table|ComparedCell">
+            <Setter Property="Margin" Value="12,0,8,0" />
+        </Style>
+        <Style Selector="Button.name">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+        <Style Selector="Button.name:pointerover TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <DataGrid
+            x:Name="Objects"
+            Classes="subtle"
+            AutoGenerateColumns="False"
+            AutomationProperties.Name="Objects"
+            CanUserReorderColumns="True"
+            CanUserResizeColumns="True"
+            ClipboardCopyMode="None"
+            FrozenColumnCount="1"
+            GridLinesVisibility="Horizontal"
+            IsReadOnly="True"
+            RowHeight="36"
+            SelectionMode="Extended"
+            ColumnReordered="OnObjectsColumnReordered"
+            ContextRequested="OnObjectsContextRequested"
+            LoadingRow="OnObjectsLoadingRow"
+            SelectionChanged="OnObjectsSelectionChanged"
+            UnloadingRow="OnObjectsUnloadingRow">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn
+                    CanUserReorder="False"
+                    CanUserSort="True"
+                    ColumnKey="Name"
+                    Header="Name">
+                    <DataGridTemplateColumn.HeaderTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Margin="0,8" Text="{Binding}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.HeaderTemplate>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="items:ItemRow">
+                            <Panel Margin="12,0,8,0" VerticalAlignment="Center">
+                                <ui:Skeleton
+                                    Width="{Binding ObjectId, Converter={x:Static values:ContentConverters.PendingWidth}}"
+                                    HorizontalAlignment="Left"
+                                    IsVisible="{Binding IsPending}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <Button
+                                        Classes="name"
+                                        HorizontalAlignment="Left"
+                                        Command="{Binding OpenCommand}">
+                                        <TextBlock
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTip.Tip="{Binding Name}" />
+                                    </Button>
+                                    <TextBlock
+                                        Classes="muted"
+                                        Grid.Column="1"
+                                        Text="{Binding Content, Converter={x:Static values:ContentConverters.Item}}" />
+                                </Grid>
+                            </Panel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+        <ItemsControl
+            x:Name="PendingRows"
+            Margin="12,48,12,0"
+            IsHitTestVisible="False"
+            IsVisible="{Binding IsPending}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:Int32">
+                    <Grid Height="36" ColumnDefinitions="176,176,*">
+                        <ui:Skeleton
+                            Width="{Binding Converter={x:Static values:ContentConverters.PendingRowWidth}}"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center" />
+                        <ui:Skeleton
+                            Grid.Column="1"
+                            Width="96"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center" />
+                        <ui:Skeleton
+                            Grid.Column="2"
+                            Width="96"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Panel>
+
+</UserControl>
