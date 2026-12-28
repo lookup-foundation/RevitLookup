@@ -124,6 +124,39 @@ dotnet publish source/RevitLookup.Cli -c Release
 
 The `publish` folder of each project contains a native executable for your operating system.
 
+### Running the window without Revit
+
+The playground is an emulated Revit with a generated model.
+It starts the same window process as the add-in and exchanges data with it through the same contracts.
+
+1. Start the `RevitLookup.Playground` project.
+   From the terminal:
+
+   ```shell
+   dotnet run --project source/RevitLookup.Playground
+   ```
+
+2. Select a command on the **Commands** tab, for example **Document**.
+   The playground starts the window process.
+   The **Crash of the window** card then shows the identifier of the process.
+3. To debug the window, attach the debugger to the process with this identifier.
+
+You can change the state of Revit while the window runs:
+
+| Tab      | Setting                   | Effect                                                                                                                         |
+|----------|---------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| Commands | Crash of the window       | Ends the window process. The next command starts it again. After the third crash within five minutes, the tab shows a message. |
+| Document | Document                  | Opens or closes the document. A reopened document has another identifier.                                                      |
+| Document | Selection                 | Selects the next element or deletes the selected one.                                                                          |
+| Document | Command of another add-in | Changes the marks of the doors in a transaction.                                                                               |
+| Document | Transactions              | Rejects each change of the document.                                                                                           |
+| Document | Pick                      | Completes or cancels the pick that the window requested. The card is visible only during a pick.                               |
+| Revit    | Version                   | Starts Revit again with the API and the functions of the selected version.                                                     |
+| Revit    | Model                     | Starts Revit again with an empty project, an office building, or a model of 300,000 elements.                                  |
+| Revit    | Theme                     | Changes the theme of Revit 2024 and later versions.                                                                            |
+| Revit    | Delay                     | Delays each response.                                                                                                          |
+| Revit    | Dialog, Command           | Blocks the requests of the window. A request fails after 60 seconds.                                                           |
+
 ### Running the add-in
 
 You need Windows and an installed Revit.
@@ -158,6 +191,22 @@ The tests read the references of every version of Revit that you compiled in the
 `RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
 On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
 
+`RevitLookup.Playground.Tests` checks the emulated Revit through a real client of the contracts.
+A test of the window connects to the emulated Revit in the same process:
+
+```csharp
+var addin = new EmulatedAddin(2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
+await client.InitializeAsync(cancellationToken);
+
+addin.Revit.IsDialogOpen = true;
+```
+
+In the preceding code:
+
+- `Connect` returns the stream of the client.
+- `Revit` contains the state that the test changes.
+
 ### Benchmarks
 
 To measure the speed of the contracts:
@@ -190,6 +239,12 @@ To add a version of Revit:
 1. Add its `Debug.R##` and `Release.R##` configurations to `RevitLookup.slnx`, together with the mapping of each project.
 2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj) and [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj).
 3. Add the version of `Nice3point.Revit.Toolkit` to [Directory.Packages.props](Directory.Packages.props).
+4. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground/Tools/RevitModules.cs).
+5. Change `lastVersion` in [ExportRevitApi.cs](source/RevitLookup.Playground/RevitApi/ExportRevitApi.cs), compile the solution for each version of Revit, and write the API of the playground again:
+
+   ```shell
+   dotnet run source/RevitLookup.Playground/RevitApi/ExportRevitApi.cs
+   ```
 
 Edit these files as text: an IDE can change the mapping of the other configurations.
 

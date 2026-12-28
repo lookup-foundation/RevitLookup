@@ -14,6 +14,7 @@ The window and the command line are separate processes that exchange data with t
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
 * Never open a transaction to read a member.
 * Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
+* Develop the window against `RevitLookup.Playground`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
 * Version the contracts. A test fixes the names of their methods and fields.
 * Never check for a type of the Revit API outside a descriptor.
 * `RevitLookup.Desktop` and `RevitLookup.Cli` compile with Native AOT and without warnings. Use a source generator in place of reflection.
@@ -70,9 +71,10 @@ Never change the following identifiers:
 * `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, and the start of the window process.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
-* `source/RevitLookup.Playground` — the emulator of the add-in with a generated model.
+* `source/RevitLookup.Playground` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
 * `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
+* `tests/RevitLookup.Playground.Tests` — the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `build` — the build pipeline.
 
