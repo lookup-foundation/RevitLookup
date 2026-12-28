@@ -7,6 +7,7 @@
 - Fixed the `SpatialElement.GetBoundarySegments` variants without free boundary faces repeating the variants with them https://github.com/lookup-foundation/RevitLookup/issues/497
 - Fixed the missing name, ID, and context menu commands of a `RebarShape` https://github.com/lookup-foundation/RevitLookup/issues/498
 - Fixed the `F8` shortcut for geometry members. The key runs **Evaluate**. **Visualize** is available in the context menu. https://github.com/lookup-foundation/RevitLookup/issues/499
+- Fixed the About page reporting the latest version after a failed check for updates https://github.com/lookup-foundation/RevitLookup/issues/501
 
 # **2027.0.4**
 

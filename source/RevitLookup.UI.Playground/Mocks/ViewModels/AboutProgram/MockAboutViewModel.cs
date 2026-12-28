@@ -106,7 +106,7 @@ public sealed partial class MockAboutViewModel : ObservableObject, IAboutViewMod
         catch
         {
             State = SoftwareUpdateState.Error;
-            ErrorMessage = new Faker().Lorem.Sentence();
+            ErrorMessage = "Couldn't check for updates";
         }
         finally
         {

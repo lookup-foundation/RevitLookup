@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Net.Http;
 using System.Runtime;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
@@ -109,15 +108,10 @@ public sealed partial class AboutViewModel : ObservableObject, IAboutViewModel
 
             UpdateSoftwareState();
         }
-        catch (HttpRequestException exception)
-        {
-            State = SoftwareUpdateState.UpToDate;
-            LogCheckingUpdatesFail(_logger, exception);
-        }
         catch (Exception exception)
         {
             State = SoftwareUpdateState.Error;
-            ErrorMessage = "An unknown error occurred while checking for updates";
+            ErrorMessage = "Couldn't check for updates";
             LogCheckingUpdatesFail(_logger, exception);
         }
         finally
