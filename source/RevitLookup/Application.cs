@@ -19,12 +19,14 @@ using Nice3point.Revit.Toolkit.External;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop;
 using RevitLookup.Events;
 using RevitLookup.Inspection;
 using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Objects;
+using RevitLookup.Ribbon;
 using RevitLookup.Search;
 using RevitLookup.Selection;
 using RevitLookup.Sessions;
@@ -48,7 +50,14 @@ public sealed class Application : ExternalApplication
     private RevitEventSenders? _eventSenders;
     private ILoggerFactory? _loggerFactory;
     private RevitQueue? _queue;
+    private RibbonSettings? _ribbonSettings;
     private SessionRegistration? _sessionRegistration;
+
+    /// <summary>
+    ///     Gets the object that opens the window for the commands.
+    /// </summary>
+    /// <remarks>Revit creates a command with its parameterless constructor.</remarks>
+    internal static WindowOpener<Document> Window { get; private set; } = null!;
 
     /// <inheritdoc />
     public override void OnStartup()
@@ -69,23 +78,38 @@ public sealed class Application : ExternalApplication
         var tools = new RevitTools(Application.ControlledApplication.FindConfiguration());
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
-        _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
+        _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), CreateWindowContracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
         _desktopLauncher.Failed += DesktopFailureDialog.OnDesktopLauncherFailed;
+        Window = new WindowOpener<Document>(new WindowProcess(_desktopLauncher), model, elements, selection, _loggerFactory.CreateLogger<WindowOpener<Document>>());
 
         _ = Task.Run(() => _desktopLauncher.StartAsync(CancellationToken.None));
 
         _sessionRegistration = new SessionRegistration(Path.Combine(addinDirectory, "Cli", "RevitLookup.Cli.exe"), session, CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<SessionRegistration>());
         _ = Task.Run(_sessionRegistration.RunAsync);
 
+        var settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RevitLookup", Application.ControlledApplication.VersionNumber, "Settings", "General.json");
+        _ribbonSettings = new RibbonSettings(settingsPath, _loggerFactory.CreateLogger<RibbonSettings>());
+        new RevitRibbon(Application, _ribbonSettings).Create();
+
         return;
 
-        AddinContracts CreateContracts()
+        AddinContracts CreateWindowContracts()
         {
             var objects = new OpenObjects<Document>(_queue, model);
 
+            return CreateObjectContracts(objects, Window.CreateSession(session, objects));
+        }
+
+        AddinContracts CreateContracts()
+        {
+            return CreateObjectContracts(new OpenObjects<Document>(_queue, model), session);
+        }
+
+        AddinContracts CreateObjectContracts(OpenObjects<Document> objects, ISession objectSession)
+        {
             return new AddinContracts
             {
-                Session = session,
+                Session = objectSession,
                 Tree = new RevitTree<Document>(objects, elements, entryPoints),
                 Inspection = new RevitInspection<Document>(objects, TimeProvider.System),
                 Search = new RevitSearch<Document>(objects, elements),
@@ -102,6 +126,7 @@ public sealed class Application : ExternalApplication
     /// <inheritdoc />
     public override void OnShutdown()
     {
+        _ribbonSettings?.Dispose();
         _sessionRegistration?.Dispose();
         _desktopLauncher?.Dispose();
         _eventSenders?.Dispose();

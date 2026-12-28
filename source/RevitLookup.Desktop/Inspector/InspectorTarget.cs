@@ -26,6 +26,11 @@ internal closed record InspectorTarget
     public string Name { get; init; } = string.Empty;
 
     /// <summary>
+    ///     Gets the identifier of the document that contains the previous step, or <see langword="null" /> if that step belongs to the application.
+    /// </summary>
+    public string? DocumentId { get; init; }
+
+    /// <summary>
     ///     Gets the identifiers of the objects that the step reads.
     /// </summary>
     public IReadOnlyList<string> ObjectIds => this switch

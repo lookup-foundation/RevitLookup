@@ -1,0 +1,148 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Values;
+
+namespace RevitLookup.Desktop.Inspector.Details;
+
+/// <summary>
+///     Represents the texts and the picture of the pane.
+/// </summary>
+internal sealed record DetailsContent
+{
+    private const string RootType = "System.Object";
+
+    private DetailsContent()
+    {
+    }
+
+    /// <summary>
+    ///     Gets the name of the object or the member.
+    /// </summary>
+    public required string Title { get; init; }
+
+    /// <summary>
+    ///     Gets the full name of the type or the declaration of the member.
+    /// </summary>
+    public string Subtitle { get; init; } = string.Empty;
+
+    /// <summary>
+    ///     Gets the reason why the member has no value, or <see langword="null" />.
+    /// </summary>
+    public string? Explanation { get; init; }
+
+    /// <summary>
+    ///     Gets the picture, or <see langword="null" />.
+    /// </summary>
+    public Picture? Picture { get; init; }
+
+    /// <summary>
+    ///     Gets the identifier of the object with the <see cref="Actions" />, or <see langword="null" />.
+    /// </summary>
+    public string? ObjectId { get; init; }
+
+    /// <summary>
+    ///     Gets the commands of the object that have no keys.
+    /// </summary>
+    public IReadOnlyList<ObjectAction> Actions { get; init; } = [];
+
+    /// <summary>
+    ///     Gets the facts about the object or the member.
+    /// </summary>
+    public IReadOnlyList<Fact> Facts { get; init; } = [];
+
+    /// <summary>
+    ///     Gets the number in the usual units.
+    /// </summary>
+    public IReadOnlyList<Fact> Conversions { get; init; } = [];
+
+    /// <summary>
+    ///     Creates a <see cref="DetailsContent" /> for a subject.
+    /// </summary>
+    /// <param name="subject">The subject.</param>
+    /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+    /// <returns>The <see cref="DetailsContent" />.</returns>
+    public static DetailsContent Create(DetailsSubject subject, DetailsSupplement? supplement)
+    {
+        return subject switch
+        {
+            MemberSubject member => Create(member, supplement),
+            ObjectSubject item => Create(supplement?.Object ?? item.Object, supplement),
+            CollectionSubject collection => Create(collection.Target, supplement),
+            SelectionSubject selection => new DetailsContent { Title = selection.Target.Name }
+        };
+    }
+
+    private static DetailsContent Create(MemberSubject subject, DetailsSupplement? supplement)
+    {
+        return new DetailsContent
+        {
+            Title = subject.Member.DisplayName,
+            Subtitle = subject.Member.Signature,
+            Explanation = ValueFormatter.Explain(subject.Member),
+            Picture = supplement?.Preview is { } preview ? Picture.Create(preview) : Picture.Create(subject.Member, supplement?.Text),
+            Facts = MemberFacts.Create(subject, supplement).ToArray(),
+            Conversions = MemberFacts.CreateConversions(subject.Member).ToArray()
+        };
+    }
+
+    private static DetailsContent Create(InspectedObject inspectedObject, DetailsSupplement? supplement)
+    {
+        return new DetailsContent
+        {
+            Title = inspectedObject.Name,
+            Subtitle = TypeName.Format(inspectedObject.Type),
+            Picture = CreatePicture(inspectedObject, supplement),
+            ObjectId = inspectedObject.ObjectId,
+            Actions = inspectedObject.Actions.Where(action => action is { Shortcut: null, ChangesModel: false }).ToArray(),
+            Facts = CreateFacts(inspectedObject).ToArray()
+        };
+    }
+
+    private static DetailsContent Create(CollectionTarget target, DetailsSupplement? supplement)
+    {
+        return supplement?.Object is { } collection
+            ? Create(collection, supplement) with { Title = target.Name }
+            : new DetailsContent { Title = target.Name };
+    }
+
+    private static Picture? CreatePicture(InspectedObject inspectedObject, DetailsSupplement? supplement)
+    {
+        return supplement switch
+        {
+            { Preview: { } preview } => Picture.Create(preview),
+            null when inspectedObject.PreviewKind is not (null or PreviewKind.UnknownFutureValue) => new PendingPicture(),
+            _ => null
+        };
+    }
+
+    private static IEnumerable<Fact> CreateFacts(InspectedObject inspectedObject)
+    {
+        // The description of an element is its ID, which the path of the object contains
+        if (inspectedObject is { Element: null, Description: { Length: > 0 } description })
+        {
+            yield return new Fact { Name = "Value", Text = description };
+        }
+
+        var baseTypes = inspectedObject.BaseTypes.Where(baseType => baseType is not RootType).Select(TypeName.Shorten).ToArray();
+        if (baseTypes.Length > 0)
+        {
+            yield return new Fact { Name = "Inherits", Text = string.Join(", ", baseTypes) };
+        }
+    }
+}

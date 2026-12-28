@@ -23,12 +23,8 @@ namespace RevitLookup.Desktop.Inspector.Items;
 /// <remarks>The list contains a row for each item, and Revit describes only the visible items. The search reads all of them.</remarks>
 internal sealed class ItemsStep : InspectorStep
 {
-    private readonly ItemReader _itemReader;
-    private readonly ObjectReader _objectReader;
-    private readonly OpenObjects _openObjects;
+    private readonly ItemList _items;
     private readonly ItemsTarget _target;
-    private ItemRow[] _items = [];
-    private IReadOnlyList<string> _receivedIds = [];
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ItemsStep" /> class.
@@ -40,11 +36,9 @@ internal sealed class ItemsStep : InspectorStep
     public ItemsStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, TimeProvider timeProvider) : base(target, openObjects)
     {
         _target = target;
-        _objectReader = objectReader;
-        _openObjects = openObjects;
-        _itemReader = new ItemReader(objectReader, timeProvider);
-        _itemReader.RowsRead += OnItemReaderRowsRead;
-        _itemReader.Failed += OnItemReaderFailed;
+        _items = new ItemList(objectReader, openObjects, timeProvider, Open);
+        _items.RowsRead += OnItemsRowsRead;
+        _items.Failed += OnItemsFailed;
     }
 
     /// <inheritdoc />
@@ -55,45 +49,41 @@ internal sealed class ItemsStep : InspectorStep
 
     /// <inheritdoc />
     /// <remarks>Only the search reads items that a person can cancel.</remarks>
-    public override bool CanCancel => _itemReader.HasUnreadRows;
+    public override bool CanCancel => _items.HasUnreadRows;
 
     /// <summary>
     ///     Gets the number of the items.
     /// </summary>
-    public string CountText => _items.Length == 1 ? "1 item" : string.Create(CultureInfo.InvariantCulture, $"{_items.Length:N0} items");
+    public string CountText => _items.Rows.Count == 1 ? "1 item" : string.Create(CultureInfo.InvariantCulture, $"{_items.Rows.Count:N0} items");
 
     /// <inheritdoc />
     public override void Arrange()
     {
-        Show(SearchText.Length == 0 ? _items : _items.Where(IsFound).ToArray());
+        Show(_items.Find(SearchText));
         UpdateStatus();
 
-        _itemReader.SetQueue(SearchText.Length == 0 ? [] : _items);
+        if (SearchText.Length == 0)
+        {
+            _items.ReadVisible();
+        }
+        else
+        {
+            _items.ReadAll();
+        }
     }
 
     /// <inheritdoc />
     /// <remarks>The reading of the visible items continues, because the rows show nothing without it.</remarks>
     public override void Cancel()
     {
-        _itemReader.SetQueue([]);
-    }
-
-    /// <summary>
-    ///     Opens an item.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="isNewWindow"><see langword="true" /> to open the item in a new window; otherwise, <see langword="false" />.</param>
-    public void Open(ItemRow item, bool isNewWindow)
-    {
-        SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name }, isNewWindow);
+        _items.ReadVisible();
     }
 
     /// <inheritdoc />
     public override void Dispose()
     {
         base.Dispose();
-        _openObjects.Release(_receivedIds);
+        _items.Dispose();
     }
 
     /// <inheritdoc />
@@ -102,77 +92,61 @@ internal sealed class ItemsStep : InspectorStep
         switch (_target)
         {
             case CollectionTarget collection:
-                var itemIds = await _objectReader.GetItemsAsync(collection.ObjectId, cancellationToken);
-                ShowItems(itemIds);
-                _openObjects.Release(_receivedIds);
-                _receivedIds = itemIds;
+                await _items.LoadAsync(collection.ObjectId, cancellationToken);
                 break;
             case SelectionTarget selection:
-                ShowItems(selection.SelectedIds);
+                _items.Show(selection.SelectedIds);
                 break;
         }
 
+        OnPropertyChanged(nameof(CountText));
         CompleteLoading();
         Arrange();
+        SelectedRow = _items.FindCurrent(SelectedRow);
     }
 
     /// <inheritdoc />
     protected override void ReadVisibleRows()
     {
-        _itemReader.SetVisibleRows(VisibleRows.OfType<ItemRow>().ToArray());
+        _items.SetVisibleRows(VisibleRows);
     }
 
     /// <inheritdoc />
     protected override void StopReading()
     {
-        _itemReader.Stop();
+        _items.Stop();
     }
 
     /// <inheritdoc />
     protected override void MarkUnread()
     {
-        foreach (var item in _items)
-        {
-            item.MarkUnread();
-        }
+        _items.MarkUnread();
     }
 
     /// <inheritdoc />
     protected override void MarkRowsOutdated()
     {
-        foreach (var item in _items)
-        {
-            item.IsOutdated = item.Content is not null;
-        }
+        _items.MarkOutdated();
     }
 
-    // Revit returns other identifiers for the same items after each request
-    private void ShowItems(IReadOnlyList<string> itemIds)
+    private void Open(ItemRow item, bool isNewWindow)
     {
-        var previousItems = _items.Length == itemIds.Count ? _items : [];
-        var selectedIndex = Array.IndexOf(previousItems, SelectedRow);
-
-        _items = itemIds.Select((itemId, index) => new ItemRow(this, itemId, index < previousItems.Length ? previousItems[index].Content : null)).ToArray();
-        SelectedRow = selectedIndex < 0 ? null : _items[selectedIndex];
-        OnPropertyChanged(nameof(CountText));
-    }
-
-    private bool IsFound(ItemRow item)
-    {
-        return item.Content is { } content && (content.Name.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase) || content.Description?.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase) is true);
+        SelectedRow = item;
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name }, isNewWindow);
     }
 
     private void UpdateStatus()
     {
-        var readCount = SearchText.Length == 0 ? _items.Length : _items.Count(item => !item.IsUnread);
-        Status = readCount == _items.Length ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{readCount:N0} of {_items.Length:N0} items read");
+        var itemCount = _items.Rows.Count;
+        var readCount = SearchText.Length == 0 ? itemCount : _items.Rows.Count(item => !item.IsUnread);
+        Status = readCount == itemCount ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{readCount:N0} of {itemCount:N0} items read");
     }
 
-    private void OnItemReaderRowsRead(object? sender, EventArgs eventArgs)
+    private void OnItemsRowsRead(object? sender, EventArgs eventArgs)
     {
         if (LongestNames.Count == 0)
         {
-            MeasureNames(_items.Where(item => item.Content is not null).Select(item => item.Name));
+            MeasureNames(_items.Rows.Where(item => item.Content is not null).Select(item => item.Name));
         }
 
         if (SearchText.Length > 0)
@@ -181,7 +155,7 @@ internal sealed class ItemsStep : InspectorStep
         }
     }
 
-    private void OnItemReaderFailed(object? sender, Exception exception)
+    private void OnItemsFailed(object? sender, Exception exception)
     {
         Fail(exception);
     }

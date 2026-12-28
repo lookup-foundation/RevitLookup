@@ -226,7 +226,13 @@ internal static class SampleGeometry
         };
     }
 
-    private static SampleObject CreatePointObject(string name, VectorValue point)
+    /// <summary>
+    ///     Creates a point or a direction with its coordinates.
+    /// </summary>
+    /// <param name="name">The name of the object.</param>
+    /// <param name="point">The coordinates.</param>
+    /// <returns>The object.</returns>
+    public static SampleObject CreatePointObject(string name, VectorValue point)
     {
         return new SampleObject("Autodesk.Revit.DB.XYZ", name)
         {

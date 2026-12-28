@@ -86,9 +86,9 @@ internal sealed partial class MemberRow : InspectorRow
     public bool IsPending => Member.State is MemberState.Pending;
 
     /// <summary>
-    ///     Gets a value indicating whether the value is an object or a collection with items.
+    ///     Gets a value indicating whether the value opens as an object or a collection.
     /// </summary>
-    public bool CanOpen => Member.Value is ObjectValue or CollectionValue { ItemCount: > 0 };
+    public bool CanOpen => Member.Value is ObjectValue or CollectionValue { ItemCount: > 0 } || HasValueWithPath;
 
     /// <summary>
     ///     Gets a value indicating whether the member waits for a person.
@@ -109,6 +109,12 @@ internal sealed partial class MemberRow : InspectorRow
     ///     Gets the path from the object to the member.
     /// </summary>
     public string Path => Declaration.Path;
+
+    /// <summary>
+    ///     Gets a value indicating whether the value is an object that has no identifier and opens by its path.
+    /// </summary>
+    /// <remarks>A path contains only the members that Revit reads itself.</remarks>
+    public bool HasValueWithPath => Declaration.State is MemberState.Pending && Member.Value is ColorValue or VectorValue or ForgeTypeIdValue;
 
     /// <summary>
     ///     Gets the text of the value or the type of the exception, or <see langword="null" /> if the member has neither.
@@ -184,6 +190,14 @@ internal sealed partial class MemberRow : InspectorRow
         Member = Declaration with { State = MemberState.Pending };
 
         return removedId;
+    }
+
+    /// <summary>
+    ///     Selects the member in the list of its object.
+    /// </summary>
+    public void Find()
+    {
+        _step.Find(this);
     }
 
     /// <summary>

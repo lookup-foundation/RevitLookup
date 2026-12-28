@@ -1,0 +1,189 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Globalization;
+using Avalonia.Media;
+using LookupFoundation.UI.Avalonia.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Members;
+using ColorValue = RevitLookup.Contracts.Inspection.Values.ColorValue;
+using QuantityValue = RevitLookup.Contracts.Inspection.Values.QuantityValue;
+using TextValue = RevitLookup.Contracts.Inspection.Values.TextValue;
+
+namespace RevitLookup.Desktop.Inspector.Details;
+
+/// <summary>
+///     Creates the facts about a member and its value.
+/// </summary>
+internal static class MemberFacts
+{
+    private const double MillimetersPerFoot = 304.8;
+    private const double MetersPerFoot = MillimetersPerFoot / 1000;
+
+    private const long BytesPerKilobyte = 1024;
+    private const long BytesPerMegabyte = BytesPerKilobyte * 1024;
+
+    /// <summary>
+    ///     Creates the facts about a member.
+    /// </summary>
+    /// <param name="subject">The member.</param>
+    /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+    /// <returns>The facts.</returns>
+    public static IEnumerable<Fact> Create(MemberSubject subject, DetailsSupplement? supplement)
+    {
+        var member = subject.Member;
+
+        return
+        [
+            .. CreateResult(member, supplement),
+            .. CreateText("Before", subject.PreviousText),
+            .. CreateDeclaration(member),
+            .. CreateCost(member)
+        ];
+    }
+
+    /// <summary>
+    ///     Converts a number from the internal units of Revit.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>The number as a length, an area, a volume, and an angle, or an empty list for another value.</returns>
+    /// <remarks>The Revit API returns a length and an angle as the same <see cref="double" />, and only a person knows which of them it is.</remarks>
+    public static IEnumerable<Fact> CreateConversions(InspectedMember member)
+    {
+        if (member is not { ReturnType: "System.Double", Value: NumberValue { Value: not 0 and var number } } || !double.IsFinite(number))
+        {
+            return [];
+        }
+
+        return
+        [
+            CreateNumber("Length", $"{number * MillimetersPerFoot:0.##} mm"),
+            CreateNumber("Area", $"{number * Math.Pow(MetersPerFoot, 2):0.####} m²"),
+            CreateNumber("Volume", $"{number * Math.Pow(MetersPerFoot, 3):0.####} m³"),
+            CreateNumber("Angle", $"{number * 180 / Math.PI:0.##}°")
+        ];
+    }
+
+    private static IEnumerable<Fact> CreateResult(InspectedMember member, DetailsSupplement? supplement)
+    {
+        return member switch
+        {
+            { State: MemberState.Pending } => [new Fact { Name = "Value", Text = null }],
+            { State: MemberState.Failed, Exception: { } exception } => [.. CreateText("Exception", TypeName.Format(exception.Type)), .. CreateText("Message", exception.Message)],
+            { State: MemberState.Evaluated, Value: { } value } => CreateValue(value, supplement),
+            _ => []
+        };
+    }
+
+    private static IEnumerable<Fact> CreateValue(InspectedValue value, DetailsSupplement? supplement)
+    {
+        return value switch
+        {
+            VoidValue => [],
+            QuantityValue quantity => [.. CreateText("Value", quantity.Text), CreateNumber("Internal", $"{quantity.InternalValue}")],
+            ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(parsedColor),
+            FileValue file => CreatePath(new PathValue(file.Path)),
+            ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
+            ImageValue image => [CreateNumber("Size", $"{image.Width} × {image.Height} px")],
+            TextValue { IsLong: true } text => [CreateNumber("Length", $"{text.FullLength:N0} characters")],
+            ObjectValue => [.. CreateText("Value", value.Text), .. CreateClass(supplement)],
+            CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateText("Contains", FormatItems(collection))],
+            _ => [new Fact { Name = "Value", Text = value.Text }]
+        };
+    }
+
+    // The declared type is often a base class, and a cast in the code requires the class of the object
+    private static IEnumerable<Fact> CreateClass(DetailsSupplement? supplement)
+    {
+        return supplement switch
+        {
+            null => [new Fact { Name = "Class", Text = null }],
+            { Object: { } inspectedObject } => CreateText("Class", TypeName.Format(inspectedObject.Type)),
+            _ => []
+        };
+    }
+
+    private static IEnumerable<Fact> CreateColor(Color color)
+    {
+        var hsl = color.ToHsl();
+
+        return
+        [
+            CreateNumber("HEX", $"#{color.R:X2}{color.G:X2}{color.B:X2}"),
+            CreateNumber("RGB", $"{color.R}, {color.G}, {color.B}"),
+            CreateNumber("HSL", $"{hsl.H:0}°, {hsl.S * 100:0} %, {hsl.L * 100:0} %")
+        ];
+    }
+
+    private static IEnumerable<Fact> CreatePath(PathValue path)
+    {
+        return [.. CreateText("Name", path.Name), .. CreateText("Folder", path.Folder)];
+    }
+
+    private static string FormatItems(CollectionValue collection)
+    {
+        var items = string.Join(", ", collection.FirstItems);
+
+        return collection.ItemCount > collection.FirstItems.Count && items.Length > 0 ? $"{items}, …" : items;
+    }
+
+    // A parameter belongs to an element, and no class declares it
+    private static IEnumerable<Fact> CreateDeclaration(InspectedMember member)
+    {
+        return member.Kind is MemberKind.Parameter
+            ? CreateText("Access", member.CanWrite ? "Can be changed" : "Read-only")
+            : CreateText("Declared in", TypeName.Format(member.DeclaringType));
+    }
+
+    private static IEnumerable<Fact> CreateCost(InspectedMember member)
+    {
+        if (member.State is MemberState.Pending)
+        {
+            yield return new Fact { Name = "Time", Text = null };
+            yield return new Fact { Name = "Memory", Text = null };
+            yield break;
+        }
+
+        if (member.ComputationMilliseconds is { } milliseconds)
+        {
+            yield return CreateNumber("Time", $"{milliseconds:0.000} ms");
+        }
+
+        if (member.AllocatedBytes is { } bytes)
+        {
+            yield return CreateMemory(bytes);
+        }
+    }
+
+    private static Fact CreateMemory(long bytes)
+    {
+        return bytes switch
+        {
+            >= BytesPerMegabyte => CreateNumber("Memory", $"{(double)bytes / BytesPerMegabyte:0.#} MB"),
+            >= BytesPerKilobyte => CreateNumber("Memory", $"{(double)bytes / BytesPerKilobyte:0.#} KB"),
+            _ => CreateNumber("Memory", $"{bytes} B")
+        };
+    }
+
+    private static IEnumerable<Fact> CreateText(string name, string? text)
+    {
+        return string.IsNullOrEmpty(text) ? [] : [new Fact { Name = name, Text = text }];
+    }
+
+    private static Fact CreateNumber(string name, FormattableString text)
+    {
+        return new Fact { Name = name, Text = text.ToString(CultureInfo.InvariantCulture) };
+    }
+}

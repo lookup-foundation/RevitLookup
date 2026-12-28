@@ -23,17 +23,17 @@ namespace RevitLookup.Desktop.Inspector.Items;
 /// </summary>
 internal sealed partial class ItemRow : InspectorRow
 {
-    private readonly ItemsStep _step;
+    private readonly Action<ItemRow, bool> _open;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ItemRow" /> class.
     /// </summary>
-    /// <param name="step">The step with the collection.</param>
     /// <param name="objectId">The identifier of the object.</param>
     /// <param name="content">The content that the row shows until the reading, or <see langword="null" />.</param>
-    public ItemRow(ItemsStep step, string objectId, ItemContent? content)
+    /// <param name="open">A function that opens the object. The second argument is <see langword="true" /> for a new window.</param>
+    public ItemRow(string objectId, ItemContent? content, Action<ItemRow, bool> open)
     {
-        _step = step;
+        _open = open;
         ObjectId = objectId;
         Content = content;
         IsPending = content is null;
@@ -47,6 +47,11 @@ internal sealed partial class ItemRow : InspectorRow
 
     /// <inheritdoc />
     public override string Name => Content?.Name ?? string.Empty;
+
+    /// <summary>
+    ///     Gets the object, or <see langword="null" /> if Revit hasn't returned it.
+    /// </summary>
+    public InspectedObject? Item { get; private set; }
 
     /// <summary>
     ///     Gets a value indicating whether Revit hasn't returned the object.
@@ -73,6 +78,7 @@ internal sealed partial class ItemRow : InspectorRow
     /// <param name="item">The object.</param>
     public void Show(InspectedObject item)
     {
+        Item = item;
         Show(new ItemContent { Name = item.Name, Description = item.Description });
     }
 
@@ -81,7 +87,18 @@ internal sealed partial class ItemRow : InspectorRow
     /// </summary>
     public void ShowDeleted()
     {
+        Item = null;
         Show(new ItemContent { Name = Name, IsDeleted = true });
+    }
+
+    /// <summary>
+    ///     Determines whether the name or the description contains a text.
+    /// </summary>
+    /// <param name="searchText">The text.</param>
+    /// <returns><see langword="true" /> if Revit returned the object with the text; otherwise, <see langword="false" />.</returns>
+    public bool Contains(string searchText)
+    {
+        return Content is { } content && (content.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase) || content.Description?.Contains(searchText, StringComparison.CurrentCultureIgnoreCase) is true);
     }
 
     /// <summary>
@@ -98,7 +115,7 @@ internal sealed partial class ItemRow : InspectorRow
     /// </summary>
     public void OpenInNewWindow()
     {
-        _step.Open(this, isNewWindow: true);
+        _open(this, true);
     }
 
     private void Show(ItemContent content)
@@ -112,6 +129,6 @@ internal sealed partial class ItemRow : InspectorRow
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private void Open()
     {
-        _step.Open(this, isNewWindow: false);
+        _open(this, false);
     }
 }

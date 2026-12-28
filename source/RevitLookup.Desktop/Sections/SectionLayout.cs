@@ -59,7 +59,6 @@ internal sealed partial class SectionLayout : ContentControl
     private Island? _side;
     private Island? _details;
     private bool _isNarrow;
-    private bool _hasDetailsInWideWindow = true;
     private bool _hasDetailsInNarrowWindow;
 
     /// <summary>
@@ -121,6 +120,12 @@ internal sealed partial class SectionLayout : ContentControl
     /// </summary>
     [GeneratedStyledProperty(DefaultValue = true, DefaultBindingMode = BindingMode.TwoWay)]
     public partial bool IsDetailsVisible { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether a person wants to see the island at the right in a window that is wide enough for it.
+    /// </summary>
+    [GeneratedStyledProperty(DefaultValue = true, DefaultBindingMode = BindingMode.TwoWay)]
+    public partial bool IsDetailsVisibleInWideWindow { get; set; }
 
     /// <summary>
     ///     Gets the half that contains the keyboard focus.
@@ -225,6 +230,10 @@ internal sealed partial class SectionLayout : ContentControl
             RememberDetails(change.GetNewValue<bool>());
             UpdateIslands();
         }
+        else if (change.Property == IsDetailsVisibleInWideWindowProperty)
+        {
+            UpdateDetailsVisibility();
+        }
         else if (change.Property == SideProperty || change.Property == DetailsProperty)
         {
             UpdateIslands();
@@ -258,7 +267,12 @@ internal sealed partial class SectionLayout : ContentControl
         var sideWidth = Side is null ? 0 : _side.Width;
         _isNarrow = Bounds.Width < sideWidth + SufficientContentWidth + _details.Width;
 
-        SetCurrentValue(IsDetailsVisibleProperty, _isNarrow ? _hasDetailsInNarrowWindow : _hasDetailsInWideWindow);
+        UpdateDetailsVisibility();
+    }
+
+    private void UpdateDetailsVisibility()
+    {
+        SetCurrentValue(IsDetailsVisibleProperty, _isNarrow ? _hasDetailsInNarrowWindow : IsDetailsVisibleInWideWindow);
     }
 
     private void RememberDetails(bool isVisible)
@@ -269,7 +283,7 @@ internal sealed partial class SectionLayout : ContentControl
         }
         else
         {
-            _hasDetailsInWideWindow = isVisible;
+            SetCurrentValue(IsDetailsVisibleInWideWindowProperty, isVisible);
         }
     }
 

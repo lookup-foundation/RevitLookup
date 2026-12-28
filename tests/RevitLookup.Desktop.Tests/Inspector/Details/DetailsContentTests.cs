@@ -1,0 +1,255 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Details.Pictures;
+using TUnit.Assertions.Enums;
+
+namespace RevitLookup.Desktop.Tests.Inspector.Details;
+
+internal sealed class DetailsContentTests
+{
+    private const string DoubleType = "System.Double";
+
+    public static IEnumerable<Func<(InspectedValue Value, string[] Facts)>> GetValues()
+    {
+        yield return () => (new BooleanValue { Value = true, Text = "true" }, ["Value: true"]);
+        yield return () => (new QuantityValue { Value = 200, Unit = "mm", InternalValue = 0.65616797900262469, Text = "200 mm" }, ["Value: 200 mm", "Internal: 0.6561679790026247"]);
+        yield return () => (new ColorValue { Hex = "#FF0000", Text = "#FF0000" }, ["HEX: #FF0000", "RGB: 255, 0, 0", "HSL: 0°, 100 %, 50 %"]);
+        yield return () => (new FileValue { Path = @"C:\Models\Office.rvt", Text = @"C:\Models\Office.rvt" }, ["Name: Office.rvt", @"Folder: C:\Models\"]);
+        yield return () => (new ForgeTypeIdValue { Id = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters", Text = "Millimeters" }, ["Label: Millimeters", "TypeId: autodesk.unit.unit:millimeters-1.0.1"]);
+        yield return () => (new ImageValue { Width = 128, Height = 96, Text = "128 × 96" }, ["Size: 128 × 96 px"]);
+        yield return () => (new CollectionValue { ObjectId = "1", ItemCount = 4, FirstItems = ["A", "B", "C"], Text = "4 items" }, ["Value: 4 items", "Contains: A, B, C, …"]);
+        yield return () => (new CollectionValue { ObjectId = "1", ItemCount = 2, FirstItems = ["A", "B"], Text = "2 items" }, ["Value: 2 items", "Contains: A, B"]);
+        yield return () => (new CollectionValue { ObjectId = "1", ItemCount = 0, FirstItems = [], Text = "0 items" }, ["Value: 0 items"]);
+        yield return () => (new TextValue { Text = new string('a', 60) }, [$"Value: {new string('a', 60)}"]);
+        yield return () => (new TextValue { Text = new string('a', 61) }, ["Length: 61 characters"]);
+        yield return () => (new TextValue { Text = new string('a', 1000), Length = 12_345 }, ["Length: 12,345 characters"]);
+        yield return () => (new VoidValue { Text = "" }, []);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(GetValues))]
+    public async Task Create_Value_ContainsFactsOfItsKind(InspectedValue value, string[] facts)
+    {
+        // Act
+        var content = Create(CreateMember(value));
+
+        // Assert
+        await Assert.That(GetFacts(content).Where(fact => !fact.StartsWith("Declared in"))).IsEquivalentTo(facts, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(1.0, new[] { "Length: 304.8 mm", "Area: 0.0929 m²", "Volume: 0.0283 m³", "Angle: 57.3°" })]
+    [Arguments(0.0, new string[0])]
+    [Arguments(double.NaN, new string[0])]
+    [Arguments(double.PositiveInfinity, new string[0])]
+    public async Task Create_Number_ConvertsItFromInternalUnits(double number, string[] conversions)
+    {
+        // Act
+        var content = Create(CreateMember(new NumberValue { Value = number, Text = "" }) with { ReturnType = DoubleType });
+
+        // Assert
+        await Assert.That(content.Conversions.Select(fact => $"{fact.Name}: {fact.Text}")).IsEquivalentTo(conversions, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Create_Integer_HasNoConversions()
+    {
+        // Act
+        var content = Create(CreateMember(new NumberValue { Value = 5, Text = "5" }) with { ReturnType = "System.Int32" });
+
+        // Assert
+        await Assert.That(content.Conversions).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(0L, "0 B")]
+    [Arguments(1023L, "1023 B")]
+    [Arguments(1024L, "1 KB")]
+    [Arguments(1536L, "1.5 KB")]
+    [Arguments(1048576L, "1 MB")]
+    public async Task Create_CalledMember_ShowsTimeAndMemory(long bytes, string text)
+    {
+        // Act
+        var content = Create(CreateMember(new BooleanValue { Value = true, Text = "true" }) with { ComputationMilliseconds = 1.23456, AllocatedBytes = bytes });
+
+        // Assert
+        await Assert.That(GetFacts(content).TakeLast(2)).IsEquivalentTo(["Time: 1.235 ms", $"Memory: {text}"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Create_ChangedValue_ShowsPreviousOne()
+    {
+        // Arrange
+        var member = CreateMember(new NumberValue { Value = 2, Text = "2" });
+
+        // Act
+        var content = DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member, PreviousText = "1" }, DetailsSupplement.Empty);
+
+        // Assert
+        await Assert.That(GetFacts(content)).Contains("Before: 1");
+    }
+
+    [Test]
+    [Arguments(0, 0, 1, true)]
+    [Arguments(0.6, -0.8, 0, true)]
+    [Arguments(1, 1, 0, false)]
+    [Arguments(0, 0, 0, false)]
+    [Arguments(double.NaN, 0, 0, false)]
+    public async Task Create_Vector_HasPictureOnlyForDirection(double x, double y, double z, bool hasPicture)
+    {
+        // Act
+        var content = Create(CreateMember(new VectorValue { X = x, Y = y, Z = z, Text = "" }));
+
+        // Assert
+        await Assert.That(content.Picture is DirectionPicture).IsEqualTo(hasPicture);
+    }
+
+    [Test]
+    public async Task Create_LongEnumeration_ShowsCurrentValueAmongFirst()
+    {
+        // Arrange
+        var names = Enumerable.Range(1, 1500).Select(number => $"Option{number}").ToArray();
+
+        // Act
+        var content = Create(CreateMember(new EnumValue { Name = "Option700", Text = "Option700" }) with { Options = names });
+
+        // Assert
+        var picture = (OptionsPicture)content.Picture!;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(picture.Options).Count().IsEqualTo(12);
+            await Assert.That(picture.Options.Where(option => option.IsCurrent).Select(option => option.Name)).IsEquivalentTo(["Option700"]);
+            await Assert.That(picture.OtherOptions).IsEqualTo("And 1,488 other values");
+        }
+    }
+
+    [Test]
+    public async Task Create_SeveralFlags_MarksEachOfThem()
+    {
+        // Act
+        var content = Create(CreateMember(new EnumValue { Name = "Read, Write", Text = "Read, Write" }) with { Options = ["None", "Read", "Write"] });
+
+        // Assert
+        var picture = (OptionsPicture)content.Picture!;
+
+        await Assert.That(picture.Options.Select(option => option.IsCurrent)).IsEquivalentTo([false, true, true], CollectionOrdering.Matching);
+        await Assert.That(picture.OtherOptions).IsNull();
+    }
+
+    [Test]
+    public async Task Create_BoundaryWithHole_SubtractsItsArea()
+    {
+        // Act
+        var picture = (BoundaryPicture)Picture.Create(new RoomBoundaryPreview { Loops = [CreateSquare(10_000), CreateSquare(2_000)] })!;
+
+        // Assert
+        await Assert.That(picture.SquareMeters).IsEqualTo(96).Within(1e-9);
+    }
+
+    [Test]
+    public async Task Create_LayersWithoutData_DescribesThem()
+    {
+        // Arrange
+        CompoundStructureLayer[] layers =
+        [
+            new() { Function = "Structure", Material = "Concrete", Color = "#808080", WidthMillimeters = 200 },
+            new() { Function = "Membrane", WidthMillimeters = 0 }
+        ];
+
+        // Act
+        var picture = (LayersPicture)Picture.Create(new CompoundStructurePreview { Layers = layers })!;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(picture.Layers.Select(layer => $"{layer.Material}: {layer.Detail}")).IsEquivalentTo(["Concrete: 200 mm", "By category: Membrane"], CollectionOrdering.Matching);
+            await Assert.That(picture.Layers[1].Color).IsNull();
+            await Assert.That(Picture.Create(new CompoundStructurePreview { Layers = [] })).IsNull();
+        }
+    }
+
+    [Test]
+    public async Task Create_UnreadValue_HasPlaceForEachFact()
+    {
+        // Act
+        var content = Create(CreateMember(value: null) with { State = MemberState.Pending });
+
+        // Assert
+        await Assert.That(content.Facts.Where(fact => fact.Text is null).Select(fact => fact.Name)).IsEquivalentTo(["Value", "Time", "Memory"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Create_ObjectWithoutElement_ShowsDescriptionAsValue()
+    {
+        // Arrange
+        var inspectedObject = new InspectedObject
+        {
+            ObjectId = "1",
+            Path = "Application",
+            Name = "Application",
+            Description = "Autodesk Revit 2027",
+            Type = "System.Collections.Generic.List`1[Autodesk.Revit.DB.ElementId]",
+            BaseTypes = ["System.Object"],
+            Actions = []
+        };
+
+        // Act
+        var content = DetailsContent.Create(new ObjectSubject { Object = inspectedObject }, DetailsSupplement.Empty);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(content.Subtitle).IsEqualTo("System.Collections.Generic.List<Autodesk.Revit.DB.ElementId>");
+            await Assert.That(GetFacts(content)).IsEquivalentTo(["Value: Autodesk Revit 2027"]);
+        }
+    }
+
+    private static DetailsContent Create(InspectedMember member)
+    {
+        return DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member with { State = MemberState.Pending, Value = null } }, DetailsSupplement.Empty);
+    }
+
+    private static InspectedMember CreateMember(InspectedValue? value)
+    {
+        return new InspectedMember
+        {
+            Kind = MemberKind.Property,
+            Name = "Value",
+            DeclaringType = "Autodesk.Revit.DB.Element",
+            ReturnType = "System.Object",
+            CanWrite = false,
+            State = MemberState.Evaluated,
+            Value = value
+        };
+    }
+
+    private static BoundaryLoop CreateSquare(double size)
+    {
+        (double X, double Y)[] corners = [(0, 0), (size, 0), (size, size), (0, size)];
+
+        return new BoundaryLoop { Points = corners.Select(corner => new BoundaryPoint { XMillimeters = corner.X, YMillimeters = corner.Y }).ToArray() };
+    }
+
+    private static IEnumerable<string> GetFacts(DetailsContent content)
+    {
+        return content.Facts.Select(fact => $"{fact.Name}: {fact.Text}");
+    }
+}

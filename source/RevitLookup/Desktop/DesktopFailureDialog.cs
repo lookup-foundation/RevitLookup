@@ -47,8 +47,9 @@ internal static partial class DesktopFailureDialog
         }
         else
         {
-            dialog.MainInstruction = "The window of RevitLookup failed three times";
-            dialog.MainContent = $"Open RevitLookup again to start the window. The journal of Revit contains the cause of the failure: {application.Application.RecordingJournalFilename}";
+            dialog.MainInstruction = "The window of RevitLookup failed";
+            dialog.MainContent = $"{exception.Message}\n\nOpen RevitLookup again to start the window.";
+            dialog.ExpandedContent = $"The journal of Revit contains the details: {application.Application.RecordingJournalFilename}";
         }
 
         dialog.Show();

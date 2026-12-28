@@ -110,6 +110,7 @@ internal sealed partial class RowListView : UserControl
         {
             _step.ScrollOffset = List.Scroll?.Offset.Y ?? 0;
             _step.PropertyChanged -= OnStepPropertyChanged;
+            _step.RowRequested -= OnStepRowRequested;
         }
 
         _step = DataContext as InspectorStep;
@@ -122,6 +123,7 @@ internal sealed partial class RowListView : UserControl
         }
 
         _step.PropertyChanged += OnStepPropertyChanged;
+        _step.RowRequested += OnStepRowRequested;
         UpdateLongestName();
         ScrollTo(_step.ScrollOffset);
     }
@@ -217,6 +219,13 @@ internal sealed partial class RowListView : UserControl
                 List.SelectedItem = _step!.SelectedRow;
                 break;
         }
+    }
+
+    private void OnStepRowRequested(object? sender, InspectorRow row)
+    {
+        List.ScrollIntoView(row);
+        List.UpdateLayout();
+        List.ContainerFromItem(row)?.Focus();
     }
 
     private void OnListSelectionChanged(object? sender, SelectionChangedEventArgs eventArgs)

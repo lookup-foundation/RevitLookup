@@ -16,6 +16,8 @@ using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
@@ -28,6 +30,7 @@ namespace RevitLookup.Desktop.Inspector;
 /// </summary>
 internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 {
+    private readonly ILogger<InspectorViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
@@ -49,8 +52,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
     /// <param name="slowMembers">The members that are read after all others.</param>
+    /// <param name="details">The description of the selected member or the open object.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, TimeProvider timeProvider)
+    /// <param name="logger">The logger of the failures.</param>
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _openObjects = openObjects;
@@ -58,6 +63,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _pinnedMembers = pinnedMembers;
         _slowMembers = slowMembers;
         _timeProvider = timeProvider;
+        _logger = logger;
+        Details = details;
 
         session.ModelChanged += OnSessionModelChanged;
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
@@ -79,6 +86,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Gets the filter and the order of the members.
     /// </summary>
     public MemberListOptions Options { get; } = new();
+
+    /// <summary>
+    ///     Gets the description of the selected member or the open object.
+    /// </summary>
+    public DetailsViewModel Details { get; }
 
     /// <summary>
     ///     Gets the path from the first object to the open one.
@@ -195,6 +207,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
         Options.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
+        Details.Dispose();
 
         foreach (var step in Path)
         {
@@ -218,7 +231,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return target switch
         {
-            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _slowMembers),
+            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _slowMembers, _timeProvider, _logger),
             ItemsTarget items => new ItemsStep(items, _objectReader, _openObjects, _timeProvider)
         };
     }
@@ -238,6 +251,8 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             step.TargetOpened += OnCurrentStepTargetOpened;
             step.Start();
         }
+
+        Details.Show(CurrentStep);
 
         foreach (var removedStep in previousPath.Except(path))
         {

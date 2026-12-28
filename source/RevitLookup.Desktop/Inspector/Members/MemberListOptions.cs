@@ -125,6 +125,26 @@ internal sealed partial class MemberListOptions : ObservableObject
     }
 
     /// <summary>
+    ///     Changes the options that exclude a member.
+    /// </summary>
+    /// <param name="row">The member.</param>
+    public void Include(MemberRow row)
+    {
+        var member = row.Member;
+
+        HasStaticMembers |= member.Has(MemberAttribute.Static);
+        HasMethodsWithParameters |= member.State is MemberState.ArgumentsRequired;
+        HasPrivateMembers |= member.Kind is not MemberKind.Field && member.Has(MemberAttribute.Private);
+        HasFields |= member.Kind is MemberKind.Field;
+        HasRootMembers |= member.DeclaringType is RootType;
+
+        if (!SelectedKind.Contains(row))
+        {
+            SelectedKind = Kinds[0];
+        }
+    }
+
+    /// <summary>
     ///     Copies the options of another window.
     /// </summary>
     /// <param name="source">The options of the window.</param>

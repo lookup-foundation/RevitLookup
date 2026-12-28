@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using System.Globalization;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
@@ -19,6 +20,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Model.Session;
 
 namespace RevitLookup.Playground.Inspection;
@@ -192,9 +194,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// <exception cref="ContractException">The object isn't a collection.</exception>
     public IEnumerable<OpenObject> OpenItems(OpenObject collection)
     {
-        return collection.Item is OpenCollection { Items: var items }
-            ? items.Select((item, index) => objects.Open(item, item is SampleParameter ? $"{collection.Path}[\"{item.Name}\"]" : $"{collection.Path}[{index}]", collection))
-            : throw NotFound(collection.Path);
+        return GetItems(collection).Select((item, index) => objects.Open(item, item is SampleParameter ? $"{collection.Path}[\"{item.Name}\"]" : $"{collection.Path}[{index}]", collection));
     }
 
     private InspectedMember Resolve(OpenObject openObject, string path, Func<OpenObject, ObjectMember, InspectedMember> select)
@@ -262,6 +262,8 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             SampleObject item => objects.Open(item, GetPath(owner, member), owner),
             SampleCollection collection => OpenCollection(owner, member, collection),
             InspectedValue and ColorValue color => objects.Open(new SampleColor(color), GetPath(owner, member), owner),
+            InspectedValue and VectorValue vector => objects.Open(SampleGeometry.CreatePointObject(vector.Text, vector), GetPath(owner, member), owner),
+            InspectedValue and ForgeTypeIdValue typeId => objects.Open(CreateTypeId(typeId), GetPath(owner, member), owner),
             _ => throw NotFound(part.Text)
         };
     }
@@ -269,6 +271,16 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     private OpenObject SelectItem(OpenObject collection, PathPart part)
     {
         return (part.Index is { } index ? OpenItems(collection).ElementAtOrDefault(index) : OpenItems(collection).FirstOrDefault(item => item.Item is SampleParameter parameter ? parameter.HasKey(part.Name) : item.Item.Name == part.Name)) ?? throw NotFound(part.Text);
+    }
+
+    private static IReadOnlyList<SampleObject> GetItems(OpenObject collection)
+    {
+        return collection.Item switch
+        {
+            OpenCollection { Items: var items } => items,
+            var item when item.FindValue(nameof(IEnumerable.GetEnumerator)) is SampleCollection items => [.. items.GetItems()],
+            _ => throw NotFound(collection.Path)
+        };
     }
 
     private SampleValue GetValue(OpenObject owner, ObjectMember member)
@@ -299,6 +311,19 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     private OpenObject OpenCollection(OpenObject owner, ObjectMember member, SampleCollection collection)
     {
         return objects.Open(new OpenCollection(member.Declaration.ReturnType!, collection), GetPath(owner, member), owner);
+    }
+
+    private static SampleObject CreateTypeId(ForgeTypeIdValue typeId)
+    {
+        return new SampleObject("Autodesk.Revit.DB.ForgeTypeId", typeId.Text)
+        {
+            Description = typeId.Id,
+            Values = memberName => memberName switch
+            {
+                "TypeId" => typeId.Id,
+                _ => default(SampleValue?)
+            }
+        };
     }
 
     private static string GetPath(OpenObject owner, ObjectMember member)

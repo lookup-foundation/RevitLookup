@@ -52,6 +52,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public event EventHandler<TargetOpenedEventArgs>? TargetOpened;
 
     /// <summary>
+    ///     An event that is raised when the list scrolls to a row.
+    /// </summary>
+    public event EventHandler<InspectorRow>? RowRequested;
+
+    /// <summary>
     ///     Gets the content of the step.
     /// </summary>
     [ObservableProperty]
@@ -126,6 +131,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.
     /// </summary>
     public abstract bool CanCancel { get; }
+
+    /// <summary>
+    ///     Gets the identifier of the document with the content, or <see langword="null" /> if the content belongs to the application.
+    /// </summary>
+    protected virtual string? DocumentId => Target.DocumentId;
 
     /// <summary>
     ///     Gets a value indicating whether Revit returned the content.
@@ -222,6 +232,16 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// </summary>
     public abstract void Arrange();
 
+    /// <summary>
+    ///     Opens a value.
+    /// </summary>
+    /// <param name="target">The value.</param>
+    /// <param name="isNewWindow"><see langword="true" /> to open the value in a new window; otherwise, <see langword="false" />.</param>
+    public void OpenTarget(InspectorTarget target, bool isNewWindow)
+    {
+        TargetOpened?.Invoke(this, new TargetOpenedEventArgs(target with { DocumentId = target.DocumentId ?? DocumentId }, isNewWindow));
+    }
+
     /// <inheritdoc />
     public virtual void Dispose()
     {
@@ -257,13 +277,13 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     protected abstract void MarkRowsOutdated();
 
     /// <summary>
-    ///     Opens a value.
+    ///     Selects a row and scrolls the list to it.
     /// </summary>
-    /// <param name="target">The value.</param>
-    /// <param name="isNewWindow"><see langword="true" /> to open the value in a new window; otherwise, <see langword="false" />.</param>
-    protected void OpenTarget(InspectorTarget target, bool isNewWindow)
+    /// <param name="row">The row.</param>
+    protected void ShowRow(InspectorRow row)
     {
-        TargetOpened?.Invoke(this, new TargetOpenedEventArgs(target, isNewWindow));
+        SelectedRow = row;
+        RowRequested?.Invoke(this, row);
     }
 
     /// <summary>

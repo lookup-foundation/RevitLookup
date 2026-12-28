@@ -52,6 +52,57 @@ internal sealed class SectionLayoutTests
     }
 
     [Test]
+    public async Task IsDetailsVisible_HiddenBeforeRestart_IsHiddenInEachSection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        string settings;
+        using (var desktop = await ConnectedDesktop.StartAsync(cancellationToken))
+        {
+            var window = await desktop.RequestWindowAsync(cancellationToken);
+            window.Resize(width: 1200, height: 800);
+            window.Press(PhysicalKey.F4);
+            settings = await File.ReadAllTextAsync(GetSettingsPath(desktop), cancellationToken);
+        }
+
+        // Act
+        using var restartedDesktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: desktop =>
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(GetSettingsPath(desktop))!);
+            File.WriteAllText(GetSettingsPath(desktop), settings);
+        });
+        var restartedWindow = await restartedDesktop.RequestWindowAsync(cancellationToken);
+        restartedWindow.Resize(width: 1200, height: 800);
+        restartedWindow.Open(Section.Model);
+        var isVisibleInModel = restartedWindow.Layout.IsDetailsVisible;
+        restartedWindow.Open(Section.Revit);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isVisibleInModel).IsFalse();
+            await Assert.That(restartedWindow.Layout.IsDetailsVisible).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task IsDetailsVisible_ChoiceInNarrowWindow_DoesNotChangeSettings(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 900, height: 800);
+
+        // Act
+        window.Press(PhysicalKey.F4);
+        window.Press(PhysicalKey.F4);
+
+        // Assert
+        await Assert.That(File.Exists(GetSettingsPath(desktop))).IsFalse();
+        window.Resize(width: 1200, height: 800);
+        await Assert.That(window.Layout.IsDetailsVisible).IsTrue();
+    }
+
+    [Test]
     public async Task IsDetailsVisible_NarrowestWindow_PreservesMinimumOfEachIsland(CancellationToken cancellationToken)
     {
         // Arrange
@@ -107,5 +158,10 @@ internal sealed class SectionLayoutTests
 
         // Assert
         await Assert.That(searchBox.IsFocused).IsTrue();
+    }
+
+    private static string GetSettingsPath(ConnectedDesktop desktop)
+    {
+        return Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "Details.json");
     }
 }

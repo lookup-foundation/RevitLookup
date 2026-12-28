@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using RevitLookup.Contracts.Inspection.Members;
 
 namespace RevitLookup.Desktop.Inspector.Members;
@@ -46,7 +47,8 @@ internal static class InspectedMemberExtensions
         /// <summary>
         ///     Gets the declaration in the notation of C#.
         /// </summary>
-        public string Signature => $"{TypeName.Shorten(member.ReturnType)} {TypeName.Shorten(member.DeclaringType)}.{member.Title}";
+        /// <remarks>No class declares a parameter, and its text contains only the type of the value.</remarks>
+        public string Signature => member.Kind is MemberKind.Parameter ? $"{TypeName.Shorten(member.ReturnType)} parameter" : $"{TypeName.Shorten(member.ReturnType)} {TypeName.Shorten(member.DeclaringType)}.{member.Title}";
 
         /// <summary>
         ///     Gets the path from the object to the member.
@@ -57,6 +59,12 @@ internal static class InspectedMemberExtensions
         ///     Gets the identifier of the member.
         /// </summary>
         public MemberKey Key => new() { Kind = member.Kind, DeclaringType = member.DeclaringType, Title = member.Title };
+
+        /// <summary>
+        ///     Gets a value indicating whether the member returns the enumerator of the object.
+        /// </summary>
+        /// <remarks>The <c>foreach</c> statement of C# recognizes a collection by the same method.</remarks>
+        public bool IsEnumerator => member is { Kind: MemberKind.Method, Name: nameof(IEnumerable.GetEnumerator), HasParameters: false };
 
         /// <summary>
         ///     Gets a value indicating whether the member has parameters.

@@ -34,6 +34,8 @@ internal sealed class EmulatedInspectionTests
     [Arguments($"{Wall}.Parameters[\"Length\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
     [Arguments($"{Wall}.Parameters[\"CURVE_ELEM_LENGTH\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
     [Arguments("575211.Color", "Autodesk.Revit.DB.Color", "#AA5C46")]
+    [Arguments($"{Wall}.Orientation", "Autodesk.Revit.DB.XYZ", "0, -1, 0")]
+    [Arguments($"{Wall}.Parameters[\"Length\"].GetUnitTypeId()", "Autodesk.Revit.DB.ForgeTypeId", "Millimeters")]
     [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[1]", "Autodesk.Revit.DB.PlanarFace", "Interior")]
     [Arguments($"{Room}.Level", "Autodesk.Revit.DB.Level", "Level 1")]
     [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Level 1")]
@@ -290,6 +292,21 @@ internal sealed class EmulatedInspectionTests
         // Assert
         await Assert.That(items.ObjectIds.Count).IsEqualTo(wall.Document.GetElements("Walls").Count);
         await Assert.That(items.ObjectIds.Count).IsGreaterThan(10_000);
+    }
+
+    [Test]
+    public async Task GetItems_ObjectWithEnumerator_ReturnsItsItems(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var geometry = await connection.OpenAsync($"{Wall}.Geometry[0]", cancellationToken);
+
+        // Act
+        var items = await connection.Client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = geometry.ObjectId }, cancellationToken);
+        var item = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = items.ObjectIds }, cancellationToken);
+
+        // Assert
+        await Assert.That(item.Objects.Select(inspectedObject => inspectedObject.Type)).IsEquivalentTo(["Autodesk.Revit.DB.Solid"]);
     }
 
     [Test]

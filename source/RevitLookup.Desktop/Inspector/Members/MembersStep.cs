@@ -14,11 +14,14 @@
 
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
+using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector.Members;
 
@@ -27,8 +30,12 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// </summary>
 internal sealed partial class MembersStep : InspectorStep
 {
+    private const string ItemsGroupName = "Items";
+
     private readonly HashSet<string> _collapsedGroups = [];
     private readonly CancellationTokenSource _evaluations = new();
+    private readonly ItemList _items;
+    private readonly ILogger _logger;
     private readonly MemberReader _memberReader;
     private readonly string _objectId;
     private readonly ObjectReader _objectReader;
@@ -46,17 +53,36 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="options">The filter and the order of the members.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
     /// <param name="slowMembers">The members that are read after all others.</param>
-    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers) : base(target, openObjects)
+    /// <param name="timeProvider">The clock that measures the responses.</param>
+    /// <param name="logger">The logger of the failures.</param>
+    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SlowMembers slowMembers, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
     {
         _objectId = target.ObjectId;
         _objectReader = objectReader;
         _openObjects = openObjects;
         _options = options;
         _pinnedMembers = pinnedMembers;
+        _logger = logger;
         _memberReader = new MemberReader(target.ObjectId, objectReader, openObjects, slowMembers);
         _memberReader.RowsRead += OnMemberReaderRowsRead;
-        _memberReader.Failed += OnMemberReaderFailed;
+        _memberReader.Failed += OnReaderFailed;
+        _items = new ItemList(objectReader, openObjects, timeProvider, Open);
+        _items.RowsRead += OnItemsRowsRead;
+        _items.Failed += OnReaderFailed;
     }
+
+    /// <summary>
+    ///     Gets the description of the object, or <see langword="null" /> if Revit hasn't returned it.
+    /// </summary>
+    [ObservableProperty]
+    public partial InspectedObject? InspectedObject { get; private set; }
+
+    /// <summary>
+    ///     Gets the members that threw an exception.
+    /// </summary>
+    /// <remarks>The list also contains the members that a filter hides.</remarks>
+    [ObservableProperty]
+    public partial IReadOnlyList<MemberRow> Failures { get; private set; } = [];
 
     /// <inheritdoc />
     public override string SearchPrompt => _options.SelectedKind.SearchPrompt;
@@ -65,7 +91,13 @@ internal sealed partial class MembersStep : InspectorStep
     public override string EmptyText => _options.SelectedKind.EmptyText;
 
     /// <inheritdoc />
-    public override bool CanCancel => IsLoading || _memberReader.HasUnreadRows;
+    public override bool CanCancel => IsLoading || _memberReader.HasUnreadRows || _items.HasUnreadRows;
+
+    /// <inheritdoc />
+    protected override string? DocumentId => InspectedObject?.Element?.DocumentId ?? base.DocumentId;
+
+    // The list of one kind contains only the members of this kind
+    private bool HasItemRows => _options.SelectedKind.Kind is null;
 
     /// <inheritdoc />
     public override void Arrange()
@@ -79,12 +111,21 @@ internal sealed partial class MembersStep : InspectorStep
 
         members = members.Where(_options.SelectedKind.Contains).ToArray();
 
-        Show(CreateRows(members).ToArray());
+        Show([.. CreateItemRows(), .. CreateRows(members)]);
         MeasureNames(members.Select(member => member.Name));
         OnPropertyChanged(nameof(SearchPrompt));
         OnPropertyChanged(nameof(EmptyText));
 
         _memberReader.SetQueue(_memberReader.Sort(members.Where(member => member.IsUnread)).ToArray());
+
+        if (HasItemRows && SearchText.Length > 0)
+        {
+            _items.ReadAll();
+        }
+        else
+        {
+            _items.ReadVisible();
+        }
     }
 
     /// <inheritdoc />
@@ -97,6 +138,8 @@ internal sealed partial class MembersStep : InspectorStep
         {
             member.Skip();
         }
+
+        _items.ReadVisible();
     }
 
     /// <inheritdoc />
@@ -123,7 +166,28 @@ internal sealed partial class MembersStep : InspectorStep
             case CollectionValue value:
                 OpenTarget(new CollectionTarget { ObjectId = value.ObjectId, Name = string.Create(CultureInfo.InvariantCulture, $"{member.Name} ({value.ItemCount:N0})") }, isNewWindow);
                 break;
+            case not null when member.HasValueWithPath:
+                _ = OpenPathAsync(member, isNewWindow);
+                break;
         }
+    }
+
+    /// <summary>
+    ///     Selects a member in the list and removes only the filters that hide it.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    public void Find(MemberRow member)
+    {
+        if (SearchText.Length > 0 && !IsFound(member))
+        {
+            SearchText = string.Empty;
+        }
+
+        _options.Include(member);
+        _collapsedGroups.Remove(CreateGroups([member]).Single().Name);
+
+        Arrange();
+        ShowRow(member);
     }
 
     /// <summary>
@@ -139,7 +203,7 @@ internal sealed partial class MembersStep : InspectorStep
         try
         {
             Release(member.Show(await _objectReader.EvaluateAsync(_objectId, member.Member.Name, isInTransaction, _evaluations.Token)));
-            UpdateStatus();
+            UpdateSummary();
         }
         catch (OperationCanceledException) when (_evaluations.IsCancellationRequested)
         {
@@ -167,32 +231,42 @@ internal sealed partial class MembersStep : InspectorStep
         base.Dispose();
         _evaluations.Cancel();
         _evaluations.Dispose();
+        _items.Dispose();
         _openObjects.Release(_members.Select(member => member.Member.Value?.ObjectId).OfType<string>());
     }
 
     /// <inheritdoc />
     /// <remarks>The names appear before Revit reads the object, because only the type of the object is necessary for them.</remarks>
-    protected override Task LoadAsync(CancellationToken cancellationToken)
+    protected override async Task LoadAsync(CancellationToken cancellationToken)
     {
-        return Task.WhenAll(LoadMembersAsync(cancellationToken), LoadObjectAsync(cancellationToken));
+        await Task.WhenAll(LoadMembersAsync(cancellationToken), LoadObjectAsync(cancellationToken));
+
+        // Revit finds the extensions of a type when it reads the first object of this type
+        if (!_members.Any(member => member.Key.Kind is MemberKind.Extension))
+        {
+            ShowMembers(await _objectReader.GetMembersAsync(_objectId, cancellationToken));
+        }
     }
 
     /// <inheritdoc />
     protected override void ReadVisibleRows()
     {
         _memberReader.SetVisibleRows(VisibleRows.OfType<MemberRow>().ToArray());
+        _items.SetVisibleRows(VisibleRows);
     }
 
     /// <inheritdoc />
     protected override void StopReading()
     {
         _memberReader.Stop();
+        _items.Stop();
     }
 
     /// <inheritdoc />
     protected override void MarkUnread()
     {
         _openObjects.Release(_members.Select(member => member.MarkUnread()).OfType<string>().ToArray());
+        _items.MarkUnread();
         Arrange();
     }
 
@@ -203,26 +277,74 @@ internal sealed partial class MembersStep : InspectorStep
         {
             member.IsOutdated = member.Text is not null;
         }
+
+        _items.MarkOutdated();
     }
 
     private async Task LoadMembersAsync(CancellationToken cancellationToken)
     {
-        ShowMembers(await _objectReader.GetMembersAsync(_objectId, cancellationToken));
+        var members = await _objectReader.GetMembersAsync(_objectId, cancellationToken);
+        if (members.Any(member => member.IsEnumerator))
+        {
+            await LoadItemsAsync(cancellationToken);
+        }
+
+        ShowMembers(members);
+
+        if (SelectedRow is ItemRow)
+        {
+            SelectedRow = _items.FindCurrent(SelectedRow);
+        }
+    }
+
+    // The items precede the members, and the members would move down if they appeared first
+    private async Task LoadItemsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _items.LoadAsync(_objectId, cancellationToken);
+        }
+        catch (RemoteRpcException exception)
+        {
+            LogItemsFailed(_logger, exception);
+        }
     }
 
     private async Task LoadObjectAsync(CancellationToken cancellationToken)
     {
         var inspectedObject = (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
+        InspectedObject = inspectedObject;
 
         if (Target.Name.Length == 0)
         {
             Target = Target with { Name = inspectedObject.Element is { } element ? $"{TypeName.Shorten(inspectedObject.Type)} {element.ElementId}" : inspectedObject.Name };
         }
+    }
 
-        // Revit finds the extensions of a type when it reads the first object of this type
-        if (!_members.Any(member => member.Key.Kind is MemberKind.Extension))
+    private void Open(ItemRow item, bool isNewWindow)
+    {
+        SelectedRow = item;
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name }, isNewWindow);
+    }
+
+    private async Task OpenPathAsync(MemberRow member, bool isNewWindow)
+    {
+        var cancellationToken = _evaluations.Token;
+
+        try
         {
-            ShowMembers(await _objectReader.GetMembersAsync(_objectId, cancellationToken));
+            var owner = InspectedObject ?? (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
+            var value = await _objectReader.OpenAsync($"{owner.Path}.{member.Path}", DocumentId, cancellationToken);
+
+            OpenTarget(new ObjectTarget { ObjectId = value.ObjectId, Name = member.Name }, isNewWindow);
+            Release(value.ObjectId);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            Fail(exception);
         }
     }
 
@@ -237,6 +359,13 @@ internal sealed partial class MembersStep : InspectorStep
         Arrange();
     }
 
+    private IEnumerable<InspectorRow> CreateItemRows()
+    {
+        var items = HasItemRows ? _items.Find(SearchText) : [];
+
+        return items.Count == 0 ? [] : CreateGroupRows(ItemsGroupName, items);
+    }
+
     private IEnumerable<InspectorRow> CreateRows(IReadOnlyList<MemberRow> members)
     {
         var pinnedKeys = _pinnedMembers.Current.Members;
@@ -246,16 +375,20 @@ internal sealed partial class MembersStep : InspectorStep
         }
 
         var foundMembers = SearchText.Length == 0 ? members : members.Where(IsFound).ToArray();
-        foreach (var (name, groupMembers) in new MemberArrangement(_options, _pinnedMembers.Current).CreateGroups(foundMembers))
-        {
-            var isExpanded = SearchText.Length > 0 || !_collapsedGroups.Contains(name);
-            yield return new GroupRow(name, groupMembers.Count, isExpanded, ToggleGroup);
 
-            foreach (var member in isExpanded ? groupMembers : [])
-            {
-                yield return member;
-            }
-        }
+        return CreateGroups(foundMembers).SelectMany(group => CreateGroupRows(group.Name, group.Members));
+    }
+
+    private IEnumerable<InspectorRow> CreateGroupRows(string name, IReadOnlyList<InspectorRow> rows)
+    {
+        var isExpanded = SearchText.Length > 0 || !_collapsedGroups.Contains(name);
+
+        return [new GroupRow(name, rows.Count, isExpanded, ToggleGroup), .. isExpanded ? rows : []];
+    }
+
+    private IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateGroups(IReadOnlyList<MemberRow> members)
+    {
+        return new MemberArrangement(_options, _pinnedMembers.Current).CreateGroups(members);
     }
 
     private bool IsFound(MemberRow member)
@@ -281,15 +414,21 @@ internal sealed partial class MembersStep : InspectorStep
         }
     }
 
-    private void UpdateStatus()
+    private void UpdateSummary()
     {
+        var failures = _members.Where(member => member.Member.State is MemberState.Failed).ToArray();
+        if (!failures.SequenceEqual(Failures))
+        {
+            Failures = failures;
+        }
+
         var times = _members.Select(member => member.Member.ComputationMilliseconds).OfType<double>().ToArray();
         Status = times.Length == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{times.Length:N0} {(times.Length == 1 ? "member" : "members")}, {times.Sum():N1} ms");
     }
 
     private void OnMemberReaderRowsRead(object? sender, EventArgs eventArgs)
     {
-        UpdateStatus();
+        UpdateSummary();
 
         if (SearchText.Length > 0)
         {
@@ -297,8 +436,19 @@ internal sealed partial class MembersStep : InspectorStep
         }
     }
 
-    private void OnMemberReaderFailed(object? sender, Exception exception)
+    private void OnItemsRowsRead(object? sender, EventArgs eventArgs)
+    {
+        if (SearchText.Length > 0)
+        {
+            Arrange();
+        }
+    }
+
+    private void OnReaderFailed(object? sender, Exception exception)
     {
         Fail(exception);
     }
+
+    [LoggerMessage(LogLevel.Warning, "Revit returned no items of a collection")]
+    private static partial void LogItemsFailed(ILogger logger, Exception exception);
 }

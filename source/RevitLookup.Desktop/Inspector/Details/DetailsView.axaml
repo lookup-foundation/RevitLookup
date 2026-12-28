@@ -1,0 +1,233 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Details.DetailsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:contracts="using:RevitLookup.Contracts.Inspection"
+    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
+    xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
+    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
+    x:DataType="details:DetailsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <Style Selector="Border.picture">
+            <Setter Property="Background" Value="{DynamicResource ControlAltFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector=":is(pictures|PictureDrawing)">
+            <Setter Property="AccentBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+            <Setter Property="LabelBrush" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="LineBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="details:Fact">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="80" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Classes="muted"
+                    Margin="0,4"
+                    Text="{Binding Name}" />
+                <ui:Skeleton
+                    Grid.Column="1"
+                    Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}"
+                    IsVisible="{Binding Text, Converter={x:Static ObjectConverters.IsNull}}" />
+                <SelectableTextBlock
+                    Grid.Column="1"
+                    Margin="0,4"
+                    IsVisible="{Binding Text, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Text="{Binding Text, Converter={x:Static details:DetailsConverters.BreakableText}}"
+                    TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate DataType="members:MemberRow">
+            <Button
+                Classes="subtle"
+                Margin="-9,0"
+                Padding="8,4"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).FindCommand}"
+                CommandParameter="{Binding}"
+                ToolTip.ShowDelay="500"
+                ToolTip.Tip="Show the member in the list">
+                <StackPanel>
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Classes="muted"
+                        Theme="{StaticResource CaptionTextBlockStyle}"
+                        Text="{Binding Member.Exception.Message}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate DataType="contracts:ObjectAction">
+            <Button
+                HorizontalAlignment="Stretch"
+                Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).RunActionCommand}"
+                CommandParameter="{Binding}"
+                Content="{Binding Name}"
+                IsEnabled="{Binding CanExecute}" />
+        </DataTemplate>
+
+        <DataTemplate DataType="pictures:PendingPicture">
+            <ui:Skeleton Height="160" HorizontalAlignment="Stretch" />
+        </DataTemplate>
+        <DataTemplate DataType="pictures:DirectionPicture">
+            <Border Classes="picture" Height="160">
+                <pictures:DirectionDrawing AutomationProperties.Name="Direction" Picture="{Binding}" />
+            </Border>
+        </DataTemplate>
+        <DataTemplate DataType="pictures:ColorPicture">
+            <ui:ColorSwatch
+                Width="NaN"
+                Height="160"
+                HorizontalAlignment="Stretch"
+                Color="{Binding Color}" />
+        </DataTemplate>
+        <DataTemplate DataType="pictures:BoundaryPicture">
+            <Border Classes="picture" Height="208">
+                <pictures:BoundaryDrawing AutomationProperties.Name="Boundary" Picture="{Binding}" />
+            </Border>
+        </DataTemplate>
+        <DataTemplate DataType="pictures:LayersPicture">
+            <StackPanel Spacing="8">
+                <Border Classes="picture" Height="160">
+                    <pictures:LayersDrawing AutomationProperties.Name="Layers" Picture="{Binding}" />
+                </Border>
+                <ItemsControl ItemsSource="{Binding Layers}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="pictures:LayerItem">
+                            <Grid
+                                Margin="0,4"
+                                Background="Transparent"
+                                ColumnDefinitions="Auto,*,Auto"
+                                ColumnSpacing="8"
+                                ToolTip.Tip="{Binding Function}">
+                                <ui:ColorSwatch Color="{Binding Color}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Material}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Classes="muted"
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Detail}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate DataType="pictures:TextPicture">
+            <Border Classes="picture" MaxHeight="320">
+                <ScrollViewer>
+                    <SelectableTextBlock
+                        Margin="12,8"
+                        Text="{Binding Text}"
+                        TextWrapping="Wrap" />
+                </ScrollViewer>
+            </Border>
+        </DataTemplate>
+        <DataTemplate DataType="pictures:OptionsPicture">
+            <StackPanel Spacing="4">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Possible values" />
+                <ItemsControl ItemsSource="{Binding Options}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="pictures:OptionItem">
+                            <Grid Margin="0,4" ColumnDefinitions="24,*">
+                                <ui:SymbolIcon
+                                    HorizontalAlignment="Left"
+                                    AutomationProperties.Name="Current value"
+                                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                    IsVisible="{Binding IsCurrent}"
+                                    Symbol="Checkmark" />
+                                <TextBlock
+                                    Classes.muted="{Binding !IsCurrent}"
+                                    Grid.Column="1"
+                                    Text="{Binding Name}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTip.Tip="{Binding Name}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock
+                    Classes="muted"
+                    IsVisible="{Binding OtherOptions, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Text="{Binding OtherOptions}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer x:Name="Scroll">
+        <StackPanel
+            Margin="16"
+            IsVisible="{Binding Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock
+                    Theme="{StaticResource BodyLargeStrongTextBlockStyle}"
+                    Text="{Binding Content.Title}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Classes="muted"
+                    Theme="{StaticResource CaptionTextBlockStyle}"
+                    IsVisible="{Binding Content.Subtitle.Length}"
+                    Text="{Binding Content.Subtitle, Converter={x:Static details:DetailsConverters.BreakableText}}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock
+                Classes="muted"
+                IsVisible="{Binding Content.Explanation, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Text="{Binding Content.Explanation}"
+                TextWrapping="Wrap" />
+            <ContentControl
+                HorizontalContentAlignment="Stretch"
+                Content="{Binding Content.Picture}"
+                IsVisible="{Binding Content.Picture, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel IsVisible="{Binding Content.Actions.Count}" Spacing="8">
+                <ItemsControl ItemsSource="{Binding Content.Actions}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <ui:InfoBar
+                    IsClosable="False"
+                    IsOpen="{Binding ActionFailure, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    IsVisible="{Binding ActionFailure, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Message="{Binding ActionFailure}"
+                    Severity="Error"
+                    Title="The command failed" />
+            </StackPanel>
+            <ItemsControl IsVisible="{Binding Content.Facts.Count}" ItemsSource="{Binding Content.Facts}" />
+            <StackPanel IsVisible="{Binding Content.Conversions.Count}" Spacing="4">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="In usual units, if it's" />
+                <ItemsControl ItemsSource="{Binding Content.Conversions}" />
+            </StackPanel>
+            <StackPanel IsVisible="{Binding Failures.Count}" Spacing="4">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Members with an exception" />
+                <ItemsControl ItemsSource="{Binding Failures}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>
