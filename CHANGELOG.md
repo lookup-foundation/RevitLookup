@@ -5,6 +5,7 @@
 - Fixed the **Axis** setting of a bounding box being saved as the setting of the edges https://github.com/lookup-foundation/RevitLookup/issues/495
 - Fixed the wrong character in the volume unit of a `Solid` https://github.com/lookup-foundation/RevitLookup/issues/496
 - Fixed the `SpatialElement.GetBoundarySegments` variants without free boundary faces repeating the variants with them https://github.com/lookup-foundation/RevitLookup/issues/497
+- Fixed the missing name, ID, and context menu commands of a `RebarShape` https://github.com/lookup-foundation/RevitLookup/issues/498
 
 # **2027.0.4**
 

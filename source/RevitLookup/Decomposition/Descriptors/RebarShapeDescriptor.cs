@@ -14,7 +14,6 @@
 
 using Autodesk.Revit.DB.Structure;
 using LookupEngine.Abstractions.Configuration;
-using LookupEngine.Abstractions.Decomposition;
 
 namespace RevitLookup.Decomposition.Descriptors;
 
@@ -22,12 +21,10 @@ namespace RevitLookup.Decomposition.Descriptors;
 ///     Represents the <see cref="Autodesk.Revit.DB.Structure.RebarShape" /> exposed to LookupEngine.
 /// </summary>
 /// <param name="rebarShape">The rebar shape to expose.</param>
-#pragma warning disable CS9113 // Parameter is unread.
-public sealed class RebarShapeDescriptor(RebarShape rebarShape) : Descriptor, IDescriptorConfigurator, IDescriptorConfigurator<Document>
-#pragma warning restore CS9113 // Parameter is unread.
+public sealed class RebarShapeDescriptor(RebarShape rebarShape) : ElementDescriptor(rebarShape), IDescriptorConfigurator<Document>
 {
     /// <inheritdoc />
-    public void Configure(IMemberConfigurator configuration)
+    public override void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(RebarShape.Dispose)).Disable();
     }
