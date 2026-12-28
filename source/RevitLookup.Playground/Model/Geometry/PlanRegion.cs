@@ -103,17 +103,38 @@ internal sealed record PlanRegion(IReadOnlyList<PlanCurve> Outline)
     }
 
     /// <summary>
+    ///     Determines whether a point is inside the figure.
+    /// </summary>
+    /// <param name="point">The point.</param>
+    /// <returns><see langword="true" /> if a ray from the point crosses the loops an odd number of times; otherwise, <see langword="false" />.</returns>
+    public bool Contains(PlanPoint point)
+    {
+        return Loops
+            .SelectMany(static loop => loop)
+            .Select(static curve => curve.Points)
+            .SelectMany(static points => points.Zip(points.Skip(1)))
+            .Count(line => line.First.Y > point.Y != line.Second.Y > point.Y && point.X < double.Lerp(line.First.X, line.Second.X, (point.Y - line.First.Y) / (line.Second.Y - line.First.Y))) % 2 == 1;
+    }
+
+    /// <summary>
     ///     Divides the figure into triangles.
     /// </summary>
     /// <returns>Three counterclockwise points for each triangle.</returns>
-    /// <remarks>The vertical lines through the points of the loops divide the figure into trapezoids, and each trapezoid consists of two triangles.</remarks>
+    /// <remarks>
+    ///     The lines through the points of the loops divide the figure into trapezoids, and each trapezoid consists of two triangles.
+    ///     The lines are perpendicular to the first straight side: a rectangle consists of one trapezoid at each angle.
+    /// </remarks>
     public IReadOnlyList<PlanPoint> Triangulate()
     {
+        var angle = Outline.OfType<PlanLine>().FirstOrDefault() is { } side ? Math.Atan2(side.End.Y - side.Start.Y, side.End.X - side.Start.X) : 0;
+        var rotation = new PlanMotion(-angle, 0, 0);
+        var inverseRotation = new PlanMotion(angle, 0, 0);
+        var corners = new Dictionary<PlanPoint, PlanPoint>();
+
         var lines = Loops.SelectMany(static loop => loop)
-            .Select(static curve => curve.Points)
+            .Select(curve => curve.Points.Select(Rotate).ToArray())
             .SelectMany(static points => points.Zip(points.Skip(1)))
-            .Select(static line => line.First.X <= line.Second.X ? line : (line.Second, line.First))
-            .Select(static line => (First: Round(line.Item1), Second: Round(line.Item2)))
+            .Select(static line => line.First.X <= line.Second.X ? line : (First: line.Second, Second: line.First))
             .Where(static line => line.First.X < line.Second.X)
             .ToArray();
 
@@ -141,7 +162,15 @@ internal sealed record PlanRegion(IReadOnlyList<PlanCurve> Outline)
             }
         }
 
-        return triangles;
+        return [.. triangles.Select(point => corners.TryGetValue(point, out var corner) ? corner : inverseRotation.Apply(point))];
+
+        PlanPoint Rotate(PlanPoint corner)
+        {
+            var point = Round(rotation.Apply(corner));
+            corners[point] = corner;
+
+            return point;
+        }
     }
 
     private static PlanCurve[] CreateLoop(IReadOnlyList<PlanPoint> corners)

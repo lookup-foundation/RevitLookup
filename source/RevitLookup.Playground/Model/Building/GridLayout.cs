@@ -18,12 +18,33 @@ using RevitLookup.Playground.Model.Geometry;
 namespace RevitLookup.Playground.Model.Building;
 
 /// <summary>
-///     Places the grid lines of the building and the arc in front of its entrance.
+///     Places the grid lines of the two parts of the building and the arc in front of its entrance.
 /// </summary>
 internal static class GridLayout
 {
-    private const int NumberedLineCount = 8;
-    private const int LineCount = 13;
+    private static readonly GridAxis[] Axes =
+    [
+        .. CreateNumberedAxes(BuildingPart.Main, prefix: ""),
+        .. CreateLetteredAxes(BuildingPart.Main, prefix: ""),
+        new("F", BuildingPart.Main, Offset: 0, IsNumbered: false) { IsArc = true },
+        .. CreateNumberedAxes(BuildingPart.Wing, prefix: "W"),
+        .. CreateLetteredAxes(BuildingPart.Wing, prefix: "W")
+    ];
+
+    /// <summary>
+    ///     Gets the number of the grid lines.
+    /// </summary>
+    public static int Count => Axes.Length;
+
+    /// <summary>
+    ///     Returns the name of a grid line.
+    /// </summary>
+    /// <param name="index">The index of the line.</param>
+    /// <returns>A number for a line across the building, and a letter for a line along it.</returns>
+    public static string GetName(int index)
+    {
+        return Axes[index].Name;
+    }
 
     /// <summary>
     ///     Creates the geometry of a grid line.
@@ -33,16 +54,32 @@ internal static class GridLayout
     /// <returns>The geometry.</returns>
     public static ElementGeometry Create(int index, Randomizer random)
     {
+        var axis = Axes[index];
         var start = -random.Length(1.5, 3);
         var extension = random.Length(1.5, 3);
 
-        PlanCurve axis = index switch
+        PlanCurve curve = axis switch
         {
-            < NumberedLineCount => new PlanLine(new PlanPoint(BuildingLayout.Bay * index, start), new PlanPoint(BuildingLayout.Bay * index, BuildingLayout.Depth + extension)),
-            < LineCount => new PlanLine(new PlanPoint(start, BuildingLayout.Bay * (index - NumberedLineCount)), new PlanPoint(BuildingLayout.Width + extension, BuildingLayout.Bay * (index - NumberedLineCount))),
-            _ => new PlanArc(new PlanPoint(BuildingLayout.Width / 2, BuildingLayout.Depth), BuildingLayout.Bay, 0, Math.PI)
+            { IsArc: true } => new PlanArc(new PlanPoint(axis.Part.Width / 2, axis.Part.Depth), BuildingLayout.Bay, 0, Math.PI),
+            { IsNumbered: true } => new PlanLine(new PlanPoint(axis.Offset, start), new PlanPoint(axis.Offset, axis.Part.Depth + extension)),
+            _ => new PlanLine(new PlanPoint(start, axis.Offset), new PlanPoint(axis.Part.Width + extension, axis.Offset))
         };
 
-        return ElementGeometry.Create(SolidFrame.CreateHorizontal(elevation: 0).Place(axis));
+        return ElementGeometry.Create(SolidFrame.CreateHorizontal(elevation: 0).Place(curve.Move(axis.Part.Motion)));
+    }
+
+    private static IEnumerable<GridAxis> CreateNumberedAxes(BuildingPart part, string prefix)
+    {
+        return Enumerable.Range(0, (int)(part.Width / BuildingLayout.Bay) + 1).Select(line => new GridAxis($"{prefix}{line + 1}", part, line * BuildingLayout.Bay, IsNumbered: true));
+    }
+
+    private static IEnumerable<GridAxis> CreateLetteredAxes(BuildingPart part, string prefix)
+    {
+        return Enumerable.Range(0, (int)(part.Depth / BuildingLayout.Bay) + 1).Select(line => new GridAxis($"{prefix}{(char)('A' + line)}", part, line * BuildingLayout.Bay, IsNumbered: false));
+    }
+
+    private sealed record GridAxis(string Name, BuildingPart Part, double Offset, bool IsNumbered)
+    {
+        public bool IsArc { get; init; }
     }
 }

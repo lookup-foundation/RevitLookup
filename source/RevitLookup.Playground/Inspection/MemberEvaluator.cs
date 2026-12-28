@@ -14,11 +14,9 @@
 
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
-using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Inspection;
 
@@ -84,12 +82,6 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
         {
             case "Flip" when element.FindValue("Flipped") is bool isFlipped:
                 element.Write("Flipped", !isFlipped);
-                if (element.FindValue("Orientation") is InspectedValue and VectorValue orientation)
-                {
-                    // The negation of zero returns -0
-                    element.Write("Orientation", Vector(0 - orientation.X, 0 - orientation.Y, orientation.Z));
-                }
-
                 break;
             case "flipHand" when element.FindValue("HandFlipped") is bool isHandFlipped:
                 element.Write("HandFlipped", !isHandFlipped);

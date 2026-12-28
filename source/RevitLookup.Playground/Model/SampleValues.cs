@@ -53,6 +53,36 @@ internal static class SampleValues
     public static SampleCollection EmptyCollection { get; } = new(0, static () => []);
 
     /// <summary>
+    ///     Creates the value of a member that returns an object only in some cases.
+    /// </summary>
+    /// <param name="item">The object, or <see langword="null" /> if the member returns none.</param>
+    /// <returns>The value.</returns>
+    public static SampleValue Object(SampleObject? item)
+    {
+        return item is null ? NullObject : item;
+    }
+
+    /// <summary>
+    ///     Creates the ID of an element.
+    /// </summary>
+    /// <param name="element">The element, or <see langword="null" /> for the ID that names no element.</param>
+    /// <returns>The value.</returns>
+    public static SampleValue ElementId(SampleObject? element)
+    {
+        return element is null ? InvalidElementId : element;
+    }
+
+    /// <summary>
+    ///     Creates the value of a member that returns a text only in some cases.
+    /// </summary>
+    /// <param name="text">The text, or <see langword="null" /> if the member returns none.</param>
+    /// <returns>The value.</returns>
+    public static SampleValue Text(string? text)
+    {
+        return text is null ? NullText : text;
+    }
+
+    /// <summary>
     ///     Creates a value of an enumeration.
     /// </summary>
     /// <param name="name">The name of the value.</param>

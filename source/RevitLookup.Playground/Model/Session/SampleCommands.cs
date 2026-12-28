@@ -114,6 +114,7 @@ internal static partial class SampleCommands
             {
                 "CanHaveBinding" => true,
                 "HasBinding" => false,
+                "GetInternalCommandName" => $"ID_{SeparateWords(postableCommand).Replace(' ', '_').ToUpperInvariant()}",
                 "Id" => 32_768 + StableHash.Compute(postableCommand) % 9_000,
                 _ => null
             }

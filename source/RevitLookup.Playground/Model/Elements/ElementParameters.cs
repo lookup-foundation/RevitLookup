@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Model.Building;
+using RevitLookup.Playground.Model.Elements.Members;
 using RevitLookup.Playground.Model.Geometry;
 using static RevitLookup.Playground.Model.Elements.ParameterUnit;
 using static RevitLookup.Playground.Model.SampleValues;
@@ -61,12 +62,12 @@ internal static class ElementParameters
     private static IEnumerable<SampleParameter> CreateCommonParameters(SampleElement element)
     {
         yield return new SampleParameter(element, "Category", "ELEM_CATEGORY_PARAM", ElementId) { Value = element.Category.Name, IsReadOnly = true };
-        yield return new SampleParameter(element, "Comments", "ALL_MODEL_INSTANCE_COMMENTS", Text) { Value = element.Index % 9 == 4 ? "Check on site" : NullText };
-        yield return new SampleParameter(element, "Design Option", "DESIGN_OPTION_ID", ElementId) { Value = InvalidElementId, IsReadOnly = true };
+        yield return new SampleParameter(element, "Comments", "ALL_MODEL_INSTANCE_COMMENTS", Text) { Value = SampleValues.Text(IdentityValues.CreateComment(element)) };
+        yield return new SampleParameter(element, "Design Option", "DESIGN_OPTION_ID", ElementId) { Value = SampleValues.ElementId(IdentityValues.FindDesignOption(element)), IsReadOnly = true };
         yield return new SampleParameter(element, "Edited by", "EDITED_BY", Text) { Value = "", IsReadOnly = true };
         yield return new SampleParameter(element, "Image", "ALL_MODEL_IMAGE", ElementId) { Value = InvalidElementId };
         yield return new SampleParameter(element, "IfcGUID", "IFC_GUID", Text) { Value = element.IfcGuid };
-        yield return new SampleParameter(element, SampleParameter.MarkName, "ALL_MODEL_MARK", Text) { Value = element.OriginalMark is { } mark ? mark : NullText };
+        yield return new SampleParameter(element, SampleParameter.MarkName, "ALL_MODEL_MARK", Text) { Value = SampleValues.Text(element.OriginalMark) };
 
         if (element.ElementType is { } elementType)
         {
@@ -77,28 +78,29 @@ internal static class ElementParameters
 
     private static IEnumerable<SampleParameter> CreateWallParameters(SampleWall wall)
     {
-        var areaSquareMeters = wall.LengthMillimeters * wall.HeightMillimeters / 1_000_000;
+        // The faces of an inclined wall are higher than the wall
+        var areaSquareMeters = wall.LengthMillimeters * wall.HeightMillimeters / 1_000_000 / Math.Cos(wall.SlantAngle);
 
         yield return CreateQuantity(wall, "Length", "CURVE_ELEM_LENGTH", wall.LengthMillimeters, Millimeter, isReadOnly: true);
         yield return CreateQuantity(wall, "Unconnected Height", "WALL_USER_HEIGHT_PARAM", wall.HeightMillimeters, Millimeter);
-        yield return CreateQuantity(wall, "Base Offset", "WALL_BASE_OFFSET", wall.Index % 7 == 3 ? -200 : 0, Millimeter);
-        yield return CreateQuantity(wall, "Top Offset", "WALL_TOP_OFFSET", 0, Millimeter);
+        yield return CreateQuantity(wall, "Base Offset", "WALL_BASE_OFFSET", (wall.BaseMeters - wall.Level!.ElevationMeters) * 1000, Millimeter);
+        yield return CreateQuantity(wall, "Top Offset", "WALL_TOP_OFFSET", wall.TopLevel is { } topLevel ? (wall.TopMeters - topLevel.ElevationMeters) * 1000 : 0, Millimeter);
         yield return CreateQuantity(wall, "Base Extension Distance", "WALL_BOTTOM_EXTENSION_DIST_PARAM", 0, Millimeter, isReadOnly: true);
         yield return CreateQuantity(wall, "Top Extension Distance", "WALL_TOP_EXTENSION_DIST_PARAM", 0, Millimeter, isReadOnly: true);
         yield return CreateQuantity(wall, "Area", "HOST_AREA_COMPUTED", areaSquareMeters, SquareMeter, isReadOnly: true);
         yield return CreateQuantity(wall, "Volume", "HOST_VOLUME_COMPUTED", areaSquareMeters * wall.WidthMillimeters / 1000, CubicMeter, isReadOnly: true);
 
-        yield return new SampleParameter(wall, "Studs at 16\"", builtInParameter: null, Text) { Value = wall.IsExterior ? NullText : "Metal" };
-        yield return new SampleParameter(wall, "Fire Compartment", builtInParameter: null, Text) { Group = ParameterGroup.Construction, Value = "FC-01" };
-        yield return new SampleParameter(wall, "Fire Compartment", builtInParameter: null, Text) { Group = ParameterGroup.IdentityData, Value = "North wing" };
+        yield return new SampleParameter(wall, "Studs at 16\"", builtInParameter: null, Text) { Value = SampleValues.Text(WallProperties.GetStudMaterial(wall)) };
+        yield return new SampleParameter(wall, "Fire Compartment", builtInParameter: null, Text) { Group = ParameterGroup.Construction, Value = WallProperties.GetFireCompartment(wall) };
+        yield return new SampleParameter(wall, "Fire Compartment", builtInParameter: null, Text) { Group = ParameterGroup.IdentityData, Value = WallProperties.GetZone(wall) };
         yield return CreateLevel(wall, "Base Constraint", "WALL_BASE_CONSTRAINT");
-        yield return new SampleParameter(wall, "Top Constraint", "WALL_HEIGHT_TYPE", ElementId) { Value = InvalidElementId };
-        yield return CreateOption(wall, "Location Line", "WALL_KEY_REF_PARAM", wall.Index % 4 == 1 ? 2 : 0, ["Wall Centerline", "Core Centerline", "Finish Face: Exterior", "Finish Face: Interior", "Core Face: Exterior", "Core Face: Interior"]);
-        yield return CreateOption(wall, "Structural Usage", "WALL_STRUCTURAL_USAGE_PARAM", wall.IsStructural ? 1 : 0, ["Non-bearing", "Bearing", "Shear", "Structural combined"]);
+        yield return new SampleParameter(wall, "Top Constraint", "WALL_HEIGHT_TYPE", ElementId) { Value = SampleValues.ElementId(wall.FindTopLevel()) };
+        yield return CreateOption(wall, "Location Line", "WALL_KEY_REF_PARAM", WallProperties.GetLocationLine(wall), ["Wall Centerline", "Core Centerline", "Finish Face: Exterior", "Finish Face: Interior", "Core Face: Exterior", "Core Face: Interior"]);
+        yield return CreateOption(wall, "Structural Usage", "WALL_STRUCTURAL_USAGE_PARAM", wall.StructuralUsage, ["Non-bearing", "Bearing", "Shear", "Structural combined"]);
         yield return CreateOption(wall, "Structural", "WALL_STRUCTURAL_SIGNIFICANT", wall.IsStructural ? 1 : 0, YesNo);
-        yield return CreateOption(wall, "Room Bounding", "WALL_ATTR_ROOM_BOUNDING", 1, YesNo);
-        yield return CreateOption(wall, "Base is Attached", "WALL_BOTTOM_IS_ATTACHED", 0, YesNo, isReadOnly: true);
-        yield return CreateOption(wall, "Top is Attached", "WALL_TOP_IS_ATTACHED", 0, YesNo, isReadOnly: true);
+        yield return CreateOption(wall, "Room Bounding", "WALL_ATTR_ROOM_BOUNDING", WallProperties.IsRoomBounding(wall) ? 1 : 0, YesNo);
+        yield return CreateOption(wall, "Base is Attached", "WALL_BOTTOM_IS_ATTACHED", WallProperties.IsAttached(wall, "Base") ? 1 : 0, YesNo, isReadOnly: true);
+        yield return CreateOption(wall, "Top is Attached", "WALL_TOP_IS_ATTACHED", WallProperties.IsAttached(wall, "Top") ? 1 : 0, YesNo, isReadOnly: true);
         yield return CreateOption(wall, "Related to Mass", "RELATED_TO_MASS", 0, YesNo, isReadOnly: true);
     }
 
@@ -170,10 +172,10 @@ internal static class ElementParameters
     {
         yield return new SampleParameter(elementType, "Family Name", "ALL_MODEL_FAMILY_NAME", Text) { Value = GetFamilyName(elementType), IsReadOnly = true };
         yield return new SampleParameter(elementType, "Type Name", "ALL_MODEL_TYPE_NAME", Text) { Value = elementType.Name };
-        yield return new SampleParameter(elementType, "Type Comments", "ALL_MODEL_TYPE_COMMENTS", Text) { Value = NullText };
+        yield return new SampleParameter(elementType, "Type Comments", "ALL_MODEL_TYPE_COMMENTS", Text) { Value = SampleValues.Text(IdentityValues.CreateComment(elementType)) };
         yield return new SampleParameter(elementType, "Type IfcGUID", "IFC_TYPE_GUID", Text) { Value = elementType.IfcGuid };
-        yield return new SampleParameter(elementType, "Type Mark", "ALL_MODEL_TYPE_MARK", Text) { Value = NullText };
-        yield return new SampleParameter(elementType, "Manufacturer", "ALL_MODEL_MANUFACTURER", Text) { Value = "" };
+        yield return new SampleParameter(elementType, "Type Mark", "ALL_MODEL_TYPE_MARK", Text) { Value = SampleValues.Text(TypeIdentity.CreateMark(elementType)) };
+        yield return new SampleParameter(elementType, "Manufacturer", "ALL_MODEL_MANUFACTURER", Text) { Value = SampleValues.Text(TypeIdentity.FindManufacturer(elementType)) };
 
         switch (elementType.Category.Name)
         {
@@ -213,6 +215,6 @@ internal static class ElementParameters
 
     private static string GetFamilyName(SampleElement element)
     {
-        return element.Category.Name == "Walls" ? WallStructure.GetFamilyName(element.Name) : element.Name.Split(' ')[0];
+        return FamilyNames.Get(element.Category, element.Name);
     }
 }

@@ -12,6 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.ObjectModel;
+using RevitLookup.Playground.Model.Building;
+using RevitLookup.Playground.Model.Constructions;
+using RevitLookup.Playground.Model.Elements.Members;
+using RevitLookup.Playground.Model.Geometry;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements;
@@ -39,11 +44,12 @@ internal sealed class SampleDocument : SampleObject
     private const long TypeIdStep = 100;
 
     private readonly SampleObject _application;
+    private readonly long _categoryIdStep;
     private readonly Dictionary<string, List<SampleElement>> _elements = [];
     private readonly Dictionary<long, SampleElement> _elementsById;
     private readonly Dictionary<string, List<SampleElement>> _elementTypes = [];
     private readonly Dictionary<SampleElement, SampleDocument> _linkedDocuments = [];
-    private ILookup<SampleElement?, SampleElement>? _openings;
+    private readonly IReadOnlyList<SampleElement> _originalOpenings;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="SampleDocument" /> class.
@@ -59,6 +65,7 @@ internal sealed class SampleDocument : SampleObject
         Link = link;
         Key = link is null ? RootKey : $"{link.Key}.{LinkMember}()";
         _application = application;
+        _categoryIdStep = size is ModelSize.Large ? LargeCategoryIdStep : CategoryIdStep;
 
         foreach (var (categoryIndex, category) in SampleCategory.All.Index())
         {
@@ -68,7 +75,7 @@ internal sealed class SampleDocument : SampleObject
                 continue;
             }
 
-            var firstId = FirstElementId + categoryIndex * (size is ModelSize.Large ? LargeCategoryIdStep : CategoryIdStep);
+            var firstId = FirstElementId + categoryIndex * _categoryIdStep;
 
             _elements[category.Name] = Enumerable.Range(0, count).Select(index => CreateElement(category, index, firstId + index * ElementIdStep)).ToList();
             _elementTypes[category.Name] = category.TypeNames.Select(SampleElement (typeName, index) => new SampleElementType(this, category, index, FirstTypeId + categoryIndex * TypeIdStep + index, typeName)).ToList();
@@ -76,6 +83,8 @@ internal sealed class SampleDocument : SampleObject
 
         _elementsById = Elements.Concat(ElementTypes).ToDictionary(static element => element.Id);
         Walls = GetElements("Walls").OfType<SampleWall>().ToArray();
+        _originalOpenings = [.. GetElements("Doors"), .. GetElements("Windows")];
+        PanelCount = GetElements("Curtain Panels").Count;
     }
 
     /// <summary>
@@ -119,6 +128,21 @@ internal sealed class SampleDocument : SampleObject
     public IReadOnlyList<SampleWall> Walls { get; }
 
     /// <summary>
+    ///     Gets the walls of the original model that contain panels.
+    /// </summary>
+    public ReadOnlyCollection<SampleWall> CurtainWalls => field ??= Walls.Where(static wall => wall.Construction.Kind is ConstructionKind.Curtain).ToArray().AsReadOnly();
+
+    /// <summary>
+    ///     Gets the places of the doors and the windows in the walls.
+    /// </summary>
+    public WallOpenings Openings => field ??= new WallOpenings(Walls, [.. _originalOpenings.OfType<SampleFamilyInstance>().Where(static opening => opening.Name != OpeningLayout.SkylightType)]);
+
+    /// <summary>
+    ///     Gets the number of the panels in the original model.
+    /// </summary>
+    public int PanelCount { get; }
+
+    /// <summary>
     ///     Gets the view that is active in the window of Revit.
     /// </summary>
     public SampleElement ActiveView => GetElements("Views")[0];
@@ -150,9 +174,66 @@ internal sealed class SampleDocument : SampleObject
     /// <returns>The doors and the windows.</returns>
     public IEnumerable<SampleElement> GetOpenings(SampleElement wall)
     {
-        _openings ??= Elements.OfType<SampleFamilyInstance>().Where(static instance => instance.IsOpening).ToLookup(static SampleElement? (instance) => instance.FindHost(), SampleElement (instance) => instance);
+        return Openings.GetOpenings(wall).Where(static opening => !opening.IsDeleted);
+    }
 
-        return _openings[wall].Where(static opening => !opening.IsDeleted);
+    /// <summary>
+    ///     Selects the panels of a curtain wall.
+    /// </summary>
+    /// <param name="wall">The wall.</param>
+    /// <returns>The panels in the order of the cells, or an empty sequence for another wall.</returns>
+    public IEnumerable<SampleElement> GetPanels(SampleWall wall)
+    {
+        return Enumerable
+            .Range(0, CurtainPanelLayout.GetPanelCount(wall))
+            .Select(cell => FindElement("Curtain Panels", CurtainPanelLayout.GetPanelIndex(wall, cell)))
+            .OfType<SampleElement>();
+    }
+
+    /// <summary>
+    ///     Finds an element by its category and its index.
+    /// </summary>
+    /// <param name="category">The name of the category.</param>
+    /// <param name="index">The index of the element in the original model.</param>
+    /// <returns>The element, or <see langword="null" /> if the document has none.</returns>
+    public SampleElement? FindElement(string category, int index)
+    {
+        return FindElement(FirstElementId + SampleCategory.All.Index().First(item => item.Item.Name == category).Index * _categoryIdStep + index * ElementIdStep);
+    }
+
+    /// <summary>
+    ///     Finds a type by its category and its index.
+    /// </summary>
+    /// <param name="category">The category.</param>
+    /// <param name="index">The index of the type in the category.</param>
+    /// <returns>The type, or <see langword="null" /> if a person deleted it.</returns>
+    public SampleElement? FindElementType(SampleCategory category, int index)
+    {
+        var elementTypes = GetElementTypes(category.Name);
+
+        // Only a deletion moves a type from its place in the list
+        return index < elementTypes.Count && elementTypes[index].Index == index ? elementTypes[index] : elementTypes.FirstOrDefault(elementType => elementType.Index == index);
+    }
+
+    /// <summary>
+    ///     Finds a material by its name.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The material, or <see langword="null" /> if the document has none.</returns>
+    public SampleElement? FindMaterial(string name)
+    {
+        return GetElements("Materials").FirstOrDefault(material => material.Name == name);
+    }
+
+    /// <summary>
+    ///     Finds the room that contains a point.
+    /// </summary>
+    /// <param name="level">The level of the room.</param>
+    /// <param name="point">The point in the plan.</param>
+    /// <returns>The room, or <see langword="null" /> if the point is outside the rooms.</returns>
+    public SampleRoom? FindRoom(LevelLayout level, PlanPoint point)
+    {
+        return GetElements("Rooms").OfType<SampleRoom>().FirstOrDefault(room => room.Level == level && room.Solid.Section.Contains(point));
     }
 
     /// <summary>
@@ -232,7 +313,7 @@ internal sealed class SampleDocument : SampleObject
             "PathName" => Path.HasExtension(Name) ? File($@"C:\Projects\{Name}") : "",
             "Application" => _application,
             "ActiveView" => ActiveView,
-            "ProjectInformation" => new SampleObject("Autodesk.Revit.DB.ProjectInfo", "Project Information") { Values = GetProjectInformation },
+            "ProjectInformation" => ProjectInformation.Create(this),
             "DisplayUnitSystem" => Enumeration("METRIC"),
             "CreationGUID" => StableHash.CreateGuid(Name),
             "IsValidObject" => true,
@@ -241,18 +322,7 @@ internal sealed class SampleDocument : SampleObject
             "OwnerFamily" => NullObject,
             "FamilyManager" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The document is not a family document."),
             "FamilyCreate" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The document is not a family document."),
-            _ => null
-        };
-    }
-
-    private static SampleValue? GetProjectInformation(string memberName)
-    {
-        return memberName switch
-        {
-            "Name" => "Snowdon Towers",
-            "Author" => "Autodesk",
-            "Status" => "Design Development",
-            _ => default(SampleValue?)
+            _ => DocumentValues.Find(this, memberName)
         };
     }
 

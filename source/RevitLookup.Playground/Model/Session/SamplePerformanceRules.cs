@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Elements.Members;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Session;
@@ -29,16 +31,16 @@ internal static class SamplePerformanceRules
 
     private static readonly RuleContent[] Content =
     [
-        new("Overlapping walls", "Two walls overlap, and Revit counts their area and volume twice.", "Walls", 6),
-        new("Duplicate instances in the same place", "Identical instances in one place give wrong quantities in schedules.", "Furniture", 9),
-        new("Rooms that are not enclosed", "The area of the room is zero because its boundary is open.", "Rooms", 2),
-        new("Rooms with the same number", "A schedule can't tell such rooms apart.", "Rooms", 4),
-        new("Views that hide too many elements", "Hiding elements one by one slows down the regeneration of the view.", "Views", 5) { IsEnabled = false },
-        new("Views with shadows", "Shadows slow down every change of the view.", "Views", 3),
-        new("Views that are not on a sheet", "Unused views make the file larger.", "Views", 27),
-        new("Off-axis elements", "The element is slightly off axis and may cause inaccuracies.", "Walls", 1),
-        new("Large imported CAD files", "Imported lines slow down each view that shows them.", "Generic Models", 0) { IsEnabled = false },
-        new("Unused materials", "No element uses the material.", "Materials", 48)
+        new("Overlapping walls", "Two walls overlap, and Revit counts their area and volume twice.", "Walls", 0.015f),
+        new("Duplicate instances in the same place", "Identical instances in one place give wrong quantities in schedules.", "Furniture", 0.02f),
+        new("Rooms that are not enclosed", "The area of the room is zero because its boundary is open.", "Rooms", 0.04f),
+        new("Rooms with the same number", "A schedule can't tell such rooms apart.", "Rooms", Share: 0),
+        new("Views that hide too many elements", "Hiding elements one by one slows down the regeneration of the view.", "Views", 0.08f) { IsEnabled = false },
+        new("Views with shadows", "Shadows slow down every change of the view.", "Views", 0.05f),
+        new("Views that are not on a sheet", "Unused views make the file larger.", "Views", Share: 1) { IsSuitable = static view => SheetLayout.FindSheetIndex(view.Index) is null },
+        new("Off-axis elements", "The element is slightly off axis and may cause inaccuracies.", "Walls", Share: 0),
+        new("Large imported CAD files", "Imported lines slow down each view that shows them.", "Generic Models", Share: 0) { IsEnabled = false },
+        new("Unused materials", "No element uses the material.", "Materials", Share: 1) { IsSuitable = static material => !MaterialSelection.IsUsed(material.Name) }
     ];
 
     /// <summary>
@@ -56,11 +58,11 @@ internal static class SamplePerformanceRules
     /// <param name="ruleName">The name of the rule.</param>
     /// <param name="getElements">The function that returns the elements of a category.</param>
     /// <returns>The messages.</returns>
-    public static IReadOnlyList<SampleObject> Check(string ruleName, Func<string, IReadOnlyList<SampleObject>> getElements)
+    public static IReadOnlyList<SampleObject> Check(string ruleName, Func<string, IReadOnlyList<SampleElement>> getElements)
     {
         var rule = Content.Single(content => content.Name == ruleName);
 
-        return getElements(rule.Category).Take(rule.FailureCount).Select((element, index) => new SampleObject("Autodesk.Revit.DB.FailureMessage", rule.Name)
+        return getElements(rule.Category).Where(element => rule.IsSuitable(element) && element.CreateRandom(rule.Name).Bool(rule.Share)).Select((element, index) => new SampleObject("Autodesk.Revit.DB.FailureMessage", rule.Name)
         {
             Key = $"Rules[\"{rule.Name}\"][{index}]",
             Description = element.Text,
@@ -92,8 +94,10 @@ internal static class SamplePerformanceRules
         };
     }
 
-    private sealed record RuleContent(string Name, string Description, string Category, int FailureCount)
+    private sealed record RuleContent(string Name, string Description, string Category, float Share)
     {
         public bool IsEnabled { get; init; } = true;
+
+        public Func<SampleElement, bool> IsSuitable { get; init; } = static _ => true;
     }
 }

@@ -58,8 +58,8 @@ internal sealed class SampleDocumentTests
 
     [Test]
     [Arguments("Views", "Floor Plan: Level 1")]
-    [Arguments("Schedules", "Schedule: Room Finish Schedule 1")]
-    [Arguments("Sheets", "Sheet: A100 - Plan")]
+    [Arguments("Schedules", "Schedule: Room Finish Schedule")]
+    [Arguments("Sheets", "Sheet: A100 - Level 1 Plan")]
     public async Task FindValue_TitleOfView_StartsWithTypeOfView(string category, string expectedTitle)
     {
         // Arrange
