@@ -18,11 +18,11 @@ using RevitLookup.Contracts.Selection;
 namespace RevitLookup.Commands;
 
 /// <summary>
-///     Represents the command that opens a nested element that the person picks.
+///     Represents the command that opens a subelement that the person picks.
 /// </summary>
 [UsedImplicitly]
 [Transaction(TransactionMode.Manual)]
-public sealed class PickNestedElementCommand : WindowCommand
+public sealed class PickSubelementCommand : WindowCommand
 {
     /// <inheritdoc />
     public override void Execute()

@@ -50,7 +50,7 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
         new(PickKind.Face) { Name = "Face", Description = "Select a face in the view to see its properties and methods." },
         new(PickKind.Edge) { Name = "Edge", Description = "Select an edge in the view to see its properties and methods." },
         new(PickKind.Point) { Name = "Point", Description = "Select a point on an element to see its coordinates." },
-        new(PickKind.SubElement) { Name = "Nested Element", Description = "Select a nested element in the view to see its properties and methods." },
+        new(PickKind.SubElement) { Name = "Subelement", Description = "Select a subelement in the view to see its properties and methods." },
         new(PickKind.LinkedElement) { Name = "Linked Element", Description = "Select an element of a link to see its properties and methods." }
     ];
 
@@ -83,7 +83,7 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the text about the identifier of the window process.
     /// </summary>
-    public string ProcessText => ProcessId is null ? "The next command starts the process." : "Attach the debugger to the process with this identifier.";
+    public string ProcessText => ProcessId is null ? "The next command starts the window process." : "Attach the debugger to the process with this identifier.";
 
     private bool CanCrashWindow => ProcessId is not null;
 

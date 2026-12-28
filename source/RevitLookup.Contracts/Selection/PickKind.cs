@@ -44,7 +44,7 @@ public enum PickKind
     Point,
 
     /// <summary>
-    ///     A nested element.
+    ///     A subelement.
     /// </summary>
     SubElement,
 

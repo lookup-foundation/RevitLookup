@@ -50,7 +50,7 @@ internal sealed partial class RevitRibbon(UIControlledApplication application, R
         AddCommand<PickFaceCommand>(button, "Face", "Face", "Select a face in the view to see its properties and methods.");
         AddCommand<PickEdgeCommand>(button, "Edge", "Edge", "Select an edge in the view to see its properties and methods.");
         AddCommand<PickPointCommand>(button, "Point", "Point", "Select a point on an element to see its coordinates.");
-        AddCommand<PickNestedElementCommand>(button, "Nested Element", "NestedElement", "Select a nested element in the view to see its properties and methods.");
+        AddCommand<PickSubelementCommand>(button, "Subelement", "Subelement", "Select a subelement in the view to see its properties and methods.");
         AddCommand<PickLinkedElementCommand>(button, "Linked Element", "LinkedElement", "Select an element of a link to see its properties and methods.");
 
         // A click on the button runs its first command, whatever command of the menu ran last
