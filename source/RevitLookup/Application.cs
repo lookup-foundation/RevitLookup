@@ -25,6 +25,7 @@ using RevitLookup.Inspection;
 using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Objects;
+using RevitLookup.Ribbon;
 using RevitLookup.Search;
 using RevitLookup.Selection;
 using RevitLookup.Sessions;
@@ -46,6 +47,7 @@ public sealed class Application : ExternalApplication
     private DesktopLauncher? _desktopLauncher;
     private ILoggerFactory? _loggerFactory;
     private RevitQueue? _queue;
+    private RibbonSettings? _ribbonSettings;
     private SessionRegistration? _sessionRegistration;
 
     /// <summary>
@@ -78,6 +80,10 @@ public sealed class Application : ExternalApplication
 
         _sessionRegistration = new SessionRegistration(Path.Combine(addinDirectory, "Cli", "RevitLookup.Cli.exe"), session, CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<SessionRegistration>());
         _ = Task.Run(_sessionRegistration.RunAsync);
+
+        var settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RevitLookup", Application.ControlledApplication.VersionNumber, "Settings", "General.json");
+        _ribbonSettings = new RibbonSettings(settingsPath, _loggerFactory.CreateLogger<RibbonSettings>());
+        new RevitRibbon(Application, _ribbonSettings).Create();
 
         return;
 
@@ -112,6 +118,7 @@ public sealed class Application : ExternalApplication
     /// <inheritdoc />
     public override void OnShutdown()
     {
+        _ribbonSettings?.Dispose();
         _sessionRegistration?.Dispose();
         _desktopLauncher?.Dispose();
         _queue?.Dispose();
