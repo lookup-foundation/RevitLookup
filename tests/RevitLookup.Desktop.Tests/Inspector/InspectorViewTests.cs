@@ -694,7 +694,7 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.GetMember("CrossSection").Text).IsEqualTo("Vertical");
-            await Assert.That(window.GetMember("Flipped").CanEvaluate).IsTrue();
+            await Assert.That(window.GetMember("CurtainGrid").CanEvaluate).IsTrue();
             await Assert.That(window.Members).All(member => !member.IsPending);
         }
     }
