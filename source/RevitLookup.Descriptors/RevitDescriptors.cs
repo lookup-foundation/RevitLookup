@@ -30,6 +30,7 @@ using RevitLookup.Descriptors.Geometry.Solids;
 using RevitLookup.Descriptors.Hosts;
 using RevitLookup.Descriptors.Measurement;
 using RevitLookup.Descriptors.Parameters;
+using RevitLookup.Descriptors.Schedules;
 using RevitLookup.Descriptors.Spaces;
 using RevitLookup.Descriptors.Storage;
 using RevitLookup.Descriptors.Structure;
@@ -167,5 +168,13 @@ public static class RevitDescriptors
         .Add<PlanViewRange>(static viewRange => new PlanViewRangeDescriptor(viewRange))
         .Add<IndependentTag>(static tag => new IndependentTagDescriptor(tag))
         .Add<DatumPlane>(static datumPlane => new DatumPlaneDescriptor(datumPlane))
+
+        // Schedules
+        .Add<ViewSchedule>(static viewSchedule => new ViewScheduleDescriptor(viewSchedule))
+        .Add<TableView>(static tableView => new TableViewDescriptor(tableView))
+        .Add<TableData>(static tableData => new TableDataDescriptor(tableData))
+        .Add<TableSectionData>(static section => new TableSectionDataDescriptor(section))
+        .Add<ScheduleDefinition>(static scheduleDefinition => new ScheduleDefinitionDescriptor(scheduleDefinition))
+        .Add<SchedulableField>(static field => new SchedulableFieldDescriptor(field))
         .Build();
 }
