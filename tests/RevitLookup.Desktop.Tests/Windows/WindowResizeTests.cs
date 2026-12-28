@@ -17,13 +17,16 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.RevitIni;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Tests.Reference;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Editing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Windows;
@@ -37,9 +40,7 @@ internal sealed class WindowResizeTests
     private const int MinHeight = 560;
     private const int MaxHeight = 900;
     private const double Tolerance = 0.001;
-
-    // The panel of the library that shares the width between the names rounds the place of each name
-    private static readonly string[] GroupingTexts = ["Category", "Level", "Class"];
+    private readonly FakeTimeProvider _timeProvider = new();
 
     /// <summary>
     ///     Specifies the content of the window during the change of the size.
@@ -56,7 +57,10 @@ internal sealed class WindowResizeTests
         ReferenceWithDetails,
         ReferenceWithMenu,
         RevitIni,
-        RevitIniWithChange
+        RevitIniWithMenu,
+        RevitIniWithChange,
+        Events,
+        EventsWithMenu
     }
 
     [Test]
@@ -70,11 +74,14 @@ internal sealed class WindowResizeTests
     [Arguments(WindowContent.ReferenceWithDetails)]
     [Arguments(WindowContent.ReferenceWithMenu)]
     [Arguments(WindowContent.RevitIni)]
+    [Arguments(WindowContent.RevitIniWithMenu)]
     [Arguments(WindowContent.RevitIniWithChange)]
+    [Arguments(WindowContent.Events)]
+    [Arguments(WindowContent.EventsWithMenu)]
     public async Task Width_GrowsAndShrinks_HasOneLayoutForEachWidth(WindowContent content, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await RequestWindowAsync(desktop, content, cancellationToken);
         var widths = Enumerable.Range(MinWidth, MaxWidth - MinWidth + 1).ToArray();
 
@@ -92,7 +99,7 @@ internal sealed class WindowResizeTests
     public async Task Height_GrowsAndShrinks_HasOneLayoutForEachHeight(WindowContent content, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await RequestWindowAsync(desktop, content, cancellationToken);
         var heights = Enumerable.Range(MinHeight, MaxHeight - MinHeight + 1).ToArray();
 
@@ -113,10 +120,11 @@ internal sealed class WindowResizeTests
     [Arguments(WindowContent.MembersInReference, 1100)]
     [Arguments(WindowContent.Reference, 1100)]
     [Arguments(WindowContent.RevitIni, MinWidth)]
+    [Arguments(WindowContent.Events, 1050)]
     public async Task Width_GrowsByOnePixel_MovesNoTextBackOrFurther(WindowContent content, int breakpoint, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await RequestWindowAsync(desktop, content, cancellationToken);
         var places = ReadPlaces(window);
         var movements = new List<string>();
@@ -140,7 +148,45 @@ internal sealed class WindowResizeTests
         await Assert.That(movements).IsEmpty();
     }
 
-    private static async Task<MainWindow> RequestWindowAsync(ConnectedDesktop desktop, WindowContent content, CancellationToken cancellationToken)
+    [Test]
+    [Arguments(Section.Model)]
+    [Arguments(Section.Revit)]
+    [Arguments(Section.Reference)]
+    [Arguments(Section.Modules)]
+    [Arguments(Section.RevitIni)]
+    [Arguments(Section.Settings)]
+    public async Task OpenMenu_SmallestWindow_ShowsCompletePrompts(Section section, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        window.Open(section);
+
+        // Act
+        window.Resize(MinWidth, MinHeight);
+        await window.OpenMenuAsync(cancellationToken);
+
+        // Assert
+        var cutPrompts = window.FindVisible<TextBlock>().Where(text => text.Text is { Length: > 0 } && text.FindAncestorOfType<TextBox>()?.PlaceholderText == text.Text && text.Bounds.Width > text.FindAncestorOfType<ScrollViewer>()!.Viewport.Width);
+        await Assert.That(cutPrompts.Select(static text => text.Text)).IsEmpty();
+    }
+
+    // The clock stops after the preparation. During the resize, no pause of the window ends and no response of Revit arrives.
+    private async Task<MainWindow> RequestWindowAsync(ConnectedDesktop desktop, WindowContent content, CancellationToken cancellationToken)
+    {
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(1);
+        var preparation = PrepareAsync(desktop, content, cancellationToken);
+        await ConnectedDesktop.WaitAsync(() =>
+        {
+            _timeProvider.Advance(desktop.Addin.Revit.Delay);
+
+            return preparation.IsCompleted;
+        }, cancellationToken);
+
+        return await preparation;
+    }
+
+    private static async Task<MainWindow> PrepareAsync(ConnectedDesktop desktop, WindowContent content, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await WaitForContentAsync(window, cancellationToken);
@@ -152,7 +198,7 @@ internal sealed class WindowResizeTests
                 window.Press(PhysicalKey.F4);
                 break;
             case WindowContent.MembersWithMenu:
-                await OpenMenuAsync(window, cancellationToken);
+                await window.OpenMenuAsync(cancellationToken);
                 break;
             case WindowContent.ParametersWithPin:
                 await window.OpenParametersAsync(cancellationToken);
@@ -180,14 +226,25 @@ internal sealed class WindowResizeTests
                 break;
             case WindowContent.ReferenceWithMenu:
                 await window.OpenReferenceAsync(cancellationToken);
-                await OpenMenuAsync(window, cancellationToken);
+                await window.OpenMenuAsync(cancellationToken);
                 break;
             case WindowContent.RevitIni:
                 await OpenRevitIniAsync(window, cancellationToken);
                 break;
+            case WindowContent.RevitIniWithMenu:
+                await OpenRevitIniAsync(window, cancellationToken);
+                await window.OpenMenuAsync(cancellationToken);
+                break;
             case WindowContent.RevitIniWithChange:
                 var viewModel = await OpenRevitIniAsync(window, cancellationToken);
                 viewModel.SetValue(viewModel.Rows[0], "17");
+                break;
+            case WindowContent.Events:
+                await RecordEventsAsync(desktop, window, cancellationToken);
+                break;
+            case WindowContent.EventsWithMenu:
+                await RecordEventsAsync(desktop, window, cancellationToken);
+                await window.OpenMenuAsync(cancellationToken);
                 break;
         }
 
@@ -196,7 +253,6 @@ internal sealed class WindowResizeTests
         return window;
     }
 
-    // A text that appears during the resize would be a difference
     private static async Task WaitForContentAsync(MainWindow window, CancellationToken cancellationToken)
     {
         await window.WaitForSummaryAsync(cancellationToken);
@@ -211,25 +267,20 @@ internal sealed class WindowResizeTests
         return (RevitIniViewModel)window.FindVisible<RevitIniView>().Single().DataContext!;
     }
 
-    // The menu opens with an animation, and the islands follow it
-    private static async Task OpenMenuAsync(MainWindow window, CancellationToken cancellationToken)
+    private static async Task RecordEventsAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
     {
-        var closedStart = window.FindIslands()[0].X;
-        var previousStart = closedStart;
+        await window.RecordEventsAsync(desktop, cancellationToken);
 
-        window.Drawer.IsOpen = true;
-        await window.WaitAsync(() =>
-        {
-            var start = window.FindIslands()[0].X;
-            var isComplete = start > closedStart && start.Equals(previousStart);
-            previousStart = start;
-
-            return isComplete;
-        }, cancellationToken);
+        // The details would change the content above the panel at another width
+        window.Resize(MaxWidth, MinHeight);
+        window.Press(PhysicalKey.F4);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        DoorRenumbering.Run(desktop.Addin.Revit);
+        await window.WaitForEventsAsync(count: 4, cancellationToken);
     }
 
     // During a resize, a person sees the result of one layout pass for each size.
-    // The window receives the size in a job with the highest priority, and the answers of Revit remain in the queue.
+    // The window receives the size in a job with the highest priority.
     private static void Arrange(MainWindow window, int width, int height)
     {
         window.Width = width;
@@ -257,7 +308,7 @@ internal sealed class WindowResizeTests
 
     private static Dictionary<(TextBlock Source, string? Text), double> ReadPlaces(MainWindow window)
     {
-        return FindTexts(window).Where(text => !GroupingTexts.Contains(text.Text)).ToDictionary(text => (text, text.Text), text => window.GetPlace(text).X + text.TextLayout.TextLines[0].Start);
+        return FindTexts(window).ToDictionary(text => (text, text.Text), text => window.GetPlace(text).X + text.TextLayout.TextLines[0].Start);
     }
 
     private static IEnumerable<TextBlock> FindTexts(MainWindow window)
