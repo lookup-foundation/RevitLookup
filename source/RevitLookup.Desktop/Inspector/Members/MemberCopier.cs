@@ -127,8 +127,8 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
     /// <returns>The expression, or <see langword="null" /> if the member has none.</returns>
     public CodeExpression? GetCode(MemberRow row)
     {
-        // The Revit API finds only the first of the parameters with the same name
-        var isUnknown = row.Declaration is { Kind: MemberKind.Parameter, BuiltInParameter: null } && members.Any(member => member != row && member.IsParameter && member.Name == row.Name);
+        // The name finds only the first of the parameters with the same name
+        var isUnknown = row.Declaration is { Kind: MemberKind.Parameter, BuiltInParameter: null, Guid: null } && members.Any(member => member != row && member.IsParameter && member.Name == row.Name);
 
         return isUnknown ? null : CodeExpression.CreateMember(owner.Code, owner.Content, row.Declaration, isHidden: FindFirst(row) != row);
     }

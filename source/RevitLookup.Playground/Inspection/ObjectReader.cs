@@ -157,9 +157,9 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         if (objectPath.Parts is [.. var ownerParts, { Name: "Parameters", IsIndex: false }, { IsIndex: true, Index: null } parameterPart])
         {
             var element = Follow(openObject, ownerParts);
-            var parameter = members.GetMembers(element.Item).FirstOrDefault(member => member.Parameter?.HasKey(parameterPart.Name) is true);
+            var parameter = SampleParameter.Find((element.Item as SampleElement)?.Parameters ?? [], parameterPart.Name) ?? throw NotFound(parameterPart.Text);
 
-            return (element, parameter ?? throw NotFound(parameterPart.Text));
+            return (element, members.GetMembers(element.Item).First(member => member.Parameter == parameter));
         }
 
         var owner = Follow(openObject, objectPath.Parts.SkipLast(1));
@@ -353,7 +353,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     private OpenObject SelectItem(OpenObject collection, PathPart part)
     {
         var items = GetItems(collection);
-        var item = part.Index is { } index ? items.ElementAtOrDefault(index) : items.FirstOrDefault(item => item is SampleParameter parameter ? parameter.HasKey(part.Name) : item.Name == part.Name);
+        var item = part.Index is { } index ? items.ElementAtOrDefault(index) : SampleParameter.Find(items.OfType<SampleParameter>(), part.Name) ?? items.FirstOrDefault(item => item.Name == part.Name);
 
         return objects.Open(item ?? throw NotFound(part.Text), $"{collection.Path}{part.Text}", collection);
     }

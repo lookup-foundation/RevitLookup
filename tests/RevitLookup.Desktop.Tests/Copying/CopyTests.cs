@@ -282,6 +282,50 @@ internal sealed class CopyTests
     }
 
     [Test]
+    public async Task Copy_SharedParameterWithSameName_CopiesGuid(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.ShowParametersAsync(cancellationToken);
+        var row = window.Members.Last(static row => row.Name == "Fire Compartment");
+        row.Find();
+
+        // Act
+        var path = await window.Inspector.CreateCopyTextAsync(CopyFormat.Path);
+        var code = await window.Inspector.CreateCopyTextAsync(CopyFormat.Code);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(path).IsEqualTo($"{desktop.Walls[0].Id}.Parameters[\"{row.Member.Guid}\"]");
+            await Assert.That(code).IsEqualTo($"doc.GetElement(new ElementId({desktop.Walls[0].Id})).get_Parameter(new System.Guid(\"{row.Member.Guid}\"))");
+        }
+    }
+
+    [Test]
+    [Arguments(0, "FC-01")]
+    [Arguments(1, "North wing")]
+    public async Task Paste_PathWithGuid_SelectsItsParameter(int position, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.ShowParametersAsync(cancellationToken);
+        var path = window.Members.Where(static row => row.Name == "Fire Compartment").ElementAt(position).Path;
+        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds[0];
+
+        // Act
+        await window.SearchAsync($"{desktop.Walls[0].Id}.{path}", cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        var row = window.Inspector.CurrentStep!.SelectedRow as MemberRow;
+
+        await Assert.That((row?.Path, row?.Text)).IsEqualTo((path, expectedText));
+    }
+
+    [Test]
     public async Task Copy_Parameter_CopiesIdentifierOfApi(CancellationToken cancellationToken)
     {
         // Arrange

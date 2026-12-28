@@ -45,6 +45,14 @@ public sealed record InspectedMember
     public string? BuiltInParameter { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the GUID of a shared parameter whose name belongs to several parameters of the element.
+    /// </summary>
+    /// <value>
+    ///     The GUID that selects the parameter in a path, or <see langword="null" /> if the identifier or the name is sufficient.
+    /// </value>
+    public Guid? Guid { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the full name of the class that declares the member.
     /// </summary>
     public required string DeclaringType { get; init; }

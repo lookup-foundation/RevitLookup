@@ -134,7 +134,7 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
 
                 if (target is null)
                 {
-                    openedPath.Member = member.Key;
+                    openedPath.Member = member;
 
                     return position == path.Steps.Count - 1;
                 }

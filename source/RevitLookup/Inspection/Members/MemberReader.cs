@@ -292,7 +292,10 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
     {
         if (GetParameterKey(path) is { } key)
         {
-            var parameter = path.Count > 2 ? null : parameters.FirstOrDefault(parameter => parameter.BuiltInParameter == key) ?? parameters.FirstOrDefault(parameter => parameter.Name == key);
+            var parameterPath = InspectionPath.CreateParameterPath(key);
+            var parameter = path.Count > 2 ? null
+                : parameters.FirstOrDefault(parameter => InspectionPath.CreateMemberPath(parameter) == parameterPath)
+                  ?? parameters.Where(parameter => parameter.Name == key).OrderBy(static parameter => parameter.BuiltInParameter is not null).FirstOrDefault();
 
             return parameter ?? CreateUnknownMember(typeof(object), key) with { Kind = MemberKind.Parameter };
         }

@@ -207,6 +207,11 @@ internal sealed record SampleParameter(string Name, Func<object> Read)
     ///     Gets or initializes the identifier in the Revit API, or <see langword="null" /> for a shared parameter.
     /// </summary>
     public string? BuiltInParameter { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the GUID that a path contains, or <see langword="null" /> if the identifier or the name is sufficient.
+    /// </summary>
+    public Guid? Guid { get; init; }
 }
 
 /// <summary>

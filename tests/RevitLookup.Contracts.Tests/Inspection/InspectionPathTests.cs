@@ -32,12 +32,13 @@ internal sealed class InspectionPathTests
     }
 
     [Test]
-    [Arguments(MemberKind.Parameter, "Length", "CURVE_ELEM_LENGTH", """Parameters["CURVE_ELEM_LENGTH"]""")]
-    [Arguments(MemberKind.Parameter, "Fire Rating", null, """Parameters["Fire Rating"]""")]
-    [Arguments(MemberKind.Parameter, "Studs at 16\"", null, """Parameters["Studs at 16\""]""")]
-    [Arguments(MemberKind.Parameter, "A\\B", null, """Parameters["A\\B"]""")]
-    [Arguments(MemberKind.Property, "Width", null, "Width")]
-    public async Task CreateMemberPath_Member_ReturnsNameOrIdentifier(MemberKind kind, string name, string? builtInParameter, string expectedPath)
+    [Arguments(MemberKind.Parameter, "Length", "CURVE_ELEM_LENGTH", null, """Parameters["CURVE_ELEM_LENGTH"]""")]
+    [Arguments(MemberKind.Parameter, "Fire Rating", null, null, """Parameters["Fire Rating"]""")]
+    [Arguments(MemberKind.Parameter, "Fire Rating", null, "8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94", """Parameters["8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94"]""")]
+    [Arguments(MemberKind.Parameter, "Studs at 16\"", null, null, """Parameters["Studs at 16\""]""")]
+    [Arguments(MemberKind.Parameter, "A\\B", null, null, """Parameters["A\\B"]""")]
+    [Arguments(MemberKind.Property, "Width", null, null, "Width")]
+    public async Task CreateMemberPath_Member_ReturnsNameOrIdentifier(MemberKind kind, string name, string? builtInParameter, string? guid, string expectedPath)
     {
         // Arrange
         var member = new InspectedMember
@@ -45,6 +46,7 @@ internal sealed class InspectionPathTests
             Kind = kind,
             Name = name,
             BuiltInParameter = builtInParameter,
+            Guid = guid is null ? null : Guid.Parse(guid),
             DeclaringType = "Autodesk.Revit.DB.Wall",
             ReturnType = "System.Double",
             CanWrite = false,

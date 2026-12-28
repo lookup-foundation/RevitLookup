@@ -406,6 +406,42 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    public async Task Read_SharedParametersWithSameName_HaveDifferentPaths(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
+        var parameters = result.Members.Where(static member => member is { Kind: MemberKind.Parameter, Name: "Fire Compartment" }).ToArray();
+
+        // Act
+        var members = await connection.ReadAsync(wall.ObjectId, cancellationToken, [.. parameters.Select(InspectionPath.CreateMemberPath)]);
+        var parameter = await connection.OpenAsync($"{Wall}.{InspectionPath.CreateMemberPath(parameters[1])}", cancellationToken);
+        var guid = await connection.ReadAsync(parameter.ObjectId, cancellationToken, "GUID");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(members.Select(static member => member.Value!.Text)).IsEquivalentTo(["FC-01", "North wing"], CollectionOrdering.Matching);
+            await Assert.That(guid[0].Value!.Text).IsEqualTo(parameters[1].Guid!.Value.ToString());
+        }
+    }
+
+    [Test]
+    public async Task GetMembers_ParameterWithUniqueName_HasNoGuid(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Members.Where(static member => member.Guid is not null).Select(static member => member.Name)).IsEquivalentTo(["Fire Compartment", "Fire Compartment"]);
+    }
+
+    [Test]
     public async Task GetPreview_WallAndRoom_ReturnsDrawings(CancellationToken cancellationToken)
     {
         // Arrange
@@ -500,14 +536,14 @@ internal sealed class EmulatedInspectionTests
         var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
         var parameters = result.Members.Where(static member => member.Kind is MemberKind.Parameter).ToArray();
         var length = parameters.Single(static member => member.Name == "Length");
-        var sharedParameter = parameters.Single(static member => member.BuiltInParameter is null);
+        var sharedParameter = parameters.Single(static member => member.Name == "Studs at 16\"");
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That((length.Group, length.BuiltInParameter)).IsEqualTo(("Dimensions", "CURVE_ELEM_LENGTH"));
-            await Assert.That((sharedParameter.Name, sharedParameter.Group)).IsEqualTo(("Studs at 16\"", "Structural"));
-            await Assert.That(parameters.Select(static member => member.Group!).Distinct()).IsEquivalentTo(["Constraints", "Structural", "Dimensions", "Identity Data", "IFC Parameters", "Other"], CollectionOrdering.Matching);
+            await Assert.That((sharedParameter.Group, sharedParameter.BuiltInParameter)).IsEqualTo(("Structural", null));
+            await Assert.That(parameters.Select(static member => member.Group!).Distinct()).IsEquivalentTo(["Constraints", "Construction", "Structural", "Dimensions", "Identity Data", "IFC Parameters", "Other"], CollectionOrdering.Matching);
             await Assert.That(result.Members.Where(static member => member.Kind is not MemberKind.Parameter && (member.Group ?? member.BuiltInParameter) is not null)).IsEmpty();
         }
     }

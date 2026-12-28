@@ -78,7 +78,7 @@ internal sealed class InspectorViewTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(rows.OfType<GroupRow>().Select(static group => group.Name)).IsEquivalentTo(["Constraints", "Structural", "Dimensions", "Identity Data", "IFC Parameters", "Other"], CollectionOrdering.Matching);
+            await Assert.That(rows.OfType<GroupRow>().Select(static group => group.Name)).IsEquivalentTo(["Constraints", "Construction", "Structural", "Dimensions", "Identity Data", "IFC Parameters", "Other"], CollectionOrdering.Matching);
             await Assert.That(dimensions).IsEquivalentTo(["Area", "Length", "Volume"], CollectionOrdering.Matching);
         }
     }

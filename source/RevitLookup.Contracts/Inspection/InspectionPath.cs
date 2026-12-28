@@ -42,13 +42,13 @@ public static class InspectionPath
     ///     Creates the path from an object to its member.
     /// </summary>
     /// <param name="member">The member.</param>
-    /// <returns>The name of the member. The path of a parameter contains its identifier, which is the same in each language of Revit.</returns>
+    /// <returns>The name of the member. The path of a parameter contains its identifier, which is the same in each language of Revit. A parameter without an identifier has its GUID, if the contract contains it, or its name.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="member" /> is <see langword="null" />.</exception>
     public static string CreateMemberPath(InspectedMember member)
     {
         ArgumentNullException.ThrowIfNull(member);
 
-        return member.Kind is MemberKind.Parameter ? CreateParameterPath(member.BuiltInParameter ?? member.Name) : member.Name;
+        return member.Kind is MemberKind.Parameter ? CreateParameterPath(member.BuiltInParameter ?? member.Guid?.ToString() ?? member.Name) : member.Name;
     }
 
     /// <summary>

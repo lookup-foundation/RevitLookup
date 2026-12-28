@@ -19,12 +19,12 @@ namespace RevitLookup.Playground.Model.Elements;
 /// </summary>
 internal static class ParameterGroup
 {
+    public const string Construction = "Construction";
+    public const string IdentityData = "Identity Data";
     public const string Structural = "Structural";
 
     private const string Constraints = "Constraints";
-    private const string Construction = "Construction";
     private const string Dimensions = "Dimensions";
-    private const string IdentityData = "Identity Data";
     private const string IfcParameters = "IFC Parameters";
     private const string Other = "Other";
 

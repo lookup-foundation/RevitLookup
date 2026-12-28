@@ -48,8 +48,8 @@ internal static class InspectedMemberExtensions
         /// <summary>
         ///     Gets the declaration in the notation of C#.
         /// </summary>
-        /// <remarks>No class declares a parameter, and its text contains the type of the value and the identifier in the Revit API.</remarks>
-        public string Signature => member.Kind is MemberKind.Parameter ? $"{TypeName.Shorten(member.ReturnType)} parameter {member.BuiltInParameter}".TrimEnd() : $"{TypeName.Shorten(member.ReturnType)} {TypeName.Shorten(member.DeclaringType)}.{member.Title}";
+        /// <remarks>No class declares a parameter, and its text contains the type of the value and the identifier in the Revit API or the GUID.</remarks>
+        public string Signature => member.Kind is MemberKind.Parameter ? $"{TypeName.Shorten(member.ReturnType)} parameter {member.BuiltInParameter ?? member.Guid?.ToString()}".TrimEnd() : $"{TypeName.Shorten(member.ReturnType)} {TypeName.Shorten(member.DeclaringType)}.{member.Title}";
 
         /// <summary>
         ///     Gets the path from the object to the member.

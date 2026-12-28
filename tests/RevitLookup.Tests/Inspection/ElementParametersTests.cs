@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Tests.Inspection.Model;
@@ -97,6 +98,49 @@ internal sealed class ElementParametersTests : IDisposable
             await Assert.That(members[0].ComputationMilliseconds).IsEqualTo(ReadMilliseconds);
             await Assert.That(members[0].AllocatedBytes).IsNotNull();
             await Assert.That(_readParameters).IsEquivalentTo([expectedName]);
+        }
+    }
+
+    [Test]
+    [Arguments("8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94", "FC-01")]
+    [Arguments("b1f7c9e2-5a04-4d3f-8c61-7e90a2d4f518", "North wing")]
+    public async Task Read_GuidOfParameter_SelectsOneOfTwoWithSameName(string guid, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        Add("Fire Compartment", "FC-01", builtInParameter: null, Guid.Parse("8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94"));
+        Add("Fire Compartment", "North wing", builtInParameter: null, Guid.Parse("b1f7c9e2-5a04-4d3f-8c61-7e90a2d4f518"));
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var members = await _client.ReadAsync(wall.ObjectId, [$"Parameters[\"{guid}\"]"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(members[0].Value!.Text).IsEqualTo(expectedText);
+            await Assert.That(InspectionPath.CreateMemberPath(members[0])).IsEqualTo($"Parameters[\"{guid}\"]");
+        }
+    }
+
+    [Test]
+    public async Task Read_GuidsAfterTimeLimit_ReturnsDeclarationOfEachParameter(CancellationToken cancellationToken)
+    {
+        // Arrange
+        string[] paths = ["Parameters[\"CURVE_ELEM_LENGTH\"]", "Parameters[\"b1f7c9e2-5a04-4d3f-8c61-7e90a2d4f518\"]", "Parameters[\"8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94\"]"];
+        Add("Fire Compartment", "FC-01", builtInParameter: null, Guid.Parse("8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94"));
+        Add("Fire Compartment", "North wing", builtInParameter: null, Guid.Parse("b1f7c9e2-5a04-4d3f-8c61-7e90a2d4f518"));
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var result = await _client.SendAsync(inspection => inspection.ReadAsync(InspectionClient.CreateReadRequest([wall.ObjectId], paths) with { TimeLimitMilliseconds = 1 }, cancellationToken));
+
+        // Assert
+        var members = result.Objects[0].Members;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(members.Skip(1).Select(static member => member.State)).IsEquivalentTo([MemberState.Pending, MemberState.Pending]);
+            await Assert.That(members.Select(InspectionPath.CreateMemberPath)).IsEquivalentTo(paths, CollectionOrdering.Matching);
         }
     }
 
@@ -232,9 +276,9 @@ internal sealed class ElementParametersTests : IDisposable
         await Assert.That(members[0].State).IsEqualTo(MemberState.Failed);
     }
 
-    private void Add(string name, object value, string? builtInParameter)
+    private void Add(string name, object value, string? builtInParameter, Guid? guid = null)
     {
-        _wall.OrderedParameters.Add(new SampleParameter(name, Read) { Group = "Dimensions", BuiltInParameter = builtInParameter });
+        _wall.OrderedParameters.Add(new SampleParameter(name, Read) { Group = "Dimensions", BuiltInParameter = builtInParameter, Guid = guid });
         return;
 
         object Read()

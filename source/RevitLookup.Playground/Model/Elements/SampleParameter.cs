@@ -44,6 +44,11 @@ internal sealed class SampleParameter(SampleElement element, string name, string
     public string? BuiltInParameter => builtInParameter;
 
     /// <summary>
+    ///     Gets the GUID of a shared parameter, or <see langword="null" /> for a built-in parameter.
+    /// </summary>
+    public Guid? Guid => builtInParameter is null ? System.Guid.Parse(StableHash.CreateGuid($"{Group}: {Name}")) : null;
+
+    /// <summary>
     ///     Gets the full name of the type that stores the value.
     /// </summary>
     public string StorageType => storageType;
@@ -89,13 +94,19 @@ internal sealed class SampleParameter(SampleElement element, string name, string
     };
 
     /// <summary>
-    ///     Determines whether a key selects the parameter.
+    ///     Finds the parameter that a path selects.
     /// </summary>
-    /// <param name="key">The name of the parameter in the language of Revit or in the Revit API.</param>
-    /// <returns><see langword="true" /> if one of the names is equal to the key; otherwise, <see langword="false" />.</returns>
-    public bool HasKey(string key)
+    /// <param name="parameters">The parameters of an element.</param>
+    /// <param name="key">The name in the Revit API, the GUID, or the name in the language of Revit.</param>
+    /// <returns>The parameter, or <see langword="null" /> if no parameter has the key. If several parameters have the same name, the name selects a shared one.</returns>
+    public static SampleParameter? Find(IEnumerable<SampleParameter> parameters, string key)
     {
-        return Name == key || builtInParameter == key;
+        var hasGuid = System.Guid.TryParse(key, out var guid);
+
+        return parameters
+            .Where(parameter => parameter.BuiltInParameter == key || parameter.Name == key || hasGuid && parameter.Guid == guid)
+            .OrderBy(parameter => parameter.Name == key && parameter.BuiltInParameter is not null)
+            .FirstOrDefault();
     }
 
     /// <summary>
@@ -149,7 +160,7 @@ internal sealed class SampleParameter(SampleElement element, string name, string
             "AsDouble" => Value is InspectedValue and QuantityValue quantity ? quantity.InternalValue : 0,
             "AsInteger" => Options is not null && ValueText is { } option ? Options.IndexOf(option) : 0,
             "AsElementId" => Value is SampleElement value ? value : InvalidElementId,
-            "GUID" => builtInParameter is null ? StableHash.CreateGuid(Name) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "This parameter is not a shared parameter."),
+            "GUID" => builtInParameter is null ? $"{Guid}" : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "This parameter is not a shared parameter."),
             "GetUnitTypeId" => Unit is { } unit ? ForgeTypeId(unit.ForgeTypeId, unit.Label) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The parameter does not have a value with units."),
             _ => null
         };

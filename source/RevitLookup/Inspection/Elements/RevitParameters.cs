@@ -52,14 +52,23 @@ internal static class RevitParameters
     /// <param name="element">The element.</param>
     /// <param name="key">The name of the <see cref="BuiltInParameter" />, the GUID, or the name of the parameter.</param>
     /// <returns>The parameter, or <see langword="null" /> if the element has no such parameter.</returns>
-    /// <remarks>A path contains the identifier of a built-in parameter. If two parameters have the same name, the name selects the one without an identifier.</remarks>
+    /// <remarks>
+    ///     A path contains the identifier of a built-in parameter and the name of another one.
+    ///     If several parameters have the same name, the path of a shared parameter contains its GUID, therefore the name selects the parameter that has neither an identifier nor a GUID.
+    ///     Without such a parameter, the name selects a shared one.
+    /// </remarks>
     public static Parameter? Find(Element element, string key)
     {
         var parameter = CreateSearch(key).Invoke(element);
+        if (parameter?.Definition.Name != key)
+        {
+            return parameter;
+        }
 
-        return parameter?.Definition is InternalDefinition definition && definition.BuiltInParameter is not BuiltInParameter.INVALID && definition.Name == key
-            ? element.GetParameters(key).FirstOrDefault(static namedParameter => GetIdentifier(namedParameter.Definition) is null) ?? parameter
-            : parameter;
+        return element.GetParameters(key)
+            .Where(static namedParameter => GetIdentifier(namedParameter.Definition) is null)
+            .OrderBy(static namedParameter => namedParameter.IsShared)
+            .FirstOrDefault() ?? parameter;
     }
 
     /// <summary>
@@ -120,6 +129,7 @@ internal static class RevitParameters
             Name = definition.Name,
             Group = GetGroupName(definition),
             BuiltInParameter = GetIdentifier(definition),
+            Guid = GetGuid(parameter, element),
             DeclaringType = element.GetType().ToString(),
             ReturnType = GetValueType(parameter.StorageType).ToString(),
             CanWrite = !parameter.IsReadOnly,
@@ -159,6 +169,11 @@ internal static class RevitParameters
     private static string? GetIdentifier(Definition definition)
     {
         return definition is InternalDefinition { BuiltInParameter: not BuiltInParameter.INVALID and var builtInParameter } ? builtInParameter.ToString() : null;
+    }
+
+    private static Guid? GetGuid(Parameter parameter, Element element)
+    {
+        return parameter.IsShared && GetIdentifier(parameter.Definition) is null && element.GetParameters(parameter.Definition.Name).Count > 1 ? parameter.GUID : null;
     }
 
     private static string GetGroupName(Definition definition)

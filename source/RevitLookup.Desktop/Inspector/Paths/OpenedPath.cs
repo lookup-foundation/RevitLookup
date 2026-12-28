@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Paths;
@@ -35,7 +35,7 @@ internal sealed class OpenedPath(OpenObjects openObjects) : IDisposable
     /// <summary>
     ///     Gets the last member of the path if its value doesn't open, or <see langword="null" />.
     /// </summary>
-    public MemberKey? Member { get; set; }
+    public InspectedMember? Member { get; set; }
 
     /// <summary>
     ///     Adds an object to the breadcrumbs.

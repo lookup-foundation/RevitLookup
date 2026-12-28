@@ -213,7 +213,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     {
         var parameters = (value as SampleElement)?.OrderedParameters ?? [];
 
-        return parameters.Find(parameter => parameter.BuiltInParameter == key) ?? parameters.Find(parameter => parameter.Name == key);
+        return parameters.Find(parameter => parameter.BuiltInParameter == key || parameter.Guid?.ToString() == key) ?? parameters.Find(parameter => parameter.Name == key);
     }
 
     /// <inheritdoc />
@@ -227,6 +227,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
             Name = sampleParameter.Name,
             Group = sampleParameter.Group,
             BuiltInParameter = sampleParameter.BuiltInParameter,
+            Guid = sampleParameter.Guid,
             DeclaringType = element.GetType().ToString(),
             ReturnType = "System.Object",
             CanWrite = false,

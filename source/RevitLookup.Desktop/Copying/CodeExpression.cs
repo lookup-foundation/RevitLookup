@@ -190,7 +190,12 @@ internal sealed record CodeExpression
 
     private static string FormatParameter(InspectedMember parameter)
     {
-        return parameter.BuiltInParameter is { } identifier ? $"get_Parameter(BuiltInParameter.{identifier})" : $"LookupParameter({FormatText(parameter.Name)})";
+        return parameter switch
+        {
+            { BuiltInParameter: { } identifier } => $"get_Parameter(BuiltInParameter.{identifier})",
+            { Guid: { } guid } => $"get_Parameter(new System.Guid(\"{guid}\"))",
+            _ => $"LookupParameter({FormatText(parameter.Name)})"
+        };
     }
 
     private CodeExpression? Convert(InspectedObject inspectedObject, string requiredType)

@@ -15,11 +15,20 @@
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection.Elements;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
 
 internal sealed class RevitParametersTests : DocumentTest
 {
+    private readonly string _definitionFilePath = Path.Combine(Path.GetTempPath(), $"RevitLookup.Descriptors.Tests.{Guid.NewGuid()}.txt");
+
+    [After(Test)]
+    public void DeleteDefinitionFile()
+    {
+        File.Delete(_definitionFilePath);
+    }
+
     [Test]
     public async Task Describe_Length_HasItsGroupAndIdentifier()
     {
@@ -89,6 +98,24 @@ internal sealed class RevitParametersTests : DocumentTest
     }
 
     [Test]
+    public async Task Find_SharedParametersWithSameName_SelectsEachByGuid()
+    {
+        // Arrange
+        var wall = CreateWall();
+        Guid[] guids = [BindSharedParameter(wall, "Fire compartment"), BindSharedParameter(wall, "Fire compartment")];
+
+        // Act
+        var declarations = guids.Select(guid => RevitParameters.Describe(RevitParameters.Find(wall, guid.ToString())!, wall)).ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(declarations.Select(static declaration => declaration.Name)).IsEquivalentTo(["Fire compartment", "Fire compartment"]);
+            await Assert.That(declarations.Select(static declaration => declaration.Guid)).IsEquivalentTo(guids.Select(static guid => (Guid?)guid), CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
     public async Task Read_ParametersOfWall_HaveTheValuesOfTheProject()
     {
         // Arrange
@@ -108,5 +135,28 @@ internal sealed class RevitParametersTests : DocumentTest
             await Assert.That(level).IsEqualTo(wall.LevelId);
             await Assert.That(((NullValue)comments).Shape).IsEqualTo(NullShape.Text);
         }
+    }
+
+    // A definition file rejects a second parameter with the same name, therefore each parameter has a new file
+    private Guid BindSharedParameter(Wall wall, string name)
+    {
+        File.WriteAllText(_definitionFilePath, string.Empty);
+        Application.SharedParametersFilename = _definitionFilePath;
+#if REVIT2022_OR_GREATER
+        var options = new ExternalDefinitionCreationOptions(name, SpecTypeId.String.Text);
+#else
+        var options = new ExternalDefinitionCreationOptions(name, ParameterType.Text);
+#endif
+        var definition = (ExternalDefinition)Application.OpenSharedParameterFile().Groups.Create("Test group").Definitions.Create(options);
+
+        Change(() =>
+        {
+            var categories = Application.Create.NewCategorySet();
+            categories.Insert(wall.Category);
+
+            return Document.ParameterBindings.Insert(definition, Application.Create.NewInstanceBinding(categories));
+        });
+
+        return definition.GUID;
     }
 }

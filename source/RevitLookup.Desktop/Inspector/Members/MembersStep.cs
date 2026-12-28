@@ -49,7 +49,7 @@ internal sealed partial class MembersStep : InspectorStep
     private readonly RevitSession _session;
     private CancellationTokenSource _commands = new();
     private IReadOnlyList<MemberRow> _members = [];
-    private MemberKey? _requestedMember;
+    private InspectedMember? _requestedMember;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MembersStep" /> class.
@@ -248,10 +248,10 @@ internal sealed partial class MembersStep : InspectorStep
     /// <summary>
     ///     Selects a member when Revit returns the members.
     /// </summary>
-    /// <param name="key">The identifier of the member.</param>
-    public void Find(MemberKey key)
+    /// <param name="member">The member that Revit returned.</param>
+    public void Find(InspectedMember member)
     {
-        _requestedMember = key;
+        _requestedMember = member;
         FindRequestedMember();
     }
 
@@ -509,7 +509,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private void FindRequestedMember()
     {
-        if (IsVisible && _requestedMember is { } key && _members.FirstOrDefault(member => member.Key == key) is { } member)
+        if (IsVisible && _requestedMember is { } requestedMember && _members.FirstOrDefault(member => member.Key == requestedMember.Key && member.Path == requestedMember.Path) is { } member)
         {
             _requestedMember = null;
             Find(member);
