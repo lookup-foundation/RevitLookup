@@ -1,0 +1,96 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Globalization;
+using RevitLookup.Inspection.Objects;
+
+namespace RevitLookup.Inspection.Members;
+
+/// <summary>
+///     Converts the texts of arguments to the values of the Revit API.
+/// </summary>
+/// <remarks>Only the Revit thread calls the methods.</remarks>
+internal static class RevitArguments
+{
+    /// <summary>
+    ///     Converts the text of an argument.
+    /// </summary>
+    /// <param name="text">The ID or the unique ID of an element, the identifier of a <see cref="ForgeTypeId" />, or the coordinates with commas between them.</param>
+    /// <param name="type">The type of the parameter.</param>
+    /// <param name="document">The document of the elements.</param>
+    /// <returns>The value, or <see langword="null" /> if the text doesn't describe a value of the type.</returns>
+    public static object? Parse(string text, Type type, Document? document)
+    {
+        if (type == typeof(ElementId))
+        {
+            return ParseElementId(text);
+        }
+
+        if (type == typeof(ForgeTypeId))
+        {
+            return new ForgeTypeId(text);
+        }
+
+        if (type == typeof(XYZ))
+        {
+            return ParseCoordinates(text) is [var x, var y, var z] ? new XYZ(x, y, z) : null;
+        }
+
+        if (type == typeof(UV))
+        {
+            return ParseCoordinates(text) is [var u, var v] ? new UV(u, v) : null;
+        }
+
+        if (document is null || !typeof(Element).IsAssignableFrom(type))
+        {
+            return null;
+        }
+
+        var element = FindElement(text, document);
+
+        return type.IsInstanceOfType(element) ? element : null;
+    }
+
+    /// <summary>
+    ///     Finds an element.
+    /// </summary>
+    /// <param name="text">The ID or the unique ID of the element.</param>
+    /// <param name="document">The document of the element.</param>
+    /// <returns>The element, or <see langword="null" /> if the document doesn't contain it.</returns>
+    public static Element? FindElement(string text, Document document)
+    {
+        return ParseElementId(text) is { } elementId ? document.GetElement(elementId) : document.GetElement(text);
+    }
+
+    private static ElementId? ParseElementId(string text)
+    {
+        return long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) ? value.ToElementId() : null;
+    }
+
+    private static double[] ParseCoordinates(string text)
+    {
+        var parts = text.Split(',');
+        var coordinates = new double[parts.Length];
+
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (!double.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out coordinates[i]))
+            {
+                return [];
+            }
+        }
+
+        return coordinates;
+    }
+}

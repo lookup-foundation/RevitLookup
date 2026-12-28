@@ -1,0 +1,253 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Globalization;
+using System.Reflection;
+using LookupEngine.Abstractions.Configuration;
+using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Inspection;
+using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
+
+namespace RevitLookup.Tests.Inspection.Model;
+
+/// <summary>
+///     Represents a model whose elements are objects of .NET.
+/// </summary>
+/// <param name="descriptors">The descriptors of the types.</param>
+internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<SampleDocument>
+{
+    private const double MillimetersInFoot = 304.8;
+
+    private readonly List<SampleDocument> _documents = [];
+
+    /// <inheritdoc />
+    public event EventHandler? DocumentClosed;
+
+    /// <summary>
+    ///     Gets or sets the messages of Revit that roll back the next transaction.
+    /// </summary>
+    public IReadOnlyList<string> RejectionMessages { get; set; } = [];
+
+    /// <summary>
+    ///     Gets the documents of the transactions with their results.
+    /// </summary>
+    public List<(SampleDocument Document, bool IsCommitted)> Transactions { get; } = [];
+
+    /// <summary>
+    ///     Gets the elements whose commands were checked.
+    /// </summary>
+    public List<SampleElement> CheckedElements { get; } = [];
+
+    /// <inheritdoc />
+    public DescriptorMap Descriptors { get; } = descriptors;
+
+    /// <inheritdoc />
+    public SampleDocument? ActiveDocument => _documents.Count > 0 ? _documents[0] : null;
+
+    /// <summary>
+    ///     Opens a document.
+    /// </summary>
+    /// <param name="id">The identifier of the document.</param>
+    /// <returns>The document. The first one is active.</returns>
+    public SampleDocument OpenDocument(string id)
+    {
+        var document = new SampleDocument(id);
+        _documents.Add(document);
+
+        return document;
+    }
+
+    /// <summary>
+    ///     Closes a document.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    public void CloseDocument(SampleDocument document)
+    {
+        document.IsOpen = false;
+        _documents.Remove(document);
+        DocumentClosed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    public SampleDocument? FindDocument(string documentId)
+    {
+        return _documents.Find(document => document.Id == documentId);
+    }
+
+    /// <inheritdoc />
+    public string GetDocumentId(SampleDocument document)
+    {
+        return document.Id;
+    }
+
+    /// <inheritdoc />
+    public bool IsOpen(SampleDocument document)
+    {
+        return document.IsOpen;
+    }
+
+    /// <inheritdoc />
+    public SampleDocument? GetDocument(object value)
+    {
+        return value as SampleDocument ?? (value as SampleElement)?.Document;
+    }
+
+    /// <inheritdoc />
+    public object? FindPathStart(string name, SampleDocument? document)
+    {
+        if (name == "Document")
+        {
+            return document;
+        }
+
+        return document is not null && long.TryParse(name, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var elementId) ? FindElement(document, elementId) : null;
+    }
+
+    /// <inheritdoc />
+    public string? GetPathStart(object value)
+    {
+        return value switch
+        {
+            SampleDocument => "Document",
+            SampleElement element => element.Id.ToString(CultureInfo.InvariantCulture),
+            _ => null
+        };
+    }
+
+    /// <inheritdoc />
+    public long? GetElementId(object value)
+    {
+        return (value as SampleElement)?.Id;
+    }
+
+    /// <inheritdoc />
+    public string GetElementName(object element)
+    {
+        return ((SampleElement)element).Name;
+    }
+
+    /// <inheritdoc />
+    public object? FindElement(SampleDocument document, long elementId)
+    {
+        return document.Elements.GetValueOrDefault(elementId);
+    }
+
+    /// <inheritdoc />
+    public bool IsValid(object value)
+    {
+        return value is not SampleLayer { IsValid: false };
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<ObjectAction> GetActions(object value, SampleDocument? document)
+    {
+        if (value is not SampleElement element)
+        {
+            return [];
+        }
+
+        CheckedElements.Add(element);
+
+        return [new ObjectAction { Id = "delete", Name = "Delete", CanExecute = document is { IsOpen: true }, ChangesModel = true }];
+    }
+
+    /// <inheritdoc />
+    public PreviewKind? GetPreviewKind(Descriptor? descriptor)
+    {
+        return descriptor is SampleWallTypeDescriptor ? PreviewKind.CompoundStructure : null;
+    }
+
+    /// <inheritdoc />
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, SampleDocument document)
+    {
+        return descriptor is not SampleWallTypeDescriptor { WallType: var wallType } ? null : new CompoundStructurePreview
+        {
+            Layers = wallType.Layers.ConvertAll(static layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * MillimetersInFoot })
+        };
+    }
+
+    /// <inheritdoc />
+    public InspectedValue? ConvertValue(object value)
+    {
+        return value is SampleColor ? new ColorValue { Hex = "#336699", Text = "#336699" } : null;
+    }
+
+    /// <inheritdoc />
+    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document)
+    {
+        return owner is not SampleLength ? null : new QuantityValue { Value = value * MillimetersInFoot, Unit = "mm", InternalValue = value, Text = $"{(value * MillimetersInFoot).ToString("G15", CultureInfo.InvariantCulture)} mm" };
+    }
+
+    /// <inheritdoc />
+    public bool IsColor(Type type)
+    {
+        return type == typeof(SampleColor);
+    }
+
+    /// <inheritdoc />
+    public object? ParseArgument(string text, Type type, SampleDocument? document)
+    {
+        return type == typeof(SampleElement) ? FindPathStart(text, document) : null;
+    }
+
+    /// <inheritdoc />
+    public bool IsTransactionRequired(Exception exception)
+    {
+        return exception is SampleTransactionException;
+    }
+
+    /// <inheritdoc />
+    public void RunInTransaction(SampleDocument document, string name, Func<bool> call)
+    {
+        var walls = document.Elements.Values.OfType<SampleWall>().ToList();
+        walls.ForEach(static wall => wall.IsInTransaction = true);
+        var isCommitted = call.Invoke() && RejectionMessages.Count == 0;
+        walls.ForEach(static wall => wall.IsInTransaction = false);
+        Transactions.Add((document, isCommitted));
+
+        if (RejectionMessages.Count > 0)
+        {
+            throw new ContractException(new RevitRejectedError { Messages = RejectionMessages });
+        }
+    }
+}
+
+/// <summary>
+///     Describes an object by functions that a test defines.
+/// </summary>
+/// <param name="configure">The function that adds the members.</param>
+internal sealed class ConfiguredDescriptor(Action<IMemberConfigurator> configure) : Descriptor, IDescriptorConfigurator
+{
+    /// <inheritdoc />
+    public void Configure(IMemberConfigurator configuration)
+    {
+        configure.Invoke(configuration);
+    }
+}
+
+/// <summary>
+///     Describes a type of walls, which has a drawing.
+/// </summary>
+/// <param name="wallType">The type of walls.</param>
+internal sealed class SampleWallTypeDescriptor(SampleWallType wallType) : Descriptor
+{
+    /// <summary>
+    ///     Gets the type of walls.
+    /// </summary>
+    public SampleWallType WallType { get; } = wallType;
+}

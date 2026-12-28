@@ -17,6 +17,7 @@ using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Threading;
 
 namespace RevitLookup.Sessions;
 
@@ -28,7 +29,9 @@ internal sealed class RevitSession : ISession
 {
     private readonly Dictionary<int, string> _closingDocuments = [];
     private readonly string _language;
+    private readonly List<(string Id, Document Document)> _nestedDocuments = [];
     private readonly List<(string Id, Document Document)> _openDocuments = [];
+    private readonly RevitQueue _queue;
     private readonly string _revitVersion;
 
     private int _lastDocumentNumber;
@@ -38,14 +41,16 @@ internal sealed class RevitSession : ISession
     ///     Initializes a new instance of the <see cref="RevitSession" /> class.
     /// </summary>
     /// <param name="application">The application that opens the documents.</param>
+    /// <param name="queue">The queue that reports the reason for the wait of the requests.</param>
     /// <remarks>The add-in creates the session when Revit starts, before the first document opens.</remarks>
-    public RevitSession(UIControlledApplication application)
+    public RevitSession(UIControlledApplication application, RevitQueue queue)
     {
         var controlledApplication = application.ControlledApplication;
 
+        _queue = queue;
         _revitVersion = controlledApplication.VersionNumber;
         _language = GetLanguageTag(controlledApplication.Language);
-        _state = CreateState();
+        _state = ReadState();
 
         controlledApplication.DocumentCreated += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
         controlledApplication.DocumentOpened += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
@@ -55,9 +60,11 @@ internal sealed class RevitSession : ISession
 #if REVIT2024_OR_GREATER
         application.ThemeChanged += (_, _) => UpdateState();
 #endif
+        queue.WaitReasonChanged += (_, _) => RaiseStateChanged();
     }
 
     /// <inheritdoc />
+    /// <remarks>The Revit thread or the thread pool raises the event.</remarks>
     public event EventHandler<SessionState>? StateChanged;
 
     // TODO: Raise the event when the commands on the ribbon open the window
@@ -67,6 +74,12 @@ internal sealed class RevitSession : ISession
         add { }
         remove { }
     }
+
+    /// <summary>
+    ///     An event that is raised after a document closed.
+    /// </summary>
+    /// <remarks>The Revit thread raises the event.</remarks>
+    public event EventHandler? DocumentClosed;
 
     /// <inheritdoc />
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
@@ -97,6 +110,42 @@ internal sealed class RevitSession : ISession
         });
     }
 
+    /// <summary>
+    ///     Finds an open document.
+    /// </summary>
+    /// <param name="documentId">The identifier of the document.</param>
+    /// <returns>The document, or <see langword="null" /> if no open document has the identifier.</returns>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    public Document? FindDocument(string documentId)
+    {
+        return _openDocuments
+            .Concat(_nestedDocuments)
+            .FirstOrDefault(openDocument => openDocument.Id == documentId && openDocument.Document.IsValidObject)
+            .Document;
+    }
+
+    /// <summary>
+    ///     Returns the identifier of a document.
+    /// </summary>
+    /// <param name="document">An open document, or a document that another one links or edits.</param>
+    /// <returns>The identifier, which doesn't change until the document closes.</returns>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    public string GetDocumentId(Document document)
+    {
+        var id = _openDocuments
+            .Concat(_nestedDocuments)
+            .FirstOrDefault(openDocument => openDocument.Document.IsValidObject && openDocument.Document.Equals(document))
+            .Id;
+
+        if (id is null)
+        {
+            id = $"d:{++_lastDocumentNumber}";
+            _nestedDocuments.Add((id, document));
+        }
+
+        return id;
+    }
+
     private void OnApplicationDocumentClosing(object? sender, DocumentClosingEventArgs eventArgs)
     {
         // The arguments of the next event contain only the identifier, because the document doesn't exist
@@ -108,7 +157,9 @@ internal sealed class RevitSession : ISession
         if (_closingDocuments.Remove(eventArgs.DocumentId, out var id) && eventArgs.Status is RevitAPIEventStatus.Succeeded)
         {
             _openDocuments.RemoveAll(openDocument => openDocument.Id == id);
+            _nestedDocuments.RemoveAll(static nestedDocument => !nestedDocument.Document.IsValidObject);
             UpdateState();
+            DocumentClosed?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -116,18 +167,46 @@ internal sealed class RevitSession : ISession
     {
         if (status is RevitAPIEventStatus.Succeeded)
         {
-            _openDocuments.Add(($"d:{++_lastDocumentNumber}", document));
+            // A nested document already has an identifier when the person opens it
+            var id = GetDocumentId(document);
+            _nestedDocuments.RemoveAll(nestedDocument => nestedDocument.Id == id);
+            _openDocuments.Add((id, document));
             UpdateState();
         }
     }
 
     private void UpdateState()
     {
-        _state = CreateState();
-        StateChanged?.Invoke(this, _state);
+        _state = ReadState();
+        RaiseStateChanged();
     }
 
-    private SessionState CreateState()
+    /// <summary>
+    ///     Raises <see cref="StateChanged" /> with the last state and the wait of the queue.
+    /// </summary>
+    /// <remarks>Any thread can call the method, because it doesn't call the Revit API.</remarks>
+    private void RaiseStateChanged()
+    {
+        SessionState state;
+
+        // Another thread can raise a later state during the call, so the last raised state is the current one
+        do
+        {
+            state = GetCurrentState();
+            StateChanged?.Invoke(this, state);
+        } while (state != GetCurrentState());
+    }
+
+    private SessionState GetCurrentState()
+    {
+        return _state with { WaitReason = _queue.WaitReason };
+    }
+
+    /// <summary>
+    ///     Reads the documents and the theme from Revit.
+    /// </summary>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    private SessionState ReadState()
     {
         return new SessionState
         {

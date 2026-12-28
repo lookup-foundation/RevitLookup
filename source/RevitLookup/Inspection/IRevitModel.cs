@@ -1,0 +1,188 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Reflection;
+using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
+
+namespace RevitLookup.Inspection;
+
+/// <summary>
+///     Defines a contract that finds the objects of Revit and converts the values of its API.
+/// </summary>
+/// <typeparam name="TDocument">The type of a document.</typeparam>
+/// <remarks>Only the Revit thread calls the methods.</remarks>
+internal interface IRevitModel<TDocument> where TDocument : class
+{
+    /// <summary>
+    ///     An event that is raised after a document closed.
+    /// </summary>
+    event EventHandler? DocumentClosed;
+
+    /// <summary>
+    ///     Gets the descriptors of the types.
+    /// </summary>
+    DescriptorMap Descriptors { get; }
+
+    /// <summary>
+    ///     Gets the active document, or <see langword="null" /> if no document is open.
+    /// </summary>
+    TDocument? ActiveDocument { get; }
+
+    /// <summary>
+    ///     Finds an open document.
+    /// </summary>
+    /// <param name="documentId">The identifier of the document.</param>
+    /// <returns>The document, or <see langword="null" /> if no open document has the identifier.</returns>
+    TDocument? FindDocument(string documentId);
+
+    /// <summary>
+    ///     Returns the identifier of a document.
+    /// </summary>
+    /// <param name="document">The open document, or a document that another one links.</param>
+    /// <returns>The identifier of the document.</returns>
+    string GetDocumentId(TDocument document);
+
+    /// <summary>
+    ///     Checks whether a document is open.
+    /// </summary>
+    /// <param name="document">The document to check.</param>
+    /// <returns><see langword="true" /> if the document is open; otherwise, <see langword="false" />.</returns>
+    bool IsOpen(TDocument document);
+
+    /// <summary>
+    ///     Returns the document of an object.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <returns>The document, or <see langword="null" /> if the object has none.</returns>
+    TDocument? GetDocument(object value);
+
+    /// <summary>
+    ///     Finds the object that the first name of a path selects.
+    /// </summary>
+    /// <param name="name">The ID or the unique ID of an element, or the name of an object of the session.</param>
+    /// <param name="document">The document of the path.</param>
+    /// <returns>The object, or <see langword="null" /> if the name selects none.</returns>
+    object? FindPathStart(string name, TDocument? document);
+
+    /// <summary>
+    ///     Returns the name that selects an object at the start of a path.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <returns>The name, or <see langword="null" /> if only a member returns the object.</returns>
+    string? GetPathStart(object value);
+
+    /// <summary>
+    ///     Returns the ID of an element.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <returns>The ID, or <see langword="null" /> if the object isn't an element of a document.</returns>
+    long? GetElementId(object value);
+
+    /// <summary>
+    ///     Returns the name of an element.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The name, which can be empty.</returns>
+    string GetElementName(object element);
+
+    /// <summary>
+    ///     Finds an element.
+    /// </summary>
+    /// <param name="document">The document of the element.</param>
+    /// <param name="elementId">The ID of the element.</param>
+    /// <returns>The element, or <see langword="null" /> if the document doesn't contain it.</returns>
+    object? FindElement(TDocument document, long elementId);
+
+    /// <summary>
+    ///     Checks whether an object exists in Revit.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <returns><see langword="false" /> if Revit deleted the object; otherwise, <see langword="true" />.</returns>
+    bool IsValid(object value);
+
+    /// <summary>
+    ///     Returns the commands of an object and checks their conditions.
+    /// </summary>
+    /// <param name="value">The object that a person selected.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The commands, or an empty list if the object has none.</returns>
+    IReadOnlyList<ObjectAction> GetActions(object value, TDocument? document);
+
+    /// <summary>
+    ///     Returns the kind of the drawing of an object.
+    /// </summary>
+    /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
+    /// <returns>The kind, or <see langword="null" /> if the object has no drawing.</returns>
+    PreviewKind? GetPreviewKind(Descriptor? descriptor);
+
+    /// <summary>
+    ///     Reads the data of the drawing of an object.
+    /// </summary>
+    /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The data, or <see langword="null" /> if the object has no drawing.</returns>
+    ObjectPreview? ReadPreview(Descriptor? descriptor, TDocument document);
+
+    /// <summary>
+    ///     Converts a value of a Revit type that has its own kind in the contract.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The converted value, or <see langword="null" /> if the contract has no kind for the type.</returns>
+    InspectedValue? ConvertValue(object value);
+
+    /// <summary>
+    ///     Converts a number to the unit of the document.
+    /// </summary>
+    /// <param name="value">The number in the internal unit.</param>
+    /// <param name="owner">The object that returned the number.</param>
+    /// <param name="member">The member that returned the number.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The converted number, or <see langword="null" /> if Revit doesn't define a specification for the member.</returns>
+    QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, TDocument? document);
+
+    /// <summary>
+    ///     Checks whether a type represents a color.
+    /// </summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true" /> if the type represents a color; otherwise, <see langword="false" />.</returns>
+    bool IsColor(Type type);
+
+    /// <summary>
+    ///     Converts the text of an argument to a value of a Revit type.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="type">The type of the parameter.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The value, or <see langword="null" /> if the text doesn't describe a value of the type.</returns>
+    object? ParseArgument(string text, Type type, TDocument? document);
+
+    /// <summary>
+    ///     Checks whether Revit rejected a call because no transaction is open.
+    /// </summary>
+    /// <param name="exception">The exception of the call.</param>
+    /// <returns><see langword="true" /> if the call requires a transaction; otherwise, <see langword="false" />.</returns>
+    bool IsTransactionRequired(Exception exception);
+
+    /// <summary>
+    ///     Runs a call in a transaction.
+    /// </summary>
+    /// <param name="document">The document that the call changes.</param>
+    /// <param name="name">The name of the transaction.</param>
+    /// <param name="call">The call, which returns <see langword="true" /> to commit the transaction.</param>
+    /// <exception cref="Contracts.Errors.ContractException">Revit rolled back the transaction.</exception>
+    void RunInTransaction(TDocument document, string name, Func<bool> call);
+}

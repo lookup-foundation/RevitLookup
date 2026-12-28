@@ -19,7 +19,9 @@ using Nice3point.Revit.Toolkit.External;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Desktop;
+using RevitLookup.Inspection;
 using RevitLookup.Sessions;
+using RevitLookup.Threading;
 
 namespace RevitLookup;
 
@@ -31,6 +33,7 @@ public sealed class Application : ExternalApplication
 {
     private DesktopLauncher? _desktopLauncher;
     private ILoggerFactory? _loggerFactory;
+    private RevitQueue? _queue;
 
     /// <inheritdoc />
     public override void OnStartup()
@@ -39,22 +42,32 @@ public sealed class Application : ExternalApplication
             .AddRevitJournal(Application.ControlledApplication)
             .AddFilter<RevitJournalLoggerProvider>(category: null, LogLevel.Error));
 
-        var contracts = new AddinContracts
-        {
-            Session = new RevitSession(Application)
-        };
+        _queue = new RevitQueue(new RevitThread(Application.MainWindowHandle), TimeProvider.System);
+        var session = new RevitSession(Application, _queue);
+        var model = new RevitModel(session);
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
-        _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), contracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
+        _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
         _desktopLauncher.Failed += DesktopFailureDialog.OnDesktopLauncherFailed;
 
         _ = Task.Run(() => _desktopLauncher.StartAsync(CancellationToken.None));
+        return;
+
+        AddinContracts CreateContracts()
+        {
+            return new AddinContracts
+            {
+                Session = session,
+                Inspection = new RevitInspection<Document>(_queue, model, TimeProvider.System)
+            };
+        }
     }
 
     /// <inheritdoc />
     public override void OnShutdown()
     {
         _desktopLauncher?.Dispose();
+        _queue?.Dispose();
         _loggerFactory?.Dispose();
     }
 }

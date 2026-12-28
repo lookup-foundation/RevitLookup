@@ -13,11 +13,13 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Nerdbank.Streams;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Pipes;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Playground.Model.Elements;
 
@@ -25,6 +27,8 @@ namespace RevitLookup.Playground.Tests;
 
 internal sealed class EmulatedAddinTests
 {
+    private const string Wall = "875211";
+
     [Test]
     public async Task Contracts_NamedPipe_ShowSampleModel(CancellationToken cancellationToken)
     {
@@ -53,5 +57,43 @@ internal sealed class EmulatedAddinTests
             await Assert.That(members.Objects[0].Members[0].State).IsEqualTo(MemberState.Evaluated);
             await Assert.That(members.Objects[0].Members[0].Value).IsTypeOf<QuantityValue>();
         }
+    }
+
+    [Test]
+    public async Task Contracts_SecondConnection_ShowSampleModel(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var addin = new EmulatedAddin(2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+        var windowRequest = new TaskCompletionSource<WindowRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var (firstServer, firstClient) = Connect(addin);
+        await firstClient.InitializeAsync(cancellationToken);
+        var firstWall = await firstClient.Inspection.OpenAsync(new OpenObjectRequest { Path = Wall }, cancellationToken);
+        firstClient.Dispose();
+        await firstServer.Completion.WaitAsync(cancellationToken);
+
+        // Act
+        var (server, client) = Connect(addin);
+        client.Session.WindowRequested += (_, request) => windowRequest.TrySetResult(request);
+        var session = await client.InitializeAsync(cancellationToken);
+        var wall = await client.Inspection.OpenAsync(new OpenObjectRequest { Path = Wall }, cancellationToken);
+        addin.Session.RequestWindow([]);
+
+        // Assert
+        using (server)
+        using (client)
+        using (Assert.Multiple())
+        {
+            await Assert.That(session.Documents).Count().IsEqualTo(1);
+            await Assert.That(wall.Element).IsEqualTo(firstWall.Element);
+            await Assert.That((await windowRequest.Task.WaitAsync(cancellationToken)).ObjectIds).IsEmpty();
+        }
+    }
+
+    private static (AddinServer Server, AddinClient Client) Connect(EmulatedAddin addin)
+    {
+        var (addinStream, clientStream) = FullDuplexStream.CreatePair();
+
+        return (AddinServer.Open(addinStream, addin.Contracts, NullLogger.Instance), AddinClient.Open(clientStream, NullLogger.Instance));
     }
 }

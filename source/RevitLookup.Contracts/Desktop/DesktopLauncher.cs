@@ -22,10 +22,10 @@ namespace RevitLookup.Contracts.Desktop;
 ///     Starts the window process of the add-in and observes its connection.
 /// </summary>
 /// <param name="executablePath">The path of <c>RevitLookup.Desktop</c>.</param>
-/// <param name="contracts">The implementations of the contracts.</param>
+/// <param name="createContracts">The function that creates the implementations of the contracts for one connection.</param>
 /// <param name="timeProvider">The clock of the failures.</param>
 /// <param name="logger">The logger of the process and its connection.</param>
-public sealed partial class DesktopLauncher(string executablePath, AddinContracts contracts, TimeProvider timeProvider, ILogger logger) : IDisposable
+public sealed partial class DesktopLauncher(string executablePath, Func<AddinContracts> createContracts, TimeProvider timeProvider, ILogger logger) : IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly DesktopRestartPolicy _restartPolicy = new(timeProvider);
@@ -73,7 +73,7 @@ public sealed partial class DesktopLauncher(string executablePath, AddinContract
             _process = null;
             _process = DesktopProcess.Start(executablePath);
 
-            var connection = await _process.ConnectAsync(contracts, ConnectTimeout, logger, cancellation.Token).ConfigureAwait(false);
+            var connection = await _process.ConnectAsync(createContracts, ConnectTimeout, logger, cancellation.Token).ConfigureAwait(false);
             ProcessId = _process.Id;
             LogConnected(_process.Id);
             _ = ObserveAsync(connection);

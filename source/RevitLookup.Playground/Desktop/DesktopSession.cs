@@ -132,7 +132,8 @@ internal sealed class DesktopSession : IDisposable
 
     private DesktopLauncher CreateLauncher()
     {
-        var launcher = new DesktopLauncher(_executablePath, Addin.Contracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>());
+        var contracts = Addin.Contracts;
+        var launcher = new DesktopLauncher(_executablePath, () => contracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>());
         launcher.Failed += (_, eventArgs) => Failed?.Invoke(this, eventArgs);
 
         return launcher;

@@ -16,7 +16,7 @@ The window and the command line are separate processes that exchange data with t
 * Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
 * Develop the window against `RevitLookup.Playground`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
 * Version the contracts. A test fixes the names of their methods and fields.
-* Never check for a type of the Revit API outside a descriptor or a command.
+* Check for a type of the Revit API only in a descriptor, in a command, or in `RevitLookup/Inspection`. `RevitLookup/Inspection` finds the elements and converts the values that have their own kind in the contracts.
 * Add a command to `RevitActions` if it requires only `RevitAPI.dll`, and to `RevitUiActions` if it requires the interface of Revit.
 * Check the condition of a command only for the object that a person selects, never for each row of a tree.
 * A descriptor disables a member only if the member waits for the user, closes the document, changes the document, or invalidates the object.
@@ -85,7 +85,9 @@ Never change the following identifiers:
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages.
 * `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, and the types and the commands that the descriptors describe.
-* `tests/RevitLookup.Descriptors.Tests` — the descriptors in a real Revit.
+* `tests/RevitLookup.Tests` — the logic of the add-in that does not call the Revit API: the queue of the Revit thread, the open objects, and the values.
+* `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members.
+* `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, and the queue in a real Revit.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the keys, the themes, the settings, and the place of the window.
 * `tests/RevitLookup.Playground.Tests` — the generated model, the contracts of the emulator, and the control panel.

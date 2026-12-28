@@ -64,5 +64,6 @@ public sealed record InspectedObject
     /// <summary>
     ///     Gets or initializes the commands of the object.
     /// </summary>
+    /// <remarks>If a request describes several objects, the list is empty, because the condition of a command reads the model.</remarks>
     public required IReadOnlyList<ObjectAction> Actions { get; init; }
 }

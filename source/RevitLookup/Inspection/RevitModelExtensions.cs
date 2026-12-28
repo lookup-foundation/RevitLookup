@@ -1,0 +1,51 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Inspection.Objects;
+
+namespace RevitLookup.Inspection;
+
+/// <summary>
+///     Provides extension methods for <see cref="IRevitModel{TDocument}" />.
+/// </summary>
+internal static class RevitModelExtensions
+{
+    /// <summary>
+    ///     Defines extensions for <see cref="IRevitModel{TDocument}" />.
+    /// </summary>
+    /// <typeparam name="TDocument">The type of a document.</typeparam>
+    /// <param name="model">The model.</param>
+    extension<TDocument>(IRevitModel<TDocument> model) where TDocument : class
+    {
+        /// <summary>
+        ///     Checks that Revit contains the object of a request.
+        /// </summary>
+        /// <param name="source">The object.</param>
+        /// <exception cref="ContractException">The document of the object is closed, or Revit deleted the object.</exception>
+        /// <remarks>Between two portions, the person can delete the object and close its document.</remarks>
+        public void EnsureExists(InspectedSource<TDocument> source)
+        {
+            if (source.Document is not null && !model.IsOpen(source.Document))
+            {
+                throw new ContractException(new DocumentClosedError());
+            }
+
+            if (!model.IsValid(source.Value))
+            {
+                throw new ContractException(new ObjectDeletedError());
+            }
+        }
+    }
+}
