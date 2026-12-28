@@ -91,7 +91,7 @@ internal sealed class IdentifierElementsTests
     }
 
     [Test]
-    public async Task Count_BusyRevit_ShowsPlaceAndPermitsSelection(CancellationToken cancellationToken)
+    public async Task Count_BlockedRevit_ShowsPlaceAndPermitsSelection(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);

@@ -149,7 +149,11 @@
                         Binding="{Binding Order}"
                         CustomSortComparer="{x:Static modules:ModuleRow.OrderComparer}"
                         Header="Order" />
-                    <DataGridTemplateColumn Width="246*" CustomSortComparer="{x:Static modules:ModuleRow.PathComparer}" Header="Path">
+                    <DataGridTemplateColumn
+                        Width="246*"
+                        CanUserSort="True"
+                        CustomSortComparer="{x:Static modules:ModuleRow.PathComparer}"
+                        Header="Path">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="modules:ModuleRow">
                                 <TextBlock

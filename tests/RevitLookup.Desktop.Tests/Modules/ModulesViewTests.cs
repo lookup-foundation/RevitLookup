@@ -27,7 +27,9 @@ using RevitLookup.Desktop.Modules;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Modules;
@@ -139,6 +141,24 @@ internal sealed class ModulesViewTests
         var versions = ReadRows(window).Select(static row => Version.Parse(row.Module.Version)).ToArray();
         await Assert.That(versions).IsInOrder();
         await Assert.That(versions.Distinct().Count()).IsGreaterThan(1);
+    }
+
+    [Test]
+    public async Task Sorting_PathHeader_SortsModules(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        var header = window.FindVisible<DataGridColumnHeader>().Single(static header => header.Content is "Path");
+
+        // Act
+        window.Click(header);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var rows = ReadRows(window).ToArray();
+        await Assert.That(rows).IsEquivalentTo(rows.Order(Comparer<ModuleRow>.Create(ModuleRow.PathComparer.Compare)), CollectionOrdering.Matching);
+        await Assert.That(rows.Select(static row => row.Module.Path).Distinct().Count()).IsGreaterThan(1);
     }
 
     [Test]

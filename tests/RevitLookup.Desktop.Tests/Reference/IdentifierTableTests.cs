@@ -94,7 +94,7 @@ internal sealed class IdentifierTableTests
     }
 
     [Test]
-    public async Task Open_BusyRevit_ShowsNamesBeforeLabels(CancellationToken cancellationToken)
+    public async Task Open_BlockedRevit_ShowsNamesBeforeLabels(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);

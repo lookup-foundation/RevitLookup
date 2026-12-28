@@ -175,6 +175,7 @@
                     <DataGrid.Columns>
                         <DataGridTemplateColumn
                             Width="Auto"
+                            CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.EnabledComparer}"
                             Header="On"
                             IsReadOnly="True">
@@ -196,6 +197,7 @@
                         <DataGridTemplateColumn
                             Width="*"
                             MinWidth="150"
+                            CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.SectionComparer}"
                             Header="Section"
                             IsReadOnly="True">
@@ -212,6 +214,7 @@
                         </DataGridTemplateColumn>
                         <DataGridTemplateColumn
                             Width="2*"
+                            CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.NameComparer}"
                             Header="Name"
                             IsReadOnly="True">
@@ -226,7 +229,11 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="3*" CustomSortComparer="{x:Static revitIni:EntryRow.ValueComparer}" Header="Value">
+                        <DataGridTemplateColumn
+                            Width="3*"
+                            CanUserSort="True"
+                            CustomSortComparer="{x:Static revitIni:EntryRow.ValueComparer}"
+                            Header="Value">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="revitIni:EntryRow">
                                     <UniformGrid Rows="1">
@@ -258,6 +265,7 @@
                         </DataGridTemplateColumn>
                         <DataGridTemplateColumn
                             Width="2*"
+                            CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.DefaultValueComparer}"
                             Header="Default"
                             IsReadOnly="True">
