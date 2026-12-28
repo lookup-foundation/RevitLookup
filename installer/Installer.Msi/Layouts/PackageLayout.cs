@@ -71,6 +71,7 @@ public static class PackageLayout
 
             project.ShareLauncher(scope);
             project.SeparateComponents(scope);
+            project.RegisterVersion(manifest, scope);
             project.AddCustomActions(manifest.CustomActionsLibrary, manifest.AddinDirectoryId, scope);
 
             return project;

@@ -70,6 +70,7 @@ Never change the following identifiers:
 | Installer              | `UpgradeCodes` in [build/appsettings.json](build/appsettings.json), a separate one for each version of Revit                                           |
 | Features               | `RevitLookup` and `CommandLine` in [FeatureLayout.cs](installer/Installer.Msi/Layouts/FeatureLayout.cs). An update finds the selected features by them |
 | Launcher               | The component codes and the folders in [LauncherLayout.cs](installer/Installer.Msi/Layouts/LauncherLayout.cs), the same for every version of Revit     |
+| Installed versions     | The registry key in [VersionLayout.cs](installer/Installer.Msi/Layouts/VersionLayout.cs). The launcher finds the command line of each version by it    |
 | Files of a release     | `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi`. The released version finds its update by these names                 |
 | Version                | The major number is the version of Revit. `Versions` in [build/appsettings.json](build/appsettings.json) lists the last released versions              |
 | Packages of WinGet     | `LookupFoundation.RevitLookup.<version of Revit>`                                                                                                      |
