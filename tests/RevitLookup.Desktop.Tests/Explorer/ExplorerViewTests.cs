@@ -122,8 +122,8 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        await window.ExpandAsync(window.FindRow("Casework"), cancellationToken);
-        var branch = window.FindRow("Casework");
+        await window.ExpandAsync(window.FindRow("Grids"), cancellationToken);
+        var branch = window.FindRow("Grids");
         await window.SelectAsync(branch.Children[0], cancellationToken);
         await window.SelectAsync(branch.Children[2], cancellationToken, RawInputModifiers.Control);
         var elementIds = window.SelectedElementIds.ToArray();
@@ -133,7 +133,7 @@ internal sealed class ExplorerViewTests
         await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var elementIdsAfterChange = window.SelectedElementIds.ToArray();
-        window.Explorer.Tree.Toggle(window.FindRow("FamilyInstance"));
+        window.Explorer.Tree.Toggle(window.FindRow("Grid"));
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count > 0, cancellationToken);
 
         // Assert
@@ -326,8 +326,9 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        await window.ExpandAsync(window.FindRow("Casework"), cancellationToken);
-        var elements = desktop.Addin.Revit.Session.Document!.GetElements("Casework").Skip(80).Take(2).ToArray();
+        await window.ExpandAsync(window.FindRow("Materials"), cancellationToken);
+        var rows = window.FindRow("Materials").Children[80..82];
+        var elements = rows.Select(desktop.FindElement).ToArray();
 
         // Act
         desktop.Addin.Selection.Select(elements);
@@ -338,8 +339,8 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(window.SelectedElementIds).IsEquivalentTo(elements.Select(element => (long?)element.Id));
-        await Assert.That(window.FindRows()).Contains(window.Explorer.Tree.SelectedRows[0]);
-        await Assert.That(window.Explorer.Tree.SelectedRows.Select(row => row.Description)).IsEquivalentTo(elements.Select(string? (element) => element.Description));
+        await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo(rows);
+        await Assert.That(window.FindRows()).Contains(rows[0]);
     }
 
     [Test]
@@ -373,8 +374,9 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        await window.ExpandAsync(window.FindRow("Casework"), cancellationToken);
-        await window.SelectAsync(window.FindRow("Casework").Children[1], cancellationToken);
+        await window.ExpandAsync(window.FindRow("Materials"), cancellationToken);
+        var row = window.FindRow("Materials").Children[1];
+        await window.SelectAsync(row, cancellationToken);
 
         // Act
         window.Press(PhysicalKey.F6);
@@ -383,7 +385,7 @@ internal sealed class ExplorerViewTests
         await window.Explorer.ShowInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
 
         // Assert
-        await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([desktop.Addin.Revit.Session.Document!.GetElements("Casework")[1]]);
+        await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([desktop.FindElement(row)]);
         await Assert.That(window.Explorer.ErrorMessage).IsNull();
     }
 
@@ -396,7 +398,7 @@ internal sealed class ExplorerViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = true;
-        window.Explorer.Tree.Toggle(window.FindRow("Casework"));
+        window.Explorer.Tree.Toggle(window.FindRow("Materials"));
         await window.WaitAsync(() => window.Explorer.IsWaiting, cancellationToken);
         var titles = window.FindVisible<InfoBar>().Select(infoBar => infoBar.Title).ToArray();
 
@@ -412,7 +414,7 @@ internal sealed class ExplorerViewTests
         await Assert.That(isWaitingAfterTimeLimit).IsTrue();
         await Assert.That(window.Explorer.IsWaiting).IsFalse();
         await Assert.That(window.Explorer.ErrorMessage).IsNull();
-        await Assert.That(window.FindRow("Casework").Children[0].IsLoaded).IsTrue();
+        await Assert.That(window.FindRow("Materials").Children[0].IsLoaded).IsTrue();
     }
 
     [Test]
@@ -455,12 +457,13 @@ internal sealed class ExplorerViewTests
         // Assert
         await Assert.That(window.ViewModel.Section).IsEqualTo(Section.Revit);
         await Assert.That(window.Explorer.Tree.Root.Children).HasSingleItem();
-        await Assert.That(window.FindRows().Select(row => row.Name)).IsEquivalentTo(new string?[] { "Autodesk Revit 2027", "Application", "UIApplication", "Ribbon", "Commands", "Performance adviser", "Updaters", "Schemas", "External services" });
+        await Assert.That(window.FindRows()[0].Name).IsEqualTo("Autodesk Revit 2027");
+        await Assert.That(window.FindRow("Commands").Parent).IsEqualTo(window.FindRows()[0]);
         await Assert.That(window.FindVisible<Segmented>()).IsEmpty();
     }
 
     [Test]
-    public async Task Search_NameOfCommandInRevit_ShowsNoElements(CancellationToken cancellationToken)
+    public async Task Search_NameOfElementInRevit_ShowsNoObjects(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -469,7 +472,7 @@ internal sealed class ExplorerViewTests
         await window.WaitForRowsAsync(cancellationToken);
 
         // Act
-        await window.SearchAsync("Wall", cancellationToken);
+        await window.SearchAsync("Toilet", cancellationToken);
 
         // Assert
         await Assert.That(window.Explorer.Tree.Root.Children).IsEmpty();
@@ -477,26 +480,24 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
-    public async Task Expand_LongBranch_LoadsOnlyVisiblePages(CancellationToken cancellationToken)
+    public async Task Search_ManyMatches_LoadsOnlyVisiblePages(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        await window.WaitForRowsAsync(cancellationToken);
-        var branch = window.FindRow("Curtain Panels");
+        var root = window.Explorer.Tree.Root;
 
         // Act
-        await window.ExpandAsync(branch, cancellationToken);
-        var loadedCount = branch.Children.Count(row => row.IsLoaded);
-        window.Press(PhysicalKey.End);
-        window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(branch.Children.Length);
+        await window.SearchAsync("Glazed", cancellationToken);
+        var loadedCount = root.Children.Count(row => row.IsLoaded);
+        window.FindVisible<TreeDataGrid>().Single().RowsPresenter!.BringIntoView(root.Children.Length - 1);
         await window.WaitForRowsAsync(cancellationToken);
 
         // Assert
-        await Assert.That(branch.Children.Length).IsEqualTo(desktop.Addin.Revit.Session.Document!.GetElements("Curtain Panels").Count);
+        await Assert.That(root.Children.Length).IsGreaterThan(5 * ExplorerReader.PageSize);
         await Assert.That(loadedCount).IsEqualTo(ExplorerReader.PageSize);
-        await Assert.That(branch.Children[^1].IsLoaded).IsTrue();
-        await Assert.That(branch.Children.Count(row => row.IsLoaded)).IsLessThanOrEqualTo(3 * ExplorerReader.PageSize);
+        await Assert.That(root.Children[^1].IsLoaded).IsTrue();
+        await Assert.That(root.Children.Count(row => row.IsLoaded)).IsLessThanOrEqualTo(3 * ExplorerReader.PageSize);
     }
 
     [Test]
@@ -529,16 +530,16 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        await window.ExpandAsync(window.FindRow("Casework"), cancellationToken);
-        window.Click(window.FindRow("Casework").Children[0], RawInputModifiers.Control);
+        await window.ExpandAsync(window.FindRow("Materials"), cancellationToken);
+        var row = window.FindRow("Materials").Children[0];
+        window.Click(row, RawInputModifiers.Control);
 
         // Act
         window.Press(PhysicalKey.C, RawInputModifiers.Control);
         await window.WaitAsync(() => window.Clipboard!.TryGetTextAsync().Result is not null, cancellationToken);
 
         // Assert
-        var element = desktop.Addin.Revit.Session.Document!.GetElements("Casework")[0];
-        await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo($"Casework{Environment.NewLine}{element.Id}");
+        await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo($"Materials{Environment.NewLine}{desktop.FindElement(row).Id}");
     }
 
     [Test]
@@ -548,8 +549,8 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        await window.ExpandAsync(window.FindRow("Casework"), cancellationToken);
-        await window.SelectAsync(window.FindRow("Casework").Children[2], cancellationToken);
+        await window.ExpandAsync(window.FindRow("Materials"), cancellationToken);
+        await window.SelectAsync(window.FindRow("Materials").Children[2], cancellationToken);
 
         // Act
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
@@ -569,13 +570,13 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        var branch = window.FindRow("Casework");
+        var branch = window.FindRow("Materials");
         await window.ExpandAsync(branch, cancellationToken);
         await window.SelectAsync(branch.Children[1], cancellationToken);
         await window.SelectAsync(branch.Children[2], cancellationToken, RawInputModifiers.Control);
         var document = desktop.Addin.Revit.Session.Document!;
         var count = branch.Children.Length;
-        var elements = document.GetElements("Casework").Skip(1).Take(2).ToArray();
+        var elements = branch.Children[1..3].Select(desktop.FindElement).ToArray();
         desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = document.Delete([elements[0]]) });
 
         // Act

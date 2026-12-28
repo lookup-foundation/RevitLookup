@@ -12,18 +12,19 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Model.Elements;
 
 namespace RevitLookup.Desktop.Tests.Explorer;
 
 /// <summary>
-///     Contains extension members for <see cref="MainWindow" /> to use its tree as a person.
+///     Contains extension members for <see cref="MainWindow" /> and <see cref="ConnectedDesktop" /> to use the tree as a person.
 /// </summary>
 internal static class ExplorerExtensions
 {
@@ -151,6 +152,23 @@ internal static class ExplorerExtensions
             window.Press(PhysicalKey.Enter);
             await window.Explorer.OpenMatchCommand.ExecutionTask!.WaitAsync(cancellationToken);
             ConnectedDesktop.Settle();
+        }
+    }
+
+    /// <summary>
+    ///     Defines extensions for <see cref="ConnectedDesktop" />.
+    /// </summary>
+    /// <param name="desktop">The window process with the emulated Revit.</param>
+    extension(ConnectedDesktop desktop)
+    {
+        /// <summary>
+        ///     Finds the element of a row whose text at the right is an element ID.
+        /// </summary>
+        /// <param name="row">The row.</param>
+        /// <returns>The element.</returns>
+        public SampleElement FindElement(ExplorerRow row)
+        {
+            return desktop.Addin.Revit.Session.Document!.FindElement(long.Parse(row.Description!, CultureInfo.InvariantCulture))!;
         }
     }
 }
