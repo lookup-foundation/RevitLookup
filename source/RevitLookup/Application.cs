@@ -47,7 +47,7 @@ public sealed class Application : ExternalApplication
         };
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
-        _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), contracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
+        _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), () => contracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
         _desktopLauncher.Failed += DesktopFailureDialog.OnDesktopLauncherFailed;
 
         _ = Task.Run(() => _desktopLauncher.StartAsync(CancellationToken.None));

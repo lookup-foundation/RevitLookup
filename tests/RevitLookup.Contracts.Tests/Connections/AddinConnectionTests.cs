@@ -164,6 +164,30 @@ internal sealed class AddinConnectionTests
     }
 
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Completion_ClosedConnection_DisposesTheContracts(bool isClosedByClient, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var search = new FakeSearch();
+        using var connection = Connect(new AddinContracts { Session = new FakeSession(), Search = search });
+
+        // Act
+        if (isClosedByClient)
+        {
+            connection.Client.Dispose();
+        }
+        else
+        {
+            connection.Server.Dispose();
+        }
+
+        // Assert
+        await search.Disposed.WaitAsync(cancellationToken);
+        await connection.Server.Completion.WaitAsync(cancellationToken);
+    }
+
+    [Test]
     public async Task StateChanged_RaisedInAddin_IsRaisedInClient(CancellationToken cancellationToken)
     {
         // Arrange

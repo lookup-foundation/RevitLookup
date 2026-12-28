@@ -56,7 +56,7 @@ public sealed class AddinServer : IDisposable
     /// <param name="logger">The logger of the connection.</param>
     /// <returns>The open connection.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="stream" />, <paramref name="contracts" />, or <paramref name="logger" /> is <see langword="null" />.</exception>
-    /// <remarks>The connection disposes the stream.</remarks>
+    /// <remarks>The connection disposes the stream. When the connection ends, it disposes each implementation of <see cref="IDisposable" />.</remarks>
     public static AddinServer Open(Stream stream, AddinContracts contracts, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(stream);
@@ -95,7 +95,7 @@ public sealed class AddinServer : IDisposable
     {
         if (implementation is not null)
         {
-            rpc.AddLocalRpcTarget(RpcTargetMetadata.FromShape<TContract>(), implementation, options: null);
+            rpc.AddLocalRpcTarget(RpcTargetMetadata.FromShape<TContract>(), implementation, new JsonRpcTargetOptions { DisposeOnDisconnect = true });
         }
     }
 #else
@@ -103,7 +103,7 @@ public sealed class AddinServer : IDisposable
     {
         if (implementation is not null)
         {
-            rpc.AddLocalRpcTarget(RpcTargetMetadata.FromInterface(typeof(TContract)), implementation, options: null);
+            rpc.AddLocalRpcTarget(RpcTargetMetadata.FromInterface(typeof(TContract)), implementation, new JsonRpcTargetOptions { DisposeOnDisconnect = true });
         }
     }
 #endif
