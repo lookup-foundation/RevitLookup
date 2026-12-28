@@ -32,7 +32,7 @@ internal sealed class FakeEntryPoints : IRevitEntryPoints
             new EntryPoint("SampleColor", "Application") { Value = new SampleColor() },
             new EntryPoint("UI components", "Ribbon") { Value = _ribbon, Alias = "ComponentManager", ChildLabel = "tab", GetChildren = GetTabs },
             new EntryPoint("Commands", "Commands") { GetChildren = GetCommands },
-            new EntryPoint("Rules", "Rules") { GetChildren = GetRules }
+            new EntryPoint("Performance adviser", "PerformanceAdviser") { ChildPath = "Rules", GetChildren = GetRules }
         ]
     };
 

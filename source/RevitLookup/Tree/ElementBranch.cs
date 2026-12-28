@@ -35,6 +35,11 @@ internal sealed class ElementBranch(string key, ElementBranch? parent)
     public string Name { get; init; } = key;
 
     /// <summary>
+    ///     Gets the branch that contains the group, or <see langword="null" /> for the root.
+    /// </summary>
+    public ElementBranch? Parent { get; } = parent;
+
+    /// <summary>
     ///     Gets or initializes the number that sorts the branch before its name.
     /// </summary>
     public double Order { get; init; }
@@ -96,6 +101,26 @@ internal sealed class ElementBranch(string key, ElementBranch? parent)
     }
 
     /// <summary>
+    ///     Returns the place of a nested branch in the order of the rows.
+    /// </summary>
+    /// <param name="branch">The branch.</param>
+    /// <returns>The number of rows before the branch.</returns>
+    public int GetIndex(ElementBranch branch)
+    {
+        return Branches.TakeWhile(neighbor => neighbor != branch).Count();
+    }
+
+    /// <summary>
+    ///     Returns the place of an element in the order of the rows.
+    /// </summary>
+    /// <param name="element">The element of the sorted branch.</param>
+    /// <returns>The number of rows before the element. The nested branches are before the elements.</returns>
+    public int GetIndex(ElementEntry element)
+    {
+        return _branches.Count + _elements.IndexOf(element);
+    }
+
+    /// <summary>
     ///     Adds a nested branch.
     /// </summary>
     /// <param name="branch">The branch.</param>
@@ -130,8 +155,6 @@ internal sealed class ElementBranch(string key, ElementBranch? parent)
         _elements.Sort(IsElementType ? CompareIds : CompareNames);
         IsSorted = true;
     }
-
-    private ElementBranch? Parent => parent;
 
     private static int CompareNames(ElementEntry left, ElementEntry right)
     {

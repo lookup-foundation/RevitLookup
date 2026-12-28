@@ -26,9 +26,10 @@ namespace RevitLookup.Tree;
 ///     Represents the tree of the open documents and of the running Revit.
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
-/// <remarks>If one document is open, its groups are the first level. Each of several open documents has a row in the first level.</remarks>
+/// <remarks>Each open document and the running Revit have a row in the first level.</remarks>
 internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument : class
 {
+    private readonly BranchFinder<TDocument> _branches;
     private readonly IRevitElements<TDocument> _elements;
     private readonly IRevitEntryPoints _entryPoints;
     private readonly Dictionary<string, ElementIndex<TDocument>> _indexes = [];
@@ -50,6 +51,7 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
         _elements = elements;
         _entryPoints = entryPoints;
         _rows = new RowFactory<TDocument>(objects, elements);
+        _branches = new BranchFinder<TDocument>(_model, elements, entryPoints);
         _search = new TreeSearch<TDocument>(objects, new TreeFinder<TDocument>(objects, elements, entryPoints), _rows, entryPoints);
 
         _elements.DocumentChanged += OnElementsDocumentChanged;
@@ -60,15 +62,20 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
     /// <remarks>An unknown grouping is replaced with the grouping by category.</remarks>
     public Task<TreeRows> GetRootsAsync(GetRootsRequest request, CancellationToken cancellationToken)
     {
-        var grouping = request.Grouping is TreeGrouping.UnknownFutureValue ? TreeGrouping.Category : request.Grouping;
-
-        return RunAsync(skip: 0, int.MaxValue, page => AddRoots(grouping, page), cancellationToken);
+        return RunAsync(skip: 0, int.MaxValue, page => AddRoots(ReplaceUnknown(request.Grouping), page), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<TreeRows> GetChildrenAsync(GetChildrenRequest request, CancellationToken cancellationToken)
     {
         return RunAsync(request.Skip, request.Take, page => AddChildren(request.RowId, page), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>An unknown grouping is replaced with the grouping by category.</remarks>
+    public Task<GetBranchResult> GetBranchAsync(GetBranchRequest request, CancellationToken cancellationToken)
+    {
+        return _objects.RunAsync(_ => _branches.Find(_objects.Registry.Resolve(request.ObjectId), ReplaceUnknown(request.Grouping), GetIndexes()), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -128,21 +135,10 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
 
     private IEnumerable<object?> AddRoots(TreeGrouping grouping, RowPage<TDocument> page)
     {
-        var documents = _elements.OpenDocuments;
-
-        if (documents is [var singleDocument])
+        foreach (var document in page.Select(_elements.OpenDocuments))
         {
-            foreach (var step in AddDocument(singleDocument, grouping, page))
-            {
-                yield return step;
-            }
-        }
-        else
-        {
-            foreach (var document in page.Select(documents))
-            {
-                page.Add(_rows.CreateDocument(document, TreeRowId.Create(TreeRowId.Document, _model.GetDocumentId(document), grouping.ToString()), childCount: null, page.Batch));
-            }
+            page.Add(_rows.CreateDocument(document, TreeRowId.Create(TreeRowId.Document, _model.GetDocumentId(document), grouping.ToString()), childCount: null, page.Batch));
+            yield return null;
         }
 
         foreach (var root in page.Select([_entryPoints.Root]))
@@ -267,6 +263,11 @@ internal sealed class RevitTree<TDocument> : ITree, IDisposable where TDocument 
         }
 
         return index;
+    }
+
+    private static TreeGrouping ReplaceUnknown(TreeGrouping grouping)
+    {
+        return grouping is TreeGrouping.UnknownFutureValue ? TreeGrouping.Category : grouping;
     }
 
     private static bool TryParseGrouping(string name, out TreeGrouping grouping)

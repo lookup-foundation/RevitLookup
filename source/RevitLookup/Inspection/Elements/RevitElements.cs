@@ -152,6 +152,12 @@ internal sealed class RevitElements : IRevitElements<Document>
     }
 
     /// <inheritdoc />
+    public string GetTitle(object element)
+    {
+        return element is View view ? view.Title : ((Element)element).Name;
+    }
+
+    /// <inheritdoc />
     public string? GetMark(object element)
     {
         return ((Element)element).get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString();

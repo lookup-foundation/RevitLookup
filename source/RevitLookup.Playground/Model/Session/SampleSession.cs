@@ -26,7 +26,10 @@ internal sealed class SampleSession
 {
     private const string SessionType = "RevitLookup.Inspection.EntryPoints.RunningRevit";
     private const int MainWindowHandle = 1_312_466;
+    private const string FileName = "Snowdon Towers Sample Architectural.rvt";
+    private const string NewProjectName = "Project1";
 
+    private readonly List<SampleDocument> _documents = [];
     private readonly ModelSize _modelSize;
     private int _documentCount;
 
@@ -94,6 +97,16 @@ internal sealed class SampleSession
     public SampleDocument? Document { get; private set; }
 
     /// <summary>
+    ///     Gets the new project that is open together with the document, or <see langword="null" /> if it isn't open.
+    /// </summary>
+    public SampleDocument? NewProject { get; private set; }
+
+    /// <summary>
+    ///     Gets the open documents in the order of their opening.
+    /// </summary>
+    public IReadOnlyList<SampleDocument> Documents => _documents;
+
+    /// <summary>
     ///     Gets the tabs of the ribbon.
     /// </summary>
     public IReadOnlyList<SampleObject> Ribbon { get; }
@@ -143,7 +156,7 @@ internal sealed class SampleSession
     /// </summary>
     public void OpenDocument()
     {
-        Document = new SampleDocument($"d:{++_documentCount}", _modelSize, Application);
+        Document = Open(FileName, _modelSize);
     }
 
     /// <summary>
@@ -151,7 +164,52 @@ internal sealed class SampleSession
     /// </summary>
     public void CloseDocument()
     {
+        Close(Document);
         Document = null;
+    }
+
+    /// <summary>
+    ///     Opens a new project with two levels. The active document remains the same.
+    /// </summary>
+    public void OpenNewProject()
+    {
+        NewProject = Open(NewProjectName, ModelSize.Empty);
+    }
+
+    /// <summary>
+    ///     Closes the new project.
+    /// </summary>
+    public void CloseNewProject()
+    {
+        Close(NewProject);
+        NewProject = null;
+    }
+
+    /// <summary>
+    ///     Finds an open document.
+    /// </summary>
+    /// <param name="id">The identifier of the document.</param>
+    /// <returns>The document, or <see langword="null" /> if no open document has the identifier.</returns>
+    public SampleDocument? FindDocument(string id)
+    {
+        return _documents.Find(document => document.Id == id);
+    }
+
+    private SampleDocument Open(string name, ModelSize modelSize)
+    {
+        var document = new SampleDocument($"d:{++_documentCount}", name, modelSize, Application);
+        _documents.Add(document);
+
+        return document;
+    }
+
+    private void Close(SampleDocument? document)
+    {
+        if (document is not null)
+        {
+            document.IsClosed = true;
+            _documents.Remove(document);
+        }
     }
 
     /// <summary>
@@ -217,7 +275,7 @@ internal sealed class SampleSession
             "Product" => Enumeration("Revit"),
             "Username" => "architect",
             "IsValidObject" => true,
-            "Documents" => Document is { } document ? Collection([document]) : EmptyCollection,
+            "Documents" => Collection([.._documents]),
             "ShortCurveTolerance" => 0.00256026455729167,
             "VertexTolerance" => 0.0005233832795,
             "AngleTolerance" => 0.00174532925199433,

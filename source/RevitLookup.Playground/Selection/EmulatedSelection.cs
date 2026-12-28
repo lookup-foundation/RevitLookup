@@ -198,9 +198,9 @@ internal sealed class EmulatedSelection : ISelection
 
         return kind switch
         {
-            PickKind.Face => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Faces[0]"),
-            PickKind.Edge => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Edges[0]"),
-            PickKind.Point => _reader.Open($"{wall.Id}.Location.Curve.GetEndPoint()[0]"),
+            PickKind.Face => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Faces[0]", document),
+            PickKind.Edge => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Edges[0]", document),
+            PickKind.Point => _reader.Open($"{wall.Id}.Location.Curve.GetEndPoint()[0]", document),
             PickKind.SubElement => _objects.Open(document.GetOpenings(wall).FirstOrDefault() ?? wall),
             PickKind.LinkedElement => document.GetElements("RVT Links") is [var link, ..] ? _objects.Open(link) : null,
             _ => null
@@ -209,7 +209,7 @@ internal sealed class EmulatedSelection : ISelection
 
     private OpenObject GetSelectableObject(string id)
     {
-        var openObject = _objects.Get(id, _revit.Session.Document);
+        var openObject = _objects.Get(id);
         var canSelect = openObject.Item is SampleElement
                         || (openObject.Element is not null && EmulatedSession.GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.GeometrySelection) && EmulatedGeometry.IsGeometry(openObject.Item));
 
@@ -227,7 +227,7 @@ internal sealed class EmulatedSelection : ISelection
 
     private void RemoveMissingObjects()
     {
-        Select(_selectedObjects.Where(selectedObject => selectedObject.Exists(_revit.Session.Document)).ToArray());
+        Select(_selectedObjects.Where(static selectedObject => selectedObject.Exists).ToArray());
     }
 
     private sealed record PendingPick(PickKind Kind, TaskCompletionSource<OpenObject?> Completion);

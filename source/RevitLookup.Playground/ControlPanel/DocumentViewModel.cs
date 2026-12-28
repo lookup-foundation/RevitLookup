@@ -24,7 +24,7 @@ using RevitLookup.Playground.Model.Elements;
 namespace RevitLookup.Playground.ControlPanel;
 
 /// <summary>
-///     Represents the document in Revit and the actions of a person and of other add-ins.
+///     Represents the documents in Revit and the actions of a person and of other add-ins.
 /// </summary>
 internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
 {
@@ -62,6 +62,12 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SelectNextElementCommand), nameof(SelectDoorsCommand), nameof(RenumberDoorsCommand), nameof(SaveCommand), nameof(CancelSaveCommand), nameof(FailExportCommand))]
     public partial bool IsDocumentOpen { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether a new project is open together with the document.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsNewProjectOpen { get; set; }
 
     /// <summary>
     ///     Gets the selected elements.
@@ -142,6 +148,11 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     partial void OnIsDocumentOpenChanged(bool value)
     {
         _addin.Revit.IsDocumentOpen = value;
+    }
+
+    partial void OnIsNewProjectOpenChanged(bool value)
+    {
+        _addin.Revit.IsNewProjectOpen = value;
     }
 
     [RelayCommand]
@@ -278,6 +289,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         IsDocumentOpen = _addin.Revit.IsDocumentOpen;
+        IsNewProjectOpen = _addin.Revit.IsNewProjectOpen;
         SelectedElements = _addin.Selection.SelectedElements;
         ActivePickKind = _addin.Selection.ActivePickKind;
     }

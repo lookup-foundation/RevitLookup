@@ -87,10 +87,9 @@ internal sealed class OpenObjects
     ///     Finds an open object.
     /// </summary>
     /// <param name="id">The identifier of the object.</param>
-    /// <param name="activeDocument">The document that is open in Revit, or <see langword="null" /> if no document is open.</param>
     /// <returns>The open object.</returns>
     /// <exception cref="ContractException">The identifier isn't valid, the document of the object is closed, or the element is deleted.</exception>
-    public OpenObject Get(string id, SampleDocument? activeDocument)
+    public OpenObject Get(string id)
     {
         OpenObject? openObject;
         lock (_lock)
@@ -101,9 +100,9 @@ internal sealed class OpenObjects
         return openObject switch
         {
             null => throw new ContractException(new NotFoundError { MissingPart = id }),
-            _ when openObject.Exists(activeDocument) => openObject,
-            { Element.IsDeleted: true, Document: var document } when document == activeDocument => throw new ContractException(new ObjectDeletedError()),
-            _ => throw new ContractException(new DocumentClosedError())
+            { Document.IsClosed: true } => throw new ContractException(new DocumentClosedError()),
+            { Element.IsDeleted: true } => throw new ContractException(new ObjectDeletedError()),
+            _ => openObject
         };
     }
 

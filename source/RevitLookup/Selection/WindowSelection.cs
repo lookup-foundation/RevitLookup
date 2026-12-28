@@ -255,7 +255,7 @@ internal sealed class WindowSelection : IRevitSelection<Document>
 
             return kind switch
             {
-                PickKind.Point => reference.GlobalPoint is { } point ? new InspectedSource<Document>(point, document, nameof(Reference.GlobalPoint)) : null,
+                PickKind.Point => reference.GlobalPoint is { } point ? new InspectedSource<Document>(point, document, $"{_model.GetPathStart(document.GetElement(reference))}.{nameof(Reference.GlobalPoint)}") : null,
                 PickKind.SubElement => CreateSubelementSource(document, reference),
                 _ => FindObject(document, reference)
             };

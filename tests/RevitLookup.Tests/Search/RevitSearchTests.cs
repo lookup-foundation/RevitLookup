@@ -120,7 +120,7 @@ internal sealed class RevitSearchTests : IDisposable
         var search = new RevitSearch<SampleDocument>(treeClient.Connection.Objects, treeClient.Elements);
         SampleBuilding.AddTo(treeClient.Document);
         treeClient.Document.Add(new SampleElement { Id = 205, Name = "Wall opening", Category = "Walls" });
-        var walls = (await treeClient.GetRootsAsync(TreeGrouping.Category, cancellationToken)).Single(static row => row.Name == "Walls");
+        var walls = (await treeClient.GetGroupsAsync(TreeGrouping.Category, cancellationToken)).Single(static row => row.Name == "Walls");
 
         // Act
         var result = await treeClient.Connection.CompleteAsync(search.FindAsync(new FindElementsRequest { Category = "OST_Walls", Conditions = [], Skip = 0, Take = 100 }, cancellationToken));

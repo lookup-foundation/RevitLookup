@@ -35,11 +35,7 @@ internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, Op
     {
         return queue.RunAsync(() =>
         {
-            if (revit.Session.Document is not { } document || (request.DocumentId is { } documentId && documentId != document.Id))
-            {
-                throw new ContractException(new DocumentClosedError());
-            }
-
+            var document = (request.DocumentId is { } documentId ? revit.Session.FindDocument(documentId) : revit.Session.Document) ?? throw new ContractException(new DocumentClosedError());
             var conditions = request.Conditions.Select(ParseCondition).ToArray();
             var elements = document.Elements.Where(element => IsMatch(element, request) && conditions.All(condition => IsMet(condition, element))).ToArray();
 

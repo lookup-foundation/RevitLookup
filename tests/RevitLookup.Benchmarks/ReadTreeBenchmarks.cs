@@ -27,12 +27,14 @@ namespace RevitLookup.Benchmarks;
 //
 // Job=InProcess  Toolchain=InProcessEmitToolchain
 //
-// | Method       | Mean         | Error      | StdDev     | Gen0     | Gen1     | Gen2     | Allocated   |
-// |------------- |-------------:|-----------:|-----------:|---------:|---------:|---------:|------------:|
-// | OpenTree     | 47,399.93 us | 510.342 us | 477.374 us | 818.1818 | 727.2727 | 454.5455 | 45296.43 KB |
-// | GroupByLevel | 24,877.60 us | 133.762 us | 118.577 us | 156.2500 |  62.5000 |        - |  8881.78 KB |
-// | FindName     | 37,731.71 us | 125.049 us | 116.971 us | 142.8571 |  71.4286 |        - |  8679.77 KB |
-// | ReadPart     |     14.82 us |   0.102 us |   0.091 us |   1.0071 |   0.0916 |        - |    49.45 KB |
+// | Method       | Mean          | Error         | StdDev        | Gen0     | Gen1     | Gen2     | Allocated   |
+// |------------- |--------------:|--------------:|--------------:|---------:|---------:|---------:|------------:|
+// | OpenTree     | 50,514.120 us |   432.1373 us |   404.2215 us | 818.1818 | 727.2727 | 454.5455 | 45300.38 KB |
+// | OpenBranch   | 55,397.231 us | 1,076.2897 us | 1,675.6536 us | 818.1818 | 727.2727 | 454.5455 | 45293.73 KB |
+// | FindBranch   |      1.534 us |     0.0101 us |     0.0095 us |   0.0687 |        - |        - |     3.45 KB |
+// | GroupByLevel | 25,283.925 us |   289.1164 us |   270.4397 us | 156.2500 |  62.5000 |        - |  8883.88 KB |
+// | FindName     | 42,850.885 us |   850.5523 us | 1,349.0661 us | 153.8462 |  76.9231 |        - |  8697.85 KB |
+// | ReadPart     |     19.004 us |     0.3787 us |     0.3162 us |   1.3123 |   0.1221 |        - |    65.13 KB |
 
 /// <summary>
 ///     Measures the grouping and the search of 300,000 elements without the calls of the Revit API.
@@ -47,12 +49,13 @@ public class ReadTreeBenchmarks
     private readonly SampleDocument _document = SampleElements.CreateDocument(ElementCount);
     private readonly RevitQueue _queue = new(new ImmediateRevitThread(), TimeProvider.System);
     private SampleElements _elements = null!;
+    private string _elementId = null!;
     private OpenObjects<SampleDocument> _objects = null!;
     private RevitTree<SampleDocument> _tree = null!;
     private string _typeRowId = null!;
 
     /// <summary>
-    ///     Reads the elements and finds the row of a type.
+    ///     Reads the elements and opens the last element of a type.
     /// </summary>
     [GlobalSetup]
     public async Task ReadAsync()
@@ -61,9 +64,11 @@ public class ReadTreeBenchmarks
         _objects = new OpenObjects<SampleDocument>(_queue, new SampleModel(_document));
         _tree = CreateTree();
 
-        var categories = await _tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, CancellationToken.None);
+        var categories = await ReadGroupsAsync(_tree, TreeGrouping.Category);
         var types = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = categories.Rows[0].RowId, Skip = 0, Take = 1 }, CancellationToken.None);
         _typeRowId = types.Rows[0].RowId;
+        var elements = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = types.Rows[0].ChildCount - 1, Take = 1 }, CancellationToken.None);
+        _elementId = elements.Rows[0].ObjectId!;
     }
 
     /// <summary>
@@ -85,7 +90,27 @@ public class ReadTreeBenchmarks
     {
         using var tree = CreateTree();
 
-        return await ReleaseAsync(tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, CancellationToken.None));
+        return await ReadGroupsAsync(tree, TreeGrouping.Category);
+    }
+
+    /// <summary>
+    ///     Reads and groups all elements for the row of an element before another request of a client.
+    /// </summary>
+    [Benchmark]
+    public async Task<GetBranchResult> OpenBranch()
+    {
+        using var tree = CreateTree();
+
+        return await tree.GetBranchAsync(new GetBranchRequest { ObjectId = _elementId, Grouping = TreeGrouping.Category }, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Finds the row of the last element of a type in the open tree.
+    /// </summary>
+    [Benchmark]
+    public Task<GetBranchResult> FindBranch()
+    {
+        return _tree.GetBranchAsync(new GetBranchRequest { ObjectId = _elementId, Grouping = TreeGrouping.Category }, CancellationToken.None);
     }
 
     /// <summary>
@@ -96,7 +121,7 @@ public class ReadTreeBenchmarks
     {
         _elements.Change(SampleElements.FirstInstanceId);
 
-        return ReleaseAsync(_tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Level }, CancellationToken.None));
+        return ReadGroupsAsync(_tree, TreeGrouping.Level);
     }
 
     /// <summary>
@@ -117,6 +142,16 @@ public class ReadTreeBenchmarks
     public Task<TreeRows> ReadPart()
     {
         return ReleaseAsync(_tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = 100, Take = 100 }, CancellationToken.None));
+    }
+
+    /// <summary>
+    ///     Reads the rows of the document and of its groups.
+    /// </summary>
+    private async Task<TreeRows> ReadGroupsAsync(RevitTree<SampleDocument> tree, TreeGrouping grouping)
+    {
+        var roots = await ReleaseAsync(tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, CancellationToken.None));
+
+        return await ReleaseAsync(tree.GetChildrenAsync(new GetChildrenRequest { RowId = roots.Rows[0].RowId, Skip = 0, Take = 100 }, CancellationToken.None));
     }
 
     /// <summary>

@@ -25,46 +25,42 @@ internal sealed class FoundTree
 {
     private const string IdStart = "f:";
 
-    private readonly TreeBranch? _elementTypes;
-    private readonly TreeBranch? _revit;
+    private readonly Dictionary<string, TreeBranch> _branches = [];
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="FoundTree" /> class.
     /// </summary>
     /// <param name="text">The text that a person entered.</param>
     /// <param name="tree">The rows with the categories and the objects of Revit.</param>
-    /// <param name="document">The document, or <see langword="null" /> if no document is open.</param>
     /// <param name="findByPath">The function that finds the object at a path.</param>
-    public FoundTree(string text, ModelTree tree, SampleDocument? document, Func<string, SampleObject?> findByPath)
+    public FoundTree(string text, ModelTree tree, Func<string, SampleObject?> findByPath)
     {
         var id = IdStart + Uri.EscapeDataString(text);
         var search = SearchText.Parse(text);
         var rows = new List<TreeChild>();
 
-        foreach (var category in tree.Groups.Where(category => search.MatchesGroup(category.Name)))
+        if (tree.Documents is [var singleDocument])
         {
-            rows.Add(category);
+            rows.AddRange(FindRows(id, singleDocument.Document, singleDocument.Branch, search));
         }
-
-        foreach (var element in FindElements(document?.Elements, search))
+        else
         {
-            rows.Add(element);
-        }
+            foreach (var (document, branch) in tree.Documents)
+            {
+                var documentId = $"{id}/{document.Id}";
 
-        TreeChild[] elementTypes = [..FindElements(document?.ElementTypes, search).Select(TreeChild (elementType) => elementType)];
-
-        if (elementTypes.Length > 0)
-        {
-            _elementTypes = new TreeBranch($"{id}/types", "Element types", elementTypes) { Description = TreeBranch.FormatCount(elementTypes.Length) };
-            rows.Add(_elementTypes);
+                if (FindRows(documentId, document, branch, search) is { Count: > 0 } documentRows)
+                {
+                    rows.Add(Add(new TreeBranch(documentId, document.Name, documentRows) { Item = document }));
+                }
+            }
         }
 
         TreeChild[] revitObjects = [..tree.Revit.Children.SelectMany(child => FindRevitObjects(child, search))];
 
         if (revitObjects.Length > 0)
         {
-            _revit = new TreeBranch($"{id}/revit", tree.Revit.Name, revitObjects) { Item = tree.Revit.Item };
-            rows.Add(_revit);
+            rows.Add(Add(new TreeBranch($"{id}/revit", tree.Revit.Name, revitObjects) { Item = tree.Revit.Item }));
         }
 
         if (rows.Count == 0 && findByPath.Invoke(text) is { } item)
@@ -87,7 +83,7 @@ internal sealed class FoundTree
     /// <returns>The branch, or <see langword="null" /> if the result has none.</returns>
     public TreeBranch? FindBranch(string id)
     {
-        return id == _elementTypes?.Id ? _elementTypes : id == _revit?.Id ? _revit : null;
+        return _branches.GetValueOrDefault(id);
     }
 
     /// <summary>
@@ -100,15 +96,35 @@ internal sealed class FoundTree
         return rowId.StartsWith(IdStart, StringComparison.Ordinal) ? Uri.UnescapeDataString(rowId[IdStart.Length..].Split('/')[0]) : null;
     }
 
-    private static IEnumerable<SampleElement> FindElements(IEnumerable<SampleElement>? elements, SearchText search)
+    /// <summary>
+    ///     Finds the categories, the elements, and the types of a document.
+    /// </summary>
+    private IReadOnlyList<TreeChild> FindRows(string parentId, SampleDocument document, TreeBranch branch, SearchText search)
     {
-        return (elements ?? []).Where(element => IsMatch(element, search)).OrderBy(static element => element.Id);
+        var categories = branch.Children.Where(child => child is TreeBranch { Item: null } category && search.MatchesGroup(category.Name));
+        var elements = FindElements(document.Elements, search).Select(TreeChild (element) => element);
+        TreeChild[] elementTypes = [..FindElements(document.ElementTypes, search).Select(TreeChild (elementType) => elementType)];
+        TreeChild[] typeBranches = elementTypes.Length == 0 ? [] : [Add(new TreeBranch($"{parentId}/types", "Element types", elementTypes) { Description = TreeBranch.FormatCount(elementTypes.Length) })];
+
+        return [..categories, ..elements, ..typeBranches];
+    }
+
+    private TreeBranch Add(TreeBranch branch)
+    {
+        _branches.Add(branch.Id, branch);
+
+        return branch;
+    }
+
+    private static IEnumerable<SampleElement> FindElements(IEnumerable<SampleElement> elements, SearchText search)
+    {
+        return elements.Where(element => IsMatch(element, search)).OrderBy(static element => element.Id);
     }
 
     private static bool IsMatch(SampleElement element, SearchText search)
     {
         return search.HasId(element.Id)
-               || search.MatchesName(element.Name)
+               || search.MatchesName(element.Title)
                || (search.UniqueIds.Count > 0 && search.UniqueIds.Contains(element.UniqueId))
                || (search.HasIfcGuids && search.HasIfcGuid(element.IfcGuid));
     }

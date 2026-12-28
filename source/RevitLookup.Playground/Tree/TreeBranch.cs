@@ -51,6 +51,20 @@ internal sealed class TreeBranch(string id, string name, IReadOnlyList<TreeChild
     public SampleObject? Item { get; init; }
 
     /// <summary>
+    ///     Returns the identifier of a row in the branch.
+    /// </summary>
+    /// <param name="child">The branch or the object.</param>
+    /// <returns>The names of the row and its parents.</returns>
+    public string GetRowId(TreeChild child)
+    {
+        return child switch
+        {
+            TreeBranch branch => branch.Id,
+            SampleObject item => $"{Id}/{item.Key}"
+        };
+    }
+
+    /// <summary>
     ///     Formats the number of the objects in a branch.
     /// </summary>
     /// <param name="count">The number of the objects.</param>

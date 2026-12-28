@@ -70,6 +70,71 @@ internal sealed class TreeClient : IDisposable
     }
 
     /// <summary>
+    ///     Reads the rows of the active document.
+    /// </summary>
+    /// <param name="grouping">The grouping of the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the active view and the groups.
+    /// </returns>
+    public async Task<IReadOnlyList<TreeRow>> GetGroupsAsync(TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        var roots = await GetRootsAsync(grouping, cancellationToken);
+        var children = await GetChildrenAsync(roots[0], cancellationToken);
+
+        return children.Rows;
+    }
+
+    /// <summary>
+    ///     Finds the place of an object.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="grouping">The grouping of the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the rows from the first level.
+    /// </returns>
+    public async Task<IReadOnlyList<BranchRow>> GetBranchAsync(string objectId, TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        var result = await Connection.CompleteAsync(Tree.GetBranchAsync(new GetBranchRequest { ObjectId = objectId, Grouping = grouping }, cancellationToken));
+
+        return result.Rows;
+    }
+
+    /// <summary>
+    ///     Reads the rows at the places of a branch.
+    /// </summary>
+    /// <param name="branch">The places from the first level.</param>
+    /// <param name="grouping">The grouping of the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous requests.
+    ///     The task result contains the row at each index.
+    /// </returns>
+    public async Task<IReadOnlyList<TreeRow>> ReadBranchAsync(IReadOnlyList<BranchRow> branch, TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        var rows = new List<TreeRow>();
+
+        foreach (var place in branch)
+        {
+            if (rows.Count == 0)
+            {
+                var roots = await GetRootsAsync(grouping, cancellationToken);
+                rows.Add(roots[place.Index]);
+            }
+            else
+            {
+                var children = await GetChildrenAsync(rows[^1], cancellationToken, place.Index, take: 1);
+                rows.AddRange(children.Rows);
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>
     ///     Reads the children of a row.
     /// </summary>
     /// <param name="row">The row.</param>

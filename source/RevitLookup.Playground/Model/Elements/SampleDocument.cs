@@ -26,7 +26,6 @@ internal sealed class SampleDocument : SampleObject
     /// </summary>
     public const string RootKey = "Document";
 
-    private const string ProjectName = "Snowdon Towers Sample Architectural";
     private const long FirstElementId = 300_211;
     private const long ElementIdStep = 7;
     private const long CategoryIdStep = 25_000;
@@ -44,9 +43,10 @@ internal sealed class SampleDocument : SampleObject
     ///     Initializes a new instance of the <see cref="SampleDocument" /> class.
     /// </summary>
     /// <param name="id">The identifier of the document, which no other document of the session has.</param>
+    /// <param name="name">The name of the file, or the title of a document without a file.</param>
     /// <param name="size">The size of the model.</param>
     /// <param name="application">The application that opened the document.</param>
-    public SampleDocument(string id, ModelSize size, SampleObject application) : base("Autodesk.Revit.DB.Document", $"{ProjectName}.rvt")
+    public SampleDocument(string id, string name, ModelSize size, SampleObject application) : base("Autodesk.Revit.DB.Document", name)
     {
         Id = id;
         Key = RootKey;
@@ -74,6 +74,11 @@ internal sealed class SampleDocument : SampleObject
     ///     Gets the identifier of the document.
     /// </summary>
     public string Id { get; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether Revit closed the document.
+    /// </summary>
+    public bool IsClosed { get; set; }
 
     /// <summary>
     ///     Gets the elements without their types.
@@ -174,13 +179,13 @@ internal sealed class SampleDocument : SampleObject
     {
         return memberName switch
         {
-            "Title" => ProjectName,
-            "PathName" => File($@"C:\Projects\{Name}"),
+            "Title" => Path.GetFileNameWithoutExtension(Name),
+            "PathName" => Path.HasExtension(Name) ? File($@"C:\Projects\{Name}") : "",
             "Application" => _application,
             "ActiveView" => ActiveView,
             "ProjectInformation" => new SampleObject("Autodesk.Revit.DB.ProjectInfo", "Project Information") { Values = GetProjectInformation },
             "DisplayUnitSystem" => Enumeration("METRIC"),
-            "CreationGUID" => StableHash.CreateGuid(ProjectName),
+            "CreationGUID" => StableHash.CreateGuid(Name),
             "IsValidObject" => true,
             "IsWorkshared" or "IsFamilyDocument" or "IsReadOnly" or "IsReadOnlyFile" or "IsLinked" or "IsModifiable" or "IsDetached" or "IsModified" or "IsModelInCloud" => false,
             "OwnerFamily" => NullObject,

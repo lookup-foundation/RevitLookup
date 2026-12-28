@@ -24,6 +24,9 @@
                 <ui:SettingsCard Header="Open document" Description="Opens the document in Revit.">
                     <ToggleSwitch AutomationProperties.Name="Open document" IsChecked="{Binding IsDocumentOpen}" />
                 </ui:SettingsCard>
+                <ui:SettingsCard Header="Open new project" Description="Opens a second document in Revit.">
+                    <ToggleSwitch AutomationProperties.Name="Open new project" IsChecked="{Binding IsNewProjectOpen}" />
+                </ui:SettingsCard>
             </ui:SettingsGroup>
 
             <ui:SettingsGroup Header="Selection">

@@ -132,6 +132,12 @@ internal sealed class FakeRevitElements(FakeRevitModel model, FakeTimeProvider t
     }
 
     /// <inheritdoc />
+    public string GetTitle(object element)
+    {
+        return element is SampleView view ? $"Floor Plan: {view.Name}" : ((SampleElement)element).Name;
+    }
+
+    /// <inheritdoc />
     public string? GetMark(object element)
     {
         return ((SampleElement)element).Mark;

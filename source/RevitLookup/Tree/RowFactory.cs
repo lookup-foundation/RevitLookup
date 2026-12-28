@@ -67,7 +67,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRev
         return new TreeRow
         {
             RowId = TreeRowId.Create(TreeRowId.View, objects.Model.GetDocumentId(document), ValueText.Format(viewId)),
-            Name = objects.Model.GetElementName(view),
+            Name = elements.GetTitle(view),
             Description = "Active view",
             ObjectId = batch.Add(objects.CreateSource(view, document)),
             ChildCount = elements.HasVisibleElements(document, viewId) ? UncountedChildren : 0
@@ -129,8 +129,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRev
 
         return new TreeRow
         {
-            // A branch has no such identifier, because the names in it have no number sign
-            RowId = $"{parentId}#{id}",
+            RowId = TreeRowId.AppendElement(parentId, elementId),
             Name = hasDistinctName ? name : id,
             Description = hasDistinctName ? id : elements.GetMark(element) is { Length: > 0 } mark ? mark : null,
             ObjectId = batch.Add(objects.CreateSource(element, index.Document)),

@@ -38,9 +38,10 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     ///     Opens the object at a path.
     /// </summary>
     /// <param name="path">The path.</param>
+    /// <param name="document">The document with the elements, or <see langword="null" /> if no document is open.</param>
     /// <returns>The open object.</returns>
     /// <exception cref="ContractException">A part of the path has no object.</exception>
-    public OpenObject Open(string path)
+    public OpenObject Open(string path, SampleDocument? document)
     {
         if (!ObjectPath.TryParse(path, out var objectPath))
         {
@@ -50,7 +51,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         // The key of a ribbon panel contains the key of its tab, therefore the longest key is the right one
         for (var partCount = objectPath.Parts.Length; partCount > 0; partCount--)
         {
-            if (FindRoot(objectPath.GetStart(partCount)) is { } root)
+            if (FindRoot(objectPath.GetStart(partCount), document) is { } root)
             {
                 return Follow(objects.Open(root), objectPath.Parts.Skip(partCount));
             }
@@ -248,9 +249,9 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         }
     }
 
-    private SampleObject? FindRoot(string key)
+    private SampleObject? FindRoot(string key, SampleDocument? document)
     {
-        if (session.Document is { } document)
+        if (document is not null)
         {
             if (key == document.Key)
             {
@@ -263,7 +264,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             }
         }
 
-        return session.Roots.FirstOrDefault(root => root.Key == key) ?? session.Identifiers.Find(key, session.Document);
+        return session.Roots.FirstOrDefault(root => root.Key == key) ?? session.Identifiers.Find(key, document);
     }
 
     private OpenObject Follow(OpenObject start, IEnumerable<PathPart> parts)

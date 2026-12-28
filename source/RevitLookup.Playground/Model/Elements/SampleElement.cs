@@ -79,6 +79,17 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <inheritdoc />
     public override string Key => $"{id}";
 
+    /// <summary>
+    ///     Gets the kind and the name of a view, or the name of another element.
+    /// </summary>
+    public string Title => category.Name switch
+    {
+        "Views" => $"Floor Plan: {Name}",
+        "Schedules" => $"Schedule: {Name}",
+        "Sheets" => $"Sheet: {Name}",
+        _ => Name
+    };
+
     /// <inheritdoc />
     public override string Text => $"{Name}, ID{id}";
 
@@ -163,12 +174,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
             "MaterialClass" => Name.Split(',', ' ')[0],
             "Elevation" or "ProjectElevation" when category.Name == "Levels" => SampleGeometry.ToFeet(BuildingLayout.Levels[index].ElevationMeters),
             "SheetNumber" => $"A{100 + index}",
-            "Title" => category.Name switch
-            {
-                "Views" => $"Floor Plan: {Name}",
-                "Schedules" => $"Schedule: {Name}",
-                _ => $"Sheet: {Name}"
-            },
+            "Title" => Title,
             "Scale" => 100,
             "ViewType" => Enumeration(category.Name switch
             {

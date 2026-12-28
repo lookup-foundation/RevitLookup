@@ -68,7 +68,7 @@ internal sealed class EmulatedGeometry : IGeometry
     {
         return _queue.RunAsync(() =>
         {
-            var openObject = _objects.Get(request.ObjectId, _revit.Session.Document);
+            var openObject = _objects.Get(request.ObjectId);
             if (!IsGeometry(openObject.Item) && (openObject.Item is not SampleElement element || BuildingLayout.GetFootprint(element) is null))
             {
                 throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
@@ -104,7 +104,7 @@ internal sealed class EmulatedGeometry : IGeometry
 
     private void RemoveMissingObjects()
     {
-        Remove(shape => !shape.Object.Exists(_revit.Session.Document));
+        Remove(shape => !shape.Object.Exists);
     }
 
     private int Remove(Predicate<(string Id, OpenObject Object)> match)

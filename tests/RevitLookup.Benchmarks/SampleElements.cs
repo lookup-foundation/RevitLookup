@@ -98,6 +98,9 @@ internal sealed class SampleElements(SampleDocument document) : IRevitElements<S
     public double GetElevation(object level) => ((SampleElement)level).Properties.ElementId;
 
     /// <inheritdoc />
+    public string GetTitle(object element) => ((SampleElement)element).Name;
+
+    /// <inheritdoc />
     public string? GetMark(object element) => null;
 
     /// <inheritdoc />
