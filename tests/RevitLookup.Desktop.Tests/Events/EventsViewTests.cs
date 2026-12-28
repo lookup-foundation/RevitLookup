@@ -16,11 +16,14 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Workspace;
 using RevitLookup.Playground.Editing;
 using TUnit.Assertions.Enums;
@@ -69,10 +72,10 @@ internal sealed class EventsViewTests
         // Act
         DoorRenumbering.Run(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
-        await window.WaitAsync(() => events.Arguments.Members.Any(member => member.Items.Count > 0), cancellationToken);
+        await window.WaitAsync(() => events.Arguments.Content?.Members.Any(member => member.Items.Any(item => !item.IsPending)) is true, cancellationToken);
 
         // Assert
-        var elements = events.Arguments.Members.Single(member => member.Name is "GetModifiedElementIds()");
+        var elements = events.Arguments.Content!.Members.Single(member => member.Name is "GetModifiedElementIds()");
 
         using (Assert.Multiple())
         {
@@ -80,6 +83,51 @@ internal sealed class EventsViewTests
             await Assert.That(elements.Items.Count).IsEqualTo(12);
             await Assert.That(elements.Items).All(item => item.OpenCommand.CanExecute(null));
             await Assert.That(elements.OtherItemsText).IsEqualTo("And 14 more");
+        }
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(1)]
+    [Arguments(10)]
+    [Arguments(100)]
+    public async Task Select_NextEvent_ShowsPreviousAndCompleteNextOne(int responseMilliseconds, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isInspectionDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var (events, nextRow) = await RecordTwoOperationsAsync(desktop, window, timeProvider, cancellationToken);
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
+        var recorder = CreateRecorder(window, events, timeProvider);
+
+        // Act
+        recorder.Record(TimeSpan.FromSeconds(1), () => events.SelectedRow = nextRow);
+
+        // Assert
+        await Assert.That(recorder.Frames.Select(frame => $"{frame.Content.Event}: {frame.Content.ItemCount} items, {frame.Content.PendingItemCount} pending")).IsEquivalentTo(["DocumentSaving: 0 items, 0 pending", "DocumentChanged: 12 items, 0 pending"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Select_NextEventWithSlowResponse_ShowsPlacesOfItemsAfterDelay(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isInspectionDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var (events, nextRow) = await RecordTwoOperationsAsync(desktop, window, timeProvider, cancellationToken);
+        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
+        var recorder = CreateRecorder(window, events, timeProvider);
+
+        // Act
+        recorder.Record(TimeSpan.FromSeconds(2), () => events.SelectedRow = nextRow);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(recorder.Frames.Select(frame => $"{frame.Content.Event}: {frame.Content.ItemCount} items, {frame.Content.PendingItemCount} pending")).IsEquivalentTo(["DocumentSaving: 0 items, 0 pending", "DocumentChanged: 12 items, 12 pending", "DocumentChanged: 12 items, 0 pending"], CollectionOrdering.Matching);
+            await Assert.That(recorder.Frames[1].Time).IsEqualTo(InspectorViewModel.ReplacementDelay);
+            await Assert.That(recorder.Frames[1].Content.Height).IsEqualTo(recorder.Frames[2].Content.Height).Because("the place of a value doesn't move the next ones");
         }
     }
 
@@ -95,10 +143,10 @@ internal sealed class EventsViewTests
 
         // Act
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { DecimalDigitCount = 2 });
-        await window.WaitAsync(() => events.Arguments.Members.Any(member => member.Items.Count > 0), cancellationToken);
+        await window.WaitAsync(() => events.Arguments.Content?.Members.Any(member => member.Items.Any(item => !item.IsPending)) is true, cancellationToken);
 
         // Assert
-        var values = events.Arguments.Members.SelectMany(member => member.Items.Prepend(member.Value));
+        var values = events.Arguments.Content!.Members.SelectMany(member => member.Items.Prepend(member.Value));
 
         await Assert.That(values).All(value => value.Content.DecimalDigitCount is 2);
     }
@@ -319,5 +367,35 @@ internal sealed class EventsViewTests
             await Assert.That(events.Rows.Select(row => row.Name)).IsEquivalentTo(["DocumentClosed", "DocumentChanged", "FailuresProcessing"], CollectionOrdering.Matching);
             await Assert.That(events.Rows[1].Text).IsEqualTo("The document is closed");
         }
+    }
+
+    private static FrameRecorder<(string? Event, int ItemCount, int PendingItemCount, double Height)> CreateRecorder(MainWindow window, EventsViewModel events, FakeTimeProvider timeProvider)
+    {
+        return new FrameRecorder<(string? Event, int ItemCount, int PendingItemCount, double Height)>(timeProvider, () =>
+        {
+            var items = events.Arguments.Content?.Members.SelectMany(member => member.Items).ToArray() ?? [];
+
+            return (events.Arguments.Content?.Row.Name, items.Length, items.Count(item => item.IsPending), window.FindVisible<EventArgumentsView>().Single().FindVisible<ScrollViewer>().First().Extent.Height);
+        });
+    }
+
+    private static async Task<(EventsViewModel Events, EventRow NextRow)> RecordTwoOperationsAsync(ConnectedDesktop desktop, MainWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
+    {
+        window.Resize(width: 1200, height: 1000);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        DoorRenumbering.Run(desktop.Addin.Revit);
+
+        await window.WaitAsync(() =>
+        {
+            timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+            return events.Rows.Count == 4 && events.Rows.All(row => !row.IsUnread);
+        }, cancellationToken);
+
+        events.SelectedRow = events.Rows.Single(row => row.Name is "DocumentSaving");
+        ConnectedDesktop.Settle();
+
+        return (events, events.Rows.Single(row => row.Name is "DocumentChanged"));
     }
 }

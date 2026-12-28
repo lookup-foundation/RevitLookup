@@ -238,7 +238,7 @@ internal sealed class EventRecorderTests
         var openObjectCount = openObjects.Count;
         DoorRenumbering.Run(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
-        await window.WaitAsync(() => events.Arguments.Members.Any(member => member.Items.Count > 0), cancellationToken);
+        await window.WaitAsync(() => events.Arguments.Content?.Members.Any(member => member.Items.Any(item => !item.IsPending)) is true, cancellationToken);
         var recordedObjectCount = openObjects.Count;
 
         // Act

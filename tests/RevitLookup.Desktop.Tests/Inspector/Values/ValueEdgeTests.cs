@@ -18,6 +18,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
+using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
@@ -66,10 +67,10 @@ internal sealed class ValueEdgeTests
         // Act
         DoorRenumbering.Run(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
-        await window.WaitAsync(() => events.Arguments.Members.Any(member => member.Items.Count > 0), cancellationToken);
+        await window.WaitAsync(() => events.Arguments.Content?.Members.Any(member => member.Items.Any(item => !item.IsPending)) is true, cancellationToken);
 
         // Assert
-        var values = window.FindVisible<EventArgumentsView>().Single().FindVisible<ContentControl>().Where(control => control is { DataContext: EventMember or EventValue, MinHeight: > 0 }).ToArray();
+        var values = window.FindVisible<EventArgumentsView>().Single().FindVisible<ContentControl>().Where(control => control is { DataContext: EventMember or EventValue, Content: FormattedValue }).ToArray();
 
         using (Assert.Multiple())
         {

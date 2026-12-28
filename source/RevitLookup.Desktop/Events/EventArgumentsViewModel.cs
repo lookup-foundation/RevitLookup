@@ -26,13 +26,15 @@ namespace RevitLookup.Desktop.Events;
 /// <summary>
 ///     Represents the arguments of the selected event.
 /// </summary>
+/// <remarks>The arguments of the previous event are visible until Revit returns the ones of the next event, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.</remarks>
 internal sealed partial class EventArgumentsViewModel : ObservableObject, IDisposable
 {
     private readonly EventArgumentsReader _argumentsReader;
     private readonly ILogger<EventArgumentsViewModel> _logger;
     private readonly SettingsFile<GeneralSettings> _settings;
+    private readonly UpdateThrottle _updates;
     private int? _decimalDigitCount;
-    private IReadOnlyList<InspectedMember> _items = [];
+    private IReadOnlyList<InspectedMember>? _items;
     private CancellationTokenSource? _loading;
 
     /// <summary>
@@ -40,12 +42,14 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
     /// </summary>
     /// <param name="argumentsReader">The requests to Revit.</param>
     /// <param name="settings">The settings with the number of digits.</param>
+    /// <param name="timeProvider">The clock of the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public EventArgumentsViewModel(EventArgumentsReader argumentsReader, SettingsFile<GeneralSettings> settings, ILogger<EventArgumentsViewModel> logger)
+    public EventArgumentsViewModel(EventArgumentsReader argumentsReader, SettingsFile<GeneralSettings> settings, TimeProvider timeProvider, ILogger<EventArgumentsViewModel> logger)
     {
         _argumentsReader = argumentsReader;
         _settings = settings;
         _logger = logger;
+        _updates = new UpdateThrottle(timeProvider, ShowContent);
         _decimalDigitCount = settings.Current.DecimalDigitCount;
         settings.Changed += OnSettingsChanged;
     }
@@ -59,19 +63,13 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
     ///     Gets or sets the selected event, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
     public partial EventRow? Row { get; set; }
 
     /// <summary>
-    ///     Gets the members of the arguments.
+    ///     Gets the visible arguments, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
-    public partial IReadOnlyList<EventMember> Members { get; private set; } = [];
-
-    /// <summary>
-    ///     Gets a value indicating whether the arguments don't describe the event.
-    /// </summary>
-    public bool IsEmpty => Row is { HasMembers: false };
+    public partial EventContent? Content { get; private set; }
 
     /// <inheritdoc />
     public void Dispose()
@@ -85,30 +83,47 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         oldValue?.PropertyChanged -= OnRowPropertyChanged;
         newValue?.PropertyChanged += OnRowPropertyChanged;
 
-        ShowMembers();
-    }
-
-    private void ShowMembers()
-    {
-        _loading?.Cancel();
-        _argumentsReader.Release(_items);
-        _items = [];
-        Members = Row is { } row ? row.Members.Select(member => new EventMember(member, _decimalDigitCount, Open)).ToArray() : [];
-
-        if (Members.Any(member => member.ItemPaths.Count > 0))
+        if (newValue is null)
         {
-            _ = LoadItemsAsync(Row!, Members);
+            CancelLoading();
+            _updates.Stop();
+            ShowContent();
+        }
+        else
+        {
+            _updates.Start();
+            Load();
         }
     }
 
-    private async Task LoadItemsAsync(EventRow row, IReadOnlyList<EventMember> members)
+    private void Load()
+    {
+        CancelLoading();
+
+        if (Row!.Members.Any(member => member.State is MemberState.Pending))
+        {
+            return;
+        }
+
+        var paths = Row.Members.SelectMany(EventMember.GetItemPaths).ToArray();
+        if (paths.Length == 0)
+        {
+            ShowItems([]);
+        }
+        else
+        {
+            _ = LoadItemsAsync(Row, paths);
+        }
+    }
+
+    private async Task LoadItemsAsync(EventRow row, IReadOnlyList<string> paths)
     {
         using var loading = new CancellationTokenSource();
         _loading = loading;
 
         try
         {
-            var items = await _argumentsReader.ReadAsync(row.Event.ObjectId, members.SelectMany(member => member.ItemPaths).ToArray(), loading.Token);
+            var items = await _argumentsReader.ReadAsync(row.Event.ObjectId, paths, loading.Token);
             if (loading.IsCancellationRequested)
             {
                 _argumentsReader.Release(items);
@@ -116,12 +131,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
                 return;
             }
 
-            _items = items;
-            foreach (var member in members)
-            {
-                member.ShowItems(items.Take(member.ItemPaths.Count));
-                items = items.Skip(member.ItemPaths.Count).ToArray();
-            }
+            ShowItems(items);
         }
         catch (OperationCanceledException) when (loading.IsCancellationRequested)
         {
@@ -129,6 +139,11 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         catch (Exception exception) when (exception is RemoteRpcException or IOException or ObjectDisposedException)
         {
             LogItemsFailed(_logger, exception);
+
+            if (!loading.IsCancellationRequested)
+            {
+                ShowItems([]);
+            }
         }
         finally
         {
@@ -139,9 +154,54 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         }
     }
 
+    private void CancelLoading()
+    {
+        _loading?.Cancel();
+        _loading = null;
+
+        if (_items is not null && _items != Content?.Items)
+        {
+            _argumentsReader.Release(_items);
+        }
+
+        _items = null;
+    }
+
+    private void ShowItems(IReadOnlyList<InspectedMember> items)
+    {
+        _items = items;
+        _updates.Report(isComplete: true);
+    }
+
+    private void ShowContent()
+    {
+        var previousItems = Content?.Items;
+        Content = Row is { } row ? new EventContent(row, _items, CreateMembers(row, _items)) : null;
+
+        if (previousItems is not null && previousItems != _items)
+        {
+            _argumentsReader.Release(previousItems);
+        }
+    }
+
+    private IReadOnlyList<EventMember> CreateMembers(EventRow row, IReadOnlyList<InspectedMember>? items)
+    {
+        var members = new List<EventMember>();
+        var position = 0;
+
+        foreach (var member in row.Members)
+        {
+            var itemCount = EventMember.GetItemPaths(member).Count;
+            members.Add(new EventMember(member, items?.Skip(position).Take(itemCount).ToArray(), _decimalDigitCount, Open));
+            position += itemCount;
+        }
+
+        return members;
+    }
+
     private void Open(InspectorTarget target)
     {
-        Opened?.Invoke(this, [Row!.Target, target]);
+        Opened?.Invoke(this, [Content!.Row.Target, target]);
     }
 
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)
@@ -149,7 +209,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
         if (_settings.Current.DecimalDigitCount != _decimalDigitCount)
         {
             _decimalDigitCount = _settings.Current.DecimalDigitCount;
-            ShowMembers();
+            Content = Content is { } content ? content with { Members = CreateMembers(content.Row, content.Items) } : null;
         }
     }
 
@@ -157,7 +217,7 @@ internal sealed partial class EventArgumentsViewModel : ObservableObject, IDispo
     {
         if (eventArgs.PropertyName is nameof(EventRow.Members))
         {
-            ShowMembers();
+            Load();
         }
     }
 

@@ -35,6 +35,11 @@ internal sealed partial class EventValue(InspectedMember member, string name, in
     /// </summary>
     public MemberContent Content => new(member, OpenCommand, decimalDigitCount);
 
+    /// <summary>
+    ///     Gets a value indicating whether the window waits for the value.
+    /// </summary>
+    public bool IsPending => member.State is MemberState.Pending;
+
     private bool CanOpen => member.Value is ObjectValue or CollectionValue { ItemCount: > 0 };
 
     [RelayCommand(CanExecute = nameof(CanOpen))]

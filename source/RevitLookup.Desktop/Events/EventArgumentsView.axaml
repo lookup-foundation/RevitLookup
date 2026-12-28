@@ -7,6 +7,11 @@
     xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
     x:DataType="events:EventArgumentsViewModel">
 
+    <UserControl.Resources>
+        <!-- The arguments of the previous event are visible during the delay of the bars -->
+        <x:TimeSpan x:Key="SkeletonDelay">0:0:0</x:TimeSpan>
+    </UserControl.Resources>
+
     <UserControl.Styles>
         <Style Selector="TextBlock.muted">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -24,7 +29,7 @@
 
     <Panel>
         <ScrollViewer>
-            <ItemsControl Margin="16,8" ItemsSource="{Binding Members}">
+            <ItemsControl Margin="16,8" ItemsSource="{Binding Content.Members}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="events:EventMember">
                         <Grid
@@ -43,21 +48,27 @@
                                 <ui:Skeleton
                                     Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}"
                                     HorizontalAlignment="Left"
-                                    IsVisible="{Binding IsPending}" />
+                                    IsVisible="{Binding Value.IsPending}" />
                                 <ContentControl
                                     MinHeight="32"
                                     HorizontalContentAlignment="Stretch"
                                     VerticalContentAlignment="Center"
                                     Content="{Binding Value.Content, Converter={x:Static values:ContentConverters.Member}}"
-                                    IsVisible="{Binding !IsPending}" />
+                                    IsVisible="{Binding !Value.IsPending}" />
                                 <ItemsControl Classes="items" ItemsSource="{Binding Items}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="events:EventValue">
-                                            <ContentControl
-                                                MinHeight="24"
-                                                HorizontalContentAlignment="Stretch"
-                                                VerticalContentAlignment="Center"
-                                                Content="{Binding Content, Converter={x:Static values:ContentConverters.Member}}" />
+                                            <Panel MinHeight="24">
+                                                <ui:Skeleton
+                                                    Width="{Binding Content.Member.Name, Converter={x:Static values:ContentConverters.PendingWidth}}"
+                                                    HorizontalAlignment="Left"
+                                                    IsVisible="{Binding IsPending}" />
+                                                <ContentControl
+                                                    HorizontalContentAlignment="Stretch"
+                                                    VerticalContentAlignment="Center"
+                                                    Content="{Binding Content, Converter={x:Static values:ContentConverters.Member}}"
+                                                    IsVisible="{Binding !IsPending}" />
+                                            </Panel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -77,13 +88,13 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Text="No arguments"
-            IsVisible="{Binding IsEmpty}" />
+            IsVisible="{Binding Content.IsEmpty, FallbackValue=False}" />
         <TextBlock
             Classes="muted"
             Margin="16"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
-            Text="{Binding Row.Failure, FallbackValue={x:Null}}"
+            Text="{Binding Content.Row.Failure, FallbackValue={x:Null}}"
             TextAlignment="Center"
             TextWrapping="Wrap" />
     </Panel>
