@@ -43,7 +43,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
 
         // Act
         var source = GetPreviewSource(wall);
-        var preview = (CompoundStructurePreview)source.ToContract(Document)!;
+        var preview = (CompoundStructurePreview)source.ToContract(Document, "d:1", "1")!;
 
         // Assert
         var layer = preview.Layers.Single();
@@ -76,7 +76,7 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
 
         // Act
         var source = GetPreviewSource(room);
-        var preview = (RoomBoundaryPreview)source.ToContract(Document)!;
+        var preview = (RoomBoundaryPreview)source.ToContract(Document, "d:1", "1")!;
 
         // Assert
         using (Assert.Multiple())
