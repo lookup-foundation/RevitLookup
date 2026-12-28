@@ -39,7 +39,7 @@ internal static class InspectorRegistration
         {
             services.AddSettingsFile("PinnedMembers.json", SettingsJsonContext.Default.PinnedMembers);
             services.AddSettingsFile("Details.json", SettingsJsonContext.Default.DetailsSettings);
-            services.AddSingleton<SlowMembers>();
+            services.AddSingleton<MemberTimes>();
             services.AddTransient<InspectorViewModel>();
             services.AddTransient<DetailsViewModel>();
             services.AddTransient<ObjectReader>();

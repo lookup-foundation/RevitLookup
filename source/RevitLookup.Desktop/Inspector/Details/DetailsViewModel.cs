@@ -13,10 +13,13 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
@@ -30,7 +33,10 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// <summary>
 ///     Represents the description of the selected member or, without a selection, of the open object.
 /// </summary>
-/// <remarks>The pane shows the data of the list at once. It requests the rest only if a person selects no other row within <see cref="RequestDelay" />.</remarks>
+/// <remarks>
+///     The pane shows the previous description until the next one is complete, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.
+///     It requests the data that the list doesn't contain only if a person selects no other row within <see cref="RequestDelay" />.
+/// </remarks>
 internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 {
     /// <summary>
@@ -42,12 +48,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// </remarks>
     public static readonly TimeSpan RequestDelay = TimeSpan.FromMilliseconds(50);
 
-    /// <summary>
-    ///     The time in which the pane shows the previous object while Revit reads the next one.
-    /// </summary>
-    /// <remarks>The bars in place of the unread values appear after the same time.</remarks>
-    public static readonly TimeSpan ClearDelay = TimeSpan.FromMilliseconds(300);
-
+    private readonly ConditionalWeakTable<InspectorStep, DetailsDescription> _descriptions = [];
     private readonly DetailsReader _detailsReader;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly GeometryOptions _geometryOptions;
@@ -55,11 +56,13 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private readonly ObjectReader _objectReader;
     private readonly SettingsFile<DetailsSettings> _settings;
     private readonly TimeProvider _timeProvider;
-    private (DetailsSubject Subject, DetailsSupplement Supplement)? _preparedData;
+    private readonly UpdateThrottle _updates;
+    private int _lastLayerCount;
+    private DetailsDescription? _nextDescription;
+    private Preparation? _preparation;
     private InspectorRow? _row;
     private InspectorStep? _step;
-    private (DetailsSubject Subject, DetailsSupplement? Supplement)? _shownData;
-    private DetailsSubject? _subject;
+    private DetailsDescription? _visibleDescription;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="DetailsViewModel" /> class.
@@ -80,6 +83,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _geometryOptions = geometryOptions;
         _timeProvider = timeProvider;
         _logger = logger;
+        _updates = new UpdateThrottle(timeProvider, ShowNextDescription);
         Shapes = shapes;
 
         settings.Changed += OnSettingsChanged;
@@ -101,7 +105,6 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the <see cref="Pictures.Picture" />, the <see cref="ShapeViewModel" /> of a geometry that Revit can draw, or <see langword="null" />.
     /// </summary>
-    /// <remarks>The picture of the previous row is visible until Revit returns the data of the next one, but not longer than <see cref="ClearDelay" />.</remarks>
     [ObservableProperty]
     public partial object? Picture { get; private set; }
 
@@ -146,11 +149,17 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <param name="step">The step.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous reading.</returns>
+    /// <remarks>If the window shows the step before the response, the pane waits for the same request.</remarks>
     public async Task PrepareAsync(InspectorStep step, CancellationToken cancellationToken)
     {
+        CancelPreparation();
+
         if (IsVisible && CreateSubject(step, row: null) is { HasUnreadData: true } subject)
         {
-            _preparedData = (subject, await ReadSupplementAsync(subject, row: null, cancellationToken));
+            var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var preparation = new Preparation(step, subject, ReadSupplementAsync(subject, row: null, cancellation.Token), cancellation);
+            _preparation = preparation;
+            _descriptions.AddOrUpdate(step, new DetailsDescription(step, subject, await preparation.Reading));
         }
     }
 
@@ -158,15 +167,26 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     ///     Describes another step.
     /// </summary>
     /// <param name="step">The open step, or <see langword="null" /> if the window has no object.</param>
+    /// <remarks>The description of the previous step disappears at once, because the list shows the next one.</remarks>
     public void Show(InspectorStep? step)
     {
+        // A person returns to the step without a second request
+        if (_step is not null && _visibleDescription is { IsComplete: true } && _visibleDescription.Source == ((object?)_row ?? _step))
+        {
+            _descriptions.AddOrUpdate(_step, _visibleDescription);
+        }
+
+        if (_preparation?.Step != step)
+        {
+            CancelPreparation();
+        }
+
         _step?.PropertyChanged -= OnStepPropertyChanged;
         _step = step;
         _step?.PropertyChanged += OnStepPropertyChanged;
 
         FollowRow();
-        Update();
-        _preparedData = null;
+        Update(canShowPrevious: false);
     }
 
     /// <inheritdoc />
@@ -175,22 +195,33 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _settings.Changed -= OnSettingsChanged;
         _generalSettings.Changed -= OnGeneralSettingsChanged;
         Show(null);
+        _updates.Stop();
+        CancelPreparation();
+        ReadCommand.Cancel();
         (Picture as IDisposable)?.Dispose();
-        ClearPictureCommand.Cancel();
         RunActionCommand.Cancel();
+        OpenMaterialCommand.Cancel();
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task ReadAsync(DetailsSubject subject, CancellationToken cancellationToken)
+    private async Task ReadAsync(DetailsDescription description, CancellationToken cancellationToken)
     {
         try
         {
-            await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
-            Show(subject, await ReadSupplementAsync(subject, _row, cancellationToken));
+            var reading = _preparation is { Cancellation.IsCancellationRequested: false } preparation && preparation.Subject == description.Subject ? preparation.Reading.WaitAsync(cancellationToken) : ReadAfterDelayAsync(description.Subject!, cancellationToken);
+            _nextDescription = description with { Supplement = await reading };
+            _updates.Report(isComplete: true);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
         }
+    }
+
+    private async Task<DetailsSupplement> ReadAfterDelayAsync(DetailsSubject subject, CancellationToken cancellationToken)
+    {
+        await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
+
+        return await ReadSupplementAsync(subject, _row, cancellationToken);
     }
 
     private async Task<DetailsSupplement> ReadSupplementAsync(DetailsSubject subject, InspectorRow? row, CancellationToken cancellationToken)
@@ -214,36 +245,6 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         cancellationToken.ThrowIfCancellationRequested();
 
         return supplement;
-    }
-
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task ClearPictureAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await Task.Delay(ClearDelay, _timeProvider, cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            return;
-        }
-
-        ShowPicture();
-    }
-
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task ClearAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await Task.Delay(ClearDelay, _timeProvider, cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            return;
-        }
-
-        Clear();
     }
 
     [RelayCommand]
@@ -271,12 +272,36 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private async Task OpenMaterialAsync(LayerItem layer, CancellationToken cancellationToken)
+    {
+        if (_step is not { } step || layer.MaterialElement is not { } material)
+        {
+            return;
+        }
+
+        ActionFailure = null;
+
+        try
+        {
+            step.OpenElement(await _objectReader.OpenAsync(material.ElementId.ToString(CultureInfo.InvariantCulture), material.DocumentId, cancellationToken));
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            LogRequestFailed(_logger, exception);
+            ActionFailure = step == _step ? exception.Message : null;
+        }
+    }
+
+    [RelayCommand]
     private static void Find(MemberRow member)
     {
         member.Find();
     }
 
-    private void Update()
+    private void Update(bool canShowPrevious = true)
     {
         if (!IsVisible)
         {
@@ -286,45 +311,59 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         var source = (object?)_row ?? _step;
         var subject = _step is null ? null : CreateSubject(_step, _row);
 
-        if (subject is not null)
+        if (source == Source)
         {
-            Failures = source is MembersStep membersStep ? membersStep.Failures : [];
+            Failures = GetFailures(source);
         }
 
-        if (subject == _subject && source == Source)
+        if (_nextDescription is null || source != _nextDescription.Source || subject != _nextDescription.Subject)
         {
-            return;
+            Describe(source, subject);
         }
 
-        _subject = subject;
+        if (Content is not null && (_step is null or { Failure: not null } || !canShowPrevious && source != Source))
+        {
+            _updates.Update();
+        }
+    }
+
+    private void Describe(object? source, DetailsSubject? subject)
+    {
         ReadCommand.Cancel();
 
-        switch (subject)
+        // The preparation of the next step continues while the previous one is visible
+        if (_preparation is not null && _preparation.Step == _step && _preparation.Subject != subject)
         {
-            case null when Content is null || ClearCommand.IsRunning && _step is { Failure: null }:
-                break;
-            case null when _step is { Failure: null, IsDelayed: false }:
-                ClearCommand.Execute(null);
-                break;
-            case null:
-                Clear();
-                break;
-            case not null when _preparedData is var (preparedSubject, supplement) && subject == preparedSubject:
-                Show(subject, supplement);
-                break;
-            case { HasUnreadData: true }:
-                // The previous picture of the same row is visible until Revit returns the current one
-                if (source != Source)
-                {
-                    Show(subject, supplement: null);
-                }
-
-                ReadCommand.Execute(subject);
-                break;
-            default:
-                Show(subject, DetailsSupplement.Empty);
-                break;
+            CancelPreparation();
         }
+
+        // A complete description or the description of another row is replaced, an incomplete one is only continued
+        if (_nextDescription is null or { IsComplete: true } || source != _nextDescription.Source)
+        {
+            _updates.Start();
+        }
+
+        _nextDescription = FindDescription(source, subject) ?? new DetailsDescription(source, subject, subject is { HasUnreadData: false } ? DetailsSupplement.Empty : null);
+
+        _updates.Report(_nextDescription.IsComplete);
+
+        if (_nextDescription is { Subject: not null, Supplement: null })
+        {
+            ReadCommand.Execute(_nextDescription);
+        }
+    }
+
+    private void CancelPreparation()
+    {
+        _preparation?.Cancellation.Cancel();
+        _preparation = null;
+    }
+
+    private DetailsDescription? FindDescription(object? source, DetailsSubject? subject)
+    {
+        var knownDescription = _step is not null && _descriptions.TryGetValue(_step, out var stepDescription) ? stepDescription : null;
+
+        return new[] { _visibleDescription, knownDescription }.FirstOrDefault(description => description is { IsComplete: true } && description.Source == source && description.Subject == subject);
     }
 
     private static DetailsSubject? CreateSubject(InspectorStep step, InspectorRow? row)
@@ -341,23 +380,34 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         };
     }
 
-    private void Show(DetailsSubject subject, DetailsSupplement? supplement)
+    private void ShowNextDescription()
     {
-        ClearCommand.Cancel();
-        Source = (object?)_row ?? _step;
-        ActionFailure = null;
-        _shownData = (subject, supplement);
-        Content = DetailsContent.Create(subject, supplement, _generalSettings.Current.DecimalDigitCount);
+        var isEmpty = Content is null;
+
+        if (_nextDescription != _visibleDescription)
+        {
+            _visibleDescription = _nextDescription;
+            Source = _nextDescription is { Subject: not null } ? _nextDescription.Source : null;
+            ActionFailure = null;
+            Failures = GetFailures(Source);
+            ShowContent();
+        }
+
+        // The first content of an empty pane replaces nothing
+        if (isEmpty && Content is null)
+        {
+            _updates.SkipInterval();
+        }
     }
 
-    private void Clear()
+    private void ShowContent()
     {
-        ClearCommand.Cancel();
-        Source = null;
-        ActionFailure = null;
-        _shownData = null;
-        Content = null;
-        Failures = [];
+        Content = _visibleDescription is { Subject: { } subject, Supplement: var supplement } ? DetailsContent.Create(subject, supplement, _generalSettings.Current.DecimalDigitCount) : null;
+    }
+
+    private static IReadOnlyList<MemberRow> GetFailures(object? source)
+    {
+        return source is MembersStep step ? step.Failures : [];
     }
 
     private void FollowRow()
@@ -369,17 +419,15 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     partial void OnContentChanged(DetailsContent? value)
     {
-        if (Picture is not null && value is { Picture: null or PendingPicture } && _shownData is { Supplement: null })
+        _lastLayerCount = (value?.Picture as LayersPicture)?.Layers.Count ?? _lastLayerCount;
+
+        Picture = value?.Picture switch
         {
-            if (ClearPictureCommand is { IsRunning: false } or { IsCancellationRequested: true })
-            {
-                ClearPictureCommand.Execute(null);
-            }
-        }
-        else
-        {
-            ShowPicture();
-        }
+            ShapePicture picture when _geometryOptions.Find(picture.Kind) is { } options => new ShapeViewModel(picture, options, Shapes, _logger),
+            // The next wall usually has the same type as the previous one
+            PendingPicture { Kind: PreviewKind.CompoundStructure } picture => picture with { LayerCount = _lastLayerCount },
+            var picture => picture
+        };
     }
 
     partial void OnPictureChanged(object? oldValue, object? newValue)
@@ -387,25 +435,22 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         (oldValue as IDisposable)?.Dispose();
     }
 
-    private void ShowPicture()
-    {
-        ClearPictureCommand.Cancel();
-        Picture = Content?.Picture is ShapePicture picture && _geometryOptions.Find(picture.Kind) is { } options ? new ShapeViewModel(picture, options, Shapes, _logger) : Content?.Picture;
-    }
-
     partial void OnIsVisibleChanged(bool value)
     {
         if (value)
         {
-            Update();
+            Update(canShowPrevious: false);
             return;
         }
+
+        _updates.Stop();
+        CancelPreparation();
 
         // The next opening of the pane repeats a request that the closing cancels
         if (ReadCommand.IsRunning)
         {
             ReadCommand.Cancel();
-            _subject = null;
+            _nextDescription = null;
         }
     }
 
@@ -438,12 +483,11 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     private void OnGeneralSettingsChanged(object? sender, EventArgs eventArgs)
     {
-        if (_shownData is var (subject, supplement))
-        {
-            Content = DetailsContent.Create(subject, supplement, _generalSettings.Current.DecimalDigitCount);
-        }
+        ShowContent();
     }
 
     [LoggerMessage(LogLevel.Warning, "A request of the details failed")]
     private static partial void LogRequestFailed(ILogger logger, Exception exception);
+
+    private sealed record Preparation(InspectorStep Step, DetailsSubject Subject, Task<DetailsSupplement> Reading, CancellationTokenSource Cancellation);
 }

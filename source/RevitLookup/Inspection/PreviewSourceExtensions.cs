@@ -13,10 +13,13 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Geometry.Shapes;
+using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
+using BoundarySegment = RevitLookup.Contracts.Inspection.Previews.BoundarySegment;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
 namespace RevitLookup.Inspection;
@@ -33,14 +36,16 @@ internal static class PreviewSourceExtensions
     extension(PreviewSource source)
     {
         /// <summary>
-        ///     Gets the kind of the drawing in the contract, or <see langword="null" /> if the contract has no such kind.
+        ///     Gets the kind of the drawing in the contract.
         /// </summary>
-        public PreviewKind? Kind => source switch
+        public PreviewKind Kind => source switch
         {
             CompoundStructureSource => PreviewKind.CompoundStructure,
             BoundarySource => PreviewKind.RoomBoundary,
             DimensionsSource or ShapeSource => PreviewKind.Shape,
-            SheetSource or ColorSource => null
+            SheetSource => PreviewKind.Sheet,
+            ColorSource => PreviewKind.Color,
+            ImageSource => PreviewKind.Image
         };
 
         /// <summary>
@@ -49,45 +54,115 @@ internal static class PreviewSourceExtensions
         /// <param name="document">The document of the object.</param>
         /// <param name="documentId">The identifier of the document.</param>
         /// <param name="path">The path that opens the object.</param>
-        /// <returns>The data of the drawing, or <see langword="null" /> if the contract has no such kind or the geometry is empty.</returns>
+        /// <returns>The data of the drawing, or <see langword="null" /> if the geometry or the sheet is empty.</returns>
+        /// <remarks><see cref="RevitImages" /> reads the pixels of an image, because an image belongs to no document.</remarks>
         public ObjectPreview? ToContract(Document document, string documentId, string path)
         {
             return source switch
             {
-                CompoundStructureSource structure => new CompoundStructurePreview { Layers = [.. structure.Structure.GetLayers().Select(layer => ConvertLayer(layer, document))] },
+                CompoundStructureSource structure => new CompoundStructurePreview { Layers = [.. structure.Structure.GetLayers().Select(layer => ConvertLayer(layer, document, documentId))] },
                 BoundarySource boundary => new RoomBoundaryPreview { Loops = [.. boundary.Element.GetBoundarySegments(new SpatialElementBoundaryOptions()).Select(ConvertLoop)] },
                 DimensionsSource or ShapeSource => RevitShapes.Convert(source) is { } shape ? ShapePreviews.Create(shape, documentId, path) : null,
-                SheetSource or ColorSource => null
+                SheetSource sheet => ConvertSheet(sheet.Sheet, document),
+                ColorSource color => new ColorPreview { Color = FormatColor(color.Color) },
+                ImageSource => null
             };
         }
     }
 
-    private static CompoundStructureLayer ConvertLayer(Autodesk.Revit.DB.CompoundStructureLayer layer, Document document)
+    private static CompoundStructureLayer ConvertLayer(Autodesk.Revit.DB.CompoundStructureLayer layer, Document document, string documentId)
     {
         var material = document.GetElement(layer.MaterialId) as Material;
         return new CompoundStructureLayer
         {
             Function = layer.Function.ToString(),
             Material = material?.Name,
-            Color = material?.Color is { IsValid: true } color ? $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}" : null,
+            MaterialElement = material is null ? null : new ElementReference { DocumentId = documentId, ElementId = material.Id.ToInt64() },
+            Color = material?.Color is { IsValid: true } color ? FormatColor(color) : null,
             WidthMillimeters = ConvertToMillimeters(layer.Width)
         };
     }
 
-    private static BoundaryLoop ConvertLoop(IList<BoundarySegment> segments)
+    private static BoundaryLoop ConvertLoop(IList<Autodesk.Revit.DB.BoundarySegment> segments)
     {
-        return new BoundaryLoop { Points = [.. segments.SelectMany(GetPoints)] };
-
-        // The last point of a segment is the first point of the next segment
-        static IEnumerable<BoundaryPoint> GetPoints(BoundarySegment segment)
+        return new BoundaryLoop
         {
-            var points = segment.GetCurve().Tessellate();
-            return points.Take(points.Count - 1).Select(static point => new BoundaryPoint
-            {
-                XMillimeters = ConvertToMillimeters(point.X),
-                YMillimeters = ConvertToMillimeters(point.Y)
-            });
+            Segments = [.. segments.Select(static segment => new BoundarySegment { Points = [.. segment.GetCurve().Tessellate().Select(ConvertPoint)] })]
+        };
+    }
+
+    private static BoundaryPoint ConvertPoint(XYZ point)
+    {
+        return new BoundaryPoint
+        {
+            XMillimeters = ConvertToMillimeters(point.X),
+            YMillimeters = ConvertToMillimeters(point.Y)
+        };
+    }
+
+    private static SheetPreview? ConvertSheet(ViewSheet sheet, Document document)
+    {
+        var (min, max) = GetFrame(sheet, document);
+
+        if (max.U <= min.U || max.V <= min.V)
+        {
+            return null;
         }
+
+        return new SheetPreview
+        {
+            WidthMillimeters = ConvertToMillimeters(max.U - min.U),
+            HeightMillimeters = ConvertToMillimeters(max.V - min.V),
+            Viewports =
+            [
+                .. sheet.GetAllViewports()
+                    .Select(viewportId => document.GetElement(viewportId))
+                    .OfType<Viewport>()
+                    .Select(viewport => ConvertViewport(viewport, min, document))
+            ]
+        };
+    }
+
+    private static SheetViewport ConvertViewport(Viewport viewport, UV origin, Document document)
+    {
+        using var outline = viewport.GetBoxOutline();
+        var min = outline.MinimumPoint;
+        var max = outline.MaximumPoint;
+
+        return new SheetViewport
+        {
+            Name = document.GetElement(viewport.ViewId).Name,
+            XMillimeters = ConvertToMillimeters(min.X - origin.U),
+            YMillimeters = ConvertToMillimeters(min.Y - origin.V),
+            WidthMillimeters = ConvertToMillimeters(max.X - min.X),
+            HeightMillimeters = ConvertToMillimeters(max.Y - min.Y)
+        };
+    }
+
+    private static (UV Min, UV Max) GetFrame(ViewSheet sheet, Document document)
+    {
+        using var filter = new ElementOwnerViewFilter(sheet.Id);
+        using var collector = new FilteredElementCollector(document);
+        var titleBlock = collector
+            .OfCategory(BuiltInCategory.OST_TitleBlocks)
+            .WhereElementIsNotElementType()
+            .WherePasses(filter)
+            .FirstElement();
+
+        if (titleBlock?.get_BoundingBox(sheet) is { } box)
+        {
+            return (new UV(box.Min.X, box.Min.Y), new UV(box.Max.X, box.Max.Y));
+        }
+
+        // A sheet without a title block has the bounds of its views
+        var outline = sheet.Outline;
+
+        return (outline.Min, outline.Max);
+    }
+
+    private static string FormatColor(Color color)
+    {
+        return $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}";
     }
 
     private static double ConvertToMillimeters(double feet)

@@ -12,16 +12,19 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using System.Reflection;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using LookupEngine.Descriptors;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection;
+using RevitLookup.Inspection.Objects;
 using RevitLookup.Threading;
 
 namespace RevitLookup.Benchmarks;
@@ -132,6 +135,9 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public bool IsOpen(SampleDocument document) => true;
 
     /// <inheritdoc />
+    public SampleDocument GetHostDocument(SampleDocument document) => document;
+
+    /// <inheritdoc />
     public SampleDocument? GetDocument(object value) => null;
 
     /// <inheritdoc />
@@ -141,19 +147,31 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public object FindPathStart(string name, SampleDocument? document) => _object;
 
     /// <inheritdoc />
-    public string? GetPathStart(object value) => null;
+    public string? GetPathStart(object value) => value is SampleDocument ? "Document" : GetElementId(value)?.ToString(CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
     public object GetItemSource(object value) => value;
 
     /// <inheritdoc />
-    public long? GetElementId(object value) => null;
+    public long? GetElementId(object value) => (value as SampleElement)?.Properties.ElementId;
 
     /// <inheritdoc />
     public string GetElementName(object element) => ((SampleElement)element).Name;
 
     /// <inheritdoc />
     public object FindElement(SampleDocument elementDocument, long elementId) => elementDocument.Elements[(int)elementId];
+
+    /// <inheritdoc />
+    public IReadOnlyList<object> GetParameters(object value) => [];
+
+    /// <inheritdoc />
+    public object? FindParameter(object value, string key) => null;
+
+    /// <inheritdoc />
+    public InspectedMember DescribeParameter(object parameter, object element) => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    public object ReadParameter(object parameter) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public bool IsValid(object value) => true;
@@ -165,10 +183,16 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public string? GetRowText(Descriptor? descriptor) => null;
 
     /// <inheritdoc />
+    public string? GetSummary(Descriptor? descriptor) => null;
+
+    /// <inheritdoc />
+    public (int Width, int Height)? GetImageSize(object value) => null;
+
+    /// <inheritdoc />
     public PreviewKind? GetPreviewKind(Descriptor? descriptor) => null;
 
     /// <inheritdoc />
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, SampleDocument document, string path) => null;
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<SampleDocument> source, GetPreviewRequest request) => null;
 
     /// <inheritdoc />
     public ShapeModel? ReadShape(Descriptor? descriptor, object value) => null;

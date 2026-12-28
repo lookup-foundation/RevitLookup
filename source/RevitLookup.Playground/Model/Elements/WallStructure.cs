@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Geometry;
 using static RevitLookup.Playground.Model.SampleValues;
@@ -65,13 +66,21 @@ internal static class WallStructure
     /// <summary>
     ///     Creates the drawing of the layers.
     /// </summary>
+    /// <param name="document">The document with the materials.</param>
     /// <param name="typeName">The name of the type.</param>
     /// <returns>The data of the drawing.</returns>
-    public static CompoundStructurePreview CreatePreview(string typeName)
+    public static CompoundStructurePreview CreatePreview(SampleDocument document, string typeName)
     {
         return new CompoundStructurePreview
         {
-            Layers = GetLayers(typeName).Select(static layer => new CompoundStructureLayer { Function = layer.Function, Material = layer.Material, Color = layer.Color, WidthMillimeters = layer.WidthMillimeters }).ToArray()
+            Layers = GetLayers(typeName).Select(layer => new CompoundStructureLayer
+            {
+                Function = layer.Function,
+                Material = layer.Material,
+                MaterialElement = FindMaterial(document, layer) is { } material ? new ElementReference { DocumentId = document.Id, ElementId = material.Id } : null,
+                Color = layer.Color,
+                WidthMillimeters = layer.WidthMillimeters
+            }).ToArray()
         };
     }
 
@@ -108,9 +117,14 @@ internal static class WallStructure
                 "Function" => Enumeration(layer.Function),
                 "Width" => layer.WidthMillimeters / SampleGeometry.MillimetersInFoot,
                 "LayerId" => index,
-                "MaterialId" => document.GetElements("Materials").FirstOrDefault(material => material.Name == layer.Material) is { } material ? material : InvalidElementId,
+                "MaterialId" => FindMaterial(document, layer) is { } material ? material : InvalidElementId,
                 _ => null
             }
         };
+    }
+
+    private static SampleElement? FindMaterial(SampleDocument document, WallLayer layer)
+    {
+        return document.GetElements("Materials").FirstOrDefault(material => material.Name == layer.Material);
     }
 }

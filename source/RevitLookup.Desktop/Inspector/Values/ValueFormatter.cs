@@ -97,7 +97,7 @@ internal static class ValueFormatter
             ForgeTypeIdValue { Label.Length: > 0 } typeId => new LabelValue { Label = typeId.Label, Id = typeId.Id },
             ForgeTypeIdValue typeId => new TextValue(typeId.Id),
             InvalidElementIdValue elementId => new AbsentValue { Name = "no element", Detail = $"ElementId.InvalidElementId ({elementId.Text})" },
-            ImageValue image => new PictureValue { Width = image.Width, Height = image.Height },
+            ImageValue image => new PictureValue { Width = image.WidthPixels, Height = image.HeightPixels },
             ObjectValue item => new LinkValue(item.Text, Detail: null, content.OpenCommand),
             CollectionValue { ItemCount: 0 } => new AbsentValue { Name = value.Text },
             CollectionValue collection => new LinkValue(collection.Text, string.Join(", ", collection.FirstItems), content.OpenCommand),

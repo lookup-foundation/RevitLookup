@@ -22,7 +22,7 @@ internal sealed class DatumPlaneDescriptor(DatumPlane datumPlane) : ElementDescr
     public override void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(DatumPlane.Dispose)).Disable();
-        configuration.Member(nameof(DatumPlane.CanBeVisibleInView)).Resolve(() => Variants.ForEach(CollectViews(), static view => view.Name, datumPlane.CanBeVisibleInView));
+        configuration.Member(nameof(DatumPlane.CanBeVisibleInView)).Resolve(() => Variants.ForEach(CollectViews(), GetName, datumPlane.CanBeVisibleInView));
         configuration.Member(nameof(DatumPlane.GetPropagationViews)).Resolve(ResolveGetPropagationViews);
         configuration.Member(nameof(DatumPlane.GetDatumExtentTypeInView)).Resolve(() => ForDatumEnds(datumPlane.GetDatumExtentTypeInView));
         configuration.Member(nameof(DatumPlane.HasBubbleInView)).Resolve(() => ForDatumEnds(datumPlane.HasBubbleInView));
@@ -34,7 +34,7 @@ internal sealed class DatumPlaneDescriptor(DatumPlane datumPlane) : ElementDescr
         IVariant ResolveGetPropagationViews()
         {
             var views = CollectViews().Where(datumPlane.CanBeVisibleInView).ToArray();
-            return Variants.ForEach(views, static view => view.Name, datumPlane.GetPropagationViews);
+            return Variants.ForEach(views, GetName, datumPlane.GetPropagationViews);
         }
 
         IVariant ResolveGetCurvesInView()

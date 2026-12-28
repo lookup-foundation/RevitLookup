@@ -17,9 +17,10 @@
         <Compile Include="..\RevitLookup.Contracts.Tests\Scripts\CompiledScript.cs" Link="Scripts\CompiledScript.cs"/>
     </ItemGroup>
 
-    <!-- The control panel shows the same texts as the ribbon -->
+    <!-- The control panel shows the same texts and icons as the ribbon -->
     <ItemGroup>
         <EmbeddedResource Include="..\..\source\RevitLookup\Ribbon\RevitRibbon.cs" LogicalName="RevitRibbon.cs"/>
+        <EmbeddedResource Include="..\..\source\RevitLookup\Ribbon\Icons\*32-Light.png" LogicalName="%(Filename)%(Extension)"/>
     </ItemGroup>
 
     <ItemGroup>

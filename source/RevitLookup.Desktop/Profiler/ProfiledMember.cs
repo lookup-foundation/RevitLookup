@@ -12,40 +12,64 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Profiler;
 
 /// <summary>
-///     Represents the time and the memory of an evaluated member.
+///     Represents a row of the profiler with the time and the memory of an evaluated member.
 /// </summary>
-internal sealed record ProfiledMember
+/// <remarks>The position in the table is constant, and another member replaces the content after the sorting.</remarks>
+internal sealed partial class ProfiledMember : ObservableObject
 {
     /// <summary>
-    ///     Gets or initializes the row of the member in the list.
+    ///     Initializes a new instance of the <see cref="ProfiledMember" /> class.
     /// </summary>
-    public required MemberRow Row { get; init; }
+    /// <param name="row">The row of the member in the list.</param>
+    /// <param name="slowestMilliseconds">The time of the slowest member.</param>
+    /// <param name="totalMilliseconds">The time of all members.</param>
+    public ProfiledMember(MemberRow row, double slowestMilliseconds, double totalMilliseconds)
+    {
+        Show(row, slowestMilliseconds, totalMilliseconds);
+    }
 
     /// <summary>
-    ///     Gets or initializes the time in milliseconds.
+    ///     Gets the row of the member in the list.
     /// </summary>
-    public required double Milliseconds { get; init; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Name))]
+    public partial MemberRow Row { get; private set; }
 
     /// <summary>
-    ///     Gets or initializes the allocated memory in bytes, or <see langword="null" /> if Revit didn't measure it.
+    ///     Gets the time in milliseconds.
     /// </summary>
-    public required long? AllocatedBytes { get; init; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TimeText))]
+    public partial double Milliseconds { get; private set; }
 
     /// <summary>
-    ///     Gets or initializes the part of the time of the slowest member, from 0 to 1.
+    ///     Gets the allocated memory in bytes, or <see langword="null" /> if Revit didn't measure it.
     /// </summary>
-    public required double SlowestFraction { get; init; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MemoryText))]
+    public partial long? AllocatedBytes { get; private set; }
 
     /// <summary>
-    ///     Gets or initializes the part of the total time, from 0 to 1.
+    ///     Gets the part of the time of the slowest member, from 0 to 1.
     /// </summary>
-    public required double TotalFraction { get; init; }
+    [ObservableProperty]
+    public partial double SlowestFraction { get; private set; }
+
+    /// <summary>
+    ///     Gets the part of the total time, from 0 to 1.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PercentText))]
+    public partial double TotalFraction { get; private set; }
 
     /// <summary>
     ///     Gets the name of the member.
@@ -60,15 +84,28 @@ internal sealed record ProfiledMember
     /// <summary>
     ///     Gets the text for the time.
     /// </summary>
-    public string TimeText => string.Create(CultureInfo.InvariantCulture, $"{Milliseconds:N3} ms");
+    public string TimeText => PerformanceText.FormatMilliseconds(Milliseconds);
 
     /// <summary>
     ///     Gets the text for the allocated memory, or <see langword="null" /> if Revit didn't measure it.
     /// </summary>
-    public string? MemoryText => AllocatedBytes switch
+    public string? MemoryText => AllocatedBytes is { } bytes ? PerformanceText.FormatSize(bytes) : null;
+
+    /// <summary>
+    ///     Shows a member at the position of the row.
+    /// </summary>
+    /// <param name="row">The row of the member in the list.</param>
+    /// <param name="slowestMilliseconds">The time of the slowest member.</param>
+    /// <param name="totalMilliseconds">The time of all members.</param>
+    [MemberNotNull(nameof(Row))]
+    public void Show(MemberRow row, double slowestMilliseconds, double totalMilliseconds)
     {
-        null => null,
-        >= 1024 => string.Create(CultureInfo.InvariantCulture, $"{AllocatedBytes / 1024.0:N1} KB"),
-        _ => string.Create(CultureInfo.InvariantCulture, $"{AllocatedBytes:N0} B")
-    };
+        var milliseconds = row.Member.ComputationMilliseconds ?? 0;
+
+        Row = row;
+        Milliseconds = milliseconds;
+        AllocatedBytes = row.Member.AllocatedBytes;
+        SlowestFraction = slowestMilliseconds > 0 ? milliseconds / slowestMilliseconds : 0;
+        TotalFraction = totalMilliseconds > 0 ? milliseconds / totalMilliseconds : 0;
+    }
 }

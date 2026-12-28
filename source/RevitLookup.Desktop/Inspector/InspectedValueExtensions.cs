@@ -29,12 +29,13 @@ internal static class InspectedValueExtensions
     extension(InspectedValue value)
     {
         /// <summary>
-        ///     Gets the identifier of the object or the collection that the value opens, or <see langword="null" />.
+        ///     Gets the identifier of the object, the collection, or the image that the value opens, or <see langword="null" />.
         /// </summary>
         public string? ObjectId => value switch
         {
             ObjectValue objectValue => objectValue.ObjectId,
             CollectionValue collection => collection.ObjectId,
+            ImageValue image => image.ObjectId,
             _ => null
         };
 

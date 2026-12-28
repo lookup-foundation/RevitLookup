@@ -22,17 +22,38 @@ namespace RevitLookup.Playground.Tests.Model;
 internal sealed class SampleDocumentTests
 {
     [Test]
-    [Arguments(ModelSize.Empty, 12)]
-    [Arguments(ModelSize.Medium, 5_937)]
+    [Arguments(ModelSize.Empty, 0)]
+    [Arguments(ModelSize.Medium, 5_000)]
     [Arguments(ModelSize.Large, 300_000)]
-    public async Task Elements_ModelSize_HasExactCount(ModelSize modelSize, int expectedCount)
+    public async Task Elements_ModelSize_ContainsExactNumberOfModelElements(ModelSize modelSize, int expectedCount)
     {
         // Act
         var document = new SampleSession(2027, modelSize, new ApiCatalog(2027)).Document!;
 
         // Assert
-        await Assert.That(document.Elements.Count()).IsEqualTo(expectedCount);
-        await Assert.That(SampleCategory.GetTotalElementCount(modelSize)).IsEqualTo(expectedCount);
+        using (Assert.Multiple())
+        {
+            await Assert.That(document.Elements.Count(static element => element.Category.HasLevel)).IsEqualTo(expectedCount);
+            await Assert.That(SampleCategory.GetModelElementCount(modelSize)).IsEqualTo(expectedCount);
+        }
+    }
+
+    [Test]
+    [Arguments(ModelSize.Empty)]
+    [Arguments(ModelSize.Medium)]
+    [Arguments(ModelSize.Large)]
+    public async Task GetElements_EachModelSize_ContainsLevelsViewsAndMaterials(ModelSize modelSize)
+    {
+        // Act
+        var document = new SampleSession(2027, modelSize, new ApiCatalog(2027)).Document!;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(document.GetElements("Levels")).IsNotEmpty();
+            await Assert.That(document.GetElements("Views")).IsNotEmpty();
+            await Assert.That(document.GetElements("Materials")).IsNotEmpty();
+        }
     }
 
     [Test]
@@ -91,7 +112,7 @@ internal sealed class SampleDocumentTests
         var parameters = SampleCategory.All.SelectMany(category => document.GetElements(category.Name).Take(1).Concat(document.GetElementTypes(category.Name))).SelectMany(static element => element.Parameters);
 
         // Assert
-        await Assert.That(parameters.Select(static parameter => parameter.BuiltInParameter).Distinct().Except(names)).IsEmpty();
+        await Assert.That(parameters.Select(static parameter => parameter.BuiltInParameter).OfType<string>().Distinct().Except(names)).IsEmpty();
     }
 
     [Test]

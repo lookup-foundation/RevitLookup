@@ -34,9 +34,6 @@ internal static class MemberFacts
     private const double MillimetersPerFoot = 304.8;
     private const double MetersPerFoot = MillimetersPerFoot / 1000;
 
-    private const long BytesPerKilobyte = 1024;
-    private const long BytesPerMegabyte = BytesPerKilobyte * 1024;
-
     /// <summary>
     ///     Creates the facts about a member.
     /// </summary>
@@ -96,13 +93,38 @@ internal static class MemberFacts
 
         if (member.ComputationMilliseconds is { } milliseconds)
         {
-            yield return CreateNumber("Time", $"{milliseconds:0.000} ms");
+            yield return new Fact { Name = "Time", Text = PerformanceText.FormatTime(milliseconds) };
         }
 
         if (member.AllocatedBytes is { } bytes)
         {
-            yield return CreateAllocatedSize(bytes);
+            yield return new Fact { Name = "Allocated size", Text = PerformanceText.FormatSize(bytes) };
         }
+    }
+
+    /// <summary>
+    ///     Creates a fact with a number that the window calculates.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="number">The number.</param>
+    /// <param name="unit">The text after the number.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The fact.</returns>
+    public static Fact CreateConversion(string name, double number, string unit, int? decimalDigitCount)
+    {
+        return CreateRounded(name, $"{NumberText.Format(number, digitCount: null)}{unit}", $"{NumberText.Format(number, decimalDigitCount)}{unit}");
+    }
+
+    /// <summary>
+    ///     Creates a fact with rounded numbers.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="completeText">The text with all digits.</param>
+    /// <param name="text">The text with the rounded numbers.</param>
+    /// <returns>The fact.</returns>
+    public static Fact CreateRounded(string name, string completeText, string text)
+    {
+        return new Fact { Name = name, Text = text, CompleteText = text == completeText ? null : completeText };
     }
 
     private static IEnumerable<Fact> CreateResult(InspectedMember member, DetailsSupplement? supplement, int? decimalDigitCount)
@@ -126,21 +148,21 @@ internal static class MemberFacts
             ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(parsedColor),
             FileValue file => CreatePath(new PathValue(file.Path)),
             ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
-            ImageValue image => [CreateNumber("Size", $"{image.Width} × {image.Height} px")],
+            ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(supplement, decimalDigitCount)],
             TextValue { IsLong: true } text => [CreateNumber("Length", $"{text.FullLength:N0} characters")],
-            ObjectValue => [.. CreateText("Value", value.Text), .. CreateClass(supplement)],
+            ObjectValue => [.. CreateText("Value", value.Text), .. CreateClass(supplement, decimalDigitCount)],
             CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateText("Contains", FormatItems(collection))],
             _ => [new Fact { Name = "Value", Text = value.Text }]
         };
     }
 
     // The declared type is often a base class, and a cast in the code requires the class of the object
-    private static IEnumerable<Fact> CreateClass(DetailsSupplement? supplement)
+    private static IEnumerable<Fact> CreateClass(DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return supplement switch
         {
             null => [new Fact { Name = "Class", Text = null }],
-            { Object: { } inspectedObject } => CreateText("Class", TypeName.Format(inspectedObject.Type)),
+            { Object: { } inspectedObject } => [.. CreateText("Class", TypeName.Format(inspectedObject.Type)), .. ShapeFacts.Create(inspectedObject, supplement, decimalDigitCount)],
             _ => []
         };
     }
@@ -173,18 +195,8 @@ internal static class MemberFacts
     private static IEnumerable<Fact> CreateDeclaration(InspectedMember member)
     {
         return member.Kind is MemberKind.Parameter
-            ? CreateText("Access", member.CanWrite ? "Can be changed" : "Read-only")
+            ? [.. CreateText("Group", member.Group), .. CreateText("Access", member.CanWrite ? "Can be changed" : "Read-only")]
             : CreateText("Declared in", TypeName.Format(member.DeclaringType));
-    }
-
-    private static Fact CreateAllocatedSize(long bytes)
-    {
-        return bytes switch
-        {
-            >= BytesPerMegabyte => CreateNumber("Allocated size", $"{(double)bytes / BytesPerMegabyte:0.#} MB"),
-            >= BytesPerKilobyte => CreateNumber("Allocated size", $"{(double)bytes / BytesPerKilobyte:0.#} KB"),
-            _ => CreateNumber("Allocated size", $"{bytes} B")
-        };
     }
 
     private static IEnumerable<Fact> CreatePreviousValue(InspectedMember member, string? text, int? decimalDigitCount)
@@ -197,20 +209,6 @@ internal static class MemberFacts
         var text = quantity.InternalValue.ToString(CultureInfo.InvariantCulture);
 
         return CreateRounded("Internal units", text, NumberText.Round(text, decimalDigitCount));
-    }
-
-    private static Fact CreateConversion(string name, double number, string unit, int? decimalDigitCount)
-    {
-        // A double has up to 15 digits of precision, and the multiplication changes the digits after them
-        // https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double
-        var text = number.ToString("G15", CultureInfo.InvariantCulture);
-
-        return CreateRounded(name, $"{text}{unit}", $"{NumberText.Round(text, decimalDigitCount)}{unit}");
-    }
-
-    private static Fact CreateRounded(string name, string completeText, string text)
-    {
-        return new Fact { Name = name, Text = text, CompleteText = text == completeText ? null : completeText };
     }
 
     private static IEnumerable<Fact> CreateText(string name, string? text)

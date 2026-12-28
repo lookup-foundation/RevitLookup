@@ -17,6 +17,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Workspace;
 
@@ -59,6 +60,18 @@ internal static class EventsExtensions
             await window.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Count > 1, cancellationToken);
 
             return window.BottomPanel.Events;
+        }
+
+        /// <summary>
+        ///     Opens the profiler.
+        /// </summary>
+        /// <returns>The evaluated members of the open object.</returns>
+        public ProfilerViewModel OpenProfiler()
+        {
+            window.BottomPanel.OpenTab = BottomPanelTab.Profiler;
+            ConnectedDesktop.Settle();
+
+            return (ProfilerViewModel)window.FindVisible<ProfilerView>().Single().DataContext!;
         }
 
         /// <summary>

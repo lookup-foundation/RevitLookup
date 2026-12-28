@@ -15,9 +15,11 @@
 using System.Reflection;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Geometry.Shapes;
+using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Inspection;
 
@@ -65,6 +67,13 @@ internal interface IRevitModel<TDocument> where TDocument : class
     bool IsOpen(TDocument document);
 
     /// <summary>
+    ///     Returns the document that the path of an object starts in.
+    /// </summary>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The document with the link for a linked document; otherwise, <paramref name="document" />.</returns>
+    TDocument GetHostDocument(TDocument document);
+
+    /// <summary>
     ///     Returns the document of an object.
     /// </summary>
     /// <param name="value">The object.</param>
@@ -89,10 +98,10 @@ internal interface IRevitModel<TDocument> where TDocument : class
     object? FindPathStart(string name, TDocument? document);
 
     /// <summary>
-    ///     Returns the name that selects an object at the start of a path.
+    ///     Returns the shortest path that selects an object in its document.
     /// </summary>
     /// <param name="value">The object.</param>
-    /// <returns>The name, or <see langword="null" /> if only a member returns the object.</returns>
+    /// <returns>The name of the object, the ID of an element, or the path through the link of a linked document. <see langword="null" /> if only a member returns the object.</returns>
     string? GetPathStart(object value);
 
     /// <summary>
@@ -113,7 +122,7 @@ internal interface IRevitModel<TDocument> where TDocument : class
     ///     Returns the name of an element.
     /// </summary>
     /// <param name="element">The element.</param>
-    /// <returns>The name, which can be empty.</returns>
+    /// <returns>The title of a view, for example <c>Floor Plan: Level 1</c>, or the name of another element. The name can be empty.</returns>
     string GetElementName(object element);
 
     /// <summary>
@@ -123,6 +132,36 @@ internal interface IRevitModel<TDocument> where TDocument : class
     /// <param name="elementId">The ID of the element.</param>
     /// <returns>The element, or <see langword="null" /> if the document doesn't contain it.</returns>
     object? FindElement(TDocument document, long elementId);
+
+    /// <summary>
+    ///     Returns the parameters of an object.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <returns>The parameters in the order of the Properties palette and then the ones that the palette doesn't show. An object that isn't an element has none.</returns>
+    IReadOnlyList<object> GetParameters(object value);
+
+    /// <summary>
+    ///     Finds a parameter of an object.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <param name="key">The name of the <c>BuiltInParameter</c>, the GUID, or the name of the parameter.</param>
+    /// <returns>The parameter, or <see langword="null" /> if the object isn't an element or has no such parameter.</returns>
+    object? FindParameter(object value, string key);
+
+    /// <summary>
+    ///     Describes the declaration of a parameter.
+    /// </summary>
+    /// <param name="parameter">The parameter.</param>
+    /// <param name="element">The element with the parameter.</param>
+    /// <returns>The pending member without its value.</returns>
+    InspectedMember DescribeParameter(object parameter, object element);
+
+    /// <summary>
+    ///     Reads the value of a parameter.
+    /// </summary>
+    /// <param name="parameter">The parameter.</param>
+    /// <returns>The value in the units of the document as an <see cref="InspectedValue" />, or the text, the number, or the ID that Revit stores.</returns>
+    object ReadParameter(object parameter);
 
     /// <summary>
     ///     Checks whether an object exists in Revit.
@@ -147,6 +186,20 @@ internal interface IRevitModel<TDocument> where TDocument : class
     string? GetRowText(Descriptor? descriptor);
 
     /// <summary>
+    ///     Returns the explanation of an object.
+    /// </summary>
+    /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
+    /// <returns>The text, or <see langword="null" /> if the descriptor defines none.</returns>
+    string? GetSummary(Descriptor? descriptor);
+
+    /// <summary>
+    ///     Returns the size of an image.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <returns>The numbers of pixels, or <see langword="null" /> if the object isn't an image.</returns>
+    (int Width, int Height)? GetImageSize(object value);
+
+    /// <summary>
     ///     Returns the kind of the drawing of an object.
     /// </summary>
     /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
@@ -157,10 +210,10 @@ internal interface IRevitModel<TDocument> where TDocument : class
     ///     Reads the data of the drawing of an object.
     /// </summary>
     /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
-    /// <param name="document">The document of the object.</param>
-    /// <param name="path">The path that opens the object.</param>
+    /// <param name="source">The object.</param>
+    /// <param name="request">The request with the limits of an image.</param>
     /// <returns>The data, or <see langword="null" /> if the object has no drawing.</returns>
-    ObjectPreview? ReadPreview(Descriptor? descriptor, TDocument document, string path);
+    ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<TDocument> source, GetPreviewRequest request);
 
     /// <summary>
     ///     Copies the geometry that Revit can draw in its views.

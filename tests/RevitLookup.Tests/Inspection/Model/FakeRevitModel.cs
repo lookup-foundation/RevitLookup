@@ -14,14 +14,17 @@
 
 using System.Globalization;
 using System.Reflection;
+using System.Text;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection;
+using RevitLookup.Inspection.Objects;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
 namespace RevitLookup.Tests.Inspection.Model;
@@ -35,6 +38,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     private const double MillimetersInFoot = 304.8;
 
     private readonly List<SampleDocument> _documents = [];
+    private readonly List<SampleDocument> _linkedDocuments = [];
 
     /// <inheritdoc />
     public event EventHandler? DocumentClosed;
@@ -84,6 +88,22 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <summary>
+    ///     Links a document to another one.
+    /// </summary>
+    /// <param name="host">The document that receives the link.</param>
+    /// <param name="linkId">The ID of the link.</param>
+    /// <param name="id">The identifier of the linked document.</param>
+    /// <returns>The linked document.</returns>
+    public SampleDocument OpenLink(SampleDocument host, long linkId, string id)
+    {
+        var document = new SampleDocument(id) { Host = host, LinkId = linkId };
+        host.Add(new SampleLink(document) { Id = linkId });
+        _linkedDocuments.Add(document);
+
+        return document;
+    }
+
+    /// <summary>
     ///     Closes a document.
     /// </summary>
     /// <param name="document">The document.</param>
@@ -97,7 +117,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// <inheritdoc />
     public SampleDocument? FindDocument(string documentId)
     {
-        return _documents.Find(document => document.Id == documentId);
+        return _documents.Concat(_linkedDocuments).FirstOrDefault(document => document.Id == documentId);
     }
 
     /// <inheritdoc />
@@ -110,6 +130,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     public bool IsOpen(SampleDocument document)
     {
         return document.IsOpen;
+    }
+
+    /// <inheritdoc />
+    public SampleDocument GetHostDocument(SampleDocument document)
+    {
+        return document.Host is { } host ? GetHostDocument(host) : document;
     }
 
     /// <inheritdoc />
@@ -145,7 +171,8 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     {
         return value switch
         {
-            SampleDocument => "Document",
+            SampleDocument document => GetLinkPath(document) ?? "Document",
+            SampleElement element when GetLinkPath(element.Document) is { } linkPath => $"{linkPath}.{element.Id.ToString(CultureInfo.InvariantCulture)}",
             SampleElement element => element.Id.ToString(CultureInfo.InvariantCulture),
             _ => null
         };
@@ -166,13 +193,52 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// <inheritdoc />
     public string GetElementName(object element)
     {
-        return ((SampleElement)element).Name;
+        return element is SampleView view ? $"Floor Plan: {view.Name}" : ((SampleElement)element).Name;
     }
 
     /// <inheritdoc />
     public object? FindElement(SampleDocument document, long elementId)
     {
         return document.Elements.GetValueOrDefault(elementId);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object> GetParameters(object value)
+    {
+        return (value as SampleElement)?.OrderedParameters ?? [];
+    }
+
+    /// <inheritdoc />
+    public object? FindParameter(object value, string key)
+    {
+        var parameters = (value as SampleElement)?.OrderedParameters ?? [];
+
+        return parameters.Find(parameter => parameter.BuiltInParameter == key || parameter.Guid?.ToString() == key) ?? parameters.Find(parameter => parameter.Name == key);
+    }
+
+    /// <inheritdoc />
+    public InspectedMember DescribeParameter(object parameter, object element)
+    {
+        var sampleParameter = (SampleParameter)parameter;
+
+        return new InspectedMember
+        {
+            Kind = MemberKind.Parameter,
+            Name = sampleParameter.Name,
+            Group = sampleParameter.Group,
+            BuiltInParameter = sampleParameter.BuiltInParameter,
+            Guid = sampleParameter.Guid,
+            DeclaringType = element.GetType().ToString(),
+            ReturnType = "System.Object",
+            CanWrite = false,
+            State = MemberState.Pending
+        };
+    }
+
+    /// <inheritdoc />
+    public object ReadParameter(object parameter)
+    {
+        return ((SampleParameter)parameter).Read.Invoke();
     }
 
     /// <inheritdoc />
@@ -201,17 +267,40 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
-    public PreviewKind? GetPreviewKind(Descriptor? descriptor)
+    public string? GetSummary(Descriptor? descriptor)
     {
-        return descriptor is SampleWallTypeDescriptor ? PreviewKind.CompoundStructure : null;
+        return (descriptor as SampleRuleDescriptor)?.Summary;
     }
 
     /// <inheritdoc />
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, SampleDocument document, string path)
+    public (int Width, int Height)? GetImageSize(object value)
     {
-        return descriptor is not SampleWallTypeDescriptor { WallType: var wallType } ? null : new CompoundStructurePreview
+        return value is SampleImage image ? (image.Width, image.Height) : null;
+    }
+
+    /// <inheritdoc />
+    public PreviewKind? GetPreviewKind(Descriptor? descriptor)
+    {
+        return descriptor switch
         {
-            Layers = wallType.Layers.ConvertAll(static layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * MillimetersInFoot })
+            SampleWallTypeDescriptor => PreviewKind.CompoundStructure,
+            SampleImageDescriptor => PreviewKind.Image,
+            _ => null
+        };
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The content of an image is the text with the limits of the request.</remarks>
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<SampleDocument> source, GetPreviewRequest request)
+    {
+        return descriptor switch
+        {
+            SampleWallTypeDescriptor { WallType: var wallType } => new CompoundStructurePreview
+            {
+                Layers = wallType.Layers.ConvertAll(static layer => new CompoundStructureLayer { Function = layer.Name, WidthMillimeters = layer.Width * MillimetersInFoot })
+            },
+            SampleImageDescriptor => new ImagePreview { MediaType = "image/png", Content = Encoding.UTF8.GetBytes($"{request.MaxWidthPixels} × {request.MaxHeightPixels}") },
+            _ => null
         };
     }
 
@@ -265,6 +354,18 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
             throw new ContractException(new RevitRejectedError { Messages = RejectionMessages });
         }
     }
+
+    private static string? GetLinkPath(SampleDocument? document)
+    {
+        if (document?.Host is not { } host)
+        {
+            return null;
+        }
+
+        var link = $"{document.LinkId.ToString(CultureInfo.InvariantCulture)}.GetLinkDocument()";
+
+        return GetLinkPath(host) is { } hostPath ? $"{hostPath}.{link}" : link;
+    }
 }
 
 /// <summary>
@@ -302,4 +403,14 @@ internal sealed class SampleRuleDescriptor(SampleRule rule) : Descriptor
     ///     Gets the text in the tree.
     /// </summary>
     public string? RowText => rule.IsEnabled ? null : "Off";
+
+    /// <summary>
+    ///     Gets the explanation of the rule.
+    /// </summary>
+    public string? Summary => rule.Summary;
 }
+
+/// <summary>
+///     Describes an image, which has a drawing.
+/// </summary>
+internal sealed class SampleImageDescriptor : Descriptor;

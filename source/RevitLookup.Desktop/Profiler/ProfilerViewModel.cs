@@ -12,10 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 
@@ -45,9 +45,8 @@ internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the evaluated members.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
-    public partial IReadOnlyList<ProfiledMember> Members { get; private set; } = [];
+    /// <remarks>An update changes the content of the rows, because the table preserves its position and its controls for them.</remarks>
+    public ObservableCollection<ProfiledMember> Members { get; } = [];
 
     /// <summary>
     ///     Gets or sets the selected member.
@@ -94,27 +93,29 @@ internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
     private void ShowMembers()
     {
         var selectedRow = SelectedMember?.Row;
-
-        Members = CreateMembers(_step?.EvaluatedMembers ?? []);
-        SelectedMember = Members.FirstOrDefault(member => member.Row == selectedRow);
-    }
-
-    private static IReadOnlyList<ProfiledMember> CreateMembers(IReadOnlyList<MemberRow> rows)
-    {
-        var slowestTime = rows.Max(row => row.Member.ComputationMilliseconds) ?? 0;
+        var rows = _step?.EvaluatedMembers.OrderByDescending(row => row.Member.ComputationMilliseconds).ToArray() ?? [];
+        var slowestTime = rows.FirstOrDefault()?.Member.ComputationMilliseconds ?? 0;
         var totalTime = rows.Sum(row => row.Member.ComputationMilliseconds) ?? 0;
 
-        return rows.Select(row => (Row: row, Milliseconds: row.Member.ComputationMilliseconds!.Value))
-            .OrderByDescending(member => member.Milliseconds)
-            .Select(member => new ProfiledMember
+        for (var position = 0; position < rows.Length; position++)
+        {
+            if (position < Members.Count)
             {
-                Row = member.Row,
-                Milliseconds = member.Milliseconds,
-                AllocatedBytes = member.Row.Member.AllocatedBytes,
-                SlowestFraction = slowestTime > 0 ? member.Milliseconds / slowestTime : 0,
-                TotalFraction = totalTime > 0 ? member.Milliseconds / totalTime : 0
-            })
-            .ToArray();
+                Members[position].Show(rows[position], slowestTime, totalTime);
+            }
+            else
+            {
+                Members.Add(new ProfiledMember(rows[position], slowestTime, totalTime));
+            }
+        }
+
+        while (Members.Count > rows.Length)
+        {
+            Members.RemoveAt(Members.Count - 1);
+        }
+
+        SelectedMember = Members.FirstOrDefault(member => member.Row == selectedRow);
+        OnPropertyChanged(nameof(IsEmpty));
     }
 
     private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
@@ -127,14 +128,14 @@ internal sealed partial class ProfilerViewModel : ObservableObject, IDisposable
 
     private void OnStepPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MembersStep.EvaluatedMembers))
+        switch (eventArgs.PropertyName)
         {
-            ShowMembers();
-        }
-
-        if (eventArgs.PropertyName is nameof(MembersStep.EvaluatedMembers) or nameof(MembersStep.IsPending))
-        {
-            OnPropertyChanged(nameof(IsEmpty));
+            case nameof(MembersStep.EvaluatedMembers):
+                ShowMembers();
+                break;
+            case nameof(MembersStep.IsPending):
+                OnPropertyChanged(nameof(IsEmpty));
+                break;
         }
     }
 }

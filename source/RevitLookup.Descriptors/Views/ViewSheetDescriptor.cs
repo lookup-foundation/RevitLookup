@@ -20,9 +20,10 @@ namespace RevitLookup.Descriptors.Views;
 internal sealed class ViewSheetDescriptor(ViewSheet sheet) : ElementDescriptor(sheet)
 {
     /// <inheritdoc />
-    public override PreviewSource GetPreviewSource()
+    /// <remarks>A placeholder is a row of a schedule without a sheet.</remarks>
+    public override PreviewSource? GetPreviewSource()
     {
-        return new SheetSource(sheet);
+        return sheet.IsPlaceholder ? null : new SheetSource(sheet);
     }
 
     /// <inheritdoc />

@@ -56,11 +56,17 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// <summary>
     ///     Opens the object at a path.
     /// </summary>
-    /// <param name="path">The path.</param>
+    /// <param name="path">The path. The path of an object in a linked document starts in the linked document or with the ID of the link.</param>
+    /// <param name="document">The document with the elements, or <see langword="null" /> if no document is open.</param>
     /// <returns>The open object.</returns>
     /// <exception cref="ContractException">A part of the path has no object.</exception>
-    public OpenObject Open(string path)
+    public OpenObject Open(string path, SampleDocument? document)
     {
+        if (document?.Link is not null && path.StartsWith(document.Key!, StringComparison.Ordinal))
+        {
+            document = document.Host;
+        }
+
         if (!ObjectPath.TryParse(path, out var objectPath))
         {
             throw NotFound(path);
@@ -69,7 +75,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         // The key of a ribbon panel contains the key of its tab, therefore the longest key is the right one
         for (var partCount = objectPath.Parts.Length; partCount > 0; partCount--)
         {
-            if (FindRoot(objectPath.GetStart(partCount)) is { } root)
+            if (FindRoot(objectPath.GetStart(partCount), document) is { } root)
             {
                 return Follow(objects.Open(root), objectPath.Parts.Skip(partCount));
             }
@@ -89,11 +95,13 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         {
             ObjectId = openObject.Id,
             Path = openObject.Path,
-            Name = openObject.Item.Name,
+            Name = openObject.Item.Title,
             Description = openObject.Item.Description,
+            Summary = openObject.Item.Summary,
             Type = openObject.Item.Type,
             BaseTypes = members.GetBaseTypes(openObject.Item.Type),
             Element = openObject.Item is SampleElement element ? new ElementReference { DocumentId = element.Document.Id, ElementId = element.Id } : null,
+            ItemCount = GetItemCount(openObject.Item),
             PreviewKind = openObject.Item.PreviewKind,
             Actions = CanSelectGeometry(openObject) ? [..openObject.Item.Actions, ..GeometryActions] : openObject.Item.Actions
         };
@@ -138,9 +146,9 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         if (objectPath.Parts is [.. var ownerParts, { Name: "Parameters", IsIndex: false }, { IsIndex: true, Index: null } parameterPart])
         {
             var element = Follow(openObject, ownerParts);
-            var parameter = members.GetMembers(element.Item).FirstOrDefault(member => member.Parameter?.HasKey(parameterPart.Name) is true);
+            var parameter = SampleParameter.Find((element.Item as SampleElement)?.Parameters ?? [], parameterPart.Name) ?? throw NotFound(parameterPart.Text);
 
-            return (element, parameter ?? throw NotFound(parameterPart.Text));
+            return (element, members.GetMembers(element.Item).First(member => member.Parameter == parameter));
         }
 
         var owner = Follow(openObject, objectPath.Parts.SkipLast(1));
@@ -160,7 +168,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     {
         return Resolve(openObject, path, () =>
         {
-            if (ObjectPath.TryParse(path, out var objectPath) && objectPath.Parts is [.., { Index: not null } itemPart])
+            if (ObjectPath.TryParse(path, out var objectPath) && objectPath.Parts is [.., var itemPart] && (itemPart.Index is not null || itemPart.ElementId is not null))
             {
                 return CreateResult(Follow(openObject, objectPath.Parts), itemPart);
             }
@@ -240,7 +248,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// <exception cref="ContractException">The object isn't a collection.</exception>
     public IEnumerable<OpenObject> OpenItems(OpenObject collection)
     {
-        return GetItems(collection).Select((item, index) => objects.Open(item, item is SampleParameter ? $"{collection.Path}[\"{item.Name}\"]" : $"{collection.Path}[{index}]", collection));
+        return GetItems(collection).Select((item, index) => objects.Open(item, $"{collection.Path}[{index}]", collection));
     }
 
     private static InspectedMember CreateResult(OpenObject item, PathPart part)
@@ -278,11 +286,11 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         }
     }
 
-    private SampleObject? FindRoot(string key)
+    private SampleObject? FindRoot(string key, SampleDocument? document)
     {
-        if (session.Document is { } document)
+        if (document is not null)
         {
-            if (key == document.Key)
+            if (key == SampleDocument.RootKey)
             {
                 return document;
             }
@@ -293,7 +301,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             }
         }
 
-        return session.Roots.FirstOrDefault(root => root.Key == key) ?? session.Identifiers.Find(key, session.Document);
+        return session.Roots.FirstOrDefault(root => root.Key == key) ?? session.Identifiers.Find(key, document);
     }
 
     private OpenObject Follow(OpenObject start, IEnumerable<PathPart> parts)
@@ -309,6 +317,11 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
 
     private OpenObject OpenMember(OpenObject owner, PathPart part)
     {
+        if (owner.Item is SampleDocument document && part.ElementId is { } elementId)
+        {
+            return objects.Open(document.FindElement(elementId) ?? throw NotFound(part.Text));
+        }
+
         var member = FindMember(owner.Item, part.Name);
         if (member.State is not MemberState.Pending)
         {
@@ -328,7 +341,20 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
 
     private OpenObject SelectItem(OpenObject collection, PathPart part)
     {
-        return (part.Index is { } index ? OpenItems(collection).ElementAtOrDefault(index) : OpenItems(collection).FirstOrDefault(item => item.Item is SampleParameter parameter ? parameter.HasKey(part.Name) : item.Item.Name == part.Name)) ?? throw NotFound(part.Text);
+        var items = GetItems(collection);
+        var item = part.Index is { } index ? items.ElementAtOrDefault(index) : SampleParameter.Find(items.OfType<SampleParameter>(), part.Name) ?? items.FirstOrDefault(item => item.Name == part.Name);
+
+        return objects.Open(item ?? throw NotFound(part.Text), $"{collection.Path}{part.Text}", collection);
+    }
+
+    private static int? GetItemCount(SampleObject item)
+    {
+        return item switch
+        {
+            OpenCollection { Items.Count: var itemCount } => itemCount,
+            _ when item.FindValue(nameof(IEnumerable.GetEnumerator)) is SampleCollection { ItemCount: var itemCount } => itemCount,
+            _ => null
+        };
     }
 
     private static IReadOnlyList<SampleObject> GetItems(OpenObject collection)
@@ -354,6 +380,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             bool flag => new BooleanValue { Value = flag, Text = flag ? "true" : "false" },
             double number => SampleValues.Number(number),
             InspectedValue result => result,
+            SampleImage image => new ImageValue { ObjectId = objects.Open(image, GetPath(owner, member), owner).Id, WidthPixels = image.Width, HeightPixels = image.Height, Text = image.Name },
             SampleObject item => CreateValue(objects.Open(item, GetPath(owner, member), owner)),
             SampleCollection collection => new CollectionValue
             {
@@ -393,12 +420,9 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
 
     private static string GetPath(OpenObject owner, ObjectMember member)
     {
-        return member switch
-        {
-            { Parameter: { } parameter } => $"{owner.Path}.Parameters[\"{parameter.Name}\"]",
-            { Declaration.Kind: MemberKind.Method or MemberKind.Extension } => $"{owner.Path}.{member.Declaration.Name}()",
-            _ => $"{owner.Path}.{member.Declaration.Name}"
-        };
+        return member.Declaration.Kind is MemberKind.Method or MemberKind.Extension
+            ? $"{owner.Path}.{member.Declaration.Name}()"
+            : $"{owner.Path}.{InspectionPath.CreateMemberPath(member.Description)}";
     }
 
     private static ContractException NotFound(string missingPart)

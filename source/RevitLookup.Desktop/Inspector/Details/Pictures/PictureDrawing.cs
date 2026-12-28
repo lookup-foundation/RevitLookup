@@ -62,18 +62,6 @@ internal abstract partial class PictureDrawing : Control
     public partial IBrush? LabelBrush { get; set; }
 
     /// <summary>
-    ///     Converts a point of the model to a point of an axonometric drawing.
-    /// </summary>
-    /// <param name="x">The first coordinate.</param>
-    /// <param name="y">The second coordinate.</param>
-    /// <param name="z">The third coordinate.</param>
-    /// <returns>The point in the scale of the model.</returns>
-    protected static Point Project(double x, double y, double z)
-    {
-        return new Point((x + y) * Math.Cos(Math.PI / 6), (x - y) * Math.Sin(Math.PI / 6) - z);
-    }
-
-    /// <summary>
     ///     Creates a text for the drawing.
     /// </summary>
     /// <param name="text">The text.</param>

@@ -13,47 +13,76 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json;
-using RevitLookup.Cli.Output;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 
-namespace RevitLookup.Cli.Tests.Output;
+namespace RevitLookup.Contracts.Tests.Inspection;
 
-internal sealed class JsonTextTests
+internal sealed class InspectionJsonTests
 {
     [Test]
     [MethodDataSource(nameof(GetValues))]
-    public async Task FormatMember_Value_ReturnsJson(InspectedValue value, string expectedJson)
+    public async Task FormatObject_Value_ReturnsJson(InspectedValue value, string expectedJson)
     {
         // Act
-        var json = JsonText.FormatMember(CreateMember() with { State = MemberState.Evaluated, Value = value });
+        var json = Format(CreateMember() with { State = MemberState.Evaluated, Value = value });
 
         // Assert
-        await Assert.That(json).IsEqualTo(expectedJson);
+        await Assert.That(json).IsEqualTo($$"""{ "Value": {{expectedJson}} }""");
         using var document = JsonDocument.Parse(json);
     }
 
     [Test]
-    public async Task FormatMember_Exception_ReturnsTypeAndMessage()
+    public async Task FormatObject_Exception_ReturnsTypeAndMessage()
     {
         // Act
-        var json = JsonText.FormatMember(CreateMember() with { State = MemberState.Failed, Exception = new MemberException { Type = "System.ArgumentException", Message = "The \"index\" is\nwrong" } });
+        var json = Format(CreateMember() with { State = MemberState.Failed, Exception = new MemberException { Type = "System.ArgumentException", Message = "The \"index\" is\nwrong" } });
 
         // Assert
-        await Assert.That(json).IsEqualTo("""{ "exception": { "type": "System.ArgumentException", "message": "The \"index\" is\nwrong" } }""");
+        await Assert.That(json).IsEqualTo("""{ "Value": { "exception": { "type": "System.ArgumentException", "message": "The \"index\" is\nwrong" } } }""");
     }
 
     [Test]
-    public async Task FormatMember_DeferredMember_ReturnsNull()
+    public async Task FormatObject_DeferredMember_ReturnsNull()
     {
-        await Assert.That(JsonText.FormatMember(CreateMember() with { State = MemberState.Deferred })).IsEqualTo("null");
+        await Assert.That(Format(CreateMember() with { State = MemberState.Deferred })).IsEqualTo("""{ "Value": null }""");
+    }
+
+    [Test]
+    [Arguments("Rules", 16, """{ "$path": "Rules", "$itemCount": 16, "Value": null }""")]
+    [Arguments("850211", null, """{ "$path": "850211", "Value": null }""")]
+    [Arguments(null, null, """{ "Value": null }""")]
+    public async Task FormatObject_PathAndItemCount_PrecedeMembers(string? path, int? itemCount, string expectedJson)
+    {
+        await Assert.That(InspectionJson.FormatObject(path, itemCount, [("Value", CreateMember())])).IsEqualTo(expectedJson);
+    }
+
+    [Test]
+    public async Task FormatArray_Objects_ReturnsOneLineForEachObject()
+    {
+        // Act
+        var emptyJson = InspectionJson.FormatArray([]);
+        var json = InspectionJson.FormatArray(["{ }", "null"]);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(emptyJson).IsEqualTo("[]");
+            await Assert.That(json).IsEqualTo($"[{Environment.NewLine}    {{ }},{Environment.NewLine}    null{Environment.NewLine}]");
+        }
+    }
+
+    private static string Format(InspectedMember member)
+    {
+        return InspectionJson.FormatObject(path: null, itemCount: null, [(member.Name, member)]);
     }
 
     public static IEnumerable<Func<(InspectedValue Value, string ExpectedJson)>> GetValues()
     {
         yield return static () => (new NullValue { Shape = NullShape.Object, Text = "null" }, "null");
         yield return static () => (new BooleanValue { Value = true, Text = "true" }, "true");
-        yield return static () => (new NumberValue { Value = 0.9514435695538058, Text = "0.95" }, "0.9514435695538058");
+        yield return static () => (new NumberValue { Value = 16.404199475065617, Text = "16.4" }, "16.404199475065617");
         yield return static () => (new NumberValue { Value = double.NaN, Text = "NaN" }, "\"NaN\"");
         yield return static () => (new QuantityValue { Value = 5000, Unit = "mm", InternalValue = 16.404199475065617, Text = "5000 mm" }, """{ "internalValue": 16.404199475065617, "text": "5000 mm" }""");
         yield return static () => (new VectorValue { X = 1, Y = -0.5, Z = 0, Text = "1, -0.5, 0" }, """{ "x": 1, "y": -0.5, "z": 0 }""");

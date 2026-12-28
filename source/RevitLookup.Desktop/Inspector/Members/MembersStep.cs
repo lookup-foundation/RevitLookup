@@ -21,6 +21,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
@@ -41,15 +42,19 @@ internal sealed partial class MembersStep : InspectorStep
     private readonly ItemList _items;
     private readonly ILogger _logger;
     private readonly MemberReader _memberReader;
+    private readonly MemberTimes _memberTimes;
     private readonly string _objectId;
     private readonly ObjectReader _objectReader;
     private readonly OpenObjects _openObjects;
     private readonly MemberListOptions _options;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly RevitSession _session;
+    private readonly UpdateThrottle _summaryUpdates;
+    private readonly TimeProvider _timeProvider;
     private CancellationTokenSource _commands = new();
+    private bool _isPreparingHiddenRows;
     private IReadOnlyList<MemberRow> _members = [];
-    private MemberKey? _requestedMember;
+    private InspectedMember? _requestedMember;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MembersStep" /> class.
@@ -60,11 +65,11 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="options">The filter and the order of the members.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
-    /// <param name="slowMembers">The members that are read after all others.</param>
+    /// <param name="memberTimes">The expected times of the members.</param>
     /// <param name="session">The session with the open documents.</param>
-    /// <param name="timeProvider">The clock that measures the responses.</param>
+    /// <param name="timeProvider">The clock that measures the responses and the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, SlowMembers slowMembers, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
+    public MembersStep(ObjectTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
     {
         _objectId = target.ObjectId;
         _isParameter = target.IsParameter;
@@ -74,13 +79,16 @@ internal sealed partial class MembersStep : InspectorStep
         _pinnedMembers = pinnedMembers;
         _session = session;
         _generalSettings = generalSettings;
+        _memberTimes = memberTimes;
+        _timeProvider = timeProvider;
         _logger = logger;
-        _memberReader = new MemberReader(target.ObjectId, objectReader, openObjects, slowMembers);
+        _memberReader = new MemberReader(target.ObjectId, objectReader, openObjects, memberTimes);
         _memberReader.RowsRead += OnMemberReaderRowsRead;
         _memberReader.Failed += OnReaderFailed;
         _items = new ItemList(objectReader, openObjects, timeProvider, Open);
         _items.RowsRead += OnItemsRowsRead;
         _items.Failed += OnReaderFailed;
+        _summaryUpdates = new UpdateThrottle(timeProvider, UpdateVisibleSummary);
     }
 
     /// <summary>
@@ -101,6 +109,26 @@ internal sealed partial class MembersStep : InspectorStep
     /// </summary>
     public int? DecimalDigitCount => _generalSettings.Current.DecimalDigitCount;
 
+    /// <summary>
+    ///     Gets or sets a value indicating whether the step reads only the visible members, one after another.
+    /// </summary>
+    /// <remarks>The tree sends its requests during this time. Revit processes them between the members.</remarks>
+    public bool IsYielding
+    {
+        get;
+        set
+        {
+            var isChanged = value != field;
+            field = value;
+            _memberReader.IsSequential = value;
+
+            if (isChanged && State is StepState.Open)
+            {
+                Arrange();
+            }
+        }
+    }
+
     /// <inheritdoc />
     public override string SearchPrompt => SelectedKind.SearchPrompt;
 
@@ -108,13 +136,15 @@ internal sealed partial class MembersStep : InspectorStep
     public override string EmptyText => SelectedKind.EmptyText;
 
     /// <inheritdoc />
-    public override bool CanCancel => IsLoading || _memberReader.HasUnreadRows || _memberReader.HasUnreadVisibleRows || _items.HasUnreadRows;
+    public override bool CanCancel => HasUnreadMembers || _items.HasUnreadRows;
 
     /// <inheritdoc />
     protected override string? DocumentId => InspectedObject?.Element?.DocumentId ?? base.DocumentId;
 
     /// <inheritdoc />
-    protected override bool HasUnreadVisibleRows => _memberReader.HasUnreadVisibleRows || _items.HasUnreadVisibleRows;
+    protected override bool HasUnreadVisibleRows => _memberReader.HasUnreadVisibleRows || _items.HasUnreadVisibleRows || _isPreparingHiddenRows && _memberReader.HasUnreadRows;
+
+    private bool HasUnreadMembers => IsLoading || _memberReader.HasUnreadRows || _memberReader.HasUnreadVisibleRows;
 
     // A parameter has no parameters, and its list opens with the members of all kinds
     private MemberKindFilter SelectedKind => _isParameter && !IsVisible ? _options.Kinds[0] : _options.SelectedKind;
@@ -125,7 +155,10 @@ internal sealed partial class MembersStep : InspectorStep
     /// <summary>
     ///     Gets the members with a measured time.
     /// </summary>
-    /// <remarks>The list also contains the members that a filter hides.</remarks>
+    /// <remarks>
+    ///     The list also contains the members that a filter hides.
+    ///     While Revit reads the members, the property notifies about a change at most once in <see cref="InspectorViewModel.ReplacementDelay" />.
+    /// </remarks>
     public IReadOnlyList<MemberRow> EvaluatedMembers => _members.Where(member => member.Member.ComputationMilliseconds is not null).ToArray();
 
     /// <inheritdoc />
@@ -144,14 +177,13 @@ internal sealed partial class MembersStep : InspectorStep
 
         members = members.Where(SelectedKind.Contains).ToArray();
 
+        // The request of the visible rows also contains the fast rows of the queue
+        _memberReader.SetQueue(_memberReader.Sort(members.Where(member => member.IsUnread && CanRead(member))).ToArray());
+
         Show([.. CreateItemRows(), .. CreateRows(members)]);
         MeasureNames(members.Select(member => member.Name));
         OnPropertyChanged(nameof(SearchPrompt));
         OnPropertyChanged(nameof(EmptyText));
-
-        // A slow hidden member delays each later request, and only a search requires the hidden values before the window shows the object
-        var isReadingVisible = State is StepState.Preparing && SearchText.Length == 0;
-        _memberReader.SetQueue(isReadingVisible ? [] : _memberReader.Sort(members.Where(member => member.IsUnread)).ToArray());
 
         if (HasItemRows && SearchText.Length > 0)
         {
@@ -164,11 +196,34 @@ internal sealed partial class MembersStep : InspectorStep
     }
 
     /// <inheritdoc />
+    public override Task PrepareHiddenRowsAsync(CancellationToken cancellationToken)
+    {
+        _isPreparingHiddenRows = true;
+        Arrange();
+
+        return WaitForPreparationAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public override void Start()
     {
         if (_isParameter && !IsVisible)
         {
             _options.SelectedKind = _options.Kinds[0];
+        }
+
+        if (!IsVisible)
+        {
+            UpdateSummary();
+        }
+
+        if (HasContent)
+        {
+            _summaryUpdates.Restart();
+        }
+        else
+        {
+            _summaryUpdates.Start();
         }
 
         base.Start();
@@ -248,10 +303,10 @@ internal sealed partial class MembersStep : InspectorStep
     /// <summary>
     ///     Selects a member when Revit returns the members.
     /// </summary>
-    /// <param name="key">The identifier of the member.</param>
-    public void Find(MemberKey key)
+    /// <param name="member">The member that Revit returned.</param>
+    public void Find(InspectedMember member)
     {
-        _requestedMember = key;
+        _requestedMember = member;
         FindRequestedMember();
     }
 
@@ -373,13 +428,14 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="member">The member.</param>
     public void TogglePin(MemberRow member)
     {
-        _pinnedMembers.Update(pinnedMembers => pinnedMembers.Toggle(member.Key));
+        _pinnedMembers.Update(pinnedMembers => pinnedMembers.Toggle(member));
     }
 
     /// <inheritdoc />
     public override void Dispose()
     {
         base.Dispose();
+        _summaryUpdates.Stop();
         _commands.Cancel();
         _commands.Dispose();
         _items.Dispose();
@@ -392,8 +448,8 @@ internal sealed partial class MembersStep : InspectorStep
     {
         await Task.WhenAll(LoadMembersAsync(cancellationToken), LoadObjectAsync(cancellationToken));
 
-        // Revit finds the extensions of a type when it reads the first object of this type
-        if (!_members.Any(member => member.Key.Kind is MemberKind.Extension))
+        // Revit finds the extensions of a type and the parameters of an element when it reads the object
+        if (!_members.Any(member => member.Key.Kind is MemberKind.Extension) || InspectedObject is { Element: not null } && !_members.Any(member => member.IsParameter))
         {
             ShowMembers(await _objectReader.GetMembersAsync(_objectId, cancellationToken));
         }
@@ -416,6 +472,7 @@ internal sealed partial class MembersStep : InspectorStep
     /// <inheritdoc />
     protected override void MarkUnread()
     {
+        _summaryUpdates.Start();
         _openObjects.Release(_members.Select(member => member.MarkUnread()).OfType<string>().ToArray());
         _items.MarkUnread();
         Arrange();
@@ -442,7 +499,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         try
         {
-            await _items.LoadAsync(_objectId, cancellationToken);
+            await _items.LoadAsync(_objectId, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
         }
         catch (RemoteRpcException exception)
         {
@@ -452,7 +509,9 @@ internal sealed partial class MembersStep : InspectorStep
 
     private async Task LoadObjectAsync(CancellationToken cancellationToken)
     {
+        var startTimestamp = _timeProvider.GetTimestamp();
         var inspectedObject = (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
+        _memberTimes.ResponseTime = _timeProvider.GetElapsedTime(startTimestamp);
         InspectedObject = inspectedObject;
 
         if (Target.Name.Length == 0)
@@ -509,7 +568,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private void FindRequestedMember()
     {
-        if (IsVisible && _requestedMember is { } key && _members.FirstOrDefault(member => member.Key == key) is { } member)
+        if (IsVisible && _requestedMember is { } requestedMember && _members.FirstOrDefault(member => member.Key == requestedMember.Key) is { } member)
         {
             _requestedMember = null;
             Find(member);
@@ -552,10 +611,10 @@ internal sealed partial class MembersStep : InspectorStep
 
     private IEnumerable<InspectorRow> CreateRows(IReadOnlyList<MemberRow> members)
     {
-        var pinnedKeys = _pinnedMembers.Current.Members;
+        var pinnedMembers = _pinnedMembers.Current.Find(members).ToHashSet();
         foreach (var member in members)
         {
-            member.IsPinned = pinnedKeys.Contains(member.Key);
+            member.IsPinned = pinnedMembers.Contains(member);
         }
 
         var foundMembers = SearchText.Length == 0 ? members : members.Where(IsFound).ToArray();
@@ -598,6 +657,34 @@ internal sealed partial class MembersStep : InspectorStep
         }
     }
 
+    /// <summary>
+    ///     Determines whether the queue contains a member in the current state.
+    /// </summary>
+    /// <remarks>A member with an unknown or a long time delays each later request, therefore the window reads it after the visible rows and the details. A search requires all values at once.</remarks>
+    private bool CanRead(MemberRow member)
+    {
+        if (SearchText.Length > 0)
+        {
+            return true;
+        }
+
+        if (State is not StepState.Preparing)
+        {
+            return !IsYielding;
+        }
+
+        return _isPreparingHiddenRows ? !_memberReader.IsSlow(member) : _memberReader.IsFast(member);
+    }
+
+    // The next object replaces the step in the state Replaced, and its last content remains until then
+    private void UpdateVisibleSummary()
+    {
+        if (State is StepState.Open or StepState.Paused && Failure is null)
+        {
+            UpdateSummary();
+        }
+    }
+
     private void UpdateSummary()
     {
         var failures = _members.Where(member => member.Member.State is MemberState.Failed).ToArray();
@@ -607,13 +694,20 @@ internal sealed partial class MembersStep : InspectorStep
         }
 
         var times = _members.Select(member => member.Member.ComputationMilliseconds).OfType<double>().ToArray();
-        Status = times.Length == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{times.Length:N0} {(times.Length == 1 ? "member" : "members")}, {times.Sum():N1} ms");
+        Status = times.Length == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{times.Length:N0} evaluated, {PerformanceText.FormatTime(times.Sum())}");
         OnPropertyChanged(nameof(EvaluatedMembers));
     }
 
     private void OnMemberReaderRowsRead(object? sender, EventArgs eventArgs)
     {
-        UpdateSummary();
+        if (IsVisible)
+        {
+            _summaryUpdates.Report(isComplete: !HasUnreadMembers);
+        }
+        else
+        {
+            UpdateSummary();
+        }
 
         if (SearchText.Length > 0)
         {

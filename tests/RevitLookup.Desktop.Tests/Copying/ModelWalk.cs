@@ -14,35 +14,41 @@
 
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Playground;
+using RevitLookup.Playground.Model.Elements;
 
 namespace RevitLookup.Desktop.Tests.Copying;
 
 /// <summary>
 ///     Opens the objects of the emulated model one from another as a person does it.
 /// </summary>
+/// <remarks>The walk uses the view models without a window. Its test runs with <see cref="SeparateThreadTestExecutor" />.</remarks>
 internal sealed class ModelWalk : IDisposable
 {
-    private readonly ConnectedDesktop _desktop;
+    private readonly EmulatedAddin _addin;
+    private readonly string _foldersPath;
+    private readonly IHost _host;
     private readonly IServiceScope _scope;
     private readonly HashSet<string> _visitedTypes = [];
 
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="ModelWalk" /> class.
-    /// </summary>
-    /// <param name="desktop">The window process with the emulated Revit.</param>
-    public ModelWalk(ConnectedDesktop desktop)
+    private ModelWalk(EmulatedAddin addin, IHost host, string foldersPath)
     {
-        _desktop = desktop;
-        _scope = desktop.GetService<IServiceScopeFactory>().CreateScope();
+        _addin = addin;
+        _host = host;
+        _foldersPath = foldersPath;
+        _scope = host.Services.CreateScope();
         Inspector = _scope.ServiceProvider.GetRequiredService<InspectorViewModel>();
         ObjectReader = _scope.ServiceProvider.GetRequiredService<ObjectReader>();
-        PathReader = new PathReader(ObjectReader, desktop.GetService<OpenObjects>(), desktop.GetService<RevitSession>());
+        PathReader = new PathReader(ObjectReader, host.Services.GetRequiredService<OpenObjects>(), host.Services.GetRequiredService<RevitSession>());
     }
 
     /// <summary>
@@ -61,6 +67,28 @@ internal sealed class ModelWalk : IDisposable
     public PathReader PathReader { get; }
 
     /// <summary>
+    ///     Connects the services of the window process to a new add-in.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="revitVersion">The year in the name of the version.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the walk before its first object.
+    /// </returns>
+    public static async Task<ModelWalk> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027)
+    {
+        var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        var foldersPath = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
+
+        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
+        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(foldersPath, "Roaming"), LocalPath = Path.Combine(foldersPath, "Local") }));
+        var host = builder.Build();
+        await host.StartAsync(cancellationToken);
+
+        return new ModelWalk(addin, host, foldersPath);
+    }
+
+    /// <summary>
     ///     Visits one object of each class that the model contains, and the first items of each collection.
     /// </summary>
     /// <param name="visit">The function that receives the rows of one kind of the open object.</param>
@@ -68,7 +96,7 @@ internal sealed class ModelWalk : IDisposable
     /// <returns>A task that represents the asynchronous operation.</returns>
     public async Task VisitAsync(Func<IReadOnlyList<InspectorRow>, Task> visit, CancellationToken cancellationToken)
     {
-        var session = _desktop.Addin.Revit.Session;
+        var session = _addin.Revit.Session;
         var roots = session.Roots.DistinctBy(root => root.Type).Select(root => root.Key!);
         var elements = session.Document!.Elements.DistinctBy(element => element.Type).Select(element => element.Id.ToString(CultureInfo.InvariantCulture));
 
@@ -101,6 +129,13 @@ internal sealed class ModelWalk : IDisposable
     public void Dispose()
     {
         _scope.Dispose();
+        _host.Dispose();
+        _addin.Dispose();
+
+        if (Directory.Exists(_foldersPath))
+        {
+            Directory.Delete(_foldersPath, recursive: true);
+        }
     }
 
     private async Task VisitStepAsync(Func<IReadOnlyList<InspectorRow>, Task> visit, CancellationToken cancellationToken)

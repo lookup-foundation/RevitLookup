@@ -16,6 +16,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
 
@@ -39,12 +40,9 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     {
         return queue.RunAsync(() =>
         {
-            if (request.DocumentId is { } documentId && documentId != revit.Session.Document?.Id)
-            {
-                throw new ContractException(new DocumentClosedError());
-            }
+            var document = request.DocumentId is { } documentId ? revit.Session.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError()) : revit.Session.Document;
 
-            return reader.Describe(reader.Open(request.Path));
+            return DescribeSelected(reader.Open(request.Path, document));
         }, cancellationToken);
     }
 
@@ -53,9 +51,12 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     {
         return queue.RunAsync(() =>
         {
-            var descriptions = request.ObjectIds.Select(id => reader.Describe(GetObject(id)));
-
-            return new DescribeObjectsResult { Objects = request.ObjectIds.Count == 1 ? descriptions.ToArray() : descriptions.Select(static description => description with { Actions = [] }).ToArray() };
+            return new DescribeObjectsResult
+            {
+                Objects = request.ObjectIds is [var objectId]
+                    ? [DescribeSelected(GetObject(objectId))]
+                    : request.ObjectIds.Select(id => reader.Describe(GetObject(id)) with { Actions = [] }).ToArray()
+            };
         }, cancellationToken);
     }
 
@@ -66,14 +67,23 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     }
 
     /// <inheritdoc />
+    /// <remarks>The result contains the parameters of an element after <see cref="OpenAsync" /> or a <see cref="DescribeAsync" /> that requests only this element.</remarks>
     public Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var result = revit.Run(() => new InspectedMembers
+        var result = revit.Run(() =>
         {
-            ObjectId = request.ObjectId,
-            Members = members.GetMembers(GetObject(request.ObjectId).Item).Where(member => member.Matches(request.Filter)).Select(static member => member.Description).ToArray()
+            var hasParameters = objects.IsDescribed(request.ObjectId);
+
+            return new InspectedMembers
+            {
+                ObjectId = request.ObjectId,
+                Members = members.GetMembers(GetObject(request.ObjectId).Item)
+                    .Where(member => member.Matches(request.Filter) && (hasParameters || member.Parameter is null))
+                    .Select(static member => member.Description)
+                    .ToArray()
+            };
         });
 
         return Task.FromResult(result);
@@ -123,7 +133,7 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     /// <inheritdoc />
     public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
     {
-        return queue.RunAsync(() => CreatePreview(GetObject(request.ObjectId)), cancellationToken);
+        return queue.RunAsync(() => CreatePreview(GetObject(request.ObjectId), request), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -134,8 +144,20 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
         return Task.CompletedTask;
     }
 
-    private ObjectPreview CreatePreview(OpenObject openObject)
+    private InspectedObject DescribeSelected(OpenObject openObject)
     {
+        objects.SetDescribed(openObject.Id);
+
+        return reader.Describe(openObject);
+    }
+
+    private ObjectPreview CreatePreview(OpenObject openObject, GetPreviewRequest request)
+    {
+        if (openObject.Item is SampleImage image)
+        {
+            return image.CreatePreview(request.MaxWidthPixels ?? image.Width, request.MaxHeightPixels ?? image.Height);
+        }
+
         if (openObject.Item.CreatePreview() is { } preview)
         {
             return preview;
@@ -174,6 +196,6 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
 
     private OpenObject GetObject(string id)
     {
-        return objects.Get(id, revit.Session.Document);
+        return objects.Get(id);
     }
 }

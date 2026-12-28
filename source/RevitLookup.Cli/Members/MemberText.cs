@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Cli.Output;
-using RevitLookup.Cli.Paths;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 
@@ -38,28 +38,26 @@ internal static class MemberText
     /// <returns>The path, the type, and the value of one member in each line.</returns>
     public static string FormatTable(IEnumerable<InspectedMember> members, bool hasAlignedColumns)
     {
-        return TextTable.Format(["MEMBER", "TYPE", "VALUE"], members.Select(static member => new[] { PathText.CreateMemberPath(member), TypeName.Shorten(member.ReturnType), GetCell(member) }), hasAlignedColumns);
+        return TextTable.Format(["MEMBER", "TYPE", "VALUE"], members.Select(static member => new[] { InspectionPath.CreateMemberPath(member), TypeName.Shorten(member.ReturnType), GetCell(member) }), hasAlignedColumns);
     }
 
     /// <summary>
     ///     Formats the same members of several objects as JSON.
     /// </summary>
-    /// <param name="objects">The path of each object, or <see langword="null" /> if no path opens it, and the members of the object in the order of <paramref name="fields" />.</param>
+    /// <param name="objects">The path of each object, or <see langword="null" /> if no path opens it, the number of its items, or <see langword="null" /> if it isn't a collection, and its members in the order of <paramref name="fields" />.</param>
     /// <param name="fields">The names of the fields.</param>
     /// <returns>The array with one object in each line.</returns>
-    public static string FormatJson(IEnumerable<(string? Path, IReadOnlyList<InspectedMember> Members)> objects, IReadOnlyList<string> fields)
+    public static string FormatJson(IEnumerable<(string? Path, int? ItemCount, IReadOnlyList<InspectedMember> Members)> objects, IReadOnlyList<string> fields)
     {
-        var document = JsonText.FormatDocument([..objects.Select(target => JsonText.FormatObject([..FormatPath(target.Path), ..fields.Zip(target.Members, static (field, member) => (field, JsonText.FormatMember(member)))]))]);
-
-        return $"{document}{Environment.NewLine}";
+        return $"{InspectionJson.FormatArray([..objects.Select(target => InspectionJson.FormatObject(target.Path, target.ItemCount, fields.Zip(target.Members)))])}{Environment.NewLine}";
     }
 
-    private static (string Name, string Value)[] FormatPath(string? path)
-    {
-        return path is null ? [] : [("$path", JsonText.FormatText(path))];
-    }
-
-    private static string GetCell(InspectedMember member)
+    /// <summary>
+    ///     Formats the value of a member for a cell of a table.
+    /// </summary>
+    /// <param name="member">The member. The add-in limits its text to <see cref="MaxCellLength" /> characters.</param>
+    /// <returns>The value, the message of the exception, or an empty text if the member has neither.</returns>
+    public static string GetCell(InspectedMember member)
     {
         return member switch
         {

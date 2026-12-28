@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
+using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
@@ -121,6 +123,12 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             ? Model.ActiveDocument
             : Model.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError());
 
+        // The path of an element in a linked document starts in the document with the link
+        if (document is not null && Model.GetPathStart(document) is { } documentPath && path.StartsWith($"{documentPath}.", StringComparison.Ordinal))
+        {
+            document = Model.GetHostDocument(document);
+        }
+
         var (start, name, nameLength) = FindStart(steps, document);
         var source = new InspectedSource<TDocument>(start, Model.GetDocument(start) ?? document, Model.GetPathStart(start) ?? name);
         var reader = new PathReader<TDocument>(Model, Composer, new MemberList<TDocument>(Composer, source), [..steps.Skip(nameLength)]);
@@ -194,8 +202,10 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             Path = source.Path,
             Name = source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, int.MaxValue),
             Description = decomposedObject.Description ?? source.Description,
+            Summary = Model.GetSummary(decomposedObject.Descriptor),
             Type = type.Type.ToString(),
             BaseTypes = [..type.GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
+            ItemCount = CountItems(objectId, source, decomposedObject.Descriptor),
             PreviewKind = Model.GetPreviewKind(decomposedObject.Descriptor),
             Actions = []
         };
@@ -213,6 +223,36 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             Description = ValueText.Format(elementId),
             Element = new ElementReference { DocumentId = Model.GetDocumentId(source.Document), ElementId = elementId }
         };
+    }
+
+    /// <summary>
+    ///     Counts the items of a collection.
+    /// </summary>
+    /// <remarks>A collection that Revit enumerates only once has its items in the registry after the count.</remarks>
+    private int? CountItems(string objectId, InspectedSource<TDocument> source, Descriptor? descriptor)
+    {
+        if (source.Items is not null || descriptor is not IDescriptorEnumerator)
+        {
+            return source.Items?.Count;
+        }
+
+        try
+        {
+            if (source.Value is ICollection collection)
+            {
+                return collection.Count;
+            }
+
+            var items = ValueConverter<TDocument>.GetItems(descriptor).ToList();
+            Registry.SetItems(objectId, items);
+
+            return items.Count;
+        }
+        catch (Exception)
+        {
+            // The request of the items returns the exception
+            return null;
+        }
     }
 
     private async Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, bool isFirst, CancellationToken cancellationToken) where TResult : class

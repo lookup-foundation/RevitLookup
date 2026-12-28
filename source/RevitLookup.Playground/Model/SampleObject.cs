@@ -39,9 +39,14 @@ internal class SampleObject(string type, string name)
     public string Name => name;
 
     /// <summary>
+    ///     Gets the name that the clients show.
+    /// </summary>
+    public virtual string Title => Name;
+
+    /// <summary>
     ///     Gets the text of a value that refers to the object.
     /// </summary>
-    public virtual string Text => Name;
+    public virtual string Text => Title;
 
     /// <summary>
     ///     Gets or initializes the name in the Revit API, which also finds the object, or <see langword="null" /> if it equals <see cref="Name" />.
@@ -52,6 +57,11 @@ internal class SampleObject(string type, string name)
     ///     Gets or initializes the text that distinguishes the object from its neighbors.
     /// </summary>
     public virtual string? Description { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the explanation of the object, or <see langword="null" /> if it has none.
+    /// </summary>
+    public string? Summary { get; init; }
 
     /// <summary>
     ///     Gets or initializes the path that finds the object from any other one, or <see langword="null" /> if only a member of another object returns it.

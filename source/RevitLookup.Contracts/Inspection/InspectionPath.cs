@@ -13,15 +13,17 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.RegularExpressions;
+using RevitLookup.Contracts.Inspection.Members;
 
 namespace RevitLookup.Contracts.Inspection;
 
 /// <summary>
-///     Reads the text of a path that a person wrote.
+///     Reads and creates the texts of the paths to the values of an object.
 /// </summary>
 public static class InspectionPath
 {
-    private static readonly Regex SingleQuotedKeyPattern = new(@"\['([^']*)'\]");
+    private static readonly Regex SingleQuotedKeyPattern = new(@"\['(?<key>(?:[^'\\]|\\.)*)'\]", RegexOptions.ExplicitCapture);
+    private static readonly Regex EscapedCharacterPattern = new(@"\\(?<character>[\\'""])", RegexOptions.ExplicitCapture);
 
     /// <summary>
     ///     Replaces the single quotes around the keys, because a person writes them inside double quotes.
@@ -33,6 +35,37 @@ public static class InspectionPath
     {
         ArgumentNullException.ThrowIfNull(path);
 
-        return SingleQuotedKeyPattern.Replace(path, "[\"$1\"]");
+        return SingleQuotedKeyPattern.Replace(path, static match => FormatKey(EscapedCharacterPattern.Replace(match.Groups["key"].Value, "${character}")));
+    }
+
+    /// <summary>
+    ///     Creates the path from an object to its member.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>The name of the member. The path of a parameter contains its identifier, which is the same in each language of Revit. A parameter without an identifier has its GUID, if the contract contains it, or its name.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="member" /> is <see langword="null" />.</exception>
+    public static string CreateMemberPath(InspectedMember member)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+
+        return member.Kind is MemberKind.Parameter ? CreateParameterPath(member.BuiltInParameter ?? member.Guid?.ToString() ?? member.Name) : member.Name;
+    }
+
+    /// <summary>
+    ///     Creates the path from an element to its parameter.
+    /// </summary>
+    /// <param name="key">The identifier in the enumeration <c>BuiltInParameter</c>, the name, or the GUID of the parameter.</param>
+    /// <returns>The path, for example <c>Parameters["CURVE_ELEM_LENGTH"]</c>. A backslash precedes each quotation mark and each backslash of the key.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="key" /> is <see langword="null" />.</exception>
+    public static string CreateParameterPath(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        return $"Parameters{FormatKey(key)}";
+    }
+
+    private static string FormatKey(string key)
+    {
+        return $"[\"{key.Replace("\\", @"\\").Replace("\"", "\\\"")}\"]";
     }
 }

@@ -23,4 +23,14 @@ public sealed record GetPreviewRequest
     ///     Gets or initializes the identifier of the object.
     /// </summary>
     public required string ObjectId { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the maximum width of <see cref="ImagePreview" />, or <see langword="null" /> for the width of the image.
+    /// </summary>
+    public int? MaxWidthPixels { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the maximum height of <see cref="ImagePreview" />, or <see langword="null" /> for the height of the image.
+    /// </summary>
+    public int? MaxHeightPixels { get; init; }
 }

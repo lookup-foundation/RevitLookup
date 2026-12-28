@@ -62,14 +62,10 @@ internal sealed class EmulatedScripts(EmulatedRevit revit, RequestQueue queue, O
 
     private ExitOutput Run(RunScriptRequest request, ScriptOutputBuffer output, CancellationToken cancellationToken)
     {
-        if (request.DocumentId is { } documentId && revit.Session.Document?.Id != documentId)
-        {
-            throw new ContractException(new DocumentClosedError());
-        }
-
+        var document = request.DocumentId is { } documentId ? revit.Session.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError()) : revit.Session.Document;
         var dumper = new ObjectDumper(objects, reader, members, request.MaxItemCount, request.MaxTextLength);
         var program = new ScriptProgram(output, dumper.Read, typeof(EmulatedModel).Assembly);
-        var changes = new ScriptChanges(revit, output.Write);
+        var changes = new ScriptChanges(revit, document, output.Write);
         EmulatedModel.SetChanges(changes);
 
         try

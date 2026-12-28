@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection.Members;
 
 namespace RevitLookup.Inspection.Objects;
 
@@ -119,6 +120,37 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
     }
 
     /// <summary>
+    ///     Stores the items of a collection that Revit enumerates only once.
+    /// </summary>
+    /// <param name="objectId">The identifier of the collection.</param>
+    /// <param name="items">The items.</param>
+    public void SetItems(string objectId, IReadOnlyList<object?> items)
+    {
+        Update(objectId, openObject => openObject with { Source = openObject.Source with { Items = items } });
+    }
+
+    /// <summary>
+    ///     Stores the parameters of an element.
+    /// </summary>
+    /// <param name="objectId">The identifier of the element.</param>
+    /// <param name="parameters">The declarations of the parameters.</param>
+    public void SetParameters(string objectId, IReadOnlyList<InspectedMember> parameters)
+    {
+        Update(objectId, openObject => openObject with { Parameters = parameters });
+    }
+
+    /// <summary>
+    ///     Returns the parameters that <see cref="SetParameters" /> stored.
+    /// </summary>
+    /// <param name="objectId">The identifier of the element.</param>
+    /// <returns>The declarations of the parameters, or an empty list.</returns>
+    /// <exception cref="ContractException">The identifier isn't valid, or the document is closed.</exception>
+    public IReadOnlyList<InspectedMember> GetParameters(string objectId)
+    {
+        return Find(objectId).Parameters;
+    }
+
+    /// <summary>
     ///     Releases objects.
     /// </summary>
     /// <param name="objectIds">The identifiers of the objects.</param>
@@ -206,6 +238,17 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
         return openObject.Source with { Value = target };
     }
 
+    private void Update(string objectId, Func<OpenObject, OpenObject> update)
+    {
+        lock (_lock)
+        {
+            if (_objects.GetValueOrDefault(objectId) is { } openObject)
+            {
+                _objects[objectId] = update.Invoke(openObject);
+            }
+        }
+    }
+
     private void Replace(string objectId, OpenObject? openObject)
     {
         lock (_lock)
@@ -217,5 +260,11 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
         }
     }
 
-    private sealed record OpenObject(ObjectType Type, long? ElementId, InspectedSource<TDocument> Source);
+    private sealed record OpenObject(ObjectType Type, long? ElementId, InspectedSource<TDocument> Source)
+    {
+        /// <summary>
+        ///     Gets the declarations of the parameters that the client received.
+        /// </summary>
+        public IReadOnlyList<InspectedMember> Parameters { get; init; } = [];
+    }
 }

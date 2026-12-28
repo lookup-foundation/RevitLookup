@@ -14,7 +14,9 @@
 
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Playground.Editing;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Tree;
@@ -22,24 +24,46 @@ namespace RevitLookup.Playground.Tests.Tree;
 internal sealed class EmulatedTreeTests
 {
     [Test]
-    public async Task GetRoots_Categories_StartWithActiveView(CancellationToken cancellationToken)
+    public async Task GetRoots_TwoDocuments_ReturnsOneRowForEach(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.IsNewProjectOpen = true;
+
+        // Act
+        var roots = await connection.Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken);
+        var documents = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [..roots.Rows.Take(2).Select(static row => row.ObjectId!)] }, cancellationToken);
+        var projectRows = await connection.GetGroupsAsync(cancellationToken, documentIndex: 1);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(roots.Rows.Select(static row => row.Name)).IsEquivalentTo(["Snowdon Towers Sample Architectural.rvt", "Project1", "Autodesk Revit 2027"], CollectionOrdering.Matching);
+            await Assert.That(documents.Objects.Select(static document => document.Path)).IsEquivalentTo(["Document", "Document"]);
+            await Assert.That(projectRows[0].Name).IsEqualTo("Floor Plan: Level 1");
+            await Assert.That(projectRows.Single(static row => row.Name == "Levels").Description).IsEqualTo("2");
+        }
+    }
+
+    [Test]
+    public async Task GetChildren_Document_StartsWithActiveView(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
 
         // Act
-        var roots = await connection.Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken);
+        var rows = await connection.GetGroupsAsync(cancellationToken);
+        var views = await connection.GetChildrenAsync("Views", cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(roots.Rows[0].Name).IsEqualTo("Level 1");
-            await Assert.That(roots.Rows[0].Description).IsEqualTo("Active view");
-            await Assert.That(roots.Rows.Single(static row => row.Name == "Walls").Description).IsEqualTo("412");
-            await Assert.That(roots.Rows.Single(static row => row.Name == "Curtain Panels").Description).IsEqualTo("2,212");
-            await Assert.That(roots.Rows[^2].Name).IsEqualTo("Windows");
-            await Assert.That(roots.Rows[^1].Name).IsEqualTo("Autodesk Revit 2027");
-            await Assert.That(roots.TotalCount).IsEqualTo(roots.Rows.Count);
+            await Assert.That(rows[0].Name).IsEqualTo("Floor Plan: Level 1");
+            await Assert.That(rows[0].Description).IsEqualTo("Active view");
+            await Assert.That(rows.Single(static row => row.Name == "Walls").Description).IsEqualTo("412");
+            await Assert.That(rows.Single(static row => row.Name == "Curtain Panels").Description).IsEqualTo("1,567");
+            await Assert.That(rows[^1].Name).IsEqualTo("Windows");
+            await Assert.That(views.Select(static row => row.Name)).ContainsOnly(static name => name.StartsWith("Floor Plan: ", StringComparison.Ordinal));
         }
     }
 
@@ -82,7 +106,7 @@ internal sealed class EmulatedTreeTests
         var materials = await connection.GetChildrenAsync("Materials", cancellationToken);
 
         // Act
-        var portion = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = "r:Category/Materials", Skip = 100, Take = 100 }, cancellationToken);
+        var portion = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = "r:Category/d:1/Materials", Skip = 100, Take = 100 }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -136,10 +160,10 @@ internal sealed class EmulatedTreeTests
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
 
         // Act
-        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = "r:Category/Roofs", Skip = 0, Take = 10 }, cancellationToken));
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = "r:Category/d:1/Roofs", Skip = 0, Take = 10 }, cancellationToken));
 
         // Assert
-        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = "r:Category/Roofs" });
+        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = "r:Category/d:1/Roofs" });
     }
 
     [Test]
@@ -186,6 +210,214 @@ internal sealed class EmulatedTreeTests
     }
 
     [Test]
+    public async Task Find_TwoDocuments_ReturnsOneRowForEachWithMatches(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.IsNewProjectOpen = true;
+
+        // Act
+        var levels = await connection.Client.Tree.FindAsync(new FindRowsRequest { Text = "Level 2", Skip = 0, Take = 10 }, cancellationToken);
+        var projectRows = await connection.GetChildrenAsync(levels.Rows[1], cancellationToken);
+        var walls = await connection.Client.Tree.FindAsync(new FindRowsRequest { Text = "Walls", Skip = 0, Take = 10 }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(levels.Rows.Select(static row => row.Name)).IsEquivalentTo(["Snowdon Towers Sample Architectural.rvt", "Project1"], CollectionOrdering.Matching);
+            await Assert.That(projectRows.Select(static row => row.Name)).IsEquivalentTo(["Level 2", "Floor Plan: Level 2"]);
+            await Assert.That(walls.Rows.Select(static row => row.Name)).Contains("Snowdon Towers Sample Architectural.rvt").And.DoesNotContain("Project1");
+        }
+    }
+
+    [Test]
+    [Arguments(TreeGrouping.Category, "875211", "Walls")]
+    [Arguments(TreeGrouping.Level, "875211", "Walls")]
+    [Arguments(TreeGrouping.Class, "875211", "Wall")]
+    [Arguments(TreeGrouping.Category, "875211.Geometry[0].GetEnumerator()[0].Faces[0]", "Walls")]
+    [Arguments(TreeGrouping.Category, "875211.Location.Curve.GetEndPoint()[0]", "Walls")]
+    public async Task GetBranches_WallOrItsPart_ReturnsPlacesOfWall(TreeGrouping grouping, string path, string expectedGroup, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var openObject = await connection.OpenAsync(path, cancellationToken);
+
+        // Act
+        var rows = await ReadBranchAsync(connection, openObject.ObjectId, grouping, cancellationToken);
+        var wall = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [rows[^1].ObjectId!] }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(rows[0].Name).IsEqualTo("Snowdon Towers Sample Architectural.rvt");
+            await Assert.That(rows[^3].Name).IsEqualTo(expectedGroup);
+            await Assert.That(wall.Objects[0].Path).IsEqualTo("875211");
+        }
+    }
+
+    [Test]
+    [Arguments("Document", "Snowdon Towers Sample Architectural.rvt")]
+    [Arguments("Document.ProjectInformation", "Snowdon Towers Sample Architectural.rvt")]
+    [Arguments("Document.ActiveView", "Snowdon Towers Sample Architectural.rvt", "Floor Plan: Level 1")]
+    [Arguments("Revit", "Autodesk Revit 2027")]
+    [Arguments("UIApplication.ActiveUIDocument", "Autodesk Revit 2027", "UIApplication")]
+    [Arguments("Ribbon[\"Architecture\"]", "Autodesk Revit 2027", "UI components", "Architecture")]
+    public async Task GetBranches_OtherObject_ReturnsPlacesOfItsRows(string path, params string[] expectedNames)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current!.Execution.CancellationToken;
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var openObject = await connection.OpenAsync(path, cancellationToken);
+
+        // Act
+        var rows = await ReadBranchAsync(connection, openObject.ObjectId, TreeGrouping.Category, cancellationToken);
+
+        // Assert
+        await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo(expectedNames, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(TreeGrouping.Category, "Walls", "Interior - Partition")]
+    [Arguments(TreeGrouping.Level, "Basement", "Walls", "Interior - Partition")]
+    [Arguments(TreeGrouping.Class, "WallType", "Interior - Partition")]
+    public async Task GetBranches_ElementType_ReturnsFirstGroupWithItsElements(TreeGrouping grouping, params string[] expectedNames)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current!.Execution.CancellationToken;
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var typeId = connection.Addin.Revit.Session.Document!.GetElementTypes("Walls").Single(static elementType => elementType.Name == "Interior - Partition").Id;
+        var wallType = await connection.OpenAsync($"{typeId}", cancellationToken);
+
+        // Act
+        var rows = await ReadBranchAsync(connection, wallType.ObjectId, grouping, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(rows.Skip(1).Select(static row => row.Name)).IsEquivalentTo(expectedNames, CollectionOrdering.Matching);
+            await Assert.That(rows[^1].ObjectId is not null).IsEqualTo(grouping is TreeGrouping.Class).Because("only a row of the class opens the type");
+        }
+    }
+
+    [Test]
+    [Arguments("")]
+    [Arguments(".875211")]
+    [Arguments(".875211.Location")]
+    [Arguments(".875211.WallType")]
+    public async Task GetBranches_ObjectOfLinkedDocument_ReturnsLink(string path, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var link = connection.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var openObject = await connection.OpenAsync($"{link.Id}.GetLinkDocument(){path}", cancellationToken);
+
+        // Act
+        var rows = await ReadBranchAsync(connection, openObject.ObjectId, TreeGrouping.Category, cancellationToken);
+        var owner = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [rows[^1].ObjectId!] }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(rows[0].Name).IsEqualTo("Snowdon Towers Sample Architectural.rvt");
+            await Assert.That(rows[1].Name).IsEqualTo("RVT Links");
+            await Assert.That(owner.Objects.Single().Element!.ElementId).IsEqualTo(link.Id);
+        }
+    }
+
+    [Test]
+    [Arguments("Views", "Floor Plan: Level 1")]
+    [Arguments("Schedules", "Schedule: Room Finish Schedule 1")]
+    [Arguments("Sheets", "Sheet: A100 - Plan")]
+    public async Task GetBranches_View_HasOneNameInEachResponse(string category, string expectedName, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var viewId = connection.Addin.Revit.Session.Document!.GetElements(category)[0].Id;
+
+        // Act
+        var view = await connection.OpenAsync($"{viewId}", cancellationToken);
+        var rows = await ReadBranchAsync(connection, view.ObjectId, TreeGrouping.Category, cancellationToken);
+        var values = await connection.ReadAsync((await connection.OpenAsync("Document", cancellationToken)).ObjectId, cancellationToken, $"{viewId}");
+        var foundViews = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = category, Text = expectedName, Conditions = [], Skip = 0, Take = 1 }, cancellationToken);
+        var foundRows = await connection.Client.Tree.FindAsync(new FindRowsRequest { Text = expectedName, Skip = 0, Take = 10 }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(view.Name).IsEqualTo(expectedName);
+            await Assert.That(rows[^1].Name).IsEqualTo(expectedName);
+            await Assert.That(values[0].Value!.Text).IsEqualTo($"{expectedName}, ID{viewId}");
+            await Assert.That(foundViews.Objects.Select(static foundView => foundView.Name)).Contains(expectedName);
+            await Assert.That(foundRows.Rows.Select(static row => row.Name)).Contains(expectedName);
+        }
+    }
+
+    [Test]
+    public async Task GetBranches_LevelOfSecondDocument_ReturnsPlacesInThisDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.IsNewProjectOpen = true;
+        var levelId = connection.Addin.Revit.Session.NewProject!.GetElements("Levels")[1].Id;
+        var level = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = $"{levelId}", DocumentId = "d:2" }, cancellationToken);
+
+        // Act
+        var rows = await ReadBranchAsync(connection, level.ObjectId, TreeGrouping.Category, cancellationToken);
+
+        // Assert
+        await Assert.That(rows.Select(static row => row.Name).Take(2)).IsEquivalentTo(["Project1", "Levels"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task GetBranches_DeletedElementBetweenOthers_ReturnsBranchOfEachObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var levels = connection.Addin.Revit.Session.Document!.GetElements("Levels").Take(3).ToArray();
+        var objectIds = new List<string>();
+
+        foreach (var level in levels)
+        {
+            objectIds.Add((await connection.OpenAsync($"{level.Id}", cancellationToken)).ObjectId);
+        }
+
+        // Act
+        EmulatedEditing.Delete(connection.Addin.Revit, [levels[1]]);
+        var result = await connection.Client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = objectIds, Grouping = TreeGrouping.Category }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Branches.Select(static branch => branch.Rows.Count)).IsEquivalentTo([3, 0, 3], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task GetBranches_ClosedDocument_IsEmpty(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var document = await connection.OpenAsync("Document", cancellationToken);
+        connection.Addin.Revit.IsDocumentOpen = false;
+
+        // Act
+        var result = await connection.Client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [document.ObjectId], Grouping = TreeGrouping.Category }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Branches.Single().Rows).IsEmpty();
+    }
+
+    [Test]
+    public async Task GetBranches_ReleasedObject_IsRejected(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = ["o:unknown"], Grouping = TreeGrouping.Category }, cancellationToken));
+
+        // Assert
+        await Assert.That(error).IsTypeOf<NotFoundError>();
+    }
+
+    [Test]
     public async Task GetRoots_NoDocument_ContainsOnlyApplication(CancellationToken cancellationToken)
     {
         // Arrange
@@ -198,5 +430,23 @@ internal sealed class EmulatedTreeTests
 
         // Assert
         await Assert.That(root.Objects.Single().Path).IsEqualTo("Revit");
+    }
+
+    private static async Task<IReadOnlyList<TreeRow>> ReadBranchAsync(EmulatedConnection connection, string objectId, TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        var result = await connection.Client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [objectId], Grouping = grouping }, cancellationToken);
+        var roots = await connection.Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, cancellationToken);
+        var level = roots.Rows;
+        var rows = new List<TreeRow>();
+
+        foreach (var place in result.Branches.Single().Rows)
+        {
+            var row = level[place.Index];
+            await Assert.That(row.RowId).IsEqualTo(place.RowId);
+            rows.Add(row);
+            level = row.ChildCount > 0 ? await connection.GetChildrenAsync(row, cancellationToken) : [];
+        }
+
+        return rows;
     }
 }

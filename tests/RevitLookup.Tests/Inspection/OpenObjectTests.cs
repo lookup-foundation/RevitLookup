@@ -193,13 +193,19 @@ internal sealed class OpenObjectTests : IDisposable
         var members = await client.ReadAsync(layer.ObjectId, ["Parts"], cancellationToken);
         var parts = (CollectionValue)members[0].Value!;
         var items = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = parts.ObjectId }, cancellationToken));
+        var valueEnumerationCount = enumerationCount;
+        var openParts = await client.OpenAsync("7.Layers[0].Parts", cancellationToken);
+        var openItems = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = openParts.ObjectId }, cancellationToken));
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(parts.ItemCount).IsEqualTo(5);
             await Assert.That(items.ObjectIds).Count().IsEqualTo(5);
-            await Assert.That(enumerationCount).IsEqualTo(1);
+            await Assert.That(valueEnumerationCount).IsEqualTo(1);
+            await Assert.That(openParts.ItemCount).IsEqualTo(5);
+            await Assert.That(openItems.ObjectIds).Count().IsEqualTo(5);
+            await Assert.That(enumerationCount).IsEqualTo(2);
         }
 
         return;

@@ -1,0 +1,97 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection;
+
+namespace RevitLookup.Desktop.Sessions;
+
+/// <summary>
+///     Reads the descriptions of the objects for all parts of the window.
+/// </summary>
+/// <param name="inspection">The contract that describes the objects.</param>
+/// <remarks>
+///     The tree and the list describe the same object after a selection. One request is sufficient for both, because Revit processes the requests one after another.
+///     The user interface thread calls the methods.
+/// </remarks>
+internal sealed class ObjectDescriptions(IInspection inspection)
+{
+    private SharedRequest? _request;
+
+    /// <summary>
+    ///     Reads the descriptions of objects.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the objects in the order of <paramref name="objectIds" />.
+    /// </returns>
+    /// <remarks>The calls of one turn of the user interface thread share a request. Revit cancels it after the cancellation of all calls.</remarks>
+    public async Task<IReadOnlyList<InspectedObject>> ReadAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    {
+        if (_request is not { Cancellation.IsCancellationRequested: false } request || !request.ObjectIds.SequenceEqual(objectIds))
+        {
+            request = CreateRequest(objectIds);
+        }
+
+        request.CallCount++;
+
+        try
+        {
+            return (await request.Reading.WaitAsync(cancellationToken)).Objects;
+        }
+        finally
+        {
+            request.CallCount--;
+
+            // A fast response can arrive before the second call of the turn
+            if (request is { CallCount: 0, Reading.IsCompleted: false })
+            {
+                request.Cancellation.Cancel();
+            }
+        }
+    }
+
+    private SharedRequest CreateRequest(IReadOnlyList<string> objectIds)
+    {
+        var cancellation = new CancellationTokenSource();
+        var request = new SharedRequest(objectIds, inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = objectIds }, cancellation.Token), cancellation);
+        _request = request;
+        _ = ForgetAsync(request);
+
+        return request;
+    }
+
+    // A later call requires the current state of the model
+    private async Task ForgetAsync(SharedRequest request)
+    {
+        await Task.Yield();
+
+        if (_request == request)
+        {
+            _request = null;
+        }
+    }
+
+    private sealed class SharedRequest(IReadOnlyList<string> objectIds, Task<DescribeObjectsResult> reading, CancellationTokenSource cancellation)
+    {
+        public IReadOnlyList<string> ObjectIds { get; } = objectIds;
+
+        public Task<DescribeObjectsResult> Reading { get; } = reading;
+
+        public CancellationTokenSource Cancellation { get; } = cancellation;
+
+        public int CallCount { get; set; }
+    }
+}

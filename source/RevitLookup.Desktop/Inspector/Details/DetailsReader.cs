@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using RevitLookup.Contracts.Inspection.Previews;
 
 namespace RevitLookup.Desktop.Inspector.Details;
@@ -22,6 +23,12 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// <param name="objectReader">The requests to Revit.</param>
 internal sealed class DetailsReader(ObjectReader objectReader)
 {
+    /// <summary>
+    ///     The largest number of pixels that the pane requests for an image.
+    /// </summary>
+    /// <remarks>The place of a picture is 276 × 158 in the default width of the pane. At a scale of 200 %, a screen has two pixels for each unit.</remarks>
+    private static readonly PixelSize MaxImageSize = new(2 * 276, 2 * 158);
+
     /// <summary>
     ///     Reads the data of a subject.
     /// </summary>
@@ -54,7 +61,7 @@ internal sealed class DetailsReader(ObjectReader objectReader)
     private async Task<DetailsSupplement> ReadPreviewAsync(DetailsSupplement supplement, CancellationToken cancellationToken)
     {
         return supplement.Object is { PreviewKind: not (null or PreviewKind.UnknownFutureValue) } inspectedObject
-            ? supplement with { Preview = await objectReader.GetPreviewAsync(inspectedObject.ObjectId, cancellationToken) }
+            ? supplement with { Preview = await objectReader.GetPreviewAsync(inspectedObject.ObjectId, MaxImageSize, cancellationToken) }
             : supplement;
     }
 }

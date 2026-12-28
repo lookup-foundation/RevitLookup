@@ -44,7 +44,7 @@ internal sealed class DeleteElementAction : DescriptorAction<Element, Document>
     protected override IReadOnlyList<object> Execute(Element element, Document? document)
     {
         var elementDocument = element.Document;
-        using var transaction = new Transaction(elementDocument, $"Delete {element.Name}");
+        using var transaction = new Transaction(elementDocument, $"Delete {ElementDescriptor.GetName(element)}");
         transaction.Start();
         elementDocument.Delete(element.Id);
 

@@ -22,6 +22,7 @@ namespace RevitLookup.Playground.Model.Session;
 internal static class SampleRibbon
 {
     private const int LargeButtonCount = 3;
+    private const string ImageType = "System.Windows.Media.Imaging.BitmapImage";
 
     private static readonly TabContent[] Content =
     [
@@ -125,8 +126,8 @@ internal static class SampleRibbon
                 "Id" => $"ID_{title.ToUpperInvariant().Replace(' ', '_')}",
                 "Size" => Enumeration(isLarge ? "Large" : "Standard"),
                 "Orientation" => Enumeration(isLarge ? "Vertical" : "Horizontal"),
-                "Image" => Image(16, 16),
-                "LargeImage" => Image(32, 32),
+                "Image" => Image(ImageType, 16, 16),
+                "LargeImage" => Image(ImageType, 32, 32),
                 "ShowText" => isLarge,
                 "ShowImage" or "IsVisible" or "IsEnabled" or "IsToolTipEnabled" => true,
                 "ToolTip" => new SampleObject("Autodesk.Windows.RibbonToolTip", title),

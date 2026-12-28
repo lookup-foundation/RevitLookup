@@ -33,15 +33,13 @@ namespace RevitLookup.Playground.Editing;
 /// <param name="reader">The reader of the objects.</param>
 internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, ObjectReader reader) : IEditing
 {
-    // The request has no limits for the values, therefore the response contains the whole texts and the identifiers of the collections
-    private static readonly ReadLimits Limits = new(0, int.MaxValue);
-
     /// <inheritdoc />
     public Task<WriteMembersResult> WriteAsync(WriteMembersRequest request, CancellationToken cancellationToken)
     {
         return queue.RunAsync(() =>
         {
             var assignments = request.Changes.Select(CreateAssignment).ToArray();
+            var limits = new ReadLimits(request.MaxItemCount, request.MaxTextLength);
 
             revit.Commit(() =>
             {
@@ -58,7 +56,7 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
                 Objects = assignments.GroupBy(static assignment => assignment.Target.Id).Select(group => new InspectedMembers
                 {
                     ObjectId = group.Key,
-                    Members = group.Select(assignment => reader.Read(assignment.Owner, assignment.Member, Limits)).ToArray()
+                    Members = group.Select(assignment => reader.Read(assignment.Owner, assignment.Member, limits)).ToArray()
                 }).ToArray(),
                 Warnings = GetWarnings(assignments)
             };
@@ -70,7 +68,7 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
     {
         return queue.RunAsync(() =>
         {
-            var elements = request.ObjectIds.Select(id => objects.Get(id, revit.Session.Document).Item as SampleElement ?? throw new ContractException(new NotFoundError { MissingPart = id })).ToArray();
+            var elements = request.ObjectIds.Select(id => objects.Get(id).Item as SampleElement ?? throw new ContractException(new NotFoundError { MissingPart = id })).ToArray();
 
             return new DeleteElementsResult { DeletedCount = Delete(revit, elements), Warnings = [] };
         }, cancellationToken);
@@ -90,27 +88,27 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
             throw Rejected("ElementId cannot be deleted.");
         }
 
-        return revit.Commit(() => new ModelTransaction { Name = "Delete Selection", DeletedElements = revit.Session.Document!.Delete(elements) }).DeletedElements.Count;
+        return revit.Commit(() => new ModelTransaction { Name = "Delete Selection", DeletedElements = [..elements.GroupBy(static element => element.Document).SelectMany(static group => group.Key.Delete([..group]))] }).DeletedElements.Count;
     }
 
     private Assignment CreateAssignment(MemberChange change)
     {
-        var target = objects.Get(change.ObjectId, revit.Session.Document);
+        var target = objects.Get(change.ObjectId);
         var (owner, member) = reader.Find(target, change.MemberPath);
 
-        if (!member.Description.CanWrite)
+        if (!member.Description.CanWrite || owner.Document is { Link: not null })
         {
             throw Rejected($"\"{member.Declaration.Name}\" is read-only.");
         }
 
         var value = member.Parameter is { } parameter
             ? parameter.TryParse(change.Value, out var parameterValue) ? parameterValue : null
-            : ParseValue(member, change.Value);
+            : ParseValue(member, change.Value, target.Document);
 
         return value is { } newValue ? new Assignment(target, owner, member, newValue) : throw Rejected($"\"{change.Value}\" is not a valid value of \"{member.Declaration.Name}\".");
     }
 
-    private SampleValue? ParseValue(ObjectMember member, string text)
+    private static SampleValue? ParseValue(ObjectMember member, string text, SampleDocument? document)
     {
         return member.Declaration.ReturnType switch
         {
@@ -119,7 +117,7 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
             "System.Int32" or "System.Int64" => long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var integer) ? integer : null,
             "System.Double" => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null,
             _ when member.Description.Options is { } options => options.Contains(text) ? Enumeration(text) : default(SampleValue?),
-            _ => long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && revit.Session.Document?.FindElement(id) is { } element ? element : null
+            _ => long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && document?.FindElement(id) is { } element ? element : null
         };
     }
 

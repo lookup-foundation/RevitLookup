@@ -20,10 +20,12 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Sessions;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Values;
@@ -57,6 +59,34 @@ internal sealed class DecimalDigitsTests
         // Assert
         await Assert.That(textsBefore).All(static texts => texts is (CompleteWidth, CompleteWidth));
         await Assert.That(desktop.Windows.Select(static openWindow => (ReadRow(openWindow, "Width"), openWindow.Facts["Value"]))).All(static texts => texts is ("0.41", "0.41"));
+    }
+
+    [Test]
+    public async Task DecimalDigitCount_Change_PreservesTimeAndMemory(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var profiler = window.OpenProfiler();
+        await window.WaitForSummaryAsync(cancellationToken);
+        var slowestMember = profiler.Members[0];
+        await window.ShowMemberAsync(slowestMember.Name, cancellationToken);
+        var textsBefore = ReadPerformance();
+
+        // Act
+        SetDigitCount(desktop, 0);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(textsBefore).Contains(static text => text.Contains('.'));
+            await Assert.That(ReadPerformance()).IsEquivalentTo(textsBefore, CollectionOrdering.Matching);
+        }
+
+        string[] ReadPerformance()
+        {
+            return [window.Facts["Time"], window.Facts["Allocated size"], slowestMember.TimeText, slowestMember.MemoryText!, window.Inspector.CurrentStep!.Status];
+        }
     }
 
     [Test]

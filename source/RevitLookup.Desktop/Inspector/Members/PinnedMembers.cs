@@ -25,12 +25,30 @@ internal sealed record PinnedMembers
     public IReadOnlyList<MemberKey> Members { get; init; } = [];
 
     /// <summary>
+    ///     Finds the pinned members of an object.
+    /// </summary>
+    /// <param name="members">The members of the object.</param>
+    /// <returns>The pinned members in the order in which a person pinned them.</returns>
+    public IEnumerable<MemberRow> Find(IReadOnlyList<MemberRow> members)
+    {
+        return Members.SelectMany(key => members.Where(member => IsMatch(key, member))).Distinct();
+    }
+
+    /// <summary>
     ///     Adds a member or removes a pinned one.
     /// </summary>
     /// <param name="member">The member.</param>
     /// <returns>The <see cref="PinnedMembers" /> with the change.</returns>
-    public PinnedMembers Toggle(MemberKey member)
+    public PinnedMembers Toggle(MemberRow member)
     {
-        return new PinnedMembers { Members = Members.Contains(member) ? Members.Where(key => key != member).ToArray() : [.. Members, member] };
+        var otherMembers = Members.Where(key => !IsMatch(key, member)).ToArray();
+
+        return new PinnedMembers { Members = otherMembers.Length < Members.Count ? otherMembers : [.. Members, member.Key] };
+    }
+
+    // The file can contain the name of a parameter instead of its path
+    private static bool IsMatch(MemberKey key, MemberRow member)
+    {
+        return key == member.Key || member.IsParameter && key == member.Key with { Title = member.Declaration.Name };
     }
 }

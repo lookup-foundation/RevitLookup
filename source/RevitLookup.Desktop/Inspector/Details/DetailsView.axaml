@@ -50,7 +50,9 @@
         </DataTemplate>
 
         <DataTemplate DataType="pictures:PendingPicture">
-            <ui:Skeleton Height="160" HorizontalAlignment="Stretch" />
+            <Panel Height="{Binding Height}">
+                <Border Classes="picture" Height="{Binding FrameHeight}" VerticalAlignment="Top" />
+            </Panel>
         </DataTemplate>
         <DataTemplate DataType="pictures:DirectionPicture">
             <Border Classes="picture" Height="160">
@@ -69,6 +71,19 @@
                 <pictures:BoundaryDrawing AutomationProperties.Name="Boundary" Picture="{Binding}" />
             </Border>
         </DataTemplate>
+        <DataTemplate DataType="pictures:SheetPicture">
+            <Border Classes="picture" Height="208">
+                <pictures:SheetDrawing AutomationProperties.Name="Sheet" Picture="{Binding}" />
+            </Border>
+        </DataTemplate>
+        <DataTemplate DataType="pictures:ImagePicture">
+            <Border Classes="picture" Height="160">
+                <Image
+                    AutomationProperties.Name="Image"
+                    Source="{Binding Bitmap}"
+                    StretchDirection="DownOnly" />
+            </Border>
+        </DataTemplate>
         <DataTemplate DataType="geometry:ShapeViewModel">
             <geometry:ShapeView />
         </DataTemplate>
@@ -80,24 +95,33 @@
                 <ItemsControl ItemsSource="{Binding Layers}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="pictures:LayerItem">
-                            <Grid
-                                Margin="0,4"
-                                Background="Transparent"
-                                ColumnDefinitions="Auto,*,Auto"
-                                ColumnSpacing="8"
-                                ToolTip.Tip="{Binding Function}">
-                                <ui:ColorSwatch Color="{Binding Color}" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    VerticalAlignment="Center"
-                                    Text="{Binding Material}"
-                                    TextTrimming="CharacterEllipsis" />
-                                <TextBlock
-                                    Classes="muted"
-                                    Grid.Column="2"
-                                    VerticalAlignment="Center"
-                                    Text="{Binding Detail}" />
-                            </Grid>
+                            <Panel Background="Transparent" ToolTip.Tip="{Binding Function}">
+                                <Button
+                                    Classes="subtle"
+                                    Height="{x:Static pictures:LayersPicture.LayerHeight}"
+                                    Margin="-9,0"
+                                    Padding="8,4"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch"
+                                    Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).OpenMaterialCommand}"
+                                    CommandParameter="{Binding}"
+                                    Focusable="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    IsHitTestVisible="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <ui:ColorSwatch Color="{Binding Color}" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Text="{Binding Material}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Classes="muted"
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            Text="{Binding Detail}" />
+                                    </Grid>
+                                </Button>
+                            </Panel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -161,6 +185,10 @@
                     Text="{Binding Content.Subtitle, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
             </StackPanel>
+            <SelectableTextBlock
+                IsVisible="{Binding Content.Summary, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Text="{Binding Content.Summary}"
+                TextWrapping="Wrap" />
             <TextBlock
                 Classes="muted"
                 IsVisible="{Binding Content.Explanation, Converter={x:Static ObjectConverters.IsNotNull}}"

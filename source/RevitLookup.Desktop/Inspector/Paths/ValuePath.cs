@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using RevitLookup.Contracts.Inspection;
 
@@ -23,6 +24,11 @@ namespace RevitLookup.Desktop.Inspector.Paths;
 /// </summary>
 internal sealed partial record ValuePath
 {
+    /// <summary>
+    ///     The member of a link that returns its document.
+    /// </summary>
+    public const string LinkedDocumentStep = "GetLinkDocument";
+
     private ValuePath(string start, IReadOnlyList<string> steps)
     {
         Start = start;
@@ -35,7 +41,7 @@ internal sealed partial record ValuePath
     public string Start { get; }
 
     /// <summary>
-    ///     Gets the members and the items after <see cref="Start" />, for example <c>WallType</c>, <c>Parameters["Width"]</c>, or <c>[0]</c>.
+    ///     Gets the members and the items after <see cref="Start" />, for example <c>WallType</c>, <c>Parameters["Width"]</c>, <c>[0]</c>, or the ID of an element after <see cref="LinkedDocumentStep" />.
     /// </summary>
     public IReadOnlyList<string> Steps { get; }
 
@@ -58,10 +64,20 @@ internal sealed partial record ValuePath
     ///     Determines whether a step selects an item of a collection.
     /// </summary>
     /// <param name="step">The step.</param>
-    /// <returns><see langword="true" /> if the step is an index or a key; <see langword="false" /> if the step is a member.</returns>
+    /// <returns><see langword="true" /> if the step is an index or a key; otherwise, <see langword="false" />.</returns>
     public static bool IsItem(string step)
     {
         return step.StartsWith('[');
+    }
+
+    /// <summary>
+    ///     Determines whether a step selects an element of a linked document.
+    /// </summary>
+    /// <param name="step">The step.</param>
+    /// <returns><see langword="true" /> if the step is the ID of an element; otherwise, <see langword="false" />.</returns>
+    public static bool IsElementId(string step)
+    {
+        return long.TryParse(step, NumberStyles.None, CultureInfo.InvariantCulture, out _);
     }
 
     /// <summary>

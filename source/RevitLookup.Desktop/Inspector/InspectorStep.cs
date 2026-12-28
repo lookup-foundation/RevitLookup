@@ -185,6 +185,12 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     protected bool IsVisible => State is StepState.Open or StepState.Paused or StepState.Replaced;
 
     /// <summary>
+    ///     Gets the number of the rows that fit into the list.
+    /// </summary>
+    /// <value>Defaults to 0 until the view measures the list.</value>
+    protected int FittingRowCount { get; private set; }
+
+    /// <summary>
     ///     Gets the visible rows.
     /// </summary>
     protected IEnumerable<InspectorRow> VisibleRows => Rows.Take(_visibleRange);
@@ -202,16 +208,24 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <returns>A task that represents the asynchronous reading.</returns>
     public Task PrepareAsync(int rowCount, CancellationToken cancellationToken)
     {
-        var preparation = new TaskCompletionSource();
-
         State = StepState.Preparing;
         _visibleRange = ..rowCount;
-        _preparation = preparation;
+        FittingRowCount = rowCount;
 
         Read();
-        CompletePreparation();
 
-        return preparation.Task.WaitAsync(cancellationToken);
+        return WaitForPreparationAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Reads the content that describes the hidden rows before the window shows the step.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the waiting. The reading continues.</param>
+    /// <returns>A task that represents the asynchronous reading.</returns>
+    /// <remarks>The rows that Revit reads slowly appear later.</remarks>
+    public virtual Task PrepareHiddenRowsAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -275,6 +289,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public void SetVisibleRange(Range range)
     {
         _visibleRange = range;
+        FittingRowCount = Math.Max(FittingRowCount, range.End.Value - range.Start.Value);
 
         if (State is StepState.Open)
         {
@@ -322,6 +337,16 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
 
         OpenTarget(new SelectionTarget { SelectedIds = objectIds, Name = string.Create(CultureInfo.InvariantCulture, $"{action.Name} ({objectIds.Count:N0})") }, isNewWindow: false);
         _openObjects.Release(objectIds);
+    }
+
+    /// <summary>
+    ///     Opens an element that a picture of the pane shows.
+    /// </summary>
+    /// <param name="element">The element. The step releases it after the opening.</param>
+    public void OpenElement(InspectedObject element)
+    {
+        OpenTarget(new ObjectTarget { ObjectId = element.ObjectId, Name = element.Name, HasPath = true }, isNewWindow: false);
+        _openObjects.Release([element.ObjectId]);
     }
 
     /// <summary>
@@ -421,6 +446,21 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         IsLoaded = true;
         OnPropertyChanged(nameof(IsPending));
+    }
+
+    /// <summary>
+    ///     Waits until the first rows have their content.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the waiting.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    protected Task WaitForPreparationAsync(CancellationToken cancellationToken)
+    {
+        var preparation = new TaskCompletionSource();
+        _preparation = preparation;
+
+        CompletePreparation();
+
+        return preparation.Task.WaitAsync(cancellationToken);
     }
 
     /// <summary>

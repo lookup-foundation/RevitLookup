@@ -27,6 +27,7 @@ internal sealed class OpenObjects
     private readonly Dictionary<(string? DocumentId, string Path), OpenObject> _objects = [];
     private readonly Dictionary<string, OpenObject> _eventObjects = [];
     private readonly Dictionary<string, (string? DocumentId, string Path)> _keys = [];
+    private readonly HashSet<string> _describedIds = [];
     private readonly Lock _lock = new();
     private int _lastNumber;
 
@@ -87,10 +88,9 @@ internal sealed class OpenObjects
     ///     Finds an open object.
     /// </summary>
     /// <param name="id">The identifier of the object.</param>
-    /// <param name="activeDocument">The document that is open in Revit, or <see langword="null" /> if no document is open.</param>
     /// <returns>The open object.</returns>
     /// <exception cref="ContractException">The identifier isn't valid, the document of the object is closed, or the element is deleted.</exception>
-    public OpenObject Get(string id, SampleDocument? activeDocument)
+    public OpenObject Get(string id)
     {
         OpenObject? openObject;
         lock (_lock)
@@ -101,10 +101,35 @@ internal sealed class OpenObjects
         return openObject switch
         {
             null => throw new ContractException(new NotFoundError { MissingPart = id }),
-            _ when openObject.Exists(activeDocument) => openObject,
-            { Element.IsDeleted: true, Document: var document } when document == activeDocument => throw new ContractException(new ObjectDeletedError()),
-            _ => throw new ContractException(new DocumentClosedError())
+            { Document.Host.IsClosed: true } => throw new ContractException(new DocumentClosedError()),
+            { Element.IsDeleted: true } => throw new ContractException(new ObjectDeletedError()),
+            _ => openObject
         };
+    }
+
+    /// <summary>
+    ///     Stores that a client received the description of an object.
+    /// </summary>
+    /// <param name="id">The identifier of the object.</param>
+    public void SetDescribed(string id)
+    {
+        lock (_lock)
+        {
+            _describedIds.Add(id);
+        }
+    }
+
+    /// <summary>
+    ///     Determines whether a client received the description of an object.
+    /// </summary>
+    /// <param name="id">The identifier of the object.</param>
+    /// <returns><see langword="true" /> after <see cref="SetDescribed" />; otherwise, <see langword="false" />.</returns>
+    public bool IsDescribed(string id)
+    {
+        lock (_lock)
+        {
+            return _describedIds.Contains(id);
+        }
     }
 
     /// <summary>
@@ -119,6 +144,7 @@ internal sealed class OpenObjects
             {
                 _keys.Remove(id);
                 _eventObjects.Remove(id);
+                _describedIds.Remove(id);
             }
         }
     }
@@ -133,6 +159,7 @@ internal sealed class OpenObjects
             _keys.Clear();
             _objects.Clear();
             _eventObjects.Clear();
+            _describedIds.Clear();
         }
 
         Cleared?.Invoke(this, EventArgs.Empty);

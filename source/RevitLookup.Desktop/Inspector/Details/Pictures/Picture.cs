@@ -13,10 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 
@@ -60,14 +62,18 @@ internal closed record Picture
     /// </summary>
     /// <param name="preview">The data.</param>
     /// <param name="inspectedObject">The object that has the data.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The <see cref="Picture" />, or <see langword="null" /> if the data contains nothing to draw.</returns>
-    public static Picture? Create(ObjectPreview preview, InspectedObject inspectedObject)
+    public static Picture? Create(ObjectPreview preview, InspectedObject inspectedObject, int? decimalDigitCount)
     {
         return preview switch
         {
-            CompoundStructurePreview { Layers.Count: > 0 } structure => new LayersPicture(structure.Layers.Select(LayerItem.Create).ToArray()),
+            CompoundStructurePreview { Layers.Count: > 0 } structure => LayersPicture.Create(structure.Layers, decimalDigitCount),
             RoomBoundaryPreview boundary => BoundaryPicture.Create(boundary),
             ShapePreview shape => ShapePicture.Create(shape, inspectedObject),
+            SheetPreview { WidthMillimeters: > 0, HeightMillimeters: > 0 } sheet => new SheetPicture(sheet),
+            ColorPreview value when Color.TryParse(value.Color, out var color) => new ColorPicture(color),
+            ImagePreview image => ImagePicture.Create(image),
             _ => null
         };
     }
@@ -76,7 +82,32 @@ internal closed record Picture
 /// <summary>
 ///     Represents the place of a picture that Revit hasn't returned.
 /// </summary>
-internal sealed record PendingPicture : Picture;
+/// <param name="Kind">The kind of the picture.</param>
+internal sealed record PendingPicture(PreviewKind Kind) : Picture
+{
+    private const double RowSpacing = 8;
+    private const double CommandHeight = 32;
+
+    /// <summary>
+    ///     Gets the expected number of the layers below the picture.
+    /// </summary>
+    public int LayerCount { get; init; }
+
+    /// <summary>
+    ///     Gets the height of the frame around the picture.
+    /// </summary>
+    public double FrameHeight => Kind is PreviewKind.Shape or PreviewKind.RoomBoundary or PreviewKind.Sheet ? 208 : 160;
+
+    /// <summary>
+    ///     Gets the height of the frame and the rows below it: the commands of a geometry or the layers.
+    /// </summary>
+    public double Height => Kind switch
+    {
+        PreviewKind.Shape => FrameHeight + RowSpacing + CommandHeight,
+        PreviewKind.CompoundStructure when LayerCount > 0 => FrameHeight + RowSpacing + LayerCount * LayersPicture.LayerHeight,
+        _ => FrameHeight
+    };
+}
 
 /// <summary>
 ///     Represents a unit vector.
@@ -114,5 +145,60 @@ internal sealed record TextPicture(string Text) : Picture;
 /// <summary>
 ///     Represents the layers of a wall, a floor, a roof, or a ceiling.
 /// </summary>
-/// <param name="Layers">The layers from the exterior side to the interior side.</param>
-internal sealed record LayersPicture(IReadOnlyList<LayerItem> Layers) : Picture;
+internal sealed record LayersPicture : Picture
+{
+    /// <summary>
+    ///     The height of the row of a layer.
+    /// </summary>
+    public const double LayerHeight = 30;
+
+    /// <summary>
+    ///     Gets the layers from the exterior side to the interior side.
+    /// </summary>
+    public required IReadOnlyList<LayerItem> Layers { get; init; }
+
+    /// <summary>
+    ///     Gets the thickness of all layers with its unit.
+    /// </summary>
+    public required string Thickness { get; init; }
+
+    /// <summary>
+    ///     Creates a <see cref="LayersPicture" /> from the layers of the contract.
+    /// </summary>
+    /// <param name="layers">The layers from the exterior side to the interior side.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The <see cref="LayersPicture" />.</returns>
+    public static LayersPicture Create(IReadOnlyList<CompoundStructureLayer> layers, int? decimalDigitCount)
+    {
+        return new LayersPicture
+        {
+            Layers = layers.Select(layer => LayerItem.Create(layer, decimalDigitCount)).ToArray(),
+            Thickness = $"{NumberText.Format(layers.Sum(static layer => layer.WidthMillimeters), decimalDigitCount)} mm"
+        };
+    }
+}
+
+/// <summary>
+///     Represents a sheet and the views on it.
+/// </summary>
+/// <param name="Sheet">The size of the sheet and the places of the views.</param>
+internal sealed record SheetPicture(SheetPreview Sheet) : Picture;
+
+/// <summary>
+///     Represents the pixels of an image.
+/// </summary>
+/// <param name="Bitmap">The image, which can have fewer pixels than the image in Revit.</param>
+internal sealed record ImagePicture(Bitmap Bitmap) : Picture
+{
+    /// <summary>
+    ///     Creates an <see cref="ImagePicture" /> from the bytes of a file.
+    /// </summary>
+    /// <param name="preview">The bytes.</param>
+    /// <returns>The <see cref="ImagePicture" />.</returns>
+    public static ImagePicture Create(ImagePreview preview)
+    {
+        using var content = new MemoryStream(preview.Content, writable: false);
+
+        return new ImagePicture(new Bitmap(content));
+    }
+}

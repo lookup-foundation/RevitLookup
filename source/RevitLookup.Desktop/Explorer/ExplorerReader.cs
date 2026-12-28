@@ -26,11 +26,11 @@ namespace RevitLookup.Desktop.Explorer;
 /// </summary>
 /// <param name="section">The section. The running Revit is the only root of the section Revit, and the section Model has the other roots.</param>
 /// <param name="tree">The contract that reads the rows.</param>
-/// <param name="inspection">The contract that describes the objects.</param>
+/// <param name="descriptions">The descriptions of the objects.</param>
 /// <param name="requests">The requests of the view model.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <remarks>The caller owns the objects of the returned rows.</remarks>
-internal sealed class ExplorerReader(Section section, ITree tree, IInspection inspection, RevitRequests requests, OpenObjects openObjects)
+internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescriptions descriptions, RevitRequests requests, OpenObjects openObjects)
 {
     /// <summary>
     ///     The number of rows or objects in one request.
@@ -41,6 +41,16 @@ internal sealed class ExplorerReader(Section section, ITree tree, IInspection in
     ///     The path of the running Revit.
     /// </summary>
     private const string RevitPath = "Revit";
+
+    /// <summary>
+    ///     Returns the start of the page that contains a row.
+    /// </summary>
+    /// <param name="index">The place of the row among all rows of its level.</param>
+    /// <returns>The number of rows before the page.</returns>
+    public static int GetPageStart(int index)
+    {
+        return index / PageSize * PageSize;
+    }
 
     /// <summary>
     ///     Reads all rows of the first level.
@@ -78,6 +88,31 @@ internal sealed class ExplorerReader(Section section, ITree tree, IInspection in
         catch (RemoteRpcException exception) when (IsMissing(exception))
         {
             return new TreeRows { Rows = [], Skip = 0, TotalCount = 0 };
+        }
+    }
+
+    /// <summary>
+    ///     Finds the places of objects in the tree.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="grouping">The property that groups the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous search operation.
+    ///     The task result contains the rows from the first level to the row of each object or of its owner. If the tree has no such row, the branch is empty.
+    /// </returns>
+    public async Task<IReadOnlyList<ObjectBranch>> FindBranchesAsync(IReadOnlyList<string> objectIds, TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await requests.SendAsync(token => tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = objectIds, Grouping = grouping }, token), cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return result.Branches;
+        }
+        catch (RemoteRpcException exception) when (IsMissing(exception))
+        {
+            return [..objectIds.Select(static _ => new ObjectBranch { Rows = [] })];
         }
     }
 
@@ -137,9 +172,7 @@ internal sealed class ExplorerReader(Section section, ITree tree, IInspection in
     {
         try
         {
-            var result = await requests.SendAsync(token => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
-
-            return result.Objects;
+            return await requests.SendAsync(token => descriptions.ReadAsync(objectIds, token), cancellationToken);
         }
         catch (RemoteRpcException exception) when (IsMissing(exception))
         {

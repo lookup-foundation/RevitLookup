@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 
 namespace RevitLookup.Desktop.Inspector.Members;
@@ -47,18 +48,18 @@ internal static class InspectedMemberExtensions
         /// <summary>
         ///     Gets the declaration in the notation of C#.
         /// </summary>
-        /// <remarks>No class declares a parameter, and its text contains only the type of the value.</remarks>
-        public string Signature => member.Kind is MemberKind.Parameter ? $"{TypeName.Shorten(member.ReturnType)} parameter" : $"{TypeName.Shorten(member.ReturnType)} {TypeName.Shorten(member.DeclaringType)}.{member.Title}";
+        /// <remarks>No class declares a parameter, and its text contains the type of the value and the identifier in the Revit API or the GUID.</remarks>
+        public string Signature => member.Kind is MemberKind.Parameter ? $"{TypeName.Shorten(member.ReturnType)} parameter {member.BuiltInParameter ?? member.Guid?.ToString()}".TrimEnd() : $"{TypeName.Shorten(member.ReturnType)} {TypeName.Shorten(member.DeclaringType)}.{member.Title}";
 
         /// <summary>
         ///     Gets the path from the object to the member.
         /// </summary>
-        public string Path => member.Kind is MemberKind.Parameter ? $"Parameters[\"{member.Name}\"]" : member.Name;
+        public string Path => InspectionPath.CreateMemberPath(member);
 
         /// <summary>
         ///     Gets the identifier of the member.
         /// </summary>
-        public MemberKey Key => new() { Kind = member.Kind, DeclaringType = member.DeclaringType, Title = member.Title };
+        public MemberKey Key => new() { Kind = member.Kind, DeclaringType = member.DeclaringType, Title = member.Kind is MemberKind.Parameter ? member.Path : member.Title };
 
         /// <summary>
         ///     Gets a value indicating whether the member returns the enumerator of the object.

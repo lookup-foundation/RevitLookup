@@ -65,13 +65,20 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     }
 
     /// <inheritdoc />
-    /// <remarks>Before the first <see cref="DescribeAsync" /> or <see cref="OpenAsync" /> of an object of the type, the result has no extensions, and no member is disabled.</remarks>
+    /// <remarks>
+    ///     <para>Before the first <see cref="DescribeAsync" /> or <see cref="OpenAsync" /> of an object of the type, the result has no extensions, and no member is disabled.</para>
+    ///     <para>The result contains the parameters of an element after <see cref="OpenAsync" /> or a <see cref="DescribeAsync" /> that requests only this element.</para>
+    /// </remarks>
     public Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken)
     {
         return Task.FromResult(new InspectedMembers
         {
             ObjectId = request.ObjectId,
-            Members = _objects.Catalog.GetMembers(_objects.Registry.GetObjectType(request.ObjectId), request.Filter)
+            Members =
+            [
+                .._objects.Catalog.GetMembers(_objects.Registry.GetObjectType(request.ObjectId), request.Filter),
+                .._objects.Registry.GetParameters(request.ObjectId)
+            ]
         });
     }
 
@@ -137,7 +144,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         var source = _objects.Registry.Resolve(request.ObjectId);
 
         // A change of the model between two portions invalidates an open enumerator
-        var items = source.Items ?? [.._objects.Converter.GetItems(source)];
+        var items = _objects.Converter.GetItems(source).ToList();
         var objectIds = new List<string>(items.Count);
 
         for (var i = 0; i < items.Count; i++)
@@ -165,13 +172,14 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     {
         var source = _objects.Registry.Resolve(request.ObjectId);
         var descriptor = _objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
-        var preview = source.Document is null ? null : _model.ReadPreview(descriptor, source.Document, source.Path);
 
-        yield return preview ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
+        yield return _model.ReadPreview(descriptor, source, request) ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
     }
 
     private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source)
     {
+        _objects.Registry.SetParameters(objectId, _model.GetParameters(source.Value).Select(parameter => _model.DescribeParameter(parameter, source.Value)).ToArray());
+
         return _objects.Describe(objectId, source) with { Actions = _model.GetActions(source.Value, source.Document) };
     }
 }

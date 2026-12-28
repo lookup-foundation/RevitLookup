@@ -177,27 +177,28 @@ Its window stores the files in the folder `RevitLookup.Playground`:
 To select another folder for the playground or for your build of the add-in, set its name in the `ProductFolder__Name` environment variable before the start.
 A released RevitLookup ignores this variable.
 
-The **Commands** tab has the commands of the ribbon with the same tooltips.
+The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
 You can change the state of Revit while the window runs:
 
 | Tab      | Group           | Setting             | Effect                                                                                                                                                                                                               |
 |----------|-----------------|---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Commands | Process         | Crash               | Ends the window process. The next command starts it again. After the third crash within five minutes, the tab shows a message.                                                                                       |
 | Document | Document        | Open document       | Opens or closes the document. A reopened document has another identifier.                                                                                                                                            |
+| Document | Document        | Open new project    | Opens or closes a second document. The active document remains the same.                                                                                                                                             |
 | Document | Selection       | Selected elements   | Selects the next element or deletes the selected ones.                                                                                                                                                               |
-| Document | Selection       | Multiple elements   | Selects the doors of one level.                                                                                                                                                                                      |
+| Document | Selection       | Multiple elements   | Selects all doors on one level. The empty project has no doors.                                                                                                                                                      |
 | Document | Selection       | Pick for the window | Completes or cancels the pick that the window requested. The tab opens when the pick starts.                                                                                                                         |
 | Document | Changes         | External command    | Another add-in changes the marks of the doors in a transaction. The event `DocumentChanged` reports the change.                                                                                                      |
 | Document | Changes         | Save, Canceled save | Raises the events `DocumentSaving` and `DocumentSaved`. After a canceled save, `DocumentSaved` has the status `Cancelled`.                                                                                           |
 | Document | Changes         | Failed export       | Raises the event `FileExported` with the status `Failed`.                                                                                                                                                            |
 | Document | Events          | Random events       | Raises 1 to 10,000 random events that the window records. After a restart of the playground, the events follow in the same order.                                                                                    |
 | Revit    | Application     | Version             | Starts Revit again with the API and the functions of the selected version.                                                                                                                                           |
-| Revit    | Application     | Model               | Starts Revit again with an empty, a medium, or a large project. The card shows the number of the elements.                                                                                                           |
+| Revit    | Application     | Model               | Starts Revit again with an empty, a medium, or a large project. The card shows the number of the model elements. Every project also contains levels, views, and materials.                                           |
 | Revit    | Application     | Theme               | Changes the theme of the panel, of Revit, and of the window. The change replaces the theme that is selected in the settings of the window. Before Revit 2024, the panel and the window have the theme of the system. |
 | Revit    | Performance     | Response delay      | Delays each response, from 0 ms to 1 second.                                                                                                                                                                         |
-| Revit    | Performance     | Geometry            | Sets the time in which Revit reads the geometry of one element, from 0 ms to 1 second. The next requests wait.                                                                                                       |
-| Revit    | Request Timeout | Modal dialog        | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                 |
-| Revit    | Request Timeout | Active command      | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                 |
+| Revit    | Performance     | Geometry delay      | Sets the time in which Revit reads the geometry of one element, from 0 ms to 1 second. The next requests wait.                                                                                                       |
+| Revit    | Request timeout | Modal dialog        | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                 |
+| Revit    | Request timeout | Active command      | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                 |
 | Revit    | Failures        | Roll back changes   | Rolls back each transaction.                                                                                                                                                                                         |
 | Revit    | Failures        | Failed drawing      | Reports a failure for each shape that the window draws in the views.                                                                                                                                                 |
 
@@ -367,6 +368,17 @@ Several tests start the real executable as a command, as the background process,
 `RevitLookup.Desktop.Tests` checks the window with an emulated Revit.
 Avalonia draws the window in memory, and these tests need no display.
 
+A process has one user interface thread of Avalonia.
+Select the thread of a test class by the objects that it creates:
+
+- A class that opens a window has the attributes `[NotInParallel("headless")]` and `[TestExecutor<HeadlessTestExecutor>]`.
+  These classes run one after another.
+- A class that uses only view models with a connection has the attribute `[TestExecutor<SeparateThreadTestExecutor>]`.
+  These classes run in parallel with all others.
+- Any other class needs no attribute.
+
+If a test checks a delay, pass a `FakeTimeProvider` to `ConnectedDesktop.StartAsync` and advance it.
+
 The tests of the contracts and the playground start the real window process.
 On Linux, this process requires a display.
 On a server, run the tests in a virtual display:
@@ -381,6 +393,12 @@ To measure the speed of the contracts:
 
 ```shell
 dotnet run --project tests/RevitLookup.Contracts.Benchmarks -c Release -- --filter "*"
+```
+
+To measure the time to draw a mesh and to update the profiler in the window:
+
+```shell
+dotnet run --project tests/RevitLookup.Desktop.Benchmarks -c Release -- --filter "*"
 ```
 
 To measure the time that the add-in adds to the calls of the Revit API:

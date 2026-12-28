@@ -22,63 +22,71 @@ namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 /// </summary>
 internal sealed class DirectionDrawing : PictureDrawing
 {
-    private const double Padding = 20;
+    private const double Padding = 8;
     private const double LabelDistance = 10;
-    private const double AxisOpacity = 0.25;
-    private const double VectorThickness = 3;
-    private const double ArrowSize = 6;
-    private const double OriginRadius = 4;
+    private const double AxisThickness = 1;
 
-    private static readonly (string Name, Point End)[] Axes =
+    /// <summary>
+    ///     The length of an axis in relation to the vector.
+    /// </summary>
+    /// <remarks>The projection of a unit vector has a length of up to 1.22, and the labels of the axes are farther than its end.</remarks>
+    private const double AxisLength = 1.25;
+
+    private static readonly (string Name, Vector3D Direction)[] Axes =
     [
-        ("X", Project(1, 0, 0)),
-        ("Y", Project(0, 1, 0)),
-        ("Z", Project(0, 0, 1))
+        ("X", new Vector3D(1, 0, 0)),
+        ("Y", new Vector3D(0, 1, 0)),
+        ("Z", new Vector3D(0, 0, 1))
     ];
 
     /// <inheritdoc />
     public override void Render(DrawingContext context)
     {
-        if (Picture is not DirectionPicture direction)
+        if (Picture is not DirectionPicture picture)
         {
             return;
         }
 
-        var center = new Point(Bounds.Width / 2, Bounds.Height / 2);
-        var radius = Bounds.Height / 2 - Padding;
+        // Only the vertical axis has a label above it
+        var labelHeight = LabelDistance + LabelHeight / 2;
+        var radius = Math.Max(Bounds.Height - 2 * Padding - labelHeight, 0) / 2;
+        var projection = new ShapeProjection(radius / AxisLength, new Point(Bounds.Width / 2, Padding + labelHeight + radius));
+        var vector = new Vector3D(picture.X, picture.Y, picture.Z);
+        var origin = projection.Origin;
 
-        foreach (var (name, end) in Axes)
+        foreach (var (name, direction) in Axes)
         {
-            DrawAxis(context, center, end, radius, CreateLabel(name));
+            DrawAxis(context, origin, projection.Project(direction * AxisLength).ToPoint(), CreateLabel(name));
         }
 
-        var tip = center + Project(direction.X, direction.Y, direction.Z) * radius;
-        context.DrawLine(new Pen(AccentBrush, VectorThickness, lineCap: PenLineCap.Round), center, tip);
-        context.DrawEllipse(AccentBrush, pen: null, center, OriginRadius, OriginRadius);
-        DrawArrow(context, center, tip);
+        var end = projection.Project(vector);
+
+        if (Point.Distance(origin, end.ToPoint()) >= ArrowExtensions.GetHeadLength(ArrowExtensions.VectorThickness))
+        {
+            DrawCoordinates(context, projection, vector);
+            context.DrawEllipse(AccentBrush, pen: null, origin, ArrowExtensions.OriginRadius, ArrowExtensions.OriginRadius);
+        }
+
+        context.DrawArrow(AccentBrush, origin, end.ToPoint(), ArrowExtensions.VectorThickness, end.Z > 0);
     }
 
-    private void DrawAxis(DrawingContext context, Point center, Point end, double radius, FormattedText label)
+    private void DrawAxis(DrawingContext context, Point origin, Point end, FormattedText label)
     {
-        using (context.PushOpacity(AxisOpacity))
-        {
-            context.DrawLine(new Pen(LineBrush), center - end * radius, center + end * radius);
-        }
+        context.DrawArrow(LabelBrush, origin, end, AxisThickness, isTowardViewer: false);
 
-        context.DrawText(label, center + end * (radius + LabelDistance) - new Point(label.Width / 2, label.Height / 2));
+        var direction = (end - origin) / Math.Max(Point.Distance(origin, end), 1);
+        context.DrawText(label, end + direction * LabelDistance - new Point(label.Width / 2, label.Height / 2));
     }
 
-    // A vector that points at the viewer has no length in the drawing
-    private void DrawArrow(DrawingContext context, Point center, Point tip)
+    // The projection to the horizontal plane shows the height of the vector
+    private void DrawCoordinates(DrawingContext context, ShapeProjection projection, Vector3D vector)
     {
-        var length = Point.Distance(center, tip);
-        if (length < ArrowSize)
-        {
-            return;
-        }
+        var foot = projection.Project(new Vector3D(vector.X, vector.Y, 0)).ToPoint();
+        var pen = new Pen(AccentBrush, AxisThickness);
 
-        var forward = (tip - center) / length * ArrowSize;
-        var side = new Point(-forward.Y, forward.X);
-        context.DrawGeometry(AccentBrush, pen: null, new PolylineGeometry([tip + forward, tip - forward + side, tip - forward - side], isFilled: true));
+        foreach (var dash in new[] { projection.Origin, foot, projection.Project(vector).ToPoint() }.Dash())
+        {
+            context.DrawGeometry(brush: null, pen, new PolylineGeometry(dash, isFilled: false));
+        }
     }
 }

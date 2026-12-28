@@ -35,15 +35,20 @@ internal sealed partial class EventValue(InspectedMember member, string name, in
     /// </summary>
     public MemberContent Content => new(member, OpenCommand, decimalDigitCount);
 
-    private bool CanOpen => member.Value is ObjectValue or CollectionValue { ItemCount: > 0 };
+    /// <summary>
+    ///     Gets a value indicating whether the window waits for the value.
+    /// </summary>
+    public bool IsPending => member.State is MemberState.Pending;
+
+    private bool CanOpen => member.Value is ObjectValue or ImageValue or CollectionValue { ItemCount: > 0 };
 
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private void Open()
     {
         switch (member.Value)
         {
-            case ObjectValue value:
-                open(new ObjectTarget { ObjectId = value.ObjectId, Name = name });
+            case ObjectValue or ImageValue:
+                open(new ObjectTarget { ObjectId = member.Value.ObjectId!, Name = name });
                 break;
             case CollectionValue value:
                 open(new CollectionTarget { ObjectId = value.ObjectId, Name = string.Create(CultureInfo.InvariantCulture, $"{name} ({value.ItemCount:N0})") });

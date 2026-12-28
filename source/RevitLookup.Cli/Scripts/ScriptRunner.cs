@@ -79,7 +79,7 @@ internal sealed class ScriptRunner(IScripts scripts, ResponseStyle style, TextWr
     {
         await output.WriteAsync(target switch
         {
-            { MemberPaths: { } memberPaths } => MemberText.FormatJson(target.Objects.Select(static item => (item.Path, item.Members)), memberPaths),
+            { MemberPaths: { } memberPaths } => MemberText.FormatJson(target.Objects.Select(static item => (item.Path, (int?)null, item.Members)), memberPaths),
             { Objects: [var onlyObject] } => MemberText.FormatTable(onlyObject.Members, style.HasAlignedColumns),
             { Value: CollectionValue collection } => string.Concat(collection.FirstItems.Select(static item => $"{item}{Environment.NewLine}")),
             _ => $"{target.Value.Text}{Environment.NewLine}"

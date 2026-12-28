@@ -17,12 +17,11 @@ using System.Text.Json;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
-using RevitLookup.Cli.Members;
-using RevitLookup.Cli.Paths;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
@@ -256,6 +255,98 @@ internal sealed class CopyTests
     }
 
     [Test]
+    public async Task Paste_PathOfLinkedElement_OpensSameElement(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var link = desktop.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var linkedWall = desktop.Addin.Revit.Session.Document.GetLinkedDocument(link)!.GetElements("Walls")[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, linkedWall);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        var copiedWall = CopiedObject.Create(window.OpenedObject!, desktop.GetService<RevitSession>());
+        desktop.Addin.Session.RequestWindow([desktop.Walls[1]]);
+        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == desktop.Walls[1].Id, cancellationToken);
+        await window.SearchAsync(copiedWall.Path!, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(copiedWall.Path).IsEqualTo($"{link.Id}.GetLinkDocument().{linkedWall.Id}");
+            await Assert.That(copiedWall.Code?.Text).IsEqualTo($"((RevitLinkInstance)doc.GetElement(new ElementId({link.Id}))).GetLinkDocument().GetElement(new ElementId({linkedWall.Id}))");
+            await Assert.That(window.OpenedObject!.Element!.DocumentId).IsEqualTo(linkedWall.Document.Id);
+            await Assert.That(window.OpenedObject!.Element!.ElementId).IsEqualTo(linkedWall.Id);
+        }
+    }
+
+    [Test]
+    public async Task Copy_SharedParameterWithSameName_CopiesGuid(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.ShowParametersAsync(cancellationToken);
+        var row = window.Members.Last(static row => row.Name == "Fire Compartment");
+        row.Find();
+
+        // Act
+        var path = await window.Inspector.CreateCopyTextAsync(CopyFormat.Path);
+        var code = await window.Inspector.CreateCopyTextAsync(CopyFormat.Code);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(path).IsEqualTo($"{desktop.Walls[0].Id}.Parameters[\"{row.Member.Guid}\"]");
+            await Assert.That(code).IsEqualTo($"doc.GetElement(new ElementId({desktop.Walls[0].Id})).get_Parameter(new System.Guid(\"{row.Member.Guid}\"))");
+        }
+    }
+
+    [Test]
+    [Arguments(0, "FC-01")]
+    [Arguments(1, "North wing")]
+    public async Task Paste_PathWithGuid_SelectsItsParameter(int position, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.ShowParametersAsync(cancellationToken);
+        var path = window.Members.Where(static row => row.Name == "Fire Compartment").ElementAt(position).Path;
+        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds[0];
+
+        // Act
+        await window.SearchAsync($"{desktop.Walls[0].Id}.{path}", cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        var row = window.Inspector.CurrentStep!.SelectedRow as MemberRow;
+
+        await Assert.That((row?.Path, row?.Text)).IsEqualTo((path, expectedText));
+    }
+
+    [Test]
+    public async Task Copy_Parameter_CopiesIdentifierOfApi(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.ShowParametersAsync(cancellationToken);
+        window.GetMember("Length").Find();
+
+        // Act
+        var path = await window.Inspector.CreateCopyTextAsync(CopyFormat.Path);
+        var code = await window.Inspector.CreateCopyTextAsync(CopyFormat.Code);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(path).IsEqualTo($"{desktop.Walls[0].Id}.Parameters[\"CURVE_ELEM_LENGTH\"]");
+            await Assert.That(code).IsEqualTo($"doc.GetElement(new ElementId({desktop.Walls[0].Id})).get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH)");
+        }
+    }
+
+    [Test]
     [Arguments(Section.Model)]
     [Arguments(Section.Revit)]
     public async Task Paste_PathOfApplication_OpensValue(Section section, CancellationToken cancellationToken)
@@ -296,6 +387,29 @@ internal sealed class CopyTests
     }
 
     [Test]
+    public async Task Copy_JsonOfObjectWithItems_ContainsTheirNumber(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Members.Single(static row => row.Member.Name == "Geometry").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.VisibleRows is [ItemRow { IsUnread: false }, ..], cancellationToken);
+        var item = window.VisibleRows[0];
+        window.Select(item.Name);
+
+        // Act
+        await window.OpenMenuAsync(window.FindListRow(item.Name), cancellationToken);
+        window.ClickMenu("Copy");
+        var text = await window.CopyAsync(() => window.ClickMenu("JSON"), cancellationToken);
+
+        // Assert
+        using var document = JsonDocument.Parse(text);
+        var geometry = document.RootElement.EnumerateArray().Single();
+        await Assert.That(geometry.GetProperty("$itemCount").GetInt32()).IsEqualTo(1).Because("the geometry of a wall has one solid");
+    }
+
+    [Test]
     public async Task Copy_JsonOfMembers_CopiesArrayOfCommandLine(CancellationToken cancellationToken)
     {
         // Arrange
@@ -322,55 +436,25 @@ internal sealed class CopyTests
     }
 
     [Test]
-    public async Task FormatArray_MembersOfEmulatedModel_ReturnsSameTextAsCommandLine(CancellationToken cancellationToken)
-    {
-        // Arrange
-        const string path = "850211";
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        using var walk = new ModelWalk(desktop);
-        var differences = new List<string>();
-
-        // Act
-        await walk.VisitAsync(rows =>
-        {
-            foreach (var member in rows.OfType<MemberRow>().Select(row => row.Member))
-            {
-                var text = MemberJson.FormatArray([MemberJson.FormatObject(path, [member])]);
-                var expectedText = MemberText.FormatJson([(path, [member])], [PathText.CreateMemberPath(member)]).TrimEnd();
-
-                if (text != expectedText)
-                {
-                    differences.Add($"{expectedText} -> {text}");
-                }
-            }
-
-            return Task.CompletedTask;
-        }, cancellationToken);
-
-        // Assert
-        await Assert.That(differences).IsEmpty();
-    }
-
-    [Test]
-    public async Task Create_ElementOfLink_HasNeitherPathNorCode(CancellationToken cancellationToken)
+    public async Task Create_ElementOfUnknownDocument_HasNeitherPathNorCode(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
         var wall = window.OpenedObject!;
-        var linkedWall = wall with { Element = new ElementReference { DocumentId = "d:9", ElementId = desktop.Walls[0].Id } };
+        var otherWall = wall with { Element = new ElementReference { DocumentId = "d:9", ElementId = desktop.Walls[0].Id } };
 
         // Act
         var copiedWall = CopiedObject.Create(wall, desktop.GetService<RevitSession>());
-        var copiedLinkedWall = CopiedObject.Create(linkedWall, desktop.GetService<RevitSession>());
+        var copiedOtherWall = CopiedObject.Create(otherWall, desktop.GetService<RevitSession>());
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That((copiedWall.Path, copiedWall.Code?.Text)).IsEqualTo(($"{desktop.Walls[0].Id}", $"doc.GetElement(new ElementId({desktop.Walls[0].Id}))"));
-            await Assert.That((copiedLinkedWall.Path, copiedLinkedWall.Code)).IsEqualTo((null, null)).Because("the ID identifies another element in the active document");
-            await Assert.That(ObjectCopier.GetOptions([copiedLinkedWall]).Formats).IsEquivalentTo([CopyFormat.Id, CopyFormat.ObjectName, CopyFormat.Json]);
+            await Assert.That((copiedOtherWall.Path, copiedOtherWall.Code)).IsEqualTo((null, null)).Because("the ID identifies another element in the active document");
+            await Assert.That(ObjectCopier.GetOptions([copiedOtherWall]).Formats).IsEquivalentTo([CopyFormat.Id, CopyFormat.ObjectName, CopyFormat.Json]);
         }
     }
 

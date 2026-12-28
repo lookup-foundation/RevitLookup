@@ -35,11 +35,7 @@ internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, Op
     {
         return queue.RunAsync(() =>
         {
-            if (revit.Session.Document is not { } document || (request.DocumentId is { } documentId && documentId != document.Id))
-            {
-                throw new ContractException(new DocumentClosedError());
-            }
-
+            var document = (request.DocumentId is { } documentId ? revit.Session.FindDocument(documentId) : revit.Session.Document) ?? throw new ContractException(new DocumentClosedError());
             var conditions = request.Conditions.Select(ParseCondition).ToArray();
             var elements = document.Elements.Where(element => IsMatch(element, request) && conditions.All(condition => IsMet(condition, element))).ToArray();
 
@@ -54,7 +50,7 @@ internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, Op
 
     private bool IsMatch(SampleElement element, FindElementsRequest request)
     {
-        return (request.Text is null || element.Name.Contains(request.Text, StringComparison.OrdinalIgnoreCase))
+        return (request.Text is null || element.Title.Contains(request.Text, StringComparison.OrdinalIgnoreCase))
                && (request.Category is null || element.Category.Name.Equals(request.Category, StringComparison.OrdinalIgnoreCase) || element.Category.BuiltInCategory.Equals(request.Category, StringComparison.OrdinalIgnoreCase))
                && (request.Level is null || string.Equals(element.Level?.Name, request.Level, StringComparison.OrdinalIgnoreCase))
                && (request.Class is null || reader.IsInstance(element, request.Class))
@@ -78,7 +74,7 @@ internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, Op
 
     private static SampleParameter? FindParameter(SampleElement element, string name)
     {
-        return element.Parameters.FirstOrDefault(parameter => parameter.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || parameter.BuiltInParameter.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return SampleParameter.Find(element.Parameters, name) ?? element.Parameters.FirstOrDefault(parameter => parameter.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || parameter.BuiltInParameter?.Equals(name, StringComparison.OrdinalIgnoreCase) is true);
     }
 
     private static ParameterCondition ParseCondition(string text)

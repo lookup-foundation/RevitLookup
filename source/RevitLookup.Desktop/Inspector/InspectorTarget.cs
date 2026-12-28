@@ -26,6 +26,8 @@ namespace RevitLookup.Desktop.Inspector;
 /// </summary>
 internal closed record InspectorTarget
 {
+    private const string ViewType = "Autodesk.Revit.DB.View";
+
     /// <summary>
     ///     Gets the name of the step.
     /// </summary>
@@ -62,10 +64,13 @@ internal closed record InspectorTarget
     ///     Returns the name of the first step.
     /// </summary>
     /// <param name="inspectedObject">The object of the step.</param>
-    /// <returns>The class with the ID of an element, for example <c>Wall 850211</c>, or the name of another object.</returns>
+    /// <returns>The class with the ID of an element, for example <c>Wall 850211</c>, or the name of a view and of an object that isn't an element.</returns>
+    /// <remarks>An element often has the name of its type. The name of a view belongs to one view.</remarks>
     public static string GetName(InspectedObject inspectedObject)
     {
-        return inspectedObject.Element is { } element ? $"{TypeName.Shorten(inspectedObject.Type)} {element.ElementId}" : inspectedObject.Name;
+        var isView = inspectedObject.Type == ViewType || inspectedObject.BaseTypes.Contains(ViewType);
+
+        return inspectedObject.Element is { } element && !isView ? $"{TypeName.Shorten(inspectedObject.Type)} {element.ElementId}" : inspectedObject.Name;
     }
 
     /// <summary>
@@ -73,12 +78,12 @@ internal closed record InspectorTarget
     /// </summary>
     /// <param name="member">The member with its value.</param>
     /// <param name="code">The C# expression that returns the value, or <see langword="null" />.</param>
-    /// <returns>The <see cref="InspectorTarget" />, or <see langword="null" /> if the value is neither an object nor a collection with items.</returns>
+    /// <returns>The <see cref="InspectorTarget" />, or <see langword="null" /> if the value is neither an object, nor an image, nor a collection with items.</returns>
     public static InspectorTarget? Create(InspectedMember member, CodeExpression? code)
     {
         return member.Value switch
         {
-            ObjectValue value => new ObjectTarget { ObjectId = value.ObjectId, Name = member.DisplayName, Code = code },
+            ObjectValue or ImageValue => new ObjectTarget { ObjectId = member.Value.ObjectId!, Name = member.DisplayName, Code = code },
             CollectionValue { ItemCount: > 0 } value => new CollectionTarget { ObjectId = value.ObjectId, Name = string.Create(CultureInfo.InvariantCulture, $"{member.DisplayName} ({value.ItemCount:N0})"), Code = code },
             _ => null
         };

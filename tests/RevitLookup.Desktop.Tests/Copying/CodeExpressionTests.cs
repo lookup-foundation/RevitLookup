@@ -17,8 +17,7 @@ using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Copying;
 
-[NotInParallel("headless")]
-[TestExecutor<HeadlessTestExecutor>]
+[TestExecutor<SeparateThreadTestExecutor>]
 internal sealed class CodeExpressionTests
 {
     [Test]
@@ -32,8 +31,7 @@ internal sealed class CodeExpressionTests
     public async Task Text_ValuesOfEmulatedModel_CompileInAddin(int revitVersion, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, revitVersion);
-        using var walk = new ModelWalk(desktop);
+        using var walk = await ModelWalk.StartAsync(cancellationToken, revitVersion);
         var expressions = new HashSet<string>();
 
         // Act

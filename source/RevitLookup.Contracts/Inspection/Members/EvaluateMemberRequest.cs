@@ -38,4 +38,14 @@ public sealed record EvaluateMemberRequest
     ///     Gets a value indicating whether the member runs in a transaction, which it can require to change the model.
     /// </summary>
     public required bool IsInTransaction { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the maximum number of elements in <see cref="Values.CollectionValue.FirstItems" />.
+    /// </summary>
+    public required int MaxItemCount { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the maximum number of characters in the text of a value.
+    /// </summary>
+    public required int MaxTextLength { get; init; }
 }

@@ -16,6 +16,7 @@ using Avalonia.Media;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Desktop.Inspector.Details.Pictures;
 
 namespace RevitLookup.Desktop.Geometry.Options;
 
@@ -24,10 +25,14 @@ namespace RevitLookup.Desktop.Geometry.Options;
 /// </summary>
 internal sealed record ShapeDefinition
 {
+    /// <summary>
+    ///     The default color of the arrows.
+    /// </summary>
+    public static readonly Color ArrowColor = Color.FromRgb(0xFF, 0x59, 0x1E);
+
     private static readonly Color Blue = Color.FromRgb(0x1E, 0x90, 0xFF);
     private static readonly Color DarkBlue = Color.FromRgb(0x1E, 0x51, 0xFF);
     private static readonly Color LightBlue = Color.FromRgb(0x1E, 0xE3, 0xFF);
-    private static readonly Color Orange = Color.FromRgb(0xFF, 0x59, 0x1E);
 
     /// <summary>
     ///     Gets the kinds in the order of the settings.
@@ -43,7 +48,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Edges, "Edges", DarkBlue),
-                new PartDefinition(ShapePart.Axes, "Axes", Orange)
+                new PartDefinition(ShapePart.Axes, "Axes", ArrowColor)
             ],
             Sizes = [SizeDefinition.Transparency with { DefaultValue = 60 }],
             Sample = ShapeSamples.Box,
@@ -59,7 +64,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue),
-                new PartDefinition(ShapePart.Normals, "Normal", Orange)
+                new PartDefinition(ShapePart.Normals, "Normal", ArrowColor)
             ],
             Sizes =
             [
@@ -79,7 +84,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue),
-                new PartDefinition(ShapePart.Normals, "Normals", Orange)
+                new PartDefinition(ShapePart.Normals, "Normals", ArrowColor)
             ],
             Sizes =
             [
@@ -118,7 +123,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Curve, "Curve", DarkBlue),
-                new PartDefinition(ShapePart.Direction, "Direction", Orange)
+                new PartDefinition(ShapePart.Direction, "Direction", ArrowColor)
             ],
             Sizes =
             [
@@ -138,7 +143,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Curve, "Curves", DarkBlue),
-                new PartDefinition(ShapePart.Direction, "Direction", Orange)
+                new PartDefinition(ShapePart.Direction, "Direction", ArrowColor)
             ],
             Sizes =
             [
@@ -219,8 +224,26 @@ internal sealed record ShapeDefinition
     /// <returns>The look.</returns>
     public ShapeStyle CreateStyle(ShapeSettings settings)
     {
+        return CreateStyle(settings, static (size, settings) => size.GetValue(settings));
+    }
+
+    /// <summary>
+    ///     Creates the picture of the example with the sizes.
+    /// </summary>
+    /// <param name="settings">The settings of the kind.</param>
+    /// <returns>The picture. Its scale is equal for each value of a size.</returns>
+    public ShapePicture? CreatePreview(ShapeSettings settings)
+    {
+        var style = CreateStyle(settings, static (size, settings) => size.GetPreviewValue(settings));
+        var largestStyle = CreateStyle(settings, static (size, _) => size.Maximum);
+
+        return ShapePicture.Create(Sample, style, largestStyle);
+    }
+
+    private ShapeStyle CreateStyle(ShapeSettings settings, Func<SizeDefinition, ShapeSettings, double> readSize)
+    {
         var parts = Parts.Select(part => part.CreateStyle(settings)).ToArray();
-        var completeSettings = Sizes.Aggregate(settings, static (current, size) => size.Write(current, size.GetValue(current)));
+        var completeSettings = Sizes.Aggregate(settings, (current, size) => size.Write(current, readSize(size, settings)));
 
         return new ShapeStyle
         {

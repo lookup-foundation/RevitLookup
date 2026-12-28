@@ -43,6 +43,11 @@
         <PackageReference Include="ILRepack" PrivateAssets="all" IncludeAssets="build"/>
     </ItemGroup>
 
+    <!-- The Revit API returns images of System.Drawing, which .NET 8 declares only for Windows Forms -->
+    <ItemGroup Condition="'$(RevitVersion)' == '2025' Or '$(RevitVersion)' == '2026'">
+        <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms"/>
+    </ItemGroup>
+
     <ItemGroup>
         <Resource Include="Ribbon\Icons\*.png"/>
     </ItemGroup>

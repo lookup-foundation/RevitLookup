@@ -44,6 +44,12 @@ internal sealed record SheetSource(ViewSheet Sheet) : PreviewSource;
 internal sealed record ColorSource(Color Color) : PreviewSource;
 
 /// <summary>
+///     Represents the pixels of an image.
+/// </summary>
+/// <param name="Image">The image of WPF or of <c>System.Drawing</c>.</param>
+internal sealed record ImageSource(object Image) : PreviewSource;
+
+/// <summary>
 ///     Represents the dimensions of an element.
 /// </summary>
 /// <param name="Box">The box around the element in the model.</param>

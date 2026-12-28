@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -24,6 +25,8 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Tests.Explorer;
+using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
@@ -58,6 +61,28 @@ internal sealed class InspectorViewTests
             await Assert.That(firstMembers).IsEquivalentTo(["CrossSection", "CurtainGrid", "Flipped"], CollectionOrdering.Matching);
             await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
             await Assert.That(window.FindVisible<Skeleton>()).DoesNotContain(static bar => bar.FindAncestorOfType<RowListView>() is not null);
+        }
+    }
+
+    [Test]
+    public async Task ShowParameters_Wall_ArrangesThemInGroupsOfRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await window.ShowParametersAsync(cancellationToken);
+
+        // Assert
+        var rows = window.Inspector.CurrentStep!.Rows;
+        var dimensions = rows.SkipWhile(static row => row is not GroupRow { Name: "Dimensions" }).Skip(1).TakeWhile(static row => row is MemberRow).Select(static row => row.Name);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(rows.OfType<GroupRow>().Select(static group => group.Name)).IsEquivalentTo(["Constraints", "Construction", "Structural", "Dimensions", "Identity Data", "IFC Parameters", "Other"], CollectionOrdering.Matching);
+            await Assert.That(dimensions).IsEquivalentTo(["Area", "Length", "Volume"], CollectionOrdering.Matching);
         }
     }
 
@@ -139,7 +164,8 @@ internal sealed class InspectorViewTests
     public async Task Open_HiddenMemberTakesTenSeconds_ShowsVisibleValuesBefore(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         window.Resize(width: 1200, height: 700);
         await window.WaitForMembersAsync(cancellationToken);
@@ -148,14 +174,15 @@ internal sealed class InspectorViewTests
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
-        await window.WaitAsync(() => !window.IsReplacing && window.Members[0] != previousMembers[0], cancellationToken);
+        await window.WaitAsync(() => window.IsReplacing, cancellationToken);
+        timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        await window.WaitAsync(() => !window.IsReplacing && window.Members[0] != previousMembers[0] && window.VisibleRows.Take(window.Inspector.VisibleRowCount).OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
 
         // Assert
         var visibleMembers = window.VisibleRows.Take(window.Inspector.VisibleRowCount).OfType<MemberRow>().ToArray();
 
         using (Assert.Multiple())
         {
-            await Assert.That(visibleMembers.Where(member => member.IsUnread)).IsEmpty();
             await Assert.That(visibleMembers.Select(member => member.Name)).Contains("GetHostWallId()");
             await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("WorksetId");
             await Assert.That(window.GetMember("WorksetId").IsUnread).IsTrue();
@@ -443,6 +470,69 @@ internal sealed class InspectorViewTests
             await Assert.That(window.Members.Count(member => member.Name == "UniqueId")).IsEqualTo(1);
             await Assert.That(await File.ReadAllTextAsync(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings", "PinnedMembers.json"), cancellationToken)).Contains("UniqueId");
         }
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(1)]
+    public async Task TogglePin_ParameterWithRepeatedName_PinsOnlyIt(int position, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowParametersAsync(cancellationToken);
+        var path = GetFireCompartments(window)[position].Path;
+
+        // Act
+        GetFireCompartments(window)[position].TogglePinCommand.Execute(null);
+        ConnectedDesktop.Settle();
+        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
+        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Members.Where(static member => member.IsPinned).Select(static member => member.Path)).IsEquivalentTo([path]);
+            await Assert.That(((MemberRow)window.Inspector.CurrentStep!.Rows[1]).Path).IsEqualTo(path);
+            await Assert.That(GetFireCompartments(window)).Count().IsEqualTo(2);
+        }
+    }
+
+    [Test]
+    public async Task TogglePin_ParameterFromFileWithNames_RemovesItsPin(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => WritePinnedParameters(desktop, "Comments", "Mark"));
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowParametersAsync(cancellationToken);
+        var pinnedBefore = window.Members.Where(static member => member.IsPinned).Select(static member => member.Name).ToArray();
+
+        // Act
+        window.GetMember("Mark").TogglePinCommand.Execute(null);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(pinnedBefore).IsEquivalentTo(["Comments", "Mark"], CollectionOrdering.Matching);
+        await Assert.That(window.Members.Where(static member => member.IsPinned).Select(static member => member.Name)).IsEquivalentTo(["Comments"]);
+    }
+
+    [Test]
+    public async Task PinnedMembers_NameAndPathOfParameter_ShowItOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => WritePinnedParameters(desktop, "Mark", """Parameters["ALL_MODEL_MARK"]"""));
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await window.ShowParametersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Members.Count(static member => member.Name == "Mark")).IsEqualTo(1);
+        await Assert.That(window.GetMember("Mark").IsPinned).IsTrue();
     }
 
     [Test]
@@ -752,7 +842,7 @@ internal sealed class InspectorViewTests
         var openObjects = desktop.GetService<OpenObjects>();
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        var countOfWall = openObjects.Count;
+        var countOfWall = CountValues();
 
         // Act
         for (var index = 1; index <= 3; index++)
@@ -765,7 +855,10 @@ internal sealed class InspectorViewTests
 
         // Assert
         await Assert.That(countOfWall).IsGreaterThan(1);
-        await Assert.That(openObjects.Count).IsBetween(countOfWall - 5, countOfWall + 5).Because("the walls have almost the same number of values with an identifier");
+        await Assert.That(CountValues()).IsBetween(countOfWall - 5, countOfWall + 5).Because("the walls have almost the same number of values with an identifier");
+
+        // The tree has the page of each wall
+        int CountValues() => openObjects.Count - window.Explorer.Tree.LoadedRows.Count(row => row.Content!.ObjectId is not null);
     }
 
     [Test]
@@ -1010,5 +1103,17 @@ internal sealed class InspectorViewTests
     private static SampleCollection CreateParameters(int count)
     {
         return new SampleCollection(count, () => Enumerable.Range(1, count).Select(number => new SampleObject("Autodesk.Revit.DB.Parameter", $"Parameter {number}")));
+    }
+
+    private static MemberRow[] GetFireCompartments(MainWindow window)
+    {
+        return window.Members.Where(static member => member.Name == "Fire Compartment").OrderBy(static member => member.Path, StringComparer.Ordinal).ToArray();
+    }
+
+    private static void WritePinnedParameters(ConnectedDesktop desktop, params string[] titles)
+    {
+        var members = titles.Select(static title => new JsonObject { ["kind"] = "parameter", ["declaringType"] = "Autodesk.Revit.DB.Wall", ["title"] = title });
+        var folder = Directory.CreateDirectory(Path.Combine(desktop.Folders.RoamingPath, "2027", "Settings"));
+        File.WriteAllText(Path.Combine(folder.FullName, "PinnedMembers.json"), new JsonObject { ["members"] = new JsonArray([.. members]) }.ToJsonString());
     }
 }

@@ -43,6 +43,7 @@ internal sealed partial class ShapeOptions : ObservableObject
         Parts = definition.Parts.Select(part => new PartOption(part, this)).ToArray();
         Sizes = definition.Sizes.Select(size => new SizeOption(size, this)).ToArray();
         Sample = ShapePicture.Create(definition.Sample);
+        Preview = definition.CreatePreview(Settings);
     }
 
     /// <summary>
@@ -87,6 +88,12 @@ internal sealed partial class ShapeOptions : ObservableObject
     public partial ShapeStyle Style { get; private set; }
 
     /// <summary>
+    ///     Gets the picture of the example with the current sizes.
+    /// </summary>
+    [ObservableProperty]
+    public partial ShapePicture? Preview { get; private set; }
+
+    /// <summary>
     ///     Changes the look.
     /// </summary>
     /// <param name="change">The function that creates the new settings of the kind from the previous ones.</param>
@@ -109,6 +116,7 @@ internal sealed partial class ShapeOptions : ObservableObject
 
         Settings = settings;
         Style = _definition.CreateStyle(settings);
+        Preview = _definition.CreatePreview(settings);
 
         foreach (var part in Parts)
         {

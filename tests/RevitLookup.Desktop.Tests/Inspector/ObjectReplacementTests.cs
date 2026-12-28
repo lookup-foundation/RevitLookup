@@ -28,9 +28,9 @@ using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Sessions;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
@@ -49,7 +49,7 @@ internal sealed class ObjectReplacementTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        using var recorder = new ContentRecorder(window.Inspector, OpenProfiler(window));
+        using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
         var nextElement = desktop.Addin.Revit.Session.Document!.GetElements(category)[1];
 
         // Act
@@ -68,13 +68,13 @@ internal sealed class ObjectReplacementTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width: 1400, height: 860);
+        window.Resize(width: 1400, height: 1100);
         await window.WaitForRowsAsync(cancellationToken);
         var branch = window.FindRow("Levels");
         await window.ExpandAsync(branch, cancellationToken);
         await window.SelectAsync(branch.Children[0], cancellationToken);
         await WaitForContentAsync(window, cancellationToken);
-        using var recorder = new ContentRecorder(window.Inspector, OpenProfiler(window));
+        using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
 
         // Act
         await window.SelectAsync(branch.Children[1], cancellationToken);
@@ -86,12 +86,52 @@ internal sealed class ObjectReplacementTests
     }
 
     [Test]
+    public async Task IsFindingRows_OpenObject_ReadsHiddenMembersAfterTree(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var objectReader = desktop.GetService<ObjectReader>();
+        var previousWall = await objectReader.OpenAsync($"{desktop.Walls[2].Id}", documentId: null, cancellationToken);
+        var nextWall = await objectReader.OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
+        desktop.Addin.Revit.Delay = InspectorViewModel.ReplacementDelay;
+        window.Inspector.Open([previousWall.ObjectId]);
+        await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
+        window.Inspector.IsFindingRows = true;
+
+        // Act
+        window.Inspector.Open([nextWall.ObjectId]);
+        Advance(responseCount: 10);
+        var hasUnreadVisibleRow = window.VisibleRows.Any(row => row.IsUnread);
+        var hasUnreadHiddenMember = window.Members.Any(member => member.IsUnread);
+        window.Inspector.IsFindingRows = false;
+        Advance(responseCount: 10);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(hasUnreadVisibleRow).IsFalse();
+            await Assert.That(hasUnreadHiddenMember).IsTrue().Because("the requests of the tree precede the hidden members");
+            await Assert.That(window.Members.Any(member => member.IsUnread)).IsFalse();
+        }
+
+        void Advance(int responseCount)
+        {
+            for (var index = 0; index < responseCount; index++)
+            {
+                _timeProvider.Advance(desktop.Addin.Revit.Delay);
+                ConnectedDesktop.Settle();
+            }
+        }
+    }
+
+    [Test]
     public async Task Open_ValueAndReturn_ShowsNoEmptyContent(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        using var recorder = new ContentRecorder(window.Inspector, OpenProfiler(window));
+        using var recorder = new ContentRecorder(window.Inspector, window.OpenProfiler());
 
         // Act
         window.GetMember("WallType").OpenCommand.Execute(null);
@@ -365,6 +405,68 @@ internal sealed class ObjectReplacementTests
     }
 
     [Test]
+    [Arguments(2)]
+    [Arguments(5)]
+    public async Task Refresh_CollectionWithOtherCount_ShowsNoEmptyRow(int nextCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var items = desktop.Walls.Take(3).ToList<SampleObject>();
+        var window = await OpenItemsAsync(desktop, items, cancellationToken);
+        var step = window.Inspector.CurrentStep!;
+        step.SelectedRow = GetItems(step)[1];
+        var lists = new List<string> { string.Join(", ", items.Select(item => item.Name)) };
+
+        // Act
+        items.Clear();
+        items.AddRange(desktop.Walls.Skip(1).Take(nextCount));
+        window.Inspector.RefreshCommand.Execute(null);
+        await window.WaitAsync(() =>
+        {
+            lists.Add(string.Join(", ", GetItems(step).Select(row => row.Name)));
+
+            return GetItems(step).Length == nextCount && !step.IsLoading;
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(lists.Distinct()).IsEquivalentTo([lists[0], string.Join(", ", items.Select(item => item.Name))], CollectionOrdering.Matching);
+        await Assert.That(step.SelectedRow).IsEqualTo(GetItems(step)[0]).Because("the wall has another position in the collection");
+    }
+
+    [Test]
+    public async Task Refresh_CollectionWithoutTexts_ShowsNextObjectsAfterDelay(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var items = desktop.Walls.Take(3).ToList<SampleObject>();
+        var window = await OpenItemsAsync(desktop, items, cancellationToken);
+        var step = window.Inspector.CurrentStep!;
+        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
+
+        // Act
+        items.RemoveAt(0);
+        window.Inspector.RefreshCommand.Execute(null);
+        ConnectedDesktop.Settle();
+        var requestCount = desktop.Requests!.Count("inspection/describe");
+        await window.WaitAsync(() =>
+        {
+            var isDescribingItems = desktop.Requests.Count("inspection/describe") > requestCount;
+            _timeProvider.Advance(isDescribingItems ? TimeSpan.Zero : TimeSpan.FromSeconds(1));
+
+            return isDescribingItems;
+        }, cancellationToken);
+        _timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        ConnectedDesktop.Settle();
+        var itemCountBeforeDelay = GetItems(step).Length;
+        _timeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        await window.WaitAsync(() => GetItems(step).Length == 2, cancellationToken);
+
+        // Assert
+        await Assert.That(itemCountBeforeDelay).IsEqualTo(3);
+        await Assert.That(GetItems(step)).All(row => row.IsUnread);
+    }
+
+    [Test]
     public async Task OpenParameter_ListOfParameters_RemainsUntilParameterOpens(CancellationToken cancellationToken)
     {
         // Arrange
@@ -395,19 +497,34 @@ internal sealed class ObjectReplacementTests
         return window;
     }
 
+    /// <summary>
+    ///     Opens an object that contains the specified items during each request.
+    /// </summary>
+    private static async Task<MainWindow> OpenItemsAsync(ConnectedDesktop desktop, IReadOnlyList<SampleObject> items, CancellationToken cancellationToken)
+    {
+        var geometry = new SampleObject("Autodesk.Revit.DB.GeometryElement", "Geometry")
+        {
+            Key = "Geometry",
+            Values = memberName => memberName is "GetEnumerator" ? new SampleCollection(items.Count, () => items) : default(SampleValue?)
+        };
+
+        var window = await desktop.RequestWindowAsync(cancellationToken, geometry);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == items.Count, cancellationToken);
+
+        return window;
+    }
+
+    private static ItemRow[] GetItems(InspectorStep step)
+    {
+        return [..step.Rows.OfType<ItemRow>()];
+    }
+
     private async Task WaitForContentAsync(MainWindow window, CancellationToken cancellationToken)
     {
         await window.WaitForMembersAsync(cancellationToken);
         _timeProvider.Advance(DetailsViewModel.RequestDelay);
         await window.WaitForDetailsAsync(cancellationToken);
-    }
-
-    private static ProfilerViewModel OpenProfiler(MainWindow window)
-    {
-        window.BottomPanel.OpenTab = BottomPanelTab.Profiler;
-        ConnectedDesktop.Settle();
-
-        return (ProfilerViewModel)window.FindVisible<ProfilerView>().Single().DataContext!;
     }
 
     private static async Task AssertCompleteAsync(ContentRecorder recorder)

@@ -38,10 +38,10 @@ namespace RevitLookup.Desktop.Inspector;
 internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 {
     /// <summary>
-    ///     The time in which the window shows the previous object while Revit reads the next one.
+    ///     The time in which the window shows the previous content while Revit reads the next one.
     /// </summary>
     /// <remarks>
-    ///     The bars in place of the unread values appear after the same time.
+    ///     The bars in place of the unread values appear after the same time. It also passes between two updates of an incomplete content.
     ///     The applications of JetBrains show a progress after <see href="https://github.com/JetBrains/intellij-community/blob/master/platform/analysis-impl/src/com/intellij/openapi/progress/util/ProgressIndicatorWithDelayedPresentation.java">300 milliseconds</see> (<c>DEFAULT_PROGRESS_DIALOG_POSTPONE_TIME_MILLIS</c>).
     /// </remarks>
     public static readonly TimeSpan ReplacementDelay = TimeSpan.FromMilliseconds(300);
@@ -53,7 +53,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private readonly OpenObjects _openObjects;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly RevitSession _session;
-    private readonly SlowMembers _slowMembers;
+    private readonly MemberTimes _memberTimes;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly TimeProvider _timeProvider;
 
@@ -68,6 +68,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _replacement;
 
     /// <summary>
+    ///     The search of the tree for the rows of the open objects, or <see langword="null" />.
+    /// </summary>
+    private TaskCompletionSource? _rowSearch;
+
+    /// <summary>
     ///     The search text for the members of the next object.
     /// </summary>
     private string _searchText = string.Empty;
@@ -80,18 +85,18 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
-    /// <param name="slowMembers">The members that are read after all others.</param>
+    /// <param name="memberTimes">The expected times of the members.</param>
     /// <param name="details">The description of the selected member or the open object.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, SlowMembers slowMembers, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _openObjects = openObjects;
         _session = session;
         _pinnedMembers = pinnedMembers;
         _generalSettings = generalSettings;
-        _slowMembers = slowMembers;
+        _memberTimes = memberTimes;
         _timeProvider = timeProvider;
         _logger = logger;
         Details = details;
@@ -150,6 +155,47 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public IReadOnlyList<string> ObjectIds => GetObjectIds(RequestedPath);
 
     /// <summary>
+    ///     Gets the identifiers of the objects on each step of <see cref="RequestedPath" />.
+    /// </summary>
+    /// <remarks>The property excludes the collections, because they contain other objects.</remarks>
+    public IReadOnlyList<IReadOnlyList<string>> ObjectPath => [..RequestedPath.Select(step => step.Target).Where(target => target is not CollectionTarget).Select(target => target.ObjectIds)];
+
+    /// <summary>
+    ///     Gets a value indicating whether the window shows the previous path in place of <see cref="RequestedPath" />.
+    /// </summary>
+    public bool IsReplacing => Path != RequestedPath;
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the tree requests the rows of the open objects.
+    /// </summary>
+    /// <remarks>
+    ///     The next object replaces the previous one together with its row, but at most after <see cref="ReplacementDelay" />.
+    ///     During the requests of the tree, the next object reads only its visible members, one after another.
+    /// </remarks>
+    public bool IsFindingRows
+    {
+        get => _rowSearch is not null;
+        set
+        {
+            if (value)
+            {
+                _rowSearch ??= new TaskCompletionSource();
+                return;
+            }
+
+            var rowSearch = _rowSearch;
+            _rowSearch = null;
+
+            foreach (var step in Path.Concat(RequestedPath).OfType<MembersStep>())
+            {
+                step.IsYielding = false;
+            }
+
+            rowSearch?.SetResult();
+        }
+    }
+
+    /// <summary>
     ///     Gets the number of the rows that fit into the list.
     /// </summary>
     /// <value>Defaults to 0 until the view measures the list.</value>
@@ -192,7 +238,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </remarks>
     public void Open(IReadOnlyList<string> objectIds)
     {
-        if (RequestedPath != Path && objectIds.SequenceEqual(GetObjectIds(Path)))
+        if (IsReplacing && objectIds.SequenceEqual(GetObjectIds(Path)))
         {
             Show(Path);
             return;
@@ -224,8 +270,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="path">The path from the first object to the open one.</param>
     public void OpenPath(IReadOnlyList<InspectorTarget> path)
     {
-        Show(path.Select(CreateStep).ToArray());
-        Navigated?.Invoke(this, EventArgs.Empty);
+        Navigate(path.Select(CreateStep).ToArray());
     }
 
     /// <summary>
@@ -239,6 +284,27 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (path.Member is { } member && RequestedPath is [.., MembersStep step])
         {
             step.Find(member);
+        }
+    }
+
+    /// <summary>
+    ///     Adds the object that contains the open one to the start of the path.
+    /// </summary>
+    /// <param name="owner">The element or the document.</param>
+    /// <remarks>The method ignores the owner if a person opened the object from another one.</remarks>
+    public void ShowOwner(InspectedObject owner)
+    {
+        if (RequestedPath is not [var step])
+        {
+            return;
+        }
+
+        var isVisible = !IsReplacing;
+        RequestedPath = [CreateStep(new ObjectTarget { ObjectId = owner.ObjectId, Name = InspectorTarget.GetName(owner) }), step];
+
+        if (isVisible)
+        {
+            Path = RequestedPath;
         }
     }
 
@@ -310,8 +376,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        Show(RequestedPath.TakeWhile(other => other != step).Append(step).ToArray());
-        Navigated?.Invoke(this, EventArgs.Empty);
+        Navigate(RequestedPath.TakeWhile(other => other != step).Append(step).ToArray());
     }
 
     /// <summary>
@@ -321,7 +386,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void Refresh()
     {
-        if (RequestedPath == Path)
+        if (!IsReplacing)
         {
             CurrentStep?.Refresh();
         }
@@ -505,7 +570,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return target switch
         {
-            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _slowMembers, _session, _timeProvider, _logger),
+            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
             ItemsTarget items => new ItemsStep(items, _objectReader, _openObjects, _session, _timeProvider)
         };
     }
@@ -516,9 +581,17 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Opens a path that a person selected in the window.
+    /// </summary>
+    private void Navigate(IReadOnlyList<InspectorStep> path)
+    {
+        Show(path, Task.CompletedTask, isNavigation: true);
+    }
+
+    /// <summary>
     ///     Opens a path. The visible step remains until the last step of the path has its first content and the pause is over.
     /// </summary>
-    private void Show(IReadOnlyList<InspectorStep> path, Task pause)
+    private void Show(IReadOnlyList<InspectorStep> path, Task pause, bool isNavigation = false)
     {
         CancelReplacement();
 
@@ -534,6 +607,12 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
         RequestedPath = path;
 
+        if (isNavigation)
+        {
+            // The tree sends its request before the values of the object
+            Navigated?.Invoke(this, EventArgs.Empty);
+        }
+
         if (CurrentStep is { HasContent: true } step && path is [.., { HasContent: false } nextStep])
         {
             step.Stop(StepState.Replaced);
@@ -548,6 +627,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private async Task ReplaceAsync(InspectorStep previousStep, InspectorStep nextStep, Task pause)
     {
         var searchText = previousStep.SearchText;
+        (nextStep as MembersStep)?.IsYielding = IsFindingRows;
 
         using var replacement = new CancellationTokenSource();
         using var delay = new CancellationTokenSource(ReplacementDelay, _timeProvider);
@@ -557,8 +637,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         try
         {
             await nextStep.PrepareAsync(VisibleRowCount, waiting.Token);
-            await Details.PrepareAsync(nextStep, waiting.Token);
-            await pause.WaitAsync(waiting.Token);
+            await Task.WhenAll(Details.PrepareAsync(nextStep, replacement.Token), PrepareHiddenRowsAsync()).WaitAsync(waiting.Token);
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested)
         {
@@ -578,6 +657,19 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
 
         ShowRequestedPath(delay.IsCancellationRequested);
+
+        // The hidden members would delay the requests of the tree
+        async Task PrepareHiddenRowsAsync()
+        {
+            await pause.WaitAsync(waiting.Token);
+
+            while (_rowSearch is { } rowSearch)
+            {
+                await rowSearch.Task.WaitAsync(waiting.Token);
+            }
+
+            await nextStep.PrepareHiddenRowsAsync(waiting.Token);
+        }
     }
 
     private void CancelReplacement()
@@ -605,6 +697,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (CurrentStep is { } step)
         {
             step.TargetOpened += OnCurrentStepTargetOpened;
+            (step as MembersStep)?.IsYielding = IsFindingRows;
             step.Start();
         }
 
@@ -624,8 +717,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
         else
         {
-            Show([.. RequestedPath, CreateStep(eventArgs.Target)]);
-            Navigated?.Invoke(this, EventArgs.Empty);
+            Navigate([.. RequestedPath, CreateStep(eventArgs.Target)]);
         }
     }
 

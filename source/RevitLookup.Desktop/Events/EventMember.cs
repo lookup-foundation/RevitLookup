@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
-using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector;
@@ -24,60 +23,64 @@ namespace RevitLookup.Desktop.Events;
 /// <summary>
 ///     Represents a member of the arguments with its value and the first items of a collection.
 /// </summary>
-/// <param name="member">The member.</param>
-/// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
-/// <param name="open">The function that opens an object or a collection.</param>
-internal sealed partial class EventMember(InspectedMember member, int? decimalDigitCount, Action<InspectorTarget> open) : ObservableObject
+internal sealed class EventMember
 {
     /// <summary>
     ///     The largest number of the visible items.
     /// </summary>
     private const int MaxItemCount = 12;
 
+    private readonly InspectedMember _member;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="EventMember" /> class.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <param name="items">The items at the paths of <see cref="GetItemPaths" />, or <see langword="null" /> while Revit reads them.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <param name="open">The function that opens an object or a collection.</param>
+    /// <remarks>While Revit reads the items, each one occupies its place in the list.</remarks>
+    public EventMember(InspectedMember member, IReadOnlyList<InspectedMember>? items, int? decimalDigitCount, Action<InspectorTarget> open)
+    {
+        _member = member;
+        Name = member.DisplayName;
+        Value = new EventValue(member, Name, decimalDigitCount, open);
+        Items = (items ?? GetItemPaths(member).Select(path => member with { Name = path, State = MemberState.Pending, Value = null })).Select(item => new EventValue(item, item.Value?.Text ?? Name, decimalDigitCount, open)).ToArray();
+    }
+
     /// <summary>
     ///     Gets the name of the member.
     /// </summary>
-    public string Name { get; } = member.DisplayName;
+    public string Name { get; }
 
     /// <summary>
     ///     Gets the declaration in the notation of C#.
     /// </summary>
-    public string Signature { get; } = member.Signature;
+    public string Signature => _member.Signature;
 
     /// <summary>
     ///     Gets the value.
     /// </summary>
-    public EventValue Value { get; } = new(member, member.DisplayName, decimalDigitCount, open);
-
-    /// <summary>
-    ///     Gets a value indicating whether the window waits for the value.
-    /// </summary>
-    public bool IsPending => member.State is MemberState.Pending;
-
-    /// <summary>
-    ///     Gets the paths from the arguments to the visible items.
-    /// </summary>
-    public IReadOnlyList<string> ItemPaths { get; } = Enumerable.Range(0, Math.Min(GetItemCount(member), MaxItemCount)).Select(index => string.Create(CultureInfo.InvariantCulture, $"{member.Path}[{index}]")).ToArray();
+    public EventValue Value { get; }
 
     /// <summary>
     ///     Gets the first items of the collection.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(OtherItemsText))]
-    public partial IReadOnlyList<EventValue> Items { get; private set; } = [];
+    public IReadOnlyList<EventValue> Items { get; }
 
     /// <summary>
     ///     Gets the text for the number of the other items, or <see langword="null" /> if all of them are visible.
     /// </summary>
-    public string? OtherItemsText => Items.Count > 0 && GetItemCount(member) - Items.Count is > 0 and var otherCount ? string.Create(CultureInfo.InvariantCulture, $"And {otherCount:N0} more") : null;
+    public string? OtherItemsText => Items.Count > 0 && GetItemCount(_member) - Items.Count is > 0 and var otherCount ? string.Create(CultureInfo.InvariantCulture, $"And {otherCount:N0} more") : null;
 
     /// <summary>
-    ///     Shows the first items of the collection.
+    ///     Finds the visible items of a member.
     /// </summary>
-    /// <param name="items">The items at the paths of <see cref="ItemPaths" />.</param>
-    public void ShowItems(IEnumerable<InspectedMember> items)
+    /// <param name="member">The member.</param>
+    /// <returns>The paths from the arguments to the items, or an empty list if the value isn't a collection.</returns>
+    public static IReadOnlyList<string> GetItemPaths(InspectedMember member)
     {
-        Items = items.Select(item => new EventValue(item, item.Value?.Text ?? Name, decimalDigitCount, open)).ToArray();
+        return Enumerable.Range(0, Math.Min(GetItemCount(member), MaxItemCount)).Select(index => string.Create(CultureInfo.InvariantCulture, $"{member.Path}[{index}]")).ToArray();
     }
 
     private static int GetItemCount(InspectedMember member)

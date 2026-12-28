@@ -29,6 +29,9 @@ namespace RevitLookup.Playground.Model.Elements;
 internal sealed class SampleElementType(SampleDocument document, SampleCategory category, int index, long id, string name) : SampleElement(document, category, index, id, category.TypeClass, name)
 {
     /// <inheritdoc />
+    public override string Title => Name;
+
+    /// <inheritdoc />
     public override PreviewKind? PreviewKind => WallStructure.GetLayers(Name).Count > 0 ? Contracts.Inspection.Previews.PreviewKind.CompoundStructure : null;
 
     /// <inheritdoc />
@@ -40,7 +43,7 @@ internal sealed class SampleElementType(SampleDocument document, SampleCategory 
     /// <inheritdoc />
     public override ObjectPreview? CreatePreview()
     {
-        return PreviewKind is null ? null : WallStructure.CreatePreview(Name);
+        return PreviewKind is null ? null : WallStructure.CreatePreview(Document, Name);
     }
 
     /// <inheritdoc />
@@ -69,7 +72,7 @@ internal sealed class SampleElementType(SampleDocument document, SampleCategory 
             "GetCompoundStructure" => layers.Count > 0 ? WallStructure.CreateObject(Document, Name) : NullObject,
             "GetSimilarTypes" => Collection(Document.GetElementTypes(Category.Name)),
             "GetDependentElements" => Collection([this]),
-            "GetPreviewImage" => Image(128, 128),
+            "GetPreviewImage" => Image("System.Drawing.Bitmap", 128, 128),
             _ => base.GetValue(memberName)
         };
     }

@@ -55,7 +55,7 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
     }
 
     /// <inheritdoc />
-    protected override IEnumerable<ItemRow[]> SplitVisibleRows(ItemRow[] rows)
+    protected override IEnumerable<ItemRow[]> SplitVisibleRows(ItemRow[] rows, IEnumerable<ItemRow> queue)
     {
         return rows.Length > 0 ? [rows] : [];
     }
