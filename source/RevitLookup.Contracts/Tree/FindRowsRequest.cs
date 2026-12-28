@@ -22,6 +22,10 @@ public sealed record FindRowsRequest
     /// <summary>
     ///     Gets or initializes the text that a person entered.
     /// </summary>
+    /// <remarks>
+    ///     <para>The text contains a part of a name, an ID, a unique ID, an IFC GUID, or the path of an object.</para>
+    ///     <para>A comma, a semicolon, a tab, or a line break separates several names and identifiers. A space separates only IDs.</para>
+    /// </remarks>
     public required string Text { get; init; }
 
     /// <summary>

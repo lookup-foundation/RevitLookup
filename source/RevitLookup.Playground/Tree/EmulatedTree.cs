@@ -26,8 +26,6 @@ namespace RevitLookup.Playground.Tree;
 /// </summary>
 internal sealed class EmulatedTree : ITree
 {
-    private static readonly char[] TextSeparators = [',', ';', '\t', '\r', '\n'];
-
     private readonly OpenObjects _objects;
     private readonly RequestQueue _queue;
     private readonly ObjectReader _reader;
@@ -55,12 +53,7 @@ internal sealed class EmulatedTree : ITree
     /// <inheritdoc />
     public Task<TreeRows> GetRootsAsync(GetRootsRequest request, CancellationToken cancellationToken)
     {
-        return _queue.RunAsync(() =>
-        {
-            var tree = GetTree(request.Grouping);
-
-            return CreateRows(tree.Roots, tree.Id, skip: 0, tree.Roots.Count);
-        }, cancellationToken);
+        return _queue.RunAsync(() => CreateRows(GetTree(request.Grouping).Root, skip: 0, int.MaxValue), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -70,33 +63,19 @@ internal sealed class EmulatedTree : ITree
         {
             var branch = FindBranch(request.RowId) ?? throw new ContractException(new NotFoundError { MissingPart = request.RowId });
 
-            return CreateRows(branch.Children, branch.Id, request.Skip, request.Take);
+            return CreateRows(branch, request.Skip, request.Take);
         }, cancellationToken);
     }
 
     /// <inheritdoc />
-    /// <remarks>The text contains a part of a name, an ID, a unique ID, a path, or several of them after a comma, a semicolon, a tab, or a line break.</remarks>
     public Task<TreeRows> FindAsync(FindRowsRequest request, CancellationToken cancellationToken)
     {
-        return _queue.RunAsync(() =>
-        {
-            var texts = request.Text.Split(TextSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var matches = FindItems(texts).Select(TreeChild (item) => item).ToArray();
-
-            return CreateRows(matches, "r:found", request.Skip, request.Take);
-        }, cancellationToken);
+        return _queue.RunAsync(() => CreateRows(Find(request.Text).Root, request.Skip, request.Take), cancellationToken);
     }
 
-    private IEnumerable<SampleObject> FindItems(string[] texts)
+    private FoundTree Find(string text)
     {
-        if (texts.Length == 0 || _revit.Session.Document is not { } document)
-        {
-            return [];
-        }
-
-        var matches = document.Elements.Concat(document.ElementTypes).Where(element => texts.Any(text => IsMatch(element, text))).ToArray();
-
-        return matches.Length == 0 && texts is [var path] && FindByPath(path) is { } item ? [item] : matches;
+        return new FoundTree(text, GetTree(TreeGrouping.Category), _revit.Session.Document, FindByPath);
     }
 
     private SampleObject? FindByPath(string path)
@@ -111,13 +90,6 @@ internal sealed class EmulatedTree : ITree
         }
     }
 
-    private static bool IsMatch(SampleElement element, string text)
-    {
-        return element.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
-               || element.Key == text
-               || (text.Length == element.UniqueId.Length && element.UniqueId.Equals(text, StringComparison.OrdinalIgnoreCase));
-    }
-
     private ModelTree GetTree(TreeGrouping grouping)
     {
         if (!_trees.TryGetValue(grouping, out var tree))
@@ -130,25 +102,51 @@ internal sealed class EmulatedTree : ITree
 
     private TreeBranch? FindBranch(string id)
     {
-        return Enum.GetValues<TreeGrouping>().Where(grouping => id.StartsWith($"r:{grouping}/", StringComparison.Ordinal)).Select(grouping => GetTree(grouping).FindBranch(id)).FirstOrDefault();
+        if (FoundTree.FindText(id) is { } text)
+        {
+            return Find(text).FindBranch(id);
+        }
+
+        return Enum.GetValues<TreeGrouping>()
+            .Where(grouping => id.StartsWith($"r:{grouping}/", StringComparison.Ordinal))
+            .Select(grouping => GetTree(grouping).FindBranch(id))
+            .FirstOrDefault();
     }
 
-    private TreeRows CreateRows(IReadOnlyList<TreeChild> children, string parentId, int skip, int take)
+    private TreeRows CreateRows(TreeBranch parent, int skip, int take)
     {
         return new TreeRows
         {
-            Rows = children.Skip(skip).Take(take).Select(child => CreateRow(child, parentId)).ToArray(),
+            Rows = [..parent.Children.Skip(skip).Take(take).Select(child => CreateRow(child, parent))],
             Skip = skip,
-            TotalCount = children.Count
+            TotalCount = parent.Children.Count
         };
     }
 
-    private TreeRow CreateRow(TreeChild child, string parentId)
+    private TreeRow CreateRow(TreeChild child, TreeBranch parent)
     {
         return child switch
         {
-            TreeBranch branch => new TreeRow { RowId = branch.Id, Name = branch.Name, ObjectId = branch.Item is { } item ? _objects.Open(item).Id : null, ChildCount = branch.Children.Count },
-            SampleObject item => new TreeRow { RowId = $"{parentId}/{item.Key}", Name = item.Name, Description = item.Description, ObjectId = _objects.Open(item).Id, ChildCount = 0 }
+            TreeBranch branch => new TreeRow { RowId = branch.Id, Name = branch.Name, Description = branch.Description, ObjectId = branch.Item is { } item ? _objects.Open(item).Id : null, ChildCount = branch.Children.Count },
+            SampleObject item => CreateRow(item, parent)
+        };
+    }
+
+    /// <summary>
+    ///     Creates the row of an object. If an element repeats the name of its branch, the row has the ID as its name and the mark as its text.
+    /// </summary>
+    private TreeRow CreateRow(SampleObject item, TreeBranch parent)
+    {
+        var element = item as SampleElement;
+        var hasRepeatedName = element is not null && element.Name.Equals(parent.Name, StringComparison.OrdinalIgnoreCase);
+
+        return new TreeRow
+        {
+            RowId = $"{parent.Id}/{item.Key}",
+            Name = hasRepeatedName ? element!.Key : item.Name,
+            Description = hasRepeatedName ? element!.Mark : item.Description,
+            ObjectId = _objects.Open(item).Id,
+            ChildCount = 0
         };
     }
 }

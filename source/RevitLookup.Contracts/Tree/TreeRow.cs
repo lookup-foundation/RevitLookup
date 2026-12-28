@@ -42,5 +42,9 @@ public sealed record TreeRow
     /// <summary>
     ///     Gets or initializes the number of children.
     /// </summary>
+    /// <remarks>
+    ///     If the count requires a pass over the elements of a document, the value is 1.
+    ///     The response with the children contains the number in <see cref="TreeRows.TotalCount" />.
+    /// </remarks>
     public required int ChildCount { get; init; }
 }

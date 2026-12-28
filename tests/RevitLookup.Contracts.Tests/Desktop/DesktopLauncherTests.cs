@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Processes;
 using RevitLookup.Contracts.Tests.Connections;
 
 namespace RevitLookup.Contracts.Tests.Desktop;
@@ -66,7 +67,7 @@ internal sealed class DesktopLauncherTests
         var failure = ObserveFailure(launcher);
 
         // Act
-        for (var crash = 1; crash <= DesktopRestartPolicy.FailureLimit; crash++)
+        for (var crash = 1; crash <= RestartPolicy.FailureLimit; crash++)
         {
             await Assert.That(failure.IsCompleted).IsFalse().Because($"{crash - 1} failures are below the limit");
             await RestartAsync(launcher, cancellationToken);
@@ -158,7 +159,7 @@ internal sealed class DesktopLauncherTests
     {
         var failure = ObserveFailure(launcher);
 
-        for (var attempt = 1; attempt <= DesktopRestartPolicy.FailureLimit; attempt++)
+        for (var attempt = 1; attempt <= RestartPolicy.FailureLimit; attempt++)
         {
             await Assert.That(failure.IsCompleted).IsFalse().Because($"{attempt - 1} failures are below the limit");
             await Assert.That(await launcher.StartAsync(cancellationToken)).IsFalse();

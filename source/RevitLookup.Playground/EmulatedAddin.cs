@@ -35,7 +35,10 @@ namespace RevitLookup.Playground;
 /// <remarks>The playground gives the contracts to the window process. A test of the window connects in the same process.</remarks>
 internal sealed class EmulatedAddin
 {
+    private readonly DefaultValues _defaultValues;
     private readonly ILogger _logger;
+    private readonly ObjectMembers _members;
+    private readonly RequestQueue _queue;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="EmulatedAddin" /> class.
@@ -50,26 +53,28 @@ internal sealed class EmulatedAddin
 
         Revit = new EmulatedRevit(revitVersion, modelSize);
 
-        var queue = new RequestQueue(Revit, timeProvider);
-        var objects = new OpenObjects();
-        var members = new ObjectMembers(Revit.Catalog);
-        var defaultValues = new DefaultValues(Revit.Session, Revit.Catalog);
-        var reader = new ObjectReader(Revit.Session, objects, members, defaultValues);
-        var evaluator = new MemberEvaluator(Revit, members, reader, defaultValues);
+        _queue = new RequestQueue(Revit, timeProvider);
+        _members = new ObjectMembers(Revit.Catalog);
+        _defaultValues = new DefaultValues(Revit.Session, Revit.Catalog);
 
+        var objects = new OpenObjects();
+        var reader = new ObjectReader(Revit.Session, objects, _members, _defaultValues);
+        var evaluator = new MemberEvaluator(Revit, _members, reader, _defaultValues);
+
+        CommandSession = new EmulatedSession(Revit, new OpenObjects());
         Session = new EmulatedSession(Revit, objects);
-        Selection = new EmulatedSelection(Revit, queue, objects, reader);
+        Selection = new EmulatedSelection(Revit, _queue, objects, reader);
         Contracts = new AddinContracts
         {
             Session = Session,
-            Tree = new EmulatedTree(Revit, queue, objects, reader),
-            Inspection = new EmulatedInspection(Revit, queue, objects, members, reader, evaluator),
-            Search = new EmulatedSearch(Revit, queue, objects, reader),
-            Editing = new EmulatedEditing(Revit, queue, objects, reader),
+            Tree = new EmulatedTree(Revit, _queue, objects, reader),
+            Inspection = new EmulatedInspection(Revit, _queue, objects, _members, reader, evaluator),
+            Search = new EmulatedSearch(Revit, _queue, objects, reader),
+            Editing = new EmulatedEditing(Revit, _queue, objects, reader),
             Selection = Selection,
-            Geometry = new EmulatedGeometry(Revit, queue, objects),
+            Geometry = new EmulatedGeometry(Revit, _queue, objects),
             Events = new EmulatedEvents(Revit, Selection, objects, timeProvider),
-            Tools = new EmulatedTools(Revit, queue, objects)
+            Tools = new EmulatedTools(Revit, _queue, objects)
         };
     }
 
@@ -94,9 +99,32 @@ internal sealed class EmulatedAddin
     public EmulatedSelection Selection { get; }
 
     /// <summary>
-    ///     Gets the implementations of the contracts.
+    ///     Gets the session that the commands of the command line share.
+    /// </summary>
+    public EmulatedSession CommandSession { get; }
+
+    /// <summary>
+    ///     Gets the implementations of the contracts for the window.
     /// </summary>
     public AddinContracts Contracts { get; }
+
+    /// <summary>
+    ///     Creates the contracts that one command of the command line calls.
+    /// </summary>
+    /// <returns>The implementations with separate identifiers of the objects.</returns>
+    public AddinContracts CreateCommandContracts()
+    {
+        var objects = new OpenObjects();
+        var reader = new ObjectReader(Revit.Session, objects, _members, _defaultValues);
+
+        return new AddinContracts
+        {
+            Session = CommandSession,
+            Inspection = new EmulatedInspection(Revit, _queue, objects, _members, reader, new MemberEvaluator(Revit, _members, reader, _defaultValues)),
+            Search = new EmulatedSearch(Revit, _queue, objects, reader),
+            Editing = new EmulatedEditing(Revit, _queue, objects, reader)
+        };
+    }
 
     /// <summary>
     ///     Opens a connection in the same process.

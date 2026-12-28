@@ -12,16 +12,16 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Contracts.Desktop;
+namespace RevitLookup.Contracts.Processes;
 
 /// <summary>
-///     Counts the failures of the window process.
+///     Counts the failures of a process that the add-in starts.
 /// </summary>
 /// <param name="timeProvider">The clock of the failures.</param>
-internal sealed class DesktopRestartPolicy(TimeProvider timeProvider)
+internal sealed class RestartPolicy(TimeProvider timeProvider)
 {
     /// <summary>
-    ///     The number of failures within <see cref="Period" /> after which Revit shows a message.
+    ///     The number of failures within <see cref="Period" /> after which the add-in reports the process.
     /// </summary>
     public const int FailureLimit = 3;
 

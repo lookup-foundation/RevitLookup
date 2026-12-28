@@ -37,14 +37,45 @@ internal static class RevitModelExtensions
         /// <remarks>Between two portions, the person can delete the object and close its document.</remarks>
         public void EnsureExists(InspectedSource<TDocument> source)
         {
-            if (source.Document is not null && !model.IsOpen(source.Document))
+            if (source.Document is not null)
             {
-                throw new ContractException(new DocumentClosedError());
+                model.EnsureOpen(source.Document);
             }
 
             if (!model.IsValid(source.Value))
             {
                 throw new ContractException(new ObjectDeletedError());
+            }
+        }
+
+        /// <summary>
+        ///     Checks that the document of a request is open.
+        /// </summary>
+        /// <param name="document">The document.</param>
+        /// <exception cref="ContractException">The document is closed.</exception>
+        /// <remarks>Between two portions, the person can close the document.</remarks>
+        public void EnsureOpen(TDocument document)
+        {
+            if (!model.IsOpen(document))
+            {
+                throw new ContractException(new DocumentClosedError());
+            }
+        }
+
+        /// <summary>
+        ///     Checks before each step that the document of a request is open.
+        /// </summary>
+        /// <typeparam name="TStep">The type of the steps.</typeparam>
+        /// <param name="document">The document.</param>
+        /// <param name="steps">The steps that read the document.</param>
+        /// <returns>The steps of the request.</returns>
+        /// <exception cref="ContractException">The document is closed.</exception>
+        public IEnumerable<TStep> WhileOpen<TStep>(TDocument document, IEnumerable<TStep> steps)
+        {
+            foreach (var step in steps)
+            {
+                yield return step;
+                model.EnsureOpen(document);
             }
         }
     }

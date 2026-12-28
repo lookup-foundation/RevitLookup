@@ -60,8 +60,8 @@ public sealed class PublishAddinModule : Module<PublishedAddin[]>
             [
                 ("PublishAddin", "true"),
                 ("DeployAddin", "false"),
-                ("BuildDesktop", "false"),
-                ("IncludeDesktop", "false"),
+                ("BuildExecutables", "false"),
+                ("IncludeExecutables", "false"),
                 ("Version", addin.Version)
             ]
         }, cancellationToken: cancellationToken);

@@ -15,6 +15,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Playground.Background;
 using RevitLookup.Playground.ControlPanel;
 using RevitLookup.Playground.Desktop;
 
@@ -30,10 +31,10 @@ internal static class PlaygroundHost
     /// <summary>
     ///     Builds and starts the host.
     /// </summary>
-    /// <param name="args">The arguments of the command line.</param>
-    public static void Start(string[] args)
+    /// <param name="builder">The builder with the services of the playground.</param>
+    public static void Start(HostApplicationBuilder builder)
     {
-        _host = CreateBuilder(args).Build();
+        _host = builder.Build();
         _host.Start();
     }
 
@@ -76,6 +77,7 @@ internal static class PlaygroundHost
         builder.Logging.AddSimpleConsole();
 
         builder.Services.AddDesktopSession();
+        builder.Services.AddEmulatedRegistration();
         builder.Services.AddControlPanel();
 
         return builder;

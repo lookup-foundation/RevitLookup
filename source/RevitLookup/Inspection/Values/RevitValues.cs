@@ -12,7 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Inspection.Elements;
 
 namespace RevitLookup.Inspection.Values;
 
@@ -55,15 +57,7 @@ internal static class RevitValues
     /// <returns>The number with its unit, or <see langword="null" /> if the parameter has no unit.</returns>
     public static QuantityValue? ConvertQuantity(double value, Definition definition, Document document)
     {
-#if REVIT2022_OR_GREATER
-        var specTypeId = definition.GetDataType();
-        var isMeasurable = UnitUtils.IsMeasurableSpec(specTypeId);
-#else
-        var specTypeId = definition.GetSpecTypeId();
-        var isMeasurable = UnitUtils.IsSpec(specTypeId);
-#endif
-
-        if (!isMeasurable || double.IsNaN(value) || double.IsInfinity(value))
+        if (GetMeasurableSpec(definition) is not { } specTypeId || double.IsNaN(value) || double.IsInfinity(value))
         {
             return null;
         }
@@ -88,6 +82,64 @@ internal static class RevitValues
             // A unit without a symbol has its own notation, for example feet and fractional inches
             Text = symbol is null ? UnitFormatUtils.Format(units, specTypeId, value, forEditing: false) : $"{ValueText.FormatConvertedNumber(convertedValue)} {symbol}"
         };
+    }
+
+    /// <summary>
+    ///     Reads the value of a parameter in the units of its document.
+    /// </summary>
+    /// <param name="parameter">The parameter of an element.</param>
+    /// <returns>The value as a person sees it in Revit.</returns>
+    public static ProjectValue ReadParameter(Parameter parameter)
+    {
+        if (!parameter.HasValue)
+        {
+            return new ProjectValue(string.Empty);
+        }
+
+        return parameter.StorageType switch
+        {
+            StorageType.String => new ProjectValue(parameter.AsString() ?? string.Empty),
+            StorageType.Double => ReadNumber(parameter),
+            // The text of a list or of a check box isn't a number
+            StorageType.Integer when parameter.AsValueString() is { Length: > 0 } text => new ProjectValue(text)
+            {
+                Number = double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null
+            },
+            StorageType.Integer => new ProjectValue(ValueText.Format(parameter.AsInteger())) { Number = parameter.AsInteger() },
+            _ => new ProjectValue(parameter.AsValueString() ?? string.Empty)
+        };
+    }
+
+    private static ProjectValue ReadNumber(Parameter parameter)
+    {
+        var value = parameter.AsDouble();
+        var text = parameter.AsValueString() ?? ValueText.FormatNumber(value);
+
+        if (GetMeasurableSpec(parameter.Definition) is not { } specTypeId)
+        {
+            return new ProjectValue(text) { Number = value };
+        }
+
+        var formatOptions = parameter.Element.Document.GetUnits().GetFormatOptions(specTypeId);
+
+        return new ProjectValue(text)
+        {
+            Number = UnitUtils.ConvertFromInternalUnits(value, formatOptions.GetUnitTypeId()),
+            Accuracy = formatOptions.Accuracy
+        };
+    }
+
+    private static ForgeTypeId? GetMeasurableSpec(Definition definition)
+    {
+#if REVIT2022_OR_GREATER
+        var specTypeId = definition.GetDataType();
+        var isMeasurable = UnitUtils.IsMeasurableSpec(specTypeId);
+#else
+        var specTypeId = definition.GetSpecTypeId();
+        var isMeasurable = UnitUtils.IsSpec(specTypeId);
+#endif
+
+        return isMeasurable ? specTypeId : null;
     }
 
     private static ColorValue ConvertColor(Color color)

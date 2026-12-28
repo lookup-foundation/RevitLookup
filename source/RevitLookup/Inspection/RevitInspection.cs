@@ -19,9 +19,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
-using RevitLookup.Inspection.Paths;
 using RevitLookup.Inspection.Values;
-using RevitLookup.Threading;
 
 namespace RevitLookup.Inspection;
 
@@ -31,54 +29,39 @@ namespace RevitLookup.Inspection;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 internal sealed class RevitInspection<TDocument> : IInspection, IDisposable where TDocument : class
 {
-    private readonly MemberCatalog _catalog = new();
-    private readonly ObjectComposer<TDocument> _composer;
-    private readonly ValueConverter<TDocument> _converter;
     private readonly MemberReader<TDocument> _memberReader;
     private readonly IRevitModel<TDocument> _model;
-    private readonly object _nullItem = new();
-    private readonly RevitQueue _queue;
-    private readonly ObjectRegistry<TDocument> _registry;
+    private readonly OpenObjects<TDocument> _objects;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitInspection{TDocument}" /> class.
     /// </summary>
-    /// <param name="queue">The queue of the Revit thread.</param>
-    /// <param name="model">The model that finds the objects.</param>
+    /// <param name="objects">The open objects of the client. The inspection disposes them.</param>
     /// <param name="timeProvider">The clock of the time limits.</param>
-    public RevitInspection(RevitQueue queue, IRevitModel<TDocument> model, TimeProvider timeProvider)
+    public RevitInspection(OpenObjects<TDocument> objects, TimeProvider timeProvider)
     {
-        _queue = queue;
-        _model = model;
-        _composer = new ObjectComposer<TDocument>(model.Descriptors);
-        _converter = new ValueConverter<TDocument>(model, _composer);
-        _registry = new ObjectRegistry<TDocument>(model, _composer);
-        _memberReader = new MemberReader<TDocument>(model, _composer, _registry, _catalog, timeProvider);
-        _model.DocumentClosed += OnModelDocumentClosed;
+        _objects = objects;
+        _model = objects.Model;
+        _memberReader = new MemberReader<TDocument>(objects.Model, objects.Composer, objects.Registry, objects.Catalog, timeProvider);
     }
-
-    /// <summary>
-    ///     Gets the number of objects that the client didn't release.
-    /// </summary>
-    internal int OpenObjectCount => _registry.Count;
 
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
     {
-        return RunAsync(batch => Open(request, batch), cancellationToken);
+        return _objects.RunAsync(batch => Open(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
     {
-        return RunAsync(_ => Describe(request), cancellationToken);
+        return _objects.RunAsync(_ => Describe(request), cancellationToken);
     }
 
     /// <inheritdoc />
     /// <remarks>The result contains no deleted elements.</remarks>
     public Task<GetItemsResult> GetItemsAsync(GetItemsRequest request, CancellationToken cancellationToken)
     {
-        return RunAsync(batch => GetItems(request, batch), cancellationToken);
+        return _objects.RunAsync(batch => GetItems(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -88,32 +71,32 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         return Task.FromResult(new InspectedMembers
         {
             ObjectId = request.ObjectId,
-            Members = _catalog.GetMembers(_registry.GetObjectType(request.ObjectId), request.Filter)
+            Members = _objects.Catalog.GetMembers(_objects.Registry.GetObjectType(request.ObjectId), request.Filter)
         });
     }
 
     /// <inheritdoc />
     public Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken)
     {
-        return RunAsync(batch => _memberReader.Read(request, batch), cancellationToken);
+        return _objects.RunAsync(batch => _memberReader.Read(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken)
     {
-        return RunAsync(batch => Evaluate(request, batch), cancellationToken);
+        return _objects.RunAsync(batch => Evaluate(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
     {
-        return RunAsync(_ => GetPreview(request), cancellationToken);
+        return _objects.RunAsync(_ => GetPreview(request), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
     {
-        _registry.Release(request.ObjectIds);
+        _objects.Registry.Release(request.ObjectIds);
 
         return Task.CompletedTask;
     }
@@ -122,60 +105,15 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     /// <remarks>The inspection releases every object.</remarks>
     public void Dispose()
     {
-        _model.DocumentClosed -= OnModelDocumentClosed;
-        _registry.Dispose();
-    }
-
-    private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)
-    {
-        _registry.ReleaseClosedDocuments();
-    }
-
-    private async Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
-    {
-        var batch = new ObjectBatch<TDocument>(_registry);
-
-        try
-        {
-            return await _queue.RunAsync(createSteps.Invoke(batch), cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            batch.Release();
-            throw;
-        }
+        _objects.Dispose();
     }
 
     private IEnumerable<InspectedObject?> Open(OpenObjectRequest request, ObjectBatch<TDocument> batch)
     {
-        var steps = PathStep.Parse(request.Path);
-        var document = request.DocumentId is { } documentId
-            ? _model.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError())
-            : _model.ActiveDocument;
-
-        var start = steps[0] is MemberStep { Name: var name } ? _model.FindPathStart(name, document) : null;
-
-        if (start is null)
+        foreach (var source in _objects.Find(request.Path, request.DocumentId))
         {
-            throw new ContractException(new NotFoundError { MissingPart = steps[0].ToString() });
+            yield return source is null ? null : DescribeSelectedObject(batch.Add(source), source);
         }
-
-        var source = new InspectedSource<TDocument>(start, _model.GetDocument(start) ?? document, _model.GetPathStart(start) ?? steps[0].ToString());
-        var reader = new PathReader<TDocument>(_model, _composer, new MemberList<TDocument>(_composer, source), [..steps.Skip(1)]);
-
-        while (reader.ReadNext())
-        {
-            yield return null;
-            _model.EnsureExists(source);
-        }
-
-        if (reader.MissingStep is { } missingStep)
-        {
-            throw new ContractException(new NotFoundError { MissingPart = missingStep.ToString() });
-        }
-
-        yield return null;
-        yield return DescribeSelectedObject(batch.Add(reader.Source), reader.Source);
     }
 
     private IEnumerable<DescribeObjectsResult?> Describe(DescribeObjectsRequest request)
@@ -184,10 +122,10 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
         foreach (var objectId in request.ObjectIds)
         {
-            var source = _registry.Resolve(objectId);
+            var source = _objects.Registry.Resolve(objectId);
 
             // A person selects one object, and a list describes several ones
-            objects.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source) : DescribeObject(objectId, source));
+            objects.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source) : _objects.Describe(objectId, source));
             yield return null;
         }
 
@@ -196,10 +134,10 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
     private IEnumerable<GetItemsResult?> GetItems(GetItemsRequest request, ObjectBatch<TDocument> batch)
     {
-        var source = _registry.Resolve(request.ObjectId);
+        var source = _objects.Registry.Resolve(request.ObjectId);
 
         // A change of the model between two portions invalidates an open enumerator
-        var items = source.Items ?? [.._converter.GetItems(source)];
+        var items = source.Items ?? [.._objects.Converter.GetItems(source)];
         var objectIds = new List<string>(items.Count);
 
         for (var i = 0; i < items.Count; i++)
@@ -225,8 +163,8 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
     private IEnumerable<ObjectPreview?> GetPreview(GetPreviewRequest request)
     {
-        var source = _registry.Resolve(request.ObjectId);
-        var descriptor = _composer.ReadObject(source.Value, source.Document).Descriptor;
+        var source = _objects.Registry.Resolve(request.ObjectId);
+        var descriptor = _objects.Composer.ReadObject(source.Value, source.Document).Descriptor;
         var preview = source.Document is null ? null : _model.ReadPreview(descriptor, source.Document);
 
         yield return preview ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
@@ -237,7 +175,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         var variant = item as IVariant;
         var value = variant is null ? item : variant.Value;
 
-        return new InspectedSource<TDocument>(value ?? _nullItem, collection.Document, $"{collection.Path}[{ValueText.Format(index)}]")
+        return new InspectedSource<TDocument>(value ?? _objects.NullItem, collection.Document, $"{collection.Path}[{ValueText.Format(index)}]")
         {
             Description = variant?.Description,
             IsRedirectable = true
@@ -246,43 +184,6 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
     private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source)
     {
-        return DescribeObject(objectId, source) with { Actions = _model.GetActions(source.Value, source.Document) };
-    }
-
-    private InspectedObject DescribeObject(string objectId, InspectedSource<TDocument> source)
-    {
-        var type = ObjectType.FromValue(source.Value);
-        var decomposedObject = _composer.ReadObject(source.Value, source.Document);
-
-        if (!_catalog.Contains(type))
-        {
-            _catalog.Add(type, _composer.ListMembers(source.Value, source.Document, MemberCatalog.CompleteFilter));
-        }
-
-        var description = new InspectedObject
-        {
-            ObjectId = objectId,
-            Path = source.Path,
-            Name = source.Value == _nullItem ? ValueText.Null : _converter.GetText(decomposedObject, int.MaxValue),
-            Description = decomposedObject.Description ?? source.Description,
-            Type = type.Type.ToString(),
-            BaseTypes = [..type.GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
-            PreviewKind = _model.GetPreviewKind(decomposedObject.Descriptor),
-            Actions = []
-        };
-
-        if (_model.GetElementId(source.Value) is not { } elementId || source.Document is null)
-        {
-            return description;
-        }
-
-        var elementName = _model.GetElementName(source.Value);
-
-        return description with
-        {
-            Name = elementName.Length > 0 ? elementName : decomposedObject.TypeName,
-            Description = ValueText.Format(elementId),
-            Element = new ElementReference { DocumentId = _model.GetDocumentId(source.Document), ElementId = elementId }
-        };
+        return _objects.Describe(objectId, source) with { Actions = _model.GetActions(source.Value, source.Document) };
     }
 }

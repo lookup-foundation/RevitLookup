@@ -27,6 +27,16 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
 {
     private const uint NullMessage = 0;
 
+    /// <summary>
+    ///     The message <see href="https://learn.microsoft.com/windows/win32/inputdev/wm-keydown">WM_KEYDOWN</see>.
+    /// </summary>
+    private const uint KeyDownMessage = 0x0100;
+
+    /// <summary>
+    ///     The <see href="https://learn.microsoft.com/windows/win32/inputdev/virtual-key-codes">code of the Esc key</see>.
+    /// </summary>
+    private const nint EscapeKey = 0x1B;
+
     /// <inheritdoc />
     public bool TryPost(Action action)
     {
@@ -39,6 +49,39 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
         PostMessage(mainWindowHandle, NullMessage, 0, 0);
 
         return true;
+    }
+
+    /// <summary>
+    ///     Requests one call of an action that waits for the person, for example for a pick in a view.
+    /// </summary>
+    /// <param name="action">The action to call on the Revit thread.</param>
+    /// <returns><see langword="true" /> if Revit accepted the request; otherwise, <see langword="false" />.</returns>
+    /// <remarks>
+    ///     Any thread can call the method. The method returns before the action starts.
+    ///     The action of <see cref="TryPost" /> has a separate external event, which waits until this action ends.
+    /// </remarks>
+    public bool TryPostInteraction(Action action)
+    {
+        if (RunInteractionEvent.Raise(action) is ExternalEventRequest.Denied or ExternalEventRequest.TimedOut)
+        {
+            return false;
+        }
+
+        PostMessage(mainWindowHandle, NullMessage, 0, 0);
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Ends the action of <see cref="TryPostInteraction" /> as the Esc key does.
+    /// </summary>
+    /// <remarks>
+    ///     Any thread can call the method.
+    ///     The Revit API has no method that ends a pick. A <see href="https://github.com/jeremytammik/the_building_coder_samples/blob/master/BuildingCoder/CmdPlaceFamilyInstance.cs">sample of The Building Coder</see> posts the same message to the main window.
+    /// </remarks>
+    public void CancelInteraction()
+    {
+        PostMessage(mainWindowHandle, KeyDownMessage, EscapeKey, 0);
     }
 
     /// <inheritdoc />
@@ -54,6 +97,12 @@ internal sealed partial class RevitThread(nint mainWindowHandle) : IRevitThread
 
     [ExternalEvent]
     private static void Run(Action action)
+    {
+        action.Invoke();
+    }
+
+    [ExternalEvent]
+    private static void RunInteraction(Action action)
     {
         action.Invoke();
     }

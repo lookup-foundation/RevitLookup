@@ -76,7 +76,7 @@ internal sealed class ReadMembersTests : IDisposable
     {
         // Arrange
         var objectIds = await OpenLayersAsync(count: 10, cancellationToken);
-        var openObjectCount = _client.Inspection.OpenObjectCount;
+        var openObjectCount = _client.Objects.Registry.Count;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // Act
@@ -94,7 +94,7 @@ internal sealed class ReadMembersTests : IDisposable
             await Assert.That(callCount).IsBetween(1, MemberCount);
             await Assert.That(_calls).Count().IsEqualTo(callCount);
             await Assert.That(_client.RevitThread.HasPostedAction).IsFalse();
-            await Assert.That(_client.Inspection.OpenObjectCount).IsEqualTo(openObjectCount);
+            await Assert.That(_client.Objects.Registry.Count).IsEqualTo(openObjectCount);
         }
     }
 

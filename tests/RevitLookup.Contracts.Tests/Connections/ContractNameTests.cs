@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Reflection;
+using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Geometry;
@@ -40,6 +41,8 @@ internal sealed class ContractNameTests
     [Arguments(typeof(IEvents), "events/getNames", "events/subscribe", "events/raised")]
     [Arguments(typeof(ITools), "tools/getModules", "tools/getConfiguration", "tools/writeConfiguration", "tools/runAction")]
     [Arguments(typeof(IScripts), "scripts/run")]
+    [Arguments(typeof(ISessionTable), "sessionTable/register", "sessionTable/list", "sessionTable/connect")]
+    [Arguments(typeof(IClientConnector), "client/connect")]
     public async Task Names_Contract_MatchProtocol(Type contract, params string[] names)
     {
         // Act

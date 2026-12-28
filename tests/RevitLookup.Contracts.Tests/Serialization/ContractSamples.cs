@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Events;
@@ -36,6 +37,10 @@ namespace RevitLookup.Contracts.Tests.Serialization;
 internal static class ContractSamples
 {
     private static readonly OpenDocument Tower = new() { Id = "d:1", Name = "Tower.rvt" };
+
+    private static readonly OpenSession Revit = new() { ProcessId = 13924, RevitVersion = "2027", Documents = [Tower] };
+
+    private const string RevitJson = """{"processId":13924,"revitVersion":"2027","documents":[{"id":"d:1","name":"Tower.rvt"}]}""";
 
     private static readonly InspectedMember WallType = new()
     {
@@ -129,6 +134,12 @@ internal static class ContractSamples
 
         yield return (new RunScriptRequest { Assembly = [77, 90], Arguments = ["--level", "1"] }, """{"assembly":"TVo=","arguments":["--level","1"]}""");
         yield return (new RunScriptResult { ExitCode = 0, Output = "42 walls" }, """{"exitCode":0,"output":"42 walls"}""");
+
+        yield return (new RegisterSessionRequest { ProtocolVersion = "1.0", Session = Revit }, $$"""{"protocolVersion":"1.0","session":{{RevitJson}}}""");
+        yield return (new ListSessionsRequest { ProtocolVersion = "1.0" }, """{"protocolVersion":"1.0"}""");
+        yield return (new ListSessionsResult { Sessions = [Revit] }, $$"""{"sessions":[{{RevitJson}}]}""");
+        yield return (new ConnectSessionRequest { ProcessId = 13924, PipeName = "RevitLookup.1" }, """{"processId":13924,"pipeName":"RevitLookup.1"}""");
+        yield return (new ConnectClientRequest { PipeName = "RevitLookup.1" }, """{"pipeName":"RevitLookup.1"}""");
 
         yield return (new ProtocolMismatchError { ProtocolVersion = "1.0", ProductVersion = "2027.1.0" }, """{"protocolVersion":"1.0","productVersion":"2027.1.0"}""");
         yield return (new RequestTimeoutError { WaitReason = WaitReason.CommandActive }, """{"waitReason":"commandActive"}""");

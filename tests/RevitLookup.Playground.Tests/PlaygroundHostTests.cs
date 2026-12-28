@@ -15,6 +15,8 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using RevitLookup.Playground.ControlPanel;
 using TUnit.Core.Executors;
 
@@ -44,7 +46,9 @@ internal sealed class PlaygroundHostTests
         // Arrange
         using var desktop = new ClassicDesktopStyleApplicationLifetime();
         var application = new App { ApplicationLifetime = desktop };
-        PlaygroundHost.Start([]);
+        var builder = PlaygroundHost.CreateBuilder([]);
+        builder.Services.RemoveAll<IHostedService>();
+        PlaygroundHost.Start(builder);
 
         // Act
         application.OnFrameworkInitializationCompleted();

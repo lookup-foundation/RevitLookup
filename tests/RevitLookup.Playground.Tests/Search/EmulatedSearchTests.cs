@@ -43,6 +43,21 @@ internal sealed class EmulatedSearchTests
     }
 
     [Test]
+    [Arguments("Length > 5000")]
+    [Arguments("CURVE_ELEM_LENGTH > 5000")]
+    public async Task Find_ParameterName_FindsBothNames(string condition, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var result = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = "Walls", Conditions = [condition], Skip = 0, Take = 1 }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.TotalCount).IsEqualTo(246);
+    }
+
+    [Test]
     [Arguments("Wall", 412)]
     [Arguments("Autodesk.Revit.DB.HostObject", 821)]
     [Arguments("all", 0)]
@@ -56,6 +71,24 @@ internal sealed class EmulatedSearchTests
 
         // Assert
         await Assert.That(result.TotalCount).IsEqualTo(expectedCount);
+    }
+
+    [Test]
+    public async Task Find_BuiltInParameter_ReturnsSameElementsAsName(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var byName = await connection.Client.Search.FindAsync(new FindElementsRequest { Conditions = ["Length > 5000"], Skip = 0, Take = 1 }, cancellationToken);
+        var byBuiltInParameter = await connection.Client.Search.FindAsync(new FindElementsRequest { Conditions = ["CURVE_ELEM_LENGTH > 5000"], Skip = 0, Take = 1 }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(byName.TotalCount).IsGreaterThan(0);
+            await Assert.That(byBuiltInParameter.TotalCount).IsEqualTo(byName.TotalCount);
+        }
     }
 
     [Test]

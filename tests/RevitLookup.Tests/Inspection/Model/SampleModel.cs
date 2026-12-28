@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using JetBrains.Annotations;
+using RevitLookup.Inspection.Elements;
 
 namespace RevitLookup.Tests.Inspection.Model;
 
@@ -36,6 +37,11 @@ internal sealed class SampleDocument(string id)
     ///     Gets or sets a value indicating whether the document is open.
     /// </summary>
     public bool IsOpen { get; set; } = true;
+
+    /// <summary>
+    ///     Gets or sets the active view, or <see langword="null" /> if the document has none.
+    /// </summary>
+    public SampleView? ActiveView { get; set; }
 
     /// <summary>
     ///     Adds an element to the document.
@@ -71,6 +77,63 @@ internal class SampleElement
     ///     Gets or sets the document of the element.
     /// </summary>
     public SampleDocument Document { get; set; } = null!;
+
+    /// <summary>
+    ///     Gets or sets the name of the category, or <see langword="null" /> if the element has none.
+    /// </summary>
+    internal string? Category { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the ID of the level, or <see langword="null" /> if the element belongs to none.
+    /// </summary>
+    internal long? LevelId { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the ID of the type, or <see langword="null" /> if the element has none.
+    /// </summary>
+    internal long? TypeId { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the unique ID.
+    /// </summary>
+    internal string? UniqueId { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the IFC GUID.
+    /// </summary>
+    internal string? IfcGuid { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the mark.
+    /// </summary>
+    internal string? Mark { get; set; }
+
+    /// <summary>
+    ///     Gets the parameters by their names.
+    /// </summary>
+    internal Dictionary<string, ProjectValue> Parameters { get; } = [];
+}
+
+/// <summary>
+///     Represents a level.
+/// </summary>
+internal sealed class SampleLevel : SampleElement
+{
+    /// <summary>
+    ///     Gets or initializes the elevation in feet.
+    /// </summary>
+    public double Elevation { get; init; }
+}
+
+/// <summary>
+///     Represents a view.
+/// </summary>
+internal sealed class SampleView : SampleElement
+{
+    /// <summary>
+    ///     Gets the IDs of the elements that the view shows, or <see langword="null" /> if the view shows none.
+    /// </summary>
+    internal List<long>? VisibleElements { get; init; }
 }
 
 /// <summary>
@@ -206,4 +269,27 @@ internal sealed class SampleWall : SampleElement
     {
         return $"{document.Id} {day}";
     }
+}
+
+/// <summary>
+///     Represents the ribbon, whose tabs a path selects by their names.
+/// </summary>
+internal sealed class SampleRibbon
+{
+    /// <summary>
+    ///     Gets the names of the tabs.
+    /// </summary>
+    public IReadOnlyList<string> Tabs { get; } = ["Architecture", "Structure"];
+}
+
+/// <summary>
+///     Represents a rule that checks a model.
+/// </summary>
+/// <param name="isEnabled"><see langword="true" /> if Revit runs the rule; otherwise, <see langword="false" />.</param>
+internal sealed class SampleRule(bool isEnabled)
+{
+    /// <summary>
+    ///     Gets a value indicating whether Revit runs the rule.
+    /// </summary>
+    public bool IsEnabled { get; } = isEnabled;
 }
