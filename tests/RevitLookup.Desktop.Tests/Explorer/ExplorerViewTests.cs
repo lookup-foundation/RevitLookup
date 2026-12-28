@@ -22,10 +22,12 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Explorer;
@@ -70,8 +72,9 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(elementCount).IsGreaterThanOrEqualTo(300_000);
-        await Assert.That(window.Explorer.Tree.Root.Children).All(row => row.IsLoaded);
-        await Assert.That(window.Explorer.Tree.Root.Children.SelectMany(row => row.Children)).IsNotEmpty().And.All(row => !row.IsLoaded);
+        var groups = window.Explorer.Tree.Root.Children.Single().Children;
+        await Assert.That(groups).IsNotEmpty().And.All(row => row.IsLoaded);
+        await Assert.That(groups.SelectMany(row => row.Children)).IsNotEmpty().And.All(row => !row.IsLoaded);
     }
 
     [Test]
@@ -462,6 +465,94 @@ internal sealed class ExplorerViewTests
         await Assert.That(islandCount).IsEqualTo(1);
         await Assert.That(window.FindRow("Casework").IsLoaded).IsTrue();
         await Assert.That(window.Explorer.ErrorMessage).IsNull();
+    }
+
+    [Test]
+    public async Task HasDocument_SecondDocumentOpensAndCloses_ShowsNoEmptyTree(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        await window.SelectAsync(window.FindRow("Floor Plan: Level 1"), cancellationToken);
+        var names = window.FindRows().Select(row => row.Name).ToArray();
+        var emptyStates = new List<string?>();
+
+        // Act
+        desktop.Addin.Revit.IsNewProjectOpen = true;
+        await WaitForDocumentsAsync(2);
+        desktop.Addin.Revit.IsNewProjectOpen = false;
+        await WaitForDocumentsAsync(1);
+
+        // Assert
+        await Assert.That(emptyStates).IsEmpty();
+        await Assert.That(window.FindRows().Select(row => row.Name)).IsEquivalentTo(names, CollectionOrdering.Matching);
+        await Assert.That(window.Explorer.Tree.SelectedRows.Single().Name).IsEqualTo("Floor Plan: Level 1");
+
+        Task WaitForDocumentsAsync(int count) => window.WaitAsync(() =>
+        {
+            emptyStates.AddRange(window.FindRows().Take(names.Length - 1).Where(row => !row.IsLoaded).Select(row => row.Name));
+
+            if (window.FindRows().Count < names.Length - 1 || window.Explorer.Tree.SelectedRows.Count != 1)
+            {
+                emptyStates.Add($"{window.FindRows().Count} rows, {window.Explorer.Tree.SelectedRows.Count} selected");
+            }
+
+            return window.Explorer.Tree.Root.Children.Length == count && window.Explorer.LoadCommand.ExecutionTask is { IsCompleted: true };
+        }, cancellationToken);
+    }
+
+    [Test]
+    public async Task Grouping_OpenElement_ShowsNoEmptyTree(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Levels")[1]);
+        await window.WaitForRowsAsync(cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 1, cancellationToken);
+        var selectionCounts = new HashSet<int>();
+        var unreadCounts = new HashSet<int>();
+
+        // Act
+        window.Explorer.Grouping = TreeGrouping.Class;
+        await window.WaitAsync(() =>
+        {
+            selectionCounts.Add(window.Explorer.Tree.SelectedRows.Count);
+            unreadCounts.Add(window.FindRows() is { Count: > 0 } rows ? rows.Count(row => !row.IsLoaded) : -1);
+
+            return window.Explorer.LoadCommand.ExecutionTask is { IsCompleted: true };
+        }, cancellationToken);
+
+        // Assert
+        await Assert.That(selectionCounts).IsEquivalentTo([1]);
+        await Assert.That(unreadCounts).IsEquivalentTo([0]);
+        await Assert.That(window.Explorer.Tree.SelectedRows.Single().Parent!.Name).IsEqualTo("Level");
+    }
+
+    [Test]
+    public async Task Grouping_RevitWithoutResponse_ClearsTreeAfterDelay(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        window.Explorer.Grouping = TreeGrouping.Class;
+        ConnectedDesktop.Settle();
+        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        ConnectedDesktop.Settle();
+        var isLoadedBeforeDelay = window.Explorer.Tree.HasFirstLevel;
+        timeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        await window.WaitAsync(() => !window.Explorer.Tree.HasFirstLevel, cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await window.WaitForRowsAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(isLoadedBeforeDelay).IsTrue();
+        await Assert.That(window.FindRows().Select(row => row.Name)).Contains("Grid");
     }
 
     [Test]

@@ -185,6 +185,12 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     protected bool IsVisible => State is StepState.Open or StepState.Paused or StepState.Replaced;
 
     /// <summary>
+    ///     Gets the number of the rows that fit into the list.
+    /// </summary>
+    /// <value>Defaults to 0 until the view measures the list.</value>
+    protected int FittingRowCount { get; private set; }
+
+    /// <summary>
     ///     Gets the visible rows.
     /// </summary>
     protected IEnumerable<InspectorRow> VisibleRows => Rows.Take(_visibleRange);
@@ -204,6 +210,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         State = StepState.Preparing;
         _visibleRange = ..rowCount;
+        FittingRowCount = rowCount;
 
         Read();
 
@@ -282,6 +289,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public void SetVisibleRange(Range range)
     {
         _visibleRange = range;
+        FittingRowCount = Math.Max(FittingRowCount, range.End.Value - range.Start.Value);
 
         if (State is StepState.Open)
         {

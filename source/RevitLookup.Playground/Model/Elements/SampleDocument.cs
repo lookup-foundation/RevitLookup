@@ -31,7 +31,6 @@ internal sealed class SampleDocument : SampleObject
     /// </summary>
     public const string LinkMember = "GetLinkDocument";
 
-    private const string ProjectName = "Snowdon Towers Sample Architectural";
     private const long FirstElementId = 300_211;
     private const long ElementIdStep = 7;
     private const long CategoryIdStep = 25_000;
@@ -50,10 +49,11 @@ internal sealed class SampleDocument : SampleObject
     ///     Initializes a new instance of the <see cref="SampleDocument" /> class.
     /// </summary>
     /// <param name="id">The identifier of the document, which no other document of the session has.</param>
+    /// <param name="name">The name of the file, or the title of a document without a file.</param>
     /// <param name="size">The size of the model.</param>
     /// <param name="application">The application that opened the document.</param>
     /// <param name="link">The element of another document that links this one, or <see langword="null" /> if a person opened the document.</param>
-    public SampleDocument(string id, ModelSize size, SampleObject application, SampleElement? link = null) : base("Autodesk.Revit.DB.Document", link?.Name ?? $"{ProjectName}.rvt")
+    public SampleDocument(string id, string name, ModelSize size, SampleObject application, SampleElement? link = null) : base("Autodesk.Revit.DB.Document", name)
     {
         Id = id;
         Link = link;
@@ -92,6 +92,16 @@ internal sealed class SampleDocument : SampleObject
     ///     Gets the document that a person opened.
     /// </summary>
     public SampleDocument Host => Link?.Document.Host ?? this;
+
+    /// <summary>
+    ///     Gets the link in <see cref="Host" /> that contains this document, or <see langword="null" /> if a person opened the document.
+    /// </summary>
+    public SampleElement? HostLink => Link?.Document.HostLink ?? Link;
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether Revit closed the document.
+    /// </summary>
+    public bool IsClosed { get; set; }
 
     /// <summary>
     ///     Gets the elements without their types.
@@ -164,7 +174,7 @@ internal sealed class SampleDocument : SampleObject
     {
         if (!_linkedDocuments.TryGetValue(link, out var document))
         {
-            document = new SampleDocument($"{Id}/{link.Id}", ModelSize.Medium, _application, link);
+            document = new SampleDocument($"{Id}/{link.Id}", link.Name, ModelSize.Medium, _application, link);
             _linkedDocuments.Add(link, document);
         }
 
@@ -219,12 +229,12 @@ internal sealed class SampleDocument : SampleObject
         return memberName switch
         {
             "Title" => Path.GetFileNameWithoutExtension(Name),
-            "PathName" => File($@"C:\Projects\{Name}"),
+            "PathName" => Path.HasExtension(Name) ? File($@"C:\Projects\{Name}") : "",
             "Application" => _application,
             "ActiveView" => ActiveView,
             "ProjectInformation" => new SampleObject("Autodesk.Revit.DB.ProjectInfo", "Project Information") { Values = GetProjectInformation },
             "DisplayUnitSystem" => Enumeration("METRIC"),
-            "CreationGUID" => StableHash.CreateGuid(ProjectName),
+            "CreationGUID" => StableHash.CreateGuid(Name),
             "IsValidObject" => true,
             "IsLinked" => Link is not null,
             "IsWorkshared" or "IsFamilyDocument" or "IsReadOnly" or "IsReadOnlyFile" or "IsModifiable" or "IsDetached" or "IsModified" or "IsModelInCloud" => false,

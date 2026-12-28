@@ -44,7 +44,7 @@ internal sealed class EmulatedInspectionTests
     [Arguments($"{Wall}.Parameters[\"Length\"].GetUnitTypeId()", "Autodesk.Revit.DB.ForgeTypeId", "Millimeters")]
     [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[1]", "Autodesk.Revit.DB.PlanarFace", "Interior")]
     [Arguments($"{Room}.Level", "Autodesk.Revit.DB.Level", "Level 1")]
-    [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Level 1")]
+    [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Floor Plan: Level 1")]
     [Arguments("Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Autodesk.Windows.RibbonButton", "Wall")]
     [Arguments("Commands[\"ArchitecturalWall\"]", "Autodesk.Revit.UI.RevitCommandId", "Architectural Wall")]
     public async Task Open_Path_ReturnsObject(string path, string expectedType, string expectedName, CancellationToken cancellationToken)
@@ -706,5 +706,21 @@ internal sealed class EmulatedInspectionTests
 
         // Assert
         await Assert.That(member.Value).IsEqualTo(new TextValue { Text = new string('a', 1000), Length = length });
+    }
+
+    [Test]
+    public async Task Read_ObjectOfClosedLink_IsRejected(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var link = connection.Addin.Revit.Session.Document!.GetElements("RVT Links")[0];
+        var linkedWall = await connection.OpenAsync($"{link.Id}.GetLinkDocument().{Wall}", cancellationToken);
+
+        // Act
+        connection.Addin.Revit.IsDocumentOpen = false;
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.ReadAsync(linkedWall.ObjectId, cancellationToken));
+
+        // Assert
+        await Assert.That(error).IsEqualTo(new DocumentClosedError());
     }
 }

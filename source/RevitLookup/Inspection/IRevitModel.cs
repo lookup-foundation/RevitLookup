@@ -122,7 +122,7 @@ internal interface IRevitModel<TDocument> where TDocument : class
     ///     Returns the name of an element.
     /// </summary>
     /// <param name="element">The element.</param>
-    /// <returns>The name, which can be empty.</returns>
+    /// <returns>The title of a view, for example <c>Floor Plan: Level 1</c>, or the name of another element. The name can be empty.</returns>
     string GetElementName(object element);
 
     /// <summary>

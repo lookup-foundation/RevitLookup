@@ -29,6 +29,9 @@ namespace RevitLookup.Playground.Model.Elements;
 internal sealed class SampleElementType(SampleDocument document, SampleCategory category, int index, long id, string name) : SampleElement(document, category, index, id, category.TypeClass, name)
 {
     /// <inheritdoc />
+    public override string Title => Name;
+
+    /// <inheritdoc />
     public override PreviewKind? PreviewKind => WallStructure.GetLayers(Name).Count > 0 ? Contracts.Inspection.Previews.PreviewKind.CompoundStructure : null;
 
     /// <inheritdoc />

@@ -32,7 +32,7 @@ internal sealed class MemberArrangement(MemberListOptions options, PinnedMembers
     /// <returns>The groups with their names and members.</returns>
     public IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateGroups(IReadOnlyList<MemberRow> members)
     {
-        var pinned = pinnedMembers.Members.SelectMany(key => members.Where(member => member.Key == key)).ToArray();
+        var pinned = pinnedMembers.Find(members).ToArray();
         var others = members.Except(pinned);
         var groups = options.IsAlphabetical ? CreateAlphabeticalGroup(others) : CreateClassGroups(others);
 

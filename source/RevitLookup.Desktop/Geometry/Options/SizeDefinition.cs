@@ -75,6 +75,7 @@ internal sealed record SizeDefinition
         Maximum = 600,
         Step = 50,
         DefaultValue = 150,
+        HasProportionalArea = true,
         Read = static settings => settings.AxisLengthMillimeters,
         Write = static (settings, value) => settings with { AxisLengthMillimeters = value }
     };
@@ -90,6 +91,7 @@ internal sealed record SizeDefinition
         Maximum = 400,
         Step = 25,
         DefaultValue = 100,
+        HasProportionalArea = true,
         Read = static settings => settings.ScalePercent,
         Write = static (settings, value) => settings with { ScalePercent = (int)value }
     };
@@ -125,6 +127,15 @@ internal sealed record SizeDefinition
     public required double DefaultValue { get; init; }
 
     /// <summary>
+    ///     Gets a value indicating whether the area of the preview is proportional to the value.
+    /// </summary>
+    /// <remarks>
+    ///     The length of the preview is proportional to every other size.
+    ///     With a proportional length, a point with the smallest axes has a height of 13 pixels.
+    /// </remarks>
+    public bool HasProportionalArea { get; init; }
+
+    /// <summary>
     ///     Gets the function that reads the changed value.
     /// </summary>
     public required Func<ShapeSettings, double?> Read { get; init; }
@@ -142,5 +153,18 @@ internal sealed record SizeDefinition
     public double GetValue(ShapeSettings settings)
     {
         return Math.Clamp(Read(settings) ?? DefaultValue, Minimum, Maximum);
+    }
+
+    /// <summary>
+    ///     Reads the value for the preview.
+    /// </summary>
+    /// <param name="settings">The settings of the shape.</param>
+    /// <returns>The value, whose maximum is <see cref="Maximum" />.</returns>
+    /// <remarks>The formula of a map with proportional symbols: https://carto.com/blog/proportional-symbol-maps</remarks>
+    public double GetPreviewValue(ShapeSettings settings)
+    {
+        var value = GetValue(settings);
+
+        return HasProportionalArea ? Maximum * Math.Sqrt(value / Maximum) : value;
     }
 }

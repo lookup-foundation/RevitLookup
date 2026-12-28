@@ -40,9 +40,7 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     {
         return queue.RunAsync(() =>
         {
-            var document = request.DocumentId is { } documentId
-                ? revit.Session.Document?.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError())
-                : revit.Session.Document;
+            var document = request.DocumentId is { } documentId ? revit.Session.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError()) : revit.Session.Document;
 
             return DescribeSelected(reader.Open(request.Path, document));
         }, cancellationToken);
@@ -198,6 +196,6 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
 
     private OpenObject GetObject(string id)
     {
-        return objects.Get(id, revit.Session.Document);
+        return objects.Get(id);
     }
 }

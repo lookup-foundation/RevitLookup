@@ -154,6 +154,7 @@ internal sealed class EmulatedSessionTests
         yield return () => (static revit => revit.IsDialogOpen = true, new SessionState { Documents = documents, WaitReason = WaitReason.DialogOpen, Theme = RevitTheme.Light });
         yield return () => (static revit => revit.IsCommandActive = true, new SessionState { Documents = documents, WaitReason = WaitReason.CommandActive, Theme = RevitTheme.Light });
         yield return () => (static revit => revit.IsDocumentOpen = false, new SessionState { Documents = [], Theme = RevitTheme.Light });
+        yield return () => (static revit => revit.IsNewProjectOpen = true, new SessionState { Documents = [..documents, new OpenDocument { Id = "d:2", Name = "Project1" }], Theme = RevitTheme.Light });
         yield return () => (static revit => revit.Theme = RevitTheme.Dark, new SessionState { Documents = documents, Theme = RevitTheme.Dark });
     }
 }

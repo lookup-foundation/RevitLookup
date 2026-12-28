@@ -29,9 +29,21 @@
             HorizontalAlignment="Center"
             AutomationProperties.Name="Tabs"
             SelectedIndex="{Binding SelectedTabIndex}">
-            <ui:SegmentedItem Content="Commands" />
-            <ui:SegmentedItem Content="Document" />
-            <ui:SegmentedItem Content="Revit" />
+            <ui:SegmentedItem Content="Commands">
+                <ui:SegmentedItem.Icon>
+                    <ui:SymbolIcon Symbol="Play" />
+                </ui:SegmentedItem.Icon>
+            </ui:SegmentedItem>
+            <ui:SegmentedItem Content="Document">
+                <ui:SegmentedItem.Icon>
+                    <ui:SymbolIcon Symbol="Document" />
+                </ui:SegmentedItem.Icon>
+            </ui:SegmentedItem>
+            <ui:SegmentedItem Content="Revit">
+                <ui:SegmentedItem.Icon>
+                    <ui:SymbolIcon Symbol="AppGeneric" />
+                </ui:SegmentedItem.Icon>
+            </ui:SegmentedItem>
         </ui:Segmented>
         <Carousel Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}">
             <controlPanel:CommandsView DataContext="{Binding Commands}" />

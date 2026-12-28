@@ -59,7 +59,7 @@ internal static class InspectedMemberExtensions
         /// <summary>
         ///     Gets the identifier of the member.
         /// </summary>
-        public MemberKey Key => new() { Kind = member.Kind, DeclaringType = member.DeclaringType, Title = member.Title };
+        public MemberKey Key => new() { Kind = member.Kind, DeclaringType = member.DeclaringType, Title = member.Kind is MemberKind.Parameter ? member.Path : member.Title };
 
         /// <summary>
         ///     Gets a value indicating whether the member returns the enumerator of the object.

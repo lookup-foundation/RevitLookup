@@ -32,7 +32,7 @@ internal sealed record MemberKey
     public required string DeclaringType { get; init; }
 
     /// <summary>
-    ///     Gets the name with the types of the parameters.
+    ///     Gets the name with the types of the parameters. A parameter of an element has its path instead, because an element can have several parameters with one name.
     /// </summary>
     public required string Title { get; init; }
 }

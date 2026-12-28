@@ -31,6 +31,9 @@ internal sealed class ShapeDrawingTests
     private const string Blue = "#0000FF";
     private const int DetailsWidth = 256;
     private const int TileWidth = 166;
+    private const int NarrowPageWidth = 490;
+    private const int WidePageWidth = 708;
+    private const int PageHeight = 200;
 
     [Test]
     [MethodDataSource(nameof(ReadParts))]
@@ -194,6 +197,76 @@ internal sealed class ShapeDrawingTests
         await Assert.That(completeColumns.Length).IsGreaterThan(columns.Length * 9 / 10);
     }
 
+    [Test]
+    [MatrixDataSource]
+    public async Task Render_ChangedSetting_ChangesPreview([MatrixMethod<ShapeDrawingTests>(nameof(ReadPreviewChanges))] SettingChange change, [Matrix(NarrowPageWidth, WidePageWidth)] int width)
+    {
+        // Arrange
+        var definition = ShapeDefinition.All.Single(definition => definition.Kind == change.Kind);
+        var settings = new ShapeSettings { TransparencyPercent = 50 };
+
+        // Act
+        var before = ReadPreview(definition, settings, width);
+        var after = ReadPreview(definition, change.Apply(settings), width);
+
+        // Assert
+        await Assert.That(before.SequenceEqual(after)).IsFalse();
+    }
+
+    [Test]
+    [MatrixDataSource]
+    public async Task Render_ChangedSize_PreservesSample([MatrixMethod<ShapeDrawingTests>(nameof(ReadSizeChanges))] SettingChange change, [Matrix(DetailsWidth, TileWidth)] int width)
+    {
+        // Arrange
+        var definition = ShapeDefinition.All.Single(definition => definition.Kind == change.Kind);
+
+        // Act
+        var before = ReadPixels(definition, new ShapeSettings(), width);
+        var after = ReadPixels(definition, change.Apply(new ShapeSettings()), width);
+
+        // Assert
+        await Assert.That(before.SequenceEqual(after)).IsTrue();
+    }
+
+    [Test]
+    [MatrixDataSource]
+    public async Task Render_LargestSizes_HasSpaceToBorder([MatrixMethod<ShapeDrawingTests>(nameof(ReadKinds))] ShapeKind kind, [Matrix(NarrowPageWidth, WidePageWidth)] int width)
+    {
+        // Arrange
+        const int space = 8;
+        var definition = ShapeDefinition.All.Single(definition => definition.Kind == kind);
+        var settings = definition.Sizes.Where(static size => size.Name != SizeDefinition.Transparency.Name).Aggregate(new ShapeSettings(), static (settings, size) => size.Write(settings, size.Maximum));
+
+        // Act
+        var pixels = ReadPreview(definition, settings, width);
+
+        // Assert
+        var borderPixels = pixels.Index().Where(pixel => pixel.Index % width is var column && pixel.Index / width is var row && (column < space || column >= width - space || row < space || row >= PageHeight - space));
+
+        await Assert.That(borderPixels.Select(static pixel => pixel.Item).All(static color => color.A == 0)).IsTrue();
+    }
+
+    public static IEnumerable<ShapeKind> ReadKinds()
+    {
+        return ShapeDefinition.All.Select(static definition => definition.Kind);
+    }
+
+    public static IEnumerable<SettingChange> ReadPreviewChanges()
+    {
+        return ReadChanges().Concat(ReadSizeChanges());
+    }
+
+    public static IEnumerable<SettingChange> ReadSizeChanges()
+    {
+        return
+            from definition in ShapeDefinition.All
+            from size in definition.Sizes
+            where size.Name != SizeDefinition.Transparency.Name
+            from value in new[] { size.Minimum, size.Maximum }
+            where value != size.DefaultValue
+            select new SettingChange(definition.Kind, $"{size.Name} {value}", settings => size.Write(settings, value));
+    }
+
     public static IEnumerable<(ShapeKind Kind, ShapePart Part)> ReadParts()
     {
         return ShapeDefinition.All.SelectMany(static definition => definition.Parts.Where(static part => part.HasColor).Select(part => (definition.Kind, part.Part)));
@@ -233,6 +306,17 @@ internal sealed class ShapeDrawingTests
         };
 
         return drawing.ReadPixels(new PixelSize(width, width * 3 / 4));
+    }
+
+    private static Color[] ReadPreview(ShapeDefinition definition, ShapeSettings settings, int width)
+    {
+        var drawing = new ShapeDrawing
+        {
+            Picture = definition.CreatePreview(settings),
+            ShapeStyle = definition.CreateStyle(settings)
+        };
+
+        return drawing.ReadPixels(new PixelSize(width, PageHeight));
     }
 
     internal sealed record SettingChange(ShapeKind Kind, string Name, Func<ShapeSettings, ShapeSettings> Apply)

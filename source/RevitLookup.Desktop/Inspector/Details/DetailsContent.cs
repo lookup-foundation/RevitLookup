@@ -109,7 +109,7 @@ internal sealed record DetailsContent
             Title = subject.Member.DisplayName,
             Subtitle = subject.Member.Signature,
             Explanation = ValueFormatter.Explain(subject.Member),
-            Picture = CreatePicture(subject.Member, supplement),
+            Picture = CreatePicture(subject.Member, supplement, decimalDigitCount),
             Facts = MemberFacts.Create(subject, supplement, decimalDigitCount).ToArray(),
             Conversions = MemberFacts.CreateConversions(subject.Member, decimalDigitCount).ToArray(),
             Performance = MemberFacts.CreatePerformance(subject.Member).ToArray()
@@ -123,7 +123,7 @@ internal sealed record DetailsContent
             Title = inspectedObject.Name,
             Subtitle = TypeName.Format(inspectedObject.Type),
             Summary = string.IsNullOrWhiteSpace(inspectedObject.Summary) ? null : inspectedObject.Summary,
-            Picture = CreatePicture(inspectedObject, supplement),
+            Picture = CreatePicture(inspectedObject, supplement, decimalDigitCount),
             ObjectId = inspectedObject.ObjectId,
             Actions = inspectedObject.Actions.Where(action => action is { Shortcut: null, ChangesModel: false }).ToArray(),
             Facts = [.. CreateFacts(inspectedObject), .. ShapeFacts.Create(inspectedObject, supplement, decimalDigitCount)]
@@ -137,21 +137,21 @@ internal sealed record DetailsContent
             : new DetailsContent { Title = target.Name };
     }
 
-    private static Picture? CreatePicture(InspectedMember member, DetailsSupplement? supplement)
+    private static Picture? CreatePicture(InspectedMember member, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return supplement switch
         {
-            { Preview: { } preview, Object: { } value } => Picture.Create(preview, value),
+            { Preview: { } preview, Object: { } value } => Picture.Create(preview, value, decimalDigitCount),
             null when member.Value is ImageValue => new PendingPicture(PreviewKind.Image),
             _ => Picture.Create(member, supplement?.Text)
         };
     }
 
-    private static Picture? CreatePicture(InspectedObject inspectedObject, DetailsSupplement? supplement)
+    private static Picture? CreatePicture(InspectedObject inspectedObject, DetailsSupplement? supplement, int? decimalDigitCount)
     {
         return supplement switch
         {
-            { Preview: { } preview } => Picture.Create(preview, inspectedObject),
+            { Preview: { } preview } => Picture.Create(preview, inspectedObject, decimalDigitCount),
             null when inspectedObject.PreviewKind is { } kind and not PreviewKind.UnknownFutureValue => new PendingPicture(kind),
             _ => null
         };

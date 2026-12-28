@@ -18,7 +18,7 @@
                 BorderThickness="0">
                 <pictures:ShapeDrawing
                     AutomationProperties.Name="Preview"
-                    Picture="{Binding Options.Sample}"
+                    Picture="{Binding Options.Preview}"
                     ShapeStyle="{Binding Options.Style}" />
             </Border>
         </StackPanel>

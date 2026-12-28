@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 
@@ -61,12 +62,13 @@ internal closed record Picture
     /// </summary>
     /// <param name="preview">The data.</param>
     /// <param name="inspectedObject">The object that has the data.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The <see cref="Picture" />, or <see langword="null" /> if the data contains nothing to draw.</returns>
-    public static Picture? Create(ObjectPreview preview, InspectedObject inspectedObject)
+    public static Picture? Create(ObjectPreview preview, InspectedObject inspectedObject, int? decimalDigitCount)
     {
         return preview switch
         {
-            CompoundStructurePreview { Layers.Count: > 0 } structure => new LayersPicture(structure.Layers.Select(LayerItem.Create).ToArray()),
+            CompoundStructurePreview { Layers.Count: > 0 } structure => LayersPicture.Create(structure.Layers, decimalDigitCount),
             RoomBoundaryPreview boundary => BoundaryPicture.Create(boundary),
             ShapePreview shape => ShapePicture.Create(shape, inspectedObject),
             SheetPreview { WidthMillimeters: > 0, HeightMillimeters: > 0 } sheet => new SheetPicture(sheet),
@@ -143,13 +145,37 @@ internal sealed record TextPicture(string Text) : Picture;
 /// <summary>
 ///     Represents the layers of a wall, a floor, a roof, or a ceiling.
 /// </summary>
-/// <param name="Layers">The layers from the exterior side to the interior side.</param>
-internal sealed record LayersPicture(IReadOnlyList<LayerItem> Layers) : Picture
+internal sealed record LayersPicture : Picture
 {
     /// <summary>
     ///     The height of the row of a layer.
     /// </summary>
     public const double LayerHeight = 30;
+
+    /// <summary>
+    ///     Gets the layers from the exterior side to the interior side.
+    /// </summary>
+    public required IReadOnlyList<LayerItem> Layers { get; init; }
+
+    /// <summary>
+    ///     Gets the thickness of all layers with its unit.
+    /// </summary>
+    public required string Thickness { get; init; }
+
+    /// <summary>
+    ///     Creates a <see cref="LayersPicture" /> from the layers of the contract.
+    /// </summary>
+    /// <param name="layers">The layers from the exterior side to the interior side.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The <see cref="LayersPicture" />.</returns>
+    public static LayersPicture Create(IReadOnlyList<CompoundStructureLayer> layers, int? decimalDigitCount)
+    {
+        return new LayersPicture
+        {
+            Layers = layers.Select(layer => LayerItem.Create(layer, decimalDigitCount)).ToArray(),
+            Thickness = $"{NumberText.Format(layers.Sum(static layer => layer.WidthMillimeters), decimalDigitCount)} mm"
+        };
+    }
 }
 
 /// <summary>

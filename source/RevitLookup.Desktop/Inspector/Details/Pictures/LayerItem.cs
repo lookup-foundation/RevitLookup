@@ -12,10 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using Avalonia.Media;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 
@@ -56,14 +56,15 @@ internal sealed record LayerItem
     /// <summary>
     ///     Gets the thickness, or the function of a layer without a thickness.
     /// </summary>
-    public string Detail => Width > 0 ? string.Create(CultureInfo.InvariantCulture, $"{Width:0.#} mm") : Function;
+    public required string Detail { get; init; }
 
     /// <summary>
     ///     Creates a <see cref="LayerItem" /> from a layer of the contract.
     /// </summary>
     /// <param name="layer">The layer.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The <see cref="LayerItem" />.</returns>
-    public static LayerItem Create(CompoundStructureLayer layer)
+    public static LayerItem Create(CompoundStructureLayer layer, int? decimalDigitCount)
     {
         return new LayerItem
         {
@@ -71,7 +72,8 @@ internal sealed record LayerItem
             MaterialElement = layer.MaterialElement,
             Function = layer.Function,
             Color = Avalonia.Media.Color.TryParse(layer.Color, out var color) ? color : null,
-            Width = layer.WidthMillimeters
+            Width = layer.WidthMillimeters,
+            Detail = layer.WidthMillimeters > 0 ? $"{NumberText.Format(layer.WidthMillimeters, decimalDigitCount)} mm" : layer.Function
         };
     }
 }

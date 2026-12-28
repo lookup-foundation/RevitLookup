@@ -16,6 +16,7 @@ using Avalonia.Media;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Desktop.Inspector.Details.Pictures;
 
 namespace RevitLookup.Desktop.Geometry.Options;
 
@@ -223,8 +224,26 @@ internal sealed record ShapeDefinition
     /// <returns>The look.</returns>
     public ShapeStyle CreateStyle(ShapeSettings settings)
     {
+        return CreateStyle(settings, static (size, settings) => size.GetValue(settings));
+    }
+
+    /// <summary>
+    ///     Creates the picture of the example with the sizes.
+    /// </summary>
+    /// <param name="settings">The settings of the kind.</param>
+    /// <returns>The picture. Its scale is equal for each value of a size.</returns>
+    public ShapePicture? CreatePreview(ShapeSettings settings)
+    {
+        var style = CreateStyle(settings, static (size, settings) => size.GetPreviewValue(settings));
+        var largestStyle = CreateStyle(settings, static (size, _) => size.Maximum);
+
+        return ShapePicture.Create(Sample, style, largestStyle);
+    }
+
+    private ShapeStyle CreateStyle(ShapeSettings settings, Func<SizeDefinition, ShapeSettings, double> readSize)
+    {
         var parts = Parts.Select(part => part.CreateStyle(settings)).ToArray();
-        var completeSettings = Sizes.Aggregate(settings, static (current, size) => size.Write(current, size.GetValue(current)));
+        var completeSettings = Sizes.Aggregate(settings, (current, size) => size.Write(current, readSize(size, settings)));
 
         return new ShapeStyle
         {

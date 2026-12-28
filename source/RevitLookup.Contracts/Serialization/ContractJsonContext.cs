@@ -40,6 +40,8 @@ namespace RevitLookup.Contracts.Serialization;
 [JsonSerializable(typeof(WindowRequest))]
 [JsonSerializable(typeof(GetRootsRequest))]
 [JsonSerializable(typeof(GetChildrenRequest))]
+[JsonSerializable(typeof(GetBranchesRequest))]
+[JsonSerializable(typeof(GetBranchesResult))]
 [JsonSerializable(typeof(FindRowsRequest))]
 [JsonSerializable(typeof(TreeRows))]
 [JsonSerializable(typeof(OpenObjectRequest))]

@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
@@ -26,8 +25,18 @@ internal sealed class LayersDrawing : PictureDrawing
 {
     private const double HorizontalPadding = 20;
     private const double TopPadding = 12;
-    private const double LabelBottomPadding = 6;
+    private const double LabelPadding = 6;
     private const double LineOpacity = 0.4;
+
+    /// <summary>
+    ///     The space between two labels. It is wider than the space between two words of a label.
+    /// </summary>
+    private const double LabelSpacing = 8;
+
+    /// <summary>
+    ///     The largest error of the calculated width of a label.
+    /// </summary>
+    private const double LayoutTolerance = 0.01;
 
     /// <summary>
     ///     The width of a layer that is too thin for the scale of the drawing.
@@ -37,7 +46,7 @@ internal sealed class LayersDrawing : PictureDrawing
     /// <inheritdoc />
     public override void Render(DrawingContext context)
     {
-        if (Picture is not LayersPicture { Layers: var layers })
+        if (Picture is not LayersPicture { Layers: var layers, Thickness: var thickness })
         {
             return;
         }
@@ -54,13 +63,28 @@ internal sealed class LayersDrawing : PictureDrawing
             left += width * scale;
         }
 
-        var labelTop = Bounds.Height - LabelHeight - LabelBottomPadding;
+        var labelTop = Bounds.Height - LabelHeight - LabelPadding;
         var exterior = CreateLabel("Exterior");
-        var total = CreateLabel(string.Create(CultureInfo.InvariantCulture, $"{totalWidth:0.#} mm"));
+        var total = CreateLabel(thickness);
         var interior = CreateLabel("Interior");
-        context.DrawText(exterior, new Point(area.X, labelTop));
-        context.DrawText(total, new Point(area.Center.X - total.Width / 2, labelTop));
-        context.DrawText(interior, new Point(area.Right - interior.Width, labelTop));
+
+        // In a narrow pane, the outer labels use the space beside the drawing
+        var missingWidth = exterior.Width + total.Width + interior.Width + 2 * LabelSpacing - area.Width;
+        var labels = area.Inflate(new Thickness(Math.Clamp(missingWidth / 2, 0, HorizontalPadding - LabelPadding), 0));
+        var totalLeft = labels.X + exterior.Width + LabelSpacing;
+        var totalRight = labels.Right - interior.Width - LabelSpacing;
+
+        // A thickness with all digits is longer than the space between the outer labels
+        if (total.Width > totalRight - totalLeft + LayoutTolerance)
+        {
+            total.MaxTextWidth = Math.Max(totalRight - totalLeft, 1);
+            total.MaxLineCount = 1;
+            total.Trimming = TextTrimming.CharacterEllipsis;
+        }
+
+        context.DrawText(exterior, new Point(labels.X, labelTop));
+        context.DrawText(total, new Point(Math.Max(Math.Min(area.Center.X - total.Width / 2, totalRight - total.Width), totalLeft), labelTop));
+        context.DrawText(interior, new Point(labels.Right - interior.Width, labelTop));
     }
 
     private void DrawLayer(DrawingContext context, LayerItem layer, Rect bounds)

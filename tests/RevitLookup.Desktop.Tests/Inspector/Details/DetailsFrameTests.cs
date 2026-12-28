@@ -170,10 +170,9 @@ internal sealed class DetailsFrameTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isInspectionDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var elements = desktop.Addin.Revit.Session.Document!.GetElements(category);
-        var element = elements[index];
         var objectReader = desktop.GetService<ObjectReader>();
         var previousObject = await objectReader.OpenAsync($"{elements[index + 1].Id}", documentId: null, cancellationToken);
-        var nextObject = await objectReader.OpenAsync($"{element.Id}", documentId: null, cancellationToken);
+        var nextObject = await objectReader.OpenAsync($"{elements[index].Id}", documentId: null, cancellationToken);
         await OpenAsync(desktop, window, nextObject, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
         await OpenAsync(desktop, window, previousObject, cancellationToken);
@@ -184,7 +183,7 @@ internal sealed class DetailsFrameTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(frames.Select(frame => frame.Title)).IsEquivalentTo([elements[index + 1].Name, element.Name, element.Name], CollectionOrdering.Matching);
+            await Assert.That(frames.Select(frame => frame.Title)).IsEquivalentTo([previousObject.Name, nextObject.Name, nextObject.Name], CollectionOrdering.Matching);
             await Assert.That(frames[1].Picture).IsEqualTo(typeof(PendingPicture));
             await Assert.That(frames[1].Positions).IsNotEmpty();
             await Assert.That(frames[2].Positions).IsEqualTo(frames[1].Positions);

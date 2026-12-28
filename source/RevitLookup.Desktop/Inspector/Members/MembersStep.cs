@@ -109,6 +109,26 @@ internal sealed partial class MembersStep : InspectorStep
     /// </summary>
     public int? DecimalDigitCount => _generalSettings.Current.DecimalDigitCount;
 
+    /// <summary>
+    ///     Gets or sets a value indicating whether the step reads only the visible members, one after another.
+    /// </summary>
+    /// <remarks>The tree sends its requests during this time. Revit processes them between the members.</remarks>
+    public bool IsYielding
+    {
+        get;
+        set
+        {
+            var isChanged = value != field;
+            field = value;
+            _memberReader.IsSequential = value;
+
+            if (isChanged && State is StepState.Open)
+            {
+                Arrange();
+            }
+        }
+    }
+
     /// <inheritdoc />
     public override string SearchPrompt => SelectedKind.SearchPrompt;
 
@@ -408,7 +428,7 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="member">The member.</param>
     public void TogglePin(MemberRow member)
     {
-        _pinnedMembers.Update(pinnedMembers => pinnedMembers.Toggle(member.Key));
+        _pinnedMembers.Update(pinnedMembers => pinnedMembers.Toggle(member));
     }
 
     /// <inheritdoc />
@@ -479,7 +499,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         try
         {
-            await _items.LoadAsync(_objectId, cancellationToken);
+            await _items.LoadAsync(_objectId, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
         }
         catch (RemoteRpcException exception)
         {
@@ -548,7 +568,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private void FindRequestedMember()
     {
-        if (IsVisible && _requestedMember is { } requestedMember && _members.FirstOrDefault(member => member.Key == requestedMember.Key && member.Path == requestedMember.Path) is { } member)
+        if (IsVisible && _requestedMember is { } requestedMember && _members.FirstOrDefault(member => member.Key == requestedMember.Key) is { } member)
         {
             _requestedMember = null;
             Find(member);
@@ -591,10 +611,10 @@ internal sealed partial class MembersStep : InspectorStep
 
     private IEnumerable<InspectorRow> CreateRows(IReadOnlyList<MemberRow> members)
     {
-        var pinnedKeys = _pinnedMembers.Current.Members;
+        var pinnedMembers = _pinnedMembers.Current.Find(members).ToHashSet();
         foreach (var member in members)
         {
-            member.IsPinned = pinnedKeys.Contains(member.Key);
+            member.IsPinned = pinnedMembers.Contains(member);
         }
 
         var foundMembers = SearchText.Length == 0 ? members : members.Where(IsFound).ToArray();
@@ -643,7 +663,17 @@ internal sealed partial class MembersStep : InspectorStep
     /// <remarks>A member with an unknown or a long time delays each later request, therefore the window reads it after the visible rows and the details. A search requires all values at once.</remarks>
     private bool CanRead(MemberRow member)
     {
-        return State is not StepState.Preparing || SearchText.Length > 0 || (_isPreparingHiddenRows ? !_memberReader.IsSlow(member) : _memberReader.IsFast(member));
+        if (SearchText.Length > 0)
+        {
+            return true;
+        }
+
+        if (State is not StepState.Preparing)
+        {
+            return !IsYielding;
+        }
+
+        return _isPreparingHiddenRows ? !_memberReader.IsSlow(member) : _memberReader.IsFast(member);
     }
 
     // The next object replaces the step in the state Replaced, and its last content remains until then

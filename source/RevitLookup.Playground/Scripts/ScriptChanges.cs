@@ -25,22 +25,23 @@ namespace RevitLookup.Playground.Scripts;
 ///     Represents the transactions of one script.
 /// </summary>
 /// <param name="revit">The Revit with the document.</param>
+/// <param name="document">The document of the script, or <see langword="null" /> if no document is open.</param>
 /// <param name="onFailure">The method that receives the messages about the rejected transactions.</param>
-internal sealed class ScriptChanges(EmulatedRevit revit, Action<FailureOutput> onFailure)
+internal sealed class ScriptChanges(EmulatedRevit revit, SampleDocument? document, Action<FailureOutput> onFailure)
 {
     private const string TransactionName = "Edit parameters";
 
     private readonly Stack<(SampleElement Element, SampleParameter Parameter, SampleValue PreviousValue)> _changes = [];
 
     /// <summary>
-    ///     Finds an element of the open document.
+    ///     Finds an element of the document.
     /// </summary>
     /// <param name="elementId">The ID of the element.</param>
     /// <returns>The element.</returns>
     /// <exception cref="ArgumentException">The document has no element with the ID.</exception>
     public SampleElement FindElement(long elementId)
     {
-        return revit.Session.Document?.FindElement(elementId) ?? throw new ArgumentException($"The document has no element '{elementId.ToString(CultureInfo.InvariantCulture)}'.");
+        return document?.FindElement(elementId) ?? throw new ArgumentException($"The document has no element '{elementId.ToString(CultureInfo.InvariantCulture)}'.");
     }
 
     /// <summary>
@@ -50,7 +51,7 @@ internal sealed class ScriptChanges(EmulatedRevit revit, Action<FailureOutput> o
     /// <returns>The elements in the order of the document.</returns>
     public IReadOnlyList<SampleElement> GetElements(string category)
     {
-        return revit.Session.Document is { } document ? [..document.GetElements(category)] : [];
+        return document is null ? [] : [..document.GetElements(category)];
     }
 
     /// <summary>

@@ -27,6 +27,7 @@ public sealed record FindElementsRequest
     /// <summary>
     ///     Gets or initializes the text that the name of the element contains, or <see langword="null" /> for any name.
     /// </summary>
+    /// <remarks>The name of a view contains its type, for example <c>Floor Plan: Level 1</c>.</remarks>
     public string? Text { get; init; }
 
     /// <summary>
