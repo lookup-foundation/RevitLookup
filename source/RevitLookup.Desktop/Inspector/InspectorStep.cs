@@ -154,7 +154,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the step waits for the content.
     /// </summary>
-    protected bool IsLoading => _loading is not null;
+    public bool IsLoading => _loading is not null;
 
     /// <summary>
     ///     Gets the visible rows.
