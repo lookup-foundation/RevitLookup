@@ -21,6 +21,19 @@ using RevitLookup.Threading;
 
 namespace RevitLookup.Benchmarks;
 
+// BenchmarkDotNet v0.15.8, Linux CachyOS
+// AMD Ryzen 9 9950X3D 0.62GHz, 1 CPU, 32 logical and 16 physical cores
+// .NET SDK 11.0.101
+//   [Host] : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
+//
+// Job=InProcess  Toolchain=InProcessEmitToolchain
+//
+// | Method | CallDepth | Mean      | Error     | StdDev    | Gen0   | Gen1   | Allocated |
+// |------- |---------- |----------:|----------:|----------:|-------:|-------:|----------:|
+// | Record | 20        |  6.070 us | 0.0294 us | 0.0261 us | 0.2670 |      - |  13.14 KB |
+// | Record | 60        | 10.945 us | 0.1795 us | 0.1591 us | 0.5035 | 0.0153 |  25.21 KB |
+// | Record | 120       | 17.669 us | 0.0808 us | 0.0756 us | 0.8545 | 0.0305 |  43.32 KB |
+
 /// <summary>
 ///     Measures the time that the handler of an event takes on the Revit thread.
 /// </summary>
