@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   compile:
@@ -33,9 +34,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'nuget.config') }}
           restore-keys: ${{ runner.os }}-nuget-
 
       - name: Compile and test
         run: dotnet run -c Release -- compile test
         working-directory: "build"
+        env:
+          NuGetPackageSourceCredentials_lookup-foundation: Username=token;Password=${{ github.token }}

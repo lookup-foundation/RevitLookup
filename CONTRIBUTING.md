@@ -45,9 +45,25 @@ Neither requires Revit: the build downloads the Revit API from NuGet.
 - [.NET SDK](https://dotnet.microsoft.com/download) — the build and the tests. [global.json](global.json) selects the version.
 - [JetBrains Rider](https://www.jetbrains.com/rider/) or [Visual Studio](https://visualstudio.microsoft.com/) — editing and debugging.
 - [The tools of Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites) — only for [publishing the window and the command line](#native-aot).
+- A GitHub account — the [package source](#package-source).
 - Revit on Windows — only for [running the add-in](#running-the-add-in).
 
 The build for Revit 2021–2024 needs no .NET Framework installation.
+
+### Package source
+
+GitHub Packages stores [LookupEngine](https://github.com/lookup-foundation/LookupEngine) and requires a token.
+
+1. Create a [personal access token](https://github.com/settings/tokens/new?scopes=read:packages) with the `read:packages` scope.
+2. Add the token to the package source with your GitHub user name:
+
+   ```shell
+   dotnet nuget update source lookup-foundation --username <user name> --password <token>
+   ```
+
+   On Linux and macOS, add the `--store-password-in-clear-text` option.
+
+NuGet stores the token in the settings of your account, outside the repository.
 
 ## Repository layout
 
@@ -187,6 +203,7 @@ The [guide of the released version](https://github.com/lookup-foundation/RevitLo
 | Symptom                                                                          | Fix                                                                                                                                         |
 |----------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
 | `A compatible .NET SDK was not found`                                            | Install the SDK version that [global.json](global.json) selects.                                                                            |
+| `error NU1301` with `401 (Unauthorized)` for `nuget.pkg.github.com`              | Add your token to the [package source](#package-source).                                                                                    |
 | `The target Revit version cannot be resolved` for a build or a test of a project | Run the command for the solution, or add the version to the configuration: `-c Debug.R27`.                                                  |
 | A test reports a reference that you removed                                      | The files of another version of Revit are out of date. Run the [build pipeline](#build-pipeline) or delete the `obj` folder of the project. |
 | `warning : Method … not found in merged type`                                    | Ignore the warning: ILRepack prints it for the add-in of Revit 2021–2026, and the merged assembly contains the method.                      |
