@@ -32,6 +32,19 @@ public sealed record InspectedMember
     public required string Name { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the group of a parameter in the language of Revit, or <see langword="null" /> for another member.
+    /// </summary>
+    public string? Group { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the identifier of a parameter in the Revit API, for example <c>CURVE_ELEM_LENGTH</c>.
+    /// </summary>
+    /// <value>
+    ///     The name in the enumeration <c>BuiltInParameter</c>, or <see langword="null" /> for a shared parameter, a project parameter, a family parameter, and another member.
+    /// </value>
+    public string? BuiltInParameter { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the full name of the class that declares the member.
     /// </summary>
     public required string DeclaringType { get; init; }
