@@ -13,7 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Search;
+using RevitLookup.Contracts.Tree;
 
 namespace RevitLookup.Playground.Tests.Search;
 
@@ -88,6 +90,59 @@ internal sealed class EmulatedSearchTests
         {
             await Assert.That(byName.TotalCount).IsGreaterThan(0);
             await Assert.That(byBuiltInParameter.TotalCount).IsEqualTo(byName.TotalCount);
+        }
+    }
+
+    [Test]
+    [Arguments("OST_Walls", "Walls")]
+    [Arguments("OST_Doors", "Doors")]
+    public async Task Find_BuiltInCategory_EqualsGroupOfTree(string builtInCategory, string groupName, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var roots = await connection.Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken);
+        var group = roots.Rows.Single(row => row.Name == groupName);
+
+        // Act
+        var result = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = builtInCategory, Conditions = [], Skip = 0, Take = int.MaxValue }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects.Select(static item => item.Element!.ElementId)).IsEquivalentTo(await ReadElementIdsAsync(group));
+
+        return;
+
+        async Task<IEnumerable<long>> ReadElementIdsAsync(TreeRow row)
+        {
+            var children = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = row.RowId, Skip = 0, Take = int.MaxValue }, cancellationToken);
+            var elements = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [.. children.Rows.Where(static child => child.ChildCount == 0).Select(static child => child.ObjectId!)] }, cancellationToken);
+            var elementIds = elements.Objects.Select(static item => item.Element!.ElementId).ToList();
+
+            foreach (var child in children.Rows.Where(static child => child.ChildCount > 0))
+            {
+                elementIds.AddRange(await ReadElementIdsAsync(child));
+            }
+
+            return elementIds;
+        }
+    }
+
+    [Test]
+    [Arguments("Length", 411)]
+    [Arguments("CURVE_ELEM_LENGTH", 411)]
+    [Arguments("ROOM_AREA_UNKNOWN", 0)]
+    public async Task Find_Parameter_ReturnsElementsThatHaveIt(string parameter, int minimumCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var result = await connection.Client.Search.FindAsync(new FindElementsRequest { Parameter = parameter, Conditions = [], Skip = 0, Take = 0 }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.TotalCount).IsGreaterThanOrEqualTo(minimumCount);
+            await Assert.That(result.Objects).IsEmpty();
         }
     }
 

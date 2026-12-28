@@ -66,6 +66,112 @@ internal sealed class EmulatedToolsTests
     }
 
     [Test]
+    [Arguments(2021, 3343, 1078, "SpecTypeId,SymbolTypeId,UnitTypeId")]
+    [Arguments(2027, 3846, 1222, "DisciplineTypeId,GroupTypeId,ParameterTypeId,SpecTypeId,SymbolTypeId,UnitTypeId")]
+    public async Task GetIdentifiers_RevitVersion_ReturnsItsNames(int revitVersion, int expectedParameterCount, int expectedCategoryCount, string expectedClasses, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken, revitVersion);
+
+        // Act
+        var result = await connection.Client.Tools.GetIdentifiersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((result.Classes[0].Name, result.Classes[0].Identifiers.Count)).IsEqualTo(("BuiltInParameter", expectedParameterCount));
+            await Assert.That((result.Classes[1].Name, result.Classes[1].Identifiers.Count)).IsEqualTo(("BuiltInCategory", expectedCategoryCount));
+            await Assert.That(string.Join(",", result.Classes.Skip(2).Select(static item => item.Name))).IsEqualTo(expectedClasses);
+            await Assert.That(result.Classes.SelectMany(static item => item.Identifiers).All(static identifier => identifier.Label is null)).IsTrue();
+        }
+    }
+
+    [Test]
+    [Arguments("BuiltInParameter", "ALL_MODEL_MARK", "-1001203", "Mark")]
+    [Arguments("BuiltInParameter", "DOOR_NUMBER", "-1001203", "Mark")]
+    [Arguments("BuiltInParameter", "INVALID", "-1", null)]
+    [Arguments("BuiltInCategory", "OST_Walls", "-2000011", "Walls")]
+    [Arguments("UnitTypeId", "Millimeters", "autodesk.unit.unit:millimeters-1.0.0", "Millimeters")]
+    [Arguments("SpecTypeId", "Boolean.YesNo", "autodesk.spec.aec:yesNo-1.0.0", "Yes/No")]
+    public async Task ReadIdentifiers_Class_ReturnsValuesAndLabels(string className, string name, string expectedValue, string? expectedLabel, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var result = await connection.Client.Tools.ReadIdentifiersAsync(new ReadIdentifiersRequest { Class = className }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Identifiers.Single(identifier => identifier.Name == name)).IsEqualTo(new ApiIdentifier { Name = name, Value = expectedValue, Label = expectedLabel });
+    }
+
+    [Test]
+    public async Task ReadIdentifiers_UnknownClass_IsNotFound(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Tools.ReadIdentifiersAsync(new ReadIdentifiersRequest { Class = "PostableCommand" }, cancellationToken));
+
+        // Assert
+        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = "PostableCommand" });
+    }
+
+    [Test]
+    [Arguments("BuiltInParameter.ALL_MODEL_MARK", "Autodesk.Revit.DB.Parameter", "Mark")]
+    [Arguments("BuiltInCategory.OST_Walls", "Autodesk.Revit.DB.Category", "Walls")]
+    [Arguments("UnitTypeId.Millimeters", "Autodesk.Revit.DB.ForgeTypeId", "Millimeters")]
+    [Arguments("SpecTypeId.Boolean.YesNo", "Autodesk.Revit.DB.ForgeTypeId", "Boolean.YesNo")]
+    public async Task Open_Identifier_ReturnsItsObject(string path, string expectedType, string expectedName, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var result = await connection.OpenAsync(path, cancellationToken);
+
+        // Assert
+        await Assert.That((result.Type, result.Name, result.Path)).IsEqualTo((expectedType, expectedName, path));
+    }
+
+    [Test]
+    public async Task Open_IdentifierWithoutObject_IsNotFound(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.OpenAsync("BuiltInCategory.INVALID", cancellationToken));
+
+        // Assert
+        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = "BuiltInCategory.INVALID" });
+    }
+
+    [Test]
+    [Arguments("BuiltInParameter.ALL_MODEL_MARK", false)]
+    [Arguments("UnitTypeId.Millimeters", true)]
+    public async Task Open_IdentifierWithoutDocument_RequiresItOnlyForParametersAndCategories(string path, bool canOpen, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.IsDocumentOpen = false;
+
+        // Act
+        Func<Task> open = () => connection.OpenAsync(path, cancellationToken);
+
+        // Assert
+        if (canOpen)
+        {
+            await Assert.That(open).ThrowsNothing();
+        }
+        else
+        {
+            await Assert.That(await ContractAssertions.AssertRejectedAsync(open)).IsEqualTo(new DocumentClosedError());
+        }
+    }
+
+    [Test]
     public async Task GetConfiguration_ReturnsFilesInTheFormatOfRevit(CancellationToken cancellationToken)
     {
         // Arrange

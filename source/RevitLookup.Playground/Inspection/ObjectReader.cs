@@ -235,7 +235,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             }
         }
 
-        return session.Roots.FirstOrDefault(root => root.Key == key);
+        return session.Roots.FirstOrDefault(root => root.Key == key) ?? session.Identifiers.Find(key, session.Document);
     }
 
     private OpenObject Follow(OpenObject start, IEnumerable<PathPart> parts)

@@ -285,6 +285,18 @@ internal sealed class RevitIniEditorTests : IDisposable
         }
 
         /// <inheritdoc />
+        public Task<GetIdentifiersResult> GetIdentifiersAsync(CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task<IdentifierClass> ReadIdentifiersAsync(ReadIdentifiersRequest request, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
         public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
         {
             return Task.FromResult(configuration);

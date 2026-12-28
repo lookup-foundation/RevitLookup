@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using static RevitLookup.Playground.Model.SampleValues;
+
 namespace RevitLookup.Playground.Model.Elements;
 
 /// <summary>
@@ -121,6 +123,34 @@ internal sealed record SampleCategory(string Name, string BuiltInCategory, strin
     public int GetTypeIndex(int index)
     {
         return index % 3 == 0 ? 0 : index * 7 % 13 * TypeNames.Count / 13;
+    }
+
+    /// <summary>
+    ///     Creates the object of the category.
+    /// </summary>
+    /// <param name="document">The document with the elements.</param>
+    /// <param name="key">The path that finds the object from any other one, or <see langword="null" /> if only a member returns it.</param>
+    /// <returns>The object.</returns>
+    public SampleObject CreateObject(SampleDocument document, string? key = null)
+    {
+        return new SampleObject("Autodesk.Revit.DB.Category", Name)
+        {
+            Key = key,
+            Values = memberName => memberName switch
+            {
+                "Name" => Name,
+                "BuiltInCategory" => Enumeration(BuiltInCategory),
+                "Id" => new SampleObject("Autodesk.Revit.DB.ElementId", BuiltInCategory),
+                "CategoryType" => Enumeration(Name is "Grids" or "Levels" ? "Annotation" : "Model"),
+                "Material" => NullObject,
+                "HasMaterialQuantities" => HasLevel,
+                "LineColor" => Color("#000000"),
+                "Parent" => NullObject,
+                "IsVisibleInUI" or "IsCuttable" or "IsValid" or "AllowsBoundParameters" => true,
+                "GetElements" => Collection(document.GetElements(Name)),
+                _ => null
+            }
+        };
     }
 
     private static SampleCategory LargestCategory => field ??= All.MaxBy(static category => category.ElementCount)!;
