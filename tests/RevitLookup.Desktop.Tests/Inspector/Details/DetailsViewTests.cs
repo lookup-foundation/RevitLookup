@@ -33,6 +33,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -325,7 +326,7 @@ internal sealed class DetailsViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var layers = ((CompoundStructurePreview)GetWall(desktop).CreatePreview()!).Layers;
+        var layers = ((CompoundStructurePreview)GetWall(desktop).CreatePreview(ProjectUnits.Metric)!).Layers;
 
         // Act
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
@@ -381,7 +382,7 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var material = GetDocument(desktop).GetElements("Materials")[0];
-        var color = (ColorPreview)material.CreatePreview()!;
+        var color = (ColorPreview)material.CreatePreview(ProjectUnits.Metric)!;
 
         // Act
         var window = await OpenAsync(desktop, material, cancellationToken);
@@ -419,7 +420,7 @@ internal sealed class DetailsViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var layer = ((CompoundStructurePreview)GetWall(desktop).CreatePreview()!).Layers[0];
+        var layer = ((CompoundStructurePreview)GetWall(desktop).CreatePreview(ProjectUnits.Metric)!).Layers[0];
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
 
         // Act

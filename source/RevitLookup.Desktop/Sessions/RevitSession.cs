@@ -48,6 +48,12 @@ internal sealed class RevitSession
     public event EventHandler? ModelChanged;
 
     /// <summary>
+    ///     An event that is raised when the units of an open document change.
+    /// </summary>
+    /// <remarks>The thread of the connection raises the event.</remarks>
+    public event EventHandler? UnitsChanged;
+
+    /// <summary>
     ///     Gets the year in the name of the Revit version.
     /// </summary>
     public string RevitVersion => Revit.RevitVersion;
@@ -156,6 +162,14 @@ internal sealed class RevitSession
     public void ReportModelChange()
     {
         ModelChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    ///     Reports a change of the units of a document.
+    /// </summary>
+    public void ReportUnitsChange()
+    {
+        UnitsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 
 namespace RevitLookup.Desktop.Tests;
 
@@ -72,6 +73,12 @@ internal sealed class DirectInspection(IInspection inspection) : IInspection
         PreviewRequestCount++;
 
         return DirectRequest.SendAsync(() => inspection.GetPreviewAsync(request, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken)
+    {
+        return DirectRequest.SendAsync(() => inspection.ConvertAsync(request, cancellationToken));
     }
 
     /// <inheritdoc />

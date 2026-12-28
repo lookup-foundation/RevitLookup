@@ -73,7 +73,7 @@ internal sealed record LayerItem
             Function = layer.Function,
             Color = Avalonia.Media.Color.TryParse(layer.Color, out var color) ? color : null,
             Width = layer.WidthMillimeters,
-            Detail = layer.WidthMillimeters > 0 ? $"{NumberText.Format(layer.WidthMillimeters, decimalDigitCount)} mm" : layer.Function
+            Detail = layer.WidthMillimeters > 0 ? NumberText.Round(layer.Width, layer.Width.Text, decimalDigitCount) : layer.Function
         };
     }
 }

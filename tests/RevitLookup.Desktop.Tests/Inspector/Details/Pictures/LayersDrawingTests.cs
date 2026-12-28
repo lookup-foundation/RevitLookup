@@ -17,6 +17,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Playground.Model.Units;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details.Pictures;
@@ -93,9 +94,11 @@ internal sealed class LayersDrawingTests
     // Without a color of the layer and a brush for its frame, only the labels are visible
     private static LayersDrawing CreateDrawing(double thickness, string font)
     {
+        var width = ProjectUnits.Metric.Convert(SampleQuantity.FromMillimeters(thickness));
+
         return new LayersDrawing
         {
-            Picture = LayersPicture.Create([new CompoundStructureLayer { Function = "Structure", WidthMillimeters = thickness }], decimalDigitCount: null),
+            Picture = LayersPicture.Create(new CompoundStructurePreview { Layers = [new CompoundStructureLayer { Function = "Structure", WidthMillimeters = thickness, Width = width }], Width = width }, decimalDigitCount: null),
             LabelBrush = Brushes.Red,
             [TextElement.FontFamilyProperty] = new FontFamily(font)
         };

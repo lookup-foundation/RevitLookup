@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Playground.Model.Units;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details;
@@ -34,30 +35,6 @@ internal sealed class DetailsContentTests
         Type = "System.Collections.Generic.List`1[Autodesk.Revit.DB.ElementId]",
         BaseTypes = ["System.Object"],
         Actions = []
-    };
-
-    // The difference of the first coordinates is 900.299999999988 in the type double
-    private static readonly ShapePreview Box = new()
-    {
-        ShapeKind = ShapeKind.BoundingBox,
-        DocumentId = "d:1",
-        Path = "875211",
-        Points =
-        [
-            new ShapePoint { XMillimeters = 100_000.1, YMillimeters = 0, ZMillimeters = -50 },
-            new ShapePoint { XMillimeters = 100_900.4, YMillimeters = 200.25, ZMillimeters = 2050 }
-        ],
-        Triangles = [],
-        Lines = []
-    };
-
-    private static readonly RoomBoundaryPreview Room = new() { Loops = [CreateSquare(Math.Sqrt(47_641_234))] };
-
-    private static readonly SheetPreview Sheet = new()
-    {
-        WidthMillimeters = 279.4,
-        HeightMillimeters = 215.875,
-        Viewports = [new SheetViewport { Name = "Level 1", XMillimeters = 10, YMillimeters = 10, WidthMillimeters = 100, HeightMillimeters = 100 }]
     };
 
     private const string DoubleType = "System.Double";
@@ -81,12 +58,15 @@ internal sealed class DetailsContentTests
 
     public static IEnumerable<Func<(ObjectPreview Preview, PreviewKind Kind, int? DecimalDigitCount, string[] Facts)>> GetPreviews()
     {
-        yield return static () => (Box, PreviewKind.Shape, null, ["Bounding box: 900.3 × 200.25 × 2100 mm"]);
-        yield return static () => (Box, PreviewKind.Shape, 0, ["Bounding box: 900 × 200 × 2100 mm (900.3 × 200.25 × 2100 mm)"]);
-        yield return static () => (Room, PreviewKind.RoomBoundary, null, ["Area: 47.641234 m²", "Segments: 4"]);
-        yield return static () => (Room, PreviewKind.RoomBoundary, 2, ["Area: 47.64 m² (47.641234 m²)", "Segments: 4"]);
-        yield return static () => (Sheet, PreviewKind.Sheet, null, ["Size: 279.4 × 215.875 mm", "Views: 1"]);
-        yield return static () => (Sheet, PreviewKind.Sheet, 2, ["Size: 279.4 × 215.88 mm (279.4 × 215.875 mm)", "Views: 1"]);
+        yield return static () => (CreateBox(ProjectUnits.Metric), PreviewKind.Shape, null, ["Bounding box: 900.3 × 200.25 × 2100 mm"]);
+        yield return static () => (CreateBox(ProjectUnits.Metric), PreviewKind.Shape, 0, ["Bounding box: 900 × 200 × 2100 mm (900.3 × 200.25 × 2100 mm)"]);
+        yield return static () => (CreateBox(ProjectUnits.Imperial), PreviewKind.Shape, 0, ["Bounding box: 2' - 11 7/16\" × 0' - 7 7/8\" × 6' - 10 11/16\""]);
+        yield return static () => (CreateRoom(ProjectUnits.Metric), PreviewKind.RoomBoundary, null, ["Area: 47.641234 m²", "Segments: 4"]);
+        yield return static () => (CreateRoom(ProjectUnits.Metric), PreviewKind.RoomBoundary, 2, ["Area: 47.64 m² (47.641234 m²)", "Segments: 4"]);
+        yield return static () => (CreateRoom(ProjectUnits.Imperial), PreviewKind.RoomBoundary, 2, ["Area: 512.81 SF (512.805974917505 SF)", "Segments: 4"]);
+        yield return static () => (CreateSheet(ProjectUnits.Metric), PreviewKind.Sheet, null, ["Size: 279.4 × 215.875 mm", "Views: 1"]);
+        yield return static () => (CreateSheet(ProjectUnits.Metric), PreviewKind.Sheet, 2, ["Size: 279.4 × 215.88 mm (279.4 × 215.875 mm)", "Views: 1"]);
+        yield return static () => (CreateSheet(ProjectUnits.Imperial), PreviewKind.Sheet, 2, ["Size: 0' - 11\" × 0' - 8 1/2\"", "Views: 1"]);
     }
 
     [Test]
@@ -101,38 +81,58 @@ internal sealed class DetailsContentTests
     }
 
     [Test]
-    [Arguments(1.0, null, new[] { "Length: 304.8 mm", "Area: 0.09290304 m²", "Volume: 0.028316846592 m³", "Angle: 57.2957795130823°" })]
-    [Arguments(1.0, 3, new[] { "Length: 304.8 mm", "Area: 0.093 m²", "Volume: 0.028 m³", "Angle: 57.296°" })]
-    [Arguments(0.0005233832795, 2, new[] { "Length: 0.16 mm", "Area: 4.9E-05 m²", "Volume: 1.5E-05 m³", "Angle: 0.03°" })]
-    [Arguments(0.0, null, new string[0])]
-    [Arguments(double.NaN, null, new string[0])]
-    [Arguments(double.PositiveInfinity, null, new string[0])]
-    public async Task Create_Number_ConvertsItFromInternalUnits(double number, int? decimalDigitCount, string[] conversions)
+    [Arguments(UnitSystem.Metric, null, new[] { "Length: 304.8 mm", "Area: 0.09290304 m²", "Volume: 0.028316846592 m³", "Angle: 57.2957795130823°" })]
+    [Arguments(UnitSystem.Metric, 3, new[] { "Length: 304.8 mm", "Area: 0.093 m² (0.09290304 m²)", "Volume: 0.028 m³ (0.028316846592 m³)", "Angle: 57.296° (57.2957795130823°)" })]
+    [Arguments(UnitSystem.Imperial, 3, new[] { "Length: 1' - 0\"", "Area: 1 SF", "Volume: 1 CF", "Angle: 57.296° (57.2957795130823°)" })]
+    public async Task Create_Number_ShowsItsMeanings(UnitSystem unitSystem, int? decimalDigitCount, string[] conversions)
     {
+        // Arrange
+        var units = ProjectUnits.Select(unitSystem, document: null);
+        var supplement = new DetailsSupplement
+        {
+            Conversions = new ConvertNumberResult
+            {
+                Length = units.Convert(new SampleQuantity(1, QuantityKind.Length)),
+                Area = units.Convert(new SampleQuantity(1, QuantityKind.Area)),
+                Volume = units.Convert(new SampleQuantity(1, QuantityKind.Volume)),
+                Angle = units.Convert(new SampleQuantity(1, QuantityKind.Angle))
+            }
+        };
+
         // Act
-        var content = Create(CreateMember(new NumberValue { Value = number, Text = "" }) with { ReturnType = DoubleType }, decimalDigitCount);
+        var content = DetailsContent.Create(CreateNumber(1, DoubleType), supplement, decimalDigitCount);
 
         // Assert
-        await Assert.That(content.Conversions.Select(fact => $"{fact.Name}: {fact.Text}")).IsEquivalentTo(conversions, CollectionOrdering.Matching);
+        await Assert.That(content.Conversions.Select(FormatRounded)).IsEquivalentTo(conversions, CollectionOrdering.Matching);
     }
 
     [Test]
-    public async Task Create_RoundedConversion_HasCompleteTextOfRoundedRows()
+    public async Task Create_NumberBeforeResponse_HasPlacesForItsMeanings()
     {
         // Act
-        var content = Create(CreateMember(new NumberValue { Value = 1, Text = "1" }) with { ReturnType = DoubleType }, decimalDigitCount: 2);
+        var pendingContent = DetailsContent.Create(CreateNumber(1, DoubleType), supplement: null, decimalDigitCount: null);
+        var failedContent = DetailsContent.Create(CreateNumber(1, DoubleType), DetailsSupplement.Empty, decimalDigitCount: null);
 
         // Assert
-        await Assert.That(content.Conversions.Select(fact => fact.CompleteText)).IsEquivalentTo([null, "0.09290304 m²", "0.028316846592 m³", "57.2957795130823°"], CollectionOrdering.Matching);
+        await Assert.That(pendingContent.Conversions.Select(static fact => (fact.Name, fact.Text))).IsEquivalentTo([("Length", null), ("Area", null), ("Volume", null), ("Angle", (string?)null)], CollectionOrdering.Matching);
+        await Assert.That(failedContent.Conversions).IsEmpty();
     }
 
     [Test]
-    public async Task Create_Integer_HasNoConversions()
+    [Arguments(0.0, DoubleType)]
+    [Arguments(double.NaN, DoubleType)]
+    [Arguments(double.PositiveInfinity, DoubleType)]
+    [Arguments(5.0, "System.Int32")]
+    public async Task HasUnreadData_NumberWithoutOtherMeanings_IsFalse(double number, string type)
     {
+        // Arrange
+        var subject = CreateNumber(number, type);
+
         // Act
-        var content = Create(CreateMember(new NumberValue { Value = 5, Text = "5" }) with { ReturnType = "System.Int32" });
+        var content = DetailsContent.Create(subject, supplement: null, decimalDigitCount: null);
 
         // Assert
+        await Assert.That(subject.HasUnreadData).IsFalse();
         await Assert.That(content.Conversions).IsEmpty();
     }
 
@@ -224,30 +224,22 @@ internal sealed class DetailsContentTests
     }
 
     [Test]
-    public async Task Create_BoundaryWithHole_SubtractsItsArea()
-    {
-        // Act
-        var picture = (BoundaryPicture)Picture.Create(new RoomBoundaryPreview { Loops = [CreateSquare(10_000), CreateSquare(2_000)] }, InspectedObject, decimalDigitCount: null)!;
-
-        // Assert
-        await Assert.That(picture.SquareMeters).IsEqualTo(96).Within(1e-9);
-    }
-
-    [Test]
-    [Arguments(null, "212.95 mm", new[] { "Concrete: 200.25 mm", "Gypsum: 12.7 mm", "By category: Membrane" })]
-    [Arguments(0, "213 mm", new[] { "Concrete: 200 mm", "Gypsum: 13 mm", "By category: Membrane" })]
-    public async Task Create_Layers_RoundsTheirThickness(int? decimalDigitCount, string expectedThickness, string[] expectedLayers)
+    [Arguments(UnitSystem.Metric, null, "212.95 mm", new[] { "Concrete: 200.25 mm", "Gypsum: 12.7 mm", "By category: Membrane" })]
+    [Arguments(UnitSystem.Metric, 0, "213 mm", new[] { "Concrete: 200 mm", "Gypsum: 13 mm", "By category: Membrane" })]
+    [Arguments(UnitSystem.Imperial, 0, "0' - 8 3/8\"", new[] { "Concrete: 0' - 7 7/8\"", "Gypsum: 0' - 0 1/2\"", "By category: Membrane" })]
+    public async Task Create_Layers_RoundsTheirThickness(UnitSystem unitSystem, int? decimalDigitCount, string expectedThickness, string[] expectedLayers)
     {
         // Arrange
+        var units = ProjectUnits.Select(unitSystem, document: null);
         CompoundStructureLayer[] layers =
         [
-            new() { Function = "Structure", Material = "Concrete", Color = "#808080", WidthMillimeters = 200.25 },
-            new() { Function = "Finish1", Material = "Gypsum", Color = "#F5F5F5", WidthMillimeters = 12.7 },
-            new() { Function = "Membrane", WidthMillimeters = 0 }
+            new() { Function = "Structure", Material = "Concrete", Color = "#808080", WidthMillimeters = 200.25, Width = units.Convert(SampleQuantity.FromMillimeters(200.25)) },
+            new() { Function = "Finish1", Material = "Gypsum", Color = "#F5F5F5", WidthMillimeters = 12.7, Width = units.Convert(SampleQuantity.FromMillimeters(12.7)) },
+            new() { Function = "Membrane", WidthMillimeters = 0, Width = units.Convert(SampleQuantity.FromMillimeters(0)) }
         ];
 
         var inspectedObject = CreateObject(PreviewKind.CompoundStructure);
-        var supplement = new DetailsSupplement { Object = inspectedObject, Preview = new CompoundStructurePreview { Layers = layers } };
+        var supplement = new DetailsSupplement { Object = inspectedObject, Preview = new CompoundStructurePreview { Layers = layers, Width = units.Convert(SampleQuantity.FromMillimeters(212.95)) } };
         var member = CreateMember(new ObjectValue { ObjectId = "1", Text = "CompoundStructure" });
 
         // Act
@@ -270,7 +262,7 @@ internal sealed class DetailsContentTests
     public async Task Create_StructureWithoutLayers_HasNoPicture()
     {
         // Act
-        var picture = Picture.Create(new CompoundStructurePreview { Layers = [] }, InspectedObject, decimalDigitCount: null);
+        var picture = Picture.Create(new CompoundStructurePreview { Layers = [], Width = ProjectUnits.Metric.Convert(SampleQuantity.FromMillimeters(0)) }, InspectedObject, decimalDigitCount: null);
 
         // Assert
         await Assert.That(picture).IsNull();
@@ -342,7 +334,7 @@ internal sealed class DetailsContentTests
         var content = DetailsContent.Create(new ObjectSubject { Object = CreateObject(previewKind) }, new DetailsSupplement { Preview = preview }, decimalDigitCount);
 
         // Assert
-        await Assert.That(content.Facts.Select(static fact => fact.CompleteText is null ? $"{fact.Name}: {fact.Text}" : $"{fact.Name}: {fact.Text} ({fact.CompleteText})")).IsEquivalentTo(facts, CollectionOrdering.Matching);
+        await Assert.That(content.Facts.Select(FormatRounded)).IsEquivalentTo(facts, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -396,6 +388,49 @@ internal sealed class DetailsContentTests
             State = MemberState.Evaluated,
             Value = value
         };
+    }
+
+    private static MemberSubject CreateNumber(double number, string type)
+    {
+        var member = CreateMember(new NumberValue { Value = number, Text = "" }) with { ReturnType = type };
+
+        return new MemberSubject { ObjectId = "1", Member = member, Declaration = member };
+    }
+
+    private static ShapePreview CreateBox(ProjectUnits units)
+    {
+        return new ShapePreview
+        {
+            ShapeKind = ShapeKind.BoundingBox,
+            DocumentId = "d:1",
+            Path = "875211",
+            Points = [new ShapePoint { XMillimeters = 0, YMillimeters = 0, ZMillimeters = 0 }, new ShapePoint { XMillimeters = 900.3, YMillimeters = 200.25, ZMillimeters = 2100 }],
+            Triangles = [],
+            Lines = [],
+            Size = [units.Convert(SampleQuantity.FromMillimeters(900.3)), units.Convert(SampleQuantity.FromMillimeters(200.25)), units.Convert(SampleQuantity.FromMillimeters(2100))]
+        };
+    }
+
+    private static RoomBoundaryPreview CreateRoom(ProjectUnits units)
+    {
+        return new RoomBoundaryPreview { Loops = [CreateSquare(7000)], Area = units.Convert(SampleQuantity.FromSquareMeters(47.641234)) };
+    }
+
+    private static SheetPreview CreateSheet(ProjectUnits units)
+    {
+        return new SheetPreview
+        {
+            WidthMillimeters = 279.4,
+            HeightMillimeters = 215.875,
+            Width = units.Convert(SampleQuantity.FromMillimeters(279.4)),
+            Height = units.Convert(SampleQuantity.FromMillimeters(215.875)),
+            Viewports = [new SheetViewport { Name = "Level 1", XMillimeters = 10, YMillimeters = 10, WidthMillimeters = 100, HeightMillimeters = 100 }]
+        };
+    }
+
+    private static string FormatRounded(Fact fact)
+    {
+        return fact.CompleteText is null ? $"{fact.Name}: {fact.Text}" : $"{fact.Name}: {fact.Text} ({fact.CompleteText})";
     }
 
     private static BoundaryLoop CreateSquare(double size)

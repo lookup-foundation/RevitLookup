@@ -74,7 +74,7 @@ internal static class DetailsExtensions
             return window.WaitAsync(() => inspector.Details is { Content: { } content, ReadCommand.IsRunning: false } details
                 && details.Source == (inspector.CurrentStep!.SelectedRow is MemberRow or ItemRow ? inspector.CurrentStep.SelectedRow : (object)inspector.CurrentStep)
                 && content.Picture is not PendingPicture
-                && content.Facts.All(fact => fact.Text is not null), cancellationToken);
+                && content.Facts.Concat(content.Conversions).All(fact => fact.Text is not null), cancellationToken);
         }
     }
 }

@@ -28,6 +28,8 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Explorer;
@@ -138,9 +140,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="requests">The requests of this view model.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="descriptions">The descriptions of the objects.</param>
+    /// <param name="generalSettings">The settings with the units of the values.</param>
     /// <param name="timeProvider">The clock of the search delay.</param>
     /// <param name="logger">The logger of the failed requests.</param>
-    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, ITools tools, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
+    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, ITools tools, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
     {
         _section = section;
         _selection = selection;
@@ -150,7 +153,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _timeProvider = timeProvider;
         _logger = logger;
         _reader = new ExplorerReader(section, tree, descriptions, requests, openObjects);
-        _objectReader = new ObjectReader(inspection, tools, selection, requests, openObjects, descriptions);
+        _objectReader = new ObjectReader(inspection, tools, selection, requests, openObjects, descriptions, generalSettings);
         _pathReader = new PathReader(_objectReader, openObjects, session);
         _documentIds = GetDocumentIds();
 

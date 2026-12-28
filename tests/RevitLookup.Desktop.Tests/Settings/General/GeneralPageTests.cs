@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
@@ -42,6 +43,7 @@ internal sealed class GeneralPageTests
         // Act
         window.FindVisible<ListBox>().Single(list => list.Classes.Contains("tiles")).SelectedIndex = 2;
         FindSegmented(window, "Background").SelectedIndex = 3;
+        FindSegmented(window, "Unit system").SelectedIndex = 2;
         FindSegmented(window, "Rounding").SelectedIndex = 2;
         foreach (var toggle in window.FindVisible<ToggleSwitch>())
         {
@@ -57,6 +59,7 @@ internal sealed class GeneralPageTests
             IsAboveRevit = false,
             IsWindowSizeRemembered = true,
             HasModifyTabButton = true,
+            UnitSystem = UnitSystem.Imperial,
             DecimalDigitCount = 3
         });
     }
@@ -81,6 +84,7 @@ internal sealed class GeneralPageTests
             await Assert.That(groups.Keys).IsEquivalentTo(["Window", "Ribbon", "Values"], CollectionOrdering.Matching);
             await Assert.That(groups["Window"]).IsEquivalentTo(["Background", "Windows accent color", "Always on top", "Remember the window size and position"], CollectionOrdering.Matching);
             await Assert.That(groups["Ribbon"]).IsEquivalentTo(["Button on the Modify tab"]);
+            await Assert.That(groups["Values"]).IsEquivalentTo(["Unit system", "Rounding"], CollectionOrdering.Matching);
             await Assert.That(topmostCard.Description).IsEqualTo("The window remains in front of Revit when you click in Revit");
             await Assert.That(toggles).All(static toggle => AutomationProperties.GetName(toggle) == (string?)toggle.FindAncestorOfType<SettingsCard>()!.Header);
         }

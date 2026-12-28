@@ -209,8 +209,13 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public Task PrepareAsync(int rowCount, CancellationToken cancellationToken)
     {
         State = StepState.Preparing;
-        _visibleRange = ..rowCount;
-        FittingRowCount = rowCount;
+
+        // A step that was open before opens at its last scroll position
+        if (!HasContent)
+        {
+            _visibleRange = ..rowCount;
+            FittingRowCount = rowCount;
+        }
 
         Read();
 
@@ -393,7 +398,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <inheritdoc />
     public virtual void Dispose()
     {
-        Stop();
+        Stop(StepState.Closed);
         _openObjects.Release(_retainedIds);
     }
 
