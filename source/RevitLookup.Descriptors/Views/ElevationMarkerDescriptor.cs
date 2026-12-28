@@ -39,7 +39,7 @@ internal sealed class ElevationMarkerDescriptor(ElevationMarker elevationMarker)
 
                 var viewId = elevationMarker.GetViewId(index);
                 var view = elevationMarker.Document.GetElement(viewId);
-                variants.Add(viewId, $"Index {index}: {view.Name}, ID{viewId}");
+                variants.Add(viewId, $"Index {index}: {GetName(view)}, ID{viewId}");
             }
 
             return variants;
