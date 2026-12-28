@@ -13,12 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Contracts.Desktop;
+using RevitLookup.Contracts.Processes;
 using TUnit.Assertions.Enums;
 
-namespace RevitLookup.Contracts.Tests.Desktop;
+namespace RevitLookup.Contracts.Tests.Processes;
 
-internal sealed class DesktopRestartPolicyTests
+internal sealed class RestartPolicyTests
 {
     private readonly FakeTimeProvider _timeProvider = new();
 
@@ -30,7 +30,7 @@ internal sealed class DesktopRestartPolicyTests
     public async Task RecordFailure_ThirdFailure_ReturnsTrueWithinFiveMinutes(int secondsToSecondFailure, int secondsToThirdFailure, bool expectedResult)
     {
         // Arrange
-        var policy = new DesktopRestartPolicy(_timeProvider);
+        var policy = new RestartPolicy(_timeProvider);
 
         // Act
         var first = policy.RecordFailure();
@@ -47,7 +47,7 @@ internal sealed class DesktopRestartPolicyTests
     public async Task RecordFailure_AfterLimit_StartsFromZero()
     {
         // Arrange
-        var policy = new DesktopRestartPolicy(_timeProvider);
+        var policy = new RestartPolicy(_timeProvider);
 
         // Act
         var results = Enumerable.Range(0, 6).Select(_ => policy.RecordFailure()).ToArray();

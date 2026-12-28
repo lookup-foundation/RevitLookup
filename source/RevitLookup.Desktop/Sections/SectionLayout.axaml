@@ -32,18 +32,27 @@
                         Classes="strip side"
                         Padding="16,8,4,8"
                         WindowDecorationProperties.ElementRole="TitleBar">
-                        <DockPanel>
+                        <Panel>
+                            <DockPanel Name="SideHeader">
+                                <ContentPresenter
+                                    Name="PART_SideToolsPresenter"
+                                    DockPanel.Dock="Right"
+                                    Margin="8,0,0,0"
+                                    WindowDecorationProperties.ElementRole="User"
+                                    Content="{TemplateBinding SideTools}" />
+                                <TextBlock
+                                    Theme="{StaticResource BodyStrongTextBlockStyle}"
+                                    VerticalAlignment="Center"
+                                    TextTrimming="CharacterEllipsis"
+                                    Text="{TemplateBinding Header}" />
+                            </DockPanel>
                             <ContentPresenter
-                                Name="PART_SideToolsPresenter"
-                                DockPanel.Dock="Right"
+                                Name="PART_SideSearchPresenter"
+                                Margin="-12,0,0,0"
                                 WindowDecorationProperties.ElementRole="User"
-                                Content="{TemplateBinding SideTools}" />
-                            <TextBlock
-                                Theme="{StaticResource BodyStrongTextBlockStyle}"
-                                VerticalAlignment="Center"
-                                TextTrimming="CharacterEllipsis"
-                                Text="{TemplateBinding Header}" />
-                        </DockPanel>
+                                Content="{TemplateBinding SideSearchBox}"
+                                IsVisible="False" />
+                        </Panel>
                     </Border>
 
                     <Border
@@ -133,6 +142,14 @@
 
         <Style Selector="^:has-side /template/ TextBlock#Header">
             <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <Style Selector="^:side-search-open /template/ DockPanel#SideHeader">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <Style Selector="^:side-search-open /template/ ContentPresenter#PART_SideSearchPresenter">
+            <Setter Property="IsVisible" Value="True" />
         </Style>
 
         <Style Selector="^:not(:has-side) /template/ :is(Control).side">

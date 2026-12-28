@@ -3,6 +3,7 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
+        <InvariantGlobalization>true</InvariantGlobalization>
     </PropertyGroup>
 
     <!-- Native AOT -->
@@ -14,7 +15,17 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="ModelContextProtocol.Core"/>
+        <PackageReference Include="System.CommandLine"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
     </ItemGroup>
 
 </Project>

@@ -1,0 +1,314 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Search;
+
+namespace RevitLookup.Cli.Tests.Mcp;
+
+internal sealed class ModelServerTests
+{
+    [Test]
+    public async Task ListTools_ConnectedClient_DeclaresToolThatChangesModel(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var agent = await TestAgent.ConnectAsync(revitVersion: null, cancellationToken);
+
+        // Act
+        var tools = await agent.Client.ListToolsAsync(cancellationToken: cancellationToken);
+
+        // Assert
+        var hints = tools.OrderBy(static tool => tool.Name).Select(static tool => (tool.Name, tool.ProtocolTool.Annotations?.ReadOnlyHint, tool.ProtocolTool.Annotations?.DestructiveHint));
+        await Assert.That(hints).IsEquivalentTo([("find", true, null), ("get", true, null), ("sessions", true, null), ("set", (bool?)false, (bool?)true)]);
+    }
+
+    [Test]
+    public async Task Get_ParametersOfDoor_ReturnsValuesOfWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var window = AddinClient.Open(revit.Addin.Connect(), NullLogger.Instance);
+        await window.InitializeAsync(cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+
+        var doors = await window.Search.FindAsync(new FindElementsRequest { Category = "Doors", Conditions = [], Skip = 0, Take = 1 }, cancellationToken);
+        var members = await window.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [doors.Objects[0].ObjectId], MaxItemCount = 0, MaxTextLength = int.MaxValue, TimeLimitMilliseconds = int.MaxValue }, cancellationToken);
+        var parameters = members.Objects[0].Members.Where(static member => member.Kind is MemberKind.Parameter).ToArray();
+
+        // Act
+        var result = await agent.CallForTextsAsync("get", $$"""{ "paths": ["{{doors.Objects[0].Path}}"] }""", cancellationToken);
+
+        // Assert
+        var lines = result.Texts[0].Split('\n');
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(parameters).IsNotEmpty();
+            await Assert.That(result.IsError).IsFalse();
+
+            foreach (var parameter in parameters)
+            {
+                var line = lines.Single(line => line.StartsWith($"Parameters[\"{parameter.Name}\"]\t", StringComparison.Ordinal));
+                await Assert.That(line).EndsWith($"\t{parameter.Value!.Text}");
+            }
+        }
+    }
+
+    [Test]
+    [Arguments("""{ "paths": ["875267", "875344"], "fields": ["WallType.Name", "Parameters['Length']"] }""", "get 875267 875344 --json WallType.Name,Parameters['Length']")]
+    [Arguments("""{ "paths": ["875267.WallType.Width", "575211.Color.HEX"] }""", "get 875267.WallType.Width 575211.Color.HEX")]
+    public async Task Get_SamePath_ReturnsOutputOfCommandLine(string arguments, string commandLine, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+
+        // Act
+        var result = await agent.CallForTextsAsync("get", arguments, cancellationToken);
+        var output = await table.RunAsync(commandLine.Split(' '), cancellationToken);
+
+        // Assert
+        await Assert.That(output.ExitCode).IsEqualTo(0);
+        await Assert.That(result.Texts).IsEquivalentTo([output.Output.ReplaceLineEndings("\n").TrimEnd('\n')]);
+    }
+
+    [Test]
+    public async Task Find_MoreElementsThanLimit_ReturnsCountInSeparateText(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+
+        // Act
+        var result = await agent.CallForTextsAsync("find", """{ "text": "Brick", "category": "Walls", "where": ["Length > 0"], "fields": ["Name"], "limit": 1 }""", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Texts).Count().IsEqualTo(2);
+            await Assert.That(result.Texts[0]).IsEqualTo("[\n    { \"$path\": \"875267\", \"Name\": \"Exterior - Brick on CMU\" }\n]");
+            await Assert.That(result.Texts[1]).IsEqualTo("Showing 1 of 42 elements. Set 'limit' to see more.");
+        }
+    }
+
+    [Test]
+    [Arguments(false, "W-1")]
+    [Arguments(true, "W-2")]
+    public async Task Set_ClientThatConfirmsChanges_AsksPersonFirst(bool isConfirmed, string expectedMark, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await table.RunAsync(["set", "875267", "--parameter", "Mark=W-1"], cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        agent.IsChangeConfirmed = isConfirmed;
+
+        // Act
+        await agent.CallAsync("find", """{ "category": "Walls" }""", cancellationToken);
+        await agent.CallAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-2" } }""", cancellationToken);
+        var mark = await table.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(agent.Requests).IsEquivalentTo(["set"]);
+            await Assert.That(mark.Output).IsEqualTo($"{expectedMark}{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    public async Task Set_SeveralElements_ReturnsValuesAndWarnings(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+
+        // Act
+        var result = await agent.CallForTextsAsync("set", """{ "ids": [875267, "875344"], "parameters": { "Mark": "W-12", "Comments": 5 } }""", cancellationToken);
+
+        // Assert
+        await Assert.That(result.IsError).IsFalse();
+        await Assert.That(result.Texts).IsEquivalentTo(
+        [
+            "ID\tPARAMETER\tVALUE\n875267\tMark\tW-12\n875267\tComments\t5\n875344\tMark\tW-12\n875344\tComments\t5",
+            "Warning: Elements have duplicate \"Mark\" values."
+        ]);
+    }
+
+    [Test]
+    public async Task Set_RejectedValue_ReturnsErrorAndChangesNothing(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await table.RunAsync(["set", "875267", "--parameter", "Mark=W-1"], cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+
+        // Act
+        var result = await agent.CallForTextsAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-2", "Length": "1000" } }""", cancellationToken);
+        var mark = await table.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.IsError).IsTrue();
+            await Assert.That(result.Texts[0]).StartsWith("Revit rolled back the transaction:");
+            await Assert.That(mark.Output).IsEqualTo($"W-1{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    public async Task Get_SeveralSessions_ListsSessionsAndRequestsArgument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await table.OpenRevitAsync(processId: 200, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+
+        // Act
+        var sessions = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
+        var result = await agent.CallForTextsAsync("get", """{ "paths": ["875267"] }""", cancellationToken);
+        var selectedResult = await agent.CallForTextsAsync("get", """{ "paths": ["875267.Width"], "session": "200" }""", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(sessions.IsError).IsFalse();
+            await Assert.That(sessions.Texts[0]).Contains("\n100\t").And.Contains("\n200\t");
+            await Assert.That(result.IsError).IsTrue();
+            await Assert.That(result.Texts[0].ReplaceLineEndings("\n")).IsEqualTo($"{sessions.Texts[0]}\n\nSeveral Revit sessions are open. Select one with 'session'.");
+            await Assert.That(selectedResult.Texts).IsEquivalentTo(["1.2171916010498687"]);
+        }
+    }
+
+    [Test]
+    public async Task Get_ObjectWithEmptyFields_ReturnsTableOfMembers(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+
+        // Act
+        var result = await agent.CallForTextsAsync("get", """{ "paths": ["875267"], "fields": [] }""", cancellationToken);
+
+        // Assert
+        await Assert.That(result.Texts).HasSingleItem();
+        await Assert.That(result.Texts[0]).StartsWith("MEMBER\tTYPE\tVALUE\n").And.Contains("\nWidth\tDouble\t1.2171916010498687\n");
+    }
+
+    [Test]
+    public async Task Get_LongResponse_ReturnsFirstLinesAndFullSize(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        var names = await table.RunAsync(["get", "875267", "--json"], cancellationToken);
+        var fields = names.Output.Split(Environment.NewLine).Where(static name => name.Length > 0).Select(static name => name.Replace('"', '\'')).ToArray();
+        var walls = await table.RunAsync(["find", "--category", "Walls"], cancellationToken);
+        var ids = walls.Output.Split(Environment.NewLine).Skip(1).Where(static line => line.Length > 0).Select(static line => line.Split(' ')[0]).ToArray();
+
+        // Act
+        var result = await agent.CallForTextsAsync("get", $$"""{ "paths": ["{{string.Join("\", \"", ids)}}"], "fields": ["{{string.Join("\", \"", fields)}}"] }""", cancellationToken);
+        var output = await table.RunAsync(["get", ..ids, "--json", string.Join(',', fields)], cancellationToken);
+
+        // Assert
+        var fullText = output.Output.ReplaceLineEndings("\n").TrimEnd('\n');
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.IsError).IsFalse();
+            await Assert.That(result.Texts).Count().IsEqualTo(2);
+            await Assert.That(result.Texts[0].Length).IsLessThanOrEqualTo(18_000);
+            await Assert.That(fullText).StartsWith($"{result.Texts[0]}\n");
+            await Assert.That(result.Texts[1]).StartsWith($"The response is cut. Showing {result.Texts[0].Length:N0} of {fullText.Length:N0} characters, about ");
+            await Assert.That(result.Texts[1]).EndsWith("Read fewer paths in one call, or select the members with 'fields'.");
+        }
+    }
+
+    [Test]
+    [Arguments("get", """{ "path": ["875267"] }""", "The argument 'path' is unknown. The arguments are: paths, fields, limit, session, document.")]
+    [Arguments("get", "{}", "The argument 'paths' is required.")]
+    [Arguments("get", """{ "paths": [] }""", "The argument 'paths' is required.")]
+    [Arguments("get", """{ "paths": "875267" }""", "The argument 'paths' requires a list of texts.")]
+    [Arguments("get", """{ "paths": ["1"] }""", "'1' is not found. List the elements with 'find' and the members of an element with 'get'.")]
+    [Arguments("get", """{ "paths": ["875267"], "fields": ["Colour"] }""", "The field 'Colour' is unknown. Call 'get' without 'fields' to see the fields.")]
+    [Arguments("get", """{ "paths": ["875267.Width"], "fields": ["Name"] }""", "'875267.Width' is a value without members. Remove 'fields' to read it.")]
+    [Arguments("get", """{ "paths": ["875267.Flip"] }""", "'875267.Flip' can change the model. Select a member that only reads it.")]
+    [Arguments("find", """{ "limit": 0 }""", "The argument 'limit' requires a whole number from 1.")]
+    [Arguments("find", """{ "where": ["Length"] }""", "The condition 'Length' requires a parameter, a sign (= != > >= < <=), and a value, for example \"Length > 5000\".")]
+    [Arguments("find", """{ "document": "Closed" }""", "The document 'Closed' is closed. Open it in Revit, or select an open one: 'Snowdon Towers Sample Architectural.rvt'.")]
+    [Arguments("set", """{ "ids": [875267], "parameters": { "Mark": null } }""", "The argument 'parameters' requires an object with names and texts, for example { \"Mark\": \"W-12\" }.")]
+    public async Task Call_WrongArguments_ReturnsNextAction(string tool, string arguments, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+
+        // Act
+        var result = await agent.CallForTextsAsync(tool, arguments, cancellationToken);
+
+        // Assert
+        await Assert.That(result.IsError).IsTrue();
+        await Assert.That(result.Texts).IsEquivalentTo([expectedText]);
+    }
+
+    [Test]
+    public async Task Call_ClosedRevit_ReturnsNextAction(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var agent = await TestAgent.ConnectAsync("2027-closed", cancellationToken);
+
+        // Act
+        var sessions = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
+        var result = await agent.CallForTextsAsync("get", """{ "paths": ["875267"] }""", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(sessions.IsError).IsFalse();
+            await Assert.That(sessions.Texts).IsEquivalentTo(["Revit 2027-closed is closed. Open Revit and repeat the command."]);
+            await Assert.That(result.IsError).IsTrue();
+            await Assert.That(result.Texts).IsEquivalentTo(["Revit 2027-closed is closed. Open Revit and repeat the command."]);
+        }
+    }
+
+    [Test]
+    public async Task Call_RevitThatOpensLater_ReadsModel(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        var closedResult = await agent.CallForTextsAsync("get", """{ "paths": ["875267.Width"] }""", cancellationToken);
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await agent.CallForTextsAsync("get", """{ "paths": ["875267.Width"] }""", cancellationToken);
+
+        // Assert
+        await Assert.That(closedResult.IsError).IsTrue();
+        await Assert.That(result.IsError).IsFalse();
+    }
+}

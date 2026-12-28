@@ -50,6 +50,22 @@ internal sealed class NamedPipeTests
     }
 
     [Test]
+    public async Task Create_SeveralConnections_ConnectsEachClient(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var firstServer = PipeServer.Create(_pipeName, maxConnections: 2);
+        using var secondServer = PipeServer.Create(_pipeName, maxConnections: 2);
+        var connections = Task.WhenAll(firstServer.WaitForConnectionAsync(cancellationToken), secondServer.WaitForConnectionAsync(cancellationToken));
+
+        // Act
+        using var firstClient = await PipeClient.ConnectAsync(_pipeName, TimeSpan.FromSeconds(10), cancellationToken);
+        using var secondClient = await PipeClient.ConnectAsync(_pipeName, TimeSpan.FromSeconds(10), cancellationToken);
+
+        // Assert
+        await connections;
+    }
+
+    [Test]
     public async Task ConnectAsync_MissingPipe_ThrowsTimeoutException(CancellationToken cancellationToken)
     {
         await Assert.That(async () => await PipeClient.ConnectAsync(_pipeName, TimeSpan.FromMilliseconds(50), cancellationToken)).Throws<TimeoutException>();

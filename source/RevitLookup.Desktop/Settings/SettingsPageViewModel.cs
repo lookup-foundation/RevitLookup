@@ -34,8 +34,15 @@ internal abstract partial class SettingsPageViewModel : ObservableObject
     public abstract Symbol Icon { get; }
 
     /// <summary>
+    ///     Gets a value indicating whether the page has settings with defaults.
+    /// </summary>
+    public virtual bool HasDefaults => true;
+
+    /// <summary>
     ///     Returns the settings of the page to their defaults.
     /// </summary>
     [RelayCommand]
-    protected abstract void RestoreDefaults();
+    protected virtual void RestoreDefaults()
+    {
+    }
 }

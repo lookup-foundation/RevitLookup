@@ -29,6 +29,16 @@ namespace RevitLookup.Playground.Model.Elements;
 internal sealed class SampleParameter(SampleElement element, string name, string builtInParameter, string storageType) : SampleObject("Autodesk.Revit.DB.Parameter", name)
 {
     /// <summary>
+    ///     The smallest difference that the text of a quantity shows.
+    /// </summary>
+    public const double QuantityAccuracy = 0.01;
+
+    /// <summary>
+    ///     The name of the parameter with the mark of an element.
+    /// </summary>
+    public const string MarkName = "Mark";
+
+    /// <summary>
     ///     Gets the name of the parameter in the Revit API.
     /// </summary>
     public string BuiltInParameter => builtInParameter;
@@ -72,6 +82,16 @@ internal sealed class SampleParameter(SampleElement element, string name, string
         InspectedValue value => value.Text,
         _ => null
     };
+
+    /// <summary>
+    ///     Determines whether a key selects the parameter.
+    /// </summary>
+    /// <param name="key">The name of the parameter in the language of Revit or in the Revit API.</param>
+    /// <returns><see langword="true" /> if one of the names is equal to the key; otherwise, <see langword="false" />.</returns>
+    public bool HasKey(string key)
+    {
+        return Name == key || builtInParameter == key;
+    }
 
     /// <summary>
     ///     Creates a quantity in the units of the project.

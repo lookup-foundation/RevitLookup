@@ -27,17 +27,18 @@ public static class PipeServer
     ///     Creates a named pipe that accepts one connection.
     /// </summary>
     /// <param name="pipeName">The name of the pipe.</param>
+    /// <param name="maxConnections">The maximum number of pipes with the same name.</param>
     /// <returns>The pipe, which waits for its client.</returns>
     /// <exception cref="ArgumentException"><paramref name="pipeName" /> is <see langword="null" /> or empty.</exception>
     /// <remarks>The caller disposes the pipe.</remarks>
-    public static NamedPipeServerStream Create(string pipeName)
+    public static NamedPipeServerStream Create(string pipeName, int maxConnections = 1)
     {
         ArgumentException.ThrowIfNullOrEmpty(pipeName);
 
 #if NET
         if (!OperatingSystem.IsWindows())
         {
-            return new NamedPipeServerStream(pipeName, PipeDirection.InOut, maxNumberOfServerInstances: 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            return new NamedPipeServerStream(pipeName, PipeDirection.InOut, maxConnections, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         }
 
 #endif
@@ -50,9 +51,9 @@ public static class PipeServer
         security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.FullControl, AccessControlType.Allow));
 
 #if NET
-        return NamedPipeServerStreamAcl.Create(pipeName, PipeDirection.InOut, maxNumberOfServerInstances: 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, inBufferSize: 0, outBufferSize: 0, security);
+        return NamedPipeServerStreamAcl.Create(pipeName, PipeDirection.InOut, maxConnections, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, inBufferSize: 0, outBufferSize: 0, security);
 #else
-        return new NamedPipeServerStream(pipeName, PipeDirection.InOut, maxNumberOfServerInstances: 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, inBufferSize: 0, outBufferSize: 0, security);
+        return new NamedPipeServerStream(pipeName, PipeDirection.InOut, maxConnections, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, inBufferSize: 0, outBufferSize: 0, security);
 #endif
     }
 }

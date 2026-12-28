@@ -12,7 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
@@ -23,7 +25,7 @@ namespace RevitLookup.Desktop.Model;
 /// <summary>
 ///     Represents the section Model.
 /// </summary>
-internal sealed class ModelViewModel : SectionViewModel, IDisposable
+internal sealed class ModelViewModel : ExplorerSectionViewModel, IDisposable
 {
     private readonly OpenObjects _openObjects;
     private readonly RevitSession _session;
@@ -35,11 +37,12 @@ internal sealed class ModelViewModel : SectionViewModel, IDisposable
     /// <summary>
     ///     Initializes a new instance of the <see cref="ModelViewModel" /> class.
     /// </summary>
+    /// <param name="explorer">The tree with the elements of the open documents.</param>
     /// <param name="inspector">The open object.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the selection of Revit.</param>
     /// <param name="windowService">The service that opens a value in a new window.</param>
-    public ModelViewModel(InspectorViewModel inspector, OpenObjects openObjects, RevitSession session, IWindowService windowService) : base(Section.Model)
+    public ModelViewModel([FromKeyedServices(Section.Model)] ExplorerViewModel explorer, InspectorViewModel inspector, OpenObjects openObjects, RevitSession session, IWindowService windowService) : base(Section.Model, explorer)
     {
         _openObjects = openObjects;
         _session = session;
@@ -76,6 +79,8 @@ internal sealed class ModelViewModel : SectionViewModel, IDisposable
     /// <inheritdoc />
     public override void CopyFrom(SectionViewModel source)
     {
+        base.CopyFrom(source);
+
         var inspector = ((ModelViewModel)source).Inspector;
         Inspector.CopyFrom(inspector, inspector.Path.Select(step => step.Target).ToArray());
     }

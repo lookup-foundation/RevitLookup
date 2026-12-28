@@ -16,6 +16,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
@@ -71,6 +72,11 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     public WindowBackground Background => _settings.Current.Background;
 
     /// <summary>
+    ///     Gets the tree of the visible section, or <see langword="null" /> if the section has no tree.
+    /// </summary>
+    public ExplorerViewModel? Explorer => (_sections[Section] as ExplorerSectionViewModel)?.Explorer;
+
+    /// <summary>
     ///     Opens the content that a command of Revit requests.
     /// </summary>
     /// <param name="request">The request. A request without objects opens the last content.</param>
@@ -79,6 +85,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         if (request.ObjectIds.Count > 0)
         {
             Section = Section.Model;
+            Explorer?.OpenCommand.Execute(request.ObjectIds);
         }
 
         _sections[Section.Model].Open(request);
@@ -109,6 +116,12 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _session.StateChanged -= OnSessionStateChanged;
         _settings.Changed -= OnSettingsChanged;
+    }
+
+    [RelayCommand]
+    private void ShowSection(Section section)
+    {
+        Section = section;
     }
 
     [RelayCommand]

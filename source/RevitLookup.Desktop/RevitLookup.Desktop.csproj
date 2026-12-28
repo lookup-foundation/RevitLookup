@@ -18,14 +18,25 @@
         <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
     </PropertyGroup>
 
+    <!--
+        TreeDataGrid reads the item type of an ItemsSource collection with reflection.
+        The window sets the Model property, which doesn't run this code.
+        The compiler still analyzes the code of the window for this warning.
+    -->
+    <ItemGroup>
+        <IlcArg Include="--nowarn:IL2075"/>
+    </ItemGroup>
+
     <ItemGroup>
         <PackageReference Include="Avalonia.Desktop"/>
         <PackageReference Include="Avalonia.Fonts.Inter"/>
         <PackageReference Include="CommunityToolkit.Mvvm"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.Inspection"/>
+        <PackageReference Include="LookupFoundation.UI.Avalonia.TreeDataGrid"/>
         <PackageReference Include="Microsoft.Extensions.Hosting"/>
         <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all"/>
+        <PackageReference Include="Tomlyn"/>
     </ItemGroup>
 
     <ItemGroup>

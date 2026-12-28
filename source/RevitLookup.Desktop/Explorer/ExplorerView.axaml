@@ -1,0 +1,166 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Explorer.ExplorerView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:explorer="using:RevitLookup.Desktop.Explorer"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:Name="View"
+    x:DataType="explorer:ExplorerViewModel">
+
+    <UserControl.Resources>
+        <!-- A row of the tree is as high as a row of the other lists in the window -->
+        <x:Double x:Key="TableViewRowMinHeight">32</x:Double>
+
+        <!-- With the margin of the tree, the fill of a row has the same distance to both sides of the island -->
+        <Thickness x:Key="TreeViewItemPresenterMargin">4,2,8,2</Thickness>
+
+        <DataTemplate x:Key="ExplorerRow" x:DataType="explorer:ExplorerRow">
+            <Panel>
+                <DockPanel IsVisible="{Binding IsLoaded}">
+                    <TextBlock
+                        DockPanel.Dock="Right"
+                        Margin="8,0,16,0"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding Description}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Text="{Binding Name}"
+                        TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <ui:Skeleton
+                    Width="160"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding !IsLoaded}" />
+            </Panel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+        <ui:Segmented
+            Margin="8,8,8,0"
+            HorizontalAlignment="Stretch"
+            AutomationProperties.Name="Grouping"
+            IsVisible="{Binding HasGrouping}"
+            SelectedIndex="{Binding GroupingIndex}">
+            <ui:Segmented.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ui:EqualPanel Spacing="{DynamicResource SegmentedItemSpacing}" />
+                </ItemsPanelTemplate>
+            </ui:Segmented.ItemsPanel>
+            <ui:SegmentedItem Content="Category" />
+            <ui:SegmentedItem Content="Level" />
+            <ui:SegmentedItem Content="Class" />
+        </ui:Segmented>
+
+        <ui:InfoBar
+            Grid.Row="1"
+            Margin="8,4"
+            Title="Waiting for Revit"
+            IsClosable="False"
+            IsOpen="{Binding IsWaiting, Mode=OneWay}"
+            IsVisible="{Binding IsWaiting}"
+            Message="Revit returns the elements after the active tool or dialog closes."
+            Severity="Warning" />
+
+        <ui:InfoBar
+            Grid.Row="2"
+            Margin="8,4"
+            Title="Request failed"
+            CloseButtonCommand="{Binding CloseErrorCommand}"
+            IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+            IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Message="{Binding ErrorMessage}"
+            Severity="Error">
+            <ui:InfoBar.ActionButton>
+                <Button Command="{Binding RefreshCommand}" Content="Try Again" />
+            </ui:InfoBar.ActionButton>
+        </ui:InfoBar>
+
+        <TreeDataGrid
+            x:Name="Tree"
+            Grid.Row="3"
+            Margin="4,4,0,0"
+            AutomationProperties.Name="Tree"
+            IsVisible="{Binding !HasNoMatches}"
+            Model="{Binding Tree.Source}"
+            SelectionMode="Row, Multiple"
+            ShowColumnHeaders="False"
+            DoubleTapped="OnTreeDoubleTapped"
+            KeyDown="OnTreeKeyDown"
+            RowClearing="OnTreeRowClearing"
+            RowPrepared="OnTreeRowPrepared"
+            TextInput="OnTreeTextInput">
+            <TreeDataGrid.ContextFlyout>
+                <MenuFlyout>
+                    <MenuItem
+                        Header="Open in New Window"
+                        Command="{Binding #View.OpenNewWindowCommand}"
+                        InputGesture="Shift+Enter">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="WindowNew" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem
+                        Header="Select in Revit"
+                        Command="{Binding SelectInRevitCommand}"
+                        InputGesture="F6"
+                        IsVisible="{Binding HasSelectedElements}">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="SelectObject" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem
+                        Header="Show in Revit"
+                        Command="{Binding ShowInRevitCommand}"
+                        InputGesture="F7"
+                        IsVisible="{Binding HasSelectedElements}">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Location" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator IsVisible="{Binding HasSelectedElements}" />
+                    <MenuItem
+                        Header="Copy"
+                        InputGesture="Ctrl+C"
+                        Click="OnCopyClick">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Copy" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </MenuFlyout>
+            </TreeDataGrid.ContextFlyout>
+        </TreeDataGrid>
+
+        <ui:EmptyState
+            Grid.Row="3"
+            Header="No objects found"
+            IsVisible="{Binding HasNoMatches}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="Search" />
+            </ui:EmptyState.Icon>
+            <Button Command="{Binding CloseSearchCommand}" Content="Clear the Search" />
+        </ui:EmptyState>
+
+        <Border
+            Grid.Row="4"
+            Padding="16,8,12,8"
+            Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
+            IsVisible="{Binding ActivePick, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <DockPanel>
+                <Button
+                    Classes="subtle"
+                    DockPanel.Dock="Right"
+                    Command="{Binding PickCancelCommand}"
+                    Content="Cancel" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Text="{Binding ActivePick, Converter={x:Static explorer:ExplorerView.ToPickPrompt}}"
+                    TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+    </Grid>
+
+</UserControl>

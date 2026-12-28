@@ -26,9 +26,15 @@ using RevitLookup.Threading;
 namespace RevitLookup.Benchmarks;
 
 /// <summary>
-///     Represents a document with one object.
+///     Represents a document.
 /// </summary>
-internal sealed class SampleDocument;
+internal sealed class SampleDocument
+{
+    /// <summary>
+    ///     Gets or initializes the elements. The index of an element is its ID.
+    /// </summary>
+    public IReadOnlyList<SampleElement> Elements { get; init; } = [];
+}
 
 /// <summary>
 ///     Represents an object whose members a descriptor defines.
@@ -93,9 +99,10 @@ internal sealed class ImmediateRevitThread : IRevitThread
 }
 
 /// <summary>
-///     Represents a model with one document and without elements.
+///     Represents a model with one document.
 /// </summary>
-internal sealed class SampleModel : IRevitModel<SampleDocument>
+/// <param name="document">The document.</param>
+internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleDocument>
 {
     private readonly SampleObject _object = new();
 
@@ -112,10 +119,10 @@ internal sealed class SampleModel : IRevitModel<SampleDocument>
         .Build());
 
     /// <inheritdoc />
-    public SampleDocument ActiveDocument { get; } = new();
+    public SampleDocument ActiveDocument => document;
 
     /// <inheritdoc />
-    public SampleDocument FindDocument(string documentId) => ActiveDocument;
+    public SampleDocument FindDocument(string documentId) => document;
 
     /// <inheritdoc />
     public string GetDocumentId(SampleDocument document) => "d:1";
@@ -133,19 +140,25 @@ internal sealed class SampleModel : IRevitModel<SampleDocument>
     public string? GetPathStart(object value) => null;
 
     /// <inheritdoc />
+    public object GetItemSource(object value) => value;
+
+    /// <inheritdoc />
     public long? GetElementId(object value) => null;
 
     /// <inheritdoc />
-    public string GetElementName(object element) => string.Empty;
+    public string GetElementName(object element) => ((SampleElement)element).Name;
 
     /// <inheritdoc />
-    public object? FindElement(SampleDocument document, long elementId) => null;
+    public object FindElement(SampleDocument elementDocument, long elementId) => elementDocument.Elements[(int)elementId];
 
     /// <inheritdoc />
     public bool IsValid(object value) => true;
 
     /// <inheritdoc />
     public IReadOnlyList<ObjectAction> GetActions(object value, SampleDocument? document) => [];
+
+    /// <inheritdoc />
+    public string? GetRowText(Descriptor? descriptor) => null;
 
     /// <inheritdoc />
     public PreviewKind? GetPreviewKind(Descriptor? descriptor) => null;

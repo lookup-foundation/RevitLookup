@@ -1,0 +1,82 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Settings.Mcp.McpPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mcp="using:RevitLookup.Desktop.Settings.Mcp"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="mcp:McpPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="ui|SymbolIcon.state">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.state.success">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.state.critical">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </Style>
+        <Style Selector="TextBlock.critical">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="24">
+        <ui:SettingsGroup Header="Clients on This Computer" IsVisible="{Binding HasClients}" ItemsSource="{Binding Clients}">
+            <ui:SettingsGroup.ItemTemplate>
+                <DataTemplate x:DataType="mcp:AiClientViewModel">
+                    <ui:SettingsCard Header="{Binding Name}">
+                        <ui:SettingsCard.Description>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" Margin="0,2,0,0">
+                                <ui:SymbolIcon
+                                    Classes="state"
+                                    Classes.success="{Binding IsConfigured}"
+                                    Classes.critical="{Binding HasProblem}"
+                                    VerticalAlignment="Top"
+                                    Symbol="{Binding StateIcon}" />
+                                <TextBlock
+                                    Classes.critical="{Binding HasProblem}"
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding StateText}"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                        </ui:SettingsCard.Description>
+                        <SplitButton Command="{Binding ConfigureCommand}" Content="Auto-Configure">
+                            <SplitButton.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Copy Configuration" Click="OnCopyClientConfigurationClick" />
+                                    <MenuItem Header="Open Settings File" Click="OnOpenSettingsFileClick" />
+                                    <Separator />
+                                    <MenuItem Command="{Binding RemoveCommand}" Header="Remove" />
+                                </MenuFlyout>
+                            </SplitButton.Flyout>
+                        </SplitButton>
+                    </ui:SettingsCard>
+                </DataTemplate>
+            </ui:SettingsGroup.ItemTemplate>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup Header="Manual Configuration">
+            <ui:SettingsCard Header="Another client" Description="Paste the configuration into the settings of the client">
+                <Button Content="Copy Configuration" Click="OnCopyConfigurationClick" />
+            </ui:SettingsCard>
+        </ui:SettingsGroup>
+
+        <ui:SettingsGroup Header="Exposed Tools" ItemsSource="{Binding Tools}">
+            <ui:SettingsGroup.ItemTemplate>
+                <DataTemplate x:DataType="mcp:McpTool">
+                    <ui:SettingsCard Header="{Binding Name}" Description="{Binding Description}">
+                        <TextBlock
+                            Theme="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            IsVisible="{Binding ChangesModel}"
+                            Text="Changes the model" />
+                    </ui:SettingsCard>
+                </DataTemplate>
+            </ui:SettingsGroup.ItemTemplate>
+        </ui:SettingsGroup>
+    </StackPanel>
+
+</UserControl>

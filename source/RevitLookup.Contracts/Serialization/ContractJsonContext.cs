@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
+using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Events;
@@ -81,6 +82,11 @@ namespace RevitLookup.Contracts.Serialization;
 [JsonSerializable(typeof(RunActionResult))]
 [JsonSerializable(typeof(RunScriptRequest))]
 [JsonSerializable(typeof(RunScriptResult))]
+[JsonSerializable(typeof(RegisterSessionRequest))]
+[JsonSerializable(typeof(ListSessionsRequest))]
+[JsonSerializable(typeof(ListSessionsResult))]
+[JsonSerializable(typeof(ConnectSessionRequest))]
+[JsonSerializable(typeof(ConnectClientRequest))]
 [JsonSerializable(typeof(ProtocolMismatchError))]
 [JsonSerializable(typeof(RequestTimeoutError))]
 [JsonSerializable(typeof(ObjectDeletedError))]

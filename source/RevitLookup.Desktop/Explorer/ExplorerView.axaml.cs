@@ -1,0 +1,194 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Models.TreeDataGrid;
+using Avalonia.Controls.Presentation;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data.Converters;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using RevitLookup.Contracts.Selection;
+
+namespace RevitLookup.Desktop.Explorer;
+
+/// <summary>
+///     Represents the island with the tree.
+/// </summary>
+internal sealed partial class ExplorerView : UserControl
+{
+    private ExplorerViewModel? _viewModel;
+    private TopLevel? _window;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="ExplorerView" /> class.
+    /// </summary>
+    public ExplorerView()
+    {
+        InitializeComponent();
+        Tree.PresentationOptions = CreatePresentation();
+    }
+
+    /// <summary>
+    ///     Gets the converter from the kind of an active pick to the text for the person.
+    /// </summary>
+    public static IValueConverter ToPickPrompt { get; } = new FuncValueConverter<PickKind?, string?>(pickKind => pickKind switch
+    {
+        PickKind.Face => "Pick a face in Revit",
+        PickKind.Edge => "Pick an edge in Revit",
+        PickKind.Point => "Pick a point in Revit",
+        PickKind.SubElement => "Pick a nested element in Revit",
+        PickKind.LinkedElement => "Pick an element of a link in Revit",
+        _ => null
+    });
+
+    /// <summary>
+    ///     Gets or sets the command that shows the selected objects in a new window.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial ICommand? OpenNewWindowCommand { get; set; }
+
+    /// <summary>
+    ///     Moves the focus to the first selected row, or to the first row of the tree.
+    /// </summary>
+    public void FocusRow()
+    {
+        var row = _viewModel?.Tree.SelectedRows is [var selectedRow, ..] ? _viewModel.Tree.Reveal(selectedRow) : 0;
+
+        Tree.RowsPresenter?.BringIntoView(row);
+        Tree.TryGetCell(columnIndex: 0, row)?.Focus(NavigationMethod.Directional);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDataContextChanged(EventArgs eventArgs)
+    {
+        base.OnDataContextChanged(eventArgs);
+
+        _viewModel?.RowRevealed -= OnViewModelRowRevealed;
+        _viewModel = DataContext as ExplorerViewModel;
+        _viewModel?.RowRevealed += OnViewModelRowRevealed;
+        UpdateIsWindowVisible();
+    }
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs eventArgs)
+    {
+        base.OnAttachedToVisualTree(eventArgs);
+
+        _window = TopLevel.GetTopLevel(this);
+        _window?.PropertyChanged += OnWindowPropertyChanged;
+        UpdateIsWindowVisible();
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs eventArgs)
+    {
+        base.OnDetachedFromVisualTree(eventArgs);
+
+        _window?.PropertyChanged -= OnWindowPropertyChanged;
+        _window = null;
+        UpdateIsWindowVisible();
+    }
+
+    private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.Property == IsVisibleProperty)
+        {
+            UpdateIsWindowVisible();
+        }
+    }
+
+    private void UpdateIsWindowVisible()
+    {
+        _viewModel?.IsWindowVisible = _window is { IsVisible: true };
+    }
+
+    private static TreeDataGridPresentationOptions<ExplorerRow> CreatePresentation()
+    {
+        return new TreeDataGridPresentationOptions<ExplorerRow>
+        {
+            Columns =
+            {
+                [ExplorerTree.RowPresentationKey] = column => new TemplateColumn<ExplorerRow>(column.Header, ExplorerTree.RowPresentationKey)
+            }
+        };
+    }
+
+    // The next layout adds the rows of a branch that the view model expanded for this row
+    private void OnViewModelRowRevealed(object? sender, int row)
+    {
+        Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(row), DispatcherPriority.Loaded);
+    }
+
+    private void OnTreeRowPrepared(object? sender, TreeDataGridRowEventArgs eventArgs)
+    {
+        if (eventArgs.Row.Model is ExplorerRow row)
+        {
+            _viewModel!.ShowRow(row);
+        }
+    }
+
+    private void OnTreeRowClearing(object? sender, TreeDataGridRowEventArgs eventArgs)
+    {
+        if (eventArgs.Row.Model is ExplorerRow row)
+        {
+            _viewModel!.HideRow(row);
+        }
+    }
+
+    private void OnTreeDoubleTapped(object? sender, TappedEventArgs eventArgs)
+    {
+        if (eventArgs.Source is Control source && source.FindAncestorOfType<ToggleButton>(includeSelf: true) is null && Tree.TryGetRowModel<ExplorerRow>(source, out var row))
+        {
+            _viewModel!.Tree.Toggle(row);
+        }
+    }
+
+    private async void OnTreeKeyDown(object? sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs is { Key: Key.C, KeyModifiers: KeyModifiers.Control })
+        {
+            eventArgs.Handled = true;
+            await CopySelectionAsync();
+        }
+    }
+
+    private void OnTreeTextInput(object? sender, TextInputEventArgs eventArgs)
+    {
+        if (!string.IsNullOrWhiteSpace(eventArgs.Text))
+        {
+            eventArgs.Handled = true;
+            _viewModel!.SearchText = eventArgs.Text;
+            _viewModel.IsSearchOpen = true;
+        }
+    }
+
+    private async void OnCopyClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        await CopySelectionAsync();
+    }
+
+    private async Task CopySelectionAsync()
+    {
+        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(await _viewModel!.CreateCopyTextAsync());
+        }
+    }
+}

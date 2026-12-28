@@ -648,7 +648,7 @@ internal sealed class InspectorViewTests
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null, cancellationToken);
 
         // Assert
-        await Assert.That(window.FindVisible<EmptyState>().Single().Header).IsEqualTo("The document is closed");
+        await Assert.That(window.Inspector.CurrentStep!.Failure!.Title).IsEqualTo("The document is closed");
         await Assert.That(window.Inspector.CurrentStep!.Status).IsEmpty();
     }
 
@@ -665,7 +665,7 @@ internal sealed class InspectorViewTests
         await window.WaitAsync(() => window.Members.Count > 0 && window.Inspector.IsWaiting, cancellationToken);
         timeProvider.Advance(RequestQueue.TimeLimit);
         ConnectedDesktop.Settle();
-        var infoBar = window.FindVisible<InfoBar>().Single();
+        var infoBar = window.FindVisible<InspectorView>().Single().FindVisible<InfoBar>().Single();
         var unreadCount = window.Members.Count(member => member.IsUnread);
 
         desktop.Addin.Revit.IsDialogOpen = false;

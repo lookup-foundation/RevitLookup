@@ -20,7 +20,7 @@ namespace RevitLookup.Playground.Tests.Inspection;
 
 internal sealed class SampleInspectionTests
 {
-    private static readonly string[] SessionPaths = ["Revit", "Application", "UIApplication", "Document", "Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Commands[\"Undo\"]", "Rules[\"Overlapping walls\"]", "Updaters[\"Door Mark Updater\"]", "Services[\"IFCExporterService\"]"];
+    private static readonly string[] SessionPaths = ["Revit", "Application", "UIApplication", "UIControlledApplication", "Document", "Ribbon", "Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Commands[\"Undo\"]", "PerformanceAdviser", "Rules[\"Overlapping walls\"]", "Updaters[\"Door Mark Updater\"]", "Services[\"IFCExporterService\"]"];
 
     [Test]
     [MethodDataSource(nameof(RevitVersions))]

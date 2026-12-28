@@ -1,0 +1,88 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Cli.Model;
+
+namespace RevitLookup.Cli.Mcp;
+
+/// <summary>
+///     Creates the texts of a response and cuts a long one.
+/// </summary>
+internal static class ResponseText
+{
+    /// <summary>
+    ///     The maximum number of tokens in the data of a response.
+    /// </summary>
+    /// <remarks><see href="https://code.claude.com/docs/en/mcp#mcp-output-limits-and-warnings">Claude Code</see> shows a warning for a longer response.</remarks>
+    public const int MaxTokenCount = 10_000;
+
+    /// <summary>
+    ///     The number of characters in a token.
+    /// </summary>
+    /// <remarks>
+    ///     The value is the lowest ratio of the responses in English and Russian, measured with Claude Opus 5.6: 1.8 for a table of elements, 1.9 for a table of members, and 2.0 for JSON.
+    ///     The ratio of an average text is <see href="https://platform.claude.com/docs/en/about-claude/models/overview">2.5</see>.
+    /// </remarks>
+    private const double CharactersPerToken = 1.8;
+
+    /// <summary>
+    ///     Creates the texts of a response.
+    /// </summary>
+    /// <param name="response">The result of the command.</param>
+    /// <param name="restAction">The action that returns the rest of a cut response.</param>
+    /// <returns>The data and the messages. A line of the data ends with a line feed.</returns>
+    public static IEnumerable<string> Create(ModelResponse response, string restAction)
+    {
+        var text = response.Text.ReplaceLineEndings("\n").TrimEnd('\n');
+        var data = Cut(text);
+        if (data.Length > 0)
+        {
+            yield return data;
+        }
+
+        if (data.Length < text.Length)
+        {
+            yield return $"The response is cut. Showing {data.Length:N0} of {text.Length:N0} characters, about {CountTokens(data):N0} of {CountTokens(text):N0} tokens. {restAction}";
+        }
+
+        if (response.Messages.Count > 0)
+        {
+            yield return string.Join('\n', response.Messages);
+        }
+    }
+
+    /// <summary>
+    ///     Estimates the number of tokens in a text.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The number of tokens.</returns>
+    public static int CountTokens(string text)
+    {
+        return (int)Math.Ceiling(text.Length / CharactersPerToken);
+    }
+
+    private static string Cut(string text)
+    {
+        const int maxLength = (int)(MaxTokenCount * CharactersPerToken);
+
+        if (text.Length <= maxLength)
+        {
+            return text;
+        }
+
+        var lineEnd = text.LastIndexOf('\n', maxLength);
+
+        return text[..(lineEnd > 0 ? lineEnd : maxLength)];
+    }
+}

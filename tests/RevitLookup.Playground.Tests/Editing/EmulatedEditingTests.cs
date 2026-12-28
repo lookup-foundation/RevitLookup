@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Search;
 
 namespace RevitLookup.Playground.Tests.Editing;
 
@@ -119,11 +120,11 @@ internal sealed class EmulatedEditingTests
 
         // Act
         var result = await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
-        var walls = await connection.GetChildrenAsync("Walls", cancellationToken);
+        var walls = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = "Walls", Conditions = [], Skip = 0, Take = 0 }, cancellationToken);
 
         // Assert
         await Assert.That(result.DeletedCount).IsEqualTo(((CollectionValue)dependentElements[0].Value!).ItemCount);
-        await Assert.That(walls.Count).IsEqualTo(411);
+        await Assert.That(walls.TotalCount).IsEqualTo(411);
     }
 
     [Test]

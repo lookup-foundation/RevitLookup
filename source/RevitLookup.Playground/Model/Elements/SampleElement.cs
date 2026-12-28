@@ -62,6 +62,11 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     public string UniqueId => $"{StableHash.CreateGuid($"{id}")}-{id:x8}";
 
     /// <summary>
+    ///     Gets the GUID of the element in an IFC file.
+    /// </summary>
+    public string IfcGuid => StableHash.CreateIfcGuid($"{id}");
+
+    /// <summary>
     ///     Gets the level of the element, or <see langword="null" /> if the element belongs to none.
     /// </summary>
     public virtual LevelLayout? Level => category.HasLevel ? BuildingLayout.Levels[BuildingLayout.GetLevelIndex(category, index)] : null;
@@ -92,6 +97,11 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     ///     Gets the parameters in the order of their names.
     /// </summary>
     public IReadOnlyList<SampleParameter> Parameters => field ??= ElementParameters.Create(this);
+
+    /// <summary>
+    ///     Gets the mark, or <see langword="null" /> if the element has none.
+    /// </summary>
+    public string? Mark => Parameters.FirstOrDefault(static parameter => parameter.Name == SampleParameter.MarkName)?.ValueText;
 
     /// <summary>
     ///     Gets the type of the element, or <see langword="null" /> if the element has none.

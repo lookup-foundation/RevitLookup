@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Revit;
@@ -19,4 +21,5 @@ namespace RevitLookup.Desktop.Revit;
 /// <summary>
 ///     Represents the section Revit.
 /// </summary>
-internal sealed class RevitViewModel() : SectionViewModel(Section.Revit);
+/// <param name="explorer">The tree with the running Revit and its entry points.</param>
+internal sealed class RevitViewModel([FromKeyedServices(Section.Revit)] ExplorerViewModel explorer) : ExplorerSectionViewModel(Section.Revit, explorer);

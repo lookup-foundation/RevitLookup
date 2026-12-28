@@ -41,7 +41,9 @@ internal static class SessionsRegistration
             services.AddSingleton<AddinConnection>();
             services.AddHostedService(provider => provider.GetRequiredService<AddinConnection>());
 
+            services.AddContract(client => client.Tree);
             services.AddContract(client => client.Inspection);
+            services.AddContract(client => client.Selection);
 
             services.AddTransient<RevitRequests>();
             services.AddSingleton<OpenObjects>();

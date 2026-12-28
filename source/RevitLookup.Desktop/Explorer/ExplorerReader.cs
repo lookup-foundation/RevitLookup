@@ -1,0 +1,182 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Sessions;
+using StreamJsonRpc;
+
+namespace RevitLookup.Desktop.Explorer;
+
+/// <summary>
+///     Reads the rows and the objects of one section from Revit.
+/// </summary>
+/// <param name="section">The section. The running Revit is the only root of the section Revit, and the section Model has the other roots.</param>
+/// <param name="tree">The contract that reads the rows.</param>
+/// <param name="inspection">The contract that describes the objects.</param>
+/// <param name="requests">The requests of the view model.</param>
+internal sealed class ExplorerReader(Section section, ITree tree, IInspection inspection, RevitRequests requests)
+{
+    /// <summary>
+    ///     The number of rows or objects in one request.
+    /// </summary>
+    public const int PageSize = 100;
+
+    /// <summary>
+    ///     The path of the running Revit.
+    /// </summary>
+    private const string RevitPath = "Revit";
+
+    /// <summary>
+    ///     Reads all rows of the first level.
+    /// </summary>
+    /// <param name="grouping">The property that groups the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the rows of the section.
+    /// </returns>
+    public async Task<TreeRows> ReadRootsAsync(TreeGrouping grouping, CancellationToken cancellationToken)
+    {
+        var page = await requests.SendAsync(token => tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, token), cancellationToken);
+        var rows = await SelectRowsAsync(page.Rows, cancellationToken);
+
+        return new TreeRows { Rows = rows, Skip = 0, TotalCount = rows.Count };
+    }
+
+    /// <summary>
+    ///     Reads a page of a branch.
+    /// </summary>
+    /// <param name="rowId">The identifier of the branch.</param>
+    /// <param name="skip">The number of rows before the page.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the page, which is empty if the model doesn't contain the branch.
+    /// </returns>
+    public async Task<TreeRows> ReadChildrenAsync(string rowId, int skip, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await requests.SendAsync(token => tree.GetChildrenAsync(new GetChildrenRequest { RowId = rowId, Skip = skip, Take = PageSize }, token), cancellationToken);
+        }
+        catch (RemoteRpcException exception) when (IsMissing(exception))
+        {
+            return new TreeRows { Rows = [], Skip = 0, TotalCount = 0 };
+        }
+    }
+
+    /// <summary>
+    ///     Finds the rows that match a text.
+    /// </summary>
+    /// <param name="text">The text that a person entered.</param>
+    /// <param name="skip">The number of rows before the page.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous search operation.
+    ///     The task result contains the page of the section.
+    /// </returns>
+    public async Task<TreeRows> FindAsync(string text, int skip, CancellationToken cancellationToken)
+    {
+        var page = await FindPageAsync(text, skip, cancellationToken);
+
+        if (section is Section.Model)
+        {
+            return page with { Rows = await SelectRowsAsync(page.Rows, cancellationToken) };
+        }
+
+        var rows = await SelectRowsAsync(page.Rows, cancellationToken);
+
+        // The running Revit is at the end of the result
+        if (rows.Count == 0 && page.TotalCount > PageSize)
+        {
+            var lastPage = await FindPageAsync(text, page.TotalCount - PageSize, cancellationToken);
+            rows = await SelectRowsAsync(lastPage.Rows, cancellationToken);
+        }
+
+        return new TreeRows { Rows = rows, Skip = 0, TotalCount = rows.Count };
+    }
+
+    /// <summary>
+    ///     Reads the descriptions of objects.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the objects of the open documents in the order of the identifiers.
+    /// </returns>
+    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    {
+        var objects = new List<InspectedObject>(objectIds.Count);
+
+        foreach (var portion in objectIds.Chunk(PageSize))
+        {
+            objects.AddRange(await DescribePortionAsync(portion, cancellationToken));
+        }
+
+        return objects;
+    }
+
+    private async Task<IReadOnlyList<InspectedObject>> DescribePortionAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await requests.SendAsync(token => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = objectIds }, token), cancellationToken);
+
+            return result.Objects;
+        }
+        catch (RemoteRpcException exception) when (IsMissing(exception))
+        {
+            if (objectIds.Count == 1)
+            {
+                return [];
+            }
+        }
+
+        // One deleted element fails the whole request
+        var objects = new List<InspectedObject>();
+
+        foreach (var objectId in objectIds)
+        {
+            objects.AddRange(await DescribePortionAsync([objectId], cancellationToken));
+        }
+
+        return objects;
+    }
+
+    private Task<TreeRows> FindPageAsync(string text, int skip, CancellationToken cancellationToken)
+    {
+        return requests.SendAsync(token => tree.FindAsync(new FindRowsRequest { Text = text, Skip = skip, Take = PageSize }, token), cancellationToken);
+    }
+
+    /// <summary>
+    ///     Selects the rows of the section. Only the description of an object names the running Revit.
+    /// </summary>
+    private async Task<IReadOnlyList<TreeRow>> SelectRowsAsync(IReadOnlyList<TreeRow> rows, CancellationToken cancellationToken)
+    {
+        var branches = rows.Where(row => row is { ObjectId: not null, ChildCount: > 0 }).ToArray();
+        var objects = await DescribeAsync([..branches.Select(row => row.ObjectId!)], cancellationToken);
+        var revitIds = objects.Where(inspectedObject => inspectedObject.Path is RevitPath).Select(inspectedObject => inspectedObject.ObjectId).ToHashSet();
+
+        return [..rows.Where(row => section is Section.Revit == (row.ObjectId is { } objectId && revitIds.Contains(objectId)))];
+    }
+
+    private static bool IsMissing(RemoteRpcException exception)
+    {
+        return exception.DeserializedErrorData is ObjectDeletedError or DocumentClosedError or NotFoundError;
+    }
+}

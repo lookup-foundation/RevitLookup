@@ -56,7 +56,8 @@ internal static class ElementParameters
         yield return new SampleParameter(element, "Design Option", "DESIGN_OPTION_ID", ElementId) { Value = InvalidElementId, IsReadOnly = true };
         yield return new SampleParameter(element, "Edited by", "EDITED_BY", Text) { Value = "", IsReadOnly = true };
         yield return new SampleParameter(element, "Image", "ALL_MODEL_IMAGE", ElementId) { Value = InvalidElementId };
-        yield return new SampleParameter(element, "Mark", "ALL_MODEL_MARK", Text) { Value = element is SampleFamilyInstance { IsOpening: true } ? $"{element.Index + 1}" : NullText };
+        yield return new SampleParameter(element, "IfcGUID", "IFC_GUID", Text) { Value = element.IfcGuid };
+        yield return new SampleParameter(element, SampleParameter.MarkName, "ALL_MODEL_MARK", Text) { Value = element is SampleFamilyInstance { IsOpening: true } ? $"{element.Index + 1}" : NullText };
 
         if (element.ElementType is { } elementType)
         {
@@ -115,6 +116,7 @@ internal static class ElementParameters
         yield return new SampleParameter(elementType, "Family Name", "ALL_MODEL_FAMILY_NAME", Text) { Value = GetFamilyName(elementType), IsReadOnly = true };
         yield return new SampleParameter(elementType, "Type Name", "ALL_MODEL_TYPE_NAME", Text) { Value = elementType.Name };
         yield return new SampleParameter(elementType, "Type Comments", "ALL_MODEL_TYPE_COMMENTS", Text) { Value = NullText };
+        yield return new SampleParameter(elementType, "Type IfcGUID", "IFC_TYPE_GUID", Text) { Value = elementType.IfcGuid };
         yield return new SampleParameter(elementType, "Type Mark", "ALL_MODEL_TYPE_MARK", Text) { Value = NullText };
         yield return new SampleParameter(elementType, "Manufacturer", "ALL_MODEL_MANUFACTURER", Text) { Value = "" };
 

@@ -178,6 +178,68 @@ You can change the state of Revit while the window runs:
 | Revit    | Geometry                  | Reads the geometry of an element for 10 seconds. The next requests wait.                                                       |
 | Revit    | Dialog, Command           | Blocks the requests of the window. A request fails after 30 seconds.                                                           |
 
+### Running a command without Revit
+
+The playground registers its emulated Revit for the command line in the same way as the add-in.
+
+1. Start the `RevitLookup.Playground` project.
+2. Set the `REVITLOOKUP_REVIT` variable to the version on the **Revit** tab of the playground.
+   In bash:
+
+   ```shell
+   export REVITLOOKUP_REVIT=2027
+   ```
+
+   In PowerShell:
+
+   ```powershell
+   $env:REVITLOOKUP_REVIT = "2027"
+   ```
+
+3. Run a command:
+
+   ```shell
+   dotnet run --project source/RevitLookup.Cli -- session list
+   dotnet run --project source/RevitLookup.Cli -- find Brick --category Walls
+   ```
+
+The first command prints the process of the playground and its document.
+The second one prints the identifiers of the walls, which you can pass to `get` and `set`.
+
+In an installed RevitLookup, the command line finds the version in the add-in next to it.
+The variable replaces this version.
+
+The playground and the add-in start `RevitLookup.Cli` as a background process.
+It contains the table of the open Revit processes and ends five minutes after the last connection.
+
+### Connecting an AI client without Revit
+
+The command `mcp` starts the server for an AI client.
+The client starts this command and exchanges messages with it through the standard input and output.
+
+1. Start the `RevitLookup.Playground` project.
+2. Build the command line:
+
+   ```shell
+   dotnet build source/RevitLookup.Cli
+   ```
+
+3. Add the server to a project of Claude Code, for example in bash:
+
+   ```shell
+   claude mcp add revitlookup --env REVITLOOKUP_REVIT=2027 -- "$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli" mcp
+   ```
+
+4. Ask the client for the walls of the open model.
+
+The client calls the tools `sessions`, `find`, `get`, and `set`.
+They run the same code as the commands.
+Never start the server with `dotnet run`: the messages of the build go to the standard output and break the protocol.
+
+In an installed RevitLookup, the page **Settings | MCP Server** of the window adds the server to the clients.
+In the playground, this page changes the same settings files of your account.
+After a test, select **Remove** in the menu of the client.
+
 ### Running the add-in
 
 You need Windows and an installed Revit.
@@ -216,7 +278,7 @@ A test calls `RunIdle` of the fake Revit thread to run one portion of the reques
 
 ### Tests in Revit
 
-`RevitLookup.Descriptors.Tests` checks the descriptors, the values, and the queue of the add-in in a real Revit.
+`RevitLookup.Descriptors.Tests` checks the descriptors, the values, the queue, and the contracts of the add-in in a real Revit.
 You need Windows and an installed Revit with a license.
 `dotnet test` for the solution doesn't start these tests.
 
@@ -245,6 +307,10 @@ In the preceding code:
 - `Connect` returns the stream of the client.
 - `Revit` contains the state that the test changes.
 
+`RevitLookup.Cli.Tests` runs the commands against the emulated Revit.
+A test of the MCP server calls its tools through a real client of the protocol in the same process.
+Several tests start the real executable as a command, as the background process, and as the MCP server.
+
 `RevitLookup.Desktop.Tests` checks the window with an emulated Revit.
 Avalonia draws the window in memory, and these tests need no display.
 
@@ -264,7 +330,7 @@ To measure the speed of the contracts:
 dotnet run --project tests/RevitLookup.Contracts.Benchmarks -c Release -- --filter "*"
 ```
 
-To measure the time that the add-in adds to the calls of the members:
+To measure the time that the add-in adds to the calls of the Revit API:
 
 ```shell
 dotnet run --project tests/RevitLookup.Benchmarks -c Release.R27 -- --filter "*"
@@ -359,6 +425,7 @@ The workflow reads the following secrets of the repository:
 | `A compatible .NET SDK was not found`                                            | Install the SDK version that [global.json](global.json) selects.                                                                            |
 | `error NU1301` with `401 (Unauthorized)` for `nuget.pkg.github.com`              | Add your token to the [package source](#package-source).                                                                                    |
 | `The target Revit version cannot be resolved` for a build or a test of a project | Run the command for the solution, or add the version to the configuration: `-c Debug.R27`.                                                  |
+| `error MSB3027` or `error MSB3021` for `RevitLookup.Cli.exe`                     | The background process uses the file. Close Revit and the playground, then end `RevitLookup.Cli` in the Task Manager or wait five minutes.  |
 | A test reports a reference that you removed                                      | The files of another version of Revit are out of date. Run the [build pipeline](#build-pipeline) or delete the `obj` folder of the project. |
 | `warning : Method … not found in merged type`                                    | Ignore the warning: ILRepack prints it for the add-in of Revit 2021–2026, and the merged assembly contains the method.                      |
 | `warning : Method reference is used with definition return type / parameter`     | Ignore the warning: ILRepack prints it for the add-in of Revit 2021–2026.                                                                   |
