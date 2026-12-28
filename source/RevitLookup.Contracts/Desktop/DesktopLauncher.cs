@@ -15,6 +15,7 @@
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Processes;
 
 namespace RevitLookup.Contracts.Desktop;
 
@@ -28,7 +29,7 @@ namespace RevitLookup.Contracts.Desktop;
 public sealed partial class DesktopLauncher(string executablePath, AddinContracts contracts, TimeProvider timeProvider, ILogger logger) : IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly DesktopRestartPolicy _restartPolicy = new(timeProvider);
+    private readonly RestartPolicy _restartPolicy = new(timeProvider);
     private readonly CancellationTokenSource _shutdown = new();
     private DesktopProcess? _process;
 
