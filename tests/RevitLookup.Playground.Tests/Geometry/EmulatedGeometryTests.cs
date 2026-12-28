@@ -52,8 +52,9 @@ internal sealed class EmulatedGeometryTests
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync("875211", cancellationToken);
         var face = await connection.OpenAsync("875211.GetSideFaces()[0]", cancellationToken);
-        await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = face.ObjectId, Style = Style }, cancellationToken);
         var states = ObserveStates(connection);
+        await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = face.ObjectId, Style = Style }, cancellationToken);
+        await states.ReadAsync(cancellationToken);
 
         // Act
         await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
