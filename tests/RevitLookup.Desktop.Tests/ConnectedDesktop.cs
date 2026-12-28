@@ -20,6 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.Placement;
 using RevitLookup.Playground;
@@ -42,10 +43,12 @@ internal sealed class ConnectedDesktop : IDisposable
     private ConnectedDesktop(int revitVersion)
     {
         Folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
+        ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
         Addin = new EmulatedAddin(revitVersion, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
 
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(_stream = Addin.Connect()), Folders);
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
+        builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
         _host = builder.Build();
         _openHandler = Window.WindowOpenedEvent.AddClassHandler<MainWindow>((window, _) => AddWindow(window));
     }
@@ -59,6 +62,11 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     Gets the folders with the settings and the logs of the test.
     /// </summary>
     public ProductFolders Folders { get; }
+
+    /// <summary>
+    ///     Gets the folders with the settings of the AI clients of the test.
+    /// </summary>
+    public AiClientFolders ClientFolders { get; }
 
     /// <summary>
     ///     Gets the fake main window of Revit.

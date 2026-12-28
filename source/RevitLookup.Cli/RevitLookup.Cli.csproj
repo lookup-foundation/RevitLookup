@@ -25,6 +25,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
     </ItemGroup>
 
 </Project>

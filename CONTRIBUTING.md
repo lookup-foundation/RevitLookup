@@ -234,6 +234,10 @@ The client starts this command and exchanges messages with it through the standa
 The client calls the tools `sessions`, `find`, `get`, and `set`, which run the same code as the commands.
 Never start the server with `dotnet run`: the messages of the build go to the standard output and break the protocol.
 
+In an installed RevitLookup, the page **Settings | MCP Server** of the window adds the server to the clients.
+In the playground, this page changes the same settings files of your account.
+After a test, select **Remove** in the menu of the client.
+
 ### Running the add-in
 
 You need Windows and an installed Revit.

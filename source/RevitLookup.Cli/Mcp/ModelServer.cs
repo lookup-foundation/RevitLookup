@@ -56,9 +56,19 @@ internal static class ModelServer
         {
             ServerInfo = new Implementation { Name = HelpAction.ProgramName, Title = "RevitLookup", Version = typeof(ModelServer).Assembly.GetName().Version!.ToString(fieldCount: 3) },
             ServerInstructions = Instructions,
-            ToolCollection = [new SessionsTool(model), new FindTool(model), new GetTool(model), new SetTool(model)]
+            ToolCollection = [..CreateTools(model)]
         });
 
         await server.RunAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Creates the tools of the server.
+    /// </summary>
+    /// <param name="model">The open model.</param>
+    /// <returns>The tools in the order of a typical task.</returns>
+    public static IReadOnlyList<ModelTool> CreateTools(OpenModel model)
+    {
+        return [new SessionsTool(model), new FindTool(model), new GetTool(model), new SetTool(model)];
     }
 }
