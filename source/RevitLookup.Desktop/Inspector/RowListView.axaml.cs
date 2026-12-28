@@ -58,7 +58,7 @@ internal sealed partial class RowListView : UserControl
     /// <summary>
     ///     The width of the values that the names don't occupy.
     /// </summary>
-    /// <remarks>The view of an <see cref="InvalidOperationException" /> with the mark of an outdated row is narrower.</remarks>
+    /// <remarks>The view of an <see cref="InvalidOperationException" /> has a width of 177 pixels.</remarks>
     private const double MinValueWidth = 184;
 
     // The list, its items, and the template of a row have these paddings

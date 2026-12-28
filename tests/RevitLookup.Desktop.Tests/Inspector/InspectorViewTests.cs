@@ -240,7 +240,6 @@ internal sealed class InspectorViewTests
         // Act
         Change(desktop, wall, "Flipped", value: false);
         await window.WaitAsync(() => window.Inspector.CurrentStep!.IsOutdated, cancellationToken);
-        var isOutdated = window.GetMember("Flipped").IsOutdated;
         var textBeforeRefresh = window.GetMember("Flipped").Text;
 
         window.Press(PhysicalKey.F5);
@@ -249,10 +248,8 @@ internal sealed class InspectorViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(isOutdated).IsTrue();
             await Assert.That(textBeforeRefresh).IsEqualTo("true");
             await Assert.That(window.Inspector.CurrentStep!.IsOutdated).IsFalse();
-            await Assert.That(window.Members).All(member => !member.IsOutdated);
             await Assert.That(window.GetMember("Flipped").Text).IsEqualTo("false");
             await Assert.That(window.GetMember("Flipped").PreviousText).IsEqualTo("true");
             await Assert.That(window.GetMember("Width").PreviousText).IsNull();
@@ -493,8 +490,6 @@ internal sealed class InspectorViewTests
         // Act
         window.Resize(width, height: 800);
         await window.WaitForMembersAsync(cancellationToken);
-        Change(desktop, wall, "Flipped", value: false);
-        await window.WaitAsync(() => window.GetMember("Orientation").IsOutdated, cancellationToken);
 
         // Assert
         await Assert.That(IsCut(window.FindListRow("Orientation").FindVisible<TextBlock>().Single(text => text.Text == "InvalidOperationException"))).IsFalse();
@@ -609,7 +604,6 @@ internal sealed class InspectorViewTests
         {
             await Assert.That(stateBefore).IsEqualTo(MemberState.Deferred);
             await Assert.That(window.FindListRow("Flip()").FindVisible<TextBlock>().Select(text => text.Text)).Contains("No return value");
-            await Assert.That(window.GetMember("Flipped").IsOutdated).IsTrue();
         }
     }
 

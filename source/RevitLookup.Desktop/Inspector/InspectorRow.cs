@@ -28,12 +28,6 @@ internal abstract partial class InspectorRow : ObservableObject
     public abstract string Name { get; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the model changed after Revit returned the content of the row.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool IsOutdated { get; set; }
-
-    /// <summary>
     ///     Gets a value indicating whether the content of the row requires a request.
     /// </summary>
     public bool IsUnread { get; protected set; }

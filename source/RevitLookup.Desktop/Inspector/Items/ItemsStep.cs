@@ -123,12 +123,6 @@ internal sealed class ItemsStep : InspectorStep
         _items.MarkUnread();
     }
 
-    /// <inheritdoc />
-    protected override void MarkRowsOutdated()
-    {
-        _items.MarkOutdated();
-    }
-
     private void Open(ItemRow item, bool isNewWindow)
     {
         SelectedRow = item;
