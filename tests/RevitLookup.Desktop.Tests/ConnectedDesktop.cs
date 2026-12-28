@@ -20,6 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.Placement;
@@ -101,6 +102,7 @@ internal sealed class ConnectedDesktop : IDisposable
         prepare?.Invoke(desktop);
 
         await desktop._host.StartAsync(cancellationToken);
+        _ = desktop.GetService<EventRecorder>().RunAsync(desktop.GetService<IHostApplicationLifetime>().ApplicationStopping);
         _ = desktop.GetService<WindowService>().RunAsync(desktop.GetService<IHostApplicationLifetime>().ApplicationStopping);
 
         return desktop;

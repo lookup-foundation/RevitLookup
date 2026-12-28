@@ -163,6 +163,16 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Opens an object with the path that leads to it.
+    /// </summary>
+    /// <param name="path">The path from the first object to the open one.</param>
+    public void OpenPath(IReadOnlyList<InspectorTarget> path)
+    {
+        Show(path.Select(CreateStep).ToArray());
+        Navigated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
     ///     Returns to a step of the path.
     /// </summary>
     /// <param name="step">The step.</param>

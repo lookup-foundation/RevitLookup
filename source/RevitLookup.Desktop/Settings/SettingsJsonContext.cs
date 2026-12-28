@@ -13,10 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
+using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows.Placement;
+using RevitLookup.Desktop.Workspace;
 
 namespace RevitLookup.Desktop.Settings;
 
@@ -24,7 +26,9 @@ namespace RevitLookup.Desktop.Settings;
 ///     Contains the JSON contracts of the settings files.
 /// </summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
+[JsonSerializable(typeof(BottomPanelSettings))]
 [JsonSerializable(typeof(DetailsSettings))]
+[JsonSerializable(typeof(EventSettings))]
 [JsonSerializable(typeof(GeneralSettings))]
 [JsonSerializable(typeof(PinnedMembers))]
 [JsonSerializable(typeof(WindowPlacement))]

@@ -18,6 +18,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Windows;
 
 namespace RevitLookup.Desktop;
@@ -60,7 +61,7 @@ internal sealed partial class App : Application
     {
         try
         {
-            await DesktopHost.GetService<WindowService>().RunAsync(cancellationToken);
+            await Task.WhenAll(DesktopHost.GetService<EventRecorder>().RunAsync(cancellationToken), DesktopHost.GetService<WindowService>().RunAsync(cancellationToken));
         }
         catch (Exception exception)
         {
