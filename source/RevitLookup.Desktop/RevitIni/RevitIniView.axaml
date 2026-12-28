@@ -99,7 +99,8 @@
                 <TextBox
                     x:Name="SearchBox"
                     Classes="clearButton"
-                    PlaceholderText="Search by name or value"
+                    AutomationProperties.Name="Search entries"
+                    PlaceholderText="Name or value"
                     Text="{Binding SearchText}">
                     <TextBox.InnerLeftContent>
                         <ui:SymbolIcon Symbol="Search" />

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -519,6 +520,20 @@ internal sealed class RevitIniViewTests
         // Assert
         await Assert.That(texts.Select(static text => text.Text)).Contains("was 2171169");
         await Assert.That(texts.Where(static text => text.Ratio < (text.IsIcon ? 3 : 4.5))).IsEmpty();
+    }
+
+    [Test]
+    public async Task Search_ScreenReader_ReadsName(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+
+        // Assert
+        var searchBox = window.FindVisible<TextBox>().Single(static box => box.Name is "SearchBox");
+        await Assert.That(ControlAutomationPeer.CreatePeerForElement(searchBox).GetName()).IsEqualTo("Search entries");
     }
 
     [Test]
