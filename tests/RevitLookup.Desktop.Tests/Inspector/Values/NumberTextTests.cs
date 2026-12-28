@@ -28,8 +28,16 @@ internal sealed class NumberTextTests
     [Arguments("1.996", 2, "2")]
     [Arguments("3000", 2, "3000")]
     [Arguments("0.5", 2, "0.5")]
-    [Arguments("-0.001", 2, "0")]
-    [Arguments("1.5E-07", 6, "0")]
+    [Arguments("0", 2, "0")]
+    [Arguments("0.005", 2, "0.01")]
+    [Arguments("0.0049", 2, "0.0049")]
+    [Arguments("0.0005233832795", 2, "0.00052")]
+    [Arguments("-0.001", 2, "-0.001")]
+    [Arguments("0.0000485", 2, "4.8E-05")]
+    [Arguments("1.5E-07", 6, "1.5E-07")]
+    [Arguments("6.123233995736766E-17", 2, "6.1E-17")]
+    [Arguments("1.23456E-40", 2, "1.2E-40")]
+    [Arguments("0.4321", 0, "0.4")]
     [Arguments("1E+300", 2, "1E+300")]
     [Arguments("NaN", 2, "NaN")]
     [Arguments("∞", 2, "∞")]
@@ -67,6 +75,8 @@ internal sealed class NumberTextTests
         yield return static () => (new QuantityValue { Value = 125.4567, Unit = "mm", InternalValue = 0.4116, Text = "125.4567 mm" }, "125.46 mm");
         yield return static () => (new QuantityValue { Value = 1.5, Unit = "ft", InternalValue = 1.5, Text = "1' 6\"" }, "1' 6\"");
         yield return static () => (new VectorValue { X = 0.7071, Y = -0.7071, Z = 0, Text = "0.7071, -0.7071, 0" }, "0.71, -0.71, 0");
+        yield return static () => (new QuantityValue { Value = 0.0004, Unit = "m²", InternalValue = 0.0043, Text = "0.0004 m²" }, "0.0004 m²");
+        yield return static () => (new VectorValue { X = 1, Y = 6.123233995736766E-17, Z = 0, Text = "1, 6.123233995736766E-17, 0" }, "1, 6.1E-17, 0");
         yield return static () => (new TextValue { Text = "0.4123" }, "0.4123");
     }
 }
