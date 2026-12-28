@@ -61,7 +61,8 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings) : Sett
         new("sessions", "Lists the running Revit and the open documents"),
         new("find", "Finds elements by category, class, or the value of a parameter"),
         new("get", "Reads the selected members of an object by its path"),
-        new("set", "Writes parameters in one transaction", ChangesModel: true)
+        new("set", "Writes parameters in one transaction", ChangesModel: true),
+        new("run", "Runs a C# script inside Revit", ChangesModel: true)
     ];
 
     /// <summary>

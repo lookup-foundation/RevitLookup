@@ -18,6 +18,7 @@ using System.Text.Json.Serialization;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Serialization;
 
 namespace RevitLookup.Contracts.Tests.Serialization;
@@ -39,6 +40,13 @@ internal sealed class ContractJsonTests
     }
 
     [Test]
+    [MethodDataSource(typeof(ContractSamples), nameof(ContractSamples.Outputs))]
+    public async Task Serialize_ScriptOutput_MatchesJsonInBothDirections(ScriptOutput contract, string json)
+    {
+        await AssertRoundTripAsync(contract, typeof(ScriptOutput), json);
+    }
+
+    [Test]
     [MethodDataSource(typeof(ContractSamples), nameof(ContractSamples.Values))]
     public async Task Serialize_Value_MatchesJsonInBothDirections(InspectedValue contract, string json)
     {
@@ -49,18 +57,21 @@ internal sealed class ContractJsonTests
     public async Task Samples_AllTypes_CoverTheContracts()
     {
         // Arrange
+        var baseTypes = new[] { typeof(ObjectPreview), typeof(ScriptOutput), typeof(InspectedValue) };
+
         var messageTypes = typeof(ContractJsonContext).GetCustomAttributesData()
             .Where(attribute => attribute.AttributeType == typeof(JsonSerializableAttribute))
             .Select(attribute => (Type)attribute.ConstructorArguments[0].Value!)
-            .Where(type => type != typeof(ObjectPreview));
+            .Except(baseTypes);
 
-        var derivedTypes = new[] { typeof(ObjectPreview), typeof(InspectedValue) }
+        var derivedTypes = baseTypes
             .SelectMany(type => type.GetCustomAttributes<JsonDerivedTypeAttribute>())
             .Select(attribute => attribute.DerivedType);
 
         // Act
         var sampleTypes = ContractSamples.Messages().Select(sample => sample.Contract)
             .Concat(ContractSamples.Previews().Select(sample => sample.Contract))
+            .Concat(ContractSamples.Outputs().Select(sample => sample.Contract))
             .Concat(ContractSamples.Values().Select(sample => sample.Contract))
             .Select(contract => contract.GetType())
             .Distinct();

@@ -143,7 +143,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         for (var i = 0; i < items.Count; i++)
         {
             _model.EnsureExists(source);
-            var item = CreateItem(items[i], source, i);
+            var item = _objects.CreateItem(items[i], source, i);
 
             if (_model.IsValid(item.Value))
             {
@@ -168,18 +168,6 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         var preview = source.Document is null ? null : _model.ReadPreview(descriptor, source.Document);
 
         yield return preview ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
-    }
-
-    private InspectedSource<TDocument> CreateItem(object? item, InspectedSource<TDocument> collection, int index)
-    {
-        var variant = item as IVariant;
-        var value = variant is null ? item : variant.Value;
-
-        return new InspectedSource<TDocument>(value ?? _objects.NullItem, collection.Document, $"{collection.Path}[{ValueText.Format(index)}]")
-        {
-            Description = variant?.Description,
-            IsRedirectable = true
-        };
     }
 
     private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source)

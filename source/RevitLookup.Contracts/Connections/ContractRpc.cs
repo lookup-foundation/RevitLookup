@@ -18,6 +18,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Serialization;
 using StreamJsonRpc;
 using StreamJsonRpc.Protocol;
@@ -72,12 +73,16 @@ internal sealed class ContractRpc : JsonRpc
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "A source-generated context resolves every type that the formatter serializes.")]
     private static SystemTextJsonFormatter CreateFormatter()
     {
-        return new SystemTextJsonFormatter
+        var formatter = new SystemTextJsonFormatter
         {
             JsonSerializerOptions = new JsonSerializerOptions(ContractJsonContext.Default.Options)
             {
                 TypeInfoResolver = JsonTypeInfoResolver.Combine(ContractJsonContext.Default, ChannelJsonContext.Default, new RequestIdTypeInfoResolver())
             }
         };
+
+        formatter.RegisterGenericType<ScriptOutput>();
+
+        return formatter;
     }
 }

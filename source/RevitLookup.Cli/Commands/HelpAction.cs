@@ -62,6 +62,11 @@ internal sealed class HelpAction(IReadOnlyList<Option> sharedOptions) : Synchron
 
     private static string GetUsage(Command command)
     {
+        if (command is DocumentedCommand { Usage: { } text })
+        {
+            return $"{GetCommandLine(command)} {text}";
+        }
+
         var usage = new StringBuilder(GetCommandLine(command));
 
         if (command.Subcommands.Count > 0)

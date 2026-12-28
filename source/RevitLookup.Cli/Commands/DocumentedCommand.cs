@@ -24,6 +24,11 @@ namespace RevitLookup.Cli.Commands;
 internal abstract class DocumentedCommand(string name, string description) : Command(name, description)
 {
     /// <summary>
+    ///     Gets the arguments in the usage line, or <see langword="null" /> if the line lists the declared arguments.
+    /// </summary>
+    public virtual string? Usage => null;
+
+    /// <summary>
     ///     Gets the examples of the command.
     /// </summary>
     public abstract IReadOnlyList<string> Examples { get; }

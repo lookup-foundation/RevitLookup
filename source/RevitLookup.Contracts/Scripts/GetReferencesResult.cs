@@ -15,17 +15,27 @@
 namespace RevitLookup.Contracts.Scripts;
 
 /// <summary>
-///     Represents a completed script.
+///     Represents what the compilation of a script requires.
 /// </summary>
-public sealed record RunScriptResult
+public sealed record GetReferencesResult
 {
     /// <summary>
-    ///     Gets or initializes the exit code of the script.
+    ///     Gets or initializes the target framework of the script, for example <c>net10.0-windows</c>.
     /// </summary>
-    public required int ExitCode { get; init; }
+    public required string TargetFramework { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the text that the script printed.
+    ///     Gets or initializes the year in the name of the Revit version.
     /// </summary>
-    public required string Output { get; init; }
+    public required string RevitVersion { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the paths of the assemblies that the process shares with the script.
+    /// </summary>
+    public required IReadOnlyList<string> AssemblyPaths { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the C# source that declares <c>Dump</c>.
+    /// </summary>
+    public required string DumpSource { get; init; }
 }

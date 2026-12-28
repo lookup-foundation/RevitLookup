@@ -211,6 +211,36 @@ The variable replaces this version.
 The playground and the add-in start `RevitLookup.Cli` as a background process.
 It contains the table of the open Revit processes and ends five minutes after the last connection.
 
+### Running a script without Revit
+
+The command `run` compiles a C# file with the .NET SDK and runs it inside Revit 2025 or later.
+In the playground, a script reads and changes the generated model through the `EmulatedModel` class.
+
+1. Start the `RevitLookup.Playground` project and set the `REVITLOOKUP_REVIT` variable.
+2. Save the following script as `check-walls.cs`:
+
+   ```csharp
+   using RevitLookup.Playground.Scripts;
+
+   var walls = EmulatedModel.GetElements("Walls");
+   walls.Dump("Name", "Width");
+
+   EmulatedModel.SetParameter(long.Parse(args[0]), "Comments", "Checked");
+   ```
+
+3. Run the script with the identifier of a wall:
+
+   ```shell
+   dotnet run --project source/RevitLookup.Cli -- run check-walls.cs -- 875267
+   ```
+
+In the preceding script:
+
+- `Dump` prints the first 30 walls with the same paths of members as the command `get`.
+- `SetParameter` changes the model in a transaction.
+  The command undoes the change.
+  To commit it, add `--commit` before `--`.
+
 ### Connecting an AI client without Revit
 
 The command `mcp` starts the server for an AI client.
@@ -231,7 +261,7 @@ The client starts this command and exchanges messages with it through the standa
 
 4. Ask the client for the walls of the open model.
 
-The client calls the tools `sessions`, `find`, `get`, and `set`.
+The client calls the tools `sessions`, `find`, `get`, `set`, and `run`.
 They run the same code as the commands.
 Never start the server with `dotnet run`: the messages of the build go to the standard output and break the protocol.
 
