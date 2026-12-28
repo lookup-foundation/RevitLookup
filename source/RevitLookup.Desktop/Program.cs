@@ -12,35 +12,64 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Microsoft.Extensions.Logging.Abstractions;
-using RevitLookup.Contracts.Connections;
+using Avalonia;
+using Avalonia.Controls;
 using RevitLookup.Contracts.Pipes;
 using StreamJsonRpc;
 
-if (args is not [var pipeName])
-{
-    await Console.Error.WriteLineAsync("Open RevitLookup from Revit. The add-in passes the name of the pipe as an argument.");
-    return 2;
-}
+namespace RevitLookup.Desktop;
 
-try
+/// <summary>
+///     Contains the entry point of the window process.
+/// </summary>
+internal static class Program
 {
-    // The add-in creates the pipe before it starts the window process
-    var pipe = await PipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), CancellationToken.None);
+    /// <summary>
+    ///     Connects to the add-in and shows the windows that it requests.
+    /// </summary>
+    /// <param name="args">The arguments of the command line, which contain the name of the pipe.</param>
+    /// <returns>0 if Revit closed the connection, 1 if the connection or the window failed, or 2 if the arguments don't contain the name of the pipe.</returns>
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        if (args is not [var pipeName])
+        {
+            Console.Error.WriteLine("Open RevitLookup from Revit. The add-in passes the name of the pipe as an argument.");
+            return 2;
+        }
 
-    using var addin = AddinClient.Open(pipe, NullLogger.Instance);
-    await addin.InitializeAsync(CancellationToken.None);
-    await addin.Completion;
+        try
+        {
+            // The add-in creates the pipe before it starts the window process
+            DesktopHost.Start(async cancellationToken => await PipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cancellationToken));
 
-    return 0;
-}
-catch (Exception exception) when (exception is ConnectionLostException or IOException)
-{
-    // Revit closed during the handshake
-    return 0;
-}
-catch (Exception exception)
-{
-    await Console.Error.WriteLineAsync(exception.ToString());
-    return 1;
+            return BuildAvaloniaApp().StartWithClassicDesktopLifetime([], ShutdownMode.OnExplicitShutdown);
+        }
+        catch (Exception exception) when (exception is ConnectionLostException or IOException)
+        {
+            // Revit closed during the handshake
+            return 0;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            return 1;
+        }
+        finally
+        {
+            DesktopHost.Stop();
+        }
+    }
+
+    /// <summary>
+    ///     Creates the builder of the application.
+    /// </summary>
+    /// <returns>The <see cref="AppBuilder" />.</returns>
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        return AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+            .WithInterFont()
+            .LogToTrace();
+    }
 }

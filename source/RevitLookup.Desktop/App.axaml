@@ -1,0 +1,31 @@
+<Application
+    x:Class="RevitLookup.Desktop.App"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Name="RevitLookup"
+    RequestedThemeVariant="Default">
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Appearance/Palette.axaml" />
+                <ResourceInclude Source="/Sections/SectionLayout.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <FontFamily x:Key="ContentControlThemeFontFamily">fonts:Inter#Inter, $Default</FontFamily>
+
+            <!-- An icon is as high as a line of text -->
+            <x:Double x:Key="IconElementThemeHeight">16</x:Double>
+
+            <!-- A card with one line of text is as high as a card with a description -->
+            <x:Double x:Key="SettingsCardMinHeight">56</x:Double>
+            <Thickness x:Key="SettingsCardPadding">16,8</Thickness>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <StyleInclude Source="avares://LookupFoundation.UI.Avalonia/Styles/Styles.axaml" />
+        <StyleInclude Source="/Appearance/Controls.axaml" />
+    </Application.Styles>
+
+</Application>

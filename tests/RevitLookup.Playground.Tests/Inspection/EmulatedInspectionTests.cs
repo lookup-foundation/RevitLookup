@@ -97,6 +97,27 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    public async Task Describe_SeveralObjects_ContainsNoActions(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var door = await connection.OpenAsync(Door, cancellationToken);
+
+        // Act
+        var wallResult = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+        var result = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [wall.ObjectId, door.ObjectId] }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(wallResult.Objects[0].Actions).Count().IsEqualTo(1);
+            await Assert.That(result.Objects.Select(static description => description.ObjectId)).IsEquivalentTo([wall.ObjectId, door.ObjectId]);
+            await Assert.That(result.Objects.SelectMany(static description => description.Actions)).IsEmpty();
+        }
+    }
+
+    [Test]
     [Arguments(2021, false)]
     [Arguments(2023, false)]
     [Arguments(2024, true)]

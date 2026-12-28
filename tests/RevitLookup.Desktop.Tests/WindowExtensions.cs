@@ -1,0 +1,122 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Windows;
+
+namespace RevitLookup.Desktop.Tests;
+
+/// <summary>
+///     Contains extension members for <see cref="MainWindow" /> to act as a person and to read the visible controls.
+/// </summary>
+internal static class WindowExtensions
+{
+    /// <summary>
+    ///     Defines extensions for <see cref="MainWindow" />.
+    /// </summary>
+    /// <param name="window">The visible window.</param>
+    extension(MainWindow window)
+    {
+        /// <summary>
+        ///     Gets the view model of the window.
+        /// </summary>
+        public MainViewModel ViewModel => (MainViewModel)window.DataContext!;
+
+        /// <summary>
+        ///     Gets the layout of the visible section.
+        /// </summary>
+        public SectionLayout Layout => window.FindVisible<SectionLayout>().Single();
+
+        /// <summary>
+        ///     Finds the visible controls of a type.
+        /// </summary>
+        /// <typeparam name="TControl">The type of the controls.</typeparam>
+        /// <returns>The controls in the order of the visual tree.</returns>
+        public IEnumerable<TControl> FindVisible<TControl>() where TControl : Control
+        {
+            return window.GetVisualDescendants().OfType<TControl>().Where(control => control.IsEffectivelyVisible);
+        }
+
+        /// <summary>
+        ///     Finds the visible islands of the section.
+        /// </summary>
+        /// <returns>The places of the islands in the window, from the left one to the right one.</returns>
+        public IReadOnlyList<Rect> FindIslands()
+        {
+            return window.FindVisible<Border>().Where(border => border.Classes.Contains("island") && border.TemplatedParent is SectionLayout).Select(window.GetPlace).ToArray();
+        }
+
+        /// <summary>
+        ///     Finds the place of a control.
+        /// </summary>
+        /// <param name="control">The control.</param>
+        /// <returns>The bounds in the coordinates of the window.</returns>
+        public Rect GetPlace(Control control)
+        {
+            return new Rect(control.TranslatePoint(new Point(0, 0), window)!.Value, control.Bounds.Size);
+        }
+
+        /// <summary>
+        ///     Opens a section and runs its layout.
+        /// </summary>
+        /// <param name="section">The section.</param>
+        public void Open(Section section)
+        {
+            window.ViewModel.Section = section;
+            ConnectedDesktop.Settle();
+        }
+
+        /// <summary>
+        ///     Changes the size and runs the layout.
+        /// </summary>
+        /// <param name="width">The width in device-independent pixels.</param>
+        /// <param name="height">The height in device-independent pixels.</param>
+        public void Resize(double width, double height)
+        {
+            window.Width = width;
+            window.Height = height;
+            ConnectedDesktop.Settle();
+        }
+
+        /// <summary>
+        ///     Presses and releases a key.
+        /// </summary>
+        /// <param name="key">The key.</param>
+        /// <param name="modifiers">The modifiers.</param>
+        public void Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+        {
+            window.KeyPressQwerty(key, modifiers);
+            window.KeyReleaseQwerty(key, modifiers);
+            ConnectedDesktop.Settle();
+        }
+
+        /// <summary>
+        ///     Finds the role of a place in the frame of the window.
+        /// </summary>
+        /// <param name="point">The place in the coordinates of the window.</param>
+        /// <returns>The role, which states whether the place moves the window.</returns>
+        public WindowDecorationsElementRole GetRole(Point point)
+        {
+            var control = (Visual)window.InputHitTest(point)!;
+
+            return control.GetSelfAndVisualAncestors().OfType<Control>().Select(WindowDecorationProperties.GetElementRole).FirstOrDefault(role => role is not WindowDecorationsElementRole.None);
+        }
+    }
+}

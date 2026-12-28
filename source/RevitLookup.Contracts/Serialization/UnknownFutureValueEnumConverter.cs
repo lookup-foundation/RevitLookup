@@ -22,7 +22,7 @@ namespace RevitLookup.Contracts.Serialization;
 /// </summary>
 /// <typeparam name="TEnum">The enumeration with the member <c>UnknownFutureValue</c>.</typeparam>
 /// <remarks>An unknown name becomes <c>UnknownFutureValue</c>.</remarks>
-internal sealed class UnknownFutureValueEnumConverter<TEnum> : JsonConverter<TEnum> where TEnum : struct, Enum
+public sealed class UnknownFutureValueEnumConverter<TEnum> : JsonConverter<TEnum> where TEnum : struct, Enum
 {
     private static readonly TEnum UnknownFutureValue = Enum.Parse<TEnum>("UnknownFutureValue");
 

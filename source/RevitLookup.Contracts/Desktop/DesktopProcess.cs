@@ -82,7 +82,7 @@ internal sealed class DesktopProcess : IDisposable
     /// <summary>
     ///     Waits for the connection and the handshake of the process.
     /// </summary>
-    /// <param name="contracts">The implementations of the contracts.</param>
+    /// <param name="createContracts">The function that creates the implementations of the contracts for the connection.</param>
     /// <param name="timeout">The time for the connection and the handshake.</param>
     /// <param name="logger">The logger of the connection.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
@@ -93,7 +93,7 @@ internal sealed class DesktopProcess : IDisposable
     /// <exception cref="InvalidOperationException">The process ended before the handshake.</exception>
     /// <exception cref="TimeoutException">The timeout elapsed before the handshake.</exception>
     /// <exception cref="ContractException">The major versions of the protocol differ.</exception>
-    public async Task<AddinServer> ConnectAsync(AddinContracts contracts, TimeSpan timeout, ILogger logger, CancellationToken cancellationToken)
+    public async Task<AddinServer> ConnectAsync(Func<AddinContracts> createContracts, TimeSpan timeout, ILogger logger, CancellationToken cancellationToken)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _exit.Token);
         cancellation.CancelAfter(timeout);
@@ -101,7 +101,7 @@ internal sealed class DesktopProcess : IDisposable
         try
         {
             await _pipe.WaitForConnectionAsync(cancellation.Token).ConfigureAwait(false);
-            _server = AddinServer.Open(_pipe, contracts, logger);
+            _server = AddinServer.Open(_pipe, createContracts.Invoke(), logger);
             await _server.Handshake.WaitAsync(cancellation.Token).ConfigureAwait(false);
 
             return _server;

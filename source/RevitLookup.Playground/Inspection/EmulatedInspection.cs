@@ -51,7 +51,12 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     /// <inheritdoc />
     public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
     {
-        return queue.RunAsync(() => new DescribeObjectsResult { Objects = request.ObjectIds.Select(id => reader.Describe(GetObject(id))).ToArray() }, cancellationToken);
+        return queue.RunAsync(() =>
+        {
+            var descriptions = request.ObjectIds.Select(id => reader.Describe(GetObject(id)));
+
+            return new DescribeObjectsResult { Objects = request.ObjectIds.Count == 1 ? descriptions.ToArray() : descriptions.Select(static description => description with { Actions = [] }).ToArray() };
+        }, cancellationToken);
     }
 
     /// <inheritdoc />

@@ -1,0 +1,69 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using LookupEngine.Abstractions;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Inspection.Objects;
+using EngineState = LookupEngine.Abstractions.Enums.MemberState;
+
+namespace RevitLookup.Inspection.Members;
+
+/// <summary>
+///     Represents the members of an object. Each one is evaluated separately.
+/// </summary>
+/// <typeparam name="TDocument">The type of a document.</typeparam>
+/// <param name="composer">The reader of the objects.</param>
+/// <param name="source">The object.</param>
+internal sealed class MemberList<TDocument>(ObjectComposer<TDocument> composer, InspectedSource<TDocument> source) where TDocument : class
+{
+    private List<DecomposedMember>? _allMembers;
+    private List<DecomposedMember>? _members;
+
+    /// <summary>
+    ///     Gets the object.
+    /// </summary>
+    public InspectedSource<TDocument> Source => source;
+
+    /// <summary>
+    ///     Gets the members that an empty <see cref="MemberFilter" /> selects.
+    /// </summary>
+    public IReadOnlyList<DecomposedMember> Members => _members ??= composer
+        .ListMembers(source.Value, source.Document, new MemberFilter())
+        .FindAll(static member => !member.IsUnsupported);
+
+    /// <summary>
+    ///     Gets the members with fields, private members, static members, and unsupported members.
+    /// </summary>
+    public IReadOnlyList<DecomposedMember> AllMembers => _allMembers ??= composer.ListMembers(source.Value, source.Document, MemberCatalog.CompleteFilter);
+
+    /// <summary>
+    ///     Finds a member by its name.
+    /// </summary>
+    /// <param name="name">The name of the member.</param>
+    /// <returns>The member of the most derived type without parameters, a member with parameters, or <see langword="null" /> if the object has no member with the name.</returns>
+    public DecomposedMember? Find(string name)
+    {
+        return Find(Members, name) ?? Find(AllMembers, name);
+    }
+
+    private static DecomposedMember? Find(IReadOnlyList<DecomposedMember> members, string name)
+    {
+        return members
+            .Where(member => member.PlainName == name)
+            .OrderBy(static member => member.State is EngineState.Unsupported)
+            .ThenBy(static member => member.Depth)
+            .ThenBy(static member => member.MemberInfo?.GetMemberParameters().Length)
+            .FirstOrDefault();
+    }
+}

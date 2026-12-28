@@ -131,7 +131,7 @@ internal sealed class DesktopLauncherTests
 
     private static DesktopLauncher CreateLauncher(string executablePath, FakeSession? session = null, TimeSpan? connectTimeout = null)
     {
-        return new DesktopLauncher(executablePath, new AddinContracts { Session = session ?? new FakeSession() }, TimeProvider.System, NullLogger.Instance)
+        return new DesktopLauncher(executablePath, () => new AddinContracts { Session = session ?? new FakeSession() }, TimeProvider.System, NullLogger.Instance)
         {
             ConnectTimeout = connectTimeout ?? TimeSpan.FromSeconds(30)
         };

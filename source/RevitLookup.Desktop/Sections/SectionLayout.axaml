@@ -1,0 +1,155 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:ui="https://github.com/lookup-foundation">
+
+    <Design.PreviewWith>
+        <sections:SectionLayout
+            Width="1152"
+            Height="480"
+            Header="Section"
+            Side="Side"
+            Details="Details"
+            Content="Content" />
+    </Design.PreviewWith>
+
+    <ControlTheme x:Key="{x:Type sections:SectionLayout}" TargetType="sections:SectionLayout">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid Name="PART_Root" RowDefinitions="Auto,*,Auto">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="328" MinWidth="170" />
+                        <ColumnDefinition Width="4" />
+                        <ColumnDefinition Width="*" MinWidth="170" />
+                        <ColumnDefinition Width="4" />
+                        <ColumnDefinition Width="312" MinWidth="170" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border
+                        Classes="strip side"
+                        Padding="16,8,4,8"
+                        WindowDecorationProperties.ElementRole="TitleBar">
+                        <DockPanel>
+                            <ContentPresenter
+                                Name="PART_SideToolsPresenter"
+                                DockPanel.Dock="Right"
+                                WindowDecorationProperties.ElementRole="User"
+                                Content="{TemplateBinding SideTools}" />
+                            <TextBlock
+                                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                                VerticalAlignment="Center"
+                                TextTrimming="CharacterEllipsis"
+                                Text="{TemplateBinding Header}" />
+                        </DockPanel>
+                    </Border>
+
+                    <Border
+                        Classes="strip"
+                        Grid.Column="2"
+                        Grid.ColumnSpan="3"
+                        Padding="12,8,8,8"
+                        WindowDecorationProperties.ElementRole="TitleBar">
+                        <DockPanel Margin="{Binding $parent[Window].(ui:WindowTitleBar.CaptionButtonsMargin)}">
+                            <TextBlock
+                                Name="Header"
+                                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                                DockPanel.Dock="Left"
+                                Margin="4,0,0,0"
+                                VerticalAlignment="Center"
+                                Text="{TemplateBinding Header}" />
+                            <ToggleButton
+                                Name="DetailsToggle"
+                                Classes="subtle icon"
+                                DockPanel.Dock="Right"
+                                Margin="8,0,0,0"
+                                AutomationProperties.Name="Details"
+                                WindowDecorationProperties.ElementRole="User"
+                                IsChecked="{Binding IsDetailsVisible, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                IsVisible="False"
+                                ToolTip.Tip="Details (F4)">
+                                <ui:SymbolIcon Symbol="PanelRight" />
+                            </ToggleButton>
+                            <ContentPresenter
+                                Name="PART_ToolsPresenter"
+                                WindowDecorationProperties.ElementRole="User"
+                                Content="{TemplateBinding Tools}" />
+                        </DockPanel>
+                    </Border>
+
+                    <Border Classes="island side" Grid.Row="1">
+                        <ContentPresenter Name="PART_SidePresenter" Content="{TemplateBinding Side}" />
+                    </Border>
+                    <GridSplitter
+                        Classes="side"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        ResizeDirection="Columns" />
+                    <Border Classes="island" Grid.Row="1" Grid.Column="2">
+                        <ContentPresenter
+                            Name="PART_ContentPresenter"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </Border>
+                    <GridSplitter
+                        Classes="details"
+                        Grid.Row="1"
+                        Grid.Column="3"
+                        ResizeDirection="Columns" />
+                    <Border Classes="island details" Grid.Row="1" Grid.Column="4">
+                        <ContentPresenter Name="PART_DetailsPresenter" Content="{TemplateBinding Details}" />
+                    </Border>
+
+                    <ContentPresenter
+                        Name="PART_FooterPresenter"
+                        Grid.Row="2"
+                        Grid.ColumnSpan="5"
+                        Content="{TemplateBinding Footer}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^ /template/ Border.strip">
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="^ /template/ Border.island">
+            <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandStrokeBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+
+        <Style Selector="^ /template/ GridSplitter">
+            <Setter Property="MinWidth" Value="1" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="^:has-side /template/ TextBlock#Header">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <Style Selector="^:not(:has-side) /template/ :is(Control).side">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <Style Selector="^:not(:has-details) /template/ :is(Control).details, ^[IsDetailsVisible=False] /template/ :is(Control).details">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <Style Selector="^:has-details /template/ ToggleButton#DetailsToggle">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <Style Selector="^:not(:has-footer) /template/ Grid#PART_Root">
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+    </ControlTheme>
+
+</ResourceDictionary>

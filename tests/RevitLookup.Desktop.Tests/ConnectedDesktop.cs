@@ -1,0 +1,175 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Desktop.Windows;
+using RevitLookup.Desktop.Windows.Placement;
+using RevitLookup.Playground;
+using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
+
+namespace RevitLookup.Desktop.Tests;
+
+/// <summary>
+///     Represents the window process with an emulated Revit in the process of the test.
+/// </summary>
+internal sealed class ConnectedDesktop : IDisposable
+{
+    private readonly IHost _host;
+    private readonly IDisposable _openHandler;
+    private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
+    private readonly List<MainWindow> _windows = [];
+    private Stream? _stream;
+
+    private ConnectedDesktop(int revitVersion)
+    {
+        Folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
+        Addin = new EmulatedAddin(revitVersion, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+
+        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(_stream = Addin.Connect()), Folders);
+        builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
+        _host = builder.Build();
+        _openHandler = Window.WindowOpenedEvent.AddClassHandler<MainWindow>((window, _) => AddWindow(window));
+    }
+
+    /// <summary>
+    ///     Gets the emulated add-in.
+    /// </summary>
+    public EmulatedAddin Addin { get; }
+
+    /// <summary>
+    ///     Gets the folders with the settings and the logs of the test.
+    /// </summary>
+    public ProductFolders Folders { get; }
+
+    /// <summary>
+    ///     Gets the fake main window of Revit.
+    /// </summary>
+    public FakeRevitWindow RevitWindow { get; } = new();
+
+    /// <summary>
+    ///     Gets the windows in the order in which they opened for the first time.
+    /// </summary>
+    public IReadOnlyList<MainWindow> Windows => _windows;
+
+    /// <summary>
+    ///     Connects the window process to a new add-in and prepares its hidden window.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="revitVersion">The year in the name of the version.</param>
+    /// <param name="prepare">The changes before the start, or <see langword="null" />.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the window process.
+    /// </returns>
+    public static async Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken, int revitVersion = 2027, Action<ConnectedDesktop>? prepare = null)
+    {
+        var desktop = new ConnectedDesktop(revitVersion);
+        prepare?.Invoke(desktop);
+
+        await desktop._host.StartAsync(cancellationToken);
+        _ = desktop.GetService<WindowService>().RunAsync(desktop.GetService<IHostApplicationLifetime>().ApplicationStopping);
+
+        return desktop;
+    }
+
+    /// <summary>
+    ///     Finds a service of the window process.
+    /// </summary>
+    /// <typeparam name="TService">The type of the service.</typeparam>
+    /// <returns>The service.</returns>
+    public TService GetService<TService>() where TService : class
+    {
+        return _host.Services.GetRequiredService<TService>();
+    }
+
+    /// <summary>
+    ///     Runs a command of Revit that opens objects and waits until the window is visible.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="items">The objects.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the main window.
+    /// </returns>
+    public async Task<MainWindow> RequestWindowAsync(CancellationToken cancellationToken, params SampleObject[] items)
+    {
+        Addin.Session.RequestWindow(items);
+        await WaitAsync(() => _windows is [{ IsVisible: true }, ..], cancellationToken);
+        Settle();
+
+        return _windows[0];
+    }
+
+    /// <summary>
+    ///     Closes the connection as Revit does at its end.
+    /// </summary>
+    public void CloseRevit()
+    {
+        _stream!.Dispose();
+    }
+
+    /// <summary>
+    ///     Waits until a condition is true.
+    /// </summary>
+    /// <param name="condition">The condition.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public static async Task WaitAsync(Func<bool> condition, CancellationToken cancellationToken)
+    {
+        while (!condition())
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
+        }
+    }
+
+    /// <summary>
+    ///     Runs the pending jobs, the layout, and the animations of the windows.
+    /// </summary>
+    public static void Settle()
+    {
+        for (var tick = 0; tick < 15; tick++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _openHandler.Dispose();
+        _host.Dispose();
+
+        if (Directory.Exists(_path))
+        {
+            Directory.Delete(_path, recursive: true);
+        }
+    }
+
+    private void AddWindow(MainWindow window)
+    {
+        if (!_windows.Contains(window))
+        {
+            _windows.Add(window);
+        }
+    }
+}

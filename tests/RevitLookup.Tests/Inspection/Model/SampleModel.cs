@@ -1,0 +1,209 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using JetBrains.Annotations;
+
+namespace RevitLookup.Tests.Inspection.Model;
+
+/// <summary>
+///     Represents a document with elements.
+/// </summary>
+/// <param name="id">The identifier of the document.</param>
+internal sealed class SampleDocument(string id)
+{
+    /// <summary>
+    ///     Gets the identifier of the document.
+    /// </summary>
+    public string Id { get; } = id;
+
+    /// <summary>
+    ///     Gets the elements by their IDs.
+    /// </summary>
+    public Dictionary<long, SampleElement> Elements { get; } = [];
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the document is open.
+    /// </summary>
+    public bool IsOpen { get; set; } = true;
+
+    /// <summary>
+    ///     Adds an element to the document.
+    /// </summary>
+    /// <typeparam name="TElement">The type of the element.</typeparam>
+    /// <param name="element">The element.</param>
+    /// <returns>The added element.</returns>
+    public TElement Add<TElement>(TElement element) where TElement : SampleElement
+    {
+        element.Document = this;
+        Elements.Add(element.Id, element);
+
+        return element;
+    }
+}
+
+/// <summary>
+///     Represents an element of a document.
+/// </summary>
+internal class SampleElement
+{
+    /// <summary>
+    ///     Gets or initializes the ID of the element.
+    /// </summary>
+    public required long Id { get; init; }
+
+    /// <summary>
+    ///     Gets or sets the name of the element.
+    /// </summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    ///     Gets or sets the document of the element.
+    /// </summary>
+    public SampleDocument Document { get; set; } = null!;
+}
+
+/// <summary>
+///     Represents a type of walls.
+/// </summary>
+internal sealed class SampleWallType : SampleElement
+{
+    /// <summary>
+    ///     Gets the layers of the type.
+    /// </summary>
+    public List<SampleLayer> Layers { get; } = [];
+}
+
+/// <summary>
+///     Represents a layer, which isn't an element.
+/// </summary>
+/// <param name="name">The name of the layer.</param>
+/// <param name="width">The width of the layer.</param>
+internal sealed class SampleLayer(string name, double width)
+{
+    /// <summary>
+    ///     Gets the name of the layer.
+    /// </summary>
+    public string Name { get; } = name;
+
+    /// <summary>
+    ///     Gets the width of the layer.
+    /// </summary>
+    public double Width { get; } = width;
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit contains the layer.
+    /// </summary>
+    public bool IsValid { get; set; } = true;
+}
+
+/// <summary>
+///     Represents the exception of a call that changes a document without a transaction.
+/// </summary>
+internal sealed class SampleTransactionException() : InvalidOperationException("The document has no open transaction.");
+
+/// <summary>
+///     Represents a length with a specification.
+/// </summary>
+/// <param name="feet">The length in the internal unit.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+internal sealed class SampleLength(double feet)
+{
+    /// <summary>
+    ///     Gets the length in the internal unit.
+    /// </summary>
+    public double Feet { get; } = feet;
+}
+
+/// <summary>
+///     Represents a color.
+/// </summary>
+internal sealed class SampleColor;
+
+/// <summary>
+///     Represents a wall.
+/// </summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+internal sealed class SampleWall : SampleElement
+{
+    private int _flipCount;
+
+    /// <summary>
+    ///     Gets or sets the type of the wall.
+    /// </summary>
+    public SampleWallType? WallType { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the day of the week of the construction.
+    /// </summary>
+    public DayOfWeek ConstructionDay { get; set; } = DayOfWeek.Monday;
+
+    /// <summary>
+    ///     Gets the member that throws an exception.
+    /// </summary>
+    public string Material => throw new InvalidOperationException("The wall has no material.");
+
+    /// <summary>
+    ///     Gets the member that requires a transaction.
+    /// </summary>
+    public string FlippedSide => IsInTransaction ? $"Flipped {++_flipCount} times" : throw new SampleTransactionException();
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether a transaction is open.
+    /// </summary>
+    internal bool IsInTransaction { get; set; }
+
+    /// <summary>
+    ///     Gets the number of calls of <see cref="Demolish" />.
+    /// </summary>
+    internal int DemolishCount { get; private set; }
+
+    /// <summary>
+    ///     Demolishes the wall.
+    /// </summary>
+    public void Demolish()
+    {
+        DemolishCount++;
+    }
+
+    /// <summary>
+    ///     Finds a neighbor by its ID.
+    /// </summary>
+    /// <param name="neighbor">The neighbor.</param>
+    /// <returns>The name of the neighbor.</returns>
+    public string FindNeighbor(SampleElement neighbor)
+    {
+        return $"Element {neighbor.Name}";
+    }
+
+    /// <summary>
+    ///     Finds a neighbor by its name.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The name of the neighbor.</returns>
+    public string FindNeighbor(string name)
+    {
+        return $"Text {name}";
+    }
+
+    /// <summary>
+    ///     Returns the document that the call receives.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="day">The day.</param>
+    /// <returns>The document and the day.</returns>
+    public string DescribeSchedule(SampleDocument document, DayOfWeek day)
+    {
+        return $"{document.Id} {day}";
+    }
+}

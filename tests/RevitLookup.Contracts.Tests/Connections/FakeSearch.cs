@@ -19,9 +19,10 @@ namespace RevitLookup.Contracts.Tests.Connections;
 /// <summary>
 ///     Represents a search that finds nothing until the test ends the request.
 /// </summary>
-internal sealed class FakeSearch : ISearch
+internal sealed class FakeSearch : ISearch, IDisposable
 {
     private readonly TaskCompletionSource<bool> _canceled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<bool> _disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<bool> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
@@ -38,6 +39,11 @@ internal sealed class FakeSearch : ISearch
     ///     Gets the task that completes when the token of the request is canceled.
     /// </summary>
     public Task Canceled => _canceled.Task;
+
+    /// <summary>
+    ///     Gets the task that completes when the connection disposes the search.
+    /// </summary>
+    public Task Disposed => _disposed.Task;
 
     /// <inheritdoc />
     public async Task<FindElementsResult> FindAsync(FindElementsRequest request, CancellationToken cancellationToken)
@@ -60,5 +66,11 @@ internal sealed class FakeSearch : ISearch
         }
 
         throw new InvalidOperationException("The delay is infinite.");
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _disposed.TrySetResult(true);
     }
 }
