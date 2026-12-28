@@ -17,6 +17,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Geometry;
+using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
@@ -47,6 +50,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
     private readonly DetailsReader _detailsReader;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
+    private readonly GeometryOptions _geometryOptions;
     private readonly ILogger<DetailsViewModel> _logger;
     private readonly ObjectReader _objectReader;
     private readonly SettingsFile<DetailsSettings> _settings;
@@ -54,6 +58,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private InspectorRow? _row;
     private InspectorStep? _step;
     private (DetailsSubject Subject, DetailsSupplement? Supplement)? _shownData;
+    private ShapeViewModel? _shape;
     private DetailsSubject? _subject;
 
     /// <summary>
@@ -62,16 +67,20 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="settings">The choice of a person for the pane.</param>
     /// <param name="generalSettings">The settings with the number of digits.</param>
+    /// <param name="shapes">The shapes in the views of Revit.</param>
+    /// <param name="geometryOptions">The looks of the shapes.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public DetailsViewModel(ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
+    public DetailsViewModel(ObjectReader objectReader, SettingsFile<DetailsSettings> settings, SettingsFile<GeneralSettings> generalSettings, DrawnShapes shapes, GeometryOptions geometryOptions, TimeProvider timeProvider, ILogger<DetailsViewModel> logger)
     {
         _detailsReader = new DetailsReader(objectReader);
         _objectReader = objectReader;
         _settings = settings;
         _generalSettings = generalSettings;
+        _geometryOptions = geometryOptions;
         _timeProvider = timeProvider;
         _logger = logger;
+        Shapes = shapes;
 
         settings.Changed += OnSettingsChanged;
         generalSettings.Changed += OnGeneralSettingsChanged;
@@ -87,7 +96,18 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     ///     Gets the texts and the picture, or <see langword="null" /> if no object is open.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Picture))]
     public partial DetailsContent? Content { get; private set; }
+
+    /// <summary>
+    ///     Gets the <see cref="Pictures.Picture" />, the <see cref="ShapeViewModel" /> of a geometry that Revit can draw, or <see langword="null" />.
+    /// </summary>
+    public object? Picture => _shape ?? (object?)Content?.Picture;
+
+    /// <summary>
+    ///     Gets the shapes in the views of Revit.
+    /// </summary>
+    public DrawnShapes Shapes { get; }
 
     /// <summary>
     ///     Gets the members of the open object that threw an exception.
@@ -139,6 +159,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _settings.Changed -= OnSettingsChanged;
         _generalSettings.Changed -= OnGeneralSettingsChanged;
         Show(null);
+        _shape?.Dispose();
         RunActionCommand.Cancel();
     }
 
@@ -299,6 +320,12 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         _row?.PropertyChanged -= OnRowPropertyChanged;
         _row = _step?.SelectedRow is MemberRow or ItemRow ? _step.SelectedRow : null;
         _row?.PropertyChanged += OnRowPropertyChanged;
+    }
+
+    partial void OnContentChanged(DetailsContent? value)
+    {
+        _shape?.Dispose();
+        _shape = value?.Picture is ShapePicture picture && _geometryOptions.Find(picture.Kind) is { } options ? new ShapeViewModel(picture, options, Shapes, _logger) : null;
     }
 
     partial void OnIsVisibleChanged(bool value)

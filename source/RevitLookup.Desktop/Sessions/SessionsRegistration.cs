@@ -45,6 +45,7 @@ internal static class SessionsRegistration
             services.AddContract(client => client.Inspection);
             services.AddContract(client => client.Selection);
             services.AddContract(client => client.Events);
+            services.AddContract(client => client.Geometry);
             services.AddContract(client => client.Tools);
 
             services.AddTransient<RevitRequests>();

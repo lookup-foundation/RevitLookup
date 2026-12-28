@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:contracts="using:RevitLookup.Contracts.Inspection"
     xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
+    xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
     xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -13,19 +14,6 @@
     <UserControl.Styles>
         <Style Selector="TextBlock.muted">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-
-        <Style Selector="Border.picture">
-            <Setter Property="Background" Value="{DynamicResource ControlAltFillColorSecondaryBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-            <Setter Property="ClipToBounds" Value="True" />
-        </Style>
-        <Style Selector=":is(pictures|PictureDrawing)">
-            <Setter Property="AccentBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-            <Setter Property="LabelBrush" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-            <Setter Property="LineBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         </Style>
     </UserControl.Styles>
 
@@ -103,6 +91,9 @@
             <Border Classes="picture" Height="208">
                 <pictures:BoundaryDrawing AutomationProperties.Name="Boundary" Picture="{Binding}" />
             </Border>
+        </DataTemplate>
+        <DataTemplate DataType="geometry:ShapeViewModel">
+            <geometry:ShapeView />
         </DataTemplate>
         <DataTemplate DataType="pictures:LayersPicture">
             <StackPanel Spacing="8">
@@ -200,8 +191,8 @@
                 TextWrapping="Wrap" />
             <ContentControl
                 HorizontalContentAlignment="Stretch"
-                Content="{Binding Content.Picture}"
-                IsVisible="{Binding Content.Picture, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                Content="{Binding Picture}"
+                IsVisible="{Binding Picture, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <StackPanel IsVisible="{Binding Content.Actions.Count}" Spacing="8">
                 <ItemsControl ItemsSource="{Binding Content.Actions}">
                     <ItemsControl.ItemsPanel>

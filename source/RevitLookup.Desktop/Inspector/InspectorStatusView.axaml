@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.Inspector.InspectorStatusView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="inspector:InspectorViewModel">
@@ -23,6 +24,7 @@
                 <TextBlock VerticalAlignment="Center" Text="The model changed" />
             </StackPanel>
         </Button>
+        <geometry:DrawnShapesView DataContext="{Binding Details.Shapes}" />
         <TextBlock
             VerticalAlignment="Center"
             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
