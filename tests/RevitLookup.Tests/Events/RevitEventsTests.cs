@@ -251,17 +251,18 @@ internal sealed class RevitEventsTests : IDisposable
         // Act
         _events.Dispose();
         _client.TimeProvider.Advance(TimeSpan.FromSeconds(30));
+        var handlerCountDuringDialog = _senders.Application.HandlerCount;
         _client.RevitThread.IsRefusing = false;
 
-        while (!_client.RevitThread.HasPostedAction)
+        while (_senders.Application.HandlerCount > 0)
         {
             _client.TimeProvider.Advance(TimeSpan.FromSeconds(1));
+            _client.RevitThread.RunAll();
             await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken);
         }
 
-        _client.RevitThread.RunAll();
-
         // Assert
+        await Assert.That(handlerCountDuringDialog).IsEqualTo(1);
         await Assert.That(_senders.Application.HandlerCount).IsEqualTo(0);
     }
 
