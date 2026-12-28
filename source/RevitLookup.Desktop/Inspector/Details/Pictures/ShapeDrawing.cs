@@ -120,7 +120,10 @@ internal sealed partial class ShapeDrawing : PictureDrawing
         var (left, top) = (double.PositiveInfinity, double.PositiveInfinity);
         var (right, bottom) = (double.NegativeInfinity, double.NegativeInfinity);
 
-        foreach (var element in shape.Elements)
+        var elements = shape.Frame ?? shape.Elements;
+        var diameter = elements.OfType<ShapeTube>().Max(static tube => tube.Diameter) ?? 0;
+
+        foreach (var element in elements)
         {
             foreach (var point in GetPoints(element))
             {
@@ -131,7 +134,7 @@ internal sealed partial class ShapeDrawing : PictureDrawing
         }
 
         var area = new Rect(Bounds.Size).Deflate(new Thickness(Math.Min(Padding, Bounds.Width / 2), Math.Min(Padding, Bounds.Height / 2)));
-        var scale = Math.Min(GetScale(area.Width, right - left), GetScale(area.Height, bottom - top));
+        var scale = Math.Min(GetScale(area.Width, right - left + diameter), GetScale(area.Height, bottom - top + diameter));
 
         // A line that points to the viewer has no size in the drawing
         if (double.IsInfinity(scale))
@@ -223,7 +226,8 @@ internal sealed partial class ShapeDrawing : PictureDrawing
         {
             if (element is ShapeTube tube)
             {
-                context.DrawGeometry(brush: null, CreatePen(brush, TubeThickness), CreateGeometry(ProjectLines(tube.Lines, projection)));
+                var pen = tube.Diameter is { } diameter ? new Pen(brush, diameter * projection.Scale, lineJoin: PenLineJoin.Round) : CreatePen(brush, TubeThickness);
+                context.DrawGeometry(brush: null, pen, CreateGeometry(ProjectLines(tube.Lines, projection)));
             }
         }
 
@@ -262,7 +266,7 @@ internal sealed partial class ShapeDrawing : PictureDrawing
                 break;
             case ShapeAxis axis:
                 DrawVisibleParts(context, brush, splitter.Split(projection.ProjectLine([-axis.End, default])), NarrowThickness);
-                context.DrawArrow(brush, projection.Origin, projection.Project(axis.End).ToPoint(), WideThickness, isTowardViewer: false);
+                DrawAxis(context, brush, projection.Origin, projection.Project(axis.End).ToPoint());
                 break;
         }
     }
@@ -345,6 +349,14 @@ internal sealed partial class ShapeDrawing : PictureDrawing
         // A vector near the direction to the viewer has a short projection
         var end = projectedLength * length < ArrowExtensions.GetHeadLength(thickness) ? start : start + vector.ToPoint() / projectedLength * length;
         context.DrawArrow(brush, start, end, thickness, vector.Z > 0);
+    }
+
+    // The head of a short axis occupies the same part of the axis as the head of a normal
+    private static void DrawAxis(DrawingContext context, IBrush brush, Point origin, Point end)
+    {
+        var length = Point.Distance(origin, end);
+        var thickness = Math.Min(WideThickness, WideThickness * length / ArrowExtensions.GetArrowLength(WideThickness));
+        context.DrawArrow(brush, origin, end, thickness, isTowardViewer: false);
     }
 
     private static Pen CreatePen(IBrush brush, double thickness)

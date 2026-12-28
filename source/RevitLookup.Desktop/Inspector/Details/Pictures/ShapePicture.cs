@@ -65,6 +65,11 @@ internal sealed record ShapePicture : Picture
     public required IReadOnlyList<ShapeElement> Elements { get; init; }
 
     /// <summary>
+    ///     Gets the figures that determine the scale of the drawing, or <see langword="null" /> if <see cref="Elements" /> determine it.
+    /// </summary>
+    public IReadOnlyList<ShapeElement>? Frame { get; private init; }
+
+    /// <summary>
     ///     Creates a <see cref="ShapePicture" /> from the data of an object.
     /// </summary>
     /// <param name="preview">The data.</param>
@@ -85,6 +90,18 @@ internal sealed record ShapePicture : Picture
         var elements = CreateElements(preview).ToArray();
 
         return elements.Length == 0 ? null : new ShapePicture { Kind = preview.ShapeKind, DocumentId = preview.DocumentId, Path = preview.Path, Elements = elements };
+    }
+
+    /// <summary>
+    ///     Creates a <see cref="ShapePicture" /> with the sizes of a look.
+    /// </summary>
+    /// <param name="preview">The data.</param>
+    /// <param name="style">The look with the sizes.</param>
+    /// <param name="largestStyle">The look with the largest sizes, for which the drawing has space.</param>
+    /// <returns>The <see cref="ShapePicture" />, or <see langword="null" /> if the data contains nothing to draw.</returns>
+    public static ShapePicture? Create(ShapePreview preview, ShapeStyle style, ShapeStyle largestStyle)
+    {
+        return Create(preview) is { } picture ? picture with { Elements = ShapeSizing.Apply(picture.Elements, style), Frame = ShapeSizing.Apply(picture.Elements, largestStyle) } : null;
     }
 
     private static IEnumerable<ShapeElement> CreateElements(ShapePreview preview)

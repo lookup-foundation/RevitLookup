@@ -36,7 +36,8 @@ internal sealed record ShapeSurface(ShapePart Part, ShapePart ColorPart, Vector3
 ///     Represents a tube around lines with the transparency of the shape.
 /// </summary>
 /// <param name="Lines">The points of each line.</param>
-internal sealed record ShapeTube(IReadOnlyList<Vector3D[]> Lines) : ShapeElement(ShapePart.Surface, ShapePart.Surface);
+/// <param name="Diameter">The diameter in the space of the model, or <see langword="null" /> for a tube with a constant thickness in the drawing.</param>
+internal sealed record ShapeTube(IReadOnlyList<Vector3D[]> Lines, double? Diameter = null) : ShapeElement(ShapePart.Surface, ShapePart.Surface);
 
 /// <summary>
 ///     Represents the edges of a surface.
