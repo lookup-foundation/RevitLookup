@@ -95,6 +95,7 @@
                     Classes="subtle"
                     Grid.Row="2"
                     AutoGenerateColumns="False"
+                    CanUserResizeColumns="True"
                     GridLinesVisibility="None"
                     IsReadOnly="True"
                     IsVisible="{Binding !IsEmpty}"
@@ -102,7 +103,7 @@
                     ContextRequested="OnTableContextRequested"
                     DoubleTapped="OnTableDoubleTapped">
                     <DataGrid.Columns>
-                        <!-- The smallest width fits the header with the icon of the sorting -->
+                        <!-- The smallest widths of Name, Class, and Label fit the headers with the icon of the sorting -->
                         <DataGridTemplateColumn
                             Width="*"
                             MinWidth="81"
@@ -119,6 +120,7 @@
                         <!-- The longest name of a class, "ParameterTypeId", is 105 wide, and the padding of a cell is 24 -->
                         <DataGridTextColumn
                             Width="130"
+                            MinWidth="79"
                             x:DataType="reference:IdentifierRow"
                             Binding="{Binding ClassName}"
                             CustomSortComparer="{x:Static reference:IdentifierRow.ClassComparer}"
@@ -127,6 +129,7 @@
                         <!-- The table is 398 wide in a small window with the open details or the open menu. The column fills the place beside Class, Value, and the smallest Name. -->
                         <DataGridTemplateColumn
                             Width="102"
+                            MinWidth="79"
                             x:DataType="reference:IdentifierRow"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static reference:IdentifierRow.LabelComparer}"
@@ -148,6 +151,7 @@
                         <!-- The longest number of BuiltInParameter is 61 wide, and the padding of a cell is 24. A type ID is longer than the column. -->
                         <DataGridTemplateColumn
                             Width="85"
+                            MinWidth="85"
                             x:DataType="reference:IdentifierRow"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static reference:IdentifierRow.ValueComparer}"
