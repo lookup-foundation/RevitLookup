@@ -17,6 +17,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
@@ -848,6 +849,29 @@ internal sealed class InspectorViewTests
 
         // Assert
         await Assert.That(window.VisibleRows.OfType<ItemRow>()).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(null)]
+    [Arguments(MemberKind.Property)]
+    [Arguments(MemberKind.Method)]
+    [Arguments(MemberKind.Extension)]
+    public async Task SelectedKind_EachKind_ShowsIcons(MemberKind? kind, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(filter => filter.Kind == kind);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var rows = window.RowList.FindVisible<ListBoxItem>().Where(item => item.Content is MemberRow).ToArray();
+
+        await Assert.That(rows).IsNotEmpty();
+        await Assert.That(rows).All(row => row.FindVisible<SymbolIcon>().Any(icon => ToolTip.GetTip(icon) is string)).Because("the tooltip of the icon names the kind");
     }
 
     [Test]
