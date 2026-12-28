@@ -281,8 +281,8 @@ internal sealed class RunCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(results[0].Output).IsEqualTo(string.Concat(Enumerable.Repeat($"first{Environment.NewLine}", 100)));
-            await Assert.That(results[1].Output).IsEqualTo(string.Concat(Enumerable.Repeat($"second{Environment.NewLine}", 100)));
+            await Assert.That(results[0]).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Repeat($"first{Environment.NewLine}", 100)), Error: ""));
+            await Assert.That(results[1]).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Repeat($"second{Environment.NewLine}", 100)), Error: ""));
         }
     }
 

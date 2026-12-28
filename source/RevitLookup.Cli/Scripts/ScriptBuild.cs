@@ -55,7 +55,7 @@ internal sealed partial class ScriptBuild : IDisposable
     ///     The task result contains the folder that the caller deletes after the run.
     /// </returns>
     /// <exception cref="CommandException">The computer has no .NET SDK, or the script has errors.</exception>
-    /// <remarks>Each compilation has a separate folder, therefore two commands compile the same script at once.</remarks>
+    /// <remarks>Each compilation has a separate folder, therefore a compilation doesn't replace the assembly of a running script.</remarks>
     public static async Task<ScriptBuild> CreateAsync(FileInfo script, GetReferencesResult references, CancellationToken cancellationToken)
     {
         var folder = Directory.CreateTempSubdirectory("RevitLookup-");
@@ -86,7 +86,8 @@ internal sealed partial class ScriptBuild : IDisposable
         await File.WriteAllTextAsync(dumpPath, references.DumpSource, cancellationToken);
         await File.WriteAllTextAsync(targetsPath, ScriptTargets.Create(references, dumpPath), cancellationToken);
 
-        var (isSuccessful, output) = await RunDotNetAsync(script.DirectoryName!, cancellationToken, "build", script.FullName, "--output", outputPath, "--nologo", "-v:quiet", $"-p:BeforeTargetFrameworkInferenceTargets={targetsPath}", $"-p:ArtifactsPath={Path.Combine(folder, "obj")}");
+        string[] arguments = ["build", script.FullName, "--output", outputPath, "--nologo", "-v:quiet", $"-p:BeforeTargetFrameworkInferenceTargets={targetsPath}", $"-p:ArtifactsPath={Path.Combine(folder, "obj")}"];
+        var (isSuccessful, output) = await ScriptBuildLock.RunAsync(script.FullName, () => RunDotNetAsync(script.DirectoryName!, cancellationToken, arguments));
 
         if (!isSuccessful)
         {
