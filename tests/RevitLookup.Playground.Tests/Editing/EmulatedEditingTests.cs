@@ -40,7 +40,9 @@ internal sealed class EmulatedEditingTests
                 new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Unconnected Height\"]", Value = "2700" },
                 new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Location Line\"]", Value = "Core Centerline" },
                 new MemberChange { ObjectId = door.ObjectId, MemberPath = "Pinned", Value = "true" }
-            ]
+            ],
+            MaxItemCount = 3,
+            MaxTextLength = 1000
         }, cancellationToken);
 
         // Assert
@@ -62,7 +64,7 @@ internal sealed class EmulatedEditingTests
         var door = await connection.OpenAsync(Door, cancellationToken);
 
         // Act
-        var result = await connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = door.ObjectId, MemberPath = "Parameters[\"Mark\"]", Value = "2" }] }, cancellationToken);
+        var result = await connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = door.ObjectId, MemberPath = "Parameters[\"Mark\"]", Value = "2" }], MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
         var description = await connection.OpenAsync(Door, cancellationToken);
 
         // Assert
@@ -80,7 +82,7 @@ internal sealed class EmulatedEditingTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
-        var request = new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Comments\"]", Value = "Demolish" }, new MemberChange { ObjectId = wall.ObjectId, MemberPath = path, Value = value }] };
+        var request = new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Comments\"]", Value = "Demolish" }, new MemberChange { ObjectId = wall.ObjectId, MemberPath = path, Value = value }], MaxItemCount = 3, MaxTextLength = 1000 };
 
         // Act
         var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.WriteAsync(request, cancellationToken));
@@ -100,7 +102,7 @@ internal sealed class EmulatedEditingTests
         connection.Addin.Revit.ShouldRejectTransactions = true;
 
         // Act
-        var writeError = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Mark\"]", Value = "W-1" }] }, cancellationToken));
+        var writeError = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Mark\"]", Value = "W-1" }], MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken));
         var deletionError = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken));
         var mark = await connection.ReadAsync(wall.ObjectId, cancellationToken, "Parameters[\"Mark\"]");
 
@@ -140,5 +142,20 @@ internal sealed class EmulatedEditingTests
         // Assert
         await Assert.That(view.Actions.Single().CanExecute).IsFalse();
         await Assert.That(((RevitRejectedError)error).Messages).IsEquivalentTo(["ElementId cannot be deleted."]);
+    }
+
+    [Test]
+    public async Task Write_LongText_ReturnsStartAndFullLength(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var change = new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Comments\"]", Value = new string('a', 2000) };
+
+        // Act
+        var result = await connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [change], MaxItemCount = 3, MaxTextLength = 80 }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(new TextValue { Text = new string('a', 80), Length = 2000 });
     }
 }

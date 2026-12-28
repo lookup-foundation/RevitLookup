@@ -67,7 +67,7 @@ internal sealed class InspectionConnectionTests : IDisposable
         _addin.RevitThread.RunAll();
         var wall = await opened;
 
-        var request = _client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = nameof(SampleWall.Demolish), Arguments = [], IsInTransaction = false }, cancellationToken);
+        var request = _client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = nameof(SampleWall.Demolish), Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
         await WaitForPostAsync(cancellationToken);
 
         // Act

@@ -41,5 +41,20 @@ public enum PreviewKind
     /// <summary>
     ///     The geometry that Revit can draw in its views.
     /// </summary>
-    Shape
+    Shape,
+
+    /// <summary>
+    ///     The outline of a sheet and the views on it.
+    /// </summary>
+    Sheet,
+
+    /// <summary>
+    ///     The color of a material.
+    /// </summary>
+    Color,
+
+    /// <summary>
+    ///     The pixels of an image.
+    /// </summary>
+    Image
 }

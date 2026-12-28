@@ -72,6 +72,17 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             return ConvertCollection(enumerator, source, limits, batch);
         }
 
+        if (model.GetImageSize(rawValue) is { } size)
+        {
+            return new ImageValue
+            {
+                ObjectId = batch.Add(source),
+                WidthPixels = size.Width,
+                HeightPixels = size.Height,
+                Text = $"{ValueText.Format(size.Width)} × {ValueText.Format(size.Height)} pixels"
+            };
+        }
+
         return new ObjectValue
         {
             ObjectId = batch.Add(source),
@@ -97,7 +108,17 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     /// <returns>The items in the order of the collection, or no items if the object isn't a collection.</returns>
     public IEnumerable<object?> GetItems(InspectedSource<TDocument> source)
     {
-        return composer.ReadObject(source.Value, source.Document).Descriptor is IDescriptorEnumerator descriptor ? EnumerateItems(descriptor) : [];
+        return source.Items ?? GetItems(composer.ReadObject(source.Value, source.Document).Descriptor);
+    }
+
+    /// <summary>
+    ///     Reads the items of a collection.
+    /// </summary>
+    /// <param name="descriptor">The descriptor of the collection, or <see langword="null" /> if the object has none.</param>
+    /// <returns>The items in the order of the collection, or no items if the object isn't a collection.</returns>
+    public static IEnumerable<object?> GetItems(Descriptor? descriptor)
+    {
+        return descriptor is IDescriptorEnumerator enumerator ? EnumerateItems(enumerator) : [];
     }
 
     private InspectedValue? ConvertPlainValue(object value, int maxTextLength)

@@ -64,7 +64,7 @@ internal sealed class ScriptChanges(EmulatedRevit revit, Action<FailureOutput> o
     public bool SetParameter(long elementId, string name, string text)
     {
         var element = FindElement(elementId);
-        var parameter = element.Parameters.FirstOrDefault(parameter => parameter.HasKey(name)) ?? throw new ArgumentException($"The element has no parameter '{name}'.");
+        var parameter = SampleParameter.Find(element.Parameters, name) ?? throw new ArgumentException($"The element has no parameter '{name}'.");
 
         if (parameter.IsReadOnly || !parameter.TryParse(text, out var value))
         {

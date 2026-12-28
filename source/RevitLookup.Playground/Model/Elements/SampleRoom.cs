@@ -48,16 +48,10 @@ internal sealed class SampleRoom(SampleDocument document, SampleCategory categor
     /// <remarks>A structural column cuts a corner of the room.</remarks>
     public override ObjectPreview CreatePreview()
     {
-        return new RoomBoundaryPreview
-        {
-            Loops =
-            [
-                new BoundaryLoop
-                {
-                    Points = GetCorners().Select(static corner => new BoundaryPoint { XMillimeters = corner.X * 1000, YMillimeters = corner.Y * 1000 }).ToArray()
-                }
-            ]
-        };
+        var points = GetCorners().Select(static corner => new BoundaryPoint { XMillimeters = corner.X * 1000, YMillimeters = corner.Y * 1000 }).ToArray();
+        var segments = points.Select((point, index) => new BoundarySegment { Points = [point, points[(index + 1) % points.Length]] });
+
+        return new RoomBoundaryPreview { Loops = [new BoundaryLoop { Segments = segments.ToArray() }] };
     }
 
     /// <inheritdoc />

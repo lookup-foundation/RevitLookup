@@ -97,7 +97,7 @@ internal sealed partial class MemberRow : InspectorRow
     /// <summary>
     ///     Gets a value indicating whether the value opens as an object or a collection.
     /// </summary>
-    public bool CanOpen => Member.Value is ObjectValue or CollectionValue { ItemCount: > 0 } || HasValueWithPath;
+    public bool CanOpen => Member.Value is ObjectValue or ImageValue or CollectionValue { ItemCount: > 0 } || HasValueWithPath;
 
     /// <summary>
     ///     Gets a value indicating whether the member is a parameter of the element, which opens as an object with its own members.

@@ -33,4 +33,9 @@ internal sealed record PathPart(string Text, string Name, int End)
     ///     Gets the number of the item, or <see langword="null" /> if the part contains a key.
     /// </summary>
     public int? Index => IsIndex && !Text.StartsWith("[\"", StringComparison.Ordinal) && int.TryParse(Name, NumberStyles.None, CultureInfo.InvariantCulture, out var index) ? index : null;
+
+    /// <summary>
+    ///     Gets the ID of an element after its document, or <see langword="null" /> if the part contains a name.
+    /// </summary>
+    public long? ElementId => !IsIndex && long.TryParse(Name, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : null;
 }

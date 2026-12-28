@@ -129,6 +129,9 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
             {
                 Kind = MemberKind.Parameter,
                 Name = parameter.Name,
+                Group = parameter.Group,
+                BuiltInParameter = parameter.BuiltInParameter,
+                Guid = element.Parameters.Count(other => other.Name == parameter.Name) > 1 ? parameter.Guid : null,
                 DeclaringType = element.Type,
                 ReturnType = parameter.StorageType,
                 CanWrite = declaration.CanWrite,

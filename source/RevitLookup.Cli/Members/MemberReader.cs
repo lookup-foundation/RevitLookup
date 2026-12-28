@@ -113,7 +113,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
         {
             var lists = await Task.WhenAll(objects.Select(target => client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = target.ObjectId, Filter = new MemberFilter() }, cancellationToken)));
 
-            return $"{string.Join(Environment.NewLine, lists.SelectMany(static list => list.Members).Select(PathText.CreateMemberPath).Distinct())}{Environment.NewLine}";
+            return $"{string.Join(Environment.NewLine, lists.SelectMany(static list => list.Members).Select(InspectionPath.CreateMemberPath).Distinct())}{Environment.NewLine}";
         }
 
         var result = await ReadAsync([..objects.Select(static target => target.ObjectId)], [..fields.Select(InspectionPath.Normalize)], int.MaxValue, cancellationToken);
@@ -126,7 +126,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
             }
         }
 
-        return MemberText.FormatJson(objects.Zip(result, static (target, read) => ((string?)target.Path, read.Members)), fields);
+        return MemberText.FormatJson(objects.Zip(result, static (target, read) => ((string?)target.Path, target.ItemCount, read.Members)), fields);
     }
 
     /// <summary>

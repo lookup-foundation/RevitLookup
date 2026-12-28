@@ -34,7 +34,7 @@ internal static class ElementParameters
     ///     Creates the parameters of an element.
     /// </summary>
     /// <param name="element">The element.</param>
-    /// <returns>The parameters in the order of their names.</returns>
+    /// <returns>The parameters in the order of the groups in the Properties palette and of their names.</returns>
     public static IReadOnlyList<SampleParameter> Create(SampleElement element)
     {
         IEnumerable<SampleParameter> parameters = element switch
@@ -46,7 +46,7 @@ internal static class ElementParameters
             _ => CreateCommonParameters(element)
         };
 
-        return parameters.OrderBy(static parameter => parameter.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        return parameters.OrderBy(static parameter => ParameterGroup.GetPosition(parameter.Group)).ThenBy(static parameter => parameter.Name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
     private static IEnumerable<SampleParameter> CreateCommonParameters(SampleElement element)
@@ -81,6 +81,9 @@ internal static class ElementParameters
         yield return CreateQuantity(wall, "Area", "HOST_AREA_COMPUTED", areaSquareMeters, SquareMeter, isReadOnly: true);
         yield return CreateQuantity(wall, "Volume", "HOST_VOLUME_COMPUTED", areaSquareMeters * wall.WidthMillimeters / 1000, CubicMeter, isReadOnly: true);
 
+        yield return new SampleParameter(wall, "Studs at 16\"", builtInParameter: null, Text) { Value = wall.IsExterior ? NullText : "Metal" };
+        yield return new SampleParameter(wall, "Fire Compartment", builtInParameter: null, Text) { Group = ParameterGroup.Construction, Value = "FC-01" };
+        yield return new SampleParameter(wall, "Fire Compartment", builtInParameter: null, Text) { Group = ParameterGroup.IdentityData, Value = "North wing" };
         yield return CreateLevel(wall, "Base Constraint", "WALL_BASE_CONSTRAINT");
         yield return new SampleParameter(wall, "Top Constraint", "WALL_HEIGHT_TYPE", ElementId) { Value = InvalidElementId };
         yield return CreateOption(wall, "Location Line", "WALL_KEY_REF_PARAM", wall.Index % 4 == 1 ? 2 : 0, ["Wall Centerline", "Core Centerline", "Finish Face: Exterior", "Finish Face: Interior", "Core Face: Exterior", "Core Face: Interior"]);

@@ -199,17 +199,23 @@ public sealed record InvalidElementIdValue : InspectedValue;
 /// <summary>
 ///     Represents an image.
 /// </summary>
+/// <remarks>The method <see cref="IInspection.GetPreviewAsync" /> returns its pixels.</remarks>
 public sealed record ImageValue : InspectedValue
 {
     /// <summary>
+    ///     Gets or initializes the identifier of the image.
+    /// </summary>
+    public required string ObjectId { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the number of pixels in a row.
     /// </summary>
-    public required int Width { get; init; }
+    public required int WidthPixels { get; init; }
 
     /// <summary>
     ///     Gets or initializes the number of rows.
     /// </summary>
-    public required int Height { get; init; }
+    public required int HeightPixels { get; init; }
 }
 
 /// <summary>

@@ -17,23 +17,62 @@ using System.Text.Encodings.Web;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 
-namespace RevitLookup.Cli.Output;
+namespace RevitLookup.Contracts.Inspection;
 
 /// <summary>
-///     Formats the values of members as JSON with one object on each line.
+///     Formats objects as JSON for a person or a script, with one object in each line.
 /// </summary>
-internal static class JsonText
+/// <remarks>The window copies this text, and the command <c>revitlookup get --json</c> prints it.</remarks>
+public static class InspectionJson
 {
     private const string Null = "null";
+    private const string PathField = "$path";
+    private const string ItemCountField = "$itemCount";
 
     /// <summary>
-    ///     Formats the objects of a response.
+    ///     Formats a list of objects.
     /// </summary>
     /// <param name="objects">The JSON of each object.</param>
-    /// <returns>The array of the objects.</returns>
-    public static string FormatDocument(IReadOnlyCollection<string> objects)
+    /// <returns>The array with one object in each line.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="objects" /> is <see langword="null" />.</exception>
+    public static string FormatArray(IReadOnlyCollection<string> objects)
     {
+        ArgumentNullException.ThrowIfNull(objects);
+
         return objects.Count == 0 ? "[]" : $"[{Environment.NewLine}    {string.Join($",{Environment.NewLine}    ", objects)}{Environment.NewLine}]";
+    }
+
+    /// <summary>
+    ///     Formats an object with its members.
+    /// </summary>
+    /// <param name="path">The path that opens the object, or <see langword="null" /> if it has none.</param>
+    /// <param name="itemCount">The number of the items, or <see langword="null" /> if the object isn't a collection.</param>
+    /// <param name="members">The names of the fields and the members with their values.</param>
+    /// <returns>The object in one line. The fields <c>$path</c> and <c>$itemCount</c> precede the members.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="members" /> is <see langword="null" />.</exception>
+    public static string FormatObject(string? path, int? itemCount, IEnumerable<(string Name, InspectedMember Member)> members)
+    {
+        ArgumentNullException.ThrowIfNull(members);
+
+        return FormatObject(CreateFields());
+
+        IEnumerable<(string Name, string Value)> CreateFields()
+        {
+            if (path is not null)
+            {
+                yield return (PathField, FormatText(path));
+            }
+
+            if (itemCount is { } count)
+            {
+                yield return (ItemCountField, FormatNumber(count));
+            }
+
+            foreach (var (name, member) in members)
+            {
+                yield return (name, FormatMember(member));
+            }
+        }
     }
 
     /// <summary>
@@ -41,8 +80,11 @@ internal static class JsonText
     /// </summary>
     /// <param name="fields">The names of the fields and the JSON of their values.</param>
     /// <returns>The object in one line.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="fields" /> is <see langword="null" />.</exception>
     public static string FormatObject(params IEnumerable<(string Name, string Value)> fields)
     {
+        ArgumentNullException.ThrowIfNull(fields);
+
         return $"{{ {string.Join(", ", fields.Select(static field => $"{FormatText(field.Name)}: {field.Value}"))} }}";
     }
 
@@ -51,8 +93,11 @@ internal static class JsonText
     /// </summary>
     /// <param name="texts">The texts.</param>
     /// <returns>The array in one line.</returns>
-    public static string FormatList(IEnumerable<string> texts)
+    /// <exception cref="ArgumentNullException"><paramref name="texts" /> is <see langword="null" />.</exception>
+    public static string FormatTexts(IEnumerable<string> texts)
     {
+        ArgumentNullException.ThrowIfNull(texts);
+
         return $"[{string.Join(", ", texts.Select(FormatText))}]";
     }
 
@@ -60,18 +105,16 @@ internal static class JsonText
     ///     Formats a text.
     /// </summary>
     /// <param name="text">The text.</param>
-    /// <returns>The text in quotes.</returns>
+    /// <returns>The text in quotation marks.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text" /> is <see langword="null" />.</exception>
     public static string FormatText(string text)
     {
+        ArgumentNullException.ThrowIfNull(text);
+
         return $"\"{JavaScriptEncoder.UnsafeRelaxedJsonEscaping.Encode(text)}\"";
     }
 
-    /// <summary>
-    ///     Formats the value of a member.
-    /// </summary>
-    /// <param name="member">The member.</param>
-    /// <returns>The value, the exception of a failed member, or <c>null</c> if the add-in didn't call the member.</returns>
-    public static string FormatMember(InspectedMember member)
+    private static string FormatMember(InspectedMember member)
     {
         return member switch
         {
@@ -90,16 +133,16 @@ internal static class JsonText
             NumberValue number => FormatNumber(number.Value),
             QuantityValue quantity => FormatObject(("internalValue", FormatNumber(quantity.InternalValue)), ("text", FormatText(quantity.Text))),
             VectorValue vector => FormatObject(("x", FormatNumber(vector.X)), ("y", FormatNumber(vector.Y)), ("z", FormatNumber(vector.Z))),
-            CollectionValue collection => FormatObject(("itemCount", FormatNumber(collection.ItemCount)), ("firstItems", FormatList(collection.FirstItems))),
+            CollectionValue collection => FormatObject(("itemCount", FormatNumber(collection.ItemCount)), ("firstItems", FormatTexts(collection.FirstItems))),
             TextValue or ColorValue or EnumValue or FileValue or ForgeTypeIdValue or InvalidElementIdValue or ImageValue or ObjectValue or UnknownValue => FormatText(value.Text)
         };
     }
 
     private static string FormatNumber(double number)
     {
-        var text = number.ToString(CultureInfo.InvariantCulture);
+        var text = number.ToString("R", CultureInfo.InvariantCulture);
 
-        // The contracts also use the names of these numbers as a text
-        return double.IsFinite(number) ? text : FormatText(text);
+        // JSON has no numbers for these values, and the contracts also use their names as a text
+        return double.IsNaN(number) || double.IsInfinity(number) ? FormatText(text) : text;
     }
 }

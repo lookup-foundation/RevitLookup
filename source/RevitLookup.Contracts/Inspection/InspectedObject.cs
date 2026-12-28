@@ -29,6 +29,7 @@ public sealed record InspectedObject
     /// <summary>
     ///     Gets or initializes the start of the path to a value of the object, for example the ID of an element.
     /// </summary>
+    /// <remarks>The path of an element in a linked document starts with the ID of the link, for example <c>731204.GetLinkDocument().850211</c>.</remarks>
     public required string Path { get; init; }
 
     /// <summary>
@@ -40,6 +41,11 @@ public sealed record InspectedObject
     ///     Gets or initializes the text that distinguishes the object from its neighbors.
     /// </summary>
     public string? Description { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the explanation of a rule, an updater, a service, or a schema, or <see langword="null" /> if the object has none.
+    /// </summary>
+    public string? Summary { get; init; }
 
     /// <summary>
     ///     Gets or initializes the full name of the class.
@@ -55,6 +61,11 @@ public sealed record InspectedObject
     ///     Gets or initializes the document and the ID of the element, or <see langword="null" /> if the object isn't an element.
     /// </summary>
     public ElementReference? Element { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the number of the items, or <see langword="null" /> if the object isn't a collection.
+    /// </summary>
+    public int? ItemCount { get; init; }
 
     /// <summary>
     ///     Gets or initializes the kind of the drawing in the details, or <see langword="null" /> if the object has none.

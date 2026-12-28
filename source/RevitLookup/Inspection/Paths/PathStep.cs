@@ -95,6 +95,11 @@ internal sealed record MemberStep(string Name) : PathStep
 internal sealed record ItemStep(string Text) : PathStep
 {
     /// <summary>
+    ///     Gets the key without quotation marks and backslashes before its characters, or <see langword="null" /> if the step contains an index.
+    /// </summary>
+    public string? Key => Text[1] == '"' ? Text[2..^2].Replace("\\\"", "\"").Replace(@"\\", @"\") : null;
+
+    /// <summary>
     ///     Checks whether the step selects a result by its description.
     /// </summary>
     /// <param name="description">The description of the result.</param>

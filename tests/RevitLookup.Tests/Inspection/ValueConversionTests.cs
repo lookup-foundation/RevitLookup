@@ -14,6 +14,7 @@
 
 using System.Globalization;
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Tests.Inspection.Model;
@@ -99,6 +100,26 @@ internal sealed class ValueConversionTests
             await Assert.That(collection!.ItemCount).IsEqualTo(4);
             await Assert.That(collection.FirstItems).IsEquivalentTo(["1", "null", "Brick"], CollectionOrdering.Matching);
             await Assert.That(collection.Text).IsEqualTo("4 items");
+        }
+    }
+
+    [Test]
+    public async Task Read_Image_HasItsSizeAndOpens(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var client = CreateClient(new SampleImage(4000, 3000));
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+
+        // Act
+        var members = await client.ReadAsync(layer.ObjectId, ["Value"], cancellationToken);
+        var image = (ImageValue)members[0].Value!;
+        var result = await client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [image.ObjectId] }, cancellationToken));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((image.WidthPixels, image.HeightPixels, image.Text)).IsEqualTo((4000, 3000, "4000 × 3000 pixels"));
+            await Assert.That(result.Objects[0].Type).IsEqualTo(typeof(SampleImage).ToString());
         }
     }
 

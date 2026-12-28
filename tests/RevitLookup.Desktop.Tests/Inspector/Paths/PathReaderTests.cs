@@ -71,7 +71,7 @@ internal sealed class PathReaderTests
     {
         if (row is MemberRow { Member.Value: not ObjectValue } member)
         {
-            return member.CanOpen ? member.Text! : $"{member.Key} {member.Text}";
+            return member.CanOpen ? member.Text! : $"{member.Key} {member.Path} {member.Text}";
         }
 
         return (await walk.Inspector.CurrentStep!.DescribeSelectionAsync(includesUnread: true, cancellationToken))[0].Identity.ToString()!;
@@ -90,11 +90,11 @@ internal sealed class PathReaderTests
             return "no value";
         }
 
-        if (openedPath.Member is { } key)
+        if (openedPath.Member is { } openedMember)
         {
             var member = (await walk.ObjectReader.ReadAsync(openedPath.Targets[^1].ObjectIds[0], [path.Steps[^1]], cancellationToken))[0];
 
-            return $"{key} {member.Value?.Text ?? member.Exception?.Type}";
+            return $"{openedMember.Key} {openedMember.Path} {member.Value?.Text ?? member.Exception?.Type}";
         }
 
         var value = (await walk.ObjectReader.DescribeAsync(openedPath.Targets[^1].ObjectIds, cancellationToken))[0];

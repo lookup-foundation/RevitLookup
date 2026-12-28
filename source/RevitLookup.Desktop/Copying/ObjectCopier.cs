@@ -13,7 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Members;
 
 namespace RevitLookup.Desktop.Copying;
 
@@ -68,10 +70,11 @@ internal sealed class ObjectCopier(ObjectReader objectReader)
         var texts = new List<string>(objects.Count);
         foreach (var item in objects)
         {
-            texts.Add(MemberJson.FormatObject(item.Path, await objectReader.ReadAllAsync(item.Content.ObjectId, cancellationToken)));
+            var members = await objectReader.ReadAllAsync(item.Content.ObjectId, cancellationToken);
+            texts.Add(InspectionJson.FormatObject(item.Path, item.Content.ItemCount, members.Select(member => (member.Path, member))));
         }
 
-        return MemberJson.FormatArray(texts);
+        return InspectionJson.FormatArray(texts);
     }
 
     private static string? GetText(CopyFormat format, CopiedObject item)

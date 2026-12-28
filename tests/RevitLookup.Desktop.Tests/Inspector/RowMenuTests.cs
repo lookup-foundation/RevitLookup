@@ -206,9 +206,9 @@ internal sealed class RowMenuTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        window.Resize(1400, 1200);
         await window.WaitForMembersAsync(cancellationToken);
-        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Name == "Parameters");
-        ConnectedDesktop.Settle();
+        await window.ShowParametersAsync(cancellationToken);
 
         // Act
         await window.OpenMenuAsync(window.FindListRow("Mark"), cancellationToken);

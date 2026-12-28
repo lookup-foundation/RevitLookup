@@ -73,12 +73,12 @@ internal closed record InspectorTarget
     /// </summary>
     /// <param name="member">The member with its value.</param>
     /// <param name="code">The C# expression that returns the value, or <see langword="null" />.</param>
-    /// <returns>The <see cref="InspectorTarget" />, or <see langword="null" /> if the value is neither an object nor a collection with items.</returns>
+    /// <returns>The <see cref="InspectorTarget" />, or <see langword="null" /> if the value is neither an object, nor an image, nor a collection with items.</returns>
     public static InspectorTarget? Create(InspectedMember member, CodeExpression? code)
     {
         return member.Value switch
         {
-            ObjectValue value => new ObjectTarget { ObjectId = value.ObjectId, Name = member.DisplayName, Code = code },
+            ObjectValue or ImageValue => new ObjectTarget { ObjectId = member.Value.ObjectId!, Name = member.DisplayName, Code = code },
             CollectionValue { ItemCount: > 0 } value => new CollectionTarget { ObjectId = value.ObjectId, Name = string.Create(CultureInfo.InvariantCulture, $"{member.DisplayName} ({value.ItemCount:N0})"), Code = code },
             _ => null
         };

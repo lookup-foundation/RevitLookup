@@ -97,6 +97,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the geometry, the events, the profiler, the keys, the themes, the settings, and the place of the window.
 * `tests/RevitLookup.Playground.Tests` — the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
+* `tests/RevitLookup.Desktop.Benchmarks` — the time to draw a mesh in the details.
 * `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.
 * `tests/Installer.Msi.Tests` — the identity, the folders, and the features of the MSI packages.
 * `tests/Installer.Msi.Abstractions.Tests` — the manifest, the names of the packages, and the product version.

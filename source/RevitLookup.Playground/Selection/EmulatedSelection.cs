@@ -200,7 +200,7 @@ internal sealed class EmulatedSelection : ISelection
             PickKind.Edge => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Edges[0]"),
             PickKind.Point => _reader.Open($"{wall.Id}.Location.Curve.GetEndPoint()[0]"),
             PickKind.SubElement => _objects.Open(document.GetOpenings(wall).FirstOrDefault() ?? wall),
-            PickKind.LinkedElement => document.GetElements("RVT Links") is [var link, ..] ? _objects.Open(link) : null,
+            PickKind.LinkedElement => document.GetElements("RVT Links") is [var link, ..] ? _objects.Open(document.GetLinkedDocument(link).Walls[0]) : null,
             _ => null
         };
     }

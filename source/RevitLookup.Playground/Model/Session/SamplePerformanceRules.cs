@@ -82,6 +82,7 @@ internal static class SamplePerformanceRules
         {
             Key = $"Rules[\"{rule.Name}\"]",
             Description = rule.IsEnabled ? null : "Off",
+            Summary = rule.Description,
             Actions = [new ObjectAction { Id = CheckActionId, Name = "Check the Model", CanExecute = true, ChangesModel = false }],
             Values = memberName => memberName switch
             {

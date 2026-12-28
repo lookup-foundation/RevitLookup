@@ -33,15 +33,13 @@ namespace RevitLookup.Playground.Editing;
 /// <param name="reader">The reader of the objects.</param>
 internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, ObjectReader reader) : IEditing
 {
-    // The request has no limits for the values, therefore the response contains the whole texts and the identifiers of the collections
-    private static readonly ReadLimits Limits = new(0, int.MaxValue);
-
     /// <inheritdoc />
     public Task<WriteMembersResult> WriteAsync(WriteMembersRequest request, CancellationToken cancellationToken)
     {
         return queue.RunAsync(() =>
         {
             var assignments = request.Changes.Select(CreateAssignment).ToArray();
+            var limits = new ReadLimits(request.MaxItemCount, request.MaxTextLength);
 
             revit.Commit(() =>
             {
@@ -58,7 +56,7 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
                 Objects = assignments.GroupBy(static assignment => assignment.Target.Id).Select(group => new InspectedMembers
                 {
                     ObjectId = group.Key,
-                    Members = group.Select(assignment => reader.Read(assignment.Owner, assignment.Member, Limits)).ToArray()
+                    Members = group.Select(assignment => reader.Read(assignment.Owner, assignment.Member, limits)).ToArray()
                 }).ToArray(),
                 Warnings = GetWarnings(assignments)
             };
@@ -98,7 +96,7 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
         var target = objects.Get(change.ObjectId, revit.Session.Document);
         var (owner, member) = reader.Find(target, change.MemberPath);
 
-        if (!member.Description.CanWrite)
+        if (!member.Description.CanWrite || owner.Document is { Link: not null })
         {
             throw Rejected($"\"{member.Declaration.Name}\" is read-only.");
         }

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
@@ -213,14 +214,15 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
     ///     Reads the data of the picture of an object.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="maxImageSize">The size that the pixels of an image don't exceed.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the data of the picture.
     /// </returns>
-    public Task<ObjectPreview> GetPreviewAsync(string objectId, CancellationToken cancellationToken)
+    public Task<ObjectPreview> GetPreviewAsync(string objectId, PixelSize maxImageSize, CancellationToken cancellationToken)
     {
-        var request = new GetPreviewRequest { ObjectId = objectId };
+        var request = new GetPreviewRequest { ObjectId = objectId, MaxWidthPixels = maxImageSize.Width, MaxHeightPixels = maxImageSize.Height };
 
         return requests.SendAsync(token => inspection.GetPreviewAsync(request, token), cancellationToken);
     }
@@ -277,6 +279,7 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
     ///     A task that represents the asynchronous evaluation.
     ///     The task result contains the member with its value or its exception.
     /// </returns>
+    /// <remarks>The result contains the complete text, because another request for the text repeats the call.</remarks>
     public async Task<InspectedMember> EvaluateAsync(string objectId, string memberName, bool isInTransaction, CancellationToken cancellationToken)
     {
         var request = new EvaluateMemberRequest
@@ -284,7 +287,9 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
             ObjectId = objectId,
             MemberName = memberName,
             Arguments = [],
-            IsInTransaction = isInTransaction
+            IsInTransaction = isInTransaction,
+            MaxItemCount = MaxItemCount,
+            MaxTextLength = int.MaxValue
         };
         var member = await requests.SendAsync(token => inspection.EvaluateAsync(request, token), cancellationToken);
         Receive(member.Value?.ObjectId is { } valueId ? [valueId] : [], cancellationToken);

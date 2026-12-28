@@ -62,6 +62,28 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
+    public async Task ShowParameters_Wall_ArrangesThemInGroupsOfRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await window.ShowParametersAsync(cancellationToken);
+
+        // Assert
+        var rows = window.Inspector.CurrentStep!.Rows;
+        var dimensions = rows.SkipWhile(static row => row is not GroupRow { Name: "Dimensions" }).Skip(1).TakeWhile(static row => row is MemberRow).Select(static row => row.Name);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(rows.OfType<GroupRow>().Select(static group => group.Name)).IsEquivalentTo(["Constraints", "Construction", "Structural", "Dimensions", "Identity Data", "IFC Parameters", "Other"], CollectionOrdering.Matching);
+            await Assert.That(dimensions).IsEquivalentTo(["Area", "Length", "Volume"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
     public async Task Open_VisibleMemberTakesTenSeconds_ShowsValuesOfPropertiesBefore(CancellationToken cancellationToken)
     {
         // Arrange

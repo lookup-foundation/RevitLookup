@@ -24,6 +24,9 @@ namespace RevitLookup.Contracts.Inspection.Previews;
 [JsonDerivedType(typeof(CompoundStructurePreview), "compoundStructure")]
 [JsonDerivedType(typeof(RoomBoundaryPreview), "roomBoundary")]
 [JsonDerivedType(typeof(ShapePreview), "shape")]
+[JsonDerivedType(typeof(SheetPreview), "sheet")]
+[JsonDerivedType(typeof(ColorPreview), "color")]
+[JsonDerivedType(typeof(ImagePreview), "image")]
 public closed record ObjectPreview;
 
 /// <summary>
@@ -53,6 +56,11 @@ public sealed record CompoundStructureLayer
     public string? Material { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the document and the ID of the material, or <see langword="null" /> if the layer has no material.
+    /// </summary>
+    public ElementReference? MaterialElement { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the color of the material in the form <c>#RRGGBB</c>, or <see langword="null" /> if the layer has no material.
     /// </summary>
     public string? Color { get; init; }
@@ -80,7 +88,18 @@ public sealed record RoomBoundaryPreview : ObjectPreview
 public sealed record BoundaryLoop
 {
     /// <summary>
-    ///     Gets or initializes the points of the loop in their order.
+    ///     Gets or initializes the segments. Each one starts at the end of the previous segment.
+    /// </summary>
+    public required IReadOnlyList<BoundarySegment> Segments { get; init; }
+}
+
+/// <summary>
+///     Represents a line or a curve that one wall, one column, or one separation line forms.
+/// </summary>
+public sealed record BoundarySegment
+{
+    /// <summary>
+    ///     Gets or initializes the points from the start to the end. A line has two points, and a curve has more.
     /// </summary>
     public required IReadOnlyList<BoundaryPoint> Points { get; init; }
 }
@@ -160,4 +179,84 @@ public sealed record ShapePoint
     ///     Gets or initializes the third coordinate.
     /// </summary>
     public required double ZMillimeters { get; init; }
+}
+
+/// <summary>
+///     Represents a sheet and the views on it.
+/// </summary>
+public sealed record SheetPreview : ObjectPreview
+{
+    /// <summary>
+    ///     Gets or initializes the width of the sheet.
+    /// </summary>
+    public required double WidthMillimeters { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the height of the sheet.
+    /// </summary>
+    public required double HeightMillimeters { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the views on the sheet.
+    /// </summary>
+    public required IReadOnlyList<SheetViewport> Viewports { get; init; }
+}
+
+/// <summary>
+///     Represents the place of a view on a sheet.
+/// </summary>
+public sealed record SheetViewport
+{
+    /// <summary>
+    ///     Gets or initializes the name of the view.
+    /// </summary>
+    public required string Name { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the distance between the left edge of the sheet and the left edge of the view.
+    /// </summary>
+    public required double XMillimeters { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the distance between the lower edge of the sheet and the lower edge of the view.
+    /// </summary>
+    public required double YMillimeters { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the width of the view.
+    /// </summary>
+    public required double WidthMillimeters { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the height of the view.
+    /// </summary>
+    public required double HeightMillimeters { get; init; }
+}
+
+/// <summary>
+///     Represents the color of a material.
+/// </summary>
+public sealed record ColorPreview : ObjectPreview
+{
+    /// <summary>
+    ///     Gets or initializes the color in the form <c>#RRGGBB</c>.
+    /// </summary>
+    public required string Color { get; init; }
+}
+
+/// <summary>
+///     Represents the pixels of an image.
+/// </summary>
+/// <remarks>An image that exceeds the size of the request has fewer pixels and the same proportions.</remarks>
+public sealed record ImagePreview : ObjectPreview
+{
+    /// <summary>
+    ///     Gets or initializes the type of <see cref="Content" />, for example <c>image/png</c>.
+    /// </summary>
+    public required string MediaType { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the bytes of the file. Their JSON is a text in the encoding Base64.
+    /// </summary>
+    public required byte[] Content { get; init; }
 }

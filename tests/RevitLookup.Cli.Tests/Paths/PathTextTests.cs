@@ -25,6 +25,9 @@ internal sealed class PathTextTests
     [Arguments("850211.GetLayers()[0].Width", "850211.GetLayers()[0]", "Width")]
     [Arguments("850211.WallType.Parameters[\"Mark No. [1]\"]", "850211.WallType", "Parameters[\"Mark No. [1]\"]")]
     [Arguments("850211.Parameters[\"Mark\"].Definition", "850211.Parameters[\"Mark\"]", "Definition")]
+    [Arguments("850211.Parameters[\"Studs at 16\\\"\"]", "850211", "Parameters[\"Studs at 16\\\"\"]")]
+    [Arguments("850211.Parameters[\"A\\\\\"].Definition", "850211.Parameters[\"A\\\\\"]", "Definition")]
+    [Arguments("731204.GetLinkDocument().850211.Width", "731204.GetLinkDocument().850211", "Width")]
     public async Task TrySplit_PathWithMember_SplitsBeforeLastMember(string path, string expectedOwner, string expectedMember)
     {
         // Act

@@ -69,6 +69,6 @@ internal sealed record OpenObject
     /// <returns><see langword="false" /> if the document is closed or the element is deleted; otherwise, <see langword="true" />.</returns>
     public bool Exists(SampleDocument? activeDocument)
     {
-        return (Document is null || Document == activeDocument) && Element is not { IsDeleted: true };
+        return (Document is null || Document.Host == activeDocument) && Element is not { IsDeleted: true };
     }
 }

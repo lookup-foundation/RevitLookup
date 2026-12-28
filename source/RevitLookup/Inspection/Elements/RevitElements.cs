@@ -167,7 +167,7 @@ internal sealed class RevitElements : IRevitElements<Document>
     /// <remarks>If two parameters have the same name, the function reads the one that <see cref="Element.LookupParameter" /> returns.</remarks>
     public Func<object, ProjectValue?> CreateParameterReader(string name)
     {
-        var findParameter = CreateParameterSearch(name);
+        var findParameter = RevitParameters.CreateSearch(name);
 
         return element => findParameter.Invoke((Element)element) is { } parameter ? RevitValues.ReadParameter(parameter) : null;
     }
@@ -175,7 +175,7 @@ internal sealed class RevitElements : IRevitElements<Document>
     /// <inheritdoc />
     public Func<object, bool> CreateParameterCheck(string name)
     {
-        var findParameter = CreateParameterSearch(name);
+        var findParameter = RevitParameters.CreateSearch(name);
 
         return element => findParameter.Invoke((Element)element) is not null;
     }
@@ -193,43 +193,6 @@ internal sealed class RevitElements : IRevitElements<Document>
             .Select(static elementId => elementId.ToInt64());
 
         documentChanged.Invoke(this, new DocumentChange<Document>(eventArgs.GetDocument(), [..elementIds]));
-    }
-
-    private static Func<Element, Parameter?> CreateParameterSearch(string name)
-    {
-        var isBuiltInParameter = Enum.IsDefined(typeof(BuiltInParameter), name);
-        var builtInParameter = Enum.TryParse<BuiltInParameter>(name, ignoreCase: true, out var parsedParameter) ? parsedParameter : BuiltInParameter.INVALID;
-        var hasGuid = Guid.TryParse(name, out var guid);
-
-        return FindParameter;
-
-        Parameter? FindParameter(Element element)
-        {
-            if (hasGuid)
-            {
-                return element.get_Parameter(guid);
-            }
-
-            // The exact name of an identifier requires no search in the names of the element
-            if (isBuiltInParameter)
-            {
-                return element.get_Parameter(builtInParameter);
-            }
-
-            if (element.LookupParameter(name) is { } namedParameter)
-            {
-                return namedParameter;
-            }
-
-            if (builtInParameter is not BuiltInParameter.INVALID)
-            {
-                return element.get_Parameter(builtInParameter);
-            }
-
-            return element.Parameters
-                .Cast<Parameter>()
-                .FirstOrDefault(parameter => parameter.Definition.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        }
     }
 
     private static List<long> GetIds(FilteredElementCollector collector)

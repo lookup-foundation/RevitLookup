@@ -27,5 +27,6 @@ public sealed record OpenObjectRequest
     /// <summary>
     ///     Gets or initializes the identifier of the document, or <see langword="null" /> for the active document.
     /// </summary>
+    /// <remarks>With the identifier of a linked document, the path starts in this document or with the ID of its link.</remarks>
     public string? DocumentId { get; init; }
 }

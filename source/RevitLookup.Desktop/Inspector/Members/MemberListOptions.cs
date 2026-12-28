@@ -140,7 +140,7 @@ internal sealed partial class MemberListOptions : ObservableObject
 
         if (!SelectedKind.Contains(row))
         {
-            SelectedKind = Kinds[0];
+            SelectedKind = Kinds.First(kind => kind.Contains(row));
         }
     }
 

@@ -55,7 +55,7 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
     /// <inheritdoc />
     public override ObjectPreview? CreatePreview()
     {
-        return PreviewKind is Contracts.Inspection.Previews.PreviewKind.CompoundStructure ? WallStructure.CreatePreview(Name) : null;
+        return PreviewKind is Contracts.Inspection.Previews.PreviewKind.CompoundStructure ? WallStructure.CreatePreview(Document, Name) : null;
     }
 
     /// <inheritdoc />

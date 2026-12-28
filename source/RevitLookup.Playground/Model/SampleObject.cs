@@ -54,6 +54,11 @@ internal class SampleObject(string type, string name)
     public virtual string? Description { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the explanation of the object, or <see langword="null" /> if it has none.
+    /// </summary>
+    public string? Summary { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the path that finds the object from any other one, or <see langword="null" /> if only a member of another object returns it.
     /// </summary>
     public virtual string? Key { get; init; }

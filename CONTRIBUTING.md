@@ -378,6 +378,12 @@ To measure the speed of the contracts:
 dotnet run --project tests/RevitLookup.Contracts.Benchmarks -c Release -- --filter "*"
 ```
 
+To measure the time to draw a mesh in the details of the window:
+
+```shell
+dotnet run --project tests/RevitLookup.Desktop.Benchmarks -c Release -- --filter "*"
+```
+
 To measure the time that the add-in adds to the calls of the Revit API:
 
 ```shell

@@ -51,6 +51,16 @@ internal sealed class SampleDocument(string id)
     public Dictionary<long, SampleElement> Elements { get; } = [];
 
     /// <summary>
+    ///     Gets or initializes the document with the link, or <see langword="null" /> if the document isn't linked.
+    /// </summary>
+    internal SampleDocument? Host { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the ID of the link in <see cref="Host" />.
+    /// </summary>
+    internal long LinkId { get; init; }
+
+    /// <summary>
     ///     Gets or sets a value indicating whether the document is open.
     /// </summary>
     public bool IsOpen { get; set; } = true;
@@ -174,6 +184,66 @@ internal class SampleElement
     ///     Gets the parameters by their names.
     /// </summary>
     internal Dictionary<string, ProjectValue> Parameters { get; } = [];
+
+    /// <summary>
+    ///     Gets the parameters in the order of the Properties palette.
+    /// </summary>
+    internal List<SampleParameter> OrderedParameters { get; } = [];
+}
+
+/// <summary>
+///     Represents a parameter of an element.
+/// </summary>
+/// <param name="Name">The name in the language of Revit.</param>
+/// <param name="Read">The function that reads the value.</param>
+internal sealed record SampleParameter(string Name, Func<object> Read)
+{
+    /// <summary>
+    ///     Gets or initializes the group in the language of Revit.
+    /// </summary>
+    public string? Group { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the identifier in the Revit API, or <see langword="null" /> for a shared parameter.
+    /// </summary>
+    public string? BuiltInParameter { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the GUID that a path contains, or <see langword="null" /> if the identifier or the name is sufficient.
+    /// </summary>
+    public Guid? Guid { get; init; }
+}
+
+/// <summary>
+///     Represents the place of a linked document.
+/// </summary>
+/// <param name="document">The linked document.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+internal sealed class SampleLink(SampleDocument document) : SampleElement
+{
+    /// <summary>
+    ///     Gets the linked document.
+    /// </summary>
+    /// <remarks>The member of Revit is a method. The add-in calls the methods of .NET and of the Revit API, therefore the sample has a property.</remarks>
+    public SampleDocument GetLinkDocument => document;
+}
+
+/// <summary>
+///     Represents an image.
+/// </summary>
+/// <param name="width">The number of pixels in a row.</param>
+/// <param name="height">The number of rows.</param>
+internal sealed class SampleImage(int width, int height)
+{
+    /// <summary>
+    ///     Gets the number of pixels in a row.
+    /// </summary>
+    public int Width { get; } = width;
+
+    /// <summary>
+    ///     Gets the number of rows.
+    /// </summary>
+    public int Height { get; } = height;
 }
 
 /// <summary>
@@ -348,8 +418,14 @@ internal sealed class SampleRibbon
 ///     Represents a rule that checks a model.
 /// </summary>
 /// <param name="isEnabled"><see langword="true" /> if Revit runs the rule; otherwise, <see langword="false" />.</param>
-internal sealed class SampleRule(bool isEnabled)
+/// <param name="summary">The explanation of the rule, or <see langword="null" />.</param>
+internal sealed class SampleRule(bool isEnabled, string? summary = null)
 {
+    /// <summary>
+    ///     Gets the explanation of the rule.
+    /// </summary>
+    internal string? Summary { get; } = summary;
+
     /// <summary>
     ///     Gets a value indicating whether Revit runs the rule.
     /// </summary>

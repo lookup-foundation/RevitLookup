@@ -78,7 +78,7 @@ internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, Op
 
     private static SampleParameter? FindParameter(SampleElement element, string name)
     {
-        return element.Parameters.FirstOrDefault(parameter => parameter.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || parameter.BuiltInParameter.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return SampleParameter.Find(element.Parameters, name) ?? element.Parameters.FirstOrDefault(parameter => parameter.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || parameter.BuiltInParameter?.Equals(name, StringComparison.OrdinalIgnoreCase) is true);
     }
 
     private static ParameterCondition ParseCondition(string text)

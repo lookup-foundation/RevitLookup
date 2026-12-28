@@ -27,6 +27,7 @@ internal sealed class OpenObjects
     private readonly Dictionary<(string? DocumentId, string Path), OpenObject> _objects = [];
     private readonly Dictionary<string, OpenObject> _eventObjects = [];
     private readonly Dictionary<string, (string? DocumentId, string Path)> _keys = [];
+    private readonly HashSet<string> _describedIds = [];
     private readonly Lock _lock = new();
     private int _lastNumber;
 
@@ -102,9 +103,34 @@ internal sealed class OpenObjects
         {
             null => throw new ContractException(new NotFoundError { MissingPart = id }),
             _ when openObject.Exists(activeDocument) => openObject,
-            { Element.IsDeleted: true, Document: var document } when document == activeDocument => throw new ContractException(new ObjectDeletedError()),
+            { Element.IsDeleted: true, Document: { } document } when document.Host == activeDocument => throw new ContractException(new ObjectDeletedError()),
             _ => throw new ContractException(new DocumentClosedError())
         };
+    }
+
+    /// <summary>
+    ///     Stores that a client received the description of an object.
+    /// </summary>
+    /// <param name="id">The identifier of the object.</param>
+    public void SetDescribed(string id)
+    {
+        lock (_lock)
+        {
+            _describedIds.Add(id);
+        }
+    }
+
+    /// <summary>
+    ///     Determines whether a client received the description of an object.
+    /// </summary>
+    /// <param name="id">The identifier of the object.</param>
+    /// <returns><see langword="true" /> after <see cref="SetDescribed" />; otherwise, <see langword="false" />.</returns>
+    public bool IsDescribed(string id)
+    {
+        lock (_lock)
+        {
+            return _describedIds.Contains(id);
+        }
     }
 
     /// <summary>
@@ -119,6 +145,7 @@ internal sealed class OpenObjects
             {
                 _keys.Remove(id);
                 _eventObjects.Remove(id);
+                _describedIds.Remove(id);
             }
         }
     }
@@ -133,6 +160,7 @@ internal sealed class OpenObjects
             _keys.Clear();
             _objects.Clear();
             _eventObjects.Clear();
+            _describedIds.Clear();
         }
 
         Cleared?.Invoke(this, EventArgs.Empty);

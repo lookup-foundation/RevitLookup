@@ -332,6 +332,16 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Opens an element that a picture of the pane shows.
+    /// </summary>
+    /// <param name="element">The element. The step releases it after the opening.</param>
+    public void OpenElement(InspectedObject element)
+    {
+        OpenTarget(new ObjectTarget { ObjectId = element.ObjectId, Name = element.Name, HasPath = true }, isNewWindow: false);
+        _openObjects.Release([element.ObjectId]);
+    }
+
+    /// <summary>
     ///     Selects rows.
     /// </summary>
     /// <param name="rows">The rows in the order of the list.</param>
