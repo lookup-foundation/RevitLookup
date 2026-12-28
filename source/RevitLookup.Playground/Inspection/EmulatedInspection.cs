@@ -1,0 +1,136 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Sessions;
+
+namespace RevitLookup.Playground.Inspection;
+
+/// <summary>
+///     Opens the objects of the emulated Revit and reads their members.
+/// </summary>
+/// <param name="revit">The Revit with the document.</param>
+/// <param name="queue">The queue of the requests.</param>
+/// <param name="objects">The open objects.</param>
+/// <param name="members">The members of the classes.</param>
+/// <param name="reader">The reader of the objects.</param>
+/// <param name="evaluator">The evaluator of the methods.</param>
+internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, ObjectMembers members, ObjectReader reader, MemberEvaluator evaluator) : IInspection
+{
+    private static readonly MemberFilter DefaultFilter = new();
+
+    /// <inheritdoc />
+    public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
+    {
+        return queue.RunAsync(() =>
+        {
+            if (request.DocumentId is { } documentId && documentId != revit.Session.Document?.Id)
+            {
+                throw new ContractException(new DocumentClosedError());
+            }
+
+            return reader.Describe(reader.Open(request.Path));
+        }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
+    {
+        return queue.RunAsync(() => new DescribeObjectsResult { Objects = request.ObjectIds.Select(id => reader.Describe(GetObject(id))).ToArray() }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<GetItemsResult> GetItemsAsync(GetItemsRequest request, CancellationToken cancellationToken)
+    {
+        return queue.RunAsync(() => new GetItemsResult { ObjectIds = reader.OpenItems(GetObject(request.ObjectId)).Select(static item => item.Id).ToArray() }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var result = revit.Run(() => new InspectedMembers
+        {
+            ObjectId = request.ObjectId,
+            Members = members.GetMembers(GetObject(request.ObjectId).Item).Where(member => member.Matches(request.Filter)).Select(static member => member.Description).ToArray()
+        });
+
+        return Task.FromResult(result);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The time limit applies to the sum of <see cref="InspectedMember.ComputationMilliseconds" />. A response contains at least one value.</remarks>
+    public Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken)
+    {
+        return queue.RunAsync(() =>
+        {
+            var limits = new ReadLimits(request.MaxItemCount, request.MaxTextLength);
+            var elapsedMilliseconds = 0d;
+
+            return new ReadMembersResult { Objects = request.ObjectIds.Select(id => ReadObject(GetObject(id))).ToArray() };
+
+            InspectedMembers ReadObject(OpenObject openObject)
+            {
+                var results = request.MemberPaths is { } paths
+                    ? paths.Select(path => ReadMember(() => reader.Read(openObject, path, limits), () => reader.ReadDeclaration(openObject, path)))
+                    : members.GetMembers(openObject.Item).Where(static member => member.Matches(DefaultFilter)).Select(member => ReadMember(() => reader.Read(openObject, member, limits), () => member.Description));
+
+                return new InspectedMembers { ObjectId = openObject.Id, Members = results.ToArray() };
+            }
+
+            InspectedMember ReadMember(Func<InspectedMember> read, Func<InspectedMember> readDeclaration)
+            {
+                if (elapsedMilliseconds >= request.TimeLimitMilliseconds && elapsedMilliseconds > 0)
+                {
+                    return readDeclaration();
+                }
+
+                var member = read();
+                elapsedMilliseconds += member.ComputationMilliseconds ?? 0;
+
+                return member;
+            }
+        }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken)
+    {
+        return queue.RunAsync(() => evaluator.Evaluate(GetObject(request.ObjectId), request), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
+    {
+        return queue.RunAsync(() => GetObject(request.ObjectId).Item.CreatePreview() ?? throw new ContractException(new NotFoundError { MissingPart = request.ObjectId }), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
+    {
+        objects.Release(request.ObjectIds);
+
+        return Task.CompletedTask;
+    }
+
+    private OpenObject GetObject(string id)
+    {
+        return objects.Get(id, revit.Session.Document);
+    }
+}

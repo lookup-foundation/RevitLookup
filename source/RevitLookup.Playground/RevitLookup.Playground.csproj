@@ -9,4 +9,10 @@
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <Compile Remove="RevitApi\ExportRevitApi.cs"/>
+        <None Include="RevitApi\ExportRevitApi.cs"/>
+        <EmbeddedResource Include="RevitApi\RevitApi.json" LogicalName="RevitApi.json"/>
+    </ItemGroup>
+
 </Project>

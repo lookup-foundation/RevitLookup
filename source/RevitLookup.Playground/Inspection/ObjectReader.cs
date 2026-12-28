@@ -1,0 +1,312 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Globalization;
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Session;
+
+namespace RevitLookup.Playground.Inspection;
+
+/// <summary>
+///     Opens the objects of the sample and reads their members.
+/// </summary>
+/// <param name="session">The session with the objects that open by their keys.</param>
+/// <param name="objects">The open objects.</param>
+/// <param name="members">The members of the classes.</param>
+/// <param name="defaultValues">The values of the members that the sample doesn't specify.</param>
+internal sealed class ObjectReader(SampleSession session, OpenObjects objects, ObjectMembers members, DefaultValues defaultValues)
+{
+    /// <summary>
+    ///     Opens the object at a path.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <returns>The open object.</returns>
+    /// <exception cref="ContractException">A part of the path has no object.</exception>
+    public OpenObject Open(string path)
+    {
+        if (!ObjectPath.TryParse(path, out var objectPath))
+        {
+            throw NotFound(path);
+        }
+
+        // The key of a ribbon panel contains the key of its tab, therefore the longest key is the right one
+        for (var partCount = objectPath.Parts.Length; partCount > 0; partCount--)
+        {
+            if (FindRoot(objectPath.GetStart(partCount)) is { } root)
+            {
+                return Follow(objects.Open(root), objectPath.Parts.Skip(partCount));
+            }
+        }
+
+        throw NotFound(objectPath.Parts[0].Text);
+    }
+
+    /// <summary>
+    ///     Describes an open object.
+    /// </summary>
+    /// <param name="openObject">The object.</param>
+    /// <returns>The description for the clients.</returns>
+    public InspectedObject Describe(OpenObject openObject)
+    {
+        return new InspectedObject
+        {
+            ObjectId = openObject.Id,
+            Path = openObject.Path,
+            Name = openObject.Item.Name,
+            Description = openObject.Item.Description,
+            Type = openObject.Item.Type,
+            BaseTypes = members.GetBaseTypes(openObject.Item.Type),
+            Element = openObject.Item is SampleElement element ? new ElementReference { DocumentId = element.Document.Id, ElementId = element.Id } : null,
+            PreviewKind = openObject.Item.PreviewKind,
+            Actions = openObject.Item.Actions
+        };
+    }
+
+    /// <summary>
+    ///     Determines whether an object is an instance of a class or of a class that derives from it.
+    /// </summary>
+    /// <param name="item">The object.</param>
+    /// <param name="typeName">The name of the class with or without its namespace.</param>
+    /// <returns><see langword="true" /> if the object is an instance; otherwise, <see langword="false" />.</returns>
+    public bool IsInstance(SampleObject item, string typeName)
+    {
+        return members.GetBaseTypes(item.Type).Prepend(item.Type).Any(type => type.EndsWith(typeName, StringComparison.OrdinalIgnoreCase) && (type.Length == typeName.Length || type[^(typeName.Length + 1)] == '.'));
+    }
+
+    /// <summary>
+    ///     Finds the member at a path.
+    /// </summary>
+    /// <param name="openObject">The object at the start of the path.</param>
+    /// <param name="path">The path from the object to the member.</param>
+    /// <returns>The member and the object that has it.</returns>
+    /// <exception cref="ContractException">A part of the path has no member.</exception>
+    public (OpenObject Owner, ObjectMember Member) Find(OpenObject openObject, string path)
+    {
+        if (!ObjectPath.TryParse(path, out var objectPath))
+        {
+            throw NotFound(path);
+        }
+
+        if (objectPath.Parts is [.. var ownerParts, { Name: "Parameters", IsIndex: false }, { IsIndex: true, Index: null } parameterPart])
+        {
+            var element = Follow(openObject, ownerParts);
+            var parameter = members.GetMembers(element.Item).FirstOrDefault(member => member.Parameter?.Name == parameterPart.Name);
+
+            return (element, parameter ?? throw NotFound(parameterPart.Text));
+        }
+
+        var owner = Follow(openObject, objectPath.Parts.SkipLast(1));
+        var part = objectPath.Parts[^1];
+
+        return (owner, part.IsIndex ? throw NotFound(part.Text) : FindMember(owner.Item, part.Name));
+    }
+
+    /// <summary>
+    ///     Reads the member at a path.
+    /// </summary>
+    /// <param name="openObject">The object at the start of the path.</param>
+    /// <param name="path">The path from the object to the member.</param>
+    /// <param name="limits">The limits of the value.</param>
+    /// <returns>The member. If a part of the path has no member, the state of the result is <see cref="MemberState.Failed" />, and its name is the path.</returns>
+    public InspectedMember Read(OpenObject openObject, string path, ReadLimits limits)
+    {
+        return Resolve(openObject, path, (owner, member) => Read(owner, member, limits));
+    }
+
+    /// <summary>
+    ///     Reads the member at a path without its value.
+    /// </summary>
+    /// <param name="openObject">The object at the start of the path.</param>
+    /// <param name="path">The path from the object to the member.</param>
+    /// <returns>The member. If a part of the path has no member, the state of the result is <see cref="MemberState.Failed" />, and its name is the path.</returns>
+    public InspectedMember ReadDeclaration(OpenObject openObject, string path)
+    {
+        return Resolve(openObject, path, static (_, member) => member.Description);
+    }
+
+    /// <summary>
+    ///     Reads a member.
+    /// </summary>
+    /// <param name="owner">The object with the member.</param>
+    /// <param name="member">The member.</param>
+    /// <param name="limits">The limits of the value.</param>
+    /// <returns>The member. If the state requires a separate call, the member has no value.</returns>
+    public InspectedMember Read(OpenObject owner, ObjectMember member, ReadLimits limits)
+    {
+        return member.State is MemberState.Pending ? CreateResult(owner, member, GetValue(owner, member), limits) : member.Description;
+    }
+
+    /// <summary>
+    ///     Creates the description of a called member.
+    /// </summary>
+    /// <param name="owner">The object with the member.</param>
+    /// <param name="member">The member.</param>
+    /// <param name="value">The result of the call.</param>
+    /// <param name="limits">The limits of the value.</param>
+    /// <returns>The member with its value or its exception.</returns>
+    public InspectedMember CreateResult(OpenObject owner, ObjectMember member, SampleValue value, ReadLimits limits)
+    {
+        var cost = MemberCost.Get(member.Declaration.Name);
+        var result = member.Description with { ComputationMilliseconds = cost.Milliseconds, AllocatedBytes = cost.AllocatedBytes };
+
+        return value is SampleFailure failure
+            ? result with { State = MemberState.Failed, Exception = new MemberException { Type = failure.Type, Message = failure.Message } }
+            : result with { State = MemberState.Evaluated, Value = Convert(value, owner, member, limits) };
+    }
+
+    /// <summary>
+    ///     Finds a member by its name.
+    /// </summary>
+    /// <param name="item">The object.</param>
+    /// <param name="name">The name of the member.</param>
+    /// <returns>The member. The methods without arguments come before the others.</returns>
+    /// <exception cref="ContractException">The object has no such member.</exception>
+    public ObjectMember FindMember(SampleObject item, string name)
+    {
+        return members.GetMembers(item)
+            .Where(member => member.Declaration.Name == name)
+            .MinBy(static member => member.State is MemberState.ArgumentsRequired) ?? throw NotFound(name);
+    }
+
+    /// <summary>
+    ///     Opens the items of a collection.
+    /// </summary>
+    /// <param name="collection">The open collection.</param>
+    /// <returns>The items in the order of the collection.</returns>
+    /// <exception cref="ContractException">The object isn't a collection.</exception>
+    public IEnumerable<OpenObject> OpenItems(OpenObject collection)
+    {
+        return collection.Item is OpenCollection { Items: var items }
+            ? items.Select((item, index) => objects.Open(item, item is SampleParameter ? $"{collection.Path}[\"{item.Name}\"]" : $"{collection.Path}[{index}]", collection))
+            : throw NotFound(collection.Path);
+    }
+
+    private InspectedMember Resolve(OpenObject openObject, string path, Func<OpenObject, ObjectMember, InspectedMember> select)
+    {
+        try
+        {
+            var (owner, member) = Find(openObject, path);
+
+            return select(owner, member);
+        }
+        catch (ContractException exception) when (exception.Error is NotFoundError)
+        {
+            return new InspectedMember
+            {
+                Kind = MemberKind.Property,
+                Name = path,
+                DeclaringType = openObject.Item.Type,
+                ReturnType = "System.Object",
+                CanWrite = false,
+                State = MemberState.Failed,
+                Exception = new MemberException { Type = "System.MissingMemberException", Message = exception.Message }
+            };
+        }
+    }
+
+    private SampleObject? FindRoot(string key)
+    {
+        if (session.Document is { } document)
+        {
+            if (key == document.Key)
+            {
+                return document;
+            }
+
+            if (long.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+            {
+                return document.FindElement(id);
+            }
+        }
+
+        return session.Roots.FirstOrDefault(root => root.Key == key);
+    }
+
+    private OpenObject Follow(OpenObject start, IEnumerable<PathPart> parts)
+    {
+        var current = start;
+        foreach (var part in parts)
+        {
+            current = part.IsIndex ? SelectItem(current, part) : OpenMember(current, part);
+        }
+
+        return current;
+    }
+
+    private OpenObject OpenMember(OpenObject owner, PathPart part)
+    {
+        var member = FindMember(owner.Item, part.Name);
+        if (member.State is not MemberState.Pending)
+        {
+            throw NotFound(part.Text);
+        }
+
+        return GetValue(owner, member) switch
+        {
+            SampleObject item => objects.Open(item, GetPath(owner, member), owner),
+            SampleCollection collection => OpenCollection(owner, member, collection),
+            _ => throw NotFound(part.Text)
+        };
+    }
+
+    private OpenObject SelectItem(OpenObject collection, PathPart part)
+    {
+        return (part.Index is { } index ? OpenItems(collection).ElementAtOrDefault(index) : OpenItems(collection).FirstOrDefault(item => item.Item.Name == part.Name)) ?? throw NotFound(part.Text);
+    }
+
+    private SampleValue GetValue(OpenObject owner, ObjectMember member)
+    {
+        return member.Parameter?.Value ?? owner.Item.FindValue(member.Declaration.Name) ?? defaultValues.Create(owner.Item, member.Declaration);
+    }
+
+    private InspectedValue Convert(SampleValue value, OpenObject owner, ObjectMember member, ReadLimits limits)
+    {
+        return value switch
+        {
+            string text => text.Length > limits.MaxTextLength ? new TextValue { Text = text[..limits.MaxTextLength], Length = text.Length } : new TextValue { Text = text },
+            bool flag => new BooleanValue { Value = flag, Text = flag ? "true" : "false" },
+            double number => SampleValues.Number(number),
+            InspectedValue result => result,
+            SampleObject item => new ObjectValue { ObjectId = objects.Open(item, GetPath(owner, member), owner).Id, Text = item.Description is null || item.Key is not null ? item.Text : $"{item.Text}, {item.Description}" },
+            SampleCollection collection => new CollectionValue
+            {
+                ObjectId = OpenCollection(owner, member, collection).Id,
+                ItemCount = collection.ItemCount,
+                FirstItems = collection.GetItems().Take(limits.MaxItemCount).Select(static item => item.Text).ToArray(),
+                Text = collection.Text
+            },
+            SampleFailure failure => throw new InvalidOperationException(failure.Message)
+        };
+    }
+
+    private OpenObject OpenCollection(OpenObject owner, ObjectMember member, SampleCollection collection)
+    {
+        return objects.Open(new OpenCollection(member.Declaration.ReturnType!, collection), GetPath(owner, member), owner);
+    }
+
+    private static string GetPath(OpenObject owner, ObjectMember member)
+    {
+        return member.Parameter is { } parameter ? $"{owner.Path}.Parameters[\"{parameter.Name}\"]" : $"{owner.Path}.{member.Declaration.Name}";
+    }
+
+    private static ContractException NotFound(string missingPart)
+    {
+        return new ContractException(new NotFoundError { MissingPart = missingPart });
+    }
+}
