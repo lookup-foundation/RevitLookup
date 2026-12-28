@@ -23,7 +23,7 @@ namespace RevitLookup.Playground.Search;
 /// <summary>
 ///     Represents a comparison of a parameter, for example <c>Length &gt; 5000</c>.
 /// </summary>
-/// <param name="ParameterName">The name of the parameter.</param>
+/// <param name="ParameterName">The name of the parameter in the language of Revit or in the Revit API.</param>
 /// <param name="Operator">The sign between the name and the value.</param>
 /// <param name="Value">The text of the value in the units of the project.</param>
 internal sealed partial record ParameterCondition(string ParameterName, string Operator, string Value)
@@ -49,7 +49,7 @@ internal sealed partial record ParameterCondition(string ParameterName, string O
     /// <returns><see langword="true" /> if the element has the parameter and its value meets the condition; otherwise, <see langword="false" />.</returns>
     public bool IsMet(SampleElement element)
     {
-        if (element.Parameters.FirstOrDefault(parameter => parameter.Name.Equals(ParameterName, StringComparison.OrdinalIgnoreCase)) is not { } parameter)
+        if (element.Parameters.FirstOrDefault(parameter => parameter.Name.Equals(ParameterName, StringComparison.OrdinalIgnoreCase) || parameter.BuiltInParameter == ParameterName) is not { } parameter)
         {
             return false;
         }

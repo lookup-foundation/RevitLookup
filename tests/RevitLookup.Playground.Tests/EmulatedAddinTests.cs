@@ -54,4 +54,22 @@ internal sealed class EmulatedAddinTests
             await Assert.That(members.Objects[0].Members[0].Value).IsTypeOf<QuantityValue>();
         }
     }
+
+    [Test]
+    public async Task CreateCommandContracts_TwoCommands_HaveSeparateObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var addin = new EmulatedAddin(2027, ModelSize.Small, TimeProvider.System, NullLogger.Instance);
+        var firstCommand = addin.CreateCommandContracts();
+        var secondCommand = addin.CreateCommandContracts();
+
+        // Act
+        var firstWall = await firstCommand.Inspection!.OpenAsync(new OpenObjectRequest { Path = "875211" }, cancellationToken);
+        await firstCommand.Inspection.OpenAsync(new OpenObjectRequest { Path = "875218" }, cancellationToken);
+        var secondWall = await secondCommand.Inspection!.OpenAsync(new OpenObjectRequest { Path = "875218" }, cancellationToken);
+
+        // Assert
+        await Assert.That(secondWall.ObjectId).IsEqualTo(firstWall.ObjectId);
+        await Assert.That(secondWall.Path).IsEqualTo("875218");
+    }
 }

@@ -74,6 +74,16 @@ internal sealed class SampleParameter(SampleElement element, string name, string
     };
 
     /// <summary>
+    ///     Determines whether a key selects the parameter.
+    /// </summary>
+    /// <param name="key">The name of the parameter in the language of Revit or in the Revit API.</param>
+    /// <returns><see langword="true" /> if one of the names is equal to the key; otherwise, <see langword="false" />.</returns>
+    public bool HasKey(string key)
+    {
+        return Name == key || builtInParameter == key;
+    }
+
+    /// <summary>
     ///     Creates a quantity in the units of the project.
     /// </summary>
     /// <param name="value">The number.</param>

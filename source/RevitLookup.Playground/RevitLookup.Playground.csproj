@@ -15,7 +15,8 @@
 
     <ItemGroup>
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
-        <!-- The playground starts the executable -->
+        <!-- The playground starts the executables -->
+        <ProjectReference Include="..\RevitLookup.Cli\RevitLookup.Cli.csproj" OutputItemType="CliAssembly" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
         <ProjectReference Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj" OutputItemType="DesktopAssembly" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
     </ItemGroup>
 
@@ -28,18 +29,21 @@
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
     </ItemGroup>
 
-    <!-- The add-in has the window process in the same folder -->
-    <Target Name="IncludeDesktop" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
+    <!-- The add-in has the executables in the same folders -->
+    <Target Name="IncludeExecutables" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
         <PropertyGroup>
             <DesktopOutputPath>@(DesktopAssembly->'%(RootDir)%(Directory)')</DesktopOutputPath>
+            <CliOutputPath>@(CliAssembly->'%(RootDir)%(Directory)')</CliOutputPath>
         </PropertyGroup>
 
         <ItemGroup>
-            <_DesktopFile Include="$(DesktopOutputPath)*" TargetDirectory="Desktop\"/>
-            <_DesktopFile Include="$(DesktopOutputPath)runtimes\**" TargetDirectory="Desktop\runtimes\"/>
-            <None Include="@(_DesktopFile)" Link="%(_DesktopFile.TargetDirectory)%(_DesktopFile.RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false"/>
+            <_ExecutableFile Include="$(DesktopOutputPath)*" TargetDirectory="Desktop\"/>
+            <_ExecutableFile Include="$(DesktopOutputPath)runtimes\**" TargetDirectory="Desktop\runtimes\"/>
+            <_ExecutableFile Include="$(CliOutputPath)*" TargetDirectory="Cli\"/>
+            <None Include="@(_ExecutableFile)" Link="%(_ExecutableFile.TargetDirectory)%(_ExecutableFile.RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false"/>
         </ItemGroup>
     </Target>
 

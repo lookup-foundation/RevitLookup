@@ -28,7 +28,7 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        PlaygroundHost.Start(args);
+        PlaygroundHost.Start(PlaygroundHost.CreateBuilder(args));
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         PlaygroundHost.Stop();
     }

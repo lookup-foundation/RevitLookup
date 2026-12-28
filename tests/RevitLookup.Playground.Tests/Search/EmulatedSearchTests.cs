@@ -43,6 +43,21 @@ internal sealed class EmulatedSearchTests
     }
 
     [Test]
+    [Arguments("Length > 5000")]
+    [Arguments("CURVE_ELEM_LENGTH > 5000")]
+    public async Task Find_ParameterName_FindsBothNames(string condition, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var result = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = "Walls", Conditions = [condition], Skip = 0, Take = 1 }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.TotalCount).IsEqualTo(246);
+    }
+
+    [Test]
     [Arguments("Wall", 412)]
     [Arguments("Autodesk.Revit.DB.HostObject", 821)]
     [Arguments("all", 0)]
