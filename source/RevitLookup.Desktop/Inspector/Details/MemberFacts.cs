@@ -140,7 +140,7 @@ internal static class MemberFacts
         return supplement switch
         {
             null => [new Fact { Name = "Class", Text = null }],
-            { Object: { } inspectedObject } => CreateText("Class", TypeName.Format(inspectedObject.Type)),
+            { Object: { } inspectedObject } => [.. CreateText("Class", TypeName.Format(inspectedObject.Type)), .. ShapeFacts.Create(inspectedObject, supplement)],
             _ => []
         };
     }

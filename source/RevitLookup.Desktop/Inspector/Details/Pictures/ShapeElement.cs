@@ -25,29 +25,61 @@ namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 internal closed record ShapeElement(ShapePart Part, ShapePart ColorPart);
 
 /// <summary>
-///     Represents surfaces with the transparency of the shape.
+///     Represents a surface with the transparency of the shape.
 /// </summary>
 /// <param name="Part">The part that determines the visibility.</param>
 /// <param name="ColorPart">The part that determines the color.</param>
-/// <param name="Polygons">The corners of each surface.</param>
-internal sealed record ShapeSurface(ShapePart Part, ShapePart ColorPart, IReadOnlyList<Vector3D[]> Polygons) : ShapeElement(Part, ColorPart);
+/// <param name="Corners">The corners of the triangles, three for each one.</param>
+internal sealed record ShapeSurface(ShapePart Part, ShapePart ColorPart, Vector3D[] Corners) : ShapeElement(Part, ColorPart);
 
 /// <summary>
-///     Represents a tube around a line with the transparency of the shape.
+///     Represents a tube around lines with the transparency of the shape.
 /// </summary>
-/// <param name="Points">The points of the line.</param>
-internal sealed record ShapeTube(Vector3D[] Points) : ShapeElement(ShapePart.Surface, ShapePart.Surface);
-
-/// <summary>
-///     Represents lines.
-/// </summary>
-/// <param name="Part">The part that determines the visibility and the color.</param>
 /// <param name="Lines">The points of each line.</param>
-internal sealed record ShapeLines(ShapePart Part, IReadOnlyList<Vector3D[]> Lines) : ShapeElement(Part, Part);
+internal sealed record ShapeTube(IReadOnlyList<Vector3D[]> Lines) : ShapeElement(ShapePart.Surface, ShapePart.Surface);
 
 /// <summary>
-///     Represents arrows.
+///     Represents the edges of a surface.
 /// </summary>
 /// <param name="Part">The part that determines the visibility and the color.</param>
-/// <param name="Arrows">The start and the end of each arrow.</param>
-internal sealed record ShapeArrows(ShapePart Part, IReadOnlyList<(Vector3D Start, Vector3D End)> Arrows) : ShapeElement(Part, Part);
+/// <param name="Lines">The points of each edge.</param>
+internal sealed record ShapeEdges(ShapePart Part, IReadOnlyList<Vector3D[]> Lines) : ShapeElement(Part, Part);
+
+/// <summary>
+///     Represents the sides of the triangles of a surface.
+/// </summary>
+/// <param name="Corners">The corners of the triangles, three for each one.</param>
+internal sealed record ShapeTriangles(Vector3D[] Corners) : ShapeElement(ShapePart.Mesh, ShapePart.Mesh);
+
+/// <summary>
+///     Represents lines that no surface covers.
+/// </summary>
+/// <param name="Lines">The points of each line.</param>
+internal sealed record ShapeCurves(IReadOnlyList<Vector3D[]> Lines) : ShapeElement(ShapePart.Curve, ShapePart.Curve);
+
+/// <summary>
+///     Represents the direction of lines.
+/// </summary>
+/// <param name="Lines">The points of each line from its start to its end.</param>
+internal sealed record ShapeDirections(IReadOnlyList<Vector3D[]> Lines) : ShapeElement(ShapePart.Direction, ShapePart.Direction);
+
+/// <summary>
+///     Represents a normal of a surface.
+/// </summary>
+/// <param name="Origin">The start of the normal.</param>
+/// <param name="Direction">The unit vector of the normal.</param>
+internal sealed record ShapeNormal(Vector3D Origin, Vector3D Direction) : ShapeElement(ShapePart.Normals, ShapePart.Normals);
+
+/// <summary>
+///     Represents the directions of the three axes at a corner of a box.
+/// </summary>
+/// <param name="Corner">The corner.</param>
+/// <param name="Sign">1 for the directions of the axes, or -1 for the opposite ones.</param>
+internal sealed record ShapeCornerAxes(Vector3D Corner, int Sign) : ShapeElement(ShapePart.Axes, ShapePart.Axes);
+
+/// <summary>
+///     Represents an axis through a point.
+/// </summary>
+/// <param name="Part">The part that determines the visibility and the color.</param>
+/// <param name="End">The end of the axis, whose other end is on the opposite side of the point.</param>
+internal sealed record ShapeAxis(ShapePart Part, Vector3D End) : ShapeElement(Part, Part);

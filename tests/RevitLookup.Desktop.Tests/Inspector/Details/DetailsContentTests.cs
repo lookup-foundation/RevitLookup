@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
@@ -243,6 +244,63 @@ internal sealed class DetailsContentTests
             await Assert.That(content.Subtitle).IsEqualTo("System.Collections.Generic.List<Autodesk.Revit.DB.ElementId>");
             await Assert.That(GetFacts(content)).IsEquivalentTo(["Value: Autodesk Revit 2027"]);
         }
+    }
+
+    [Test]
+    public async Task Create_ElementWithBox_ShowsSizeOfBox()
+    {
+        // Arrange
+        var supplement = new DetailsSupplement
+        {
+            Preview = new ShapePreview
+            {
+                ShapeKind = ShapeKind.BoundingBox,
+                DocumentId = "d:1",
+                Path = "875211",
+                Points =
+                [
+                    new ShapePoint { XMillimeters = 100, YMillimeters = 0, ZMillimeters = -50 },
+                    new ShapePoint { XMillimeters = 1000, YMillimeters = 200.25, ZMillimeters = 2050 }
+                ],
+                Triangles = [],
+                Lines = []
+            }
+        };
+
+        // Act
+        var content = DetailsContent.Create(new ObjectSubject { Object = CreateElement() }, supplement, decimalDigitCount: null);
+
+        // Assert
+        await Assert.That(GetFacts(content)).Contains("Bounding box: 900 × 200.3 × 2100 mm");
+    }
+
+    [Test]
+    public async Task Create_ElementBeforeResponse_HasPlaceForSizeOfBox()
+    {
+        // Act
+        var content = DetailsContent.Create(new ObjectSubject { Object = CreateElement() }, supplement: null, decimalDigitCount: null);
+
+        // Assert
+        await Assert.That(content.Facts).Contains(new Fact { Name = "Bounding box", Text = null });
+    }
+
+    [Test]
+    public async Task Create_ElementWithoutBox_HasNoSizeOfBox()
+    {
+        // Act
+        var content = DetailsContent.Create(new ObjectSubject { Object = CreateElement() }, DetailsSupplement.Empty, decimalDigitCount: null);
+
+        // Assert
+        await Assert.That(content.Facts.Select(static fact => fact.Name)).DoesNotContain("Bounding box");
+    }
+
+    private static InspectedObject CreateElement()
+    {
+        return InspectedObject with
+        {
+            Element = new ElementReference { DocumentId = "d:1", ElementId = 875211 },
+            PreviewKind = PreviewKind.Shape
+        };
     }
 
     private static DetailsContent Create(InspectedMember member, int? decimalDigitCount = null)

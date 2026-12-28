@@ -126,7 +126,7 @@ internal sealed record DetailsContent
             Picture = CreatePicture(inspectedObject, supplement),
             ObjectId = inspectedObject.ObjectId,
             Actions = inspectedObject.Actions.Where(action => action is { Shortcut: null, ChangesModel: false }).ToArray(),
-            Facts = CreateFacts(inspectedObject).ToArray()
+            Facts = [.. CreateFacts(inspectedObject), .. ShapeFacts.Create(inspectedObject, supplement)]
         };
     }
 

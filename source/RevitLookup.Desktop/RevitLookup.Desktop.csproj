@@ -50,6 +50,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
     </ItemGroup>
 
