@@ -17,6 +17,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Selection;
@@ -25,6 +26,7 @@ using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
@@ -119,6 +121,30 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { walls[1].Id });
+    }
+
+    [Test]
+    public async Task Grouping_NarrowWindow_ShowsWholeTexts(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+
+        // Act
+        window.Resize(width: 900, height: 800);
+        window.Layout.ToggleDetails();
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var texts = window.FindVisible<Segmented>().Single().FindVisible<TextBlock>().ToArray();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.FindIslands()).Count().IsEqualTo(3).Because("the tree is narrower beside the details");
+            await Assert.That(texts.Select(text => text.Text)).IsEquivalentTo(new string?[] { "Category", "Level", "Class" });
+            await Assert.That(texts).All(text => !text.TextLayout.TextLines[0].HasCollapsed);
+            await Assert.That(texts).All(text => window.GetPlace(text.FindAncestorOfType<SegmentedItem>()!).Contains(window.GetPlace(text)));
+        }
     }
 
     [Test]
