@@ -62,7 +62,7 @@ internal sealed class FileLoggerProviderTests : IDisposable
 
         // Assert
         var files = GetFiles();
-        var lastFile = files.MaxBy(file => file.LastWriteTimeUtc)!;
+        var lastFile = files.MaxBy(file => file.Name)!;
 
         await Assert.That(files).Count().IsEqualTo(5);
         await Assert.That(files.Sum(file => file.Length)).IsLessThan(56 * 1024 * 1024);
