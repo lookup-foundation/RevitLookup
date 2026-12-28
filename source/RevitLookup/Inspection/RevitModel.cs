@@ -20,15 +20,18 @@ using Autodesk.Revit.Exceptions;
 using Autodesk.Revit.UI;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Geometry.Shapes;
+using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Identifiers;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
+using RevitLookup.Inspection.Paths;
 using RevitLookup.Inspection.Values;
 using RevitLookup.Sessions;
 
@@ -44,6 +47,8 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
 {
     private const string DocumentStart = "Document";
     private const string ApplicationStart = "Application";
+
+    private readonly DocumentLinks _links = new(session);
 
     // The table doesn't prevent the unload of the types that a script declares
     private readonly ConditionalWeakTable<Type, Func<object, bool>> _validityChecks = new();
@@ -77,6 +82,17 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     public bool IsOpen(Document document)
     {
         return document.IsValidObject;
+    }
+
+    /// <inheritdoc />
+    public Document GetHostDocument(Document document)
+    {
+        while (_links.Find(document) is { } link)
+        {
+            document = link.Host;
+        }
+
+        return document;
     }
 
     /// <inheritdoc />
@@ -131,9 +147,10 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     {
         return value switch
         {
-            Document => DocumentStart,
+            Document document => GetLinkPath(document) ?? DocumentStart,
             Autodesk.Revit.ApplicationServices.Application => ApplicationStart,
-            _ => GetElementId(value)?.ToString(CultureInfo.InvariantCulture)
+            Element element when GetElementId(element) is { } elementId => GetLinkPath(element.Document) is { } linkPath ? $"{linkPath}.{ValueText.Format(elementId)}" : ValueText.Format(elementId),
+            _ => null
         };
     }
 
@@ -162,6 +179,30 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<object> GetParameters(object value)
+    {
+        return value is Element element && GetElementId(element) is not null ? RevitParameters.GetAll(element) : [];
+    }
+
+    /// <inheritdoc />
+    public object? FindParameter(object value, string key)
+    {
+        return value is Element element ? RevitParameters.Find(element, key) : null;
+    }
+
+    /// <inheritdoc />
+    public InspectedMember DescribeParameter(object parameter, object element)
+    {
+        return RevitParameters.Describe((Parameter)parameter, (Element)element);
+    }
+
+    /// <inheritdoc />
+    public object ReadParameter(object parameter)
+    {
+        return RevitParameters.Read((Parameter)parameter);
+    }
+
+    /// <inheritdoc />
     public bool IsValid(object value)
     {
         // The parameter itself has no property that reports a deleted element
@@ -186,15 +227,33 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
+    public string? GetSummary(Descriptor? descriptor)
+    {
+        return descriptor is IDescriptorAnnotator { Summary: { Length: > 0 } summary } ? summary : null;
+    }
+
+    /// <inheritdoc />
+    public (int Width, int Height)? GetImageSize(object value)
+    {
+        return RevitImages.GetSize(value);
+    }
+
+    /// <inheritdoc />
     public PreviewKind? GetPreviewKind(Descriptor? descriptor)
     {
         return (descriptor as IDescriptorPreviewer)?.GetPreviewSource()?.Kind;
     }
 
     /// <inheritdoc />
-    public ObjectPreview? ReadPreview(Descriptor? descriptor, Document document, string path)
+    public ObjectPreview? ReadPreview(Descriptor? descriptor, InspectedSource<Document> source, GetPreviewRequest request)
     {
-        return (descriptor as IDescriptorPreviewer)?.GetPreviewSource()?.ToContract(document, session.GetDocumentId(document), path);
+        return (descriptor as IDescriptorPreviewer)?.GetPreviewSource() switch
+        {
+            // An image of the ribbon belongs to no document
+            ImageSource image => RevitImages.CreatePreview(image.Image, request.MaxWidthPixels, request.MaxHeightPixels),
+            { } previewSource when source.Document is { } document => previewSource.ToContract(document, session.GetDocumentId(document), source.Path),
+            _ => null
+        };
     }
 
     /// <inheritdoc />
@@ -246,6 +305,11 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     public void RunInTransaction(Document document, string name, Func<bool> call)
     {
         MemberTransaction.Run(document, name, call);
+    }
+
+    private string? GetLinkPath(Document document)
+    {
+        return _links.Find(document) is { } link ? $"{GetPathStart(link.Host.GetElement(link.LinkId))}.{nameof(RevitLinkInstance.GetLinkDocument)}()" : null;
     }
 
     private static Func<object, bool> CreateValidityCheck(Type type)

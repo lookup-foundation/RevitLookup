@@ -12,9 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Descriptors.Previews;
 using RevitLookup.Inspection;
+using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
 
@@ -31,10 +33,9 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
         // Arrange
         const double width = 200;
         var wall = CreateWall();
+        var material = CreateMaterial();
         Change(() =>
         {
-            var material = (Material)Document.GetElement(Material.Create(Document, "Test material"));
-            material.Color = new Color(255, 128, 0);
             var structure = CompoundStructure.CreateSingleLayerCompoundStructure(MaterialFunctionAssignment.Structure, UnitUtils.ConvertToInternalUnits(width, UnitTypeId.Millimeters), material.Id);
             wall.WallType.SetCompoundStructure(structure);
 
@@ -52,13 +53,14 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
             await Assert.That(source.Kind).IsEqualTo(PreviewKind.CompoundStructure);
             await Assert.That(layer.Function).IsEqualTo(nameof(MaterialFunctionAssignment.Structure));
             await Assert.That(layer.Material).IsEqualTo("Test material");
+            await Assert.That(layer.MaterialElement).IsEqualTo(new ElementReference { DocumentId = "d:1", ElementId = material.Id.ToInt64() });
             await Assert.That(layer.Color).IsEqualTo("#FF8000");
             await Assert.That(layer.WidthMillimeters).IsEqualTo(width).Within(Tolerance);
         }
     }
 
     [Test]
-    public async Task ToContract_RoomBetweenFourWalls_ReturnsOnePointPerCorner()
+    public async Task ToContract_RoomBetweenFourWalls_ReturnsOneSegmentPerWall()
     {
         // Arrange
         XYZ[] corners = [XYZ.Zero, new XYZ(20, 0, 0), new XYZ(20, 10, 0), new XYZ(0, 10, 0)];
@@ -79,11 +81,81 @@ internal sealed class PreviewSourceExtensionsTests : DocumentTest
         var preview = (RoomBoundaryPreview)source.ToContract(Document, "d:1", "1")!;
 
         // Assert
+        var segments = preview.Loops.Single().Segments;
         using (Assert.Multiple())
         {
             await Assert.That(source.Kind).IsEqualTo(PreviewKind.RoomBoundary);
-            await Assert.That(preview.Loops.Single().Points).Count().IsEqualTo(corners.Length);
+            await Assert.That(segments).Count().IsEqualTo(corners.Length);
+            await Assert.That(segments.Select(static segment => segment.Points.Count)).IsEquivalentTo([2, 2, 2, 2]);
+            await Assert.That(segments[0].Points[^1].XMillimeters).IsEqualTo(segments[1].Points[0].XMillimeters).Within(Tolerance);
+            await Assert.That(segments[0].Points[^1].YMillimeters).IsEqualTo(segments[1].Points[0].YMillimeters).Within(Tolerance);
         }
+    }
+
+    [Test]
+    public async Task ToContract_Material_ReturnsItsColor()
+    {
+        // Arrange
+        var material = CreateMaterial();
+
+        // Act
+        var source = GetPreviewSource(material);
+        var preview = source.ToContract(Document, "d:1", "1");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(source.Kind).IsEqualTo(PreviewKind.Color);
+            await Assert.That(preview).IsEqualTo(new ColorPreview { Color = "#FF8000" });
+        }
+    }
+
+    [Test]
+    public async Task ToContract_SheetWithView_ReturnsThePlaceOfTheView()
+    {
+        // Arrange
+        var sheet = Change(() =>
+        {
+            var viewType = new FilteredElementCollector(Document)
+                .OfClass(typeof(ViewFamilyType))
+                .Cast<ViewFamilyType>()
+                .First(static viewType => viewType.ViewFamily is ViewFamily.Drafting);
+            var view = ViewDrafting.Create(Document, viewType.Id);
+            view.Name = "Section detail";
+            Document.Create.NewDetailCurve(view, Line.CreateBound(XYZ.Zero, new XYZ(10, 10, 0)));
+
+            var viewSheet = ViewSheet.Create(Document, ElementId.InvalidElementId);
+            Viewport.Create(Document, viewSheet.Id, view.Id, XYZ.Zero);
+
+            return viewSheet;
+        });
+
+        // Act
+        var source = GetPreviewSource(sheet);
+        var preview = (SheetPreview)source.ToContract(Document, "d:1", "1")!;
+
+        // Assert
+        var viewport = preview.Viewports.Single();
+        using (Assert.Multiple())
+        {
+            await Assert.That(source.Kind).IsEqualTo(PreviewKind.Sheet);
+            await Assert.That(preview.WidthMillimeters).IsPositive();
+            await Assert.That(preview.HeightMillimeters).IsPositive();
+            await Assert.That(viewport.Name).IsEqualTo("Section detail");
+            await Assert.That(viewport.WidthMillimeters).IsPositive();
+            await Assert.That(viewport.HeightMillimeters).IsPositive();
+        }
+    }
+
+    private Material CreateMaterial()
+    {
+        return Change(() =>
+        {
+            var material = (Material)Document.GetElement(Material.Create(Document, "Test material"));
+            material.Color = new Color(255, 128, 0);
+
+            return material;
+        });
     }
 
     private static PreviewSource GetPreviewSource(object value)

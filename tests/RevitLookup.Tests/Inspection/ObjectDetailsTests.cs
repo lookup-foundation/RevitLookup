@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 
+using System.Text;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
@@ -26,6 +27,8 @@ internal sealed class ObjectDetailsTests : IDisposable
 {
     private readonly InspectionClient _client = new(new DescriptorMapBuilder()
         .Add<SampleWallType>(static wallType => new SampleWallTypeDescriptor(wallType))
+        .Add<SampleImage>(static _ => new SampleImageDescriptor())
+        .Add<SampleRule>(static rule => new SampleRuleDescriptor(rule))
         .Build());
 
     private readonly SampleWall _wall;
@@ -106,6 +109,59 @@ internal sealed class ObjectDetailsTests : IDisposable
         // Assert
         await Assert.That(preview).IsTypeOf<CompoundStructurePreview>();
         await Assert.That(((CompoundStructurePreview)preview).Layers).IsEquivalentTo([new CompoundStructureLayer { Function = "Brick", WidthMillimeters = 152.4 }]);
+    }
+
+    [Test]
+    public async Task GetPreview_ImageWithoutDocument_ReceivesTheLimits(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Model.PathStarts["Icon"] = new SampleImage(4000, 3000);
+        _client.Model.CloseDocument(_client.Document);
+        var image = await _client.OpenAsync("Icon", cancellationToken);
+
+        // Act
+        var request = new GetPreviewRequest { ObjectId = image.ObjectId, MaxWidthPixels = 552, MaxHeightPixels = 316 };
+        var preview = await _client.SendAsync(inspection => inspection.GetPreviewAsync(request, cancellationToken));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(image.PreviewKind).IsEqualTo(PreviewKind.Image);
+            await Assert.That(Encoding.UTF8.GetString(((ImagePreview)preview).Content)).IsEqualTo("552 × 316");
+        }
+    }
+
+    [Test]
+    public async Task Open_Rule_ContainsItsSummary(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Model.PathStarts["Rule"] = new SampleRule(isEnabled: true, "The rule finds views with shadows.");
+
+        // Act
+        var rule = await _client.OpenAsync("Rule", cancellationToken);
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(rule.Summary).IsEqualTo("The rule finds views with shadows.");
+            await Assert.That(wall.Summary).IsNull();
+        }
+    }
+
+    [Test]
+    public async Task Open_Collection_CountsItsItems(CancellationToken cancellationToken)
+    {
+        // Act
+        var layers = await _client.OpenAsync("7.Layers", cancellationToken);
+        var layer = await _client.OpenAsync("7.Layers[0]", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(layers.ItemCount).IsEqualTo(1);
+            await Assert.That(layer.ItemCount).IsNull();
+        }
     }
 
     [Test]

@@ -57,7 +57,7 @@ internal sealed class EvaluateMemberTests : IDisposable
         var link = _client.Model.OpenDocument("d:2");
         link.Add(new SampleWall { Id = 5 });
         var description = await _client.OpenAsync("5", cancellationToken, "d:2");
-        var request = new EvaluateMemberRequest { ObjectId = description.ObjectId, MemberName = "FlippedSide", Arguments = [], IsInTransaction = true };
+        var request = new EvaluateMemberRequest { ObjectId = description.ObjectId, MemberName = "FlippedSide", Arguments = [], IsInTransaction = true, MaxItemCount = 3, MaxTextLength = 1000 };
 
         // Act
         var member = await _client.SendAsync(inspection => inspection.EvaluateAsync(request, cancellationToken));
@@ -157,6 +157,42 @@ internal sealed class EvaluateMemberTests : IDisposable
         await Assert.That(exception!.Error).IsEqualTo(new NotFoundError { MissingPart = "Color" });
     }
 
+    [Test]
+    public async Task Evaluate_LongText_ReturnsTheLimitAndTheFullLength(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var name = new string('a', 1500);
+
+        // Act
+        var member = await EvaluateAsync("FindNeighbor", [name], isInTransaction: false, cancellationToken);
+
+        // Assert
+        var text = $"Text {name}";
+        await Assert.That(member.Value).IsEqualTo(new TextValue { Text = text[..1000], Length = text.Length });
+    }
+
+    [Test]
+    public async Task Evaluate_Collection_ReturnsTheTextsOfTheFirstItems(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wallType = _client.Document.Add(new SampleWallType { Id = 7 });
+        wallType.Layers.AddRange(Enumerable.Range(1, 5).Select(static number => new SampleLayer($"Layer {number}", 0.1)));
+        var description = await _client.OpenAsync("7", cancellationToken);
+        var request = new EvaluateMemberRequest { ObjectId = description.ObjectId, MemberName = "Layers", Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 };
+
+        // Act
+        var member = await _client.SendAsync(inspection => inspection.EvaluateAsync(request, cancellationToken));
+
+        // Assert
+        var layers = (CollectionValue)member.Value!;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(layers.ItemCount).IsEqualTo(5);
+            await Assert.That(layers.FirstItems).Count().IsEqualTo(3);
+        }
+    }
+
     private async Task<InspectedMember> EvaluateAsync(string memberName, IReadOnlyList<string> arguments, bool isInTransaction, CancellationToken cancellationToken)
     {
         var description = await _client.OpenAsync("42", cancellationToken);
@@ -166,7 +202,9 @@ internal sealed class EvaluateMemberTests : IDisposable
             ObjectId = description.ObjectId,
             MemberName = memberName,
             Arguments = arguments,
-            IsInTransaction = isInTransaction
+            IsInTransaction = isInTransaction,
+            MaxItemCount = 3,
+            MaxTextLength = 1000
         }, cancellationToken));
     }
 }

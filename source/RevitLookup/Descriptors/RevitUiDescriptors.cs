@@ -14,11 +14,13 @@
 
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using Autodesk.Revit.UI;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Descriptors.Commands;
 using RevitLookup.Descriptors.Ribbon;
 using RevitLookup.Descriptors.Wpf;
+using DrawingImage = System.Drawing.Image;
 using MediaColor = System.Windows.Media.Color;
 using WindowsRibbonItem = Autodesk.Windows.RibbonItem;
 using WindowsRibbonPanel = Autodesk.Windows.RibbonPanel;
@@ -32,7 +34,7 @@ namespace RevitLookup.Descriptors;
 internal static class RevitUiDescriptors
 {
     /// <summary>
-    ///     Gets the map of the types of <c>RevitAPIUI.dll</c>, the ribbon, and WPF.
+    ///     Gets the map of the types of <c>RevitAPIUI.dll</c>, the ribbon, WPF, and the images of <c>System.Drawing</c>.
     /// </summary>
     public static DescriptorMap Default { get; } = new DescriptorMapBuilder()
         // Application
@@ -52,6 +54,8 @@ internal static class RevitUiDescriptors
         .Add<DependencyObject>(static dependencyObject => new DependencyObjectDescriptor(dependencyObject))
         .Add<UIElement>(static _ => new UiElementDescriptor())
         .Add<MediaColor>(static color => new MediaColorDescriptor(color))
+        .Add<BitmapSource>(static image => new ImageDescriptor(image))
+        .Add<DrawingImage>(static image => new ImageDescriptor(image))
         .Add<INotifyPropertyChanged>(static _ => new NotifyPropertyChangedDescriptor())
         .Build();
 }
