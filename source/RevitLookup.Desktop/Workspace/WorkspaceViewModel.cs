@@ -16,6 +16,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
@@ -46,6 +47,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         BottomContent = CreateBottomContent();
 
         explorer.PropertyChanged += OnExplorerPropertyChanged;
+        explorer.PathOpened += OnExplorerPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
@@ -104,6 +106,11 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     /// <remarks>If the part with the focus has nothing to cancel, another one cancels its operation.</remarks>
     public override bool TryCancel(SectionPart part)
     {
+        if (Explorer.TryCancelCopying() || Inspector.TryCancelCopying())
+        {
+            return true;
+        }
+
         if (part is SectionPart.Bottom && BottomPanel.TryCancel())
         {
             return true;
@@ -124,6 +131,17 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         Inspector.Cancel();
 
         return true;
+    }
+
+    /// <inheritdoc />
+    public override Uri? FindDocumentation(SectionPart part)
+    {
+        return part switch
+        {
+            SectionPart.Side => Explorer.FindDocumentation(),
+            SectionPart.Content => Inspector.FindDocumentation(),
+            _ => null
+        };
     }
 
     /// <inheritdoc />
@@ -176,6 +194,11 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         {
             Inspector.Open(Explorer.ObjectIds);
         }
+    }
+
+    private void OnExplorerPathOpened(object? sender, OpenedPath path)
+    {
+        Inspector.Open(path);
     }
 
     private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

@@ -26,6 +26,24 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
 {
     private int _portionSize;
 
+    /// <summary>
+    ///     Reads rows without content, also the ones that the list doesn't show.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous reading.</returns>
+    public async Task ReadUnreadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    {
+        var unreadRows = rows.Where(row => row.IsUnread).ToArray();
+
+        for (var position = 0; position < unreadRows.Length;)
+        {
+            var portion = SelectNextRows(unreadRows.Skip(position));
+            await ReadAsync(portion, cancellationToken);
+            position += portion.Length;
+        }
+    }
+
     /// <inheritdoc />
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {

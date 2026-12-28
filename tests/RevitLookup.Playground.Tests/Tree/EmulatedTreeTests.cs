@@ -147,6 +147,7 @@ internal sealed class EmulatedTreeTests
     [Arguments("675211", 1)]
     [Arguments("675211, 875211; 350211", 3)]
     [Arguments("875211.WallType", 1)]
+    [Arguments("875211.Orientation", 1)]
     [Arguments("curtain panels", 1)]
     [Arguments("ArchitecturalWall", 1)]
     [Arguments("ComponentManager", 1)]

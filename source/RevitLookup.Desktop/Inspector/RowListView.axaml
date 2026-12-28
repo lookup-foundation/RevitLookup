@@ -228,6 +228,8 @@
             Padding="8,4"
             AutomationProperties.Name="Members"
             Focusable="True"
+            SelectionMode="Multiple"
+            ContextRequested="OnListContextRequested"
             SelectionChanged="OnListSelectionChanged" />
         <Thumb
             x:Name="NameSplitter"

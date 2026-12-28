@@ -20,20 +20,30 @@
                 </DataTemplate>
             </ui:BreadcrumbBar.ItemTemplate>
         </ui:BreadcrumbBar>
-        <ui:InfoBar
-            Grid.Row="1"
-            Margin="16,8"
-            IsClosable="False"
-            IsOpen="{Binding #View.IsWaiting, Mode=OneWay}"
-            IsVisible="{Binding #View.IsWaiting}"
-            Message="Revit responds after the active tool or dialog closes."
-            Severity="Warning"
-            Title="Waiting for Revit" />
+        <StackPanel Grid.Row="1">
+            <ui:InfoBar
+                Margin="16,8"
+                IsClosable="False"
+                IsOpen="{Binding #View.IsWaiting, Mode=OneWay}"
+                IsVisible="{Binding #View.IsWaiting}"
+                Message="Revit responds after the active tool or dialog closes."
+                Severity="Warning"
+                Title="Waiting for Revit" />
+            <ui:InfoBar
+                Margin="16,8"
+                CloseButtonCommand="{Binding CloseErrorCommand}"
+                IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
+                IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Message="{Binding ErrorMessage}"
+                Severity="Error"
+                Title="Request failed" />
+        </StackPanel>
         <inspector:RowListView
             x:Name="RowList"
             Grid.Row="2"
             DataContext="{Binding CurrentStep}"
             HasIcons="{Binding $parent[inspector:InspectorView].((inspector:InspectorViewModel)DataContext).HasMemberIcons}"
+            Inspector="{Binding $parent[inspector:InspectorView].((inspector:InspectorViewModel)DataContext)}"
             IsVisible="{Binding Failure, Converter={x:Static ObjectConverters.IsNull}, FallbackValue=False}" />
         <ui:EmptyState
             Grid.Row="2"

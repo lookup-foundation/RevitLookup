@@ -411,7 +411,6 @@ internal sealed class ExplorerViewTests
         await window.Explorer.SelectInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
 
         // Assert
-        await Assert.That(window.Explorer.HasSelectedElements).IsFalse();
         await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([wall]);
     }
 

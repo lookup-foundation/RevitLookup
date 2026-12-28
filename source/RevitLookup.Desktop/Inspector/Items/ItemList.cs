@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;
@@ -95,7 +97,7 @@ internal sealed class ItemList : IDisposable
     {
         _replacedRows = Rows.Count == itemIds.Count ? Rows : [];
 
-        Rows = itemIds.Select((itemId, index) => new ItemRow(itemId, index < _replacedRows.Count ? _replacedRows[index].Content : null, _open)).ToArray();
+        Rows = itemIds.Select((itemId, index) => new ItemRow(index, itemId, index < _replacedRows.Count ? _replacedRows[index].Content : null, _open)).ToArray();
     }
 
     /// <summary>
@@ -129,6 +131,57 @@ internal sealed class ItemList : IDisposable
     public IReadOnlyList<ItemRow> Find(string searchText)
     {
         return searchText.Length == 0 ? Rows : Rows.Where(row => row.Contains(searchText)).ToArray();
+    }
+
+    /// <summary>
+    ///     Selects the objects of rows that Revit returned.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="session">The session with the open documents.</param>
+    /// <param name="documentId">The identifier of the document with the collection, or <see langword="null" />.</param>
+    /// <param name="hasPath"><see langword="true" /> if Revit finds the collection by its path; otherwise, <see langword="false" />.</param>
+    /// <param name="code">The C# expression of the collection, or <see langword="null" />.</param>
+    /// <param name="collection">The collection, or <see langword="null" /> if only its declared type is known.</param>
+    /// <returns>The objects without the deleted ones.</returns>
+    public static IReadOnlyList<CopiedObject> CreateCopiedObjects(IReadOnlyList<ItemRow> rows, RevitSession session, string? documentId, bool hasPath, CodeExpression? code, InspectedObject? collection)
+    {
+        return rows.Where(row => row.Item is not null).Select(row => CopiedObject.Create(row.Item!, session, documentId, hasPath, code?.CreateItem(row.Index, collection))).ToArray();
+    }
+
+    /// <summary>
+    ///     Reads the objects of rows that Revit didn't return.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous reading.</returns>
+    public Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    {
+        return _itemReader.ReadUnreadAsync(rows, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Reads the descriptions of objects.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="includesUnread"><see langword="true" /> to read each object; <see langword="false" /> to use the objects that Revit already returned.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the objects without the deleted ones. The description of a single object contains its commands.
+    /// </returns>
+    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
+    {
+        if (rows is [{ CanOpen: true } row])
+        {
+            return await _objectReader.DescribeAsync([row.ObjectId], cancellationToken);
+        }
+
+        if (includesUnread)
+        {
+            await ReadAsync(rows, cancellationToken);
+        }
+
+        return rows.Select(item => item.Item).OfType<InspectedObject>().ToArray();
     }
 
     /// <summary>

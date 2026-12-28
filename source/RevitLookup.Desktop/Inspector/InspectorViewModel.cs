@@ -17,12 +17,17 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Documentation;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -31,6 +36,7 @@ namespace RevitLookup.Desktop.Inspector;
 /// </summary>
 internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 {
+    private readonly CopyOperation _copying = new();
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ILogger<InspectorViewModel> _logger;
     private readonly ObjectReader _objectReader;
@@ -138,6 +144,12 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public bool CanCancel => CurrentStep is { CanCancel: true };
 
     /// <summary>
+    ///     Gets the message about the last failed command, or <see langword="null" />.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? ErrorMessage { get; private set; }
+
+    /// <summary>
     ///     Gets a value indicating whether Revit waits for the end of a dialog or a command.
     /// </summary>
     public bool IsWaiting => _objectReader.IsWaiting;
@@ -178,6 +190,76 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Opens the objects on a path that a person entered and selects its last member.
+    /// </summary>
+    /// <param name="path">The objects that Revit returned.</param>
+    public void Open(OpenedPath path)
+    {
+        OpenPath(path.Targets);
+
+        if (path.Member is { } member && CurrentStep is MembersStep step)
+        {
+            step.Find(member);
+        }
+    }
+
+    /// <summary>
+    ///     Creates the text of the selected rows for the clipboard.
+    /// </summary>
+    /// <param name="format">The format, or <see langword="null" /> for the one of the key Ctrl+C.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the text, or <see langword="null" /> if a person canceled the operation or a request failed.
+    /// </returns>
+    public async Task<string?> CreateCopyTextAsync(CopyFormat? format)
+    {
+        string? text = null;
+
+        if (CurrentStep is { } step)
+        {
+            await RunAsync(async () => text = await _copying.RunAsync(token => step.CreateCopyTextAsync(format ?? step.GetCopyOptions([]).MainFormat, token)));
+        }
+
+        return text;
+    }
+
+    /// <summary>
+    ///     Reads the descriptions of the objects in the selected rows for the menu.
+    /// </summary>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the objects, or an empty list if the rows contain only plain values or the request failed.
+    /// </returns>
+    public async Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync()
+    {
+        try
+        {
+            return CurrentStep is { } step ? await step.DescribeSelectionAsync(includesUnread: false, CancellationToken.None) : [];
+        }
+        catch (Exception exception) when (exception is RemoteRpcException or ConnectionLostException or ObjectDisposedException)
+        {
+            LogRequestFailed(_logger, exception);
+
+            return [];
+        }
+    }
+
+    /// <summary>
+    ///     Finds the page of the selected member. Without a selected member, finds the page of the selected or the open object.
+    /// </summary>
+    /// <returns>The address, or <see langword="null" /> if the documentation has no page.</returns>
+    public Uri? FindDocumentation()
+    {
+        return CurrentStep switch
+        {
+            { SelectedRow: MemberRow row } => DocumentationPage.Find(row.Declaration, _session.RevitVersion),
+            { SelectedRow: ItemRow row } => row.Item is { } item ? DocumentationPage.Find(item.Type, _session.RevitVersion) : null,
+            MembersStep { InspectedObject: { } inspectedObject } => DocumentationPage.Find(inspectedObject.Type, _session.RevitVersion),
+            _ => null
+        };
+    }
+
+    /// <summary>
     ///     Returns to a step of the path.
     /// </summary>
     /// <param name="step">The step.</param>
@@ -194,6 +276,15 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public void Refresh()
     {
         CurrentStep?.Refresh();
+    }
+
+    /// <summary>
+    ///     Attempts to cancel the copying.
+    /// </summary>
+    /// <returns><see langword="true" /> if a copying was active; otherwise, <see langword="false" />.</returns>
+    public bool TryCancelCopying()
+    {
+        return _copying.TryCancel();
     }
 
     /// <summary>
@@ -222,6 +313,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
         Options.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
+        _copying.TryCancel();
         _generalSettings.Changed -= OnGeneralSettingsChanged;
         Details.Dispose();
 
@@ -243,12 +335,89 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         CurrentStep?.ShowAll();
     }
 
+    [RelayCommand]
+    private void CloseError()
+    {
+        ErrorMessage = null;
+    }
+
+    /// <summary>
+    ///     Runs a command of an object in the selected rows and opens the objects that it returned.
+    /// </summary>
+    [RelayCommand]
+    private Task RunActionAsync(ObjectCommand command)
+    {
+        return RunAsync(async () =>
+        {
+            var step = CurrentStep;
+            var objectIds = await _objectReader.RunActionAsync(command.ObjectId, command.Action.Id, CancellationToken.None);
+
+            step?.OpenResult(command.Action, objectIds);
+        });
+    }
+
+    [RelayCommand]
+    private Task SelectInRevitAsync()
+    {
+        return SendElementsAsync(_objectReader.SelectAsync);
+    }
+
+    [RelayCommand]
+    private Task ShowInRevitAsync()
+    {
+        return SendElementsAsync(_objectReader.ShowAsync);
+    }
+
+    /// <summary>
+    ///     Sends the elements in the selected rows to Revit. If the rows contain no element, the command acts on the open objects.
+    /// </summary>
+    private Task SendElementsAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send)
+    {
+        return RunAsync(async () =>
+        {
+            var elementIds = CurrentStep is { } step ? GetElementIds(await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None)) : [];
+            if (elementIds.Count == 0 && ObjectIds.Count > 0)
+            {
+                elementIds = GetElementIds(await _objectReader.DescribeAsync(ObjectIds, CancellationToken.None));
+            }
+
+            if (elementIds.Count > 0)
+            {
+                await send(elementIds, CancellationToken.None);
+            }
+        });
+    }
+
+    private async Task RunAsync(Func<Task> operation)
+    {
+        ErrorMessage = null;
+
+        try
+        {
+            await operation();
+        }
+        catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException)
+        {
+            // The window closes together with the connection
+        }
+        catch (RemoteRpcException exception)
+        {
+            LogRequestFailed(_logger, exception);
+            ErrorMessage = exception.UserMessage;
+        }
+    }
+
+    private static IReadOnlyList<string> GetElementIds(IEnumerable<InspectedObject> objects)
+    {
+        return [..objects.Where(inspectedObject => inspectedObject.Element is not null).Select(inspectedObject => inspectedObject.ObjectId)];
+    }
+
     private InspectorStep CreateStep(InspectorTarget target)
     {
         return target switch
         {
-            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _slowMembers, _timeProvider, _logger),
-            ItemsTarget items => new ItemsStep(items, _objectReader, _openObjects, _timeProvider)
+            ObjectTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _slowMembers, _session, _timeProvider, _logger),
+            ItemsTarget items => new ItemsStep(items, _objectReader, _openObjects, _session, _timeProvider)
         };
     }
 
@@ -325,4 +494,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         (CurrentStep as MembersStep)?.UpdateNumbers();
     }
+
+    [LoggerMessage(LogLevel.Warning, "A command of the list failed")]
+    private static partial void LogRequestFailed(ILogger logger, Exception exception);
 }

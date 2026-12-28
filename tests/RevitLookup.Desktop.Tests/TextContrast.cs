@@ -67,6 +67,9 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
     private static Color GetColor(WriteableBitmap frame, Point point)
     {
         using var pixels = frame.Lock();
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(point.Y, pixels.Size.Height);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(point.X, pixels.Size.Width);
+
         var value = Marshal.ReadInt32(pixels.Address, (int)point.Y * pixels.RowBytes + (int)point.X * sizeof(int));
 
         return pixels.Format == Avalonia.Platform.PixelFormats.Rgba8888

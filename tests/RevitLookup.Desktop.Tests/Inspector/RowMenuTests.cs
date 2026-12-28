@@ -1,0 +1,191 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Input;
+using RevitLookup.Desktop.Tests.Menus;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Inspector;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class RowMenuTests
+{
+    [Test]
+    public async Task Open_MemberWithElement_ShowsCommandsWithKeys(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await window.OpenMenuAsync(window.FindListRow("WallType"), cancellationToken);
+        var texts = window.MenuTexts;
+        window.ClickMenu("Copy");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(texts).IsEquivalentTo(["Open Value (Enter)", "Open in New Window (Shift+Enter)", "Evaluate Again (F8)", "", "Select in Revit (F6)", "Show in Revit (F7)", "", "Pin to Top", "Refresh (F5)", "", "Copy Value (Ctrl+C)", "Copy", "", "API Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(window.MenuTexts.Skip(texts.Count)).IsEquivalentTo(["Member Name", "Name and Value", "Path", "C# Expression", "", "ID", "Object Name", "JSON"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    [Arguments("Width", "Evaluate Again (F8)", "Open Value")]
+    [Arguments("Width", "API Documentation (F1)", "Select in Revit")]
+    [Arguments("Flip()", "Evaluate (Enter)", "Copy Value")]
+    [Arguments("Flip()", "Evaluate in a Transaction (Alt+F8)", "Evaluate Again")]
+    [Arguments("CurtainGrid", "Copy Value (Ctrl+C)", "Evaluate in a Transaction")]
+    [Arguments("IsJoinAllowedAtEnd()", "Copy Value (Ctrl+C)", "API Documentation")]
+    public async Task Open_Member_ShowsOnlyCommandsThatApply(string name, string expectedCommand, string absentCommand, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await window.OpenMenuAsync(window.FindListRow(name), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.MenuTexts).Contains(expectedCommand);
+            await Assert.That(window.MenuTexts.Where(text => text.StartsWith(absentCommand, StringComparison.Ordinal))).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Open_MemberWithoutCode_HasNoExpression(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await window.OpenMenuAsync(window.FindListRow("IsWallCrossSectionValid()"), cancellationToken);
+        window.ClickMenu("Copy");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.MenuTexts).Contains("Path");
+            await Assert.That(window.MenuTexts).DoesNotContain("C# Expression").Because("the method requires an argument");
+        }
+    }
+
+    [Test]
+    public async Task Open_SeveralMembers_ShowsCommandsOfAllRows(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("WallType");
+        window.Click(window.FindListRow("Width"), RawInputModifiers.Control);
+
+        // Act
+        await window.OpenMenuAsync(window.FindListRow("WallType"), cancellationToken);
+        var texts = window.MenuTexts;
+        window.ClickMenu("Copy");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(texts).IsEquivalentTo(["Select in Revit (F6)", "Show in Revit (F7)", "", "Refresh (F5)", "", "Copy Values (Ctrl+C)", "Copy"], CollectionOrdering.Matching);
+            await Assert.That(window.MenuTexts.Skip(texts.Count)).IsEquivalentTo(["Member Names", "Names and Values", "Paths", "C# Expressions", "", "ID", "Object Name", "JSON"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Open_Item_ShowsCommandsOfObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = desktop.Walls.Take(3).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, [..walls]);
+        await window.WaitAsync(() => window.VisibleRows.Count == walls.Length, cancellationToken);
+        window.Click(window.FindListRow(window.VisibleRows[1].Name));
+
+        // Act
+        await window.OpenMenuAsync(window.FindListRow(window.VisibleRows[1].Name), cancellationToken);
+        var texts = window.MenuTexts;
+        window.ClickMenu("Select in Revit");
+        await window.Inspector.SelectInRevitCommand.ExecutionTask!.WaitAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(texts).IsEquivalentTo(["Open Value (Enter)", "Open in New Window (Shift+Enter)", "", "Select in Revit (F6)", "Show in Revit (F7)", "", "Refresh (F5)", "", "Copy", "", "API Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([walls[1]]);
+        }
+    }
+
+    [Test]
+    public async Task Open_MenuKey_CopiesValueWithKeyboard(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("StructuralUsage");
+
+        // Act
+        window.Press(PhysicalKey.ContextMenu);
+        await window.WaitForMenuAsync(cancellationToken);
+        var text = await window.CopyAsync(() =>
+        {
+            // Evaluate Again, Pin to Top, Refresh, Copy Value
+            window.Press(PhysicalKey.ArrowDown);
+            window.Press(PhysicalKey.ArrowDown);
+            window.Press(PhysicalKey.ArrowDown);
+            window.Press(PhysicalKey.Enter);
+        }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(text).IsEqualTo("NonBearing");
+            await Assert.That(window.MenuTexts).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Open_Parameter_OpensParameterItself(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Inspector.Options.SelectedKind = window.Inspector.Options.Kinds.Single(kind => kind.Name == "Parameters");
+        ConnectedDesktop.Settle();
+
+        // Act
+        await window.OpenMenuAsync(window.FindListRow("Mark"), cancellationToken);
+        var texts = window.MenuTexts;
+        window.ClickMenu("Open Parameter");
+        await window.WaitAsync(() => window.Inspector.HasPath && window.Members.Count > 0, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(texts.Take(3)).IsEquivalentTo(["Open Parameter (Enter)", "Open in New Window (Shift+Enter)", ""], CollectionOrdering.Matching);
+            await Assert.That(window.Members.Select(member => member.Name)).Contains("Definition");
+        }
+    }
+}

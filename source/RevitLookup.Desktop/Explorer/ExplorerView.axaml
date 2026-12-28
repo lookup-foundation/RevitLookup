@@ -73,56 +73,16 @@
             Grid.Row="2"
             Margin="4,4,0,0"
             AutomationProperties.Name="Tree"
-            IsVisible="{Binding !HasNoMatches}"
+            IsVisible="{Binding HasRows}"
             Model="{Binding Tree.Source}"
             SelectionMode="Row, Multiple"
             ShowColumnHeaders="False"
+            ContextRequested="OnTreeContextRequested"
             DoubleTapped="OnTreeDoubleTapped"
             KeyDown="OnTreeKeyDown"
             RowClearing="OnTreeRowClearing"
             RowPrepared="OnTreeRowPrepared"
-            TextInput="OnTreeTextInput">
-            <TreeDataGrid.ContextFlyout>
-                <MenuFlyout>
-                    <MenuItem
-                        Header="Open in New Window"
-                        Command="{Binding #View.OpenNewWindowCommand}"
-                        InputGesture="Shift+Enter">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="WindowNew" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <Separator />
-                    <MenuItem
-                        Header="Select in Revit"
-                        Command="{Binding SelectInRevitCommand}"
-                        InputGesture="F6"
-                        IsVisible="{Binding HasSelectedElements}">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="SelectObject" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem
-                        Header="Show in Revit"
-                        Command="{Binding ShowInRevitCommand}"
-                        InputGesture="F7"
-                        IsVisible="{Binding HasSelectedElements}">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="Location" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <Separator IsVisible="{Binding HasSelectedElements}" />
-                    <MenuItem
-                        Header="Copy"
-                        InputGesture="Ctrl+C"
-                        Click="OnCopyClick">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="Copy" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                </MenuFlyout>
-            </TreeDataGrid.ContextFlyout>
-        </TreeDataGrid>
+            TextInput="OnTreeTextInput" />
 
         <ui:EmptyState
             Grid.Row="2"
@@ -132,6 +92,20 @@
                 <ui:SymbolIcon Symbol="Search" />
             </ui:EmptyState.Icon>
             <Button Command="{Binding CloseSearchCommand}" Content="Clear the Search" />
+        </ui:EmptyState>
+
+        <ui:EmptyState
+            Grid.Row="2"
+            Header="This text is a path to a value"
+            IsVisible="{Binding Path, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ui:EmptyState.Icon>
+                <ui:SymbolIcon Symbol="Search" />
+            </ui:EmptyState.Icon>
+            <Button
+                Classes="accent"
+                Command="{Binding OpenPathCommand}"
+                CommandParameter="{Binding Path}"
+                Content="Open" />
         </ui:EmptyState>
 
         <Border

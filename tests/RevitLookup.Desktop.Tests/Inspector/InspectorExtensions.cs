@@ -19,11 +19,12 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Model.Elements;
 
 namespace RevitLookup.Desktop.Tests.Inspector;
 
 /// <summary>
-///     Contains extension members for <see cref="MainWindow" /> to use the list of the visible section as a person.
+///     Contains extension members for <see cref="MainWindow" /> and <see cref="ConnectedDesktop" /> to use the list of the visible section as a person.
 /// </summary>
 internal static class InspectorExtensions
 {
@@ -115,5 +116,17 @@ internal static class InspectorExtensions
         {
             return window.WaitAsync(() => window.Members is { Count: > 0 } members && members.All(member => !member.IsUnread) && window.OpenedObject?.ObjectId == window.Inspector.ObjectIds[0], cancellationToken);
         }
+    }
+
+    /// <summary>
+    ///     Defines extensions for <see cref="ConnectedDesktop" />.
+    /// </summary>
+    /// <param name="desktop">The window process with the emulated Revit.</param>
+    extension(ConnectedDesktop desktop)
+    {
+        /// <summary>
+        ///     Gets the walls of the active document.
+        /// </summary>
+        public IReadOnlyList<SampleElement> Walls => desktop.Addin.Revit.Session.Document!.GetElements("Walls");
     }
 }

@@ -13,8 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection.Previews;
-using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Inspector.Members;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -39,7 +37,6 @@ internal sealed class DetailsReader(ObjectReader objectReader)
         return subject switch
         {
             MemberSubject { ValueId: { } valueId } => ReadObjectAsync(valueId, cancellationToken),
-            MemberSubject { HasCutText: true } member => ReadTextAsync(member, cancellationToken),
             ObjectSubject { IsListItem: true } item => ReadObjectAsync(item.Object.ObjectId, cancellationToken),
             ObjectSubject item => ReadPreviewAsync(new DetailsSupplement { Object = item.Object }, cancellationToken),
             CollectionSubject collection => ReadObjectAsync(collection.Target.ObjectId, cancellationToken),
@@ -59,12 +56,5 @@ internal sealed class DetailsReader(ObjectReader objectReader)
         return supplement.Object is { PreviewKind: not (null or PreviewKind.UnknownFutureValue) } inspectedObject
             ? supplement with { Preview = await objectReader.GetPreviewAsync(inspectedObject.ObjectId, cancellationToken) }
             : supplement;
-    }
-
-    private async Task<DetailsSupplement> ReadTextAsync(MemberSubject subject, CancellationToken cancellationToken)
-    {
-        var textLength = ((TextValue)subject.Member.Value!).FullLength;
-
-        return new DetailsSupplement { Text = await objectReader.ReadTextAsync(subject.ObjectId, subject.Declaration.Path, textLength, cancellationToken) };
     }
 }
