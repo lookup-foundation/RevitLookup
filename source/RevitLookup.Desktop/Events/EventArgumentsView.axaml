@@ -26,19 +26,16 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
-        <Style Selector="StackPanel.value">
-            <Setter Property="Grid.Column" Value="1" />
+        <!-- The longest name of DocumentChanged, "GetModifiedElementIds()", is 154 wide. If less than 148 remain for the value, it is below the name. -->
+        <Style Selector="Panel.name">
+            <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Width" Value="159" />
         </Style>
 
-        <!-- The longest name, "GetSelectedElements()", is 142 wide. In a narrower column, the value is below the name. -->
-        <ContainerQuery Name="Arguments" Query="max-width:337">
+        <ContainerQuery Name="Arguments" Query="max-width:354">
             <Style Selector="Panel.name">
-                <Setter Property="Grid.ColumnSpan" Value="2" />
-            </Style>
-            <Style Selector="StackPanel.value">
-                <Setter Property="Grid.Row" Value="1" />
-                <Setter Property="Grid.Column" Value="0" />
-                <Setter Property="Grid.ColumnSpan" Value="2" />
+                <Setter Property="DockPanel.Dock" Value="Top" />
+                <Setter Property="Width" Value="NaN" />
             </Style>
         </ContainerQuery>
     </UserControl.Styles>
@@ -48,11 +45,7 @@
             <ItemsControl Margin="16,8" ItemsSource="{Binding Content.Members}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="events:EventMember">
-                        <Grid
-                            MinHeight="32"
-                            ColumnDefinitions="200*,208*"
-                            ColumnSpacing="16"
-                            RowDefinitions="Auto,Auto">
+                        <DockPanel MinHeight="32" HorizontalSpacing="16">
                             <Panel
                                 Classes="name"
                                 Height="32"
@@ -64,7 +57,7 @@
                                     TextTrimming="CharacterEllipsis"
                                     ToolTip.Tip="{Binding Signature}" />
                             </Panel>
-                            <StackPanel Classes="value" VerticalAlignment="Center">
+                            <StackPanel VerticalAlignment="Center">
                                 <ui:Skeleton
                                     Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}"
                                     HorizontalAlignment="Left"
@@ -98,7 +91,7 @@
                                     Text="{Binding OtherItemsText}"
                                     IsVisible="{Binding OtherItemsText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                             </StackPanel>
-                        </Grid>
+                        </DockPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
