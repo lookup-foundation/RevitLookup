@@ -89,7 +89,7 @@
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
-            <ui:SettingsGroup Header="Request Timeout">
+            <ui:SettingsGroup Header="Request timeout">
                 <ui:SettingsCard Header="Modal dialog" Description="Opens a dialog that blocks Revit.">
                     <ui:SettingsCard.HeaderIcon>
                         <ui:SymbolIcon Symbol="WindowMultiple" />

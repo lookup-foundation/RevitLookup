@@ -27,7 +27,6 @@ internal sealed class SampleSession
     private const string SessionType = "RevitLookup.Inspection.EntryPoints.RunningRevit";
     private const int MainWindowHandle = 1_312_466;
     private const string FileName = "Snowdon Towers Sample Architectural.rvt";
-    private const string NewProjectName = "Project1";
 
     private readonly List<SampleDocument> _documents = [];
     private readonly ModelSize _modelSize;
@@ -156,7 +155,7 @@ internal sealed class SampleSession
     /// </summary>
     public void OpenDocument()
     {
-        Document = Open(FileName, _modelSize);
+        Document = Open(_modelSize is ModelSize.Empty ? "Project1" : FileName, _modelSize);
     }
 
     /// <summary>
@@ -171,9 +170,10 @@ internal sealed class SampleSession
     /// <summary>
     ///     Opens a new project with two levels. The active document remains the same.
     /// </summary>
+    /// <remarks>Revit gives each project without a file the next number.</remarks>
     public void OpenNewProject()
     {
-        NewProject = Open(NewProjectName, ModelSize.Empty);
+        NewProject = Open(_modelSize is ModelSize.Empty ? "Project2" : "Project1", ModelSize.Empty);
     }
 
     /// <summary>
