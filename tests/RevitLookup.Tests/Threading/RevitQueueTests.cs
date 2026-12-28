@@ -102,6 +102,57 @@ internal sealed class RevitQueueTests
     }
 
     [Test]
+    public async Task RunFirstAsync_StartedAndWaitingRequests_RunsBeforeTheirNextStep(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var queue = new RevitQueue(_revitThread, _timeProvider);
+        var startedSteps = new List<int>();
+        var waitingSteps = new List<int>();
+        var startedRequest = queue.RunAsync(CreateSteps(60, startedSteps, TimeSpan.FromMilliseconds(1)), cancellationToken);
+        var waitingRequest = queue.RunAsync(CreateSteps(10, waitingSteps, TimeSpan.FromMilliseconds(1)), cancellationToken);
+        _revitThread.RunIdle();
+
+        // Act
+        var firstRequest = queue.RunFirstAsync(CreateSteps(50, [], TimeSpan.FromMilliseconds(1)), cancellationToken);
+        _revitThread.RunIdle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(await firstRequest).IsEqualTo("50 steps");
+            await Assert.That(startedSteps).Count().IsEqualTo(50);
+            await Assert.That(waitingSteps).IsEmpty();
+        }
+
+        _revitThread.RunAll();
+        await Assert.That(await startedRequest).IsEqualTo("60 steps");
+        await Assert.That(await waitingRequest).IsEqualTo("10 steps");
+    }
+
+    [Test]
+    public async Task RunAsync_CanceledWaitingRequests_LeaveTheQueueImmediately(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var queue = new RevitQueue(_revitThread, _timeProvider);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var canceledSteps = new List<int>();
+        var canceledRequests = Enumerable.Range(0, 10).Select(_ => queue.RunAsync(CreateSteps(50, canceledSteps, TimeSpan.FromMilliseconds(1)), cancellation.Token)).ToArray();
+        var nextRequest = queue.RunAsync(static () => "Next", cancellationToken);
+
+        // Act
+        await cancellation.CancelAsync();
+        _revitThread.RunIdle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(await nextRequest).IsEqualTo("Next");
+            await Assert.That(canceledSteps).IsEmpty();
+            await Assert.That(canceledRequests).All(request => request.IsCanceled);
+        }
+    }
+
+    [Test]
     public async Task RunAsync_CanceledBetweenPortions_RunsNoFurtherStep(CancellationToken cancellationToken)
     {
         // Arrange

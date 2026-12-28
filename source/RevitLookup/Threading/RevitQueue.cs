@@ -22,7 +22,7 @@ namespace RevitLookup.Threading;
 /// </summary>
 /// <remarks>
 ///     <para>A request consists of steps. The Revit thread runs the steps in portions, and Revit processes the input of the person between two portions.</para>
-///     <para>The requests run in the order of their arrival.</para>
+///     <para>The requests run in the order of their arrival. The objects that a person selects in Revit open before the waiting requests, because the window cancels these requests.</para>
 /// </remarks>
 internal sealed class RevitQueue : IDisposable
 {
@@ -111,25 +111,27 @@ internal sealed class RevitQueue : IDisposable
     /// <exception cref="ContractException">Revit didn't start the next portion within its time limit.</exception>
     /// <exception cref="ObjectDisposedException">The queue is disposed.</exception>
     /// <remarks>The order of the calls determines the order of the requests.</remarks>
-    public async Task<TResult> RunAsync<TResult>(IEnumerable<TResult?> steps, CancellationToken cancellationToken) where TResult : class
+    public Task<TResult> RunAsync<TResult>(IEnumerable<TResult?> steps, CancellationToken cancellationToken) where TResult : class
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        return RunAsync(steps, isFirst: false, cancellationToken);
+    }
 
-        var request = new RevitRequest<TResult>(steps, _timeProvider.GetTimestamp());
-
-        lock (_lock)
-        {
-            ObjectDisposedException.ThrowIf(_isDisposed, this);
-            _requests.Add(request);
-            UpdateWaitTimer();
-        }
-
-        PostPortion();
-
-        using (cancellationToken.Register(() => Cancel(request, cancellationToken)))
-        {
-            return await request.Completion.ConfigureAwait(false);
-        }
+    /// <summary>
+    ///     Runs a request on the Revit thread before the waiting ones.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the result.</typeparam>
+    /// <param name="steps">The steps of the request. A step without a result returns <see langword="null" />.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to remove the remaining steps from the queue.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the first result of a step.
+    /// </returns>
+    /// <exception cref="ContractException">Revit didn't start the next portion within its time limit.</exception>
+    /// <exception cref="ObjectDisposedException">The queue is disposed.</exception>
+    /// <remarks>A request that ran a part of its steps continues after this one.</remarks>
+    public Task<TResult> RunFirstAsync<TResult>(IEnumerable<TResult?> steps, CancellationToken cancellationToken) where TResult : class
+    {
+        return RunAsync(steps, isFirst: true, cancellationToken);
     }
 
     /// <summary>
@@ -172,6 +174,27 @@ internal sealed class RevitQueue : IDisposable
         foreach (var request in canceledRequests)
         {
             request.Cancel(new CancellationToken(canceled: true));
+        }
+    }
+
+    private async Task<TResult> RunAsync<TResult>(IEnumerable<TResult?> steps, bool isFirst, CancellationToken cancellationToken) where TResult : class
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var request = new RevitRequest<TResult>(steps, _timeProvider.GetTimestamp());
+
+        lock (_lock)
+        {
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
+            _requests.Insert(isFirst ? 0 : _requests.Count, request);
+            UpdateWaitTimer();
+        }
+
+        PostPortion();
+
+        using (cancellationToken.Register(() => Cancel(request, cancellationToken)))
+        {
+            return await request.Completion.ConfigureAwait(false);
         }
     }
 

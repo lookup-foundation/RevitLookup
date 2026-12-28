@@ -133,6 +133,26 @@ internal sealed class RequestQueueTests
     }
 
     [Test]
+    public async Task Run_CanceledWaitingRequests_LeaveQueueAtOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var queue = new RequestQueue(_revit, _timeProvider);
+        using var cancellation = new CancellationTokenSource();
+        _revit.Delay = ResponseDelay.Long;
+        var canceledRequests = Enumerable.Range(0, 10).Select(_ => queue.RunAsync(static () => 1, cancellation.Token)).ToArray();
+
+        // Act
+        await cancellation.CancelAsync();
+        await Assert.That(async () => await Task.WhenAll(canceledRequests)).Throws<OperationCanceledException>();
+        var nextRequest = queue.RunAsync(static () => 2, cancellationToken);
+        _timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+        // Assert
+        await Assert.That(await nextRequest).IsEqualTo(2);
+        await Assert.That(canceledRequests).All(request => request.IsCanceled);
+    }
+
+    [Test]
     public async Task Run_Canceled_GivesTurnToNextRequest(CancellationToken cancellationToken)
     {
         // Arrange
