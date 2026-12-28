@@ -1,6 +1,7 @@
 <Project Sdk="Nice3point.Revit.Sdk/6.4.0">
 
     <PropertyGroup>
+        <UseWPF>true</UseWPF>
         <DeployAddin>true</DeployAddin>
         <LaunchRevit>true</LaunchRevit>
         <EnableDynamicLoading>true</EnableDynamicLoading>
@@ -17,6 +18,8 @@
         <PackageReference Include="Nice3point.Revit.Toolkit"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPI"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI"/>
+        <PackageReference Include="Nice3point.Revit.Api.AdWindows"/>
+        <PackageReference Include="LookupEngine"/>
         <PackageReference Include="ILRepack" PrivateAssets="all" IncludeAssets="build"/>
     </ItemGroup>
 
