@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Input;
+using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Tests.Menus;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -66,6 +67,40 @@ internal sealed class RowMenuTests
         {
             await Assert.That(window.MenuTexts).Contains(expectedCommand);
             await Assert.That(window.MenuTexts.Where(text => text.StartsWith(absentCommand, StringComparison.Ordinal))).IsEmpty();
+        }
+    }
+
+    [Test]
+    [Arguments(2022, false)]
+    [Arguments(2023, true)]
+    public async Task SelectInRevit_CurveOfWall_RequiresRevit2023(int revitVersion, bool isSelectable, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, revitVersion);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowMemberAsync("Location", cancellationToken);
+        window.Press(PhysicalKey.Enter);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowMemberAsync("Curve", cancellationToken);
+
+        // Act
+        await window.OpenMenuAsync(window.FindListRow("Curve"), cancellationToken);
+        var texts = window.MenuTexts;
+        window.Press(PhysicalKey.Escape);
+        window.Press(PhysicalKey.F6);
+        window.Press(PhysicalKey.F7);
+        await window.WaitAsync(() => window.Inspector is { SelectInRevitCommand.IsRunning: false, ShowInRevitCommand.IsRunning: false }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(texts.Contains("Select in Revit (F6)")).IsEqualTo(isSelectable);
+            await Assert.That(texts.Contains("Show in Revit (F7)")).IsEqualTo(isSelectable);
+            await Assert.That(desktop.Requests!.Count("selection/select")).IsEqualTo(isSelectable ? 1 : 0);
+            await Assert.That(desktop.Requests.Count("selection/show")).IsEqualTo(isSelectable ? 1 : 0);
+            await Assert.That(window.Inspector.ErrorMessage).IsNull();
         }
     }
 

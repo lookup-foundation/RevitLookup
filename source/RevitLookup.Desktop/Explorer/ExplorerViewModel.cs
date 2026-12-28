@@ -687,25 +687,25 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task SelectInRevitAsync(CancellationToken cancellationToken)
     {
-        return SendElementsAsync(_objectReader.SelectAsync, cancellationToken);
+        return SendSelectionAsync(_objectReader.SelectAsync, cancellationToken);
     }
 
     [RelayCommand]
     private Task ShowInRevitAsync(CancellationToken cancellationToken)
     {
-        return SendElementsAsync(_objectReader.ShowAsync, cancellationToken);
+        return SendSelectionAsync(_objectReader.ShowAsync, cancellationToken);
     }
 
     /// <summary>
     ///     Sends the selected elements to Revit. If only groups are selected, the selection of Revit is unchanged.
     /// </summary>
-    private Task SendElementsAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send, CancellationToken cancellationToken)
+    private Task SendSelectionAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send, CancellationToken cancellationToken)
     {
         return RunAsync(async token =>
         {
             await WaitForSelectedObjectsAsync();
 
-            if (GetElementIds() is { Count: > 0 } objectIds)
+            if (GetSelectableIds() is { Count: > 0 } objectIds)
             {
                 await send(objectIds, token);
             }
@@ -856,9 +856,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
         return [..objects.Select(selectedObject => CopiedObject.Create(selectedObject, _session))];
     }
 
-    private IReadOnlyList<string> GetElementIds()
+    private IReadOnlyList<string> GetSelectableIds()
     {
-        return GetObjectIds(SelectedObjects.Where(selectedObject => selectedObject.Element is not null));
+        return GetObjectIds(SelectedObjects.Where(static selectedObject => selectedObject.IsSelectable));
     }
 
     private static IReadOnlyList<string> GetObjectIds(IEnumerable<InspectedObject> objects)

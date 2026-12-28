@@ -17,6 +17,7 @@ using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Explorer;
 
 namespace RevitLookup.Desktop.Menus;
 
@@ -103,7 +104,7 @@ internal static class CommandMenu
             }
         }
 
-        if (objects.Any(item => item.Element is not null))
+        if (objects.Any(static item => item.IsSelectable))
         {
             items.Add(CreateItem("Select in Revit", new KeyGesture(Key.F6), selectInRevit, Symbol.SelectObject));
             items.Add(CreateItem("Show in Revit", new KeyGesture(Key.F7), showInRevit, Symbol.Location));
