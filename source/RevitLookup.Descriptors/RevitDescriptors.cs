@@ -15,6 +15,7 @@
 using System.Collections;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using RevitLookup.Descriptors.Elements;
+using RevitLookup.Descriptors.Hosts;
 using RevitLookup.Descriptors.Storage;
 
 namespace RevitLookup.Descriptors;
@@ -54,6 +55,15 @@ public static class RevitDescriptors
 #if REVIT2022_OR_GREATER
         .Add<RevisionNumberingSequence>(static sequence => new RevisionNumberingSequenceDescriptor(sequence))
 #endif
+
+        // Host elements
+        .Add<HostObject>(static hostObject => new HostObjectDescriptor(hostObject))
+        .Add<Wall>(static wall => new WallDescriptor(wall))
+        .Add<WallType>(static wallType => new WallTypeDescriptor(wallType))
+        .Add<CompoundStructure>(static compoundStructure => new CompoundStructureDescriptor(compoundStructure))
+        .Add<CompoundStructureLayer>(static layer => new CompoundStructureLayerDescriptor(layer))
+        .Add<CurtainGrid>(static curtainGrid => new CurtainGridDescriptor(curtainGrid))
+        .Add<Panel>(static panel => new PanelDescriptor(panel))
 
         // Extensible Storage
         .Add<Entity>(static entity => new EntityDescriptor(entity))
