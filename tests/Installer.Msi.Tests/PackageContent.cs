@@ -12,7 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics;
+using System.Text.Json;
+using Installer.Msi.Abstractions.Installation;
 using Installer.Msi.Abstractions.Manifest;
+using Installer.Msi.Abstractions.Serialization;
 
 namespace Installer.Msi.Tests;
 
@@ -22,6 +26,12 @@ namespace Installer.Msi.Tests;
 /// <remarks>The upgrade codes differ from the codes of the release. A test package never replaces an installed RevitLookup.</remarks>
 internal sealed class PackageContent : IDisposable
 {
+    /// <summary>
+    ///     The environment variable that contains the path to the library of the custom actions.
+    /// </summary>
+    /// <remarks>The build pipeline sets the variable for the tests that create a package.</remarks>
+    public const string CustomActionsVariable = "REVITLOOKUP_TEST_CUSTOM_ACTIONS";
+
     private static readonly Dictionary<int, Guid> UpgradeCodes = new()
     {
         [2026] = new Guid("5B0F6C5E-1E0C-4C53-8C3B-5B8D8C0E2026"),
@@ -47,7 +57,7 @@ internal sealed class PackageContent : IDisposable
     /// <param name="version">The version of RevitLookup, whose first number is the version of Revit.</param>
     /// <param name="hasLauncher"><see langword="true" /> to add the launcher of the command line; otherwise, <see langword="false" />.</param>
     /// <returns>The manifest, whose paths are relative to <see cref="Root" />.</returns>
-    /// <remarks>The assembly of the add-in contains the version as text.</remarks>
+    /// <remarks>The assembly of the add-in contains the version as text. On Windows, the executable of the command line is a copy of <c>cmd.exe</c>, which a test can start.</remarks>
     public InstallerManifest CreateManifest(string version, bool hasLauncher = true)
     {
         var revitVersion = int.Parse(version.Split('.')[0]);
@@ -60,6 +70,11 @@ internal sealed class PackageContent : IDisposable
         WriteFile($"{publishPath}/RevitLookup/Cli/RevitLookup.Cli.exe", version);
         WriteFile($"{publishPath}/RevitLookup/Symbols/RevitLookup.pdb", version);
         WriteFile("launcher/revitlookup.exe", "launcher");
+
+        if (OperatingSystem.IsWindows())
+        {
+            TestPrograms.Copy(Path.Combine(Root.FullName, publishPath, "RevitLookup", "Cli", "RevitLookup.Cli.exe"));
+        }
 
         var files = new List<InstallerManifest.FileSet>
         {
@@ -94,9 +109,43 @@ internal sealed class PackageContent : IDisposable
             Version = version,
             UpgradeCode = UpgradeCodes[revitVersion],
             OutputDirectory = Root.FullName,
-            CustomActionsLibrary = "Installer.Msi.CustomActions.dll",
+            CustomActionsLibrary = Environment.GetEnvironmentVariable(CustomActionsVariable) ?? "Installer.Msi.CustomActions.dll",
             Files = files
         };
+    }
+
+    /// <summary>
+    ///     Creates the packages of a version for both installation modes with the executable of the installer project.
+    /// </summary>
+    /// <param name="version">The version of RevitLookup, whose first number is the version of Revit.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous creation of the packages.
+    ///     The task result contains the paths to the packages.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">The executable created no packages.</exception>
+    public async Task<Dictionary<InstallationMode, string>> CreatePackagesAsync(string version, CancellationToken cancellationToken)
+    {
+        var manifest = CreateManifest(version);
+        var manifestPath = Path.Combine(Root.FullName, $"{version}.json");
+        await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(manifest, InstallerJsonContext.Default.InstallerManifest), cancellationToken);
+
+        using var process = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Installer.Msi.exe"), [manifestPath])
+        {
+            WorkingDirectory = Root.FullName,
+            RedirectStandardOutput = true
+        })!;
+
+        var output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
+        await process.WaitForExitAsync(cancellationToken);
+
+        var packages = Enum
+            .GetValues<InstallationMode>()
+            .ToDictionary(mode => mode, mode => Path.Combine(Root.FullName, manifest.GetPackageFileName(mode)));
+
+        return packages.Values.All(File.Exists)
+            ? packages
+            : throw new InvalidOperationException($"Installer.Msi created no packages and returned {process.ExitCode}. {output}");
     }
 
     /// <inheritdoc />

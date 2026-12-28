@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Build.Pipeline.Compilation.Executables;
 using Build.Pipeline.Compilation.Revit;
+using Build.Pipeline.Testing;
 using Build.Pipeline.Versioning;
 using Installer.Msi.Abstractions.Installation;
 using Installer.Msi.Abstractions.Manifest;
@@ -20,6 +21,7 @@ namespace Build.Pipeline.Packaging;
 /// <param name="installerOptions">The options that contain the upgrade codes.</param>
 [DependsOn<IncludeExecutablesModule>]
 [DependsOn<PublishNativeExecutablesModule>]
+[DependsOn<TestInstallersModule>]
 public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, IOptions<InstallerOptions> installerOptions) : Module<InstallerPackage[]>
 {
     private const string ManifestFileName = "installer.manifest.json";

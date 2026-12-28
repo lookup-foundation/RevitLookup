@@ -67,15 +67,15 @@ NuGet stores the token in the settings of your account, outside the repository.
 
 ## Repository layout
 
-| Folder      | Contains                                                                   |
-|-------------|----------------------------------------------------------------------------|
-| `source`    | The add-in, the window, the command line, and their shared projects.       |
-| `tests`     | The tests and the benchmarks.                                              |
-| `installer` | The project that creates the MSI packages, and the manifest that it reads. |
-| `build`     | The build pipeline.                                                        |
-| `wiki`      | The pages of the wiki.                                                     |
-| `brand`     | The logo and the images.                                                   |
-| `.github`   | The workflows and the templates of the issues and the pull requests.       |
+| Folder      | Contains                                                                         |
+|-------------|----------------------------------------------------------------------------------|
+| `source`    | The add-in, the window, the command line, and their shared projects.             |
+| `tests`     | The tests and the benchmarks.                                                    |
+| `installer` | The project that creates the MSI packages, its manifest, and the custom actions. |
+| `build`     | The build pipeline.                                                              |
+| `wiki`      | The pages of the wiki.                                                           |
+| `brand`     | The logo and the images.                                                         |
+| `.github`   | The workflows and the templates of the issues and the pull requests.             |
 
 The [repository map](AGENTS.md#repository-map) lists the projects.
 
@@ -104,7 +104,7 @@ Each argument adds a stage:
 |-----------|--------------------------------------------------------------------------------------------------------------------------------------------|
 | `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                       |
 | `test`    | The tests of the solution.                                                                                                                 |
-| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle). This stage requires Windows.                          |
+| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle) with their tests. This stage requires Windows.         |
 | `publish` | The stage `pack`, the signatures, and the publication on GitHub and WinGet. Only the [workflow of the release](#releases) runs this stage. |
 
 Before you request a review, run the checks of the [Compile solution](.github/workflows/Compile.yml) workflow:
@@ -130,7 +130,12 @@ The `output` folder contains:
 - `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi` for each version of Revit.
 - `RevitLookup.bundle.zip` with the add-in for every version of Revit.
 
-Only the workflow of the release signs the packages.
+Your packages are unsigned: the pipeline skips the signatures if the option `Signing:VaultUri` is empty.
+Only the workflow of the release sets this option.
+
+The stage creates small test packages before the real ones and reads the tables of their databases.
+In the workflow, the tests also install, update, and uninstall the test packages.
+On your computer, these tests are skipped and the installed products don't change.
 
 ### Native AOT
 
