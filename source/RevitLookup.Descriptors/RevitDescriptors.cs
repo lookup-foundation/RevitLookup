@@ -14,7 +14,9 @@
 
 using System.Collections;
 using Autodesk.Revit.DB.ExtensibleStorage;
+using Autodesk.Revit.DB.Lighting;
 using RevitLookup.Descriptors.Elements;
+using RevitLookup.Descriptors.Families;
 using RevitLookup.Descriptors.Hosts;
 using RevitLookup.Descriptors.Storage;
 
@@ -64,6 +66,17 @@ public static class RevitDescriptors
         .Add<CompoundStructureLayer>(static layer => new CompoundStructureLayerDescriptor(layer))
         .Add<CurtainGrid>(static curtainGrid => new CurtainGridDescriptor(curtainGrid))
         .Add<Panel>(static panel => new PanelDescriptor(panel))
+
+        // Families
+        .Add<Family>(static family => new FamilyDescriptor(family))
+        .Add<FamilySymbol>(static familySymbol => new FamilySymbolDescriptor(familySymbol))
+        .Add<FamilyInstance>(static familyInstance => new FamilyInstanceDescriptor(familyInstance))
+        .Add<FamilyManager>(static familyManager => new FamilyManagerDescriptor(familyManager))
+        .Add<FamilySizeTableManager>(static manager => new FamilySizeTableManagerDescriptor(manager))
+        .Add<FamilySizeTable>(static table => new FamilySizeTableDescriptor(table))
+        .Add<FamilySizeTableColumn>(static column => new FamilySizeTableColumnDescriptor(column))
+        .Add<LightFamily>(static lightFamily => new LightFamilyDescriptor(lightFamily))
+        .Add<ReferencePoint>(static referencePoint => new ReferencePointDescriptor(referencePoint))
 
         // Extensible Storage
         .Add<Entity>(static entity => new EntityDescriptor(entity))
