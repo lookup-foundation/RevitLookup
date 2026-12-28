@@ -20,9 +20,11 @@ using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Desktop;
 using RevitLookup.Inspection;
+using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Threading;
+using RevitLookup.Tree;
 using RevitSession = RevitLookup.Sessions.RevitSession;
 
 namespace RevitLookup;
@@ -48,6 +50,7 @@ public sealed class Application : ExternalApplication
         var session = new RevitSession(Application, _queue);
         var entryPoints = new RevitEntryPoints(new Inspection.EntryPoints.RevitSession(Application));
         var model = new RevitModel(session, entryPoints);
+        var elements = new RevitElements(Application.ControlledApplication, session);
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;
         _desktopLauncher = new DesktopLauncher(Path.Combine(addinDirectory, "Desktop", "RevitLookup.Desktop.exe"), CreateContracts, TimeProvider.System, _loggerFactory.CreateLogger<DesktopLauncher>());
@@ -63,6 +66,7 @@ public sealed class Application : ExternalApplication
             return new AddinContracts
             {
                 Session = session,
+                Tree = new RevitTree<Document>(objects, elements, entryPoints),
                 Inspection = new RevitInspection<Document>(objects, TimeProvider.System)
             };
         }
