@@ -628,6 +628,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
             }
 
             selectedRows.AddRange(rows.Where(row => row.Object is { } rowObject && missingObjects.Remove(rowObject.Identity)));
+
+            // The tree can load other rows during the request
+            selectedRows.RemoveAll(row => !Tree.Contains(row));
         }
 
         if (selectedRows.Count == 0)
