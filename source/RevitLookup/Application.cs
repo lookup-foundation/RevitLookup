@@ -34,15 +34,13 @@ public sealed class Application : ExternalApplication
     /// <inheritdoc />
     public override void OnStartup()
     {
-        var application = Application.ControlledApplication;
-
         _loggerFactory = LoggerFactory.Create(builder => builder
-            .AddRevitJournal(application)
+            .AddRevitJournal(Application.ControlledApplication)
             .AddFilter<RevitJournalLoggerProvider>(category: null, LogLevel.Error));
 
         var contracts = new AddinContracts
         {
-            Session = new RevitSession(application)
+            Session = new RevitSession(Application)
         };
 
         var addinDirectory = Path.GetDirectoryName(typeof(Application).Assembly.Location)!;

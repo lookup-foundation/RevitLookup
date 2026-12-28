@@ -32,6 +32,13 @@ internal sealed class HandshakeSession(ISession session) : ISession
         remove => session.StateChanged -= value;
     }
 
+    /// <inheritdoc />
+    public event EventHandler<WindowRequest>? WindowRequested
+    {
+        add => session.WindowRequested += value;
+        remove => session.WindowRequested -= value;
+    }
+
     /// <summary>
     ///     Gets the task that completes after the first handshake and fails with its exception.
     /// </summary>

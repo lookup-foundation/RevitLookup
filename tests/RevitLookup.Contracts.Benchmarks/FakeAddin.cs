@@ -33,6 +33,13 @@ internal sealed class FakeAddin(ReadMembersResult members) : ISession, IInspecti
     }
 
     /// <inheritdoc />
+    public event EventHandler<WindowRequest>? WindowRequested
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
         return Task.FromResult(new InitializeResult

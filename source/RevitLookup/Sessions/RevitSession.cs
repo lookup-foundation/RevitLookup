@@ -14,14 +14,15 @@
 
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
+using Autodesk.Revit.UI;
 using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Sessions;
 
 /// <summary>
-///     Represents the versions, the language, and the open documents of this Revit.
+///     Represents the versions, the language, the theme, and the open documents of this Revit.
 /// </summary>
-/// <remarks>The events of Revit update the documents on the Revit thread. A handshake reads them on another thread without a wait for Revit.</remarks>
+/// <remarks>The events of Revit update the state on the Revit thread. A handshake reads it on another thread without a wait for Revit.</remarks>
 internal sealed class RevitSession : ISession
 {
     private readonly Dictionary<int, string> _closingDocuments = [];
@@ -29,32 +30,48 @@ internal sealed class RevitSession : ISession
     private readonly List<(string Id, Document Document)> _openDocuments = [];
     private readonly string _revitVersion;
 
-    private volatile IReadOnlyList<OpenDocument> _documents = [];
     private int _lastDocumentNumber;
+    private volatile SessionState _state;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitSession" /> class.
     /// </summary>
     /// <param name="application">The application that opens the documents.</param>
     /// <remarks>The add-in creates the session when Revit starts, before the first document opens.</remarks>
-    public RevitSession(ControlledApplication application)
+    public RevitSession(UIControlledApplication application)
     {
-        _revitVersion = application.VersionNumber;
-        _language = GetLanguageTag(application.Language);
+        var controlledApplication = application.ControlledApplication;
 
-        application.DocumentCreated += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
-        application.DocumentOpened += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
-        application.DocumentSavedAs += (_, _) => UpdateDocuments();
-        application.DocumentClosing += OnApplicationDocumentClosing;
-        application.DocumentClosed += OnApplicationDocumentClosed;
+        _revitVersion = controlledApplication.VersionNumber;
+        _language = GetLanguageTag(controlledApplication.Language);
+        _state = CreateState();
+
+        controlledApplication.DocumentCreated += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
+        controlledApplication.DocumentOpened += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
+        controlledApplication.DocumentSavedAs += (_, _) => UpdateState();
+        controlledApplication.DocumentClosing += OnApplicationDocumentClosing;
+        controlledApplication.DocumentClosed += OnApplicationDocumentClosed;
+#if REVIT2024_OR_GREATER
+        application.ThemeChanged += (_, _) => UpdateState();
+#endif
     }
 
     /// <inheritdoc />
     public event EventHandler<SessionState>? StateChanged;
 
+    // TODO: Raise the event when the commands on the ribbon open the window
+    /// <inheritdoc />
+    public event EventHandler<WindowRequest>? WindowRequested
+    {
+        add { }
+        remove { }
+    }
+
     /// <inheritdoc />
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
+        var state = _state;
+
         return Task.FromResult(new InitializeResult
         {
             ProtocolVersion = ProtocolVersion.Current,
@@ -74,7 +91,8 @@ internal sealed class RevitSession : ISession
                 RevitCapability.Scripts
 #endif
             ],
-            Documents = _documents
+            Documents = state.Documents,
+            Theme = state.Theme
         });
     }
 
@@ -89,7 +107,7 @@ internal sealed class RevitSession : ISession
         if (_closingDocuments.Remove(eventArgs.DocumentId, out var id) && eventArgs.Status is RevitAPIEventStatus.Succeeded)
         {
             _openDocuments.RemoveAll(openDocument => openDocument.Id == id);
-            UpdateDocuments();
+            UpdateState();
         }
     }
 
@@ -98,19 +116,29 @@ internal sealed class RevitSession : ISession
         if (status is RevitAPIEventStatus.Succeeded)
         {
             _openDocuments.Add(($"d:{++_lastDocumentNumber}", document));
-            UpdateDocuments();
+            UpdateState();
         }
     }
 
-    private void UpdateDocuments()
+    private void UpdateState()
     {
-        _documents = _openDocuments.ConvertAll(openDocument => new OpenDocument
-        {
-            Id = openDocument.Id,
-            Name = GetName(openDocument.Document)
-        });
+        _state = CreateState();
+        StateChanged?.Invoke(this, _state);
+    }
 
-        StateChanged?.Invoke(this, new SessionState { Documents = _documents });
+    private SessionState CreateState()
+    {
+        return new SessionState
+        {
+            Documents = _openDocuments.ConvertAll(openDocument => new OpenDocument
+            {
+                Id = openDocument.Id,
+                Name = GetName(openDocument.Document)
+            }),
+#if REVIT2024_OR_GREATER
+            Theme = UIThemeManager.CurrentTheme is UITheme.Dark ? RevitTheme.Dark : RevitTheme.Light
+#endif
+        };
     }
 
     private static string GetName(Document document)

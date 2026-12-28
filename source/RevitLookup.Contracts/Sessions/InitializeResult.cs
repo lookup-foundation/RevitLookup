@@ -48,4 +48,9 @@ public sealed record InitializeResult
     ///     Gets or initializes the open documents.
     /// </summary>
     public required IReadOnlyList<OpenDocument> Documents { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the theme of Revit, or <see langword="null" /> if Revit doesn't have the capability <see cref="RevitCapability.Theme" />.
+    /// </summary>
+    public RevitTheme? Theme { get; init; }
 }
