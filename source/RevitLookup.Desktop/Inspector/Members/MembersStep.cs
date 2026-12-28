@@ -101,6 +101,25 @@ internal sealed partial class MembersStep : InspectorStep
     /// </summary>
     public int? DecimalDigitCount => _generalSettings.Current.DecimalDigitCount;
 
+    /// <summary>
+    ///     Gets or sets a value indicating whether the open step reads the members that the list doesn't show.
+    /// </summary>
+    /// <remarks>A slow member delays each later request to Revit.</remarks>
+    public bool ReadsHiddenMembers
+    {
+        get;
+        set
+        {
+            var isChanged = value != field;
+            field = value;
+
+            if (isChanged && State is StepState.Open)
+            {
+                Arrange();
+            }
+        }
+    } = true;
+
     /// <inheritdoc />
     public override string SearchPrompt => SelectedKind.SearchPrompt;
 
@@ -150,7 +169,7 @@ internal sealed partial class MembersStep : InspectorStep
         OnPropertyChanged(nameof(EmptyText));
 
         // A slow hidden member delays each later request, and only a search requires the hidden values before the window shows the object
-        var isReadingVisible = State is StepState.Preparing && SearchText.Length == 0;
+        var isReadingVisible = (State is StepState.Preparing || !ReadsHiddenMembers) && SearchText.Length == 0;
         _memberReader.SetQueue(isReadingVisible ? [] : _memberReader.Sort(members.Where(member => member.IsUnread)).ToArray());
 
         if (HasItemRows && SearchText.Length > 0)

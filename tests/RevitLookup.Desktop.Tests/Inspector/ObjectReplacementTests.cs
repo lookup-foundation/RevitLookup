@@ -398,25 +398,28 @@ internal sealed class ObjectReplacementTests
     public async Task Refresh_CollectionWithoutTexts_ShowsNextObjectsAfterDelay(CancellationToken cancellationToken)
     {
         // Arrange
-        var requestDuration = TimeSpan.FromSeconds(1);
-        var timeProvider = new DelayTimeProvider();
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var items = desktop.Walls.Take(3).ToList<SampleObject>();
         var window = await OpenItemsAsync(desktop, items, cancellationToken);
         var step = window.Inspector.CurrentStep!;
-        desktop.Addin.Revit.Delay = requestDuration;
+        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
 
         // Act
         items.RemoveAt(0);
         window.Inspector.RefreshCommand.Execute(null);
-        await window.WaitAsync(() => timeProvider.HasStarted(requestDuration), cancellationToken);
+        ConnectedDesktop.Settle();
         var requestCount = desktop.Requests!.Count("inspection/describe");
-        timeProvider.Advance(requestDuration);
-        await window.WaitAsync(() => desktop.Requests.Count("inspection/describe") > requestCount, cancellationToken);
-        timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
+        await window.WaitAsync(() =>
+        {
+            var isDescribingItems = desktop.Requests.Count("inspection/describe") > requestCount;
+            _timeProvider.Advance(isDescribingItems ? TimeSpan.Zero : TimeSpan.FromSeconds(1));
+
+            return isDescribingItems;
+        }, cancellationToken);
+        _timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
         ConnectedDesktop.Settle();
         var itemCountBeforeDelay = GetItems(step).Length;
-        timeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        _timeProvider.Advance(TimeSpan.FromMilliseconds(1));
         await window.WaitAsync(() => GetItems(step).Length == 2, cancellationToken);
 
         // Assert

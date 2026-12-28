@@ -68,6 +68,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _replacement;
 
     /// <summary>
+    ///     The search of the tree for the rows of the open objects, or <see langword="null" />.
+    /// </summary>
+    private TaskCompletionSource? _rowSearch;
+
+    /// <summary>
     ///     The search text for the members of the next object.
     /// </summary>
     private string _searchText = string.Empty;
@@ -150,6 +155,42 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public IReadOnlyList<string> ObjectIds => GetObjectIds(RequestedPath);
 
     /// <summary>
+    ///     Gets the identifiers of the objects on each step of <see cref="RequestedPath" />.
+    /// </summary>
+    /// <remarks>The property excludes the collections, because they contain other objects.</remarks>
+    public IReadOnlyList<IReadOnlyList<string>> ObjectPath => [..RequestedPath.Select(step => step.Target).Where(target => target is not CollectionTarget).Select(target => target.ObjectIds)];
+
+    /// <summary>
+    ///     Gets a value indicating whether the window shows the previous path in place of <see cref="RequestedPath" />.
+    /// </summary>
+    public bool IsReplacing => Path != RequestedPath;
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the tree requests the rows of the open objects.
+    /// </summary>
+    /// <remarks>
+    ///     The next object replaces the previous one together with its row, but at most after <see cref="ReplacementDelay" />.
+    ///     An object that opens during the requests of the tree reads its hidden members after them.
+    /// </remarks>
+    public bool IsFindingRows
+    {
+        get => _rowSearch is not null;
+        set
+        {
+            if (value)
+            {
+                _rowSearch ??= new TaskCompletionSource();
+                return;
+            }
+
+            var rowSearch = _rowSearch;
+            _rowSearch = null;
+            rowSearch?.SetResult();
+            (CurrentStep as MembersStep)?.ReadsHiddenMembers = true;
+        }
+    }
+
+    /// <summary>
     ///     Gets the number of the rows that fit into the list.
     /// </summary>
     /// <value>Defaults to 0 until the view measures the list.</value>
@@ -192,7 +233,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </remarks>
     public void Open(IReadOnlyList<string> objectIds)
     {
-        if (RequestedPath != Path && objectIds.SequenceEqual(GetObjectIds(Path)))
+        if (IsReplacing && objectIds.SequenceEqual(GetObjectIds(Path)))
         {
             Show(Path);
             return;
@@ -239,6 +280,27 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (path.Member is { } member && RequestedPath is [.., MembersStep step])
         {
             step.Find(member);
+        }
+    }
+
+    /// <summary>
+    ///     Adds the object that contains the open one to the start of the path.
+    /// </summary>
+    /// <param name="owner">The element or the document.</param>
+    /// <remarks>The method ignores the owner if a person opened the object from another one.</remarks>
+    public void ShowOwner(InspectedObject owner)
+    {
+        if (RequestedPath is not [var step])
+        {
+            return;
+        }
+
+        var isVisible = !IsReplacing;
+        RequestedPath = [CreateStep(new ObjectTarget { ObjectId = owner.ObjectId, Name = InspectorTarget.GetName(owner) }), step];
+
+        if (isVisible)
+        {
+            Path = RequestedPath;
         }
     }
 
@@ -321,7 +383,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void Refresh()
     {
-        if (RequestedPath == Path)
+        if (!IsReplacing)
         {
             CurrentStep?.Refresh();
         }
@@ -559,6 +621,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             await nextStep.PrepareAsync(VisibleRowCount, waiting.Token);
             await Details.PrepareAsync(nextStep, waiting.Token);
             await pause.WaitAsync(waiting.Token);
+
+            while (_rowSearch is { } rowSearch)
+            {
+                await rowSearch.Task.WaitAsync(waiting.Token);
+            }
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested)
         {
@@ -605,6 +672,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (CurrentStep is { } step)
         {
             step.TargetOpened += OnCurrentStepTargetOpened;
+            (step as MembersStep)?.ReadsHiddenMembers = !IsFindingRows;
             step.Start();
         }
 

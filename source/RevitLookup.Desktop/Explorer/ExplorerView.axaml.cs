@@ -70,7 +70,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     /// <inheritdoc />
     public void FocusRow()
     {
-        var row = _viewModel?.Tree.SelectedRows is [var selectedRow, ..] ? _viewModel.Tree.Reveal(selectedRow) : 0;
+        var row = _viewModel?.Tree.SelectedRows is [var selectedRow, ..] ? _viewModel.Tree.Reveal([selectedRow]) : 0;
 
         Tree.RowsPresenter?.BringIntoView(row);
         Tree.TryGetCell(columnIndex: 0, row)?.Focus(NavigationMethod.Directional);
@@ -150,6 +150,14 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         if (eventArgs.Row.Model is ExplorerRow row)
         {
             _viewModel!.HideRow(row);
+        }
+    }
+
+    private void OnTreeTapped(object? sender, TappedEventArgs eventArgs)
+    {
+        if (eventArgs.Source is Control source && source.FindAncestorOfType<ToggleButton>(includeSelf: true) is null && Tree.TryGetRowModel<ExplorerRow>(source, out var row))
+        {
+            _viewModel!.OpenOwner(row);
         }
     }
 
