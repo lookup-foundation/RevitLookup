@@ -19,6 +19,7 @@ using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Selection;
+using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
@@ -222,12 +223,10 @@ internal sealed class WorkspaceViewTests
         await window.WaitForMembersAsync(cancellationToken);
         FocusPart(window, part);
 
-        var contentBefore = rows[1].Content;
-        var treeReadings = new HashSet<Task>();
+        // Each response contains another identifier of the object
+        var treeReadings = new HashSet<TreeRow?> { rows[1].Content };
         var listReadings = new HashSet<string>();
-        window.Explorer.LoadCommand.PropertyChanged += (_, _) => treeReadings.Add(window.Explorer.LoadCommand.ExecutionTask!);
-
-        // Each response contains another identifier of the document
+        rows[1].PropertyChanged += (_, _) => treeReadings.Add(rows[1].Content);
         var member = window.GetMember("Document");
         member.PropertyChanged += (_, _) => listReadings.Add(member.Member.Value!.ObjectId!);
 
@@ -235,10 +234,10 @@ internal sealed class WorkspaceViewTests
         window.Press(PhysicalKey.F5);
         await window.WaitForRowsAsync(cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
-        await window.WaitAsync(() => part is SectionPart.Content || rows[1].Content != contentBefore, cancellationToken);
+        await window.WaitAsync(() => part is SectionPart.Content || treeReadings.Count > 1, cancellationToken);
 
         // Assert
-        await Assert.That((treeReadings.Count, listReadings.Count)).IsEqualTo(part is SectionPart.Side ? (1, 0) : (0, 1));
+        await Assert.That((treeReadings.Count - 1, listReadings.Count)).IsEqualTo(part is SectionPart.Side ? (1, 0) : (0, 1));
     }
 
     [Test]
