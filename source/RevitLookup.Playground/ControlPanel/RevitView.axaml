@@ -118,11 +118,11 @@
                     </ui:SettingsCard.HeaderIcon>
                     <ToggleSwitch AutomationProperties.Name="Roll back changes" IsChecked="{Binding ShouldRejectTransactions}" />
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Failed drawing" Description="Revit can't draw the shapes in its views.">
+                <ui:SettingsCard Header="Geometry display error" Description="Show in Revit returns an error.">
                     <ui:SettingsCard.HeaderIcon>
                         <ui:SymbolIcon Symbol="EyeOff" />
                     </ui:SettingsCard.HeaderIcon>
-                    <ToggleSwitch AutomationProperties.Name="Failed drawing" IsChecked="{Binding ShouldFailDrawing}" />
+                    <ToggleSwitch AutomationProperties.Name="Geometry display error" IsChecked="{Binding ShouldFailDrawing}" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
         </StackPanel>
