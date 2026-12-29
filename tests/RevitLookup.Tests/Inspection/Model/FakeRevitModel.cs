@@ -55,6 +55,16 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     public List<(SampleDocument Document, bool IsCommitted)> Transactions { get; } = [];
 
     /// <summary>
+    ///     Gets the names of the transactions.
+    /// </summary>
+    public List<string> TransactionNames { get; } = [];
+
+    /// <summary>
+    ///     Gets or sets the warnings of Revit about each transaction.
+    /// </summary>
+    public IReadOnlyList<string> Warnings { get; set; } = [];
+
+    /// <summary>
     ///     Gets the elements whose commands were checked.
     /// </summary>
     public List<SampleElement> CheckedElements { get; } = [];
@@ -231,7 +241,7 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
             Guid = sampleParameter.Guid,
             DeclaringType = (owner is SampleParameterSet parameters ? parameters.Element : owner).GetType().ToString(),
             ReturnType = "System.Object",
-            CanWrite = false,
+            CanWrite = sampleParameter.Text is not null,
             State = MemberState.Pending
         };
     }
@@ -240,7 +250,8 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// <remarks>A parameter with a <see cref="SampleLength" /> has a unit.</remarks>
     public object ReadParameter(object parameter, UnitSystem unitSystem)
     {
-        var value = ((SampleParameter)parameter).Read.Invoke();
+        var sampleParameter = (SampleParameter)parameter;
+        var value = sampleParameter.Text ?? sampleParameter.Read.Invoke();
 
         return value is SampleLength length ? ConvertLength(length.Feet, unitSystem) : value;
     }
@@ -355,18 +366,73 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
-    public void RunInTransaction(SampleDocument document, string name, Func<bool> call)
+    public IReadOnlyList<string> RunInTransaction(SampleDocument document, string name, Func<bool> call)
+    {
+        TransactionNames.Add(name);
+        var elements = document.Elements.ToArray();
+        var texts = elements.SelectMany(static element => element.Value.OrderedParameters).Select(static parameter => (Parameter: parameter, parameter.Text)).ToArray();
+        var isCommitted = false;
+
+        try
+        {
+            isCommitted = Run(document, call);
+
+            return Warnings;
+        }
+        finally
+        {
+            Transactions.Add((document, isCommitted));
+
+            if (!isCommitted)
+            {
+                document.Elements.Clear();
+                Array.ForEach(elements, element => document.Elements.Add(element.Key, element.Value));
+                Array.ForEach(texts, static text => text.Parameter.Text = text.Text);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>A parameter accepts each text except an empty one. Revit states no reason for a text of spaces.</remarks>
+    public bool TryWriteParameter(object parameter, string text, out string? reason)
+    {
+        reason = text.Length == 0 ? "The value is missing." : null;
+        var isValid = text.Trim().Length > 0;
+
+        if (isValid)
+        {
+            ((SampleParameter)parameter).Text = text;
+        }
+
+        return isValid;
+    }
+
+    /// <inheritdoc />
+    public int DeleteElements(SampleDocument document, IReadOnlyCollection<long> elementIds)
+    {
+        var elements = elementIds.Select(elementId => document.Elements[elementId]).SelectMany(static element => element.Dependents.Append(element)).Distinct().ToArray();
+
+        if (elements.Contains(document.ActiveView))
+        {
+            throw new InvalidOperationException("ElementId cannot be deleted.");
+        }
+
+        return elements.Count(element => document.Elements.Remove(element.Id));
+    }
+
+    private bool Run(SampleDocument document, Func<bool> call)
     {
         var walls = document.Elements.Values.OfType<SampleWall>().ToList();
         walls.ForEach(static wall => wall.IsInTransaction = true);
         var isCommitted = call.Invoke() && RejectionMessages.Count == 0;
         walls.ForEach(static wall => wall.IsInTransaction = false);
-        Transactions.Add((document, isCommitted));
 
         if (RejectionMessages.Count > 0)
         {
             throw new ContractException(new RevitRejectedError { Messages = RejectionMessages });
         }
+
+        return isCommitted;
     }
 
     private static List<SampleParameter> FindParameters(object value)

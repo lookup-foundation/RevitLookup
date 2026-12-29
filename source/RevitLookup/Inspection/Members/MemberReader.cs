@@ -135,7 +135,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                 }
 
                 model.EnsureExists(source);
-                var parameterKey = GetParameterKey(path);
+                var parameterKey = PathStep.FindParameterKey(path);
                 var reader = new PathReader<TDocument>(model, composer, members, parameterKey is null ? path : [..path.Take(path.Count - 2)]);
 
                 while (reader.ReadNext())
@@ -292,17 +292,9 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         return owner is IEnumerable && model.GetElementId(owner) is null ? path[path.IndexOf('[')..] : $".{path}";
     }
 
-    /// <summary>
-    ///     Returns the key of the parameter that a path selects, or <see langword="null" /> for a path to another member.
-    /// </summary>
-    private static string? GetParameterKey(IReadOnlyList<PathStep> path)
-    {
-        return path.Count > 1 && path[^2] is MemberStep { Name: "Parameters" } && path[^1] is ItemStep item ? item.Key : null;
-    }
-
     private InspectedMember CreatePendingMember(ObjectType type, IReadOnlyList<InspectedMember> parameters, IReadOnlyList<PathStep> path)
     {
-        if (GetParameterKey(path) is { } key)
+        if (PathStep.FindParameterKey(path) is { } key)
         {
             var parameterPath = InspectionPath.CreateParameterPath(key);
             var parameter = path.Count > 2 ? null

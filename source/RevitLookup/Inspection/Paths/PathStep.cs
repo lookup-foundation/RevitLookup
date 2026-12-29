@@ -51,6 +51,16 @@ internal closed record PathStep
         return steps;
     }
 
+    /// <summary>
+    ///     Finds the key of the parameter that a path selects.
+    /// </summary>
+    /// <param name="path">The steps of the path.</param>
+    /// <returns>The key, or <see langword="null" /> for a path to another member.</returns>
+    public static string? FindParameterKey(IReadOnlyList<PathStep> path)
+    {
+        return path.Count > 1 && path[^2] is MemberStep { Name: "Parameters" } && path[^1] is ItemStep item ? item.Key : null;
+    }
+
     private static int FindMemberEnd(string text, int start)
     {
         var end = text.IndexOfAny(['.', '['], start);

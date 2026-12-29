@@ -195,6 +195,11 @@ internal class SampleElement
     ///     Gets the parameters in the order of the Properties palette.
     /// </summary>
     internal List<SampleParameter> OrderedParameters { get; } = [];
+
+    /// <summary>
+    ///     Gets the elements that the document deletes together with this one.
+    /// </summary>
+    internal List<SampleElement> Dependents { get; } = [];
 }
 
 /// <summary>
@@ -241,6 +246,11 @@ internal sealed record SampleParameter(string Name, Func<object> Read)
     ///     Gets or initializes the GUID that a path contains, or <see langword="null" /> if the identifier or the name is sufficient.
     /// </summary>
     public Guid? Guid { get; init; }
+
+    /// <summary>
+    ///     Gets or sets the text that replaces the value of <see cref="Read" />, or <see langword="null" /> for a read-only parameter.
+    /// </summary>
+    public string? Text { get; set; }
 }
 
 /// <summary>
@@ -371,6 +381,15 @@ internal sealed class SampleWall : SampleElement
     ///     Gets or sets the day of the week of the construction.
     /// </summary>
     public DayOfWeek ConstructionDay { get; set; } = DayOfWeek.Monday;
+
+    /// <summary>
+    ///     Gets or sets the number of the layers. A wall has at least one layer.
+    /// </summary>
+    public int LayerCount
+    {
+        get;
+        set => field = value > 0 ? value : throw new InvalidOperationException("The wall requires a layer.");
+    } = 1;
 
     /// <summary>
     ///     Gets the member that throws an exception.

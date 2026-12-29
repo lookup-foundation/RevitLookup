@@ -282,6 +282,25 @@ internal interface IRevitModel<TDocument> where TDocument : class
     /// <param name="document">The document that the call changes.</param>
     /// <param name="name">The name of the transaction.</param>
     /// <param name="call">The call, which returns <see langword="true" /> to commit the transaction.</param>
+    /// <returns>The warnings of Revit.</returns>
     /// <exception cref="Contracts.Errors.ContractException">Revit rolled back the transaction.</exception>
-    void RunInTransaction(TDocument document, string name, Func<bool> call);
+    /// <remarks>An exception of the call rolls back the transaction.</remarks>
+    IReadOnlyList<string> RunInTransaction(TDocument document, string name, Func<bool> call);
+
+    /// <summary>
+    ///     Assigns a new value to a parameter in the open transaction.
+    /// </summary>
+    /// <param name="parameter">The parameter.</param>
+    /// <param name="text">The text of the value in the units of the project.</param>
+    /// <param name="reason">When this method returns, contains the message of Revit if the parameter doesn't accept the text and Revit states the reason.</param>
+    /// <returns><see langword="true" /> if the parameter has the new value; otherwise, <see langword="false" />.</returns>
+    bool TryWriteParameter(object parameter, string text, out string? reason);
+
+    /// <summary>
+    ///     Deletes elements in the open transaction.
+    /// </summary>
+    /// <param name="document">The document with the elements.</param>
+    /// <param name="elementIds">The IDs of the elements.</param>
+    /// <returns>The number of the deleted elements, which includes the elements that depend on the selected ones.</returns>
+    int DeleteElements(TDocument document, IReadOnlyCollection<long> elementIds);
 }
