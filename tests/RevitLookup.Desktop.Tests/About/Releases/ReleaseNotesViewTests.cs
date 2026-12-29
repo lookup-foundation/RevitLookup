@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Markup.Xaml.Styling;
@@ -36,7 +37,7 @@ internal sealed class ReleaseNotesViewTests
     {
         // Act
         using var notes = await OpenNotes.ShowAsync(EmulatedNotes.Create("1.1.0"), cancellationToken);
-        await WaitAsync(() => Find<MarkdownImage>(notes.View).All(static image => image.LoadState is AsyncImageLoadState.Loaded), cancellationToken);
+        await WaitAsync(() => Find<MarkdownImage>(notes.View).All(static image => image.LoadState is AsyncImageLoadState.Loaded or AsyncImageLoadState.Failed), cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -49,7 +50,7 @@ internal sealed class ReleaseNotesViewTests
             await Assert.That(Find<MarkdownQuote>(notes.View)).Count().IsEqualTo(2);
             await Assert.That(Find<MarkdownAlert>(notes.View).SelectMany(Find<TextBlock>).First().Text).IsEqualTo("Warning");
             await Assert.That(Find<CodeBlock>(notes.View).Select(static block => $"{block.Language}")).IsEquivalentTo(["csharp"]);
-            await Assert.That(Find<MarkdownImage>(notes.View)).Count().IsEqualTo(2);
+            await Assert.That(Find<MarkdownImage>(notes.View).Select(static image => image.LoadState)).IsEquivalentTo([AsyncImageLoadState.Loaded, AsyncImageLoadState.Failed, AsyncImageLoadState.Loaded], CollectionOrdering.Matching).Because("the tests have no network");
             await Assert.That(Find<MarkdownThematicBreak>(notes.View)).HasSingleItem();
         }
     }
@@ -86,10 +87,30 @@ internal sealed class ReleaseNotesViewTests
     }
 
     [Test]
-    public async Task Text_UnavailablePicture_ShowsItsDescription(CancellationToken cancellationToken)
+    [Arguments("![Picture]({0})")]
+    [Arguments("<img width=\"96\" alt=\"Picture\" src=\"{0}\" />")]
+    public async Task Text_PictureFromNetwork_ShowsIt(string format, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var server = new PictureServer();
+
+        // Act
+        using var notes = await OpenNotes.ShowAsync(string.Format(CultureInfo.InvariantCulture, format, server.Address), cancellationToken);
+        await WaitAsync(() => Find<MarkdownImage>(notes.View).Single().LoadState is AsyncImageLoadState.Loaded, cancellationToken);
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        await Assert.That(Find<Image>(notes.View).Single().Bounds.Width).IsGreaterThan(0);
+    }
+
+    [Test]
+    [Arguments("![Description of the picture](https://example.com/picture.png)")]
+    [Arguments("<img width=\"96\" alt=\"Description of the picture\" src=\"https://example.com/picture.png\" />")]
+    [Arguments("<img src=\"https://example.com/picture.png\" alt=\"Description of the picture\">")]
+    public async Task Text_UnavailablePicture_ShowsItsDescription(string text, CancellationToken cancellationToken)
     {
         // Act
-        using var notes = await OpenNotes.ShowAsync("![Description of the picture](https://example.com/picture.png)", cancellationToken);
+        using var notes = await OpenNotes.ShowAsync(text, cancellationToken);
         await WaitAsync(() => Find<MarkdownImage>(notes.View).Single().LoadState is AsyncImageLoadState.Failed, cancellationToken);
         Dispatcher.UIThread.RunJobs();
 

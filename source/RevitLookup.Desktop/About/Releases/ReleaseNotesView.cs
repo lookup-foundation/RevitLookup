@@ -35,7 +35,7 @@ internal sealed partial class ReleaseNotesView : MarkdownRenderer
     /// </summary>
     public static FuncValueConverter<string?, string?> AlertTitleConverter { get; } = new(static kind => kind?.Transform(To.LowerCase, To.SentenceCase));
 
-    [GeneratedRegex("""<img\b[^>]*?\bsrc="(?<source>[^"]+)"[^>]*>""")]
+    [GeneratedRegex("""<img\b(?=[^>]*?\bsrc="(?<source>[^"]+)")(?:(?=[^>]*?\balt="(?<description>[^"]*)"))?[^>]*>""")]
     private static partial Regex ImageTagPattern { get; }
 
     [GeneratedRegex(@"(?<![(<\[\w])https://github\.com/\S+/(?:issues|pull)/(?<number>\d+)")]
@@ -58,7 +58,7 @@ internal sealed partial class ReleaseNotesView : MarkdownRenderer
         if (change.Property == TextProperty)
         {
             // GitHub inserts an uploaded picture as a tag and shows the address of an issue as its number
-            var text = ImageTagPattern.Replace(Text ?? string.Empty, "![](${source})");
+            var text = ImageTagPattern.Replace(Text ?? string.Empty, "![${description}](${source})");
             MarkdownBuilder = new ObservableStringBuilder(IssuePattern.Replace(text, "[#${number}]($0)"));
         }
     }

@@ -87,6 +87,8 @@ internal static class EmulatedNotes
 
                 ![{Words()}]({PictureUrl})
 
+                ![{Words()}](https://github.com/user-attachments/assets/43afb300-12fb-400e-bf88-2c2eccbe4a08)
+
                 <img width="96" height="96" alt="{Words()}" src="{PictureUrl}" />
 
                 ---
