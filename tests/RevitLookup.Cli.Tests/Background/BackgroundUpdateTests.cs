@@ -47,9 +47,12 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         // Arrange
         using var table = new TestTable(CreateService());
         var firstRevit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var secondRevit = await table.OpenRevitAsync(processId: 200, cancellationToken);
         var updates = firstRevit.Registration.Updates;
-        await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken);
+        var firstSearch = await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken);
+
+        // Each Revit starts a search, and a download has no effect during it
+        var secondRevit = await table.OpenRevitAsync(processId: 200, cancellationToken);
+        await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken, firstSearch.CheckedAt);
         await updates.DownloadAsync(cancellationToken);
         await WaitForStageAsync(updates, UpdateStage.Ready, cancellationToken);
         await updates.InstallAsync(cancellationToken);
@@ -124,7 +127,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         return new UpdateService(new InstalledProduct(releases.FirstVersion, InstallationKind.SingleUser), new UpdateStore(_folder.FullName, NullLogger.Instance), releases, this, this, this, TimeProvider.System, NullLogger.Instance);
     }
 
-    private static async Task<UpdateState> WaitForStageAsync(IUpdates updates, UpdateStage stage, CancellationToken cancellationToken)
+    private static async Task<UpdateState> WaitForStageAsync(IUpdates updates, UpdateStage stage, CancellationToken cancellationToken, DateTimeOffset? checkedAfter = null)
     {
         var reached = new TaskCompletionSource<UpdateState>(TaskCreationOptions.RunContinuationsAsynchronously);
         updates.StateChanged += OnStateChanged;
@@ -142,9 +145,13 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
 
         void OnStateChanged(object? sender, UpdateState state)
         {
-            if (state.Stage == stage)
+            if (state.Stage == stage && (checkedAfter is null || state.CheckedAt > checkedAfter))
             {
                 reached.TrySetResult(state);
+            }
+            else if (state.Stage is UpdateStage.Failed)
+            {
+                reached.TrySetException(new InvalidOperationException($"The update failed: {state.Failure}"));
             }
         }
     }
