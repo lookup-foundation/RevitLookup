@@ -230,7 +230,6 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
 
     private OpenObject Create(InspectedSource<TDocument> source)
     {
-        var type = ObjectType.FromValue(source.Value);
         var elementId = model.GetElementId(source.Value);
 
         var placedSource = source with
@@ -241,8 +240,8 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
 
         // The element itself isn't stored
         return elementId is not null && placedSource.Document is { } document
-            ? new OpenObject(type, elementId, placedSource with { Value = document, IsRedirectable = false })
-            : new OpenObject(type, ElementId: null, placedSource);
+            ? new OpenObject(source.Type, elementId, placedSource with { Value = document, IsRedirectable = false })
+            : new OpenObject(source.Type, ElementId: null, placedSource);
     }
 
     private InspectedSource<TDocument> Redirect(string objectId, InspectedSource<TDocument> source)

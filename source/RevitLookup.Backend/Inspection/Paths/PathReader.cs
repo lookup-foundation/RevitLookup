@@ -95,6 +95,7 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
 
         var source = new InspectedSource<TDocument>(value, model.GetDocument(value) ?? Owner.Document, model.GetPathStart(value) ?? $"{Owner.Path}{StepText}")
         {
+            DeclaredType = Member.MemberInfo?.GetValueType(),
             Description = Member.Value.Description
         };
 

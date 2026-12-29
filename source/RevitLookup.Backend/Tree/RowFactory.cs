@@ -157,7 +157,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRev
         {
             RowId = TreeRowId.Create(TreeRowId.EntryPoint, entryPoint.Path),
             Name = entryPoint.Name,
-            Description = entryPoint.ChildLabel is { } childLabel ? FormatCount(childCount, childLabel) : GetDescription(value, entryPoint.Name, level),
+            Description = entryPoint.ChildLabel is { } childLabel ? FormatCount(childCount, childLabel) : GetDescription(value, ObjectType.FromValue(value), entryPoint.Name, level),
             ObjectId = Open(entryPoint, batch),
             ChildCount = childCount
         };
@@ -197,7 +197,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRev
         {
             RowId = rowId,
             Name = description.Name,
-            Description = description.Element is { } element ? ValueText.Format(element.ElementId) : GetDescription(source.Value, description.Name, level: []),
+            Description = description.Element is { } element ? ValueText.Format(element.ElementId) : GetDescription(source.Value, source.Type, description.Name, level: []),
             ObjectId = description.ObjectId,
             ChildCount = 0
         };
@@ -212,7 +212,7 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRev
     ///     Returns the text of the descriptor or the class of an object.
     /// </summary>
     /// <remarks>The class doesn't distinguish the objects if the whole level has the same one.</remarks>
-    private string? GetDescription(object value, string name, IReadOnlyList<EntryPoint> level)
+    private string? GetDescription(object value, ObjectType type, string name, IReadOnlyList<EntryPoint> level)
     {
         var descriptor = objects.Composer.ReadObject(value, objects.Model.ActiveDocument).Descriptor;
 
@@ -221,10 +221,9 @@ internal sealed class RowFactory<TDocument>(OpenObjects<TDocument> objects, IRev
             return text;
         }
 
-        var type = ObjectType.FromValue(value);
         var isSharedType = level.Count > 1 && level.All(entryPoint => entryPoint.Value is { } neighbor && ObjectType.FromValue(neighbor) == type);
 
-        return isSharedType || type.Type.Name == name ? null : type.Type.Name;
+        return isSharedType || type.Name == name ? null : type.Name;
     }
 
     private static string FormatCount(int count, string label)

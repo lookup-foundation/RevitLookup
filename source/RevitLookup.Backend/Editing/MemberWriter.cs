@@ -84,7 +84,7 @@ internal sealed class MemberWriter<TDocument>(OpenObjects<TDocument> objects) wh
     private MemberAssignment<TDocument> CreateMemberAssignment(InspectedSource<TDocument> owner, PathStep step, string text)
     {
         var member = new MemberList<TDocument>(objects.Composer, owner).Find(step.ToString()) ?? throw CreateMissingException(step);
-        var declaration = objects.Catalog.Describe(member, ObjectType.FromValue(owner.Value));
+        var declaration = objects.Catalog.Describe(member, owner.Type);
 
         return member.MemberInfo switch
         {

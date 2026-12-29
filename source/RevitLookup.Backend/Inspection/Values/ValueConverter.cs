@@ -63,6 +63,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
 
         var source = new InspectedSource<TDocument>(rawValue, owner.Document, $"{owner.Path}{step}")
         {
+            DeclaredType = member?.GetValueType(),
             Description = value.Description
         };
 
@@ -87,7 +88,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         return new ObjectValue
         {
             ObjectId = batch.Add(source),
-            Text = ValueText.Join(ValueText.Limit(value.Name, format.MaxTextLength), objectQuantity?.Text),
+            Text = ValueText.Join(ValueText.Limit(source.Type.GetObjectName(value.Name, value.TypeName), format.MaxTextLength), objectQuantity?.Text),
             Identity = model.GetIdentity(rawValue, owner.Document),
             Quantity = objectQuantity
         };
@@ -97,11 +98,12 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     ///     Returns the text of an object.
     /// </summary>
     /// <param name="value">The object.</param>
+    /// <param name="type">The type of the object.</param>
     /// <param name="maxLength">The maximum number of characters.</param>
     /// <returns>The text of a value that isn't an object, or the name of the object.</returns>
-    public string GetText(DecomposedObject value, int maxLength)
+    public string GetText(DecomposedObject value, ObjectType type, int maxLength)
     {
-        return ConvertPlainValue(value.RawValue!, maxLength)?.Text ?? ValueText.Limit(value.Name, maxLength);
+        return ConvertPlainValue(value.RawValue!, maxLength)?.Text ?? ValueText.Limit(type.GetObjectName(value.Name, value.TypeName), maxLength);
     }
 
     /// <summary>
@@ -207,7 +209,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         var itemObject = composer.ReadObject(item!, document);
         var quantity = model.ConvertQuantity(itemObject.Descriptor, document, format.Units);
 
-        return (ValueText.Join(ValueText.Limit(itemObject.Name, format.MaxTextLength), quantity?.Text), quantity);
+        return (ValueText.Join(ValueText.Limit(ObjectType.FromValue(value).GetObjectName(itemObject.Name, itemObject.TypeName), format.MaxTextLength), quantity?.Text), quantity);
     }
 
     private InspectedValue ConvertNull(MemberInfo? member)

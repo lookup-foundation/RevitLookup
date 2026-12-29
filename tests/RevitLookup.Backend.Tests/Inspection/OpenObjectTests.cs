@@ -256,6 +256,36 @@ internal sealed class OpenObjectTests : IDisposable
     }
 
     [Test]
+    public async Task Open_GeneratedType_ReturnsPublicTypeInEachText(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string listType = "System.Collections.Generic.IList`1[System.Collections.Generic.IReadOnlyList`1[System.Int32]]";
+        IReadOnlyList<IReadOnlyList<int>> groups = [[1, 2], [3, 4]];
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleLayer>(_ => new ConfiguredDescriptor(configuration => configuration.Extension("Groups").Register(() => groups)))
+            .Build());
+
+        client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.5) } });
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+
+        // Act
+        var member = (await client.ReadAsync(layer.ObjectId, ["Groups"], cancellationToken))[0];
+        var list = await client.OpenAsync("7.Layers[0].Groups", cancellationToken);
+        var members = await client.ReadAsync(list.ObjectId, ["Count", "Missing"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(member.ReturnType).IsEqualTo(listType);
+            await Assert.That(((CollectionValue)member.Value!).FirstItems).IsEquivalentTo(["IList<Int32>", "IList<Int32>"]);
+            await Assert.That(list.Type).IsEqualTo(listType);
+            await Assert.That(list.Name).IsEqualTo("IList<IReadOnlyList<Int32>>");
+            await Assert.That(members[0].DeclaringType).IsEqualTo(listType);
+            await Assert.That(members[1].Exception!.Message).IsEqualTo("The type 'IList<IReadOnlyList<Int32>>' does not contain the member 'Missing'.");
+        }
+    }
+
+    [Test]
     public async Task GetItems_DeletedItem_ReturnsTheRemainingItems(CancellationToken cancellationToken)
     {
         // Arrange

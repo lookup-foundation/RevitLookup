@@ -129,24 +129,26 @@ internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
     {
         if (member.MemberInfo is { } declaration)
         {
-            return Describe(declaration);
+            return Describe(declaration, type);
         }
 
         return new InspectedMember
         {
             Kind = MemberKind.Extension,
             Name = member.Name,
-            DeclaringType = (GetDeclaringType(member, type) ?? typeof(object)).ToString(),
-            ReturnType = (member.Value.RawValue?.GetType() ?? typeof(object)).ToString(),
+            DeclaringType = type.GetVisibleDeclaringType(GetDeclaringType(member, type) ?? typeof(object)).ToString(),
+            ReturnType = (member.Value.RawValue?.GetType() is { } returnType ? ObjectType.GetVisibleType(returnType) : typeof(object)).ToString(),
             Attributes = GetAttributes((member.MemberAttributes & MemberAttributes.Static) != 0, isPrivate: false),
             CanWrite = false,
             State = MemberState.Pending
         };
     }
 
-    private InspectedMember Describe(MemberInfo member)
+    private InspectedMember Describe(MemberInfo member, ObjectType type)
     {
-        return _declarations.GetOrAdd(member, CreateDeclaration);
+        var declaration = _declarations.GetOrAdd(member, CreateDeclaration);
+
+        return type.VisibleType == type.Type ? declaration : declaration with { DeclaringType = type.GetVisibleDeclaringType(member.DeclaringType!).ToString() };
     }
 
     private IReadOnlyList<InspectedMember> GetMembers(ObjectType type)
@@ -171,7 +173,7 @@ internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
                 EventInfo => !type.IsStatic,
                 _ => false
             })
-            .Select(member => Describe(member) with { State = GetDeclaredState(member) })
+            .Select(member => Describe(member, type) with { State = GetDeclaredState(member) })
             .ToArray();
     }
 

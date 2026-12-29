@@ -191,7 +191,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>Only the Revit thread calls the method.</remarks>
     public InspectedObject Describe(string objectId, InspectedSource<TDocument> source, UnitSystem units = UnitSystem.Project)
     {
-        var type = ObjectType.FromValue(source.Value);
+        var type = source.Type;
         var decomposedObject = Composer.ReadObject(source.Value, source.Document);
 
         if (!Catalog.Contains(type))
@@ -204,12 +204,12 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         {
             ObjectId = objectId,
             Path = source.Path,
-            Name = source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, int.MaxValue),
+            Name = source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, type, int.MaxValue),
             Description = ValueText.Join(decomposedObject.Description ?? source.Description, quantity?.Text),
             Quantity = quantity,
             Summary = Model.GetSummary(decomposedObject.Descriptor),
-            Type = type.Type.ToString(),
-            BaseTypes = [..type.GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
+            Type = type.VisibleType.ToString(),
+            BaseTypes = [..new ObjectType(type.VisibleType, IsStatic: false).GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
             ItemCount = CountItems(source, decomposedObject.Descriptor),
             PreviewKind = Model.GetPreviewKind(decomposedObject.Descriptor),
             Actions = []

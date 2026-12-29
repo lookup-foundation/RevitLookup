@@ -24,6 +24,16 @@ namespace RevitLookup.Backend.Inspection.Objects;
 internal sealed record InspectedSource<TDocument>(object Value, TDocument? Document, string Path) where TDocument : class
 {
     /// <summary>
+    ///     Gets or initializes the type of the member that returned <see cref="Value" />, or <see langword="null" /> if it is unknown.
+    /// </summary>
+    public Type? DeclaredType { get; init; }
+
+    /// <summary>
+    ///     Gets the type whose members the object shows.
+    /// </summary>
+    public ObjectType Type => ObjectType.FromValue(Value, DeclaredType);
+
+    /// <summary>
     ///     Gets or initializes the text that distinguishes the object from the other results of its member.
     /// </summary>
     public string? Description { get; init; }
