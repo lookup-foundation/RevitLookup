@@ -23,6 +23,11 @@
                 XamlCode="{Binding Xaml}">
                 <ScrollViewer Height="320">
                     <ItemsControl ItemsSource="{Binding Members}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="comparison:ComparedRow">
                                 <StackPanel Margin="0,4" Spacing="2">

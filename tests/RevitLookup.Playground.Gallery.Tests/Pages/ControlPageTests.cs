@@ -187,7 +187,12 @@ internal sealed class ControlPageTests
         await GalleryWindow.WaitAsync(() => viewModel.Members.Count > 0 && page.GetVisualDescendants().OfType<ComparedCell>().Any(static cell => cell.Value is not null), cancellationToken);
 
         // Assert
-        await Assert.That(page.GetVisualDescendants().OfType<SharesView>().Any(static view => view.DataContext is ComparedRow { Shares.Count: > 0 })).IsTrue();
+        var views = page.GetVisualDescendants().OfType<SharesView>().ToArray();
+        using (Assert.Multiple())
+        {
+            await Assert.That(views.Any(static view => view.DataContext is ComparedRow { Shares.Count: > 0 })).IsTrue();
+            await Assert.That(views.Length).IsLessThan(viewModel.Members.Count).Because("each update of the comparison creates the visible rows again");
+        }
     }
 
     [Test]
