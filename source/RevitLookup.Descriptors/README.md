@@ -25,7 +25,8 @@ Combine the descriptors of .NET and of the Revit API once and share the map:
 private static readonly DescriptorMap Descriptors = DescriptorMap.Combine(SystemDescriptors.Default, RevitDescriptors.Default);
 ```
 
-Pass the map and the document of the element to LookupEngine:
+Pass the map and the document of the element to LookupEngine.
+In the following code, `descriptors` is the map and `element` is the element that you read:
 
 ```csharp
 var options = new DecomposeOptions<Document>
