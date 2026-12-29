@@ -104,6 +104,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private IReadOnlyList<IReadOnlyList<string>> _openPath = [];
 
     /// <summary>
+    ///     The value of <see cref="_openPath" /> before the search.
+    /// </summary>
+    private IReadOnlyList<IReadOnlyList<string>> _suspendedPath = [];
+
+    /// <summary>
     ///     The cancellation of the pages, or <see langword="null" /> while the first level loads.
     /// </summary>
     private CancellationTokenSource? _pageCancellation;
@@ -174,6 +179,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     /// <remarks>The argument is the place of the row among the rows of the expanded branches.</remarks>
     public event EventHandler<int>? RowRevealed;
+
+    /// <summary>
+    ///     An event that is raised when the tree shows the result of another search, or its own rows after a search.
+    /// </summary>
+    /// <remarks>The argument is <see langword="true" /> for a result.</remarks>
+    public event EventHandler<bool>? SearchShown;
 
     /// <summary>
     ///     An event that is raised when the tree has only the row of the element or the document that contains the open object.
@@ -530,7 +541,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result is <see langword="true" /> if the tree replaced the rows of another grouping or of a search; otherwise, <see langword="false" />.
+    ///     The task result is <see langword="true" /> if the control scrolls to the open objects in the new rows; otherwise, <see langword="false" />.
     /// </returns>
     /// <remarks>The previous rows are visible at most during <see cref="InspectorViewModel.ReplacementDelay" />. After this time, the tree shows each page as soon as Revit returns it.</remarks>
     private async Task<bool> LoadFirstLevelAsync(string searchText, TreeGrouping grouping, CancellationToken cancellationToken)
@@ -565,6 +576,22 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
 
         var path = await reading;
+        var isOtherSearch = searchText != _loadedText;
+        var hasPreviousObjects = false;
+
+        if (grouping != _loadedGrouping)
+        {
+            Tree.DiscardSuspendedRows();
+        }
+        else if (!isSearch)
+        {
+            hasPreviousObjects = Tree.Resume() && _openPath == _suspendedPath;
+        }
+        else if (_loadedText.Length == 0)
+        {
+            Tree.Suspend();
+            _suspendedPath = _openPath;
+        }
 
         _loadedText = searchText;
         _loadedGrouping = grouping;
@@ -574,9 +601,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         ErrorMessage = null;
         Tree.Apply(pages.Take());
 
+        if (isOtherSearch)
+        {
+            SearchShown?.Invoke(this, isSearch);
+        }
+
         if (foundRows is not null)
         {
-            ShowFoundRows(foundRows);
+            ShowFoundRows(foundRows with { ShouldReveal = !hasPreviousObjects });
         }
         else
         {
@@ -584,7 +616,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             _hasMissingRows |= isReplaced || hasOtherDocuments;
         }
 
-        return isReplaced && !isSearch;
+        return isReplaced && !isSearch && !hasPreviousObjects;
     }
 
     /// <summary>
@@ -637,7 +669,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         await reading;
 
-        return path == _openPath && foundRows is not null ? foundRows with { ShouldReveal = true } : null;
+        return path == _openPath ? foundRows : null;
     }
 
     /// <summary>
@@ -1375,6 +1407,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             if (!HasDocument)
             {
                 Tree.Clear();
+                Tree.DiscardSuspendedRows();
             }
 
             Load(TimeSpan.Zero);
