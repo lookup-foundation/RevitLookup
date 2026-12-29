@@ -136,6 +136,33 @@ internal sealed class SearchPositionTests
     }
 
     [Test]
+    public async Task CloseSearch_DeletionUndoneDuringSearch_SelectsRowAtPreviousPosition(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenScrolledTreeAsync(desktop, cancellationToken);
+        var element = desktop.FindElement(window.Explorer.Tree.SelectedRows.Single());
+        desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = element.Document.Delete([element]) });
+        window.Explorer.RefreshCommand.Execute(null);
+        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 0, cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        var offset = GetScroll(window).Offset;
+        await window.SearchAsync("Glazed", cancellationToken);
+        desktop.Addin.Revit.UndoDeletion();
+        window.Explorer.RefreshCommand.Execute(null);
+
+        // Act
+        window.Explorer.CloseSearchCommand.Execute(null);
+        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 1, cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(GetScroll(window).Offset).IsEqualTo(offset);
+        await Assert.That(window.Explorer.Tree.SelectedRows.Single().Name).IsEqualTo(element.Name);
+    }
+
+    [Test]
     public async Task CloseSearch_OtherGrouping_ShowsRowsOfGrouping(CancellationToken cancellationToken)
     {
         // Arrange

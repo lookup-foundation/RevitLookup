@@ -181,11 +181,8 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <ScrollViewer x:Name="Scroll">
-        <StackPanel
-            Margin="7,16"
-            IsVisible="{Binding Content, Converter={x:Static ObjectConverters.IsNotNull}}"
-            Spacing="16">
+    <ScrollViewer x:Name="Scroll" IsVisible="{Binding Content, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Margin="7,16" Spacing="16">
             <StackPanel Classes="inset" Spacing="4">
                 <TextBlock
                     Theme="{StaticResource BodyLargeStrongTextBlockStyle}"

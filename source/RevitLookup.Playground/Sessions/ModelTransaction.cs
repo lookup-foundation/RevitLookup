@@ -17,7 +17,7 @@ using RevitLookup.Playground.Model.Elements;
 namespace RevitLookup.Playground.Sessions;
 
 /// <summary>
-///     Represents a committed change of the document.
+///     Represents a committed or an undone change of the document.
 /// </summary>
 internal sealed record ModelTransaction
 {
@@ -35,6 +35,11 @@ internal sealed record ModelTransaction
     ///     Gets or initializes the deleted elements.
     /// </summary>
     public IReadOnlyCollection<SampleElement> DeletedElements { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes the elements that Revit returned to the document after an undo.
+    /// </summary>
+    public IReadOnlyCollection<SampleElement> RestoredElements { get; init; } = [];
 
     /// <summary>
     ///     Gets or initializes the method of the add-in that changed the document, or <see langword="null" /> for a command of Revit.

@@ -436,7 +436,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public async Task<IReadOnlyList<InspectedObject>> DescribeSelectionAsync()
     {
         await WaitForSelectedObjectsAsync();
-        var rows = Tree.SelectedRows.Where(row => row is { Content.ObjectId: not null, Object: null }).ToArray();
+        var rows = GetRowsWithoutDescription();
         await RunAsync(async token => SetObjects(rows, await ReadObjectsAsync([..rows.Select(row => row.Content!.ObjectId!)], token)), CancellationToken.None);
 
         return RowObjects;
@@ -482,9 +482,28 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     Finds the page of the class of the object in the selected row.
     /// </summary>
     /// <returns>The address, or <see langword="null" /> if the objects have different classes or the documentation has no page.</returns>
+    /// <remarks>The method ignores the rows whose objects aren't described.</remarks>
     public Uri? FindDocumentation()
     {
         return RowObjects.Select(rowObject => rowObject.Type).Distinct().ToArray() is [var type] ? DocumentationPage.Find(type, _session.RevitVersion) : null;
+    }
+
+    /// <summary>
+    ///     Reads the missing descriptions of the objects in the selected rows and finds the page of their class.
+    /// </summary>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the address, or <see langword="null" /> if the objects have different classes or the documentation has no page.
+    /// </returns>
+    /// <remarks>If all objects are described, the method returns a completed task.</remarks>
+    public async Task<Uri?> FindDocumentationAsync()
+    {
+        if (GetRowsWithoutDescription().Length > 0)
+        {
+            await DescribeSelectionAsync();
+        }
+
+        return FindDocumentation();
     }
 
     /// <inheritdoc />
@@ -613,7 +632,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         else
         {
             _rowFinder.Forget();
-            _hasMissingRows |= isReplaced || hasOtherDocuments;
+            // After the undo of a deletion, the tree contains the row of the open element again
+            _hasMissingRows |= isReplaced || hasOtherDocuments || _markedRowCount == 0;
         }
 
         return isReplaced && !isSearch && !hasPreviousObjects;
@@ -939,7 +959,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         return ChangeObjectsAsync(token => OpenBranchAsync(rows, isSelected: true, token));
     }
 
-    private void ReloadObjects()
+    /// <summary>
+    ///     Reads the open objects again without the rows of the tree.
+    /// </summary>
+    /// <remarks>The method does nothing while the tree opens other objects.</remarks>
+    public void ReloadObjects()
     {
         // The objects of a running command replace the selected ones
         if (IsWindowVisible && ObjectIds.Count > 0 && Branch is null && !OpenCommand.IsRunning && !ShowCommand.IsRunning)
@@ -1352,6 +1376,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
 
         return true;
+    }
+
+    private ExplorerRow[] GetRowsWithoutDescription()
+    {
+        return Tree.SelectedRows.Where(static row => row is { Content.ObjectId: not null, Object: null }).ToArray();
     }
 
     private IReadOnlyList<CopiedObject> CreateCopiedObjects()

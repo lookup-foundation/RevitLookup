@@ -157,6 +157,33 @@ internal sealed class ExplorerMenuTests
     }
 
     [Test]
+    public async Task Press_F1AfterRefreshOfTree_OpensPageOfMarkedRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForObjectAsync(cancellationToken);
+        window.Click(window.Explorer.Tree.SelectedRows[0]);
+        await window.WaitForObjectAsync(cancellationToken);
+        var expectedPage = window.Explorer.FindDocumentation();
+        window.Press(PhysicalKey.F5);
+        await window.WaitAsync(() => !window.Explorer.LoadCommand.IsRunning && window.Explorer.Tree.SelectedRows is [{ Object: null }], cancellationToken);
+        var isHandled = false;
+        window.AddHandler(InputElement.KeyDownEvent, (_, eventArgs) => isHandled = eventArgs.Handled, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        // Act
+        window.Press(PhysicalKey.F1);
+        var page = await window.Explorer.FindDocumentationAsync();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isHandled).IsTrue();
+            await Assert.That(page).IsNotNull().And.IsEqualTo(expectedPage);
+        }
+    }
+
+    [Test]
     public async Task Press_EscapeWithoutActiveOperation_IsNotHandled(CancellationToken cancellationToken)
     {
         // Arrange

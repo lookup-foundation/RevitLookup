@@ -83,6 +83,31 @@ internal sealed class EmulatedEventsTests
     }
 
     [Test]
+    public async Task Raised_UndoneDeletion_ContainsReturnedElements(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var revit = connection.Addin.Revit;
+        var deletedCount = EmulatedEditing.Delete(revit, [revit.Session.Document!.GetElements("Walls")[0]]);
+        var events = await SubscribeAsync(connection, [DocumentChanged], cancellationToken);
+
+        // Act
+        revit.UndoDeletion();
+        var recordedEvent = await events.ReadAsync(cancellationToken);
+        var arguments = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [recordedEvent.ObjectId] }, cancellationToken);
+        var members = await connection.ReadAsync(recordedEvent.ObjectId, cancellationToken, "GetAddedElementIds", "GetDeletedElementIds", "Operation");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(arguments.Objects.Single().Description).IsEqualTo($"Delete Selection: {deletedCount} added");
+            await Assert.That(((CollectionValue)members[0].Value!).ItemCount).IsEqualTo(deletedCount);
+            await Assert.That(((CollectionValue)members[1].Value!).ItemCount).IsEqualTo(0);
+            await Assert.That(members[2].Value!.Text).IsEqualTo("TransactionUndone");
+        }
+    }
+
+    [Test]
     public async Task Raised_SelectionAndDocument_FollowRevit(CancellationToken cancellationToken)
     {
         // Arrange

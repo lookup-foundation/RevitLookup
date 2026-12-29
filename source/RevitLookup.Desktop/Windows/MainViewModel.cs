@@ -48,10 +48,11 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <param name="events">The events of Revit.</param>
     /// <param name="elements">The elements that the section Reference finds.</param>
     /// <param name="session">The session with the version and the documents of Revit.</param>
+    /// <param name="waitTime">The time during which a dialog or a command blocks Revit.</param>
     /// <param name="settings">The settings with the background.</param>
     /// <param name="updateMonitor">The update of RevitLookup.</param>
     /// <param name="windowService">The service that opens a new window.</param>
-    public MainViewModel(IEnumerable<SectionViewModel> sections, EventsViewModel events, ElementsViewModel elements, RevitSession session, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
+    public MainViewModel(IEnumerable<SectionViewModel> sections, EventsViewModel events, ElementsViewModel elements, RevitSession session, WaitTime waitTime, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
     {
         _sections = sections.ToDictionary(section => section.Section);
         _session = session;
@@ -59,6 +60,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         _updateMonitor = updateMonitor;
         _windowService = windowService;
 
+        WaitTime = waitTime;
         Title = CreateTitle();
         events.Opened += OnEventsOpened;
         elements.Found += OnElementsFound;
@@ -88,6 +90,11 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     ///     Gets the tooltip of the section About while <see cref="HasUpdate" /> is <see langword="true" />.
     /// </summary>
     public string? UpdateTip => _updateMonitor.OfferedRelease is { } release ? $"About: version {release.Version} is available" : null;
+
+    /// <summary>
+    ///     Gets the time during which a dialog or a command blocks Revit.
+    /// </summary>
+    public WaitTime WaitTime { get; }
 
     /// <summary>
     ///     Gets the background behind the islands.

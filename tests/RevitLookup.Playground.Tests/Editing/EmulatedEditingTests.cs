@@ -12,10 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
+using RevitLookup.Playground.Editing;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Editing;
 
@@ -127,6 +131,51 @@ internal sealed class EmulatedEditingTests
         // Assert
         await Assert.That(result.DeletedCount).IsEqualTo(((CollectionValue)dependentElements[0].Value!).ItemCount);
         await Assert.That(walls.TotalCount).IsEqualTo(411);
+    }
+
+    [Test]
+    public async Task UndoDeletion_DeletedWalls_ReturnsEachDeletionToItsPlace(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var revit = connection.Addin.Revit;
+        var document = revit.Session.Document!;
+        var elements = document.Elements.ToArray();
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+        EmulatedEditing.Delete(revit, [document.GetElements("Walls")[0]]);
+
+        // Act
+        revit.UndoDeletion();
+        var isRestoredAfterFirstUndo = document.FindElement(long.Parse(Wall, CultureInfo.InvariantCulture)) is not null;
+        revit.UndoDeletion();
+        var description = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isRestoredAfterFirstUndo).IsFalse().Because("the first undo returns the wall of the last deletion");
+            await Assert.That(document.Elements).IsEquivalentTo(elements, CollectionOrdering.Matching);
+            await Assert.That(description.Objects.Single().Name).IsEqualTo(wall.Name);
+            await Assert.That(revit.CanUndoDeletion).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task CanUndoDeletion_ClosedDocument_IsFalse(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var revit = connection.Addin.Revit;
+        EmulatedEditing.Delete(revit, [revit.Session.Document!.GetElements("Walls")[0]]);
+        var canUndoBeforeClosing = revit.CanUndoDeletion;
+
+        // Act
+        revit.IsDocumentOpen = false;
+
+        // Assert
+        await Assert.That(canUndoBeforeClosing).IsTrue();
+        await Assert.That(revit.CanUndoDeletion).IsFalse();
     }
 
     [Test]

@@ -52,6 +52,24 @@ internal sealed class EmulatedSessionTests
     }
 
     [Test]
+    public async Task Initialize_OpenDialog_ReportsReasonOfWaiting(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        addin.Revit.IsDialogOpen = true;
+        using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
+        var changedState = new TaskCompletionSource<SessionState>(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.Session.StateChanged += (_, state) => changedState.TrySetResult(state);
+
+        // Act
+        await client.InitializeAsync(cancellationToken);
+        var state = await changedState.Task.WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(state.WaitReason).IsEqualTo(WaitReason.DialogOpen);
+    }
+
+    [Test]
     public async Task Initialize_NextConnection_ReleasesPreviousObjects(CancellationToken cancellationToken)
     {
         // Arrange

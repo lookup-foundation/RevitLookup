@@ -71,7 +71,7 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="session">The session with the open documents.</param>
     /// <param name="timeProvider">The clock that measures the responses and the delays.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public MembersStep(MembersTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects)
+    public MembersStep(MembersTarget target, ObjectReader objectReader, OpenObjects openObjects, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, RevitSession session, TimeProvider timeProvider, ILogger logger) : base(target, openObjects, timeProvider)
     {
         _objectId = target.ObjectId;
         _parameters = target as ParametersTarget;
@@ -144,6 +144,9 @@ internal sealed partial class MembersStep : InspectorStep
     public override string EmptyText => SelectedKind.EmptyText;
 
     /// <inheritdoc />
+    public override bool CanShowAll => base.CanShowAll || HasKinds && _options.SelectedKind != _options.Kinds[0];
+
+    /// <inheritdoc />
     public override string CountText => _parameters is null ? string.Empty : ItemsStep.FormatCount(_members.Count);
 
     /// <inheritdoc />
@@ -200,7 +203,6 @@ internal sealed partial class MembersStep : InspectorStep
         Show([.. CreateItemRows(), .. CreateRows(members)]);
         MeasureNames(members.Select(member => member.Name));
         OnPropertyChanged(nameof(SearchPrompt));
-        OnPropertyChanged(nameof(EmptyText));
 
         if (HasItemRows && SearchText.Length > 0)
         {
@@ -246,7 +248,7 @@ internal sealed partial class MembersStep : InspectorStep
     /// <remarks>The members without values wait for an evaluation.</remarks>
     public override void Cancel()
     {
-        Stop();
+        CancelReading();
 
         foreach (var member in ListedMembers)
         {
