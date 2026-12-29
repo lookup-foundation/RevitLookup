@@ -79,7 +79,7 @@ internal static class ComparisonExtensions
         /// <returns>The texts from the left to the right.</returns>
         public IReadOnlyList<string> GetRowTexts(string name)
         {
-            return [.. window.FindListRow(name).FindVisible<TextBlock>().Select(text => text.Text ?? string.Empty)];
+            return [.. window.FindListRow(name).FindVisible<TextBlock>().Select(text => text.VisibleText ?? string.Empty)];
         }
 
         /// <summary>

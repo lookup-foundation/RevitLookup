@@ -17,7 +17,7 @@ using RevitLookup.Contracts.Inspection;
 namespace RevitLookup.Desktop.Explorer;
 
 /// <summary>
-///     Contains extension members for <see cref="InspectedObject" /> to compare objects and to select them in Revit.
+///     Contains extension members for <see cref="InspectedObject" /> to compare objects, to select them in Revit, and to delete them.
 /// </summary>
 internal static class InspectedObjectExtensions
 {
@@ -38,5 +38,11 @@ internal static class InspectedObjectExtensions
         /// </summary>
         /// <remarks>Revit 2023 and later can select a part of the geometry of an element.</remarks>
         public bool IsSelectable => inspectedObject.Element is not null || inspectedObject.Actions.Any(static action => action is { Shortcut: "F6", CanExecute: true });
+
+        /// <summary>
+        ///     Gets a value indicating whether Revit can delete the element.
+        /// </summary>
+        /// <remarks>Several described objects have no commands. Revit checks these elements during the deletion.</remarks>
+        public bool IsDeletable => inspectedObject.Element is not null && inspectedObject.Actions.All(static action => action is not { Shortcut: "Delete", CanExecute: false });
     }
 }

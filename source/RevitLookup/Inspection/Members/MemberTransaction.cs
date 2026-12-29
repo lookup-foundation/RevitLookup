@@ -17,7 +17,7 @@ using RevitLookup.Contracts.Errors;
 namespace RevitLookup.Inspection.Members;
 
 /// <summary>
-///     Runs the call of a member in a transaction.
+///     Runs a change of a document in a transaction.
 /// </summary>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
 internal static class MemberTransaction
@@ -28,8 +28,10 @@ internal static class MemberTransaction
     /// <param name="document">The document that the call changes.</param>
     /// <param name="name">The name of the transaction in the undo list.</param>
     /// <param name="call">The call, which returns <see langword="true" /> to commit the transaction.</param>
+    /// <returns>The warnings of Revit, or an empty list if the call rolled back the transaction.</returns>
     /// <exception cref="ContractException">The document accepts no transaction, or Revit rolled back the changes.</exception>
-    public static void Run(Document document, string name, Func<bool> call)
+    /// <remarks>An exception of the call rolls back the transaction. Revit shows its warnings to the person, as after each other change.</remarks>
+    public static IReadOnlyList<string> Run(Document document, string name, Func<bool> call)
     {
         var failures = new FailureCollector();
         using var transaction = Start(document, name);
@@ -37,7 +39,7 @@ internal static class MemberTransaction
         if (!call.Invoke())
         {
             transaction.RollBack();
-            return;
+            return [];
         }
 
         transaction.SetFailureHandlingOptions(transaction.GetFailureHandlingOptions()
@@ -46,8 +48,10 @@ internal static class MemberTransaction
 
         if (transaction.Commit() is not TransactionStatus.Committed)
         {
-            throw new ContractException(new RevitRejectedError { Messages = failures.Messages });
+            throw new ContractException(new RevitRejectedError { Messages = failures.Errors });
         }
+
+        return failures.Warnings;
     }
 
     private static Transaction Start(Document document, string name)
@@ -69,27 +73,30 @@ internal static class MemberTransaction
     }
 
     /// <summary>
-    ///     Collects the errors of a transaction and rolls it back without a dialog.
+    ///     Collects the messages of a transaction and rolls it back after an error without a dialog.
     /// </summary>
     private sealed class FailureCollector : IFailuresPreprocessor
     {
         /// <summary>
         ///     Gets the texts of the errors.
         /// </summary>
-        public List<string> Messages { get; } = [];
+        public List<string> Errors { get; } = [];
+
+        /// <summary>
+        ///     Gets the texts of the warnings.
+        /// </summary>
+        public List<string> Warnings { get; } = [];
 
         /// <inheritdoc />
         public FailureProcessingResult PreprocessFailures(FailuresAccessor failuresAccessor)
         {
             foreach (var failure in failuresAccessor.GetFailureMessages())
             {
-                if (failure.GetSeverity() is not FailureSeverity.Warning)
-                {
-                    Messages.Add(failure.GetDescriptionText());
-                }
+                var messages = failure.GetSeverity() is FailureSeverity.Warning ? Warnings : Errors;
+                messages.Add(failure.GetDescriptionText());
             }
 
-            return Messages.Count == 0 ? FailureProcessingResult.Continue : FailureProcessingResult.ProceedWithRollBack;
+            return Errors.Count == 0 ? FailureProcessingResult.Continue : FailureProcessingResult.ProceedWithRollBack;
         }
     }
 }

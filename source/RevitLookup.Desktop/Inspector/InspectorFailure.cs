@@ -12,8 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Desktop.Inspector.Members;
 using StreamJsonRpc;
+using StreamJsonRpc.Protocol;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -27,14 +30,34 @@ internal sealed record InspectorFailure
     }
 
     /// <summary>
+    ///     Gets the <see cref="InspectorFailure" /> of a reading that a person canceled before the first response.
+    /// </summary>
+    public static InspectorFailure Canceled { get; } = new() { Title = "The reading was canceled" };
+
+    /// <summary>
+    ///     Gets the <see cref="InspectorFailure" /> of a deleted object.
+    /// </summary>
+    public static InspectorFailure ObjectDeleted { get; } = new() { Title = "The object is deleted", Reason = "Undo the deletion in Revit or select another object." };
+
+    /// <summary>
+    ///     Gets the <see cref="InspectorFailure" /> of a set whose objects are all deleted.
+    /// </summary>
+    public static InspectorFailure ObjectsDeleted { get; } = new() { Title = "The objects are deleted", Reason = "Undo the deletion in Revit or select other objects." };
+
+    /// <summary>
     ///     Gets the statement of the problem.
     /// </summary>
     public required string Title { get; init; }
 
     /// <summary>
-    ///     Gets the text that explains the problem.
+    ///     Gets the text that explains the problem, or an empty text if <see cref="Title" /> is sufficient.
     /// </summary>
-    public required string Reason { get; init; }
+    public string Reason { get; private init; } = string.Empty;
+
+    /// <summary>
+    ///     Gets the exception of Revit, or <see langword="null" /> if the reason is another one.
+    /// </summary>
+    public ErrorValue? Error { get; private init; }
 
     /// <summary>
     ///     Creates an <see cref="InspectorFailure" /> from the error of a request.
@@ -45,9 +68,15 @@ internal sealed record InspectorFailure
     {
         return (exception as RemoteRpcException)?.DeserializedErrorData switch
         {
-            ObjectDeletedError => new InspectorFailure { Title = "The object is deleted", Reason = "Undo the deletion in Revit or select another object." },
+            ObjectDeletedError => ObjectDeleted,
             DocumentClosedError => new InspectorFailure { Title = "The document is closed", Reason = "Open the document in Revit and select the object again." },
+            CommonErrorData { TypeName: { } typeName } error => Create(new ErrorValue(TypeName.Shorten(typeName), error.Message ?? string.Empty)),
             _ => new InspectorFailure { Title = "The reading of the object failed", Reason = exception.Message }
         };
+    }
+
+    private static InspectorFailure Create(ErrorValue error)
+    {
+        return new InspectorFailure { Title = "The reading of the object failed", Reason = error.Text, Error = error };
     }
 }

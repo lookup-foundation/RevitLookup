@@ -146,6 +146,17 @@ internal sealed partial class SectionLayout : ContentControl
     }
 
     /// <summary>
+    ///     Shows the island at the right.
+    /// </summary>
+    public void ShowDetails()
+    {
+        if (Details is not null)
+        {
+            SetCurrentValue(IsDetailsVisibleProperty, true);
+        }
+    }
+
+    /// <summary>
     ///     Moves the focus to the search of the section.
     /// </summary>
     public void FocusSearch()

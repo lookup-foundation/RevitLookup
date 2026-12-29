@@ -43,6 +43,7 @@ internal static class SessionsRegistration
 
             services.AddContract(client => client.Tree);
             services.AddContract(client => client.Inspection);
+            services.AddContract(client => client.Editing);
             services.AddContract(client => client.Selection);
             services.AddContract(client => client.Events);
             services.AddContract(client => client.Geometry);
@@ -51,6 +52,7 @@ internal static class SessionsRegistration
             services.AddContract(client => client.Updates);
 
             services.AddTransient<RevitRequests>();
+            services.AddSingleton<WaitTime>();
             services.AddSingleton<OpenObjects>();
             services.AddSingleton<ObjectDescriptions>();
 

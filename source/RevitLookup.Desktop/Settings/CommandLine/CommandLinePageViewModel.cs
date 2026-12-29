@@ -24,11 +24,6 @@ namespace RevitLookup.Desktop.Settings.CommandLine;
 /// <param name="terminalFolders">The folders in which a new terminal finds the command.</param>
 internal sealed partial class CommandLinePageViewModel(TerminalFolders terminalFolders) : SettingsPageViewModel
 {
-    /// <summary>
-    ///     The name of the program in a terminal.
-    /// </summary>
-    public const string ProgramName = "revitlookup";
-
     /// <inheritdoc />
     public override string Name => "Command Line";
 
@@ -73,6 +68,6 @@ internal sealed partial class CommandLinePageViewModel(TerminalFolders terminalF
     /// </summary>
     public void Refresh()
     {
-        IsInPath = terminalFolders.Contains(ProgramName);
+        IsInPath = terminalFolders.Contains(TerminalFolders.ProgramName);
     }
 }

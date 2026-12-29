@@ -44,7 +44,7 @@ internal sealed class ExplorerMenuTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(texts).IsEquivalentTo(["Open in New Window (Shift+Enter)", "", "Select in Revit (F6)", "Show in Revit (F7)", "", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(texts).IsEquivalentTo(["Open in New Window (Shift+Enter)", "", "Select in Revit (F6)", "Show in Revit (F7)", "Delete (Delete)", "", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
             await Assert.That(window.MenuTexts.Skip(texts.Count)).IsEquivalentTo(["Path", "C# Expression", "", "ID (Ctrl+C)", "Object Name", "JSON"], CollectionOrdering.Matching);
         }
     }
@@ -153,6 +153,33 @@ internal sealed class ExplorerMenuTests
             await Assert.That(page?.AbsoluteUri).IsEqualTo("https://www.revitapidocs.com/2027/b8ebbd5d-b4ec-e98d-f16c-edcca14f921d.htm");
             await Assert.That(extensionPage).IsNull();
             await Assert.That(handledKeys).IsEquivalentTo([true, false], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Press_F1AfterRefreshOfTree_OpensPageOfMarkedRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForObjectAsync(cancellationToken);
+        window.Click(window.Explorer.Tree.SelectedRows[0]);
+        await window.WaitForObjectAsync(cancellationToken);
+        var expectedPage = window.Explorer.FindDocumentation();
+        window.Press(PhysicalKey.F5);
+        await window.WaitAsync(() => !window.Explorer.LoadCommand.IsRunning && window.Explorer.Tree.SelectedRows is [{ Object: null }], cancellationToken);
+        var isHandled = false;
+        window.AddHandler(InputElement.KeyDownEvent, (_, eventArgs) => isHandled = eventArgs.Handled, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        // Act
+        window.Press(PhysicalKey.F1);
+        var page = await window.Explorer.FindDocumentationAsync();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isHandled).IsTrue();
+            await Assert.That(page).IsNotNull().And.IsEqualTo(expectedPage);
         }
     }
 

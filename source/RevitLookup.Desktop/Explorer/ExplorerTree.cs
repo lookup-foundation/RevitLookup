@@ -40,6 +40,11 @@ internal sealed class ExplorerTree : IDisposable
     private bool _isUpdating;
 
     /// <summary>
+    ///     The first level that the result of a search replaces, or <see langword="null" />.
+    /// </summary>
+    private SuspendedLevel? _suspendedLevel;
+
+    /// <summary>
     ///     Initializes a new instance of the <see cref="ExplorerTree" /> class.
     /// </summary>
     /// <param name="openObjects">The objects that the windows opened.</param>
@@ -66,6 +71,12 @@ internal sealed class ExplorerTree : IDisposable
     public event EventHandler? SelectionChanged;
 
     /// <summary>
+    ///     An event that is raised before a level receives other rows.
+    /// </summary>
+    /// <remarks>The control assigns its elements to other rows after the event.</remarks>
+    public event EventHandler? LevelReplacing;
+
+    /// <summary>
     ///     Gets the source of the control.
     /// </summary>
     public HierarchicalTreeDataGridSource<ExplorerRow> Source { get; }
@@ -86,6 +97,11 @@ internal sealed class ExplorerTree : IDisposable
     public bool HasFirstLevel => Root.TotalCount is not null;
 
     /// <summary>
+    ///     Gets or sets the vertical offset that the control had before a search, or <see langword="null" /> if the tree shows no result of a search.
+    /// </summary>
+    public double? SuspendedOffset { get; set; }
+
+    /// <summary>
     ///     Gets the state of each row in the first level.
     /// </summary>
     /// <value><see langword="true" /> for an expanded row.</value>
@@ -102,8 +118,9 @@ internal sealed class ExplorerTree : IDisposable
     ///     Adds pages of several levels.
     /// </summary>
     /// <param name="pages">The pages in any order. The tree becomes the owner of their objects.</param>
+    /// <param name="hasOtherRoots"><see langword="true" /> if the first level belongs to another grouping or to another search; <see langword="false" /> if it has the same rows after a change of the model.</param>
     /// <remarks>The tree ignores a page if it has no row above it.</remarks>
-    public void Apply(IReadOnlyList<LevelPage> pages)
+    public void Apply(IReadOnlyList<LevelPage> pages, bool hasOtherRoots)
     {
         var remainingPages = pages.ToList();
         var isChanged = true;
@@ -119,7 +136,7 @@ internal sealed class ExplorerTree : IDisposable
                 if ((page.ParentId is { } parentId ? parents.GetValueOrDefault(parentId) : Root) is { } parent && Contains(parent))
                 {
                     remainingPages.Remove(page);
-                    Apply(parent, page.Rows);
+                    Apply(parent, page.Rows, hasOtherRows: hasOtherRoots && parent == Root);
                     isChanged = true;
                 }
             }
@@ -133,19 +150,19 @@ internal sealed class ExplorerTree : IDisposable
     /// </summary>
     /// <param name="parent">The row above the level.</param>
     /// <param name="page">The page, or all rows of the first level. The tree becomes the owner of its objects.</param>
+    /// <param name="hasOtherRows"><see langword="true" /> to remove the previous rows of the other pages; otherwise, <see langword="false" />.</param>
     /// <remarks>
-    ///     <para>If the number of rows or their identifiers changed, the other pages of the level load again.</para>
+    ///     <para>If the number of rows or their identifiers changed, the other pages of the level show their previous rows until they load again.</para>
     ///     <para>If the page has fewer rows than requested, the tree removes the places without a row.</para>
     /// </remarks>
-    public void Apply(ExplorerRow parent, TreeRows page)
+    public void Apply(ExplorerRow parent, TreeRows page, bool hasOtherRows = false)
     {
         Update(() =>
         {
             var selectedRows = SelectedRows;
             var pageSize = Math.Max(ExplorerReader.PageSize, page.Rows.Count);
-            var places = FindPlaces(parent, page, pageSize);
-            var previousContent = GetContent(places ?? parent.Children);
-            places ??= ReplaceLevel(parent, page, pageSize);
+            var previousContent = GetContent(parent.Children);
+            var places = FindPlaces(parent, page, pageSize) ?? ReplaceLevel(parent, page, pageSize, hasOtherRows);
 
             for (var index = 0; index < page.Rows.Count; index++)
             {
@@ -159,7 +176,7 @@ internal sealed class ExplorerTree : IDisposable
 
             RestoreExpansions(parent);
             RestoreSelection(selectedRows);
-            Release(previousContent.Except<TreeRow>(GetContent(places.Take(page.Rows.Count)), ReferenceEqualityComparer.Instance));
+            Release(previousContent.Except<TreeRow>(GetContent(parent.Children), ReferenceEqualityComparer.Instance));
         });
     }
 
@@ -180,11 +197,68 @@ internal sealed class ExplorerTree : IDisposable
     }
 
     /// <summary>
+    ///     Removes the first level. The next call of <see cref="Resume" /> returns its rows and the state of the branches.
+    /// </summary>
+    /// <remarks>The caller then adds the result of a search.</remarks>
+    public void Suspend()
+    {
+        if (Root.TotalCount is { } totalCount)
+        {
+            _suspendedLevel = new SuspendedLevel(Root.Children, totalCount, _expansions.ToArray());
+            Root.Unload();
+        }
+    }
+
+    /// <summary>
+    ///     Replaces the result of a search with the rows that the tree had before it.
+    /// </summary>
+    /// <returns><see langword="true" /> if the tree has the previous rows; otherwise, <see langword="false" />.</returns>
+    public bool Resume()
+    {
+        if (_suspendedLevel is not { } level)
+        {
+            return false;
+        }
+
+        var previousContent = GetContent(Root.Children);
+        _suspendedLevel = null;
+        _expansions.Clear();
+
+        foreach (var (rowId, isExpanded) in level.Expansions)
+        {
+            _expansions[rowId] = isExpanded;
+        }
+
+        Update(() =>
+        {
+            ReplaceChildren(Root, level.Rows, level.TotalCount);
+            RestoreExpansions(Root);
+        });
+
+        Release(previousContent);
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Removes the rows that the tree had before a search.
+    /// </summary>
+    public void DiscardSuspendedRows()
+    {
+        if (_suspendedLevel is { } level)
+        {
+            _suspendedLevel = null;
+            SuspendedOffset = 0;
+            Release(GetContent(level.Rows));
+        }
+    }
+
+    /// <summary>
     ///     Marks the content of each row as outdated. A visible row with this mark is pending.
     /// </summary>
     public void Invalidate()
     {
-        foreach (var row in LoadedRows)
+        foreach (var row in LoadedRows.Concat(GetLoadedRows(_suspendedLevel?.Rows ?? [])))
         {
             row.IsOutdated = true;
         }
@@ -219,6 +293,21 @@ internal sealed class ExplorerTree : IDisposable
     public ExplorerRow? FindPendingRow()
     {
         return _visibleRows.FindLast(row => (!row.IsLoaded || row.IsOutdated) && (row.Parent != Root || Root.TotalCount is not null) && Contains(row));
+    }
+
+    /// <summary>
+    ///     Finds the pages below the first level that contain the visible rows with outdated content.
+    /// </summary>
+    /// <returns>The identifier of the row above each page and the place of a visible row in this page.</returns>
+    public IReadOnlyList<(string ParentId, int Index)> FindOutdatedPages()
+    {
+        return
+        [
+            .._visibleRows
+                .Where(row => row.IsOutdated && row.Parent != Root && Contains(row))
+                .Select(row => (row.Parent!.Content!.RowId, ExplorerReader.GetPageStart(row.Index)))
+                .Distinct()
+        ];
     }
 
     /// <summary>
@@ -309,6 +398,57 @@ internal sealed class ExplorerTree : IDisposable
     }
 
     /// <summary>
+    ///     Finds the place of a row among the rows of the expanded branches.
+    /// </summary>
+    /// <param name="row">The row.</param>
+    /// <returns>The place, or <see langword="null" /> if the tree doesn't contain the row or a branch above it is collapsed.</returns>
+    public int? FindPlace(ExplorerRow row)
+    {
+        return Contains(row) && Source.Rows.ModelIndexToRowIndex(GetPath(row)) is var place and >= 0 ? place : null;
+    }
+
+    /// <summary>
+    ///     Gets the place of the first selected row.
+    /// </summary>
+    /// <returns>The rows from the first level to the selected one, or an empty list if no row is selected.</returns>
+    public IReadOnlyList<RowPlace> GetSelectedPath()
+    {
+        var path = new Stack<RowPlace>();
+
+        for (var row = SelectedRows.FirstOrDefault(); row?.Parent is { } parent; row = parent)
+        {
+            path.Push(new RowPlace(row, Array.IndexOf(parent.Children, row)));
+        }
+
+        return [..path];
+    }
+
+    /// <summary>
+    ///     Finds the row that a person sees at a place after a change of the tree.
+    /// </summary>
+    /// <param name="path">The rows from the first level to the place.</param>
+    /// <returns>
+    ///     The last row of the path if the tree contains it; otherwise, the row at the same place of the first changed level or the last row of this level.
+    ///     If the level has no rows, the method returns the row above it, or <see langword="null" /> for an empty tree.
+    /// </returns>
+    public ExplorerRow? FindRow(IReadOnlyList<RowPlace> path)
+    {
+        var parent = Root;
+
+        foreach (var (row, index) in path)
+        {
+            if (!parent.Children.Contains(row))
+            {
+                return parent.Children.Length > 0 ? parent.Children[Math.Min(index, parent.Children.Length - 1)] : parent == Root ? null : parent;
+            }
+
+            parent = row;
+        }
+
+        return parent;
+    }
+
+    /// <summary>
     ///     Expands the branches above rows.
     /// </summary>
     /// <param name="rows">At least one row.</param>
@@ -357,6 +497,7 @@ internal sealed class ExplorerTree : IDisposable
     public void Dispose()
     {
         Release(GetContent(Root.Children));
+        DiscardSuspendedRows();
         Source.Dispose();
     }
 
@@ -429,26 +570,44 @@ internal sealed class ExplorerTree : IDisposable
     ///     Creates the places of a level. A row with the same identifier preserves its children.
     /// </summary>
     /// <returns>The places of the page.</returns>
-    private ExplorerRow[] ReplaceLevel(ExplorerRow parent, TreeRows page, int pageSize)
+    /// <remarks>The rows of the other pages are outdated. The change of the page moves the rows after it.</remarks>
+    private ExplorerRow[] ReplaceLevel(ExplorerRow parent, TreeRows page, int pageSize, bool hasOtherRows)
     {
         var loadedRows = parent.TotalCount is null ? [] : parent.Children.Where(row => row.IsLoaded).ToDictionary(row => row.Content!.RowId);
+        var pageRows = page.Rows.Select(row => loadedRows.Remove(row.RowId, out var loadedRow) ? loadedRow : null).ToArray();
+        var otherRows = hasOtherRows ? [] : loadedRows.Values.ToDictionary(row => row.Index);
+        var shift = page.TotalCount - parent.TotalCount.GetValueOrDefault();
         var children = new ExplorerRow[page.TotalCount];
 
         for (var index = 0; index < children.Length; index++)
         {
-            var pageIndex = index - page.Skip;
-            var loadedRow = pageIndex >= 0 && pageIndex < page.Rows.Count ? loadedRows.GetValueOrDefault(page.Rows[pageIndex].RowId) : null;
-            children[index] = loadedRow ?? new ExplorerRow(parent, index);
-            children[index].Index = index;
+            var row = index < page.Skip ? TakeOutdatedRow(index) : index - page.Skip < pageSize ? pageRows.ElementAtOrDefault(index - page.Skip) : TakeOutdatedRow(index - shift);
+            children[index] = row ?? new ExplorerRow(parent, index);
+        }
+
+        foreach (var (index, row) in children.Index())
+        {
+            row.Index = index;
         }
 
         ReplaceChildren(parent, children, page.TotalCount);
 
         return [..children.Skip(page.Skip).Take(pageSize)];
+
+        ExplorerRow? TakeOutdatedRow(int previousIndex)
+        {
+            if (otherRows.Remove(previousIndex, out var row))
+            {
+                row.IsOutdated = true;
+            }
+
+            return row;
+        }
     }
 
     private void ReplaceChildren(ExplorerRow parent, ExplorerRow[] children, int totalCount)
     {
+        LevelReplacing?.Invoke(this, EventArgs.Empty);
         parent.ReplaceChildren(children, totalCount);
 
         if (parent == Root)
@@ -485,12 +644,14 @@ internal sealed class ExplorerTree : IDisposable
         }
     }
 
-    // The control clears the selection if a level has other rows
+    // The control clears the selection if a level has other rows, and it preserves a removed row of a collapsed branch
     private void RestoreSelection(IReadOnlyList<ExplorerRow> selectedRows)
     {
-        if (selectedRows.Count > 0 && !SelectedRows.SequenceEqual(selectedRows))
+        ExplorerRow[] remainingRows = [..selectedRows.Where(Contains)];
+
+        if (!SelectedRows.SequenceEqual(remainingRows))
         {
-            Select(selectedRows.Where(Contains));
+            Select(remainingRows);
         }
     }
 
@@ -555,4 +716,12 @@ internal sealed class ExplorerTree : IDisposable
     {
         return [..GetLoadedRows(rows).Select(row => row.Content!)];
     }
+
+    /// <summary>
+    ///     Represents the first level that a search replaces.
+    /// </summary>
+    /// <param name="Rows">The rows with the levels below them.</param>
+    /// <param name="TotalCount">The number of rows that Revit has in the level.</param>
+    /// <param name="Expansions">The identifiers of the branches with their states.</param>
+    private sealed record SuspendedLevel(ExplorerRow[] Rows, int TotalCount, IReadOnlyList<KeyValuePair<string, bool>> Expansions);
 }

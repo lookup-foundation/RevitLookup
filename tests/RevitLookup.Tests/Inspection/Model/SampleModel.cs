@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
+using System.Globalization;
 using JetBrains.Annotations;
 using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection.Elements;
@@ -195,6 +196,11 @@ internal class SampleElement
     ///     Gets the parameters in the order of the Properties palette.
     /// </summary>
     internal List<SampleParameter> OrderedParameters { get; } = [];
+
+    /// <summary>
+    ///     Gets the elements that the document deletes together with this one.
+    /// </summary>
+    internal List<SampleElement> Dependents { get; } = [];
 }
 
 /// <summary>
@@ -241,6 +247,11 @@ internal sealed record SampleParameter(string Name, Func<object> Read)
     ///     Gets or initializes the GUID that a path contains, or <see langword="null" /> if the identifier or the name is sufficient.
     /// </summary>
     public Guid? Guid { get; init; }
+
+    /// <summary>
+    ///     Gets or sets the text that replaces the value of <see cref="Read" />, or <see langword="null" /> for a read-only parameter.
+    /// </summary>
+    public string? Text { get; set; }
 }
 
 /// <summary>
@@ -373,6 +384,15 @@ internal sealed class SampleWall : SampleElement
     public DayOfWeek ConstructionDay { get; set; } = DayOfWeek.Monday;
 
     /// <summary>
+    ///     Gets or sets the number of the layers. A wall has at least one layer.
+    /// </summary>
+    public int LayerCount
+    {
+        get;
+        set => field = value > 0 ? value : throw new InvalidOperationException("The wall requires a layer.");
+    } = 1;
+
+    /// <summary>
     ///     Gets the member that throws an exception.
     /// </summary>
     public string Material => throw new InvalidOperationException("The wall has no material.");
@@ -429,6 +449,18 @@ internal sealed class SampleWall : SampleElement
     public string DescribeSchedule(SampleDocument document, DayOfWeek day)
     {
         return $"{document.Id} {day}";
+    }
+
+    /// <summary>
+    ///     Returns the arguments that the call receives.
+    /// </summary>
+    /// <param name="note">The note, or <see langword="null" />.</param>
+    /// <param name="height">The height, or <see langword="null" />.</param>
+    /// <param name="day">The day.</param>
+    /// <returns>The arguments.</returns>
+    public string DescribeInspection(string? note = null, double? height = 3.28, DayOfWeek day = DayOfWeek.Friday)
+    {
+        return FormattableString.Invariant($"{note ?? "no note"}, {height?.ToString(CultureInfo.InvariantCulture) ?? "no height"}, {day}");
     }
 }
 

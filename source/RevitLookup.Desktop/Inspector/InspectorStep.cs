@@ -12,11 +12,16 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Editing;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
+using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -34,7 +39,9 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
 
     private readonly OpenObjects _openObjects;
     private readonly IReadOnlyList<string> _retainedIds;
+    private readonly TimeProvider _timeProvider;
     private bool _isComplete;
+    private bool _isFailureOutdated;
     private CancellationTokenSource? _loading;
     private TaskCompletionSource? _preparation;
     private Range _visibleRange;
@@ -44,9 +51,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// </summary>
     /// <param name="target">The content of the step.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
-    protected InspectorStep(InspectorTarget target, OpenObjects openObjects)
+    /// <param name="timeProvider">The clock that measures the delays.</param>
+    protected InspectorStep(InspectorTarget target, OpenObjects openObjects, TimeProvider timeProvider)
     {
         _openObjects = openObjects;
+        _timeProvider = timeProvider;
         _retainedIds = openObjects.Retain(target.ObjectIds);
         Target = target;
     }
@@ -60,6 +69,17 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     An event that is raised when the list scrolls to a row.
     /// </summary>
     public event EventHandler<InspectorRow>? RowRequested;
+
+    /// <summary>
+    ///     An event that is raised when a person continues in the pane at the right of the list.
+    /// </summary>
+    public event EventHandler? DetailsRequested;
+
+    /// <summary>
+    ///     An event that is raised when Revit rejects a change and the step has no place for the reason.
+    /// </summary>
+    /// <remarks>The argument is the reason, or <see langword="null" /> after a person changes the text again.</remarks>
+    public event EventHandler<string?>? ChangeRejected;
 
     /// <summary>
     ///     Gets the content of the step.
@@ -83,7 +103,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Gets or sets the text that filters the rows by their names and values.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    [NotifyPropertyChangedFor(nameof(IsEmpty), nameof(CanShowAll))]
     public partial string SearchText { get; set; } = string.Empty;
 
     /// <summary>
@@ -103,7 +123,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Gets the reason why the window can't show the content, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    [NotifyPropertyChangedFor(nameof(IsEmpty), nameof(CountText))]
     public partial InspectorFailure? Failure { get; private set; }
 
     /// <summary>
@@ -121,7 +141,12 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the content is known and no row corresponds to the filter.
     /// </summary>
-    public bool IsEmpty => IsLoaded && Failure is null && Rows.Count == 0;
+    public bool IsEmpty => HasList && Rows.Count == 0;
+
+    /// <summary>
+    ///     Gets a value indicating whether <see cref="ShowAll" /> can add rows to an empty list.
+    /// </summary>
+    public virtual bool CanShowAll => SearchText.Length > 0;
 
     /// <summary>
     ///     Gets a value indicating whether the list waits for its first rows.
@@ -160,12 +185,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public abstract string EmptyText { get; }
 
     /// <summary>
-    ///     Gets a value indicating whether <see cref="ShowAll" /> can add rows to an empty list.
-    /// </summary>
-    public virtual bool CanShowAll => true;
-
-    /// <summary>
-    ///     Gets the number of the rows without a filter, or an empty text if the list of the kinds shows it.
+    ///     Gets the number of the rows without a filter, or an empty text if the list of the kinds shows it or the number is unknown.
     /// </summary>
     public abstract string CountText { get; }
 
@@ -190,6 +210,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     protected bool IsLoaded { get; private set; }
 
     /// <summary>
+    ///     Gets a value indicating whether the step shows its rows, because Revit returned them and no <see cref="Failure" /> replaces them.
+    /// </summary>
+    protected bool HasList => IsLoaded && Failure is null;
+
+    /// <summary>
     ///     Gets a value indicating whether the step waits for the content.
     /// </summary>
     public bool IsLoading => _loading is not null;
@@ -198,6 +223,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Gets a value indicating whether the window shows the step.
     /// </summary>
     protected bool IsVisible => State is StepState.Open or StepState.Paused or StepState.Replaced;
+
+    /// <summary>
+    ///     Gets a value indicating whether a person sees the reason under the field of a rejected change.
+    /// </summary>
+    protected virtual bool HasVisibleReason => State is StepState.Open or StepState.Paused;
 
     /// <summary>
     ///     Gets the number of the rows that fit into the list.
@@ -282,12 +312,15 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     Reads the content again.
     /// </summary>
-    /// <remarks>The rows show their previous values until Revit returns the current ones.</remarks>
+    /// <remarks>
+    ///     The rows show their previous values until Revit returns the current ones.
+    ///     The previous <see cref="Failure" /> remains until the response, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.
+    /// </remarks>
     public void Refresh()
     {
         Stop();
         _isComplete = false;
-        Failure = null;
+        _isFailureOutdated = Failure is not null;
         IsOutdated = false;
         MarkUnread();
         _ = LoadAsync();
@@ -387,6 +420,14 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Shows the pane at the right of the list.
+    /// </summary>
+    public void RequestDetails()
+    {
+        DetailsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
     ///     Selects the texts that a person can copy from the selected rows.
     /// </summary>
     /// <param name="objects">The result of <see cref="DescribeSelectionAsync" />, or an empty list if Revit hasn't returned it.</param>
@@ -478,6 +519,21 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Cancels the requests by the decision of a person.
+    /// </summary>
+    /// <remarks>If the content is unknown, <see cref="Failure" /> replaces the list.</remarks>
+    protected void CancelReading()
+    {
+        Stop();
+
+        if (!IsLoaded)
+        {
+            Failure ??= InspectorFailure.Canceled;
+            CompletePreparation();
+        }
+    }
+
+    /// <summary>
     ///     Marks the content as known.
     /// </summary>
     protected void CompleteLoading()
@@ -523,12 +579,46 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Shows an error in place of the list.
     /// </summary>
     /// <param name="exception">The error of the request.</param>
+    /// <remarks>The method ignores the end of the connection, because the window closes together with it.</remarks>
     protected void Fail(Exception exception)
+    {
+        if (exception is ConnectionLostException or ObjectDisposedException)
+        {
+            Stop();
+            return;
+        }
+
+        Fail(InspectorFailure.Create(exception));
+    }
+
+    /// <summary>
+    ///     Shows a reason in place of the list.
+    /// </summary>
+    /// <param name="failure">The reason.</param>
+    protected void Fail(InspectorFailure failure)
     {
         Stop();
         Status = string.Empty;
-        Failure = InspectorFailure.Create(exception);
+        _isFailureOutdated = false;
+        Failure = failure;
         CompletePreparation();
+    }
+
+    /// <summary>
+    ///     Creates the field that changes a value.
+    /// </summary>
+    /// <param name="member">The member with the current value.</param>
+    /// <param name="text">The text that writes the current value again, or <see langword="null" /> if the objects have different values.</param>
+    /// <param name="placeholder">The text of the empty field.</param>
+    /// <param name="write">The function that writes the new text to the model.</param>
+    /// <returns>The field.</returns>
+    protected ValueEditor CreateEditor(InspectedMember member, string? text, string? placeholder, Func<string, CancellationToken, Task> write)
+    {
+        var editor = new ValueEditor(write) { Name = member.DisplayName, InitialText = text, Options = member.EditedOptions, Placeholder = placeholder };
+        editor.ErrorsChanged += OnEditorErrorsChanged;
+        editor.Failed += (_, exception) => Fail(exception);
+
+        return editor;
     }
 
     /// <summary>
@@ -543,6 +633,8 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         }
 
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(CanShowAll));
+        OnPropertyChanged(nameof(EmptyText));
     }
 
     /// <summary>
@@ -567,6 +659,14 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     protected IReadOnlyList<TRow> GetSelectedRows<TRow>() where TRow : InspectorRow
     {
         return SelectedRow is TRow ? SelectedRows.OfType<TRow>().ToArray() : [];
+    }
+
+    private void OnEditorErrorsChanged(object? sender, DataErrorsChangedEventArgs eventArgs)
+    {
+        if (!HasVisibleReason)
+        {
+            ChangeRejected?.Invoke(this, ((ValueEditor)sender!).Error);
+        }
     }
 
     partial void OnSelectedRowChanged(InspectorRow? value)
@@ -616,7 +716,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         Arrange();
 
-        if (!_isComplete && Failure is null && !IsLoading)
+        if (!_isComplete && (Failure is null || _isFailureOutdated) && !IsLoading)
         {
             _ = LoadAsync();
         }
@@ -632,10 +732,20 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         using var loading = new CancellationTokenSource();
         SetLoading(loading);
 
+        if (_isFailureOutdated)
+        {
+            _ = RemoveOutdatedFailureAsync(loading.Token);
+        }
+
         try
         {
             await LoadAsync(loading.Token);
             _isComplete = !loading.IsCancellationRequested;
+
+            if (_isComplete)
+            {
+                RemoveOutdatedFailure();
+            }
         }
         catch (OperationCanceledException) when (loading.IsCancellationRequested)
         {
@@ -653,6 +763,25 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         {
             SetLoading(null);
             CompletePreparation();
+        }
+    }
+
+    private async Task RemoveOutdatedFailureAsync(CancellationToken cancellationToken)
+    {
+        await Task.Delay(InspectorViewModel.ReplacementDelay, _timeProvider, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            RemoveOutdatedFailure();
+        }
+    }
+
+    private void RemoveOutdatedFailure()
+    {
+        if (_isFailureOutdated)
+        {
+            _isFailureOutdated = false;
+            Failure = null;
         }
     }
 

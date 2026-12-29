@@ -53,13 +53,21 @@
                                     AutomationProperties.LiveSetting="Polite"
                                     Text="{Binding Update.Title}"
                                     TextWrapping="Wrap" />
-                                <TextBlock
-                                    x:Name="UpdateDescription"
-                                    Classes="secondary"
-                                    Theme="{StaticResource CaptionTextBlockStyle}"
-                                    IsVisible="{Binding Update.Description, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                    Text="{Binding Update.Description}"
-                                    TextWrapping="Wrap" />
+                                <!-- The card has the same height before, during, and after a check -->
+                                <Panel>
+                                    <TextBlock
+                                        x:Name="UpdateDescription"
+                                        Classes="secondary"
+                                        Theme="{StaticResource CaptionTextBlockStyle}"
+                                        Text="{Binding Update.Description}"
+                                        TextWrapping="Wrap" />
+                                    <ProgressBar
+                                        x:Name="CheckProgress"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="{Binding Update.Title}"
+                                        IsIndeterminate="True"
+                                        IsVisible="{Binding Update.IsChecking}" />
+                                </Panel>
                             </StackPanel>
                             <ProgressBar
                                 AutomationProperties.Name="{Binding Update.Title}"

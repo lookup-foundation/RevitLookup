@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
+    xmlns:editing="using:RevitLookup.Desktop.Inspector.Editing"
     xmlns:items="using:RevitLookup.Desktop.Inspector.Items"
     xmlns:table="using:RevitLookup.Desktop.Inspector.Comparison.Table"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -26,6 +27,13 @@
         </Style>
         <Style Selector="table|ComparedCell">
             <Setter Property="Margin" Value="12,0,8,0" />
+        </Style>
+        <Style Selector="table|ComparedCell > editing|ValueEditorView">
+            <Setter Property="Padding" Value="0,3" />
+        </Style>
+        <!-- The rows have one height, therefore an icon in the field replaces the text under it -->
+        <Style Selector="editing|ValueEditorView TextBox /template/ DataValidationErrors, editing|ValueEditorView ComboBox /template/ DataValidationErrors">
+            <Setter Property="Theme" Value="{DynamicResource TooltipDataValidationErrors}" />
         </Style>
         <Style Selector="Button.name">
             <Setter Property="Padding" Value="0" />
@@ -90,6 +98,7 @@
                                         Classes="muted"
                                         Grid.Column="1"
                                         Text="{Binding Content, Converter={x:Static values:ContentConverters.Item}}" />
+                                    <ContentControl Grid.Column="1" Content="{Binding Content.Failure.Error}" />
                                 </Grid>
                             </Panel>
                         </DataTemplate>

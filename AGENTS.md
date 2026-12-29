@@ -28,6 +28,8 @@ The window and the command line are separate processes that exchange data with t
 * The launcher starts the command lines of other releases. It exchanges with them only their commands, their exit codes, and the JSON of `session list`.
 * Add a command or an option in the commit that implements its behavior.
 * Every type of the add-in and the descriptors compiles for every supported version of Revit.
+* `RevitDescriptors` is the only public type of `RevitLookup.Descriptors`. Every other type is internal.
+* Each C# example in the readme of `RevitLookup.Descriptors` is code of `RevitLookup.Descriptors.Sample`.
 
 ## Code
 
@@ -75,6 +77,7 @@ Never change the following identifiers:
 | Files of a release     | `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi`. The released version finds its update by these names                 |
 | Version                | The major number is the version of Revit. `Versions` in [build/appsettings.json](build/appsettings.json) lists the last released versions              |
 | Packages of WinGet     | `LookupFoundation.RevitLookup.<version of Revit>`                                                                                                      |
+| Package of NuGet       | `RevitLookup.Descriptors` for every version of Revit. The major number of its version is the version of Revit                                          |
 | Folder of the settings | `%AppData%\LookupFoundation\RevitLookup\<version of Revit>\Settings`                                                                                   |
 | Previous settings      | `%AppData%\RevitLookup\<version of Revit>\Settings`. The first start of the new version reads the settings of the installed one from it                |
 
@@ -87,7 +90,7 @@ Never change the following identifiers:
 ## Repository map
 
 * `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, the commands that require the interface of Revit, and the geometry in the views.
-* `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects.
+* `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects, and the NuGet package with this library.
 * `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the folder of the settings and the logs, the environment of the build, the registration of a Revit in the background process, the check, the download, and the wait of the update, and the load context of a script.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process with the releases of GitHub, and the MCP server.
@@ -97,10 +100,11 @@ Never change the following identifiers:
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages and of the custom actions.
 * `installer/Installer.Msi.CustomActions` — the library that Windows Installer calls to check the open Revit and to end the processes of the installed add-in.
 * `installer/Installer.Updater` — the program that installs a downloaded update after the last Revit of its version closes.
-* `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, the types and the commands that the descriptors describe, and the identifiers that the add-in finds in `RevitAPI.dll`.
+* `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, the types and the commands that the descriptors describe, the public API and the package of the descriptors, and the identifiers that the add-in finds in `RevitAPI.dll`.
 * `tests/RevitLookup.Tests` — the logic of the add-in that does not call the Revit API: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the geometry in the views, the events, the scripts, the requests for the window, and the settings of the ribbon.
 * `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree and of the vertices of a mesh without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
+* `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
 * `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the selection of the version of Revit, and the real executables of the command line and the launcher.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the geometry, the events, the profiler, the keys, the themes, the settings, and the place of the window.
@@ -118,4 +122,4 @@ Never change the following identifiers:
 * Build every project: `dotnet build`. For another version of Revit, add `-c Debug.R##`, where `R27` is Revit 2027.
 * Test: `dotnet test`.
 * Before a push, compile every version of Revit and run the tests: `dotnet run --project build -c Release -- compile test`.
-* Create the installers and the Autodesk bundle on Windows: `dotnet run --project build -c Release -- pack`.
+* Create the installers, the Autodesk bundle, and the NuGet packages on Windows: `dotnet run --project build -c Release -- pack`.

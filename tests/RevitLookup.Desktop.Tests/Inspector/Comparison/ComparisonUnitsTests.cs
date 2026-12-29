@@ -316,14 +316,13 @@ internal sealed partial class ComparisonUnitsTests
         return window.Comparison.Rows.OfType<ChartCard>().First(card => card.Name == name).Summary;
     }
 
-    // The table shows a number and its unit side by side
     private static string ReadContent(MainWindow window)
     {
         return window.Inspector.Comparison.Layout switch
         {
-            ComparisonLayout.Table => string.Join("; ", window.FindVisible<ObjectTableView>().SelectMany(table => window.FindVisible<TextBlock>().Where(text => window.GetPlace(table).Contains(window.GetPlace(text).Center))).Select(text => text.Text)),
+            ComparisonLayout.Table => string.Join("; ", window.FindVisible<ObjectTableView>().SelectMany(table => window.FindVisible<TextBlock>().Where(text => window.GetPlace(table).Contains(window.GetPlace(text).Center))).Select(text => text.VisibleText)),
             ComparisonLayout.Charts => string.Join("; ", window.FindVisible<ChartCardView>().Select(view => ((ChartCard)view.DataContext!).Summary).SelectMany(ReadCard)),
-            _ => string.Join("; ", window.RowList.FindVisible<TextBlock>().Select(text => text.Text))
+            _ => string.Join("; ", window.RowList.FindVisible<TextBlock>().Select(text => text.VisibleText))
         };
     }
 

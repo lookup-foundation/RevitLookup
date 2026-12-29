@@ -14,6 +14,7 @@
 
 using System.Text;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
 
 namespace RevitLookup.Desktop.Settings.Mcp.Clients;
@@ -22,8 +23,9 @@ namespace RevitLookup.Desktop.Settings.Mcp.Clients;
 ///     Represents the settings files of the AI clients on this computer.
 /// </summary>
 /// <param name="folders">The folders with the settings of the clients.</param>
+/// <param name="terminalFolders">The folders in which a client finds the command <c>revitlookup</c>.</param>
 /// <param name="logger">The logger of the changes.</param>
-internal sealed partial class AiClientSettings(AiClientFolders folders, ILogger<AiClientSettings> logger)
+internal sealed partial class AiClientSettings(AiClientFolders folders, TerminalFolders terminalFolders, ILogger<AiClientSettings> logger)
 {
     // A replacement of invalid bytes changes the settings of another server
     private static readonly UTF8Encoding StrictEncoding = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
@@ -44,7 +46,7 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, ILogger<
         return Run(client, path => client.Format.Read(ReadText(path).Text) switch
         {
             null => AiClientState.NotConfigured,
-            { } entry when entry.IsSameServer(ServerEntry.Installed) => AiClientState.Configured,
+            { } entry when entry.IsSameServer(ServerEntry.Installed) || IsCommand(entry) => AiClientState.Configured,
             _ => AiClientState.Outdated
         });
     }
@@ -69,6 +71,19 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, ILogger<
     {
         Change(client, static (format, text) => format.Remove(text));
         LogRemoved(logger, client.Name);
+    }
+
+    /// <summary>
+    ///     Determines whether an entry starts the server with the command that all installed versions share.
+    /// </summary>
+    private bool IsCommand(ServerEntry entry)
+    {
+        if (!TerminalFolders.ProgramName.Equals(Path.GetFileNameWithoutExtension(entry.Command), StringComparison.OrdinalIgnoreCase) || !entry.Arguments.SequenceEqual(ServerEntry.Installed.Arguments))
+        {
+            return false;
+        }
+
+        return Path.IsPathFullyQualified(entry.Command!) ? File.Exists(entry.Command) : terminalFolders.Contains(TerminalFolders.ProgramName);
     }
 
     private void Change(AiClient client, Func<IClientFormat, string, string> change)

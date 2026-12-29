@@ -55,6 +55,7 @@ internal sealed class ShortcutsPageViewModel : SettingsPageViewModel
         new("Members",
         [
             new Shortcut("Open the value or evaluate the method", "Enter"),
+            new Shortcut("Edit the value", "F2"),
             new Shortcut("Go back to the previous object", "Backspace"),
             new Shortcut("Read the values again", "F5"),
             new Shortcut("Evaluate the selected member again", "F8"),
@@ -66,6 +67,7 @@ internal sealed class ShortcutsPageViewModel : SettingsPageViewModel
         [
             new Shortcut("Select the element in Revit", "F6"),
             new Shortcut("Show the element in Revit", "F7"),
+            new Shortcut("Delete the element", "Delete"),
             new Shortcut("Copy the ID in the tree", "Ctrl+C"),
             new Shortcut("Select several objects in the tree", "Ctrl+Click"),
             new Shortcut("Expand and collapse a branch", "Right and Left")

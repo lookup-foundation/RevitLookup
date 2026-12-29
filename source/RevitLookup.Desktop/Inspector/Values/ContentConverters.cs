@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Data.Converters;
-using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 
@@ -26,9 +25,9 @@ namespace RevitLookup.Desktop.Inspector.Values;
 internal static class ContentConverters
 {
     /// <summary>
-    ///     Gets the converter from the content of a member.
+    ///     Gets the converter from the content of a member to its value or to the field that changes it.
     /// </summary>
-    public static IValueConverter Member { get; } = new FuncValueConverter<MemberContent, FormattedValue?>(content => content is null ? null : ValueFormatter.Format(content));
+    public static IValueConverter Member { get; } = new FuncValueConverter<MemberContent, object?>(content => content is null ? null : content.Editor ?? (object)ValueFormatter.Format(content));
 
     /// <summary>
     ///     Gets the converter from the content of an item to its description.

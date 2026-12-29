@@ -44,6 +44,12 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions
     public partial IReadOnlyList<ComparedRow> AvailableColumns { get; private set; } = [];
 
     /// <summary>
+    ///     Gets or sets the object whose cell shows the field that changes the values of the selected objects, or <see langword="null" />.
+    /// </summary>
+    [ObservableProperty]
+    public partial ItemRow? EditedRow { get; set; }
+
+    /// <summary>
     ///     Gets the order of the objects, or <see langword="null" /> for the order of the set.
     /// </summary>
     public RowOrder? Order { get; private set; }

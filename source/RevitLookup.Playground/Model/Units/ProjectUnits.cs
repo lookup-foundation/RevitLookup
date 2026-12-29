@@ -106,20 +106,34 @@ internal sealed class ProjectUnits
     /// <summary>
     ///     Reads a quantity.
     /// </summary>
-    /// <param name="text">The text of a person. The symbol of the unit is optional.</param>
+    /// <param name="text">The text of a person. A text without a symbol has the unit of the project.</param>
     /// <param name="kind">The kind of the quantity.</param>
     /// <param name="quantity">When this method returns, contains the quantity if the text is a number.</param>
     /// <returns><see langword="true" /> if the text is a number; otherwise, <see langword="false" />.</returns>
     public bool TryParse(string text, QuantityKind kind, [NotNullWhen(true)] out SampleQuantity? quantity)
     {
-        var unit = GetUnit(kind);
+        foreach (var unit in new[] { this, Metric, Imperial }.Select(units => units.GetUnit(kind)))
+        {
+            if (TryParse(text, unit) is { } value)
+            {
+                quantity = new SampleQuantity(unit.ToInternal(value), kind);
+
+                return true;
+            }
+        }
+
+        quantity = null;
+
+        return false;
+    }
+
+    private static double? TryParse(string text, DisplayUnit unit)
+    {
         var isParsed = unit.Symbol is { } symbol
             ? double.TryParse(text.EndsWith(symbol, StringComparison.Ordinal) ? text[..^symbol.Length] : text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
             : FeetInchNotation.TryParse(text, out value);
 
-        quantity = isParsed ? new SampleQuantity(unit.ToInternal(value), kind) : null;
-
-        return isParsed;
+        return isParsed ? value : null;
     }
 
     // An angle has no space before its sign, as in the add-in

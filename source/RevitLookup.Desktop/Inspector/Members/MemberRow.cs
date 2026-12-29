@@ -16,7 +16,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Calls;
 using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Members;
@@ -29,6 +31,7 @@ internal sealed partial class MemberRow : DeclaredRow
     private readonly MembersStep _step;
     private Task<string?>? _completeText;
     private string? _lastText;
+    private string? _originalText;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberRow" /> class.
@@ -46,9 +49,16 @@ internal sealed partial class MemberRow : DeclaredRow
     ///     Gets the member with its last value.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Content), nameof(IsPending), nameof(CanOpen), nameof(CanEvaluate))]
+    [NotifyPropertyChangedFor(nameof(Content), nameof(IsPending), nameof(CanOpen), nameof(CanEvaluate), nameof(CanEdit))]
     [NotifyCanExecuteChangedFor(nameof(OpenCommand), nameof(EvaluateCommand))]
     public partial InspectedMember Member { get; private set; }
+
+    /// <summary>
+    ///     Gets the field that changes the value, or <see langword="null" />.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Content), nameof(CanEdit))]
+    public partial ValueEditor? Editor { get; private set; }
 
     /// <summary>
     ///     Gets the value before the last reading if it was different, or <see langword="null" />.
@@ -65,7 +75,7 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <summary>
     ///     Gets the member and the command that opens its value.
     /// </summary>
-    public MemberContent Content => new(Member, OpenCommand, _step.DecimalDigitCount);
+    public MemberContent Content => new(Member, OpenCommand, _step.DecimalDigitCount) { Editor = Editor, IsTransactionRequired = IsTransactionRequired };
 
     /// <summary>
     ///     Gets a value indicating whether Revit hasn't returned the value.
@@ -81,15 +91,42 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <remarks>The property <c>Parameters</c> of an element opens its parameters. The list contains only the pinned ones.</remarks>
     public override bool IsInAllMembers => IsPinned || !IsParameter;
 
+    /// <inheritdoc />
+    public override bool CanEdit => Editor is null && Member.HasEditedText;
+
+    /// <inheritdoc />
+    public override bool CanRestore => _originalText is not null && Member.HasEditedText && Member.EditedText != _originalText;
+
     /// <summary>
     ///     Gets a value indicating whether the member waits for a person.
     /// </summary>
     public bool CanEvaluate => Member.State is MemberState.Deferred;
 
     /// <summary>
-    ///     Gets a value indicating whether Revit can evaluate the member without arguments.
+    ///     Gets a value indicating whether Revit rejected the last evaluation outside a transaction.
     /// </summary>
-    public bool CanRepeat => Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
+    public bool IsTransactionRequired { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether a person assigns the arguments of the member.
+    /// </summary>
+    /// <remarks>A property without a getter has the state <see cref="MemberState.ArgumentsRequired" /> and no parameters.</remarks>
+    public bool HasArguments => Declaration is { State: MemberState.ArgumentsRequired, HasParameters: true };
+
+    /// <summary>
+    ///     Gets a value indicating whether the member waits for its first arguments.
+    /// </summary>
+    public bool RequiresArguments => HasArguments && Member.State is MemberState.ArgumentsRequired;
+
+    /// <summary>
+    ///     Gets a value indicating whether a person can evaluate the member at any time.
+    /// </summary>
+    public bool CanRepeat => RequiresArguments || Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
+
+    /// <summary>
+    ///     Gets the arguments and the transaction of the evaluation, or <see langword="null" /> if Revit reads the member itself.
+    /// </summary>
+    public MemberCall? Call => HasArguments || Declaration.State is MemberState.Deferred || CanEvaluate ? field ??= new MemberCall(_step, this) : null;
 
     /// <summary>
     ///     Gets a value indicating whether the value is an object that has no identifier and opens by its path.
@@ -138,7 +175,19 @@ internal sealed partial class MemberRow : DeclaredRow
     }
 
     /// <summary>
-    ///     Shows the member after a reading or an evaluation.
+    ///     Shows the member after an evaluation.
+    /// </summary>
+    /// <param name="member">The member with its value, its exception, or the state <see cref="MemberState.Deferred" /> if Revit requires a transaction.</param>
+    /// <returns>The identifier of the replaced value, or <see langword="null" />.</returns>
+    public string? ShowEvaluated(InspectedMember member)
+    {
+        IsTransactionRequired = member.State is MemberState.Deferred;
+
+        return Show(member);
+    }
+
+    /// <summary>
+    ///     Shows the member after a reading.
     /// </summary>
     /// <param name="member">The member with its value or its exception.</param>
     /// <returns>The identifier of the replaced value, or <see langword="null" />.</returns>
@@ -159,6 +208,41 @@ internal sealed partial class MemberRow : DeclaredRow
     }
 
     /// <summary>
+    ///     Shows the member after a change.
+    /// </summary>
+    /// <param name="member">The member with the new value.</param>
+    /// <param name="previousText">The text that writes the previous value again, or <see langword="null" /> if the value has no such text.</param>
+    /// <returns>The identifier of the replaced value, or <see langword="null" />.</returns>
+    public string? ShowChange(InspectedMember member, string? previousText)
+    {
+        _originalText ??= previousText;
+
+        return Show(member);
+    }
+
+    /// <summary>
+    ///     Shows the field in place of the value until a person completes the change.
+    /// </summary>
+    /// <param name="editor">The field.</param>
+    public void Show(ValueEditor editor)
+    {
+        Editor = editor;
+        editor.Closed += (_, _) => Editor = null;
+    }
+
+    /// <inheritdoc />
+    public override Task EditAsync()
+    {
+        return _step.EditAsync(this);
+    }
+
+    /// <inheritdoc />
+    public override Task RestoreAsync()
+    {
+        return CanRestore ? _step.WriteAsync(this, _originalText!, previousText: null, CancellationToken.None) : Task.CompletedTask;
+    }
+
+    /// <summary>
     ///     Marks the value as unread.
     /// </summary>
     /// <returns>The identifier of the removed value, or <see langword="null" />.</returns>
@@ -175,6 +259,7 @@ internal sealed partial class MemberRow : DeclaredRow
         }
 
         var removedId = Member.Value?.ObjectId;
+        IsTransactionRequired = false;
         Member = Declaration;
         PreviousText = null;
         _lastText = null;
@@ -191,7 +276,7 @@ internal sealed partial class MemberRow : DeclaredRow
 
         if (IsPending)
         {
-            Member = Declaration with { State = MemberState.Deferred };
+            Member = HasArguments ? Declaration : Declaration with { State = MemberState.Deferred };
         }
     }
 
@@ -202,6 +287,7 @@ internal sealed partial class MemberRow : DeclaredRow
     public string? ShowEvaluation()
     {
         var removedId = Member.Value?.ObjectId;
+        IsTransactionRequired = false;
         Member = Declaration with { State = MemberState.Pending };
 
         return removedId;
@@ -258,18 +344,41 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <summary>
     ///     Evaluates the member in a transaction.
     /// </summary>
+    /// <remarks>If the member waits for its first arguments, the fields appear with the selected transaction.</remarks>
     public void EvaluateInTransaction()
     {
-        _ = _step.EvaluateAsync(this, isInTransaction: true);
+        if (RequiresArguments)
+        {
+            Call!.IsInTransaction = true;
+        }
+
+        Evaluate(isInTransaction: true);
     }
 
     /// <summary>
     ///     Evaluates the member.
     /// </summary>
+    /// <remarks>The transaction depends on <see cref="MemberCall.IsInTransaction" />.</remarks>
     [RelayCommand(CanExecute = nameof(CanRepeat))]
     private void Evaluate()
     {
-        _ = _step.EvaluateAsync(this, isInTransaction: false);
+        Evaluate(Call is { IsInTransaction: true });
+    }
+
+    private void Evaluate(bool isInTransaction)
+    {
+        if (RequiresArguments)
+        {
+            _step.RequestArguments(this);
+        }
+        else if (Call is null || Call.Validate())
+        {
+            _ = _step.EvaluateAsync(this, isInTransaction);
+        }
+        else
+        {
+            _step.RequestDetails();
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanOpen))]

@@ -107,7 +107,6 @@ internal sealed class ProjectUnitsTests
     [Arguments("-")]
     [Arguments("tall")]
     [Arguments("1/0\"")]
-    [Arguments("12 mm")]
     public async Task TryParse_OtherTextInImperialUnits_ReturnsFalse(string text)
     {
         // Act
@@ -115,5 +114,18 @@ internal sealed class ProjectUnitsTests
 
         // Assert
         await Assert.That((isParsed, quantity)).IsEqualTo((false, null));
+    }
+
+    [Test]
+    [Arguments("304.8 mm", 1.0)]
+    [Arguments("2' 6\"", 2.5)]
+    public async Task TryParse_UnitOfText_ReplacesUnitOfProject(string text, double expectedFeet)
+    {
+        // Act
+        var lengths = new[] { ProjectUnits.Metric, ProjectUnits.Imperial }.Select(units => units.TryParse(text, QuantityKind.Length, out var quantity) ? quantity.Value.InternalValue : double.NaN).ToArray();
+
+        // Assert
+        await Assert.That(lengths[0]).IsEqualTo(expectedFeet).Within(1e-12);
+        await Assert.That(lengths[1]).IsEqualTo(expectedFeet).Within(1e-12);
     }
 }

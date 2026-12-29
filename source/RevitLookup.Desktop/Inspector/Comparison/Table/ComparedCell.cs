@@ -19,6 +19,7 @@ using Avalonia.Layout;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
@@ -84,11 +85,26 @@ internal sealed class ComparedCell : Decorator
         Update();
     }
 
+    // A reading in the background updates the cells, and the field preserves the text of the person
+    private void ShowEditor(ValueEditor editor)
+    {
+        if (Child is not ValueEditorView view || view.DataContext != editor)
+        {
+            Child = new ValueEditorView { DataContext = editor };
+        }
+    }
+
     private void ShowValue()
     {
         if (DataContext is not ItemRow row)
         {
             Child = null;
+            return;
+        }
+
+        if (Member.Editor is { } editor && _column.Step.Table.EditedRow == row)
+        {
+            ShowEditor(editor);
             return;
         }
 

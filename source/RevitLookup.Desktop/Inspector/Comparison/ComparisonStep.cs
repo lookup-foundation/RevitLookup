@@ -12,15 +12,21 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
+using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
@@ -98,7 +104,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="session">The connection with Revit.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
-    public ComparisonStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, ComparisonOptions comparisonOptions, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects)
+    public ComparisonStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, ComparisonOptions comparisonOptions, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
     {
         _objectReader = objectReader;
         _openObjects = openObjects;
@@ -174,6 +180,11 @@ internal sealed partial class ComparisonStep : InspectorStep
     public partial bool CanReadAll { get; private set; }
 
     /// <summary>
+    ///     Gets the number of the objects that Revit can't return.
+    /// </summary>
+    public int UnreadableCount => _rows.Count(static row => row.Failure is not null);
+
+    /// <summary>
     ///     Gets the number of digits after the point that the settings select, or <see langword="null" /> for all digits.
     /// </summary>
     public int? DecimalDigitCount => _generalSettings.Current.DecimalDigitCount;
@@ -184,13 +195,13 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     public override string EmptyText => Layout switch
     {
-        ComparisonLayout.Table => "No objects found",
+        ComparisonLayout.Table => CanShowAll ? "No objects found" : "No items",
         ComparisonLayout.Charts => "Nothing to show",
         _ => _options.SelectedKind.EmptyText
     };
 
     /// <inheritdoc />
-    public override bool CanShowAll => SearchText.Length > 0 || _options.SelectedKind != _options.Kinds[0] || Layout is ComparisonLayout.List;
+    public override bool CanShowAll => SearchText.Length > 0 || _options.SelectedKind != _options.Kinds[0] || Layout is ComparisonLayout.List && !_comparisonOptions.HasCommonValues;
 
     /// <inheritdoc />
     public override string CountText => string.Empty;
@@ -202,6 +213,10 @@ internal sealed partial class ComparisonStep : InspectorStep
     public override bool HasOutdatedQuantities => _hasOutdatedQuantities;
 
     /// <inheritdoc />
+    /// <remarks>A row of the table has a fixed height.</remarks>
+    protected override bool HasVisibleReason => base.HasVisibleReason && Layout is not ComparisonLayout.Table;
+
+    /// <inheritdoc />
     /// <remarks>The window waits for all values of a small set, because the first ones describe only a part of it.</remarks>
     protected override bool HasUnreadVisibleRows => _reader.HasUnreadRows || _reader.HasUnreadVisibleRows;
 
@@ -210,16 +225,8 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         UpdatePins();
 
-        var members = _members.Where(member => _options.Contains(member) && IsInLayout(member)).ToArray();
-
-        // The window shows the numbers of the previous object until Revit returns the first values
-        if (IsVisible && IsLoaded)
-        {
-            foreach (var kind in _options.Kinds)
-            {
-                kind.Count = members.Count(kind.Contains);
-            }
-        }
+        var members = GetListedMembers();
+        UpdateCounts(members);
 
         var groups = new MemberArrangement(_options, _options.SelectedKind, _pinnedMembers.Current).CreateGroups(members.Where(_options.SelectedKind.Contains).ToArray()).ToArray();
         ComparedRow[] arrangedMembers = [..groups.SelectMany(group => group.Members)];
@@ -252,6 +259,12 @@ internal sealed partial class ComparisonStep : InspectorStep
     public void ChangeLayout()
     {
         var wasObjectSearch = _isObjectSearch;
+
+        foreach (var member in _members)
+        {
+            member.Editor?.Cancel();
+        }
+
         _isObjectSearch = Layout is ComparisonLayout.Table;
         SelectedRow = null;
         _overview = null;
@@ -302,8 +315,19 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     public override void Cancel()
     {
-        ReadQueue([.._queue.Where(static row => !row.IsUnread)]);
         _isReadingAll = false;
+
+        // The response to the active request would replace the complete previous values
+        if (_reader.Comparison.ReadCount == 0)
+        {
+            ReadQueue([]);
+            _updates.Stop();
+            CancelReading();
+            UpdateStatus();
+            return;
+        }
+
+        ReadQueue([.._queue.Where(static row => !row.IsUnread)]);
 
         // A person sees the values that arrived before the cancellation
         _updates.Update();
@@ -421,6 +445,63 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         _overview = null;
         OnPropertyChanged(nameof(Comparison));
+    }
+
+    /// <summary>
+    ///     Shows the field that changes the values of a member.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>In the table, the change applies to the selected objects. In the list, it applies to all objects.</remarks>
+    public async Task EditAsync(ComparedRow member)
+    {
+        var rows = GetEditedRows();
+        var readRows = rows.Where(row => Comparison.IsRead(row.Index)).ToArray();
+
+        if (State is StepState.Replaced || !member.CanEdit || readRows.Length == 0)
+        {
+            return;
+        }
+
+        var cancellationToken = _commands.Token;
+        var values = member.Values.CreateSubset([..readRows.Select(row => row.Index)]);
+        var editedRow = Layout is ComparisonLayout.Table ? SelectedRow as ItemRow : null;
+
+        try
+        {
+            var firstMember = values.Shares[0].Member;
+            var text = values.IsDifferent ? null : await ReadTextAsync(readRows[0], firstMember, cancellationToken);
+            var placeholder = values.IsDifferent ? new Distribution(values, DecimalDigitCount).CountText : firstMember.Value?.Text;
+
+            member.Show(CreateEditor(firstMember, text, placeholder, (newText, token) => WriteAsync(member, [..rows.Select(row => (row, firstMember.AddUnit(newText, _generalSettings.Current.UnitSystem)))], token)));
+            member.Editor!.Closed += (_, _) => Table.EditedRow = null;
+            Table.EditedRow = editedRow;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    /// <summary>
+    ///     Writes the values that the objects had before the first change in the window.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task RestoreAsync(ComparedRow member)
+    {
+        return WriteAsync(member, FindOriginalTexts(member), CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Finds the objects on which the commands act and whose values differ from the ones before the first change in the window.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>The texts that write the previous values again.</returns>
+    public IReadOnlyList<(ItemRow Row, string Text)> FindOriginalTexts(ComparedRow member)
+    {
+        return member.OriginalTexts is { Count: > 0 } originalTexts
+            ? [..GetEditedRows().Where(row => originalTexts.TryGetValue(row.Index, out var text) && Comparison.Find(row.Index, member.Values.Key) is { } value && value.Member.EditedText != text).Select(row => (row, originalTexts[row.Index]))]
+            : [];
     }
 
     /// <summary>
@@ -559,6 +640,24 @@ internal sealed partial class ComparisonStep : InspectorStep
     }
 
     /// <inheritdoc />
+    protected override void OnPropertyChanged(PropertyChangedEventArgs eventArgs)
+    {
+        base.OnPropertyChanged(eventArgs);
+
+        if (eventArgs.PropertyName is nameof(Failure))
+        {
+            if (Failure is not null)
+            {
+                ReadQueue([]);
+                _updates.Stop();
+            }
+
+            UpdateCounts(GetListedMembers());
+            UpdateStatus();
+        }
+    }
+
+    /// <inheritdoc />
     protected override void ReadVisibleRows()
     {
         _reader.SetVisibleRows(Layout is ComparisonLayout.Table ? [..VisibleRows.OfType<ItemRow>()] : []);
@@ -576,6 +675,20 @@ internal sealed partial class ComparisonStep : InspectorStep
         _updates.Start();
         RemoveTargetValues();
         MarkValuesUnread();
+    }
+
+    private ComparedRow[] GetListedMembers()
+    {
+        return [.._members.Where(member => _options.Contains(member) && IsInLayout(member))];
+    }
+
+    // The window shows the numbers of the previous object until Revit returns the first values
+    private void UpdateCounts(IReadOnlyList<ComparedRow> members)
+    {
+        if (IsVisible && HasContent)
+        {
+            _options.UpdateCounts(HasList ? members : null);
+        }
     }
 
     private void MarkValuesUnread()
@@ -681,8 +794,69 @@ internal sealed partial class ComparisonStep : InspectorStep
         }
     }
 
+    private ItemRow[] GetEditedRows()
+    {
+        IEnumerable<ItemRow> rows = Layout is ComparisonLayout.Table ? GetSelectedRows<ItemRow>() : _rows;
+
+        return [..rows.Where(static row => row.Content is not { IsDeleted: true })];
+    }
+
+    private async Task<string?> ReadTextAsync(ItemRow row, InspectedMember member, CancellationToken cancellationToken)
+    {
+        return member.Value is TextValue { IsCut: true } text ? await _objectReader.ReadTextAsync(row.ObjectId, member.Path, text.FullLength, cancellationToken) : member.EditedText;
+    }
+
+    private async Task WriteAsync(ComparedRow member, IReadOnlyList<(ItemRow Row, string Text)> changes, CancellationToken cancellationToken)
+    {
+        if (changes.Count == 0)
+        {
+            return;
+        }
+
+        var objects = await _objectReader.WriteAsync([..changes.DistinctBy(change => change.Row.ObjectId).Select(change => new MemberChange { ObjectId = change.Row.ObjectId, MemberPath = member.Path, Value = change.Text })], cancellationToken);
+        _openObjects.Release(objects.Select(item => item.Members[0].Value?.ObjectId).OfType<string>());
+
+        // A collection can contain an object twice
+        var membersById = objects.ToDictionary(item => item.ObjectId, item => item.Members[0]);
+        var changedMembers = _rows.Where(row => membersById.ContainsKey(row.ObjectId)).ToDictionary(row => row.Index, row => membersById[row.ObjectId]);
+        ShowChange(member, changedMembers);
+    }
+
+    private void ShowChange(ComparedRow member, IReadOnlyDictionary<int, InspectedMember> changedMembers)
+    {
+        var key = member.Values.Key;
+        var previousMembers = changedMembers.Keys.ToDictionary(objectIndex => objectIndex, objectIndex => Comparison.Find(objectIndex, key)?.Member);
+
+        foreach (var comparison in new[] { Comparison, _reader.Comparison, _previousComparison }.OfType<ObjectComparison>().Distinct())
+        {
+            comparison.Change(key, changedMembers);
+        }
+
+        if (Comparison.Find(key) is not { } values)
+        {
+            return;
+        }
+
+        member.ShowChange(values, previousMembers);
+        _overview = null;
+        Arrange();
+        OnPropertyChanged(nameof(Comparison));
+    }
+
     private void ShowValues()
     {
+        // The objects of a collection are unknown until the first response
+        if (_firstValues is null)
+        {
+            return;
+        }
+
+        if (FindCommonFailure() is { } failure)
+        {
+            Fail(failure);
+            return;
+        }
+
         // After a cancellation without a response, the previous values remain
         if (_reader.Comparison.ReadCount > 0 || !IsLoaded && !_reader.HasUnreadRows || _rows.All(static row => !row.IsUnread))
         {
@@ -707,6 +881,16 @@ internal sealed partial class ComparisonStep : InspectorStep
         UpdateStatus();
         _overview = null;
         OnPropertyChanged(nameof(Comparison));
+    }
+
+    private InspectorFailure? FindCommonFailure()
+    {
+        if (_queue.Length == 0 || _queue.Any(static row => row.Failure is null))
+        {
+            return null;
+        }
+
+        return _queue.FirstOrDefault(static row => row.Failure != InspectorFailure.ObjectDeleted)?.Failure ?? (Target is SelectionTarget ? InspectorFailure.ObjectsDeleted : null);
     }
 
     private void ReplaceComparison()
@@ -814,7 +998,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private void UpdateStatus()
     {
-        var unreadCount = _rows.Count(row => row.IsUnread);
+        var unreadCount = Failure is null ? _rows.Count(row => row.IsUnread) : 0;
         IsReading = CanCancel;
         CanReadAll = !IsReading && unreadCount > 0;
         Status = unreadCount == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{_rows.Length - unreadCount:N0} of {_rows.Length:N0} objects read");

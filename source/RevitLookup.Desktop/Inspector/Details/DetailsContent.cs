@@ -120,9 +120,9 @@ internal sealed record DetailsContent
     {
         return new DetailsContent
         {
-            Title = subject.Member.DisplayName,
+            Title = subject.Declaration.DisplayName,
             Subtitle = subject.Member.Signature,
-            Explanation = ValueFormatter.Explain(subject.Member),
+            Explanation = ValueFormatter.Explain(subject.Member, subject.IsTransactionRequired),
             Picture = CreatePicture(subject.Member, supplement, decimalDigitCount),
             Facts = MemberFacts.Create(subject, supplement, decimalDigitCount).ToArray(),
             Conversions = MemberFacts.CreateConversions(subject, supplement, decimalDigitCount).ToArray(),

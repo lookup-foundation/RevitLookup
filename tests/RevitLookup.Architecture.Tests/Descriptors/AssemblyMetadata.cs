@@ -158,6 +158,33 @@ internal sealed class AssemblyMetadata : IDisposable
             .ToArray();
     }
 
+    /// <summary>
+    ///     Reads the public types with their public members.
+    /// </summary>
+    /// <returns>The full name of each type, and the names of its methods, accessors, and fields after this name.</returns>
+    public string[] ReadPublicApi()
+    {
+        return _reader.TypeDefinitions
+            .Where(IsPublic)
+            .SelectMany(handle =>
+            {
+                var type = _reader.GetTypeDefinition(handle);
+                var typeName = GetFullName(handle);
+                var methods = type.GetMethods()
+                    .Select(_reader.GetMethodDefinition)
+                    .Where(static method => (method.Attributes & MethodAttributes.MemberAccessMask) == MethodAttributes.Public)
+                    .Select(method => _reader.GetString(method.Name));
+
+                var fields = type.GetFields()
+                    .Select(_reader.GetFieldDefinition)
+                    .Where(static field => (field.Attributes & FieldAttributes.FieldAccessMask) == FieldAttributes.Public)
+                    .Select(field => _reader.GetString(field.Name));
+
+                return methods.Concat(fields).Select(name => $"{typeName}.{name}").Prepend(typeName);
+            })
+            .ToArray();
+    }
+
     private bool IsPublic(TypeDefinitionHandle handle)
     {
         var type = _reader.GetTypeDefinition(handle);

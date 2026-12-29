@@ -2,14 +2,46 @@
 
     <PropertyGroup>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <Configurations>Debug.R21;Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;Debug.R27</Configurations>
         <Configurations>$(Configurations);Release.R21;Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
     </PropertyGroup>
 
+    <!-- Package metadata -->
+    <PropertyGroup>
+        <IsPackable>true</IsPackable>
+        <Authors>Lookup Foundation</Authors>
+        <Company>Lookup Foundation</Company>
+        <Copyright>Copyright (c) Lookup Foundation and Contributors</Copyright>
+        <Description>Describes the types of the Revit API for LookupEngine: names, methods with parameters, and extensions.</Description>
+        <PackageTags>lookup-foundation;revit;revit-api;autodesk;inspection;decomposition</PackageTags>
+        <PackageIcon>icon.png</PackageIcon>
+        <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageProjectUrl>https://github.com/lookup-foundation/RevitLookup</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/lookup-foundation/RevitLookup</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PublishRepositoryUrl>true</PublishRepositoryUrl>
+        <!-- A pinned version of an indirect dependency becomes a dependency of the package -->
+        <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+    </PropertyGroup>
+
+    <!-- GitHub Packages accepts only the symbols that the assembly embeds -->
+    <PropertyGroup>
+        <DebugType>embedded</DebugType>
+        <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="" Visible="false"/>
+        <None Include="..\..\LICENSE.md" Pack="true" PackagePath="" Visible="false"/>
+        <None Include="..\RevitLookup.Desktop\Assets\ProductIcon.png" Pack="true" PackagePath="icon.png" Visible="false"/>
+    </ItemGroup>
+
     <ItemGroup>
         <PackageReference Include="LookupEngine"/>
-        <PackageReference Include="Nice3point.Revit.Api.RevitAPI"/>
-        <PackageReference Include="Nice3point.Revit.Api.RevitAPIMacros"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPI" PrivateAssets="all"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPIMacros" PrivateAssets="all"/>
     </ItemGroup>
 
     <!-- Global usings -->

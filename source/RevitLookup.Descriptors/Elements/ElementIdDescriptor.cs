@@ -31,7 +31,7 @@ internal sealed class ElementIdDescriptor : Descriptor, IDescriptorRedirector<Do
     }
 
     /// <inheritdoc />
-    /// <remarks>The ID of an element replaces neither itself in the member <see cref="Element.Id" /> nor <see cref="ElementId.InvalidElementId" />.</remarks>
+    /// <remarks>The ID of an element replaces neither itself in the member <c>Element.Id</c> nor <c>ElementId.InvalidElementId</c>.</remarks>
     public bool TryRedirect(string target, Document context, out object result)
     {
         result = _elementId;

@@ -76,6 +76,7 @@ internal sealed class DesktopSessionTests
         session.Addin.Revit.ThemeOption = ThemeOption.Light;
         session.Addin.Revit.SystemTheme = RevitTheme.Dark;
         session.Addin.Revit.ShouldRejectTransactions = true;
+        session.Addin.Revit.ShouldFailReading = true;
         session.Addin.Revit.ShouldFailDrawing = true;
         await session.OpenWindowAsync([], cancellationToken);
         using var process = Process.GetProcessById(session.ProcessId!.Value);
@@ -96,6 +97,7 @@ internal sealed class DesktopSessionTests
             await Assert.That(session.Addin.Revit.ThemeOption).IsEqualTo(ThemeOption.Light);
             await Assert.That(session.Addin.Revit.SystemTheme).IsEqualTo(RevitTheme.Dark);
             await Assert.That(session.Addin.Revit.ShouldRejectTransactions).IsTrue();
+            await Assert.That(session.Addin.Revit.ShouldFailReading).IsTrue();
             await Assert.That(session.Addin.Revit.ShouldFailDrawing).IsTrue();
         }
     }

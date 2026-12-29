@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
@@ -23,6 +24,7 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
@@ -247,6 +249,41 @@ internal sealed class ShapeViewTests
 
         // Assert
         await Assert.That(titles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
+    }
+
+    [Test]
+    public async Task ShowInRevit_RefreshDuringDialog_ShowsOneMessageWithoutChangeOfPane(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var places = GetPlaces();
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        window.Click(window.ShowButton);
+        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        var titlesOfShape = GetTitles();
+        var placesOfShape = GetPlaces();
+        window.Inspector.Refresh();
+        window.Explorer.RefreshCommand.Execute(null);
+        await window.WaitAsync(() => window.Explorer.IsWaiting, cancellationToken);
+        var titlesOfRefresh = GetTitles();
+        var placesOfRefresh = GetPlaces();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(titlesOfShape).IsEquivalentTo(new string?[] { "Waiting for Revit" });
+            await Assert.That(titlesOfRefresh).IsEquivalentTo(new string?[] { "Waiting for Revit" });
+            await Assert.That(placesOfShape).IsEquivalentTo(places, CollectionOrdering.Matching);
+            await Assert.That(placesOfRefresh).IsEquivalentTo(places, CollectionOrdering.Matching);
+        }
+
+        return;
+
+        string?[] GetTitles() => window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
+        Rect[] GetPlaces() => window.FindVisible<DetailsView>().Single().FindVisible<TextBlock>().Select(textBlock => window.GetPlace(textBlock)).ToArray();
     }
 
     [Test]

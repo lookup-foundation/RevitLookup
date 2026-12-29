@@ -74,6 +74,12 @@
                         </ui:SettingsCard.HeaderIcon>
                         <Button Command="{Binding RenumberDoorsCommand}" Content="Run" />
                     </ui:SettingsCard>
+                    <ui:SettingsCard Header="Undo" Description="Undoes the last change of the document.">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="ArrowUndo" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding UndoCommand}" Content="Undo" />
+                    </ui:SettingsCard>
                     <ui:SettingsCard Header="Save" Description="Saves the document.">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="Save" />

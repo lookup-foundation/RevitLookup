@@ -61,6 +61,12 @@ internal sealed class EmulatedSession : ISession
 
         var state = _revit.Run(CreateState);
 
+        // The result doesn't contain the reason of a waiting that started before the connection
+        if (state.WaitReason is not null)
+        {
+            StateChanged?.Invoke(this, state);
+        }
+
         return Task.FromResult(new InitializeResult
         {
             ProtocolVersion = ProtocolVersion.Current,

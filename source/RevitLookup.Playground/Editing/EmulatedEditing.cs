@@ -42,14 +42,18 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
             var assignments = request.Changes.Select(CreateAssignment).ToArray();
             var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, UnitSystem.Project);
 
+            EnsureSameDocument(assignments.Select(static assignment => assignment.Owner.Document));
+
             revit.Commit(() =>
             {
-                foreach (var assignment in assignments)
-                {
-                    assignment.Apply();
-                }
+                var restorations = assignments.Select(static assignment => assignment.Apply()).Reverse().ToArray();
 
-                return new ModelTransaction { Name = "Edit parameters", ModifiedElements = assignments.Select(static assignment => assignment.Owner.Element).OfType<SampleElement>().Distinct().ToArray() };
+                return new ModelTransaction
+                {
+                    Name = $"Edit {string.Join(", ", assignments.Select(static assignment => assignment.Member.Declaration.Name).Distinct())}",
+                    ModifiedElements = assignments.Select(static assignment => assignment.Owner.Element).OfType<SampleElement>().Distinct().ToArray(),
+                    Undo = () => Array.ForEach(restorations, static restore => restore.Invoke())
+                };
             });
 
             return new WriteMembersResult
@@ -89,7 +93,23 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
             throw Rejected("ElementId cannot be deleted.");
         }
 
-        return revit.Commit(() => new ModelTransaction { Name = "Delete Selection", DeletedElements = [..elements.GroupBy(static element => element.Document).SelectMany(static group => group.Key.Delete([..group]))] }).DeletedElements.Count;
+        EnsureSameDocument(elements.Select(static element => element.Document));
+
+        return revit.Commit(() =>
+        {
+            var document = elements.First().Document;
+            var deletedElements = document.Delete(elements);
+
+            return new ModelTransaction { Name = elements.Count == 1 ? $"Delete {elements.First().Name}" : "Delete Selection", DeletedElements = deletedElements, Undo = () => document.Restore(deletedElements) };
+        }).DeletedElements.Count;
+    }
+
+    private static void EnsureSameDocument(IEnumerable<SampleDocument?> documents)
+    {
+        if (documents.Distinct().Skip(1).Any())
+        {
+            throw Rejected("The objects belong to different documents. Change the objects of one document at a time.");
+        }
     }
 
     private Assignment CreateAssignment(MemberChange change)
@@ -138,16 +158,9 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
 
     private sealed record Assignment(OpenObject Target, OpenObject Owner, ObjectMember Member, SampleValue Value)
     {
-        public void Apply()
+        public Action Apply()
         {
-            if (Member.Parameter is { } parameter)
-            {
-                parameter.Value = Value;
-            }
-            else
-            {
-                Owner.Item.Write(Member.Declaration.Name, Value);
-            }
+            return Member.Parameter is { } parameter ? parameter.Write(Value) : Owner.Item.Write(Member.Declaration.Name, Value);
         }
     }
 }

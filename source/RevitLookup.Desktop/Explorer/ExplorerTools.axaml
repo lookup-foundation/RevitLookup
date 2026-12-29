@@ -27,7 +27,7 @@
             <Button
                 Classes="subtle icon"
                 AutomationProperties.Name="Pick in Revit"
-                ToolTip.Tip="Pick a face, an edge, a point, or a subelement in Revit">
+                ToolTip.Tip="Pick a face, an edge, a point, a subelement, or a linked element in Revit">
                 <ui:SymbolIcon Symbol="CursorClick" />
                 <Button.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedLeft">

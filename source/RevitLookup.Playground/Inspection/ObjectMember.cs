@@ -55,9 +55,9 @@ internal sealed record ObjectMember
     public SampleParameter? Parameter { get; init; }
 
     /// <summary>
-    ///     Gets a value indicating whether Revit requires a transaction for the call.
+    ///     Gets or initializes a value indicating whether Revit requires a transaction for the call.
     /// </summary>
-    public bool ChangesDocument => State is MemberState.Deferred && Declaration.Name is not ("Close" or "Save" or "SaveAs");
+    public bool ChangesDocument { get; init; }
 
     /// <summary>
     ///     Determines whether a list with the specified filter contains the member.

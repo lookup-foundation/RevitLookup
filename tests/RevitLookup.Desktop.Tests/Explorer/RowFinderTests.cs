@@ -414,10 +414,11 @@ internal sealed class RowFinderTests
         EmulatedEditing.Delete(desktop.Addin.Revit, [levels[0]]);
         window.Explorer.RefreshCommand.Execute(null);
         desktop.Addin.Revit.IsDialogOpen = false;
-        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows is { Count: 2 } rows && rows.All(row => row.Object is not null), cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows is { Count: 2 } rows && rows.All(static row => row.IsLoaded), cancellationToken);
+        var selectedObjects = await window.Explorer.DescribeSelectionAsync();
 
         // Assert
-        await Assert.That(window.Explorer.Tree.SelectedRows.Select(row => row.Object?.Element?.ElementId)).IsEquivalentTo(new long?[] { levels[1].Id, levels[2].Id });
+        await Assert.That(selectedObjects.Select(static selectedObject => selectedObject.Element?.ElementId)).IsEquivalentTo(new long?[] { levels[1].Id, levels[2].Id });
         await Assert.That(window.Explorer.Tree.SelectedRows).All(window.Explorer.Tree.Contains);
     }
 

@@ -27,10 +27,12 @@ using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -139,6 +141,7 @@ internal sealed partial class RowListView : UserControl
             _step.ScrollOffset = List.Scroll?.Offset.Y ?? 0;
             _step.PropertyChanged -= OnStepPropertyChanged;
             _step.RowRequested -= OnStepRowRequested;
+            _step.DetailsRequested -= OnStepDetailsRequested;
         }
 
         _step = DataContext as InspectorStep;
@@ -153,6 +156,7 @@ internal sealed partial class RowListView : UserControl
 
         _step.PropertyChanged += OnStepPropertyChanged;
         _step.RowRequested += OnStepRowRequested;
+        _step.DetailsRequested += OnStepDetailsRequested;
         UpdateLongestName();
         ScrollTo(_step.ScrollOffset);
     }
@@ -324,6 +328,11 @@ internal sealed partial class RowListView : UserControl
         List.ContainerFromItem(row)?.Focus();
     }
 
+    private void OnStepDetailsRequested(object? sender, EventArgs eventArgs)
+    {
+        this.FindAncestorOfType<SectionLayout>()?.ShowDetails();
+    }
+
     private void OnListSelectionChanged(object? sender, SelectionChangedEventArgs eventArgs)
     {
         if (_isUpdatingRows || _step is null)
@@ -367,9 +376,10 @@ internal sealed partial class RowListView : UserControl
 
     private void OnRowDoubleTapped(object? sender, TappedEventArgs eventArgs)
     {
-        if (eventArgs.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is null)
+        if (eventArgs.Source is Visual source && !ValueEditorView.Contains(source) && source.FindAncestorOfType<Button>(includeSelf: true) is null)
         {
-            eventArgs.Handled = Open(FindRow(source));
+            var row = FindRow(source);
+            eventArgs.Handled = row is not (MemberRow { CanOpen: true } or ComparedRow { CanOpen: true }) && Edit(row) || Open(row);
         }
     }
 
@@ -396,6 +406,11 @@ internal sealed partial class RowListView : UserControl
 
     private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
+        if (ValueEditorView.Contains(eventArgs.Source))
+        {
+            return;
+        }
+
         if (IsReplaced() && IsKeyOfRows(eventArgs))
         {
             eventArgs.Handled = true;
@@ -406,11 +421,13 @@ internal sealed partial class RowListView : UserControl
         {
             (KeyModifiers.None, Key.Enter) => Open(_step?.SelectedRow) || Evaluate(_step?.SelectedRow),
             (KeyModifiers.Shift, Key.Enter) => OpenInNewWindow(_step?.SelectedRow),
+            (KeyModifiers.None, Key.F2) => Edit(_step?.SelectedRow),
             (KeyModifiers.None, Key.F8) => Repeat(_step?.SelectedRow),
             (KeyModifiers.Alt, Key.F8) => EvaluateInTransaction(_step?.SelectedRow),
             (KeyModifiers.Control, Key.C) => CopySelection(),
             (KeyModifiers.None, Key.F6) => Execute(Inspector?.SelectInRevitCommand),
             (KeyModifiers.None, Key.F7) => Execute(Inspector?.ShowInRevitCommand),
+            (KeyModifiers.None, Key.Delete) => Execute(Inspector?.DeleteCommand),
             _ => false
         };
     }
@@ -435,6 +452,18 @@ internal sealed partial class RowListView : UserControl
         }
 
         command.Execute(null);
+
+        return true;
+    }
+
+    private bool Edit(InspectorRow? row)
+    {
+        if (row is not DeclaredRow { CanEdit: true })
+        {
+            return false;
+        }
+
+        Inspector?.EditValueCommand.Execute(row);
 
         return true;
     }
@@ -502,7 +531,7 @@ internal sealed partial class RowListView : UserControl
 
     private static bool Evaluate(InspectorRow? row)
     {
-        return row is MemberRow { CanEvaluate: true } && Repeat(row);
+        return row is MemberRow { CanEvaluate: true } or MemberRow { RequiresArguments: true } && Repeat(row);
     }
 
     private static bool Repeat(InspectorRow? row)

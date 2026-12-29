@@ -63,7 +63,8 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     ///     Gets the visible state.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(Description), nameof(IsInProgress), nameof(IsIndeterminate), nameof(Progress), nameof(ActionText), nameof(IsOffer), nameof(LinkText), nameof(Link))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Description), nameof(IsChecking), nameof(IsInProgress), nameof(IsIndeterminate), nameof(Progress), nameof(ActionText), nameof(IsOffer), nameof(LinkText), nameof(Link))]
+    [NotifyCanExecuteChangedFor(nameof(RunCommand))]
     public partial UpdateState State { get; private set; }
 
     /// <summary>
@@ -89,6 +90,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     /// </summary>
     public string? Description => State switch
     {
+        { Stage: UpdateStage.Checking } => null,
         { Stage: UpdateStage.Latest } when IsInstalledForNextStart => "Restart Revit to use it",
         { Stage: UpdateStage.Downloading, DownloadedSize: { } downloadedSize, Release.Size: { } size } => $"{FormatSize(downloadedSize)} of {FormatSize(size)}",
         { Stage: UpdateStage.Ready } => $"The installation starts after the last Revit {_session.RevitVersion} closes",
@@ -105,9 +107,14 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     public string? LastCheck => State.CheckedAt is { } checkedAt ? FormatTime(checkedAt) : null;
 
     /// <summary>
-    ///     Gets a value indicating whether an operation runs.
+    ///     Gets a value indicating whether a search for a later version runs.
     /// </summary>
-    public bool IsInProgress => State.Stage is UpdateStage.Checking or UpdateStage.Downloading or UpdateStage.Installing;
+    public bool IsChecking => State.Stage is UpdateStage.Checking;
+
+    /// <summary>
+    ///     Gets a value indicating whether a download or an installation runs.
+    /// </summary>
+    public bool IsInProgress => State.Stage is UpdateStage.Downloading or UpdateStage.Installing;
 
     /// <summary>
     ///     Gets a value indicating whether the length of the operation is unknown.
@@ -124,7 +131,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     /// </summary>
     public string? ActionText => State switch
     {
-        { Stage: UpdateStage.Latest } => "Check for Updates",
+        { Stage: UpdateStage.Checking or UpdateStage.Latest } => "Check for Updates",
         { Stage: UpdateStage.Available, Release.DownloadUrl: not null } => "Download",
         { Stage: UpdateStage.Downloading or UpdateStage.Waiting } => "Cancel",
         { Stage: UpdateStage.Ready } => "Install",
@@ -157,6 +164,8 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     /// </summary>
     private bool IsInstalledForNextStart => Version.TryParse(State.Release?.Version, out var latestVersion) && Version.TryParse(_session.ProductVersion.Split('-', '+')[0], out var runningVersion) && latestVersion > runningVersion;
 
+    private bool CanRun => !IsChecking;
+
     private string Subject => State.Release is { } release ? $"Version {release.Version}" : "The update";
 
     /// <inheritdoc />
@@ -166,7 +175,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
         _timer.Dispose();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRun))]
     private Task RunAsync(CancellationToken cancellationToken)
     {
         return State switch

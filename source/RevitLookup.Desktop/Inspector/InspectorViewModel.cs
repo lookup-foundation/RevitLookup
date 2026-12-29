@@ -20,8 +20,10 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Deletion;
 using RevitLookup.Desktop.Documentation;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
@@ -49,6 +51,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public static readonly TimeSpan ReplacementDelay = TimeSpan.FromMilliseconds(300);
 
     private readonly CopyOperation _copying = new();
+    private readonly ElementDeletion _deletion;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly ILogger<InspectorViewModel> _logger;
     private readonly ObjectReader _objectReader;
@@ -100,11 +103,13 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="generalSettings">The settings with the units and the number of digits.</param>
     /// <param name="memberTimes">The expected times of the members.</param>
     /// <param name="details">The description of the selected member or the open object.</param>
+    /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
+        _deletion = new ElementDeletion(deletionDialog, objectReader);
         _openObjects = openObjects;
         _session = session;
         _pinnedMembers = pinnedMembers;
@@ -119,6 +124,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         session.ModelChanged += OnSessionModelChanged;
         session.UnitsChanged += OnSessionUnitsChanged;
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
+        details.Shapes.PropertyChanged += OnShapesPropertyChanged;
         Options.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
         generalSettings.Changed += OnGeneralSettingsChanged;
@@ -136,9 +142,20 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public event EventHandler<ObjectGroup>? BranchOpened;
 
     /// <summary>
+    ///     An event that is raised when a person confirmed the deletion of elements.
+    /// </summary>
+    /// <remarks>The argument is the running deletion. The task fails if Revit rejects it, and the view model shows the reason.</remarks>
+    public event EventHandler<Task>? DeletionStarted;
+
+    /// <summary>
     ///     An event that is raised when a person opens a value or returns to a step of the path.
     /// </summary>
     public event EventHandler? Navigated;
+
+    /// <summary>
+    ///     An event that is raised when the open object is read again.
+    /// </summary>
+    public event EventHandler? Refreshed;
 
     /// <summary>
     ///     Gets the filter and the order of the members.
@@ -285,9 +302,9 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public partial string? ErrorMessage { get; private set; }
 
     /// <summary>
-    ///     Gets a value indicating whether Revit waits for the end of a dialog or a command.
+    ///     Gets a value indicating whether a request of the list, the details, or the shapes waits for the end of a dialog or a command in Revit.
     /// </summary>
-    public bool IsWaiting => _objectReader.IsWaiting;
+    public bool IsWaiting => _objectReader.IsWaiting || Details.Shapes.IsWaiting;
 
     /// <summary>
     ///     Opens objects in place of the current ones.
@@ -454,6 +471,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (!IsReplacing)
         {
             CurrentStep?.Refresh();
+            Refreshed?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -522,6 +540,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _session.ModelChanged -= OnSessionModelChanged;
         _session.UnitsChanged -= OnSessionUnitsChanged;
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
+        Details.Shapes.PropertyChanged -= OnShapesPropertyChanged;
         Options.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
         _copying.TryCancel();
@@ -586,6 +605,24 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         });
     }
 
+    /// <summary>
+    ///     Shows the field that changes a value.
+    /// </summary>
+    [RelayCommand]
+    private Task EditValueAsync(DeclaredRow member)
+    {
+        return RunAsync(member.EditAsync);
+    }
+
+    /// <summary>
+    ///     Writes the value that a member had before the first change in the window.
+    /// </summary>
+    [RelayCommand]
+    private Task RestoreValueAsync(DeclaredRow member)
+    {
+        return RunAsync(member.RestoreAsync);
+    }
+
     [RelayCommand]
     private Task SelectInRevitAsync()
     {
@@ -599,23 +636,49 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Deletes the elements in the selected rows after a confirmation. If the rows have no element, the command acts on the open objects.
+    /// </summary>
+    [RelayCommand]
+    private Task DeleteAsync()
+    {
+        return RunAsync(async () =>
+        {
+            if (await _deletion.StartAsync(await DescribeSourcesAsync(static inspectedObject => inspectedObject.Element is not null), CancellationToken.None) is { } deletion)
+            {
+                DeletionStarted?.Invoke(this, deletion);
+                await deletion;
+            }
+        });
+    }
+
+    /// <summary>
     ///     Sends the elements and the geometry in the selected rows to Revit. If Revit can't select a value of the rows, the command acts on the open objects.
     /// </summary>
     private Task SendSelectionAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send)
     {
         return RunAsync(async () =>
         {
-            var objectIds = RequestedPath is [.., var step] ? GetSelectableIds(await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None)) : [];
-            if (objectIds.Count == 0 && ObjectIds.Count > 0)
+            if (await DescribeSourcesAsync(static inspectedObject => inspectedObject.IsSelectable) is { Count: > 0 } objects)
             {
-                objectIds = GetSelectableIds(RequestedPath is [.., ComparisonStep set] ? await set.DescribeObjectsAsync(CancellationToken.None) : await _objectReader.DescribeAsync(ObjectIds, CancellationToken.None));
-            }
-
-            if (objectIds.Count > 0)
-            {
+                string[] objectIds = [..objects.Select(static inspectedObject => inspectedObject.ObjectId)];
                 await _session.RequestSelectionAsync(() => send(objectIds, CancellationToken.None));
             }
         });
+    }
+
+    /// <summary>
+    ///     Reads the objects that a command of Revit accepts, first in the selected rows and then among the open objects.
+    /// </summary>
+    private async Task<IReadOnlyList<InspectedObject>> DescribeSourcesAsync(Func<InspectedObject, bool> isAccepted)
+    {
+        InspectedObject[] objects = RequestedPath is [.., var step] ? [..(await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None)).Where(isAccepted)] : [];
+
+        if (objects.Length == 0 && ObjectIds.Count > 0)
+        {
+            objects = [..(RequestedPath is [.., ComparisonStep set] ? await set.DescribeObjectsAsync(CancellationToken.None) : await _objectReader.DescribeAsync(ObjectIds, CancellationToken.None)).Where(isAccepted)];
+        }
+
+        return objects;
     }
 
     private async Task RunAsync(Func<Task> operation)
@@ -637,11 +700,6 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
-    private static IReadOnlyList<string> GetSelectableIds(IEnumerable<InspectedObject> objects)
-    {
-        return [..objects.Where(static inspectedObject => inspectedObject.IsSelectable).Select(inspectedObject => inspectedObject.ObjectId)];
-    }
-
     private static IReadOnlyList<string> GetObjectIds(IReadOnlyList<InspectorStep> path)
     {
         return path.Select(step => step.Target).LastOrDefault(IsInTree)?.ObjectIds ?? [];
@@ -661,12 +719,15 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private InspectorStep CreateStep(InspectorTarget target)
     {
-        return target switch
+        InspectorStep step = target switch
         {
             MembersTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
             CollectionTarget collection when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(collection),
             ItemsTarget set => CreateComparisonStep(set)
         };
+        step.ChangeRejected += OnStepChangeRejected;
+
+        return step;
     }
 
     private ItemsStep CreateItemsStep(CollectionTarget target)
@@ -841,6 +902,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
+    private void OnStepChangeRejected(object? sender, string? reason)
+    {
+        ErrorMessage = reason;
+    }
+
     private void OnItemsStepParametersFound(object? sender, ParametersTarget target)
     {
         var parameters = CreateStep(target);
@@ -901,6 +967,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private void OnObjectReaderIsWaitingChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(IsWaiting));
+    }
+
+    private void OnShapesPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(DrawnShapes.IsWaiting))
+        {
+            OnPropertyChanged(nameof(IsWaiting));
+        }
     }
 
     private void OnOptionsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
