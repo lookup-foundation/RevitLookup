@@ -170,7 +170,7 @@ internal sealed record DetailsContent
         {
             Title = subject.Row.Name,
             Subtitle = subject.Row.Signature,
-            Picture = values.IsDifferent ? subject.Row.Chart is { } chart ? new DistributionPicture(chart) : null : Picture.Create(values.Shares[0].Member, fullText: null),
+            Picture = values.IsDifferent ? subject.Row.Chart is { } chart ? new DistributionPicture(chart) : null : Picture.Create(values.Shares[0].Member, fullText: null, decimalDigitCount),
             Facts = MemberFacts.Create(subject, decimalDigitCount).ToArray()
         };
     }
@@ -181,7 +181,7 @@ internal sealed record DetailsContent
         {
             { Preview: { } preview, Object: { } value } => Picture.Create(preview, value, decimalDigitCount),
             null when member.Value is ImageValue => new PendingPicture(PreviewKind.Image),
-            _ => Picture.Create(member, supplement?.Text)
+            _ => Picture.Create(member, supplement?.Text, decimalDigitCount)
         };
     }
 

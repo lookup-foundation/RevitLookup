@@ -70,6 +70,11 @@
                 <pictures:DirectionDrawing AutomationProperties.Name="Direction" Picture="{Binding}" />
             </Border>
         </DataTemplate>
+        <DataTemplate DataType="pictures:PointPicture">
+            <Border Classes="picture inset" Height="160">
+                <pictures:PointDrawing AutomationProperties.Name="Point" Picture="{Binding}" />
+            </Border>
+        </DataTemplate>
         <DataTemplate DataType="pictures:ColorPicture">
             <ui:ColorSwatch
                 Classes="inset"

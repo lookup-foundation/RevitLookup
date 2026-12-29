@@ -60,6 +60,32 @@ internal sealed class RevitUnitsTests : DocumentTest
     }
 
     [Test]
+    [Arguments(UnitSystem.Metric, "30480 mm", "0 mm")]
+    [Arguments(UnitSystem.Imperial, "100' - 0\"", "0' - 0\"")]
+    public async Task Convert_Point_HasThreeLengths(UnitSystem unitSystem, string expectedCoordinate, string expectedZero)
+    {
+        // Act
+        var coordinates = _units.CreateConverter(unitSystem, Document).Convert(new XYZ(100, 0, 0))!;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(coordinates.Select(static coordinate => coordinate.InternalValue)).IsEquivalentTo([100.0, 0.0, 0.0]);
+            await Assert.That(coordinates.Select(static coordinate => coordinate.Text)).IsEquivalentTo([expectedCoordinate, expectedZero, expectedZero]);
+        }
+    }
+
+    [Test]
+    public async Task Convert_UnitVector_HasNoUnit()
+    {
+        // Act
+        var coordinates = _units.CreateConverter(UnitSystem.Metric, Document).Convert(new XYZ(1, 1, 1).Normalize());
+
+        // Assert
+        await Assert.That(coordinates).IsNull();
+    }
+
+    [Test]
     public async Task Convert_AreaVolumeAndAngle_HaveUnitsOfTheSystem()
     {
         // Arrange

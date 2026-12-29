@@ -30,6 +30,11 @@ internal abstract partial class PictureDrawing : Control
     /// </summary>
     protected const double LabelHeight = 16;
 
+    /// <summary>
+    ///     The space between two labels. It is wider than the space between two words of a label.
+    /// </summary>
+    protected const double LabelSpacing = 8;
+
     private const double LabelFontSize = 12;
 
     static PictureDrawing()
@@ -69,5 +74,17 @@ internal abstract partial class PictureDrawing : Control
     protected FormattedText CreateLabel(string text)
     {
         return new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(TextElement.GetFontFamily(this)), LabelFontSize, LabelBrush);
+    }
+
+    /// <summary>
+    ///     Limits the width of a text to one line with an ellipsis at its end.
+    /// </summary>
+    /// <param name="label">The text.</param>
+    /// <param name="maxWidth">The largest width.</param>
+    protected static void Trim(FormattedText label, double maxWidth)
+    {
+        label.MaxTextWidth = Math.Max(maxWidth, 1);
+        label.MaxLineCount = 1;
+        label.Trimming = TextTrimming.CharacterEllipsis;
     }
 }

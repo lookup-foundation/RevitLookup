@@ -340,7 +340,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     /// <inheritdoc />
     public InspectedValue? ConvertValue(object value)
     {
-        return value is SampleColor ? new ColorValue { Hex = "#336699", Text = "#336699" } : null;
+        return value switch
+        {
+            SampleColor => new ColorValue { Hex = "#336699", Text = "#336699" },
+            SamplePoint point => new VectorValue { X = point.X, Y = point.Y, Z = point.Z, Text = $"{point.X}, {point.Y}, {point.Z}" },
+            _ => null
+        };
     }
 
     /// <inheritdoc />
@@ -353,6 +358,13 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     public QuantityValue? ConvertQuantity(Descriptor? descriptor, SampleDocument? document, UnitSystem unitSystem)
     {
         return descriptor is SampleEdgeDescriptor edge ? ConvertLength(edge.Feet, unitSystem) : null;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The direction (1, 0, 0) has no unit.</remarks>
+    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, SampleDocument? document, UnitSystem unitSystem)
+    {
+        return value is SamplePoint point && point != new SamplePoint(1, 0, 0) ? [ConvertLength(point.X, unitSystem), ConvertLength(point.Y, unitSystem), ConvertLength(point.Z, unitSystem)] : null;
     }
 
     /// <inheritdoc />

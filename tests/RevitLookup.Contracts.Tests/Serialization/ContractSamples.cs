@@ -214,6 +214,7 @@ internal static class ContractSamples
         yield return (new NumberValue { Value = double.NaN, Text = "NaN" }, """{"kind":"number","value":"NaN","text":"NaN"}""");
         yield return (new QuantityValue { Value = 3048, Unit = "mm", InternalValue = 10, Text = "3048 mm" }, """{"kind":"quantity","value":3048,"unit":"mm","internalValue":10,"text":"3048 mm"}""");
         yield return (new VectorValue { X = 0, Y = -1, Z = double.PositiveInfinity, Text = "0, -1, Infinity" }, """{"kind":"vector","x":0,"y":-1,"z":"Infinity","text":"0, -1, Infinity"}""");
+        yield return (new VectorValue { X = 10, Y = 10, Z = 10, Quantities = [Quantity, Quantity, Quantity], Text = "10, 10, 10" }, $$"""{"kind":"vector","x":10,"y":10,"z":10,"quantities":[{{QuantityJson}},{{QuantityJson}},{{QuantityJson}}],"text":"10, 10, 10"}""");
         yield return (new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" }, """{"kind":"color","hex":"#E4E2DC","text":"#E4E2DC"}""");
         yield return (new EnumValue { Name = "NonBearing", Text = "NonBearing" }, """{"kind":"enum","name":"NonBearing","text":"NonBearing"}""");
         yield return (new FileValue { Path = "Tower.rvt", Text = "Tower.rvt" }, """{"kind":"file","path":"Tower.rvt","text":"Tower.rvt"}""");
