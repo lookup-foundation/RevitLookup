@@ -1,0 +1,24 @@
+<RevitAddIns>
+    <AddIn Type="Command">
+        <Name>Read an element</Name>
+        <Text>Read an element</Text>
+        <Assembly>RevitLookup.Descriptors.Sample\RevitLookup.Descriptors.Sample.dll</Assembly>
+        <FullClassName>RevitLookup.Descriptors.Sample.ReadElementCommand</FullClassName>
+        <AddInId>4806A288-3355-4080-8C59-85CE12F4B9CB</AddInId>
+        <VendorId>LookupFoundation</VendorId>
+        <VendorDescription>Lookup Foundation, https://github.com/lookup-foundation</VendorDescription>
+    </AddIn>
+    <AddIn Type="Command">
+        <Name>Read an element with the descriptor of the sample</Name>
+        <Text>Read an element with the descriptor of the sample</Text>
+        <Assembly>RevitLookup.Descriptors.Sample\RevitLookup.Descriptors.Sample.dll</Assembly>
+        <FullClassName>RevitLookup.Descriptors.Sample.ReadElementWithSampleDescriptorsCommand</FullClassName>
+        <AddInId>CEF453ED-8D7D-4512-8FBA-CF60CAE634FA</AddInId>
+        <VendorId>LookupFoundation</VendorId>
+        <VendorDescription>Lookup Foundation, https://github.com/lookup-foundation</VendorDescription>
+    </AddIn>
+    <ManifestSettings>
+        <UseRevitContext>False</UseRevitContext>
+        <ContextName>RevitLookup.Descriptors.Sample</ContextName>
+    </ManifestSettings>
+</RevitAddIns>

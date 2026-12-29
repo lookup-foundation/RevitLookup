@@ -100,12 +100,12 @@ The compiler treats a warning as an error.
 The [build pipeline](build/Program.cs) is the console project that the workflow runs.
 Each argument adds a stage:
 
-| Argument  | Runs                                                                                                                                       |
-|-----------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                       |
-| `test`    | The tests of the solution.                                                                                                                 |
-| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle) with their tests. This stage requires Windows.         |
-| `publish` | The stage `pack`, the signatures, and the publication on GitHub and WinGet. Only the [workflow of the release](#releases) runs this stage. |
+| Argument  | Runs                                                                                                                                                         |
+|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                                         |
+| `test`    | The tests of the solution.                                                                                                                                   |
+| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle) with their tests. This stage requires Windows.                           |
+| `publish` | The stage `pack`, the signatures, and the publication on GitHub, WinGet, and GitHub Packages. Only the [workflow of the release](#releases) runs this stage. |
 
 Before you request a review, run the checks of the [Compile solution](.github/workflows/Compile.yml) workflow:
 
@@ -129,6 +129,7 @@ The `output` folder contains:
 
 - `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi` for each version of Revit.
 - `RevitLookup.bundle.zip` with the add-in for every version of Revit.
+- `packages/RevitLookup.Descriptors.<version>.nupkg` for each version of Revit.
 
 Your packages are unsigned: the pipeline skips the signatures if the option `Signing:VaultUri` is empty.
 Only the workflow of the release sets this option.
@@ -136,6 +137,50 @@ Only the workflow of the release sets this option.
 The stage creates small test packages before the real ones and reads the tables of their databases.
 In the workflow, the tests also install, update, and uninstall the test packages.
 On your computer, these tests are skipped and the installed products don't change.
+
+### NuGet package of the descriptors
+
+`RevitLookup.Descriptors` is a NuGet package for the developers of other add-ins.
+The stage `pack` creates one package for each version of Revit from the library that it compiled for the add-in.
+It stops if a package contains an unexpected file, an unexpected dependency, or a local path in the symbols.
+It then compiles [RevitLookup.Descriptors.Sample](tests/RevitLookup.Descriptors.Sample) with the packages for Revit 2021 and 2027.
+
+The [readme of the package](source/RevitLookup.Descriptors/README.md) shows code of the sample.
+When you change an example, change the same lines of the sample.
+
+You can also create a package and compile the sample on Linux:
+
+1. Create the package for one version of Revit:
+
+   ```shell
+   dotnet pack source/RevitLookup.Descriptors -c Release.R27 -p:PackageVersion=2027.0.0-local.1 -o output/packages
+   ```
+
+2. Set the variable `REVITLOOKUP_TEST_PACKAGES` to the folder with the package.
+
+   In PowerShell:
+
+   ```powershell
+   $env:REVITLOOKUP_TEST_PACKAGES = "$PWD/output/packages"
+   ```
+
+   In Bash:
+
+   ```shell
+   export REVITLOOKUP_TEST_PACKAGES="$PWD/output/packages"
+   ```
+
+3. Compile the sample:
+
+   ```shell
+   dotnet build tests/RevitLookup.Descriptors.Sample -c Release.R27
+   ```
+
+NuGet restores each version of a package once.
+Increase the number in `local.1` when you create the package again.
+
+To open the sample in Revit on Windows, add `-p:DeployAddin=true` to the last command.
+Revit then shows its two commands in **Add-Ins | External Tools**.
 
 ### Native AOT
 
@@ -156,11 +201,11 @@ The `publish` folder of each project contains a native executable for your opera
 The playground is an emulated Revit with a generated model.
 It starts the same window process as the add-in and exchanges data with it through the same contracts.
 
-1. Start the `RevitLookup.Playground` project.
+1. Start the `RevitLookup.Playground.Revit` project.
    From the terminal:
 
    ```shell
-   dotnet run --project source/RevitLookup.Playground
+   dotnet run --project source/RevitLookup.Playground.Revit
    ```
 
 2. Select a command on the **Commands** tab, for example **Inspect Document**.
@@ -178,6 +223,7 @@ Its window stores the files in the folder `RevitLookup.Playground`:
 
 To select another folder for the playground or for your build of the add-in, set its name in the `ProductFolder__Name` environment variable before the start.
 A released RevitLookup ignores this variable.
+To run the emulated and the installed Revit from one place, use the [dashboard](#running-revit-from-the-dashboard).
 
 At the first start for a version of Revit, the window reads the settings of RevitLookup with WPF windows, or it copies the settings of an earlier version.
 To check the transfer in the playground:
@@ -192,6 +238,11 @@ The log of the window contains the path of the source.
 If you change the theme in the playground, the window follows Revit again.
 
 The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
+The emulated RevitLookup has the version 1.0.0 in every version of Revit.
+**About** lists the releases of the emulated server: 1.0.0 with short notes and 0.9.0 without notes.
+Until the first response, it lists the releases of `CHANGELOG.md`.
+The **GitHub** tab sets the releases on the server and its responses.
+The emulator creates these responses itself, without a server process.
 You can change the state of Revit while the window runs:
 
 | Tab      | Group           | Setting                | Effect                                                                                                                                                                                                                                                                     |
@@ -211,6 +262,7 @@ You can change the state of Revit while the window runs:
 | Revit    | Application     | Version                | Starts Revit again with the API and the functions of the selected version.                                                                                                                                                                                                 |
 | Revit    | Application     | Model                  | Starts Revit again with an empty, a medium, or a large project. The card shows the number of the model elements. Every project also contains levels, views, and materials. An element has the same sizes after each start.                                                 |
 | Revit    | Application     | Theme                  | Selects the theme of Revit: the theme of the system, light, or dark. The panel and the window have the same theme. The change replaces the theme that is selected in the settings of the window. Before Revit 2024, the panel and the window have the theme of the system. |
+| Revit    | Application     | Restart Revit          | Starts Revit again. If a person selected **Install** in **About**, the update is installed before the start.                                                                                                                                                               |
 | Revit    | Performance     | Response delay         | Delays each response, from 0 ms to 1 second.                                                                                                                                                                                                                               |
 | Revit    | Performance     | Geometry delay         | Sets the time in which Revit reads the geometry of one element, from 0 ms to 1 second. The next requests wait.                                                                                                                                                             |
 | Revit    | Request timeout | Modal dialog           | Blocks the requests of the window. The window shows the time of the waiting. A request fails after 30 seconds.                                                                                                                                                             |
@@ -218,28 +270,31 @@ You can change the state of Revit while the window runs:
 | Revit    | Failures        | Roll back changes      | Rolls back each transaction.                                                                                                                                                                                                                                               |
 | Revit    | Failures        | Element read error     | Reports an exception in place of the members of each element that the window opens. **Try Again** in the window reads the element again.                                                                                                                                   |
 | Revit    | Failures        | Geometry display error | Reports a failure for each shape that the window draws in the views.                                                                                                                                                                                                       |
-| Revit    | Update          | New version            | Publishes a later version of RevitLookup. The section **About** offers it, and the icon of the section has a dot. The card shows the installed version.                                                                                                                    |
-| Revit    | Update          | Installation           | Selects the installation for the current user or for all users, or the bundle of the Autodesk App Store. **About** offers a bundle only the page of the release.                                                                                                           |
-| Revit    | Update          | Update delay           | Sets the time of the check, the download, and the installation, from 0 ms to 10 seconds.                                                                                                                                                                                   |
-| Revit    | Update          | Update error           | Fails the update with the selected error. **About** shows an error of the installation after **Restart Revit**. After the third failed installation, **About** shows only the link to the file.                                                                            |
-| Revit    | Update          | Restart Revit          | Starts Revit again. If a person selected **Install** in **About**, the update is installed before the start.                                                                                                                                                               |
+| GitHub   | Releases        | New version            | Publishes RevitLookup 1.1.0 with notes that contain every Markdown element. The section **About** offers it, and the icon of the section has a dot. The card shows the installed version.                                                                                  |
+| GitHub   | Releases        | Response delay         | Sets the time of the check and the download, from 0 ms to 10 seconds. The installation takes the same time.                                                                                                                                                                |
+| GitHub   | Releases        | Update error           | Fails the update with the selected error. **About** shows an error of the installation after **Restart Revit**. After the third failed installation, **About** shows only the link to the file.                                                                            |
+| GitHub   | RevitLookup     | Installation           | Selects the installation for the current user or for all users, or the bundle of the Autodesk App Store. **About** offers a bundle only the page of the release.                                                                                                           |
 
 ### Running a command without Revit
 
 The playground registers its emulated Revit for the command line in the same way as the add-in.
 
-1. Start the `RevitLookup.Playground` project.
-2. Set the `REVITLOOKUP_REVIT` variable to the version on the **Revit** tab of the playground.
+1. Start the `RevitLookup.Playground.Revit` project.
+2. Set the variables of the command line.
+   `REVITLOOKUP_REVIT` is the version on the **Revit** tab of the playground.
+   `ProductFolder__Name` is the product folder of the playground.
    In bash:
 
    ```shell
    export REVITLOOKUP_REVIT=2027
+   export ProductFolder__Name=RevitLookup.Playground
    ```
 
    In PowerShell:
 
    ```powershell
    $env:REVITLOOKUP_REVIT = "2027"
+   $env:ProductFolder__Name = "RevitLookup.Playground"
    ```
 
 3. Run a command:
@@ -257,6 +312,8 @@ The variable replaces this version.
 
 The playground and the add-in start `RevitLookup.Cli` as a background process.
 It contains the table of the open Revit processes and ends five minutes after the last connection.
+Each product folder has a separate background process.
+Without `ProductFolder__Name`, the command line finds only the Revit processes of an installed RevitLookup.
 
 ### Running the launcher without Revit
 
@@ -265,7 +322,7 @@ It selects the version of Revit and starts the command line of this version.
 In an installed RevitLookup, the launcher finds the versions in the registry.
 In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
 
-1. Start the `RevitLookup.Playground` project.
+1. Start the `RevitLookup.Playground.Revit` project.
 2. Build the command line and the launcher:
 
    ```shell
@@ -273,12 +330,13 @@ In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
    dotnet build source/RevitLookup.Launcher
    ```
 
-3. Write the year and the path of the command line of each version to the variable.
+3. Write the year and the path of the command line of each version to the variable and select the product folder of the playground.
    In bash:
 
    ```shell
    cli="$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli"
    export REVITLOOKUP_VERSIONS="2026=$cli:2027=$cli"
+   export ProductFolder__Name=RevitLookup.Playground
    ```
 
    In PowerShell:
@@ -286,6 +344,7 @@ In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
    ```powershell
    $cli = "$PWD\source\RevitLookup.Cli\bin\Debug\net11.0\RevitLookup.Cli.exe"
    $env:REVITLOOKUP_VERSIONS = "2026=$cli;2027=$cli"
+   $env:ProductFolder__Name = "RevitLookup.Playground"
    ```
 
 4. Run a command:
@@ -303,11 +362,11 @@ The second one starts only the command line of Revit 2027.
 The command `run` compiles a C# file with the .NET SDK and runs it inside Revit 2025 or later.
 In the playground, a script reads and changes the generated model through the `EmulatedModel` class.
 
-1. Start the `RevitLookup.Playground` project and set the `REVITLOOKUP_REVIT` variable.
+1. Start the `RevitLookup.Playground.Revit` project and set the variables of the [command line](#running-a-command-without-revit).
 2. Save the following script as `check-walls.cs`:
 
    ```csharp
-   using RevitLookup.Playground.Scripts;
+   using RevitLookup.Playground.Revit.Scripts;
 
    var walls = EmulatedModel.GetElements("Walls");
    walls.Dump("Name", "Width");
@@ -333,7 +392,7 @@ In the preceding script:
 The command `mcp` starts the server for an AI client.
 The client starts this command and exchanges messages with it through the standard input and output.
 
-1. Start the `RevitLookup.Playground` project.
+1. Start the `RevitLookup.Playground.Revit` project.
 2. Build the command line:
 
    ```shell
@@ -343,7 +402,7 @@ The client starts this command and exchanges messages with it through the standa
 3. Add the server to a project of Claude Code, for example in bash:
 
    ```shell
-   claude mcp add revitlookup --env REVITLOOKUP_REVIT=2027 -- "$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli" mcp
+   claude mcp add revitlookup --env REVITLOOKUP_REVIT=2027 --env ProductFolder__Name=RevitLookup.Playground -- "$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli" mcp
    ```
 
 4. Ask the client for the walls of the open model.
@@ -366,6 +425,39 @@ You need Windows and an installed Revit.
 
 The build copies the add-in to `%APPDATA%\Autodesk\Revit\Addins\<version of Revit>`, and the debugger starts Revit.
 To remove the add-in, select **Build | Clean Solution**.
+
+### Running Revit from the dashboard
+
+`RevitLookup.Playground` is an [Aspire](https://aspire.dev) host.
+Its dashboard starts the emulated Revit and each installed Revit and shows the logs of the add-in, the window, and the background process.
+
+1. Start the `RevitLookup.Playground` project.
+   From the terminal:
+
+   ```shell
+   dotnet run --project source/RevitLookup.Playground
+   ```
+
+   The first build downloads the tools of Aspire, about 180 MB.
+   The dashboard opens in the browser, and the emulated Revit starts.
+
+2. To start an installed Revit, close every Revit of the same version and select **Start** for its resource.
+   The build copies the add-in for this version, and then Revit starts.
+   Start one version at a time: the builds write the same files.
+
+The dashboard lists the following resources:
+
+| Resource             | Starts                                                                                                                             |
+|----------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `revit`              | The [emulated Revit](#running-the-window-without-revit), together with the dashboard.                                              |
+| `revit-addin-<year>` | An installed Revit from 2021 to 2027 with [your build of the add-in](#running-the-add-in). The dashboard lists it only on Windows. |
+
+The page **Structured logs** has a separate source for each process, for example `revit`, `revit-desktop`, and `revit-cli`.
+Only a development build sends its log to the dashboard.
+
+Every Revit from the dashboard stores the settings and the logs in the folder `RevitLookup.Playground`.
+The settings of an installed RevitLookup don't change.
+Its background process is separate from the one of the dashboard.
 
 ## Tests
 
@@ -407,7 +499,10 @@ dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
 `RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
 On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
 
-`RevitLookup.Playground.Tests` checks the emulated Revit through a real client of the contracts.
+`RevitLookup.Playground.Tests` checks the resources of the dashboard and starts none of them.
+A folder with empty files replaces the installed versions of Revit.
+
+`RevitLookup.Playground.Revit.Tests` checks the emulated Revit through a real client of the contracts.
 A test of the window connects to the emulated Revit in the same process:
 
 ```csharp
@@ -492,14 +587,14 @@ The [Revit MSBuild SDK](https://github.com/Nice3point/Revit.Build.Tasks) defines
 To add a version of Revit:
 
 1. Add its `Debug.R##` and `Release.R##` configurations to `RevitLookup.slnx`, together with the mapping of each project.
-2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Benchmarks.csproj](tests/RevitLookup.Benchmarks/RevitLookup.Benchmarks.csproj), and [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj).
+2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Benchmarks.csproj](tests/RevitLookup.Benchmarks/RevitLookup.Benchmarks.csproj), [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj), and [RevitLookup.Descriptors.Sample.csproj](tests/RevitLookup.Descriptors.Sample/RevitLookup.Descriptors.Sample.csproj).
 3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props).
 4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
-5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground/Tools/RevitModules.cs).
-6. Change `lastVersion` in [ExportRevitApi.cs](source/RevitLookup.Playground/RevitApi/ExportRevitApi.cs), compile the solution for each version of Revit, and write the API of the playground again:
+5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground.Revit/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground.Revit/Tools/RevitModules.cs).
+6. Change `lastVersion` in [ExportRevitApi.cs](source/RevitLookup.Playground.Revit/RevitApi/ExportRevitApi.cs), compile the solution for each version of Revit, and write the API of the playground again:
 
    ```shell
-   dotnet run source/RevitLookup.Playground/RevitApi/ExportRevitApi.cs
+   dotnet run source/RevitLookup.Playground.Revit/RevitApi/ExportRevitApi.cs
    ```
 
 7. After the first release for this version of Revit, [register its WinGet package](.agents/skills/revitlookup-winget-publishing/SKILL.md).
@@ -535,6 +630,18 @@ To publish a release:
 The [Publish release](.github/workflows/PublishRelease.yml) workflow compiles, tests, signs, and publishes the packages.
 The release on GitHub contains two installers for each version of Revit and the Autodesk bundle.
 WinGet receives the installers of each registered package.
+GitHub Packages receives the [package of the descriptors](#nuget-package-of-the-descriptors) for each version of Revit.
+
+The package has the version of the add-in from `Build:Versions`.
+If the tag has a label and the version of the add-in doesn't, the package receives the label of the tag:
+
+| Tag                  | Version of the add-in for Revit 2026 | Package              |
+|----------------------|--------------------------------------|----------------------|
+| `2027.1.0`           | `2026.2.0`                           | `2026.2.0`           |
+| `2027.1.0-preview.1` | `2026.2.0`                           | `2026.2.0-preview.1` |
+
+GitHub Packages accepts each version once.
+The pipeline skips a package whose version is already published.
 
 The pipeline publishes nothing in the following cases:
 
@@ -542,8 +649,9 @@ The pipeline publishes nothing in the following cases:
 - `Build:Versions` doesn't contain the version.
 - The changelog has no section of the version.
 - The compilation, a test, a signature, or a package fails.
+- The release is stable, and the descriptors use a prerelease of LookupEngine.
 
-If the publication itself fails, run the failed job again: the pipeline uploads the missing files to the same release.
+If the publication itself fails, run the failed job again: the pipeline uploads the missing files to the same release and the missing packages to GitHub Packages.
 
 The workflow reads the following secrets of the repository:
 

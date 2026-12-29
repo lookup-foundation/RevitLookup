@@ -12,18 +12,18 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Microsoft.Extensions.Configuration;
 using RevitLookup.Contracts.Folders;
 
 namespace RevitLookup.Contracts.Tests.Folders;
 
+[NotInParallel(ProductFolderOptions.NameVariable)]
 internal sealed class ProductFolderOptionsTests
 {
     [Test]
-    public async Task FromConfiguration_WithoutName_IsFolderOfInstalledProduct()
+    public async Task FromEnvironment_WithoutVariable_IsFolderOfInstalledProduct()
     {
         // Act
-        var options = ProductFolderOptions.FromConfiguration(new ConfigurationBuilder().Build());
+        var options = ProductFolderOptions.FromEnvironment("Development");
 
         // Assert
         using (Assert.Multiple())
@@ -34,18 +34,19 @@ internal sealed class ProductFolderOptionsTests
     }
 
     [Test]
-    public async Task FromConfiguration_ConfiguredName_ReplacesDefault()
+    [Arguments("Production", "RevitLookup")]
+    [Arguments("Development", "RevitLookup.Custom")]
+    public async Task FromEnvironment_Variable_IsUsedOnlyOutsideProduction(string environmentName, string expectedName)
     {
         // Arrange
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection([new KeyValuePair<string, string?>("ProductFolder:Name", "RevitLookup.Custom")])
-            .Build();
+        Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, "RevitLookup.Custom");
 
         // Act
-        var options = ProductFolderOptions.FromConfiguration(configuration);
+        var options = ProductFolderOptions.FromEnvironment(environmentName);
+        Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, null);
 
         // Assert
-        await Assert.That(options.Name).IsEqualTo("RevitLookup.Custom");
+        await Assert.That(options.Name).IsEqualTo(expectedName);
         await Assert.That(ProductFolderOptions.NameVariable).IsEqualTo("ProductFolder__Name");
     }
 }

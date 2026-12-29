@@ -49,7 +49,7 @@ internal sealed class CurtainGridDescriptor(CurtainGrid curtainGrid) : Descripto
     /// <summary>
     ///     Returns the grid lines that bound each cell.
     /// </summary>
-    /// <remarks>A cell at the edge of the grid has <see cref="ElementId.InvalidElementId" /> in place of a grid line.</remarks>
+    /// <remarks>A cell at the edge of the grid has <c>ElementId.InvalidElementId</c> in place of a grid line.</remarks>
     private (ElementId U, ElementId V)[] GetGridLinePairs()
     {
         var uLineIds = curtainGrid.GetUGridLineIds().Append(ElementId.InvalidElementId);

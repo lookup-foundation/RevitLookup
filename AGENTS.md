@@ -8,15 +8,16 @@ The window and the command line are separate processes that exchange data with t
 
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
 * No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
-* `RevitLookup` references `RevitLookup.Descriptors` and `RevitLookup.Contracts`. `RevitLookup.Desktop`, `RevitLookup.Cli`, and `RevitLookup.Playground` reference only `RevitLookup.Contracts`. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
+* `RevitLookup` references `RevitLookup.Descriptors` and `RevitLookup.Contracts`. `RevitLookup.Desktop`, `RevitLookup.Cli`, `RevitLookup.Playground`, and `RevitLookup.Playground.Revit` reference only `RevitLookup.Contracts`. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
 * Add a case to `RevitLookup.Architecture.Tests` in the commit that adds a project to `source`.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
 * Never open a transaction to read a member.
 * Never store a type or an object of a script after its run. A reference prevents the unload of the script.
-* Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
-* Develop the window against `RevitLookup.Playground`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
+* Implement every contract between two processes in the add-in and in the emulator. Run the same tests against both.
+* Develop the window against `RevitLookup.Playground.Revit`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
 * Each value of the emulated model comes from `SampleRandom`. The exceptions are facts of the project, for example its levels.
+* Export a log to the dashboard only in a development build. A release has no reference to OpenTelemetry.
 * Version the contracts. A test fixes the names of their methods and fields.
 * Check for a type of the Revit API only in a descriptor, in a command, or in `RevitLookup/Inspection`. `RevitLookup/Inspection` finds the elements and converts the values that have their own kind in the contracts.
 * Add a command to `RevitActions` if it requires only `RevitAPI.dll`, and to `RevitUiActions` if it requires the interface of Revit.
@@ -28,6 +29,8 @@ The window and the command line are separate processes that exchange data with t
 * The launcher starts the command lines of other releases. It exchanges with them only their commands, their exit codes, and the JSON of `session list`.
 * Add a command or an option in the commit that implements its behavior.
 * Every type of the add-in and the descriptors compiles for every supported version of Revit.
+* `RevitDescriptors` is the only public type of `RevitLookup.Descriptors`. Every other type is internal.
+* Each C# example in the readme of `RevitLookup.Descriptors` is code of `RevitLookup.Descriptors.Sample`.
 
 ## Code
 
@@ -75,6 +78,7 @@ Never change the following identifiers:
 | Files of a release     | `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi`. The released version finds its update by these names                 |
 | Version                | The major number is the version of Revit. `Versions` in [build/appsettings.json](build/appsettings.json) lists the last released versions              |
 | Packages of WinGet     | `LookupFoundation.RevitLookup.<version of Revit>`                                                                                                      |
+| Package of NuGet       | `RevitLookup.Descriptors` for every version of Revit. The major number of its version is the version of Revit                                          |
 | Folder of the settings | `%AppData%\LookupFoundation\RevitLookup\<version of Revit>\Settings`                                                                                   |
 | Previous settings      | `%AppData%\RevitLookup\<version of Revit>\Settings`. The first start of the new version reads the settings of the installed one from it                |
 
@@ -87,24 +91,27 @@ Never change the following identifiers:
 ## Repository map
 
 * `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, the commands that require the interface of Revit, and the geometry in the views.
-* `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects.
-* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the folder of the settings and the logs, the environment of the build, the registration of a Revit in the background process, the check, the download, and the wait of the update, and the load context of a script.
+* `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects, and the NuGet package with this library.
+* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the folder of the settings and the logs, the environment of the build, the log for the dashboard of the playground, the registration of a Revit in the background process, the check, the download, and the wait of the update, and the load context of a script.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process with the releases of GitHub, and the MCP server.
 * `source/RevitLookup.Launcher` — the command `revitlookup`, one program for all installed versions, which selects the version of Revit and starts its command line.
-* `source/RevitLookup.Playground` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
+* `source/RevitLookup.Playground` — the Aspire host that starts the emulator and each installed Revit with the add-in, and shows their logs in one dashboard.
+* `source/RevitLookup.Playground.Revit` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages and of the custom actions.
 * `installer/Installer.Msi.CustomActions` — the library that Windows Installer calls to check the open Revit and to end the processes of the installed add-in.
 * `installer/Installer.Updater` — the program that installs a downloaded update after the last Revit of its version closes.
-* `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, the types and the commands that the descriptors describe, and the identifiers that the add-in finds in `RevitAPI.dll`.
+* `tests/RevitLookup.Architecture.Tests` — the rules for the references between the projects, the types and the commands that the descriptors describe, the public API and the package of the descriptors, and the identifiers that the add-in finds in `RevitAPI.dll`.
 * `tests/RevitLookup.Tests` — the logic of the add-in that does not call the Revit API: the queue of the Revit thread, the open objects, the values, the tree, the search, the selection, the geometry in the views, the events, the scripts, the requests for the window, and the settings of the ribbon.
 * `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree and of the vertices of a mesh without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
+* `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
 * `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the selection of the version of Revit, and the real executables of the command line and the launcher.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the geometry, the events, the profiler, the keys, the themes, the settings, and the place of the window.
-* `tests/RevitLookup.Playground.Tests` — the generated model, the contracts of the emulator, and the control panel.
+* `tests/RevitLookup.Playground.Tests` — the resources of the Aspire host, their environment, and the search for the installed versions of Revit.
+* `tests/RevitLookup.Playground.Revit.Tests` — the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `tests/RevitLookup.Desktop.Benchmarks` — the time to draw a mesh in the details and the preview of a shape in the settings, the time between a response of Revit and the next frame of the profiler, the time to open the large model of the emulator, and the time and the memory of a set of 300,000 objects.
 * `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.
@@ -118,4 +125,4 @@ Never change the following identifiers:
 * Build every project: `dotnet build`. For another version of Revit, add `-c Debug.R##`, where `R27` is Revit 2027.
 * Test: `dotnet test`.
 * Before a push, compile every version of Revit and run the tests: `dotnet run --project build -c Release -- compile test`.
-* Create the installers and the Autodesk bundle on Windows: `dotnet run --project build -c Release -- pack`.
+* Create the installers, the Autodesk bundle, and the NuGet packages on Windows: `dotnet run --project build -c Release -- pack`.

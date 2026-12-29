@@ -28,7 +28,7 @@ using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Tests.Reference;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Editing;
+using RevitLookup.Playground.Revit.Editing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Windows;

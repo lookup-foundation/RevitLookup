@@ -1,0 +1,245 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using System.Globalization;
+using RevitLookup.Contracts.Editing;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Search;
+using RevitLookup.Contracts.Sessions;
+using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Units;
+using TUnit.Assertions.Enums;
+
+namespace RevitLookup.Playground.Revit.Tests.Inspection;
+
+internal sealed class EmulatedUnitsTests
+{
+    private const string Wall = "875211";
+    private const string Height = "Parameters[\"Unconnected Height\"]";
+
+    [Test]
+    [Arguments(false, UnitSystem.Project, UnitSystem.Metric)]
+    [Arguments(true, UnitSystem.Project, UnitSystem.Imperial)]
+    [Arguments(true, UnitSystem.Metric, UnitSystem.Metric)]
+    [Arguments(false, UnitSystem.Imperial, UnitSystem.Imperial)]
+    public async Task Read_Parameter_HasRequestedUnits(bool isImperialProject, UnitSystem units, UnitSystem expectedUnits, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.Units = isImperialProject ? ProjectUnits.Imperial : ProjectUnits.Metric;
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var request = new ReadMembersRequest { ObjectIds = [wall.ObjectId], MemberPaths = [Height], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
+
+        // Act
+        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(ProjectUnits.Select(expectedUnits, document: null).Convert(GetHeight(connection)).Text);
+    }
+
+    [Test]
+    [Arguments("Parameters")]
+    [Arguments("ParametersMap")]
+    [Arguments("GetOrderedParameters()")]
+    public async Task Read_ParameterOfCollection_HasRequestedUnits(string member, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var collection = await connection.OpenAsync($"{Wall}.{member}", cancellationToken);
+        var request = new ReadMembersRequest { ObjectIds = [collection.ObjectId], MemberPaths = [Height], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = UnitSystem.Imperial };
+
+        // Act
+        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+        var conversions = await connection.Client.Inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = collection.ObjectId, Value = 1, Units = UnitSystem.Imperial }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(ProjectUnits.Imperial.Convert(GetHeight(connection)).Text);
+        await Assert.That(conversions.Length.Text).IsEqualTo("1' - 0\"");
+    }
+
+    [Test]
+    [Arguments("Walls")]
+    [Arguments("Rooms")]
+    [Arguments("Ducts")]
+    public async Task Read_ParametersInOtherUnits_HaveSameInternalValues(string category, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var element = connection.Addin.Revit.Session.Document!.GetElements(category).MaxBy(static element => element.Parameters.Count(IsQuantity))!;
+        var description = await connection.OpenAsync($"{element.Id}", cancellationToken);
+        var paths = element.Parameters.Where(IsQuantity).Select(static parameter => $"Parameters[\"{parameter.BuiltInParameter}\"]").ToArray();
+
+        // Act
+        var metric = await ReadAsync(UnitSystem.Metric);
+        var imperial = await ReadAsync(UnitSystem.Imperial);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(metric.Select(static quantity => quantity.Unit)).IsNotEmpty().And.ContainsOnly(static unit => unit is "mm" or "m²" or "m³" or "°");
+            await Assert.That(imperial.Select(static quantity => quantity.Unit)).ContainsOnly(static unit => unit is "Feet and fractional inches" or "SF" or "CF" or "°");
+            await Assert.That(imperial.Select(static quantity => quantity.InternalValue)).IsEquivalentTo(metric.Select(static quantity => quantity.InternalValue), CollectionOrdering.Matching);
+        }
+
+        static bool IsQuantity(SampleParameter parameter) => parameter.Value is SampleQuantity;
+
+        async Task<QuantityValue[]> ReadAsync(UnitSystem units)
+        {
+            var request = new ReadMembersRequest { ObjectIds = [description.ObjectId], MemberPaths = paths, MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
+            var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+
+            return [.. result.Objects[0].Members.Select(static member => (QuantityValue)member.Value!)];
+        }
+    }
+
+    [Test]
+    public async Task Read_AsDouble_HasRequestedUnits(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var parameter = await connection.OpenAsync($"{Wall}.{Height}", cancellationToken);
+        var request = new ReadMembersRequest { ObjectIds = [parameter.ObjectId], MemberPaths = ["AsDouble()"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = UnitSystem.Imperial };
+
+        // Act
+        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(ProjectUnits.Imperial.Convert(GetHeight(connection)));
+    }
+
+    [Test]
+    public async Task GetPreview_ImperialUnits_AddsThemToFixedMillimeters(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var structure = (CompoundStructurePreview)await GetPreviewAsync(Wall);
+        var room = (RoomBoundaryPreview)await GetPreviewAsync($"{connection.Addin.Revit.Session.Document!.GetElements("Rooms")[0].Id}");
+        var sheet = (SheetPreview)await GetPreviewAsync($"{connection.Addin.Revit.Session.Document!.GetElements("Sheets")[0].Id}");
+        var box = (ShapePreview)await GetPreviewAsync($"{Wall}.BoundingBox[\"Model\"]");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(structure.Layers.Select(static layer => layer.Width.InternalValue * 304.8)).IsEquivalentTo(structure.Layers.Select(static layer => layer.WidthMillimeters), CollectionOrdering.Matching);
+            await Assert.That(structure.Width.Text).IsEqualTo(ProjectUnits.Imperial.Convert(SampleQuantity.FromMillimeters(connection.Addin.Revit.Session.Document!.Walls[0].WidthMillimeters)).Text);
+            await Assert.That(room.Area.Unit).IsEqualTo("SF");
+            await Assert.That(sheet.Width.Value * 304.8).IsEqualTo(sheet.WidthMillimeters).Within(1e-9);
+            await Assert.That(sheet.Height.Value * 304.8).IsEqualTo(sheet.HeightMillimeters).Within(1e-9);
+            await Assert.That(box.Size!.Select(static side => Math.Round(side.Value * 304.8, 3))).IsEquivalentTo(GetSize(box.Points), CollectionOrdering.Matching);
+        }
+
+        static double[] GetSize(IReadOnlyList<ShapePoint> points) => [Math.Round(points[1].XMillimeters - points[0].XMillimeters, 3), Math.Round(points[1].YMillimeters - points[0].YMillimeters, 3), Math.Round(points[1].ZMillimeters - points[0].ZMillimeters, 3)];
+
+        async Task<ObjectPreview> GetPreviewAsync(string path)
+        {
+            var description = await connection.OpenAsync(path, cancellationToken);
+
+            return await connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = description.ObjectId, Units = UnitSystem.Imperial }, cancellationToken);
+        }
+    }
+
+    [Test]
+    public async Task Convert_Number_ReturnsItsMeanings(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var metric = await ConvertAsync(UnitSystem.Project);
+        var imperial = await ConvertAsync(UnitSystem.Imperial);
+
+        // Assert
+        await Assert.That(metric).IsEquivalentTo(["304.8 mm", "0.09290304 m²", "0.028316846592 m³", "57.2957795130823°"], CollectionOrdering.Matching);
+        await Assert.That(imperial).IsEquivalentTo(["1' - 0\"", "1 SF", "1 CF", "57.2957795130823°"], CollectionOrdering.Matching);
+
+        async Task<IEnumerable<string>> ConvertAsync(UnitSystem units)
+        {
+            var result = await connection.Client.Inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = wall.ObjectId, Value = 1, Units = units }, cancellationToken);
+
+            return [result.Length.Text, result.Area.Text, result.Volume.Text, result.Angle.Text];
+        }
+    }
+
+    [Test]
+    public async Task Units_ProjectBecomesImperial_ReportsEachDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.IsNewProjectOpen = true;
+        var documents = new List<OpenDocument>();
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.Client.Session.UnitsChanged += (_, document) =>
+        {
+            documents.Add(document);
+            if (documents.Count == 2)
+            {
+                completion.TrySetResult();
+            }
+        };
+
+        // Act
+        connection.Addin.Revit.Units = ProjectUnits.Imperial;
+        await completion.Task.WaitAsync(cancellationToken);
+        var revit = await connection.OpenAsync("Document", cancellationToken);
+        var members = await connection.ReadAsync(revit.ObjectId, cancellationToken, "DisplayUnitSystem");
+
+        // Assert
+        await Assert.That(documents.Select(static document => document.Id)).IsEquivalentTo(["d:1", "d:2"], CollectionOrdering.Matching);
+        await Assert.That(members[0].Value!.Text).IsEqualTo("IMPERIAL");
+    }
+
+    [Test]
+    public async Task Write_ImperialProject_ReadsFeetAndInches(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.Units = ProjectUnits.Imperial;
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var result = await connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = Height, Value = "10' - 6\"" }], MaxItemCount = 3, MaxTextLength = 100 }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(new QuantityValue { Value = 10.5, Unit = "Feet and fractional inches", InternalValue = 10.5, Text = "10' - 6\"" });
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Find_ConditionOnLength_HasUnitsOfProject(bool isImperial, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var units = isImperial ? ProjectUnits.Imperial : ProjectUnits.Metric;
+        connection.Addin.Revit.Units = units;
+        var condition = string.Create(CultureInfo.InvariantCulture, $"Unconnected Height={units.Convert(GetHeight(connection)).Value}");
+
+        // Act
+        var result = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = "Walls", Conditions = [condition], Skip = 0, Take = 1 }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects[0].Path).IsEqualTo(Wall);
+    }
+
+    private static SampleQuantity GetHeight(EmulatedConnection connection)
+    {
+        return (SampleQuantity)SampleParameter.Find(connection.Addin.Revit.Session.Document!.Walls[0].Parameters, "WALL_USER_HEIGHT_PARAM")!.Value.Value!;
+    }
+}

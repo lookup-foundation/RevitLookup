@@ -12,36 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia;
+using RevitLookup.Playground.Addins;
+using RevitLookup.Playground.Emulator;
 
-namespace RevitLookup.Playground;
+var builder = DistributedApplication.CreateBuilder(args);
 
-/// <summary>
-///     Contains the entry point of the playground.
-/// </summary>
-internal static class Program
-{
-    /// <summary>
-    ///     Starts the emulated Revit with its control panel.
-    /// </summary>
-    /// <param name="args">The arguments of the command line.</param>
-    [STAThread]
-    public static void Main(string[] args)
-    {
-        PlaygroundHost.Start(PlaygroundHost.CreateBuilder(args));
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
-        PlaygroundHost.Stop();
-    }
+builder.AddRevitEmulator();
+builder.AddRevitAddins(RevitInstallation.FindAll());
 
-    /// <summary>
-    ///     Creates the builder of the application.
-    /// </summary>
-    /// <returns>The <see cref="AppBuilder" />.</returns>
-    [UsedImplicitly(Reason = "Avalonia previewer")]
-    public static AppBuilder BuildAvaloniaApp()
-    {
-        return AppBuilder.Configure<App>()
-            .UsePlatformDetect()
-            .LogToTrace();
-    }
-}
+await builder.Build().RunAsync();

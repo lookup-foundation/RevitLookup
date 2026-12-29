@@ -23,7 +23,7 @@ using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Workspace;
-using RevitLookup.Playground.Events;
+using RevitLookup.Playground.Revit.Events;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

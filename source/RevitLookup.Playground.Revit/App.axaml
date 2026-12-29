@@ -1,0 +1,12 @@
+<Application
+    x:Class="RevitLookup.Playground.Revit.App"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Name="RevitLookup Playground"
+    RequestedThemeVariant="Default">
+
+    <Application.Styles>
+        <StyleInclude Source="avares://LookupFoundation.UI.Avalonia/Styles/Styles.axaml" />
+    </Application.Styles>
+
+</Application>

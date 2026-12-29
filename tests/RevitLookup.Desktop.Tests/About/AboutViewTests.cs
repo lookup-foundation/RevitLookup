@@ -19,15 +19,19 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Logging.Abstractions;
+using ProMarkdown.Controls;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Releases;
+using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground;
-using RevitLookup.Playground.Model.Elements;
-using RevitLookup.Playground.Updates;
+using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Updates;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -64,8 +68,8 @@ internal sealed class AboutViewTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(actions).IsEquivalentTo(["Download", "Install"], CollectionOrdering.Matching);
-            await Assert.That(versionBeforeRestart).IsEqualTo("2027.0.4");
-            await Assert.That(_updates.InstalledVersion).IsEqualTo("2027.1.0");
+            await Assert.That(versionBeforeRestart).IsEqualTo("1.0.0");
+            await Assert.That(_updates.InstalledVersion).IsEqualTo("1.1.0");
         }
     }
 
@@ -87,7 +91,7 @@ internal sealed class AboutViewTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(FindPositions(window)).IsEqualTo(positionsBeforeCheck);
-            await Assert.That(Find<ProgressBar>(window, "CheckProgress").IsEffectivelyVisible).IsTrue();
+            await Assert.That(Find<Skeleton>(window, "CheckSkeleton").IsEffectivelyVisible).IsTrue();
             await Assert.That(Find<Button>(window, "UpdateButton").IsEffectivelyEnabled).IsFalse();
         }
     }
@@ -111,8 +115,8 @@ internal sealed class AboutViewTests : IDisposable
         await WaitForStageAsync(window, UpdateStage.Ready, cancellationToken);
 
         // Assert
-        await Assert.That(failure).IsEqualTo(("Failed to download version 2027.1.0", "The file is damaged. Download it again."));
-        await Assert.That(Find<TextBlock>(window, "UpdateTitle").Text).IsEqualTo("Version 2027.1.0 is ready to install");
+        await Assert.That(failure).IsEqualTo(("Failed to download version 1.1.0", "The file is damaged. Download it again."));
+        await Assert.That(Find<TextBlock>(window, "UpdateTitle").Text).IsEqualTo("Version 1.1.0 is ready to install");
     }
 
     [Test]
@@ -138,13 +142,13 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
-    public async Task Releases_NewVersion_ShowsItsNotesAboveChangelog(CancellationToken cancellationToken)
+    public async Task Releases_NewVersion_ShowsNotesOfEachRelease(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        var badgesBefore = FindStatuses(window);
+        var releasesBefore = FindReleases(window);
 
         // Act
         _updates.HasNewVersion = true;
@@ -154,14 +158,45 @@ internal sealed class AboutViewTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(badgesBefore).IsEquivalentTo(["Installed"]);
+            await Assert.That(releasesBefore).IsEquivalentTo(["1.0.0 Installed", "0.9.0 "], CollectionOrdering.Matching);
+            await Assert.That(FindReleases(window)).IsEquivalentTo(["1.1.0 Available", "1.0.0 Installed", "0.9.0 "], CollectionOrdering.Matching);
             await Assert.That(FindStatuses(window)).IsEquivalentTo(["Available", "Installed"], CollectionOrdering.Matching);
-            await Assert.That(window.FindVisible<NoteText>().First().Block!.Parts[0].Text).IsEqualTo("New window");
         }
     }
 
     [Test]
-    public async Task Releases_InstalledVersion_IsFirst(CancellationToken cancellationToken)
+    [Arguments(WindowTheme.Light, 1200)]
+    [Arguments(WindowTheme.Dark, 1200)]
+    [Arguments(WindowTheme.Light, 800)]
+    public async Task Releases_EachElement_IsReadable(WindowTheme theme, double width, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await OfferUpdateAsync(cancellationToken);
+        using var desktop = await StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = theme });
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        window.Resize(width, height: 3000);
+        await WaitForStageAsync(window, UpdateStage.Available, cancellationToken);
+
+        // Act
+        await window.WaitAsync(() => FindNotes(window).All(static text => !text.IsRendering), cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var notes = FindNotes(window)[0];
+        var place = window.GetPlace(notes);
+
+        // The transparent character behind a check box is the text for the clipboard
+        var texts = TextContrast.Measure(window).Where(static text => text.Text.Trim() is not ("☑" or "☐"));
+        using (Assert.Multiple())
+        {
+            await Assert.That(texts.Where(static text => text.Ratio < (text.IsIcon ? 3 : 4.5))).IsEmpty();
+            await Assert.That(notes.GetVisualDescendants().OfType<Control>().Where(static control => control.IsEffectivelyVisible).Where(control => window.GetPlace(control).Right > place.Right + 1)).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Releases_InstalledUpdate_HasStatus(CancellationToken cancellationToken)
     {
         // Arrange
         await OfferUpdateAsync(cancellationToken);
@@ -173,12 +208,11 @@ internal sealed class AboutViewTests : IDisposable
         _updates.Restart(revitVersion: 2027);
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
+        window.Resize(width: 1200, height: 3000);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
 
         // Assert
-        var releases = Find<ItemsControl>(window, "ReleaseList").Items.OfType<Release>().ToArray();
-        await Assert.That((releases[0].Name, releases[0].Status)).IsEqualTo(("2027.1.0", "Installed"));
-        await Assert.That(releases.Count(release => release.Status is not null)).IsEqualTo(1);
+        await Assert.That(FindReleases(window)).IsEquivalentTo(["1.1.0 Installed", "1.0.0 ", "0.9.0 "], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -200,7 +234,7 @@ internal sealed class AboutViewTests : IDisposable
         {
             await Assert.That(dotCountBefore).IsEqualTo(0);
             await Assert.That($"{item.DataContext}").IsEqualTo("About");
-            await Assert.That(ToolTip.GetTip(item)).IsEqualTo("About: version 2027.1.0 is available");
+            await Assert.That(ToolTip.GetTip(item)).IsEqualTo("About: version 1.1.0 is available");
         }
     }
 
@@ -222,7 +256,7 @@ internal sealed class AboutViewTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(lines.Select(line => line.Split(": ")[0])).IsEquivalentTo(["Version", "Revit", "Runtime", "Last check"], CollectionOrdering.Matching);
-            await Assert.That(lines[0]).IsEqualTo("Version: 2027.0.4");
+            await Assert.That(lines[0]).IsEqualTo("Version: 1.0.0");
             await Assert.That(lines[1]).IsEqualTo("Revit: 2027, build 27.4.0.32");
         }
     }
@@ -288,6 +322,16 @@ internal sealed class AboutViewTests : IDisposable
         var about = (AboutViewModel)window.ViewModel.GetSection(Section.About);
         await window.WaitAsync(() => about.Update.State.Stage == stage, cancellationToken);
         ConnectedDesktop.Settle();
+    }
+
+    private static IReadOnlyList<string> FindReleases(MainWindow window)
+    {
+        return [.. Find<ItemsControl>(window, "ReleaseList").Items.OfType<Release>().Select(static release => $"{release.Name} {release.Status}")];
+    }
+
+    private static IReadOnlyList<MarkdownTextBlock> FindNotes(MainWindow window)
+    {
+        return [.. window.GetVisualDescendants().OfType<MarkdownTextBlock>()];
     }
 
     private static IReadOnlyList<string> FindStatuses(MainWindow window)

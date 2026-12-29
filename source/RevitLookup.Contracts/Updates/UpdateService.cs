@@ -77,7 +77,7 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
             }
         }
 
-        Run(() => _record.IsInstallationRequested ? CreateState(UpdateStage.Waiting) : null, InstallAfterExitAsync);
+        Run(() => _record is { IsInstallationRequested: true, File: not null } ? CreateState(UpdateStage.Waiting) : null, InstallAfterExitAsync);
     }
 
     /// <summary>
@@ -116,7 +116,7 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
     /// <inheritdoc />
     public Task DownloadAsync(CancellationToken cancellationToken)
     {
-        Run(() => _record.Update?.File is not null && _state is { Stage: UpdateStage.Available } or { Failure.Step: UpdateStep.Download } ? CreateState(UpdateStage.Downloading) with { DownloadedSize = 0 } : null, DownloadPackageAsync);
+        Run(() => _record.File is not null && _state is { Stage: UpdateStage.Available } or { Failure.Step: UpdateStep.Download } ? CreateState(UpdateStage.Downloading) with { DownloadedSize = 0 } : null, DownloadPackageAsync);
 
         return Task.CompletedTask;
     }
@@ -155,17 +155,17 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
 
     private UpdateRecord ApplyResult(UpdateRecord record, InstallationResult? result)
     {
-        if (record.Update is null)
+        if (record is not { Releases: [{ Version: { } version }, ..], File: not null })
         {
             return record;
         }
 
-        if (!record.Update.IsLaterThan(product.Version))
+        if (ReleaseVersion.TryParse(version, out var releaseVersion) && releaseVersion.CompareTo(product.Version) <= 0)
         {
-            LogInstalled(record.Update.Release.Version);
+            LogInstalled(version);
             store.DeletePackages();
 
-            return new UpdateRecord { CheckedAt = record.CheckedAt };
+            return new UpdateRecord { Releases = record.Releases, CheckedAt = record.CheckedAt };
         }
 
         if (!record.IsInstallationStarted)
@@ -175,7 +175,7 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
 
         if (result is { IsPostponed: true })
         {
-            LogPostponed(record.Update.Release.Version);
+            LogPostponed(version);
 
             return record with { IsInstallationStarted = false };
         }
@@ -209,28 +209,28 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
 
         var checkedAt = timeProvider.GetUtcNow();
 
-        if (update is null || !update.IsLaterThan(product.Version))
+        if (update is null || update.Version.CompareTo(product.Version) <= 0)
         {
             store.DeletePackages();
-            SaveRecord(new UpdateRecord { CheckedAt = checkedAt });
+            SaveRecord(new UpdateRecord { Releases = update?.Releases, CheckedAt = checkedAt });
 
-            return CreateState(UpdateStage.Latest) with { Release = update?.Release };
+            return CreateState(UpdateStage.Latest);
         }
 
-        if (_record.Update?.File != update.File)
+        if (_record.File != update.File)
         {
             store.DeletePackages();
             SaveRecord(new UpdateRecord());
         }
 
-        SaveRecord(_record with { Update = update, CheckedAt = checkedAt });
+        SaveRecord(_record with { Releases = update.Releases, File = update.File, CheckedAt = checkedAt });
 
         return _record.Failure is not null || await HasPackageAsync().ConfigureAwait(false) ? CreateReadyState() : CreateState(UpdateStage.Available);
     }
 
     private async Task<UpdateState> DownloadPackageAsync(CancellationToken cancellationToken)
     {
-        var file = _record.Update!.File!;
+        var file = _record.File!;
         var path = store.GetPackagePath(file);
 
         using var timeout = new CancellationTokenSource(DownloadTimeout, timeProvider);
@@ -274,7 +274,7 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
 
     private async Task<UpdateState> InstallAfterExitAsync(CancellationToken cancellationToken)
     {
-        var file = _record.Update!.File!;
+        var file = _record.File!;
 
         try
         {
@@ -368,7 +368,7 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
 
     private async Task<bool> HasPackageAsync()
     {
-        return _record.Update?.File is { } file && await UpdatePackage.MatchesAsync(store.GetPackagePath(file), file, CancellationToken.None).ConfigureAwait(false);
+        return _record.File is { } file && await UpdatePackage.MatchesAsync(store.GetPackagePath(file), file, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -429,7 +429,7 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
 
     private UpdateState CreateState(UpdateStage stage)
     {
-        return new UpdateState { Stage = stage, Release = _record.Update?.Release, CheckedAt = _record.CheckedAt };
+        return new UpdateState { Stage = stage, Releases = _record.Releases, CheckedAt = _record.CheckedAt };
     }
 
     private UpdateState CreateReadyState()

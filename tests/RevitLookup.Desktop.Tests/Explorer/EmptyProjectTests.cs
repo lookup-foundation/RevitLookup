@@ -13,8 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Desktop.Tests.Inspector;
-using RevitLookup.Playground.Model;
-using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Explorer;

@@ -57,27 +57,32 @@
         <PackageVersion Include="Tomlyn" Version="2.11.6"/>
 
         <!-- User interface -->
-        <PackageVersion Include="LookupFoundation.UI.Avalonia" Version="0.1.1-preview.6"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.Charts" Version="0.1.1-preview.6"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.ColorPicker" Version="0.1.1-preview.6"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.DataGrid" Version="0.1.1-preview.6"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.Inspection" Version="0.1.1-preview.6"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.TreeDataGrid" Version="0.1.1-preview.6"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia" Version="0.1.1-preview.7"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.Charts" Version="0.1.1-preview.7"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.ColorPicker" Version="0.1.1-preview.7"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.DataGrid" Version="0.1.1-preview.7"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.Inspection" Version="0.1.1-preview.7"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.TreeDataGrid" Version="0.1.1-preview.7"/>
         <PackageVersion Include="Avalonia.Desktop" Version="12.2.2"/>
         <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2"/>
         <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
         <PackageVersion Include="Humanizer.Core" Version="3.0.10"/>
         <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.371"/>
+        <PackageVersion Include="ProMarkdown" Version="0.3.3"/>
 
         <!-- Hosting -->
         <PackageVersion Include="Microsoft.Bcl.TimeProvider" Version="11.0.1"/>
-        <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1"/>
-        <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.1"/>
-        <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.1"/>
         <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1"/>
         <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
         <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1"/>
+        <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0"/>
+
+        <!-- Local run -->
+        <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2"/>
+        <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2"/>
+        <!-- Aspire depends on 18.1.0, which has the vulnerability GHSA-r5w3-c3gf-w53h -->
+        <PackageVersion Include="YamlDotNet" Version="18.1.2"/>
 
         <!-- Build automation -->
         <PackageVersion Include="Sourcy.DotNet" Version="1.1.1"/>

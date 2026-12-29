@@ -62,6 +62,29 @@ internal sealed class UpdateServiceTests
     }
 
     [Test]
+    [Arguments("2027.1.0", UpdateStage.Latest)]
+    [Arguments("2027.0.4", UpdateStage.Available)]
+    public async Task Check_WithoutConnectionAfterRestart_ReportsStoredReleases(string installedVersion, UpdateStage stage, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var update = new TestUpdate();
+        update.Releases.Pages = [[FakeReleaseSource.CreateRelease("2027.1.0", TestUpdate.PackageName), FakeReleaseSource.CreateRelease("2027.0.4", "RevitLookup-2027.0.4-SingleUser.msi")]];
+        ReleaseVersion.TryParse(installedVersion, out var version);
+        update.InstalledVersion = version;
+        await update.RestartAsync();
+        var stateBefore = await update.RunAsync(service => service.CheckAsync(cancellationToken), stage, cancellationToken);
+        update.Releases.Failure = new HttpRequestException("The network is unreachable.");
+        await update.RestartAsync();
+
+        // Act
+        var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Failed, cancellationToken);
+
+        // Assert
+        await Assert.That(state.Releases!.Select(static release => release.Name)).IsEquivalentTo(["2027.1.0", "2027.0.4"], CollectionOrdering.Matching);
+        await Assert.That(state.Releases!).IsEquivalentTo(stateBefore.Releases!, CollectionOrdering.Matching);
+    }
+
+    [Test]
     [Arguments(null, UpdateFailureCause.Connection, null)]
     [Arguments(HttpStatusCode.Forbidden, UpdateFailureCause.RequestLimit, null)]
     [Arguments(HttpStatusCode.TooManyRequests, UpdateFailureCause.RequestLimit, null)]

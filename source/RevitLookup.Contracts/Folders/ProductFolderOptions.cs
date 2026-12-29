@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel.DataAnnotations;
-using Microsoft.Extensions.Configuration;
 
 namespace RevitLookup.Contracts.Folders;
 
@@ -66,10 +65,12 @@ public sealed class ProductFolderOptions
     /// <summary>
     ///     Reads the options in a process without a host.
     /// </summary>
-    /// <param name="configuration">The configuration with the section of the options.</param>
-    /// <returns>The options with the configured name, or with <see cref="DefaultName" /> if the configuration has no name.</returns>
-    public static ProductFolderOptions FromConfiguration(IConfiguration configuration)
+    /// <param name="environmentName">The name of the environment from <see cref="BuildEnvironment.Name" />.</param>
+    /// <returns>The options with the name from <see cref="NameVariable" />, or with <see cref="DefaultName" /> if the variable has no value or the environment is <c>Production</c>.</returns>
+    internal static ProductFolderOptions FromEnvironment(string environmentName)
     {
-        return new ProductFolderOptions { Name = configuration[ConfigurationPath.Combine(ConfigurationSectionName, nameof(Name))] ?? DefaultName };
+        var name = environmentName == "Production" ? null : Environment.GetEnvironmentVariable(NameVariable);
+
+        return new ProductFolderOptions { Name = name ?? DefaultName };
     }
 }

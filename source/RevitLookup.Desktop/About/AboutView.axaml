@@ -18,13 +18,8 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
         <Style Selector="ItemsControl.releases ContentPresenter:nth-child(n+2) > Border">
-            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
             <Setter Property="BorderThickness" Value="0,1,0,0" />
-        </Style>
-
-        <!-- A heading belongs to the lines below it -->
-        <Style Selector="ItemsControl.blocks ContentPresenter:nth-child(n+2) > Grid.heading">
-            <Setter Property="Margin" Value="0,16,0,0" />
         </Style>
     </UserControl.Styles>
 
@@ -55,17 +50,19 @@
                                     TextWrapping="Wrap" />
                                 <!-- The card has the same height before, during, and after a check -->
                                 <Panel>
+                                    <Panel.Resources>
+                                        <!-- The result of the previous check is visible during the delay of the bar -->
+                                        <x:TimeSpan x:Key="SkeletonDelay">0:0:0</x:TimeSpan>
+                                    </Panel.Resources>
                                     <TextBlock
                                         x:Name="UpdateDescription"
                                         Classes="secondary"
                                         Theme="{StaticResource CaptionTextBlockStyle}"
                                         Text="{Binding Update.Description}"
                                         TextWrapping="Wrap" />
-                                    <ProgressBar
-                                        x:Name="CheckProgress"
+                                    <ui:Skeleton
+                                        x:Name="CheckSkeleton"
                                         VerticalAlignment="Center"
-                                        AutomationProperties.Name="{Binding Update.Title}"
-                                        IsIndeterminate="True"
                                         IsVisible="{Binding Update.IsChecking}" />
                                 </Panel>
                             </StackPanel>
@@ -161,41 +158,29 @@
                 VerticalAlignment="Center"
                 Text="What's New" />
         </sections:SectionLayout.Tools>
-        <ScrollViewer x:Name="NotesView">
+        <ScrollViewer x:Name="NotesView" ui:IncrementalLoading.Command="{Binding $parent[about:AboutView].ShowNextReleaseCommand}">
             <ItemsControl
                 x:Name="ReleaseList"
                 Classes="releases"
                 MaxWidth="864"
                 Margin="24,0"
+                ContainerClearing="OnReleaseClearing"
+                ContainerPrepared="OnReleasePrepared"
                 ItemsSource="{Binding Releases}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="releases:Release">
                         <Border Padding="0,24">
-                            <Grid ColumnDefinitions="136,*" ColumnSpacing="16">
-                                <StackPanel Spacing="8">
-                                    <TextBlock Theme="{StaticResource BodyLargeStrongTextBlockStyle}" Text="{Binding Name}" />
-                                    <ui:Badge HorizontalAlignment="Left" Content="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <StackPanel Spacing="16">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <SelectableTextBlock
+                                        FontSize="{StaticResource TitleTextBlockFontSize}"
+                                        FontWeight="SemiBold"
+                                        LineHeight="{StaticResource TitleTextBlockLineHeight}"
+                                        Text="{Binding Name}" />
+                                    <ui:Badge VerticalAlignment="Center" Content="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                 </StackPanel>
-                                <ItemsControl Classes="blocks" Grid.Column="1" ItemsSource="{Binding Blocks}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Spacing="8" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="releases:NoteBlock">
-                                            <Grid Classes.heading="{Binding IsHeading}" ColumnDefinitions="Auto,*">
-                                                <TextBlock
-                                                    Classes="secondary"
-                                                    Margin="0,0,12,0"
-                                                    IsVisible="{Binding IsBullet}"
-                                                    Text="•" />
-                                                <releases:NoteText Grid.Column="1" Block="{Binding}" TextWrapping="Wrap" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Grid>
+                                <releases:ReleaseNotesView />
+                            </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

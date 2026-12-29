@@ -21,7 +21,7 @@ namespace RevitLookup.Cli.Background;
 /// <summary>
 ///     Runs the background process of one Revit version.
 /// </summary>
-internal static class BackgroundProcess
+internal static partial class BackgroundProcess
 {
     /// <summary>
     ///     The time to wait for the end of the previous background process.
@@ -49,10 +49,14 @@ internal static class BackgroundProcess
             return;
         }
 
+        LogStarted(logger, revitVersion);
         var server = new BackgroundServer(pipeName, table, updates, timeProvider, logger);
 
         server.RunAsync(cancellationToken)
             .GetAwaiter()
             .GetResult();
     }
+
+    [LoggerMessage(LogLevel.Information, "The background process of Revit {RevitVersion} is started")]
+    private static partial void LogStarted(ILogger logger, string revitVersion);
 }

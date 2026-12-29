@@ -15,7 +15,7 @@
 namespace RevitLookup.Contracts.Updates;
 
 /// <summary>
-///     Represents a published release with an installer for this version of Revit.
+///     Represents a published release.
 /// </summary>
 public sealed record UpdateRelease
 {
@@ -26,10 +26,10 @@ public sealed record UpdateRelease
     public required string Name { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the version of RevitLookup in the installer.
+    ///     Gets or initializes the version of RevitLookup in the installer, or <see langword="null" /> if the release has no installer for this version of Revit.
     /// </summary>
     /// <example><c>2021.6.0</c> for Revit 2021.</example>
-    public required string Version { get; init; }
+    public string? Version { get; init; }
 
     /// <summary>
     ///     Gets or initializes the notes of the release in Markdown.
@@ -44,7 +44,7 @@ public sealed record UpdateRelease
     /// <summary>
     ///     Gets or initializes the address of the installer, or <see langword="null" /> if RevitLookup can't update this installation.
     /// </summary>
-    /// <remarks>The installer of a release can't update a bundle.</remarks>
+    /// <remarks>The installer of a release can't update a bundle. An earlier release than the latest one has no address.</remarks>
     public string? DownloadUrl { get; init; }
 
     /// <summary>

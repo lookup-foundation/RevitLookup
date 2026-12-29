@@ -12,58 +12,88 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using RevitLookup.Contracts.Folders;
-using RevitLookup.Contracts.Tests.Desktop;
-using RevitLookup.Playground.Desktop;
 
 namespace RevitLookup.Playground.Tests;
 
 /// <summary>
-///     Represents the services of the playground with a separate folder of the settings and the logs.
+///     Represents the model of the playground. The model starts no resource and no dashboard.
 /// </summary>
 internal sealed class TestPlayground : IAsyncDisposable
 {
-    private readonly TestProductFolder _productFolder = new();
-    private readonly ServiceProvider _services;
+    /// <summary>
+    ///     The address at which the dashboard receives the logs.
+    /// </summary>
+    public const string TelemetryEndpoint = "http://localhost:19262";
+
+    private readonly DistributedApplication _application;
+    private readonly DistributedApplicationExecutionContext _executionContext;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="TestPlayground" /> class.
     /// </summary>
-    public TestPlayground()
+    /// <param name="addResources">The action that adds the resources.</param>
+    public TestPlayground(Action<IDistributedApplicationBuilder> addResources)
     {
-        _services = PlaygroundHost.CreateBuilder([$"--ProductFolder:Name={_productFolder.Name}"]).Services.BuildServiceProvider();
+        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions { DisableDashboard = true });
+        builder.Configuration["ASPIRE_DASHBOARD_OTLP_HTTP_ENDPOINT_URL"] = TelemetryEndpoint;
+        addResources(builder);
+
+        _application = builder.Build();
+        _executionContext = _application.Services.GetRequiredService<DistributedApplicationExecutionContext>();
     }
 
     /// <summary>
-    ///     Gets the emulated add-in with its window process.
+    ///     Finds the resources of a type.
     /// </summary>
-    public DesktopSession Session => GetService<DesktopSession>();
-
-    /// <summary>
-    ///     Gets the folder of the settings and the logs.
-    /// </summary>
-    public ProductFolderOptions ProductFolder => GetService<IOptions<ProductFolderOptions>>().Value;
-
-    /// <summary>
-    ///     Finds a service.
-    /// </summary>
-    /// <typeparam name="TService">The type of the service.</typeparam>
-    /// <returns>The service.</returns>
-    public TService GetService<TService>() where TService : class
+    /// <typeparam name="TResource">The type of the resources.</typeparam>
+    /// <returns>The resources in the order of their addition.</returns>
+    public IReadOnlyList<TResource> GetResources<TResource>() where TResource : IResource
     {
-        return _services.GetRequiredService<TService>();
+        return [.. _application.Services.GetRequiredService<DistributedApplicationModel>().Resources.OfType<TResource>()];
     }
 
     /// <summary>
-    ///     Ends the window process and deletes its folders.
+    ///     Reads the variables that a resource receives at its start.
     /// </summary>
-    public async ValueTask DisposeAsync()
+    /// <param name="resource">The resource.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the values by the names of the variables.
+    /// </returns>
+    public async Task<IReadOnlyDictionary<string, string>> ReadEnvironmentAsync(IResource resource, CancellationToken cancellationToken)
     {
-        using var process = TestProductFolder.FindProcess(Session.ProcessId);
+        var configuration = await ExecutionConfigurationBuilder.Create(resource)
+            .WithEnvironmentVariablesConfig()
+            .BuildAsync(_executionContext, cancellationToken: cancellationToken);
 
-        await _services.DisposeAsync();
-        await _productFolder.DeleteAsync(process);
+        return configuration.EnvironmentVariables.ToDictionary();
+    }
+
+    /// <summary>
+    ///     Reads the command line of a resource.
+    /// </summary>
+    /// <param name="resource">The resource.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the arguments.
+    /// </returns>
+    public async Task<IReadOnlyList<string>> ReadArgumentsAsync(IResource resource, CancellationToken cancellationToken)
+    {
+        var configuration = await ExecutionConfigurationBuilder.Create(resource)
+            .WithArgumentsConfig()
+            .BuildAsync(_executionContext, cancellationToken: cancellationToken);
+
+        return [.. configuration.Arguments.Select(static argument => argument.Value)];
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        return _application.DisposeAsync();
     }
 }

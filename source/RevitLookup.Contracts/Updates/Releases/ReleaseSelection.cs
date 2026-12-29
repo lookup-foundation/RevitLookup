@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using RevitLookup.Contracts.Updates.Installation;
 
 namespace RevitLookup.Contracts.Updates.Releases;
@@ -22,20 +23,22 @@ namespace RevitLookup.Contracts.Updates.Releases;
 internal static class ReleaseSelection
 {
     private const string FilePrefix = "RevitLookup-";
+    private const int YearLength = 4;
 
     /// <summary>
-    ///     Finds the latest release with an installer for a version of Revit.
+    ///     Finds the latest release with an installer for a version of Revit and the releases before it.
     /// </summary>
     /// <param name="source">The source of the releases.</param>
     /// <param name="product">The installation.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous search.
-    ///     The task result contains the latest release, or <see langword="null" /> if no release has an installer for this version of Revit.
+    ///     The task result contains the releases, or <see langword="null" /> if no release has an installer for this version of Revit.
     /// </returns>
     /// <remarks>
     ///     <para>A later release can contain no installer for an earlier version of Revit, therefore the search continues until a page contains one.</para>
     ///     <para>The search skips the previews and the files without a checksum.</para>
+    ///     <para>The releases before the latest one are on the same page. Their list ends with the year of the installed release, or with the year of the latest one if the page doesn't contain the installed release.</para>
     /// </remarks>
     public static async Task<AvailableUpdate?> FindLatestAsync(IReleaseSource source, InstalledProduct product, CancellationToken cancellationToken)
     {
@@ -45,44 +48,65 @@ internal static class ReleaseSelection
 
         await foreach (var page in source.ReadPagesAsync(cancellationToken).ConfigureAwait(false))
         {
-            var latest = page
-                .Where(static release => !release.IsPreview)
-                .SelectMany(release => release.Files.Select(file => (Release: release, File: file, Version: FindVersion(file.Name, suffix))))
-                .Where(candidate => candidate.File.Sha256 is not null && candidate.Version is { IsPreview: false } version && version.Major == product.Version.Major)
+            var releases = page.Where(static release => !release.IsPreview).ToArray();
+            var latest = releases
+                .SelectMany(static release => release.Files.Select(file => (Release: release, File: file)))
+                .Where(static candidate => candidate.File.Sha256 is not null)
+                .Select(candidate => (candidate.Release, candidate.File, Version: FindVersion(candidate.File, suffix, product.Version.Major)))
+                .Where(static candidate => candidate.Version is not null)
                 .OrderByDescending(static candidate => candidate.Version)
                 .FirstOrDefault();
 
-            if (latest.File is not null)
+            if (latest.Version is { } version)
             {
-                return CreateUpdate(latest.Release, latest.File, latest.Version!.Value, product.Kind);
+                var file = product.Kind is InstallationKind.Bundle ? null : latest.File;
+                var descriptions = releases
+                    .SkipWhile(release => release != latest.Release)
+                    .Select(release => CreateDescription(release, release == latest.Release ? file : null, suffix, product.Version.Major))
+                    .ToArray();
+
+                return new AvailableUpdate { Releases = SelectYears(descriptions, product.Version), Version = version, File = file };
             }
         }
 
         return null;
     }
 
-    private static ReleaseVersion? FindVersion(string fileName, string suffix)
+    private static ReleaseVersion? FindVersion(PublishedFile file, string suffix, int revitVersion)
     {
-        if (!fileName.StartsWith(FilePrefix, StringComparison.Ordinal) || !fileName.EndsWith(suffix, StringComparison.Ordinal) || fileName.Length <= FilePrefix.Length + suffix.Length)
+        var name = file.Name;
+        if (!name.StartsWith(FilePrefix, StringComparison.Ordinal) || !name.EndsWith(suffix, StringComparison.Ordinal) || name.Length <= FilePrefix.Length + suffix.Length)
         {
             return null;
         }
 
-        return ReleaseVersion.TryParse(fileName.AsSpan(FilePrefix.Length, fileName.Length - FilePrefix.Length - suffix.Length), out var version) ? version : null;
+        return ReleaseVersion.TryParse(name.AsSpan(FilePrefix.Length, name.Length - FilePrefix.Length - suffix.Length), out var version) && version.Major == revitVersion && !version.IsPreview ? version : null;
     }
 
-    private static AvailableUpdate CreateUpdate(PublishedRelease release, PublishedFile file, ReleaseVersion version, InstallationKind kind)
+    private static UpdateRelease CreateDescription(PublishedRelease release, PublishedFile? file, string suffix, int revitVersion)
     {
-        var description = new UpdateRelease
+        return new UpdateRelease
         {
             Name = release.Name,
-            Version = version.ToString(),
+            Version = release.Files.Select(publishedFile => FindVersion(publishedFile, suffix, revitVersion)).Max()?.ToString(),
             Notes = release.Notes,
-            PageUrl = release.PageUrl
+            PageUrl = release.PageUrl,
+            DownloadUrl = file?.DownloadUrl,
+            Size = file?.Size
         };
+    }
 
-        return kind is InstallationKind.Bundle
-            ? new AvailableUpdate { Release = description }
-            : new AvailableUpdate { Release = description with { DownloadUrl = file.DownloadUrl, Size = file.Size }, File = file };
+    private static IReadOnlyList<UpdateRelease> SelectYears(UpdateRelease[] releases, ReleaseVersion installedVersion)
+    {
+        var installedIndex = Array.FindIndex(releases, release => release.Version == installedVersion.ToString());
+        var firstYear = releases.Take(Math.Max(installedIndex, 0) + 1).Min(FindYear);
+
+        return [.. releases.Where(release => !(FindYear(release) < firstYear))];
+    }
+
+    // A name without a year belongs to the year of its neighbors, as in the changelog
+    private static int? FindYear(UpdateRelease release)
+    {
+        return release.Name.IndexOf('.') is YearLength && int.TryParse(release.Name.AsSpan(0, YearLength), NumberStyles.None, CultureInfo.InvariantCulture, out var year) ? year : null;
     }
 }

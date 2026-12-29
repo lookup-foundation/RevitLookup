@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.IO;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Nice3point.Revit.Logging;
 using Nice3point.Revit.Toolkit.External;
@@ -24,6 +23,7 @@ using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Telemetry;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop;
 using RevitLookup.Editing;
@@ -74,6 +74,7 @@ public sealed class Application : ExternalApplication
     {
         _loggerFactory = LoggerFactory.Create(builder => builder
             .AddRevitJournal(Application.ControlledApplication)
+            .AddTelemetry()
             .AddFilter<RevitJournalLoggerProvider>(category: null, LogLevel.Error));
 
         var revitThread = new RevitThread(Application.MainWindowHandle);
@@ -100,13 +101,7 @@ public sealed class Application : ExternalApplication
         _ = Task.Run(() => _desktopLauncher.StartAsync(CancellationToken.None));
         _ = Task.Run(_sessionRegistration.RunAsync);
 
-        var configuration = new ConfigurationBuilder();
-        if (!BuildEnvironment.IsProduction)
-        {
-            configuration.AddEnvironmentVariables();
-        }
-
-        var productFolder = ProductFolderOptions.FromConfiguration(configuration.Build());
+        var productFolder = ProductFolderOptions.FromEnvironment(BuildEnvironment.Name);
         var settingsPath = Path.Combine(productFolder.RoamingDataPath, Application.ControlledApplication.VersionNumber, "Settings", "General.json");
         _ribbonSettings = new RibbonSettings(settingsPath, _loggerFactory.CreateLogger<RibbonSettings>());
         new RevitRibbon(Application, _ribbonSettings).Create();

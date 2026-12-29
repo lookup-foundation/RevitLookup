@@ -15,11 +15,14 @@
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Platform;
+using Avalonia.Styling;
+using ProMarkdown.Controls;
+using ProMarkdown.Services;
 
 namespace RevitLookup.Desktop.Tests;
 
 /// <summary>
-///     Contains the builder of the playground on the headless platform.
+///     Contains the builder of the emulator on the headless platform.
 /// </summary>
 internal static class HeadlessApplication
 {
@@ -36,6 +39,12 @@ internal static class HeadlessApplication
         return AppBuilder.Configure<App>()
             .UseSkia()
             .WithInterFont()
-            .UseHeadless(options);
+            .UseHeadless(options)
+
+            // The changelog contains pictures from the network, and no test depends on it
+            .AfterSetup(static builder => builder.Instance!.Styles.Add(new Style(static selector => selector.OfType<MarkdownTextBlock>())
+            {
+                Setters = { new Setter(MarkdownTextBlock.ImageOptionsProperty, MarkdownImageOptions.BlockRemote) }
+            }));
     }
 }

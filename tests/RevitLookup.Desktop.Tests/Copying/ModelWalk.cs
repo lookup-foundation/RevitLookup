@@ -23,8 +23,8 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sessions;
-using RevitLookup.Playground;
-using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Desktop.Tests.Copying;
 

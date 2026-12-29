@@ -55,7 +55,7 @@ jobs:
         env:
           NuGetPackageSourceCredentials_lookup-foundation: Username=token;Password=${{ github.token }}
 
-      - name: Upload the installers and the bundle
+      - name: Upload the installers, the bundle, and the NuGet packages
         if: contains(matrix.stages, 'pack')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
