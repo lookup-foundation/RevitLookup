@@ -2,11 +2,15 @@
     x:Class="RevitLookup.Desktop.Inspector.Values.ContentTemplates"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:editing="using:RevitLookup.Desktop.Inspector.Editing"
     xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:ui="https://github.com/lookup-foundation"
     xmlns:values="using:RevitLookup.Desktop.Inspector.Values">
 
     <inspection:ValueTemplates />
+    <DataTemplate DataType="editing:ValueEditor">
+        <editing:ValueEditorView />
+    </DataTemplate>
     <DataTemplate DataType="values:FlagValue">
         <TextBlock
             Classes.muted="{Binding !Value}"

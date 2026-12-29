@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia;
+using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
@@ -27,9 +28,10 @@ using RevitLookup.Desktop.Settings.General;
 namespace RevitLookup.Desktop.Inspector;
 
 /// <summary>
-///     Reads the objects of Revit, their members, and their items.
+///     Reads and changes the objects of Revit, their members, and their items.
 /// </summary>
 /// <param name="inspection">The contract that reads the objects.</param>
+/// <param name="editing">The contract that changes the model.</param>
 /// <param name="tools">The contract that runs the commands of the objects.</param>
 /// <param name="selection">The contract that changes the selection in Revit.</param>
 /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
@@ -37,7 +39,7 @@ namespace RevitLookup.Desktop.Inspector;
 /// <param name="descriptions">The descriptions of the objects.</param>
 /// <param name="generalSettings">The settings with the units of the values.</param>
 /// <remarks>The caller owns the objects of a response and releases them through <see cref="OpenObjects" />.</remarks>
-internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelection selection, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings)
+internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITools tools, ISelection selection, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings)
 {
     /// <summary>
     ///     The number of the first items that describe a collection in one row.
@@ -359,6 +361,41 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
         Receive(member.Value?.ObjectId is { } valueId ? [valueId] : [], cancellationToken);
 
         return member;
+    }
+
+    /// <summary>
+    ///     Writes new values of one member in one transaction.
+    /// </summary>
+    /// <param name="changes">The values of the objects.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous writing.
+    ///     The task result contains the member of each object after the transaction.
+    /// </returns>
+    /// <remarks>If Revit rejects one value, the model has all previous values.</remarks>
+    public async Task<IReadOnlyList<InspectedMembers>> WriteAsync(IReadOnlyList<MemberChange> changes, CancellationToken cancellationToken)
+    {
+        var request = new WriteMembersRequest { Changes = changes, MaxItemCount = MaxItemCount, MaxTextLength = MaxTextLength };
+        var result = await requests.SendAsync(token => editing.WriteAsync(request, token), cancellationToken);
+        openObjects.Add(result.Objects.SelectMany(item => item.Members).Select(member => member.Value?.ObjectId).OfType<string>().ToArray());
+
+        // The response contains the units of the project
+        return generalSettings.Current.UnitSystem is not UnitSystem.Project && result.Objects.Any(item => item.Members.Any(member => member.Value is QuantityValue))
+            ? await ReadQuantitiesAsync([..changes.Select(change => change.ObjectId)], changes[0].MemberPath, CancellationToken.None)
+            : result.Objects;
+    }
+
+    private async Task<IReadOnlyList<InspectedMembers>> ReadQuantitiesAsync(IReadOnlyList<string> objectIds, string memberPath, CancellationToken cancellationToken)
+    {
+        var objects = new List<InspectedMembers>(objectIds.Count);
+
+        while (objects.Count < objectIds.Count)
+        {
+            var portion = await CompareAsync([..objectIds.Skip(objects.Count)], [memberPath], cancellationToken);
+            objects.AddRange(portion.TakeWhile(item => item.Members.All(member => member.State is not MemberState.Pending)));
+        }
+
+        return objects;
     }
 
     private async Task<IReadOnlyList<InspectedMembers>> CompareAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken)

@@ -15,11 +15,13 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Sessions;
@@ -54,6 +56,7 @@ internal sealed partial class MembersStep : InspectorStep
     private readonly UpdateThrottle _summaryUpdates;
     private readonly TimeProvider _timeProvider;
     private CancellationTokenSource _commands = new();
+    private bool _isDisposed;
     private bool _isPreparingHiddenRows;
     private IReadOnlyList<MemberRow> _members = [];
     private InspectedMember? _requestedMember;
@@ -462,6 +465,60 @@ internal sealed partial class MembersStep : InspectorStep
     }
 
     /// <summary>
+    ///     Shows the field that changes the value of a member.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>The field receives the complete text of the value.</remarks>
+    public async Task EditAsync(MemberRow member)
+    {
+        if (State is StepState.Replaced || !member.CanEdit)
+        {
+            return;
+        }
+
+        SelectedRow = member;
+        var cancellationToken = _commands.Token;
+
+        try
+        {
+            var text = member.HasCutText ? await member.ReadTextAsync(cancellationToken) : member.Member.EditedText;
+
+            if (member.CanEdit)
+            {
+                member.Show(CreateEditor(member.Member, text, member.Text, (newText, token) => WriteAsync(member, newText, text, token)));
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    /// <summary>
+    ///     Writes a new value of a member to the model.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <param name="text">The text of the new value.</param>
+    /// <param name="previousText">The text that writes the previous value again, or <see langword="null" /> if the value has no such text.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous writing.</returns>
+    /// <remarks>The opening of another object doesn't cancel the writing.</remarks>
+    public async Task WriteAsync(MemberRow member, string text, string? previousText, CancellationToken cancellationToken)
+    {
+        var change = new MemberChange { ObjectId = _objectId, MemberPath = member.Path, Value = member.Member.AddUnit(text, _generalSettings.Current.UnitSystem) };
+        var changedMember = (await _objectReader.WriteAsync([change], cancellationToken))[0].Members[0];
+
+        if (_isDisposed)
+        {
+            Release(changedMember.Value?.ObjectId);
+            return;
+        }
+
+        Release(member.ShowChange(changedMember, previousText));
+        UpdateSummary();
+    }
+
+    /// <summary>
     ///     Adds a member to the first group of each object or removes it.
     /// </summary>
     /// <param name="member">The member.</param>
@@ -474,6 +531,7 @@ internal sealed partial class MembersStep : InspectorStep
     public override void Dispose()
     {
         base.Dispose();
+        _isDisposed = true;
         _summaryUpdates.Stop();
         _commands.Cancel();
         _commands.Dispose();

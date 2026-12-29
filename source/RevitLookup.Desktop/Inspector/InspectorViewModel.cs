@@ -586,6 +586,24 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         });
     }
 
+    /// <summary>
+    ///     Shows the field that changes a value.
+    /// </summary>
+    [RelayCommand]
+    private Task EditValueAsync(DeclaredRow member)
+    {
+        return RunAsync(member.EditAsync);
+    }
+
+    /// <summary>
+    ///     Writes the value that a member had before the first change in the window.
+    /// </summary>
+    [RelayCommand]
+    private Task RestoreValueAsync(DeclaredRow member)
+    {
+        return RunAsync(member.RestoreAsync);
+    }
+
     [RelayCommand]
     private Task SelectInRevitAsync()
     {
@@ -661,12 +679,15 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private InspectorStep CreateStep(InspectorTarget target)
     {
-        return target switch
+        InspectorStep step = target switch
         {
             MembersTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
             CollectionTarget collection when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(collection),
             ItemsTarget set => CreateComparisonStep(set)
         };
+        step.ChangeRejected += OnStepChangeRejected;
+
+        return step;
     }
 
     private ItemsStep CreateItemsStep(CollectionTarget target)
@@ -839,6 +860,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             Navigate([.. RequestedPath, .. eventArgs.Targets.Select(CreateStep)]);
         }
+    }
+
+    private void OnStepChangeRejected(object? sender, string? reason)
+    {
+        ErrorMessage = reason;
     }
 
     private void OnItemsStepParametersFound(object? sender, ParametersTarget target)

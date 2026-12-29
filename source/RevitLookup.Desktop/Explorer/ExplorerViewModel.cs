@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
@@ -134,6 +135,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="section">The section with the tree.</param>
     /// <param name="tree">The contract that reads the rows.</param>
     /// <param name="inspection">The contract that describes the objects.</param>
+    /// <param name="editing">The contract that changes the model.</param>
     /// <param name="tools">The contract that runs the commands of the objects.</param>
     /// <param name="selection">The contract that changes the selection in Revit.</param>
     /// <param name="session">The session with the documents and the selection of Revit.</param>
@@ -143,7 +145,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="generalSettings">The settings with the units of the values.</param>
     /// <param name="timeProvider">The clock of the search delay.</param>
     /// <param name="logger">The logger of the failed requests.</param>
-    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, ITools tools, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
+    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, IEditing editing, ITools tools, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
     {
         _section = section;
         _selection = selection;
@@ -153,7 +155,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _timeProvider = timeProvider;
         _logger = logger;
         _reader = new ExplorerReader(section, tree, descriptions, requests, openObjects);
-        _objectReader = new ObjectReader(inspection, tools, selection, requests, openObjects, descriptions, generalSettings);
+        _objectReader = new ObjectReader(inspection, editing, tools, selection, requests, openObjects, descriptions, generalSettings);
         _pathReader = new PathReader(_objectReader, openObjects, session);
         _documentIds = GetDocumentIds();
 

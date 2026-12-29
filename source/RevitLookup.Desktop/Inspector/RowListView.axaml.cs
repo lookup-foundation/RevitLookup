@@ -27,6 +27,7 @@ using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
@@ -367,9 +368,10 @@ internal sealed partial class RowListView : UserControl
 
     private void OnRowDoubleTapped(object? sender, TappedEventArgs eventArgs)
     {
-        if (eventArgs.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is null)
+        if (eventArgs.Source is Visual source && !ValueEditorView.Contains(source) && source.FindAncestorOfType<Button>(includeSelf: true) is null)
         {
-            eventArgs.Handled = Open(FindRow(source));
+            var row = FindRow(source);
+            eventArgs.Handled = row is not (MemberRow { CanOpen: true } or ComparedRow { CanOpen: true }) && Edit(row) || Open(row);
         }
     }
 
@@ -396,6 +398,11 @@ internal sealed partial class RowListView : UserControl
 
     private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
+        if (ValueEditorView.Contains(eventArgs.Source))
+        {
+            return;
+        }
+
         if (IsReplaced() && IsKeyOfRows(eventArgs))
         {
             eventArgs.Handled = true;
@@ -406,6 +413,7 @@ internal sealed partial class RowListView : UserControl
         {
             (KeyModifiers.None, Key.Enter) => Open(_step?.SelectedRow) || Evaluate(_step?.SelectedRow),
             (KeyModifiers.Shift, Key.Enter) => OpenInNewWindow(_step?.SelectedRow),
+            (KeyModifiers.None, Key.F2) => Edit(_step?.SelectedRow),
             (KeyModifiers.None, Key.F8) => Repeat(_step?.SelectedRow),
             (KeyModifiers.Alt, Key.F8) => EvaluateInTransaction(_step?.SelectedRow),
             (KeyModifiers.Control, Key.C) => CopySelection(),
@@ -435,6 +443,18 @@ internal sealed partial class RowListView : UserControl
         }
 
         command.Execute(null);
+
+        return true;
+    }
+
+    private bool Edit(InspectorRow? row)
+    {
+        if (row is not DeclaredRow { CanEdit: true })
+        {
+            return false;
+        }
+
+        Inspector?.EditValueCommand.Execute(row);
 
         return true;
     }

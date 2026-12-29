@@ -54,11 +54,11 @@ internal sealed class ShortcutsPageTests
         ];
 
         // Assert
-        // The tests of the tree and of the members click with Ctrl. The table of Revit.ini edits a cell with F2, but the event remains unhandled.
+        // The tests of the tree and of the members click with Ctrl
         var pageKeys = new ShortcutsPageViewModel().Groups
             .Where(static group => group.Name != "Revit")
             .SelectMany(static group => group.Shortcuts)
-            .Where(static shortcut => shortcut.Keys is not ("Ctrl+Click" or "F2"))
+            .Where(static shortcut => shortcut.Keys is not "Ctrl+Click")
             .SelectMany(Parse)
             .ToArray();
 

@@ -25,6 +25,7 @@ using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Icons;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
@@ -221,9 +222,14 @@ internal sealed partial class ObjectTableView : UserControl
 
     private void OnTablePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(ObjectTable.Columns))
+        switch (eventArgs.PropertyName)
         {
-            ShowColumns();
+            case nameof(ObjectTable.Columns):
+                ShowColumns();
+                break;
+            case nameof(ObjectTable.EditedRow):
+                UpdateCells();
+                break;
         }
     }
 
@@ -308,11 +314,30 @@ internal sealed partial class ObjectTableView : UserControl
 
     private void OnRowDoubleTapped(object? sender, TappedEventArgs eventArgs)
     {
-        if (eventArgs.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is null && FindRow(source) is { } row)
+        if (eventArgs.Source is not Visual source || ValueEditorView.Contains(source) || source.FindAncestorOfType<Button>(includeSelf: true) is not null || FindRow(source) is not { } row)
         {
-            Open(row, FindCell(source), isNewWindow: false);
-            eventArgs.Handled = true;
+            return;
         }
+
+        var cell = FindCell(source);
+        if (cell?.Value is { CanOpen: true } || !Edit(cell))
+        {
+            Open(row, cell, isNewWindow: false);
+        }
+
+        eventArgs.Handled = true;
+    }
+
+    private bool Edit(ComparedCell? cell)
+    {
+        if (cell?.Value is not { Member.HasEditedText: true })
+        {
+            return false;
+        }
+
+        Inspector?.EditValueCommand.Execute(cell.Member);
+
+        return true;
     }
 
     private async void OnObjectsContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
@@ -352,7 +377,7 @@ internal sealed partial class ObjectTableView : UserControl
 
     private void OnKeyDownPreview(object? sender, KeyEventArgs eventArgs)
     {
-        if (_step is not { State: not StepState.Replaced } step || step.SelectedRow is not ItemRow row)
+        if (_step is not { State: not StepState.Replaced } step || step.SelectedRow is not ItemRow row || ValueEditorView.Contains(eventArgs.Source))
         {
             return;
         }
@@ -368,6 +393,9 @@ internal sealed partial class ObjectTableView : UserControl
             case (KeyModifiers.Control, Key.C):
                 step.Table.CurrentMember = FindCurrentCell()?.Member;
                 Copy(format: null);
+                break;
+            case (KeyModifiers.None, Key.F2):
+                Edit(FindCurrentCell());
                 break;
             case (KeyModifiers.None, Key.F6):
                 Inspector?.SelectInRevitCommand.Execute(null);

@@ -163,6 +163,23 @@ internal sealed class ComparedMember
         return subset;
     }
 
+    /// <summary>
+    ///     Creates the values after a change of some objects.
+    /// </summary>
+    /// <param name="objectIndexes">The indexes of the objects with the member.</param>
+    /// <param name="changedMembers">The member with its new value for the index of each changed object.</param>
+    /// <returns>A <see cref="ComparedMember" /> with the values of these objects.</returns>
+    public ComparedMember CreateChanged(IEnumerable<int> objectIndexes, IReadOnlyDictionary<int, InspectedMember> changedMembers)
+    {
+        var changed = new ComparedMember(Declaration, _maxObjectCount);
+        foreach (var objectIndex in objectIndexes)
+        {
+            changed.Add(objectIndex, changedMembers.TryGetValue(objectIndex, out var changedMember) ? changedMember : _shares[GetShareIndex(objectIndex)].Member);
+        }
+
+        return changed;
+    }
+
     private int AddShare(ValueKey key, ValueShare share)
     {
         var shareIndex = _shares.Count;

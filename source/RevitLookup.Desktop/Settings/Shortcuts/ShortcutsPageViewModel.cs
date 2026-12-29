@@ -55,6 +55,7 @@ internal sealed class ShortcutsPageViewModel : SettingsPageViewModel
         new("Members",
         [
             new Shortcut("Open the value or evaluate the method", "Enter"),
+            new Shortcut("Edit the value", "F2"),
             new Shortcut("Go back to the previous object", "Backspace"),
             new Shortcut("Read the values again", "F5"),
             new Shortcut("Evaluate the selected member again", "F8"),
