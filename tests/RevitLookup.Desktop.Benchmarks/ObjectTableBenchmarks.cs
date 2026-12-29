@@ -145,7 +145,7 @@ public class ObjectTableBenchmarks
     [Benchmark]
     public Task Sort()
     {
-        return RunAsync(() => _step.Sort(_orders[_actionCount % 2]));
+        return RunAsync(() => _step.Table.Sort(_orders[_actionCount % 2]));
     }
 
     private Task RunAsync(Action action)

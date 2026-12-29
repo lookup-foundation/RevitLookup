@@ -23,7 +23,7 @@
             <StackPanel
                 DockPanel.Dock="Top"
                 Margin="16,12,16,0"
-                IsVisible="{Binding HasMeasures}"
+                IsVisible="{Binding Charts.HasMeasures}"
                 Orientation="Horizontal"
                 Spacing="8">
                 <TextBlock
@@ -32,8 +32,8 @@
                     Text="Bars show" />
                 <ComboBox
                     AutomationProperties.Name="Bars show"
-                    ItemsSource="{Binding Measures}"
-                    SelectedItem="{Binding SelectedMeasure}">
+                    ItemsSource="{Binding Charts.Measures}"
+                    SelectedItem="{Binding Charts.SelectedMeasure}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="charts:ChartMeasure">
                             <TextBlock Text="{Binding Name}" />

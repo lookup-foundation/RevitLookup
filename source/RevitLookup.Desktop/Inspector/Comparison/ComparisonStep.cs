@@ -49,29 +49,24 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// </summary>
     private const int BarCount = 6;
 
-    private readonly HashSet<string> _collapsedGroups = [];
     private readonly ComparisonOptions _comparisonOptions;
+    private readonly ComparisonCopier _copier;
     private readonly SettingsFile<GeneralSettings> _generalSettings;
+    private readonly RowGroups _groups;
     private readonly ObjectReader _objectReader;
+    private readonly ComparisonOpener _opener;
     private readonly ChartBoard _overviewCharts;
     private readonly OpenObjects _openObjects;
     private readonly MemberListOptions _options;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly ComparisonReader _reader;
-    private readonly RevitSession _session;
     private readonly ItemsTarget _target;
-    private readonly TimeProvider _timeProvider;
     private readonly UpdateThrottle _updates;
     private CancellationTokenSource _commands = new();
     private TaskCompletionSource? _firstValues;
     private bool _isObjectSearch;
     private bool _isReadingAll;
     private IReadOnlyList<ComparedRow> _members = [];
-
-    /// <summary>
-    ///     The objects in the order of the table, or <see langword="null" /> if the values or the order changed.
-    /// </summary>
-    private ItemRow[]? _orderedRows;
 
     /// <summary>
     ///     The description of the set, or <see langword="null" /> if the values or the layout changed.
@@ -107,8 +102,8 @@ internal sealed partial class ComparisonStep : InspectorStep
         _options = options;
         _pinnedMembers = pinnedMembers;
         _generalSettings = generalSettings;
-        _session = session;
-        _timeProvider = timeProvider;
+        _groups = new RowGroups(this);
+        _opener = new ComparisonOpener(target, objectReader, openObjects, session);
         _reader = new ComparisonReader(objectReader, timeProvider) { Comparison = new ObjectComparison(0) };
         _reader.RowsRead += OnReaderRowsRead;
         _reader.Failed += OnReaderFailed;
@@ -116,6 +111,8 @@ internal sealed partial class ComparisonStep : InspectorStep
         _isObjectSearch = Layout is ComparisonLayout.Table;
         Charts = new ChartBoard(this, BarCount);
         _overviewCharts = new ChartBoard(this, ComparedRow.VisibleShareCount);
+        Table = new ObjectTable(this, comparisonOptions);
+        _copier = new ComparisonCopier(target, Table, _reader, objectReader, session);
     }
 
     /// <summary>
@@ -139,21 +136,14 @@ internal sealed partial class ComparisonStep : InspectorStep
     public ComparisonLayout Layout => _comparisonOptions.Layout;
 
     /// <summary>
-    ///     Gets the members that the table shows as columns.
-    /// </summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<ComparedRow> Columns { get; private set; } = [];
-
-    /// <summary>
-    ///     Gets the members that a person can select as columns.
-    /// </summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<ComparedRow> AvailableColumns { get; private set; } = [];
-
-    /// <summary>
     ///     Gets the objects in the order of the table, or an empty list in another layout.
     /// </summary>
     public IReadOnlyList<ItemRow> Objects => Rows as IReadOnlyList<ItemRow> ?? [];
+
+    /// <summary>
+    ///     Gets the order of the objects and the columns of the table.
+    /// </summary>
+    public ObjectTable Table { get; }
 
     /// <summary>
     ///     Gets the charts of the set.
@@ -165,40 +155,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// </summary>
     /// <remarks>The search and the selected kind of the members don't change the description.</remarks>
     public SetOverview Overview => _overview ??= CreateOverview();
-
-    /// <summary>
-    ///     Gets the meanings of the length of a bar.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMeasures))]
-    public partial IReadOnlyList<ChartMeasure> Measures { get; private set; } = [ChartMeasure.ObjectCount];
-
-    /// <summary>
-    ///     Gets or sets the selected meaning of the length of a bar.
-    /// </summary>
-    [ObservableProperty]
-    public partial ChartMeasure? SelectedMeasure { get; set; } = ChartMeasure.ObjectCount;
-
-    /// <summary>
-    ///     Gets a value indicating whether a person can select the meaning of the length of a bar.
-    /// </summary>
-    public bool HasMeasures => Measures.Count > 1 && Charts.HasMeasuredBars;
-
-    /// <summary>
-    ///     Gets or sets the scroll position of the table for the return to the step.
-    /// </summary>
-    public double TableOffset { get; set; }
-
-    /// <summary>
-    ///     Gets the order of the objects in the table, or <see langword="null" /> for the order of the set.
-    /// </summary>
-    public RowOrder? Order { get; private set; }
-
-    /// <summary>
-    ///     Gets or sets the member in the current cell of the table, or <see langword="null" /> for the name of the object.
-    /// </summary>
-    /// <remarks>If one object is selected, the command Copy Value copies only this value.</remarks>
-    public ComparedRow? CurrentMember { get; set; }
 
     /// <summary>
     ///     Gets a value indicating whether Revit reads the objects of the set.
@@ -263,17 +219,16 @@ internal sealed partial class ComparisonStep : InspectorStep
         switch (Layout)
         {
             case ComparisonLayout.Table:
-                ShowColumns(arrangedMembers);
-                Show(GetTableRows());
+                Table.ShowColumns(arrangedMembers);
+                Show(Table.Find(SearchText));
                 break;
             case ComparisonLayout.Charts:
-                ShowMeasures(arrangedMembers);
-                Charts.Update(arrangedMembers, Groups, SelectedMeasure ?? ChartMeasure.ObjectCount);
-                OnPropertyChanged(nameof(HasMeasures));
+                Charts.ShowMeasures(arrangedMembers);
+                Charts.Update(arrangedMembers, Groups);
                 Show([..Charts.Cards.Where(card => card.Name.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase))]);
                 break;
             default:
-                Show([..CreateGroupRows(groups)]);
+                Show([..CreateRows(groups)]);
                 MeasureNames(arrangedMembers.Select(member => member.Name));
                 break;
         }
@@ -372,42 +327,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     }
 
     /// <summary>
-    ///     Sorts the objects in the table.
-    /// </summary>
-    /// <param name="order">The order, or <see langword="null" /> for the order of the set.</param>
-    public void Sort(RowOrder? order)
-    {
-        if (order == Order)
-        {
-            return;
-        }
-
-        Order = order;
-        _orderedRows = null;
-        Arrange();
-    }
-
-    /// <summary>
-    ///     Determines whether the table has a column for a member.
-    /// </summary>
-    /// <param name="member">The member.</param>
-    /// <returns><see langword="true" /> if the table shows the member; otherwise, <see langword="false" />.</returns>
-    public bool IsColumn(ComparedRow member)
-    {
-        return _comparisonOptions.Columns.FindChoice(member.Values.Key) ?? (member.IsPinned || (_comparisonOptions.HasCommonValues || member.Values.IsDifferent) && !HasObjectNames(member.Values));
-    }
-
-    /// <summary>
-    ///     Shows or hides a member in the table.
-    /// </summary>
-    /// <param name="member">The member.</param>
-    /// <param name="isVisible"><see langword="true" /> to show the member; <see langword="false" /> to hide it.</param>
-    public void ChooseColumn(ComparedRow member, bool isVisible)
-    {
-        _comparisonOptions.ChooseColumn(member.Values.Key, isVisible);
-    }
-
-    /// <summary>
     ///     Opens a branch of the set in the tree.
     /// </summary>
     /// <param name="group">The branch.</param>
@@ -423,7 +342,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     public void OpenSelection(bool isNewWindow)
     {
         var rows = GetSelectedRows<ItemRow>();
-        OpenObjects(rows, string.Create(CultureInfo.InvariantCulture, $"{rows.Count:N0} objects"), Comparison, isNewWindow);
+        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{rows.Count:N0} objects"), Comparison, isNewWindow);
     }
 
     /// <summary>
@@ -479,7 +398,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         var shareIndexes = values.ShareIndexes.ToHashSet();
         var rows = _rows.Where(row => comparison.IsRead(row.Index) && shareIndexes.Contains(member.Values.GetShareIndex(row.Index))).ToArray();
 
-        OpenObjects(rows, string.Create(CultureInfo.InvariantCulture, $"{member.Name}: {values.Text} ({rows.Length:N0})"), comparison, isNewWindow);
+        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{member.Name}: {values.Text} ({rows.Length:N0})"), comparison, isNewWindow);
     }
 
     /// <summary>
@@ -524,8 +443,8 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         return SelectedRow switch
         {
-            ItemRow => ObjectCopier.GetOptions(CreateCopiedObjects()) is var options ? options with { Formats = [CopyFormat.Value, ..options.Formats], MainFormat = CopyFormat.Value } : CopyOptions.Empty,
-            ComparedRow => new CopyOptions { Formats = [CopyFormat.Value, CopyFormat.MemberName, CopyFormat.NameAndValue], RowCount = SelectedRows.Count, ObjectCount = 0, MainFormat = CopyFormat.Value },
+            ItemRow => _copier.GetOptions(GetSelectedRows<ItemRow>()),
+            ComparedRow => ComparisonCopier.GetMemberOptions(SelectedRows.Count),
             _ => CopyOptions.Empty
         };
     }
@@ -533,22 +452,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     public override async Task<string> CreateCopyTextAsync(CopyFormat format, CancellationToken cancellationToken)
     {
-        if (SelectedRow is ComparedRow)
-        {
-            return ComparisonCopier.Create(format, GetSelectedRows<ComparedRow>());
-        }
-
-        var rows = GetSelectedRows<ItemRow>();
-        await _reader.ReadUnreadAsync(rows, cancellationToken);
-
-        var copier = new ComparisonCopier(Comparison, Columns, _objectReader);
-
-        return format switch
-        {
-            CopyFormat.Value when rows is [var row] && CurrentMember is { } member => await copier.ReadTextAsync(row, member, cancellationToken),
-            CopyFormat.Value => await copier.CreateAsync(rows, cancellationToken),
-            _ => await new ObjectCopier(_objectReader).CreateAsync(format, CreateCopiedObjects(), cancellationToken)
-        };
+        return SelectedRow is ComparedRow ? ComparisonCopier.Create(format, GetSelectedRows<ComparedRow>()) : await _copier.CreateAsync(format, GetSelectedRows<ItemRow>(), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -556,7 +460,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         var rows = GetSelectedRows<ItemRow>();
 
-        return rows is [{ CanOpen: true } row] ? await _objectReader.DescribeAsync([row.ObjectId], cancellationToken) : await DescribeAsync(rows, includesUnread, cancellationToken);
+        return rows is [{ CanOpen: true } row] ? await _objectReader.DescribeAsync([row.ObjectId], cancellationToken) : await _reader.DescribeAsync(rows, includesUnread, cancellationToken);
     }
 
     /// <summary>
@@ -569,7 +473,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// </returns>
     public Task<IReadOnlyList<InspectedObject>> DescribeObjectsAsync(CancellationToken cancellationToken)
     {
-        return DescribeAsync(_rows, includesUnread: true, cancellationToken);
+        return _reader.DescribeAsync(_rows, includesUnread: true, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -658,8 +562,8 @@ internal sealed partial class ComparisonStep : InspectorStep
         }
 
         _rows = objectIds.Select((objectId, index) => new ItemRow(index, objectId, index < previousRows.Length ? previousRows[index].Content : null, Open)).ToArray();
-        _orderedRows = null;
         _reader.Comparison = comparison ?? new ObjectComparison(_rows.Length);
+        Table.Show(_rows);
 
         foreach (var row in _rows)
         {
@@ -685,50 +589,24 @@ internal sealed partial class ComparisonStep : InspectorStep
     private void Open(ItemRow row, bool isNewWindow)
     {
         SelectedRow = row;
-        OpenTarget(CreateTarget(row), isNewWindow);
+        OpenTarget(_opener.CreateObject(row), isNewWindow);
     }
 
-    private ObjectTarget CreateTarget(ItemRow row)
+    private void OpenPart(IReadOnlyList<ItemRow> rows, string name, ObjectComparison comparison, bool isNewWindow)
     {
-        // Only the objects of a collection have a path
-        var isCollection = _target is CollectionTarget;
-
-        return new ObjectTarget
+        if (ComparisonOpener.CreatePart(rows, name, comparison) is { } part)
         {
-            ObjectId = row.ObjectId,
-            Name = row.Item is { } item ? InspectorTarget.GetName(item) : row.Name,
-            DocumentId = row.Item?.Element?.DocumentId,
-            Code = isCollection ? Target.Code?.CreateItem(row.Index, collection: null) : null,
-            HasPath = isCollection && Target.HasPath
-        };
+            OpenTarget(part, isNewWindow);
+        }
     }
 
     private async Task OpenValueAsync(ItemRow row, ComparedRow member, bool hasObject, bool isNewWindow)
     {
-        if (row.Item is not { } item)
-        {
-            return;
-        }
-
         var cancellationToken = _commands.Token;
-        var documentId = item.Element?.DocumentId;
-        var valueIds = Array.Empty<string>();
 
         try
         {
-            var value = (await _objectReader.ReadAsync(row.ObjectId, [member.Path], cancellationToken))[0];
-            valueIds = value.Value?.ObjectId is { } valueId ? [valueId] : [];
-            var target = InspectorTarget.Create(value, code: null, CopiedObject.Create(item, _session, documentId, hasPath: false, source: null));
-
-            if (target is null)
-            {
-                var inspectedObject = await _objectReader.OpenAsync($"{item.Path}.{member.Path}", documentId, cancellationToken);
-                valueIds = [inspectedObject.ObjectId];
-                target = new ObjectTarget { ObjectId = inspectedObject.ObjectId, Name = member.Name };
-            }
-
-            target = target with { DocumentId = documentId };
-            OpenTargets(hasObject ? [CreateTarget(row), target] : [target], isNewWindow);
+            await _opener.OpenValueAsync(row, member, value => OpenTargets(hasObject ? [_opener.CreateObject(row), value] : [value], isNewWindow), cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -737,8 +615,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         {
             Fail(exception);
         }
-
-        _openObjects.Release(valueIds);
     }
 
     private void ShowValues()
@@ -754,7 +630,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         if (!_reader.HasUnreadRows)
         {
             _previousComparison = null;
-            _orderedRows = null;
+            Table.SortAgain();
         }
 
         Arrange();
@@ -778,7 +654,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     private SetOverview CreateOverview()
     {
         var groups = new MemberArrangement(_options, _options.Kinds[0], _pinnedMembers.Current).CreateGroups(_members.Where(_options.Contains).ToArray());
-        _overviewCharts.Update([..groups.SelectMany(group => group.Members)], Groups, ChartMeasure.ObjectCount);
+        _overviewCharts.Update([..groups.SelectMany(group => group.Members)], Groups);
         var commonObject = Comparison.FindCommonObject();
         var hasCharts = Layout is not ComparisonLayout.Charts && _overviewCharts.Cards.Count > 0;
 
@@ -812,105 +688,9 @@ internal sealed partial class ComparisonStep : InspectorStep
         };
     }
 
-    private void OpenObjects(IReadOnlyList<ItemRow> rows, string name, ObjectComparison comparison, bool isNewWindow)
+    private IEnumerable<InspectorRow> CreateRows(IEnumerable<(string Name, IReadOnlyList<ComparedRow> Members)> groups)
     {
-        switch (rows)
-        {
-            case []:
-                return;
-            case [{ Item: { } item } row]:
-                OpenTarget(new ObjectTarget { ObjectId = row.ObjectId, Name = InspectorTarget.GetName(item) }, isNewWindow);
-                return;
-        }
-
-        // The objects of a part can have more common members than the whole set
-        var canReuse = !comparison.HasOtherMembers && rows.All(row => comparison.IsRead(row.Index));
-
-        OpenTarget(new SelectionTarget
-        {
-            SelectedIds = [..rows.Select(row => row.ObjectId)],
-            Name = name,
-            IsFiltered = true,
-            Comparison = canReuse ? comparison.CreateSubset([..rows.Select(row => row.Index)]) : null
-        }, isNewWindow);
-    }
-
-    private void ShowMeasures(IReadOnlyList<ComparedRow> members)
-    {
-        ChartMeasure[] measures = [ChartMeasure.ObjectCount, ..members.Where(member => ChartMeasure.IsQuantity(member.Values)).Select(member => new ChartMeasure(member.Values))];
-        var selectedKey = SelectedMeasure?.Member?.Key;
-
-        if (!measures.SequenceEqual(Measures))
-        {
-            Measures = measures;
-        }
-
-        SelectedMeasure = Measures.FirstOrDefault(measure => measure.Member?.Key == selectedKey) ?? Measures[0];
-    }
-
-    partial void OnSelectedMeasureChanged(ChartMeasure? value)
-    {
-        if (value is not null && Layout is ComparisonLayout.Charts)
-        {
-            Arrange();
-        }
-    }
-
-    /// <summary>
-    ///     Determines whether a column of a member repeats the names in the first column.
-    /// </summary>
-    private bool HasObjectNames(ComparedMember member)
-    {
-        return Comparison.ReadCount > 0 && _rows.Where(row => Comparison.IsRead(row.Index)).All(row => Comparison.Find(row.Index, member.Key)?.Text == row.Name);
-    }
-
-    private void ShowColumns(IReadOnlyList<ComparedRow> members)
-    {
-        var columns = _comparisonOptions.Columns.Arrange(members.Where(IsColumn));
-
-        if (!members.SequenceEqual(AvailableColumns))
-        {
-            AvailableColumns = members;
-        }
-
-        if (columns.SequenceEqual(Columns))
-        {
-            return;
-        }
-
-        Columns = columns;
-
-        foreach (var member in members)
-        {
-            member.UpdateColumn();
-        }
-    }
-
-    private IReadOnlyList<ItemRow> GetTableRows()
-    {
-        _orderedRows ??= Order is { } order ? order.Sort(_rows, Comparison) : _rows;
-
-        return SearchText.Length == 0 ? _orderedRows : _orderedRows.Where(row => row.Contains(SearchText)).ToArray();
-    }
-
-    private IEnumerable<InspectorRow> CreateGroupRows(IEnumerable<(string Name, IReadOnlyList<ComparedRow> Members)> groups)
-    {
-        foreach (var (name, members) in groups)
-        {
-            var foundMembers = SearchText.Length == 0 ? members : members.Where(IsFound).ToArray();
-            if (foundMembers.Count == 0)
-            {
-                continue;
-            }
-
-            var isExpanded = SearchText.Length > 0 || !_collapsedGroups.Contains(name);
-            yield return new GroupRow(name, foundMembers.Count, isExpanded, ToggleGroup);
-
-            foreach (var member in isExpanded ? foundMembers : [])
-            {
-                yield return member;
-            }
-        }
+        return groups.Select(group => (group.Name, Members: SearchText.Length == 0 ? group.Members : [..group.Members.Where(IsFound)])).Where(group => group.Members.Count > 0).SelectMany(group => _groups.Create(group.Name, group.Members));
     }
 
     private bool IsFound(ComparedRow member)
@@ -921,16 +701,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         {
             return text?.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase) is true;
         }
-    }
-
-    private void ToggleGroup(GroupRow group)
-    {
-        if (!_collapsedGroups.Remove(group.Name))
-        {
-            _collapsedGroups.Add(group.Name);
-        }
-
-        Arrange();
     }
 
     private void UpdatePins()
@@ -949,23 +719,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         IsReading = CanCancel;
         CanReadAll = !IsReading && unreadCount > 0;
         Status = unreadCount == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{_rows.Length - unreadCount:N0} of {_rows.Length:N0} objects read");
-    }
-
-    private IReadOnlyList<CopiedObject> CreateCopiedObjects()
-    {
-        var isCollection = _target is CollectionTarget;
-
-        return ItemList.CreateCopiedObjects(GetSelectedRows<ItemRow>(), _session, DocumentId, isCollection && Target.HasPath, isCollection ? Target.Code : null, collection: null);
-    }
-
-    private async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
-    {
-        // The reading of the values continues independently, and it requires the state of the rows
-        var unreadRows = includesUnread ? rows.Where(row => row.Item is null).Select(row => new ItemRow(row.Index, row.ObjectId, content: null, Open)).ToArray() : [];
-        await new ItemReader(_objectReader, _timeProvider).ReadUnreadAsync(unreadRows, cancellationToken);
-        var descriptions = unreadRows.Where(row => row.Item is not null).ToDictionary(row => row.Index, row => row.Item!);
-
-        return [..rows.Select(row => row.Item ?? descriptions.GetValueOrDefault(row.Index)).OfType<InspectedObject>()];
     }
 
     private void OnReaderRowsRead(object? sender, EventArgs eventArgs)

@@ -22,7 +22,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 /// </summary>
 internal sealed partial class ColumnListView : UserControl
 {
-    private ComparisonStep? _step;
+    private ObjectTable? _table;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ColumnListView" /> class.
@@ -37,16 +37,16 @@ internal sealed partial class ColumnListView : UserControl
     {
         base.OnDataContextChanged(eventArgs);
 
-        _step?.PropertyChanged -= OnStepPropertyChanged;
-        _step = DataContext as ComparisonStep;
-        _step?.PropertyChanged += OnStepPropertyChanged;
+        _table?.PropertyChanged -= OnTablePropertyChanged;
+        _table = (DataContext as ComparisonStep)?.Table;
+        _table?.PropertyChanged += OnTablePropertyChanged;
         ShowMembers();
     }
 
     private void ShowMembers()
     {
         var searchText = SearchBox.Text ?? string.Empty;
-        Members.ItemsSource = _step?.AvailableColumns.Where(member => member.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)).ToArray();
+        Members.ItemsSource = _table?.AvailableColumns.Where(member => member.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)).ToArray();
     }
 
     private void OnSearchBoxTextChanged(object? sender, TextChangedEventArgs eventArgs)
@@ -54,9 +54,9 @@ internal sealed partial class ColumnListView : UserControl
         ShowMembers();
     }
 
-    private void OnStepPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    private void OnTablePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(ComparisonStep.AvailableColumns))
+        if (eventArgs.PropertyName is nameof(ObjectTable.AvailableColumns))
         {
             ShowMembers();
         }

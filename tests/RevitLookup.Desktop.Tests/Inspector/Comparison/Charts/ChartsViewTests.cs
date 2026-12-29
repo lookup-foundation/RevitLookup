@@ -107,7 +107,7 @@ internal sealed class ChartsViewTests
         var area = step.Comparison.Members.Single(member => member.Declaration.Name == "Area");
 
         // Act
-        step.SelectedMeasure = step.Measures.Single(measure => measure.Member == area);
+        step.Charts.SelectedMeasure = step.Charts.Measures.Single(measure => measure.Member == area);
         ConnectedDesktop.Settle();
 
         // Assert

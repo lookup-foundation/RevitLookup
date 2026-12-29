@@ -249,17 +249,17 @@ internal sealed class ComparisonStepTests
         // Act
         var values = await window.Inspector.CreateCopyTextAsync(CopyFormat.Value) ?? string.Empty;
         var elementIds = await window.Inspector.CreateCopyTextAsync(CopyFormat.Id) ?? string.Empty;
-        step.CurrentMember = step.Columns.Single(member => member.Name == "Length");
+        step.Table.CurrentMember = step.Table.Columns.Single(member => member.Name == "Length");
         step.Select([step.Objects[1]], step.Objects[1]);
         var currentValue = await window.Inspector.CreateCopyTextAsync(CopyFormat.Value);
 
         // Assert
         var lines = values.Split(Environment.NewLine).Select(line => line.Split('\t')).ToArray();
-        var column = 1 + step.Columns.Index().First(item => item.Item.Name == "Length").Index;
+        var column = 1 + step.Table.Columns.Index().First(item => item.Item.Name == "Length").Index;
         using (Assert.Multiple())
         {
-            await Assert.That(lines.Select(line => line.Length)).IsEquivalentTo([step.Columns.Count + 1, step.Columns.Count + 1]);
-            await Assert.That(lines[1][column]).IsEqualTo(step.FindValue(step.Objects[1], step.Columns[column - 1])!.CompleteText!);
+            await Assert.That(lines.Select(line => line.Length)).IsEquivalentTo([step.Table.Columns.Count + 1, step.Table.Columns.Count + 1]);
+            await Assert.That(lines[1][column]).IsEqualTo(step.FindValue(step.Objects[1], step.Table.Columns[column - 1])!.CompleteText!);
             await Assert.That(currentValue).IsEqualTo(lines[1][column]);
             await Assert.That(elementIds.Split(Environment.NewLine)).IsEquivalentTo(desktop.Walls.Take(2).Select(wall => $"{wall.Id}"), CollectionOrdering.Matching);
         }

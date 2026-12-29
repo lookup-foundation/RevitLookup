@@ -96,8 +96,8 @@ internal sealed partial class ComparedRow : DeclaredRow
     /// </summary>
     public bool IsColumn
     {
-        get => _step.IsColumn(this);
-        set => _step.ChooseColumn(this, value);
+        get => _step.Table.IsColumn(this);
+        set => _step.Table.ChooseColumn(this, value);
     }
 
     /// <summary>

@@ -75,6 +75,26 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         }
     }
 
+    /// <summary>
+    ///     Reads the descriptions of objects without their values.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="includesUnread"><see langword="true" /> to read each object; <see langword="false" /> to use the objects that Revit already returned.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the objects without the deleted ones.
+    /// </returns>
+    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
+    {
+        // The reading of the values continues independently, and it requires the state of the rows
+        var unreadRows = includesUnread ? rows.Where(row => row.Item is null).Select(row => new ItemRow(row.Index, row.ObjectId, content: null, static (_, _) => { })).ToArray() : [];
+        await new ItemReader(objectReader, timeProvider).ReadUnreadAsync(unreadRows, cancellationToken);
+        var descriptions = unreadRows.Where(row => row.Item is not null).ToDictionary(row => row.Index, row => row.Item!);
+
+        return [..rows.Select(row => row.Item ?? descriptions.GetValueOrDefault(row.Index)).OfType<InspectedObject>()];
+    }
+
     /// <inheritdoc />
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {

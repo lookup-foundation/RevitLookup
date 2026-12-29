@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Tree;
@@ -30,10 +31,15 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 ///     A member has no chart if all objects have the same value or if most of them have a separate value.
 ///     Two members that divide the objects into the same groups have one chart.
 /// </remarks>
-internal sealed class ChartBoard(ComparisonStep step, int barCount)
+internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : ObservableObject
 {
     private readonly Dictionary<string, ChartCard> _summaryCards = [];
     private readonly Dictionary<MemberKey, ChartCard> _memberCards = [];
+
+    /// <summary>
+    ///     <see langword="true" /> if the measure changes the length of a bar; otherwise, <see langword="false" />.
+    /// </summary>
+    private bool _hasMeasuredBars;
 
     /// <summary>
     ///     Gets the cards in the order of the window.
@@ -46,9 +52,22 @@ internal sealed class ChartBoard(ComparisonStep step, int barCount)
     public double ScrollOffset { get; set; }
 
     /// <summary>
-    ///     Gets a value indicating whether the measure changes the length of a bar.
+    ///     Gets the meanings of the length of a bar.
     /// </summary>
-    public bool HasMeasuredBars { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMeasures))]
+    public partial IReadOnlyList<ChartMeasure> Measures { get; private set; } = [ChartMeasure.ObjectCount];
+
+    /// <summary>
+    ///     Gets or sets the selected meaning of the length of a bar.
+    /// </summary>
+    [ObservableProperty]
+    public partial ChartMeasure? SelectedMeasure { get; set; } = ChartMeasure.ObjectCount;
+
+    /// <summary>
+    ///     Gets a value indicating whether a person can select the meaning of the length of a bar.
+    /// </summary>
+    public bool HasMeasures => Measures.Count > 1 && _hasMeasuredBars;
 
     /// <summary>
     ///     Gets the number of the members whose value is the same for all objects.
@@ -65,9 +84,9 @@ internal sealed class ChartBoard(ComparisonStep step, int barCount)
     /// </summary>
     /// <param name="members">The members in the order of the list.</param>
     /// <param name="groups">The branches of the set in the tree.</param>
-    /// <param name="measure">The meaning of the length of a bar.</param>
-    public void Update(IReadOnlyList<ComparedRow> members, IReadOnlyList<ObjectGroup> groups, ChartMeasure measure)
+    public void Update(IReadOnlyList<ComparedRow> members, IReadOnlyList<ObjectGroup> groups)
     {
+        var measure = SelectedMeasure ?? ChartMeasure.ObjectCount;
         var chartMembers = members.Where(member => member.Values.IsDifferent && ChartFactory.HasGroups(member)).ToArray();
         CommonMemberCount = members.Count(member => !member.Values.IsDifferent);
         UniqueMembers = [..members.Where(member => member.HasOnlyUniqueValues && !ChartFactory.HasGroups(member)).Select(member => member.Name).Distinct()];
@@ -93,12 +112,38 @@ internal sealed class ChartBoard(ComparisonStep step, int barCount)
             }
         }
 
-        HasMeasuredBars = partitions.Count > 0;
+        _hasMeasuredBars = partitions.Count > 0;
         Cards =
         [
             ..partitions.OrderBy(GetRank).Select(partition => partition.Member is { } member ? ShowMember(partition, member, measure) : ShowContents(partition, groups, measure)),
             ..ShowEmptyParameters(members)
         ];
+        OnPropertyChanged(nameof(HasMeasures));
+    }
+
+    /// <summary>
+    ///     Selects the quantities whose sums the bars can show.
+    /// </summary>
+    /// <param name="members">The members in the order of the list.</param>
+    public void ShowMeasures(IReadOnlyList<ComparedRow> members)
+    {
+        ChartMeasure[] measures = [ChartMeasure.ObjectCount, ..members.Where(member => ChartMeasure.IsQuantity(member.Values)).Select(member => new ChartMeasure(member.Values))];
+        var selectedKey = SelectedMeasure?.Member?.Key;
+
+        if (!measures.SequenceEqual(Measures))
+        {
+            Measures = measures;
+        }
+
+        SelectedMeasure = Measures.FirstOrDefault(measure => measure.Member?.Key == selectedKey) ?? Measures[0];
+    }
+
+    partial void OnSelectedMeasureChanged(ChartMeasure? value)
+    {
+        if (value is not null && step.Layout is ComparisonLayout.Charts)
+        {
+            step.Arrange();
+        }
     }
 
     private static int GetRank(Partition partition)

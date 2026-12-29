@@ -37,45 +37,11 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 /// </summary>
 internal sealed partial class ObjectTableView : UserControl
 {
-    /// <summary>
-    ///     The smallest width of a column.
-    /// </summary>
-    private const double MinColumnWidth = 96;
-
-    /// <summary>
-    ///     The largest width of a column that its values set.
-    /// </summary>
-    private const double MaxColumnWidth = 300;
-
-    /// <summary>
-    ///     The width of the padding and of the place for the sorting icon in the header of the theme.
-    /// </summary>
-    private const double HeaderPadding = 44;
-
-    /// <summary>
-    ///     The width of the margin of a cell and of the padding of a value with a background.
-    /// </summary>
-    private const double CellPadding = 32;
-
     private const double TableRowHeight = 36;
 
-    /// <summary>
-    ///     The number of the texts whose width determines the width of a column.
-    /// </summary>
-    private const int MeasuredTextCount = 4;
-
-    private static readonly FuncDataTemplate<ComparedRow> HeaderTemplate = new((_, _) => new ColumnHeaderView());
-
-    private readonly Dictionary<MemberKey, MemberColumn> _columns = [];
+    private readonly MemberColumns _columns;
     private readonly HashSet<DataGridRow> _loadedRows = [];
-
-    /// <summary>
-    ///     The widths that a person set for the columns that the table doesn't show.
-    /// </summary>
-    private readonly Dictionary<MemberKey, DataGridLength> _resizedWidths = [];
-
     private readonly ObjectRows _rows = new();
-
     private bool _isNewWindowClick;
     private bool _isUpdating;
 
@@ -96,7 +62,8 @@ internal sealed partial class ObjectTableView : UserControl
         DataTemplates.AddRange(new ContentTemplates());
 
         // The step sorts the numbers by their values, and the table only shows the order
-        NameColumn.CustomSortComparer = System.Collections.Comparer.Default;
+        _columns = new MemberColumns(Objects);
+        _columns.NameColumn.CustomSortComparer = System.Collections.Comparer.Default;
         Objects.ItemsSource = _rows;
         Objects.SortingAdapterFactory = new StepSortingAdapter.Factory();
         Objects.SortingModel.MultiSort = false;
@@ -108,8 +75,6 @@ internal sealed partial class ObjectTableView : UserControl
         AddHandler(DoubleTappedEvent, OnRowDoubleTapped, RoutingStrategies.Bubble);
         AddHandler(KeyDownEvent, OnKeyDownPreview, RoutingStrategies.Tunnel);
     }
-
-    private DataGridColumn NameColumn => Objects.Columns[0];
 
     /// <summary>
     ///     Gets or sets the open object, whose commands act on the selected rows.
@@ -124,8 +89,9 @@ internal sealed partial class ObjectTableView : UserControl
 
         if (_step is not null)
         {
-            _step.TableOffset = _nextOffset ?? Objects.VerticalOffset;
+            _step.Table.ScrollOffset = _nextOffset ?? Objects.VerticalOffset;
             _step.PropertyChanged -= OnStepPropertyChanged;
+            _step.Table.PropertyChanged -= OnTablePropertyChanged;
             _step.RowRequested -= OnStepRowRequested;
         }
 
@@ -137,11 +103,12 @@ internal sealed partial class ObjectTableView : UserControl
         }
 
         _step.PropertyChanged += OnStepPropertyChanged;
+        _step.Table.PropertyChanged += OnTablePropertyChanged;
         _step.RowRequested += OnStepRowRequested;
         ShowOrder();
         ShowColumns();
         ShowRows();
-        _nextOffset = _step.TableOffset;
+        _nextOffset = _step.Table.ScrollOffset;
     }
 
     /// <inheritdoc />
@@ -170,7 +137,7 @@ internal sealed partial class ObjectTableView : UserControl
         ShowSelection();
         _isUpdating = false;
         _visibleRange = null;
-        UpdateNameWidth();
+        _columns.UpdateNameWidth(_step.Objects);
 
         // The focused row can be absent from the new rows
         if (hasFocus)
@@ -197,56 +164,8 @@ internal sealed partial class ObjectTableView : UserControl
 
     private void ShowColumns()
     {
-        var members = _step!.Columns;
-        var keys = members.Select(member => member.Values.Key).ToHashSet();
-
-        _isUpdating = true;
-        foreach (var (key, column) in _columns.Where(column => !keys.Contains(column.Key)).ToArray())
-        {
-            if (column.IsResized)
-            {
-                _resizedWidths[key] = column.Width;
-            }
-
-            Objects.Columns.Remove(column);
-            _columns.Remove(key);
-        }
-
-        foreach (var (index, member) in members.Index())
-        {
-            if (_columns.TryGetValue(member.Values.Key, out var column))
-            {
-                column.Show(_step, member);
-            }
-            else
-            {
-                column = CreateColumn(member);
-                _columns[member.Values.Key] = column;
-                Objects.Columns.Add(column);
-            }
-
-            // The first column contains the names of the objects
-            if (column.DisplayIndex != index + 1)
-            {
-                column.DisplayIndex = index + 1;
-            }
-        }
-
-        _isUpdating = false;
+        _columns.Show(_step!);
         UpdateCells();
-    }
-
-    private MemberColumn CreateColumn(ComparedRow member)
-    {
-        var longestTexts = member.Values.Shares.OrderByDescending(share => share.Text?.Length).Take(MeasuredTextCount).Select(member.Distribution.FormatShare);
-        var column = new MemberColumn(_step!, member, GetWidth(member.Name, longestTexts)) { HeaderTemplate = HeaderTemplate };
-
-        if (_resizedWidths.TryGetValue(member.Values.Key, out var width))
-        {
-            column.Width = width;
-        }
-
-        return column;
     }
 
     private void UpdateCells()
@@ -257,37 +176,13 @@ internal sealed partial class ObjectTableView : UserControl
         }
     }
 
-    private void UpdateNameWidth()
-    {
-        // The table has the same names after a sorting and a search
-        var longestRows = _step!.Objects.OrderByDescending(row => row.Name.Length + (row.Content?.Description?.Length ?? 0)).Take(MeasuredTextCount);
-        var width = GetWidth((string)NameColumn.Header!, longestRows.Select(row => $"{row.Name}  {row.Content?.Description}"));
-        if (NameColumn.Width.IsAuto || NameColumn.Width.Value < width)
-        {
-            NameColumn.Width = new DataGridLength(width);
-        }
-    }
-
-    private double GetWidth(string header, IEnumerable<string> texts)
-    {
-        var typeface = new Typeface(FontFamily);
-        var textWidth = texts.OrderByDescending(text => text.Length).Take(MeasuredTextCount).Select(text => Measure(text, typeface)).Append(0).Max();
-
-        return Math.Clamp(Math.Max(textWidth + CellPadding, Measure(header, new Typeface(FontFamily, weight: FontWeight.SemiBold)) + HeaderPadding), MinColumnWidth, MaxColumnWidth);
-    }
-
-    private double Measure(string text, Typeface typeface)
-    {
-        return Math.Ceiling(new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, FontSize, foreground: null).WidthIncludingTrailingWhitespace);
-    }
-
     private void ShowOrder()
     {
         _isUpdating = true;
 
-        if (_step!.Order is { } order)
+        if (_step!.Table.Order is { } order)
         {
-            Objects.SortingModel.Apply([new SortingDescriptor(order.Member is null ? NameColumn.ColumnKey : order.Member, order.IsDescending ? ListSortDirection.Descending : ListSortDirection.Ascending, comparer: System.Collections.Comparer.Default)]);
+            Objects.SortingModel.Apply([new SortingDescriptor(order.Member is null ? _columns.NameColumn.ColumnKey : order.Member, order.IsDescending ? ListSortDirection.Descending : ListSortDirection.Ascending, comparer: System.Collections.Comparer.Default)]);
         }
         else
         {
@@ -301,7 +196,7 @@ internal sealed partial class ObjectTableView : UserControl
     {
         if (!_isUpdating)
         {
-            _step?.Sort(eventArgs.NewDescriptors is [var descriptor, ..] ? new RowOrder(descriptor.ColumnId as MemberKey, descriptor.Direction is ListSortDirection.Descending) : null);
+            _step?.Table.Sort(eventArgs.NewDescriptors is [var descriptor, ..] ? new RowOrder(descriptor.ColumnId as MemberKey, descriptor.Direction is ListSortDirection.Descending) : null);
         }
     }
 
@@ -312,18 +207,23 @@ internal sealed partial class ObjectTableView : UserControl
             case nameof(ComparisonStep.Rows):
                 ShowRows();
                 break;
-            case nameof(ComparisonStep.Columns):
-                ShowColumns();
-                break;
             case nameof(ComparisonStep.Comparison):
                 UpdateCells();
-                UpdateNameWidth();
+                _columns.UpdateNameWidth(_step!.Objects);
                 break;
             case nameof(ComparisonStep.SelectedRow) when !_isUpdating:
                 _isUpdating = true;
                 ShowSelection();
                 _isUpdating = false;
                 break;
+        }
+    }
+
+    private void OnTablePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(ObjectTable.Columns))
+        {
+            ShowColumns();
         }
     }
 
@@ -381,13 +281,12 @@ internal sealed partial class ObjectTableView : UserControl
 
     private void OnObjectsColumnReordered(object? sender, DataGridColumnEventArgs eventArgs)
     {
-        if (_isUpdating || Inspector is null || eventArgs.Column is not MemberColumn column)
+        if (_columns.IsUpdating || Inspector is null || eventArgs.Column is not MemberColumn column)
         {
             return;
         }
 
-        var previousColumn = _columns.Values.Where(otherColumn => otherColumn.DisplayIndex < column.DisplayIndex).MaxBy(otherColumn => otherColumn.DisplayIndex);
-        Inspector.Comparison.MoveColumn(column.Member.Values.Key, previousColumn?.Member.Values.Key);
+        Inspector.Comparison.MoveColumn(column.Member.Values.Key, _columns.FindPrevious(column)?.Member.Values.Key);
     }
 
     // The click of a button has no modifiers, and the release of the pointer before it has them
@@ -426,7 +325,7 @@ internal sealed partial class ObjectTableView : UserControl
         if (source.FindAncestorOfType<DataGridColumnHeader>(includeSelf: true) is { Content: ComparedRow header })
         {
             eventArgs.Handled = true;
-            await CommandMenu.ShowAsync(Objects, eventArgs, CommandMenu.NoObjects, _ => CreateHeaderGroups(inspector, header));
+            await CommandMenu.ShowAsync(Objects, eventArgs, CommandMenu.NoObjects, _ => ColumnMenu.CreateGroups(header, inspector.Comparison));
             return;
         }
 
@@ -440,20 +339,9 @@ internal sealed partial class ObjectTableView : UserControl
         step.Select(step.SelectedRows.Contains(row) ? step.SelectedRows : [row], row);
 
         var cell = FindCell(source) ?? FindCurrentCell();
-        step.CurrentMember = cell?.Member;
+        step.Table.CurrentMember = cell?.Member;
         var menu = new RowMenu(inspector, step, format => Copy(format), this.OpenPage) { Cell = cell is null ? null : new ValueCell(cell.Member, cell.Value) };
         await CommandMenu.ShowAsync(Objects, eventArgs, inspector.DescribeSelectionAsync(), menu.CreateGroups);
-    }
-
-    private static IEnumerable<IReadOnlyList<Control>> CreateHeaderGroups(InspectorViewModel inspector, ComparedRow member)
-    {
-        yield return [CommandMenu.CreateItem(member.IsPinned ? "Unpin" : "Pin", gesture: null, () => member.TogglePinCommand.Execute(null), member.IsPinned ? Symbol.PinOff : Symbol.Pin)];
-
-        yield return
-        [
-            CommandMenu.CreateItem("Hide Column", gesture: null, () => inspector.Comparison.ChooseColumn(member.Values.Key, isVisible: false)),
-            ..inspector.Comparison.Columns.HasHiddenColumns ? [CommandMenu.CreateItem("Show All Columns", gesture: null, inspector.Comparison.ShowAllColumns)] : Array.Empty<Control>()
-        ];
     }
 
     // The application logs an exception of the clipboard
@@ -478,7 +366,7 @@ internal sealed partial class ObjectTableView : UserControl
                 Open(row, FindCurrentCell(), isNewWindow: true);
                 break;
             case (KeyModifiers.Control, Key.C):
-                step.CurrentMember = FindCurrentCell()?.Member;
+                step.Table.CurrentMember = FindCurrentCell()?.Member;
                 Copy(format: null);
                 break;
             case (KeyModifiers.None, Key.F6):

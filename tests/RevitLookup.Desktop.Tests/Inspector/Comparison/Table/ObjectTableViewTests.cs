@@ -44,7 +44,7 @@ internal sealed class ObjectTableViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenTableAsync(desktop, cancellationToken);
 
-        var member = window.Comparison.Columns.Single(member => member.Name == "Length");
+        var member = window.Comparison.Table.Columns.Single(member => member.Name == "Length");
 
         // Act
         window.Click(window.ShowColumn("Length").FindVisible<TextBlock>().First());
@@ -78,7 +78,7 @@ internal sealed class ObjectTableViewTests
         var window = await OpenTableAsync(desktop, cancellationToken);
 
         // Assert
-        var members = window.Comparison.Columns;
+        var members = window.Comparison.Table.Columns;
         using (Assert.Multiple())
         {
             await Assert.That(members).All(member => member.Values.IsDifferent);
@@ -100,7 +100,7 @@ internal sealed class ObjectTableViewTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.Comparison.Columns).Contains(member => member.Name == "IsStackedWall" && !member.Values.IsDifferent);
+        await Assert.That(window.Comparison.Table.Columns).Contains(member => member.Name == "IsStackedWall" && !member.Values.IsDifferent);
         await Assert.That(window.Inspector.IsFilterChanged).IsTrue();
     }
 
@@ -132,7 +132,7 @@ internal sealed class ObjectTableViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenTableAsync(desktop, cancellationToken);
-        var names = window.Comparison.Columns.Select(member => member.Name).ToArray();
+        var names = window.Comparison.Table.Columns.Select(member => member.Name).ToArray();
         var start = window.GetPlace(window.ShowColumn(names[2])).Position + new Point(20, 8);
         var end = window.GetPlace(window.ShowColumn(names[0])).Position + new Point(4, 8);
 
@@ -148,8 +148,8 @@ internal sealed class ObjectTableViewTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.Comparison.Columns.Take(3).Select(member => member.Name)).IsEquivalentTo([names[2], names[0], names[1]], CollectionOrdering.Matching);
-        await Assert.That(window.Comparison.Order).IsNull().Because("a move doesn't sort the objects");
+        await Assert.That(window.Comparison.Table.Columns.Take(3).Select(member => member.Name)).IsEquivalentTo([names[2], names[0], names[1]], CollectionOrdering.Matching);
+        await Assert.That(window.Comparison.Table.Order).IsNull().Because("a move doesn't sort the objects");
     }
 
     [Test]
@@ -168,7 +168,7 @@ internal sealed class ObjectTableViewTests
         // Assert
         await Assert.That(window.Comparison.Target.Name).StartsWith("Flipped: ");
         await Assert.That(window.Comparison.Comparison.ObjectCount).IsLessThan(ObjectCount);
-        await Assert.That(step.Order).IsNull();
+        await Assert.That(step.Table.Order).IsNull();
     }
 
     [Test]
@@ -240,7 +240,7 @@ internal sealed class ObjectTableViewTests
         window.ObjectTable.ScrollIntoView(window.Comparison.Rows[^1], column: null);
         ConnectedDesktop.Settle();
         var offset = window.ObjectTable.VerticalOffset;
-        var member = window.Comparison.Columns.First(column => column.Shares[0].Values.ObjectCount > 1);
+        var member = window.Comparison.Table.Columns.First(column => column.Shares[0].Values.ObjectCount > 1);
 
         // Act
         member.Filter(member.Shares[0].Values);
@@ -291,7 +291,7 @@ internal sealed class ObjectTableViewTests
         {
             timeProvider.Advance(TimeSpan.FromMilliseconds(20));
 
-            return window.Inspector.CurrentStep is ComparisonStep { Comparison.ReadCount: > 0, Columns.Count: > 0 };
+            return window.Inspector.CurrentStep is ComparisonStep { Comparison.ReadCount: > 0, Table.Columns.Count: > 0 };
         }, cancellationToken);
         ConnectedDesktop.Settle();
         var skeletonCount = window.ObjectTable.FindVisible<Skeleton>().Count();

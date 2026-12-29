@@ -14,19 +14,45 @@
 
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;
 
 /// <summary>
-///     Creates the texts of the values of a set for the clipboard.
+///     Creates the texts of the members, the objects, and the values of a set for the clipboard.
 /// </summary>
-/// <param name="comparison">The values of the set.</param>
-/// <param name="columns">The members of the table in the order of the columns.</param>
+/// <param name="set">The set.</param>
+/// <param name="table">The table with the columns.</param>
+/// <param name="reader">The reader with the values of the set.</param>
 /// <param name="objectReader">The requests to Revit.</param>
-internal sealed class ComparisonCopier(ObjectComparison comparison, IReadOnlyList<ComparedRow> columns, ObjectReader objectReader)
+/// <param name="session">The session with the open documents.</param>
+internal sealed class ComparisonCopier(ItemsTarget set, ObjectTable table, ComparisonReader reader, ObjectReader objectReader, RevitSession session)
 {
+    /// <summary>
+    ///     Selects the texts that a person can copy from members.
+    /// </summary>
+    /// <param name="rowCount">The number of the selected rows.</param>
+    /// <returns>The texts.</returns>
+    public static CopyOptions GetMemberOptions(int rowCount)
+    {
+        return new CopyOptions { Formats = [CopyFormat.Value, CopyFormat.MemberName, CopyFormat.NameAndValue], RowCount = rowCount, ObjectCount = 0, MainFormat = CopyFormat.Value };
+    }
+
+    /// <summary>
+    ///     Selects the texts that a person can copy from objects.
+    /// </summary>
+    /// <param name="rows">The objects.</param>
+    /// <returns>The texts.</returns>
+    public CopyOptions GetOptions(IReadOnlyList<ItemRow> rows)
+    {
+        var options = ObjectCopier.GetOptions(CreateObjects(rows));
+
+        return options with { Formats = [CopyFormat.Value, ..options.Formats], MainFormat = CopyFormat.Value };
+    }
+
     /// <summary>
     ///     Creates the text of members.
     /// </summary>
@@ -45,23 +71,43 @@ internal sealed class ComparisonCopier(ObjectComparison comparison, IReadOnlyLis
     }
 
     /// <summary>
-    ///     Creates the text of the values of objects.
+    ///     Creates the text of objects.
     /// </summary>
-    /// <param name="rows">The read objects in the order of the lines.</param>
+    /// <param name="format">The format.</param>
+    /// <param name="rows">The objects in the order of the lines.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result contains one line for each object: its name and its values, which are separated by tabs.
+    ///     The task result contains one line for each object, or a JSON array.
     /// </returns>
-    public async Task<string> CreateAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    /// <remarks>Revit reads the objects without values first.</remarks>
+    public async Task<string> CreateAsync(CopyFormat format, IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
+        await reader.ReadUnreadAsync(rows, cancellationToken);
+        var comparison = reader.Comparison;
+
+        return format switch
+        {
+            CopyFormat.Value when rows is [var row] && table.CurrentMember is { } member => await ReadTextAsync(comparison, row, member, cancellationToken),
+            CopyFormat.Value => await ReadValuesAsync(comparison, rows, cancellationToken),
+            _ => await new ObjectCopier(objectReader).CreateAsync(format, CreateObjects(rows), cancellationToken)
+        };
+    }
+
+    /// <summary>
+    ///     Reads the complete texts of the visible columns.
+    /// </summary>
+    /// <returns>One line for each object: its name and its values, which are separated by tabs.</returns>
+    private async Task<string> ReadValuesAsync(ObjectComparison comparison, IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    {
+        var columns = table.Columns;
         var lines = new List<string>(rows.Count);
         foreach (var row in rows)
         {
             var texts = new List<string> { row.Name };
             foreach (var member in columns)
             {
-                texts.Add(await ReadTextAsync(row, member, cancellationToken));
+                texts.Add(await ReadTextAsync(comparison, row, member, cancellationToken));
             }
 
             // A spreadsheet divides the pasted text into cells by the tabs and by the line breaks
@@ -71,23 +117,20 @@ internal sealed class ComparisonCopier(ObjectComparison comparison, IReadOnlyLis
         return CopyText.Join(lines);
     }
 
-    /// <summary>
-    ///     Reads the complete text of a value.
-    /// </summary>
-    /// <param name="row">The read object.</param>
-    /// <param name="member">The member.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous reading.
-    ///     The task result contains the text, or an empty text if the object has no such value.
-    /// </returns>
-    public async Task<string> ReadTextAsync(ItemRow row, ComparedRow member, CancellationToken cancellationToken)
+    private async Task<string> ReadTextAsync(ObjectComparison comparison, ItemRow row, ComparedRow member, CancellationToken cancellationToken)
     {
         var value = comparison.Find(row.Index, member.Values.Key);
         var text = value?.CompleteText ?? string.Empty;
 
         // The comparison contains only the start of a long text
         return value?.Member.Value is TextValue { IsCut: true } longText ? await objectReader.ReadTextAsync(row.ObjectId, member.Path, longText.FullLength, cancellationToken) ?? text : text;
+    }
+
+    private IReadOnlyList<CopiedObject> CreateObjects(IReadOnlyList<ItemRow> rows)
+    {
+        var isCollection = set is CollectionTarget;
+
+        return ItemList.CreateCopiedObjects(rows, session, set.DocumentId, isCollection && set.HasPath, isCollection ? set.Code : null, collection: null);
     }
 
     private static string GetText(ComparedRow member)
