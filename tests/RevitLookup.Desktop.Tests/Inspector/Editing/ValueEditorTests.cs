@@ -115,11 +115,12 @@ internal sealed class ValueEditorTests
     public async Task Cancel_DuringWriting_CancelsRequest()
     {
         // Arrange
-        var isCanceled = false;
-        var editor = new ValueEditor(async (_, cancellationToken) =>
+        var requestToken = CancellationToken.None;
+        var editor = new ValueEditor((_, cancellationToken) =>
         {
-            await using var registration = cancellationToken.Register(() => isCanceled = true);
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            requestToken = cancellationToken;
+
+            return Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
         }) { Name = "Mark", InitialText = "1", Options = null, Placeholder = null };
         editor.Text = "2";
         var writing = editor.CommitAsync();
@@ -129,7 +130,7 @@ internal sealed class ValueEditorTests
         await writing;
 
         // Assert
-        await Assert.That(isCanceled).IsTrue();
+        await Assert.That(requestToken.IsCancellationRequested).IsTrue();
         await Assert.That(editor.IsClosed).IsTrue();
         await Assert.That(editor.HasErrors).IsFalse();
     }
