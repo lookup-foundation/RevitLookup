@@ -13,12 +13,15 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Values;
 
 internal sealed class NumberTextTests
 {
+    private static readonly QuantityValue Area = new() { Value = 12.4567, Unit = "m²", InternalValue = 134.0828, Text = "12.4567 m²" };
+
     [Test]
     [Arguments("0.41010498687664043", null, "0.41010498687664043")]
     [Arguments("0.41010498687664043", 2, "0.41")]
@@ -54,6 +57,31 @@ internal sealed class NumberTextTests
     }
 
     [Test]
+    [Arguments(null, "PlanarFace, 12.4567 m², 12.4567 m², Wall 0.4567")]
+    [Arguments(1, "PlanarFace, 12.5 m², 12.5 m², Wall 0.4567")]
+    public async Task JoinItems_ItemsWithAndWithoutQuantity_RoundsOnlyQuantities(int? digitCount, string expectedText)
+    {
+        // Arrange
+        var collection = new CollectionValue { ObjectId = "o:1", ItemCount = 3, FirstItems = ["PlanarFace, 12.4567 m²", "12.4567 m²", "Wall 0.4567"], FirstQuantities = [Area, Area, null], Text = "3 items" };
+
+        // Act
+        var text = NumberText.JoinItems(collection, digitCount);
+
+        // Assert
+        await Assert.That(text).IsEqualTo(expectedText);
+    }
+
+    [Test]
+    public async Task CompleteText_ObjectWithQuantity_HasAllDigits()
+    {
+        // Arrange
+        var value = new ObjectValue { ObjectId = "o:1", Text = "PlanarFace, 12.5 m²", Quantity = Area with { Text = "12.5 m²" } };
+
+        // Assert
+        await Assert.That(value.CompleteText).IsEqualTo("PlanarFace, 12.4567 m²");
+    }
+
+    [Test]
     [Arguments("0.52", "0.52")]
     [Arguments("0.4567", "0.46")]
     [Arguments("0.4101", "0.4101")]
@@ -82,5 +110,8 @@ internal sealed class NumberTextTests
         yield return static () => (new QuantityValue { Value = 0.0004, Unit = "m²", InternalValue = 0.0043, Text = "0.0004 m²" }, "0.0004 m²");
         yield return static () => (new VectorValue { X = 1, Y = 6.123233995736766E-17, Z = 0, Text = "1, 6.123233995736766E-17, 0" }, "1, 6.1E-17, 0");
         yield return static () => (new TextValue { Text = "0.4123" }, "0.4123");
+        yield return static () => (new ObjectValue { ObjectId = "o:1", Text = "PlanarFace, 12.4567 m²", Quantity = Area }, "PlanarFace, 12.46 m²");
+        yield return static () => (new ObjectValue { ObjectId = "o:1", Text = "Line, 12' - 4 19/32\"", Quantity = new QuantityValue { Value = 12.3828125, Unit = "Feet and fractional inches", InternalValue = 12.3828125, Text = "12' - 4 19/32\"" } }, "Line, 12' - 4 19/32\"");
+        yield return static () => (new ObjectValue { ObjectId = "o:1", Text = "Pipe, 12.4567 m²" }, "Pipe, 12.4567 m²");
     }
 }

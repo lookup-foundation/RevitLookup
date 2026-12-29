@@ -19,6 +19,8 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Tests;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using TUnit.Core.Executors;
 
@@ -117,6 +119,8 @@ internal sealed class ObjectDescriptionsTests
     {
         // Arrange
         const string message = "The wall is deleted after the cancellation.";
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var generalSettings = desktop.GetService<SettingsFile<GeneralSettings>>();
         var isCanceled = false;
 
         // Act
@@ -124,7 +128,7 @@ internal sealed class ObjectDescriptionsTests
         {
             var inspection = new FakeInspection();
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            var reading = new ObjectDescriptions(inspection).ReadAsync(["o:1"], cancellation.Token);
+            var reading = new ObjectDescriptions(inspection, generalSettings).ReadAsync(["o:1"], cancellation.Token);
             cancellation.Cancel();
             await Assert.That(async () => await reading).Throws<OperationCanceledException>();
             isCanceled = inspection.IsCanceled;

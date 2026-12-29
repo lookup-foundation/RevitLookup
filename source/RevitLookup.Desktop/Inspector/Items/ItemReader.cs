@@ -63,7 +63,7 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
         var items = await objectReader.DescribeAsync(rows.Select(row => row.ObjectId).ToArray(), cancellationToken);
         foreach (var (row, item) in rows.Zip(items))
         {
-            row.Show(item);
+            row.Show(item, objectReader.DecimalDigitCount);
         }
     }
 }

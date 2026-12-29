@@ -140,7 +140,7 @@ internal sealed record DetailsContent
             Picture = CreatePicture(inspectedObject, supplement, decimalDigitCount),
             ObjectId = inspectedObject.ObjectId,
             Actions = inspectedObject.Actions.Where(action => action is { Shortcut: null, ChangesModel: false }).ToArray(),
-            Facts = [.. CreateFacts(inspectedObject), .. ShapeFacts.Create(inspectedObject, supplement, decimalDigitCount)]
+            Facts = [.. CreateFacts(inspectedObject, decimalDigitCount), .. ShapeFacts.Create(inspectedObject, supplement, decimalDigitCount)]
         };
     }
 
@@ -197,12 +197,12 @@ internal sealed record DetailsContent
         };
     }
 
-    private static IEnumerable<Fact> CreateFacts(InspectedObject inspectedObject)
+    private static IEnumerable<Fact> CreateFacts(InspectedObject inspectedObject, int? decimalDigitCount)
     {
         // The description of an element is its ID, which the path of the object contains
         if (inspectedObject is { Element: null, Description: { Length: > 0 } description })
         {
-            yield return new Fact { Name = "Value", Text = description };
+            yield return MemberFacts.CreateRounded("Value", description, NumberText.RoundEnd(inspectedObject.Quantity, description, decimalDigitCount));
         }
 
         if (inspectedObject.ItemCount is { } itemCount)

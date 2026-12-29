@@ -15,6 +15,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Items;
 
@@ -85,13 +86,25 @@ internal sealed partial class ItemRow : InspectorRow
     public bool CanOpen => Content is { Failure: null };
 
     /// <summary>
+    ///     Gets a value indicating whether the row shows the previous quantity until the next reading.
+    /// </summary>
+    public bool HasOutdatedQuantity => IsUnread && Item?.Quantity is not null;
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> ValueTexts => [Content?.Description];
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> HiddenTexts => [Item?.Quantity?.CompleteText];
+
+    /// <summary>
     ///     Shows the object after a reading.
     /// </summary>
     /// <param name="item">The object.</param>
-    public void Show(InspectedObject item)
+    /// <param name="decimalDigitCount">The number of digits after the point in the quantity, or <see langword="null" /> for all digits.</param>
+    public void Show(InspectedObject item, int? decimalDigitCount)
     {
         Item = item;
-        Show(new ItemContent { Name = item.Name, Description = item.Description });
+        Show(CreateContent(item, decimalDigitCount));
     }
 
     /// <summary>
@@ -104,13 +117,6 @@ internal sealed partial class ItemRow : InspectorRow
         Show(new ItemContent { Name = Name, Failure = failure });
     }
 
-    /// <inheritdoc />
-    /// <remarks>A search doesn't find an object that Revit hasn't returned.</remarks>
-    public override bool IsFound(string searchText)
-    {
-        return Content is { } content && (content.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase) || content.Description?.Contains(searchText, StringComparison.CurrentCultureIgnoreCase) is true);
-    }
-
     /// <summary>
     ///     Marks the content as unread.
     /// </summary>
@@ -121,11 +127,36 @@ internal sealed partial class ItemRow : InspectorRow
     }
 
     /// <summary>
+    ///     Marks a quantity as unread after a change of the units.
+    /// </summary>
+    public void MarkQuantityUnread()
+    {
+        IsUnread |= Item?.Quantity is not null;
+    }
+
+    /// <summary>
+    ///     Shows the quantity with the digits that the settings select.
+    /// </summary>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    public void UpdateNumbers(int? decimalDigitCount)
+    {
+        if (Item is { Quantity: not null } item)
+        {
+            Content = CreateContent(item, decimalDigitCount);
+        }
+    }
+
+    /// <summary>
     ///     Opens the object in a new window.
     /// </summary>
     public void OpenInNewWindow()
     {
         _open(this, true);
+    }
+
+    private static ItemContent CreateContent(InspectedObject item, int? decimalDigitCount)
+    {
+        return new ItemContent { Name = item.Name, Description = item.Description is { } description ? NumberText.RoundEnd(item.Quantity, description, decimalDigitCount) : null };
     }
 
     private void Show(ItemContent content)

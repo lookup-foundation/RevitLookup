@@ -523,7 +523,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             return (format ?? GetCopyOptions().MainFormat) switch
             {
                 CopyFormat.Id when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.Element?.ElementId.ToString(CultureInfo.InvariantCulture) ?? row.Name)),
-                CopyFormat.ObjectName when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.Name ?? row.Name)),
+                CopyFormat.ObjectName when Tree.SelectedRows is { Count: > 0 } rows => CopyText.Join(rows.Select(row => row.Object?.CompleteName ?? row.Name)),
                 var selectedFormat => await new ObjectCopier(_objectReader).CreateAsync(selectedFormat, CreateCopiedObjects(), token)
             };
         }), CancellationToken.None);

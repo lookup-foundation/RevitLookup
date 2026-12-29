@@ -344,6 +344,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Shows the numbers with the digits that the settings select.
+    /// </summary>
+    public abstract void UpdateNumbers();
+
+    /// <summary>
     ///     Reads the rows that became visible.
     /// </summary>
     /// <param name="range">The indexes of the rows.</param>

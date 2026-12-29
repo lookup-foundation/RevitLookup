@@ -195,8 +195,8 @@ internal static class MemberFacts
             ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
             ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(supplement, decimalDigitCount)],
             TextValue { IsLong: true } text => [CreateNumber("Length", $"{text.FullLength:N0} characters")],
-            ObjectValue => [.. CreateText("Value", value.Text), .. CreateClass(supplement, decimalDigitCount)],
-            CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateText("Contains", FormatItems(collection))],
+            ObjectValue => [CreateRounded("Value", value.Text, NumberText.Round(value, value.Text, decimalDigitCount)), .. CreateClass(supplement, decimalDigitCount)],
+            CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateItems(collection, decimalDigitCount)],
             _ => [new Fact { Name = "Value", Text = value.Text }]
         };
     }
@@ -229,11 +229,16 @@ internal static class MemberFacts
         return [.. CreateText("Name", path.Name), .. CreateText("Folder", path.Folder)];
     }
 
-    private static string FormatItems(CollectionValue collection)
+    private static IEnumerable<Fact> CreateItems(CollectionValue collection, int? decimalDigitCount)
     {
-        var items = string.Join(", ", collection.FirstItems);
+        return collection.FirstItems.Any(static item => item.Length > 0) ? [CreateRounded("Contains", FormatItems(collection, digitCount: null), FormatItems(collection, decimalDigitCount))] : [];
+    }
 
-        return collection.ItemCount > collection.FirstItems.Count && items.Length > 0 ? $"{items}, …" : items;
+    private static string FormatItems(CollectionValue collection, int? digitCount)
+    {
+        var items = NumberText.JoinItems(collection, digitCount);
+
+        return collection.ItemCount > collection.FirstItems.Count ? $"{items}, …" : items;
     }
 
     // A parameter belongs to an element, and no class declares it

@@ -54,9 +54,9 @@ internal sealed class ObjectComparison(int objectCount)
     public bool HasOtherMembers { get; private set; }
 
     /// <summary>
-    ///     Gets a value indicating whether an object has a number with a unit.
+    ///     Gets a value indicating whether the text of an object or of a value depends on the units.
     /// </summary>
-    public bool HasQuantities => _members.Exists(static member => member.Shares.Any(static share => share.Unit is not null));
+    public bool HasQuantities => _members.Exists(static member => member.Shares.Any(static share => share.Member.Value?.HasUnits is true)) || Array.Exists(_objects, static inspectedObject => inspectedObject?.Quantity is not null);
 
     /// <summary>
     ///     Gets the members that each read object has, in the order of the first object.

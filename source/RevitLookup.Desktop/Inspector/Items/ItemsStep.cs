@@ -69,6 +69,9 @@ internal sealed class ItemsStep : InspectorStep
     public override string CountText => HasList ? RowNoun.Item.Format(_items.Rows.Count) : string.Empty;
 
     /// <inheritdoc />
+    public override bool HasOutdatedQuantities => _items.HasOutdatedQuantities;
+
+    /// <inheritdoc />
     protected override bool HasUnreadVisibleRows => _items.HasUnreadVisibleRows;
 
     /// <inheritdoc />
@@ -98,6 +101,24 @@ internal sealed class ItemsStep : InspectorStep
         }
 
         _items.ReadVisible();
+    }
+
+    /// <inheritdoc />
+    public override void ReadQuantities()
+    {
+        _items.MarkQuantitiesUnread();
+
+        if (State is StepState.Open or StepState.Preparing)
+        {
+            Arrange();
+            ReadVisibleRows();
+        }
+    }
+
+    /// <inheritdoc />
+    public override void UpdateNumbers()
+    {
+        _items.UpdateNumbers();
     }
 
     /// <inheritdoc />

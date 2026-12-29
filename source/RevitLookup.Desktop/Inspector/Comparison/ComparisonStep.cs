@@ -450,11 +450,14 @@ internal sealed partial class ComparisonStep : InspectorStep
         return comparison?.Find(row.Index, member.Values.Key);
     }
 
-    /// <summary>
-    ///     Shows the numbers with the digits that the settings select.
-    /// </summary>
-    public void UpdateNumbers()
+    /// <inheritdoc />
+    public override void UpdateNumbers()
     {
+        foreach (var row in _rows)
+        {
+            row.UpdateNumbers(DecimalDigitCount);
+        }
+
         foreach (var member in _members)
         {
             member.Update();
@@ -754,7 +757,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         {
             if (_reader.Comparison.GetObject(row.Index) is { } inspectedObject)
             {
-                row.Show(inspectedObject);
+                row.Show(inspectedObject, DecimalDigitCount);
             }
         }
     }

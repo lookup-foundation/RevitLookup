@@ -162,7 +162,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     private void Show(ItemRow row, InspectedObject inspectedObject, IReadOnlyList<InspectedMember> members)
     {
         Comparison.Add(row.Index, inspectedObject, members);
-        row.Show(inspectedObject);
+        row.Show(inspectedObject, objectReader.DecimalDigitCount);
     }
 
     private static int GetGreatestCommonDivisor(int first, int second)

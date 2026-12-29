@@ -54,6 +54,50 @@ internal sealed class RowOrderTests
     }
 
     [Test]
+    [Arguments(false, new[] { 2, 1, 0 })]
+    [Arguments(true, new[] { 0, 1, 2 })]
+    public async Task Sort_ObjectsWithOneName_ComparesQuantities(bool isDescending, int[] expectedIndexes)
+    {
+        // Arrange
+        double[] lengths = [12000, 1000, 900];
+        var rows = lengths.Select((length, index) =>
+        {
+            var row = new ItemRow(index, $"o:{index}", content: null, static (_, _) => { });
+            row.Show(SampleSet.CreateObject(index) with { Name = "Line", Quantity = SampleSet.CreateLength(length) }, decimalDigitCount: null);
+
+            return row;
+        }).ToArray();
+
+        // Act
+        var sortedRows = new RowOrder(Member: null, isDescending).Sort(rows, new ObjectComparison(rows.Length));
+
+        // Assert
+        await Assert.That(sortedRows.Select(static row => row.Index)).IsEquivalentTo(expectedIndexes, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(false, new[] { 0, 2, 1 })]
+    [Arguments(true, new[] { 1, 2, 0 })]
+    public async Task Sort_ObjectsWithQuantity_ComparesNumbers(bool isDescending, int[] expectedIndexes)
+    {
+        // Arrange
+        var comparison = SampleSet.Create(CreateLine(900), CreateLine(12000), CreateLine(1000));
+
+        // Act
+        var rows = Sort(comparison, isDescending);
+
+        // Assert
+        await Assert.That(rows.Select(static row => row.Index)).IsEquivalentTo(expectedIndexes, CollectionOrdering.Matching);
+
+        static ObjectValue CreateLine(double length)
+        {
+            var quantity = SampleSet.CreateLength(length);
+
+            return new ObjectValue { ObjectId = $"{length}", Text = $"Line, {quantity.Text}", Quantity = quantity };
+        }
+    }
+
+    [Test]
     public async Task Sort_Names_IgnoresCase()
     {
         // Arrange
@@ -77,7 +121,7 @@ internal sealed class RowOrderTests
     private static ItemRow CreateRow(int index, string name)
     {
         var row = new ItemRow(index, $"o:{index}", content: null, (_, _) => { });
-        row.Show(SampleSet.CreateObject(index) with { Name = name });
+        row.Show(SampleSet.CreateObject(index) with { Name = name }, decimalDigitCount: null);
 
         return row;
     }

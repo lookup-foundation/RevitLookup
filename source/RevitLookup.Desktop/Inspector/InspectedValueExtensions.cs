@@ -40,13 +40,23 @@ internal static class InspectedValueExtensions
         };
 
         /// <summary>
+        ///     Gets a value indicating whether the text depends on the units.
+        /// </summary>
+        public bool HasUnits => value is QuantityValue or ObjectValue { Quantity: not null } or CollectionValue { FirstQuantities: not null };
+
+        /// <summary>
         ///     Gets the text with all significant digits of the number.
         /// </summary>
         /// <remarks>
         ///     A <see cref="double" /> has <see href="https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double">up to 15 decimal digits of precision</see>.
         ///     A unit without a symbol has its own notation, for example feet and fractional inches.
         /// </remarks>
-        public string CompleteText => value is QuantityValue quantity && quantity.FindUnit(quantity.Text) is { } unit ? string.Create(CultureInfo.InvariantCulture, $"{quantity.Value:G15}{unit}") : value.Text;
+        public string CompleteText => value switch
+        {
+            QuantityValue quantity when quantity.FindUnit(quantity.Text) is { } unit => string.Create(CultureInfo.InvariantCulture, $"{quantity.Value:G15}{unit}"),
+            ObjectValue { Quantity: { } quantity } when value.Text.EndsWith(quantity.Text, StringComparison.Ordinal) => $"{value.Text[..^quantity.Text.Length]}{quantity.CompleteText}",
+            _ => value.Text
+        };
     }
 
     /// <summary>

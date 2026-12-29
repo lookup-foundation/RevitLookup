@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
 using RevitLookup.Desktop.Inspector.Items;
@@ -22,7 +23,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 /// <summary>
 ///     Represents the order of the objects in the table.
 /// </summary>
-/// <param name="Member">The member with the values, or <see langword="null" /> for the names of the objects.</param>
+/// <param name="Member">The member with the values, or <see langword="null" /> for the names and the quantities of the objects.</param>
 /// <param name="IsDescending"><see langword="true" /> if the largest value is first; otherwise, <see langword="false" />.</param>
 internal sealed record RowOrder(MemberKey? Member, bool IsDescending)
 {
@@ -53,15 +54,16 @@ internal sealed record RowOrder(MemberKey? Member, bool IsDescending)
     private static int?[] GetNameRanks(IReadOnlyList<ItemRow> rows)
     {
         var ranks = new int?[rows.Count];
-        var positions = Enumerable.Range(0, rows.Count).Where(position => rows[position].Item is not null).OrderBy(position => rows[position].Name, StringComparer.OrdinalIgnoreCase);
+        var positions = Enumerable.Range(0, rows.Count).Where(position => rows[position].Item is not null).OrderBy(position => rows[position].Name, StringComparer.OrdinalIgnoreCase).ThenBy(position => rows[position].Item!.Quantity?.InternalValue);
         var rank = -1;
-        var previousName = default(string);
+        var previousItem = default(InspectedObject);
 
         foreach (var position in positions)
         {
-            if (!string.Equals(previousName, rows[position].Name, StringComparison.OrdinalIgnoreCase))
+            var item = rows[position].Item!;
+            if (!string.Equals(previousItem?.Name, item.Name, StringComparison.OrdinalIgnoreCase) || previousItem?.Quantity?.InternalValue != item.Quantity?.InternalValue)
             {
-                previousName = rows[position].Name;
+                previousItem = item;
                 rank++;
             }
 
@@ -109,6 +111,7 @@ internal sealed record RowOrder(MemberKey? Member, bool IsDescending)
         {
             NumberValue number => number.Value,
             QuantityValue quantity => quantity.InternalValue,
+            ObjectValue { Quantity: { } quantity } => quantity.InternalValue,
             VectorValue vector => vector.X,
             _ => double.PositiveInfinity
         };

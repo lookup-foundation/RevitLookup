@@ -989,8 +989,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private void OnGeneralSettingsChanged(object? sender, EventArgs eventArgs)
     {
-        (CurrentStep as MembersStep)?.UpdateNumbers();
-        (CurrentStep as ComparisonStep)?.UpdateNumbers();
+        foreach (var step in Path.Union(RequestedPath))
+        {
+            step.UpdateNumbers();
+        }
 
         if (_generalSettings.Current.UnitSystem != _unitSystem)
         {

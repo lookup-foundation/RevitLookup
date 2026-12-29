@@ -127,9 +127,9 @@ internal static class ValueFormatter
             ForgeTypeIdValue typeId => new TextValue(typeId.Id),
             InvalidElementIdValue elementId => new AbsentValue { Name = "no element", Detail = $"ElementId.InvalidElementId ({elementId.Text})" },
             ImageValue image => new PictureValue { Width = image.WidthPixels, Height = image.HeightPixels },
-            ObjectValue item => new LinkValue(item.Text, Detail: null, content.OpenCommand),
+            ObjectValue item => new LinkValue(NumberText.Round(item, item.Text, content.DecimalDigitCount), Detail: null, content.OpenCommand),
             CollectionValue { ItemCount: 0 } => new AbsentValue { Name = value.Text },
-            CollectionValue collection => new LinkValue(collection.Text, string.Join(", ", collection.FirstItems), content.OpenCommand),
+            CollectionValue collection => new LinkValue(collection.Text, NumberText.JoinItems(collection, content.DecimalDigitCount), content.OpenCommand),
             UnknownValue unknown => new TextValue(unknown.Text)
         };
     }

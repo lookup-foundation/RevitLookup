@@ -154,7 +154,7 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <summary>
     ///     Gets a value indicating whether the row shows the previous quantity until the next reading.
     /// </summary>
-    public bool HasOutdatedQuantity => IsUnread && Member.Value is QuantityValue;
+    public bool HasOutdatedQuantity => IsUnread && Member.Value?.HasUnits is true;
 
     /// <summary>
     ///     Reads the complete text of the value.
@@ -305,7 +305,7 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <remarks>The previous quantity remains visible until the next reading. <see cref="PreviousText" /> compares only texts in the same units.</remarks>
     public void MarkQuantityUnread()
     {
-        if (Declaration.State is MemberState.Pending && Member.Value is QuantityValue)
+        if (Declaration.State is MemberState.Pending && Member.Value?.HasUnits is true)
         {
             IsUnread = true;
             PreviousText = null;

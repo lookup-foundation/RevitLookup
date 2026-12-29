@@ -13,11 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Inspector;
 
 namespace RevitLookup.Desktop.Explorer;
 
 /// <summary>
-///     Contains extension members for <see cref="InspectedObject" /> to compare objects, to select them in Revit, and to delete them.
+///     Contains extension members for <see cref="InspectedObject" /> to compare and copy objects, to select them in Revit, and to delete them.
 /// </summary>
 internal static class InspectedObjectExtensions
 {
@@ -32,6 +33,12 @@ internal static class InspectedObjectExtensions
         /// </summary>
         /// <remarks>Each response can contain another <see cref="InspectedObject.ObjectId" /> for the same object.</remarks>
         public object Identity => (object?)inspectedObject.Element ?? inspectedObject.Path;
+
+        /// <summary>
+        ///     Gets the name and the quantity with all significant digits.
+        /// </summary>
+        /// <remarks>The faces of a solid have one name, and only the quantity identifies a face in a copied list.</remarks>
+        public string CompleteName => inspectedObject.Quantity is { } quantity ? $"{inspectedObject.Name}, {quantity.CompleteText}" : inspectedObject.Name;
 
         /// <summary>
         ///     Gets a value indicating whether Revit can select the object and move the active view to it.

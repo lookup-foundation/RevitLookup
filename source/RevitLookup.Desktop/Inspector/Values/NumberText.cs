@@ -22,7 +22,7 @@ namespace RevitLookup.Desktop.Inspector.Values;
 /// </summary>
 internal static class NumberText
 {
-    private const string CoordinateSeparator = ", ";
+    private const string Separator = ", ";
 
     /// <summary>
     ///     Rounds the numbers in a text of a value.
@@ -39,9 +39,40 @@ internal static class NumberText
             {
                 NumberValue => Round(text, count),
                 QuantityValue quantity when quantity.FindUnit(text) is { } unit => $"{Round(text[..^unit.Length], count)}{unit}",
-                VectorValue => string.Join(CoordinateSeparator, text.Split(CoordinateSeparator).Select(number => Round(number, count))),
+                VectorValue => string.Join(Separator, text.Split(Separator).Select(number => Round(number, count))),
+                ObjectValue item => RoundEnd(item.Quantity, text, count),
                 _ => text
             };
+    }
+
+    /// <summary>
+    ///     Rounds the quantity at the end of the text of an object.
+    /// </summary>
+    /// <param name="quantity">The quantity of the object, or <see langword="null" /> if the object has none.</param>
+    /// <param name="text">The current or the previous text of the object, for example <c>PlanarFace, 12.5 m²</c>.</param>
+    /// <param name="digitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The text with the rounded quantity, or the same text if the object has no quantity.</returns>
+    public static string RoundEnd(QuantityValue? quantity, string text, int? digitCount)
+    {
+        if (quantity is null)
+        {
+            return text;
+        }
+
+        var quantityStart = text.LastIndexOf(Separator, StringComparison.Ordinal) is >= 0 and var index ? index + Separator.Length : 0;
+
+        return $"{text[..quantityStart]}{Round(quantity, text[quantityStart..], digitCount)}";
+    }
+
+    /// <summary>
+    ///     Joins the texts of the first items of a collection.
+    /// </summary>
+    /// <param name="collection">The collection.</param>
+    /// <param name="digitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The texts with the rounded quantities.</returns>
+    public static string JoinItems(CollectionValue collection, int? digitCount)
+    {
+        return string.Join(Separator, collection.FirstItems.Select((text, index) => RoundEnd(collection.FirstQuantities?[index], text, digitCount)));
     }
 
     /// <summary>

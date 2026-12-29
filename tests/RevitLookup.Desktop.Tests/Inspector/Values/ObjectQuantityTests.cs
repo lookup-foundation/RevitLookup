@@ -1,0 +1,367 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+using Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Comparison.Table;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Values;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
+using RevitLookup.Desktop.Tests.Inspector.Details;
+using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Units;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Inspector.Values;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class ObjectQuantityTests
+{
+    private readonly FakeTimeProvider _timeProvider = new();
+
+    [Test]
+    [Arguments(UnitSystem.Project, UnitSystem.Metric)]
+    [Arguments(UnitSystem.Metric, UnitSystem.Metric)]
+    [Arguments(UnitSystem.Imperial, UnitSystem.Imperial)]
+    public async Task Open_Faces_ShowsAreasInSelectedUnits(UnitSystem unitSystem, UnitSystem expectedUnits, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        SelectSettings(desktop, unitSystem);
+
+        // Act
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+
+        // Assert
+        var areas = FormatAreas(desktop, expectedUnits);
+        using (Assert.Multiple())
+        {
+            await Assert.That(areas.Distinct().Count()).IsGreaterThan(2);
+            await Assert.That(ReadAreas(window)).IsEquivalentTo(areas, CollectionOrdering.Matching);
+            await Assert.That(window.Inspector.CurrentStep!.Rows.Select(static row => row.Name)).ContainsOnly(static name => name == "PlanarFace");
+        }
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(10)]
+    [Arguments(100)]
+    public async Task UnitSystem_ChangeForFaces_ReplacesAreasTogether(int responseMilliseconds, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        window.Inspector.CurrentStep!.SelectedRow = window.Inspector.CurrentStep!.Rows[1];
+        await WaitAsync(desktop, window, cancellationToken);
+        var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
+        var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
+        var recorder = new FrameRecorder<(string List, string Details)>(_timeProvider, () => (ReadList(window), window.Facts.GetValueOrDefault("Value", string.Empty)));
+
+        // Act
+        recorder.Record(TimeSpan.FromSeconds(1), () => SelectSettings(desktop, UnitSystem.Imperial));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(recorder.Frames.Select(static frame => frame.Content.List).Distinct()).Count().IsEqualTo(2);
+            await Assert.That(recorder.Frames.Select(static frame => frame.Content.Details).Distinct()).IsEquivalentTo([metricAreas[1], imperialAreas[1]], CollectionOrdering.Matching);
+            await Assert.That(recorder.Frames[^1].Content.List).Contains(imperialAreas[0]).And.DoesNotContain(" m²");
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+        }
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(100)]
+    public async Task GoBack_UnitsChanged_NeverShowsPreviousAreas(int responseMilliseconds, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        ((ItemRow)window.Inspector.CurrentStep!.Rows[0]).OpenCommand.Execute(null);
+        await WaitAsync(desktop, window, cancellationToken);
+        SelectSettings(desktop, UnitSystem.Imperial);
+        await WaitAsync(desktop, window, cancellationToken);
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
+        var recorder = new FrameRecorder<string>(_timeProvider, () => window.Inspector.CurrentStep is ItemsStep ? ReadList(window) : string.Empty);
+
+        // Act
+        recorder.Record(TimeSpan.FromSeconds(1), () => window.Inspector.GoBackCommand.Execute(null));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(recorder.Frames.Select(static frame => frame.Content)).ContainsOnly(static list => !list.Contains(" m²"));
+            await Assert.That(recorder.Frames[^1].Content).Contains(" SF");
+            await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
+        }
+    }
+
+    [Test]
+    public async Task UnitSystem_ChangeForOpenFace_ChangesDetails(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        ((ItemRow)window.Inspector.CurrentStep!.Rows[0]).OpenCommand.Execute(null);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
+        var areaBefore = window.Facts["Value"];
+
+        // Act
+        SelectSettings(desktop, UnitSystem.Imperial);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
+        var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
+        await Assert.That((areaBefore, window.Facts["Value"])).IsEqualTo((metricAreas[0], imperialAreas[0]));
+    }
+
+    [Test]
+    public async Task UnitSystem_ChangeForSolid_ChangesTextsOfItsFaces(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSolidAsync(desktop, cancellationToken);
+        window.GetMember("Faces").Find();
+        await window.WaitForDetailsAsync(cancellationToken);
+        var itemsBefore = window.Facts["Contains"];
+
+        // Act
+        SelectSettings(desktop, UnitSystem.Imperial);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
+        var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
+        using (Assert.Multiple())
+        {
+            await Assert.That(itemsBefore).StartsWith($"PlanarFace, {metricAreas[0]}, PlanarFace, {metricAreas[1]}");
+            await Assert.That(window.Facts["Contains"]).StartsWith($"PlanarFace, {imperialAreas[0]}, PlanarFace, {imperialAreas[1]}");
+        }
+    }
+
+    [Test]
+    [Arguments(UnitSystem.Metric, UnitSystem.Imperial)]
+    [Arguments(UnitSystem.Imperial, UnitSystem.Metric)]
+    public async Task Search_VisibleArea_FindsOnlyItsFaces(UnitSystem unitSystem, UnitSystem otherUnitSystem, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        SelectSettings(desktop, unitSystem);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        var area = ReadAreas(window)[0];
+        var otherArea = FormatAreas(desktop, otherUnitSystem)[0];
+        var expectedAreas = ReadAreas(window).Where(text => text.Contains(area, StringComparison.Ordinal)).ToArray();
+
+        // Act
+        var foundAreas = await SearchAsync(area);
+        var foundOtherAreas = await SearchAsync(otherArea);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(foundAreas).IsEquivalentTo(expectedAreas, CollectionOrdering.Matching);
+            await Assert.That(foundAreas.Count).IsLessThan(FormatAreas(desktop, unitSystem).Length);
+            await Assert.That(foundOtherAreas).IsEmpty();
+        }
+
+        async Task<IReadOnlyList<string>> SearchAsync(string text)
+        {
+            var step = window.Inspector.CurrentStep!;
+            step.SearchText = text;
+            await window.WaitAsync(() => !step.CanCancel, cancellationToken);
+            ConnectedDesktop.Settle();
+
+            return ReadAreas(window);
+        }
+    }
+
+    [Test]
+    [Arguments(UnitSystem.Project, UnitSystem.Metric)]
+    [Arguments(UnitSystem.Metric, UnitSystem.Metric)]
+    [Arguments(UnitSystem.Imperial, UnitSystem.Imperial)]
+    public async Task Copy_Faces_CopiesAllDigitsOfSelectedUnits(UnitSystem unitSystem, UnitSystem expectedUnits, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        SelectSettings(desktop, unitSystem, decimalDigitCount: 0);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        window.RowList.SelectAll();
+        ConnectedDesktop.Settle();
+
+        // Act
+        var text = await window.Inspector.CreateCopyTextAsync(CopyFormat.ObjectName);
+
+        // Assert
+        var areas = FormatAreas(desktop, expectedUnits);
+        await Assert.That(text!.Split(Environment.NewLine)).IsEquivalentTo(areas.Select(static area => $"PlanarFace, {area}"), CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task DecimalDigitCount_ChangeForFaces_RoundsAreasWithoutRequest(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        var areas = FormatAreas(desktop, UnitSystem.Metric);
+        var requestCount = desktop.Requests!.Count("inspection/describe");
+
+        // Act
+        SelectSettings(desktop, UnitSystem.Project, decimalDigitCount: 1);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(ReadAreas(window)).IsEquivalentTo(areas.Select(static area => $"{NumberText.Round(area[..^3], digitCount: 1)} m²"), CollectionOrdering.Matching);
+            await Assert.That(desktop.Requests.Count("inspection/describe")).IsEqualTo(requestCount);
+        }
+    }
+
+    [Test]
+    public async Task GoBack_DecimalDigitCountChanged_ShowsRoundedAreas(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        ((ItemRow)window.Inspector.CurrentStep!.Rows[0]).OpenCommand.Execute(null);
+        await window.WaitForMembersAsync(cancellationToken);
+        SelectSettings(desktop, UnitSystem.Project, decimalDigitCount: 1);
+
+        // Act
+        window.Inspector.GoBackCommand.Execute(null);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(ReadAreas(window)).IsEquivalentTo(FormatAreas(desktop, UnitSystem.Metric).Select(static area => $"{NumberText.Round(area[..^3], digitCount: 1)} m²"), CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(null)]
+    [Arguments(0)]
+    public async Task Copy_ValueWithQuantity_CopiesAllDigits(int? decimalDigitCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        SelectSettings(desktop, UnitSystem.Imperial, decimalDigitCount);
+        var window = await OpenAsync(desktop, $"{desktop.Walls[0].Id}.Location", cancellationToken);
+        window.GetMember("Curve").Find();
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Act
+        var text = await window.Inspector.CreateCopyTextAsync(CopyFormat.Value);
+
+        // Assert
+        var length = ProjectUnits.Imperial.Convert(SampleQuantity.FromMillimeters(desktop.Walls[0].Geometry!.Axis!.Length * 1000)).Text;
+        await Assert.That((text, window.GetMember("Curve").Text)).IsEqualTo(($"Line, {length}", $"Line, {length}"));
+    }
+
+    [Test]
+    public async Task UnitSystem_ChangeForTableOfFaces_ChangesShownAndCopiedAreas(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenFacesAsync(desktop, cancellationToken);
+        var metricAreas = FormatAreas(desktop, UnitSystem.Metric);
+        var imperialAreas = FormatAreas(desktop, UnitSystem.Imperial);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        await window.WaitForSetAsync(metricAreas.Length, cancellationToken);
+        var textsBefore = ReadTable();
+
+        // Act
+        SelectSettings(desktop, UnitSystem.Imperial);
+        await window.WaitForSetAsync(metricAreas.Length, cancellationToken);
+        window.ObjectTable.SelectAll();
+        ConnectedDesktop.Settle();
+        var copiedText = await window.Inspector.CreateCopyTextAsync(CopyFormat.ObjectName);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(textsBefore).Contains(metricAreas[0]).And.DoesNotContain(" SF");
+            await Assert.That(ReadTable()).Contains(imperialAreas[0]).And.DoesNotContain(" m²");
+            await Assert.That(copiedText!.Split(Environment.NewLine)).IsEquivalentTo(imperialAreas.Select(static area => $"PlanarFace, {area}"), CollectionOrdering.Matching);
+        }
+
+        string ReadTable() => string.Join("; ", window.FindVisible<ObjectTableView>().Single().FindVisible<TextBlock>().Select(static text => text.VisibleText));
+    }
+
+    private async Task<MainWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    {
+        var window = await OpenSolidAsync(desktop, cancellationToken);
+        window.GetMember("Faces").OpenCommand.Execute(null);
+        await WaitAsync(desktop, window, cancellationToken);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { HasContent: true, Rows.Count: > 0 } step } && step.Rows.All(static row => !row.IsUnread), cancellationToken);
+        ConnectedDesktop.Settle();
+
+        return window;
+    }
+
+    private Task<MainWindow> OpenSolidAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    {
+        return OpenAsync(desktop, $"{desktop.Walls[0].Id}.Geometry[\"Active view\"].GetEnumerator()[0]", cancellationToken);
+    }
+
+    private async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, string path, CancellationToken cancellationToken)
+    {
+        var openedObject = await desktop.GetService<ObjectReader>().OpenAsync(path, documentId: null, cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        window.Resize(width: 1400, height: 1000);
+        await WaitAsync(desktop, window, cancellationToken);
+        window.Inspector.CurrentStep!.OpenTarget(new ObjectTarget { ObjectId = openedObject.ObjectId, Name = openedObject.Name }, isNewWindow: false);
+        await WaitAsync(desktop, window, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        return window;
+    }
+
+    private Task WaitAsync(ConnectedDesktop desktop, MainWindow window, CancellationToken cancellationToken)
+    {
+        return desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
+    }
+
+    private static void SelectSettings(ConnectedDesktop desktop, UnitSystem unitSystem, int? decimalDigitCount = null)
+    {
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { UnitSystem = unitSystem, DecimalDigitCount = decimalDigitCount });
+    }
+
+    private static IReadOnlyList<string> ReadAreas(MainWindow window)
+    {
+        return [.. window.Inspector.CurrentStep!.Rows.Cast<ItemRow>().Select(static row => row.Content!.Description!)];
+    }
+
+    private static string ReadList(MainWindow window)
+    {
+        return string.Join("; ", window.RowList.FindVisible<TextBlock>().Select(static text => text.VisibleText));
+    }
+
+    private static string[] FormatAreas(ConnectedDesktop desktop, UnitSystem unitSystem)
+    {
+        var units = ProjectUnits.Select(unitSystem, document: null);
+
+        return [.. desktop.Walls[0].Geometry!.Solid!.Faces.Select(face => units.Convert(SampleQuantity.FromSquareMeters(face.Area)).Text)];
+    }
+}

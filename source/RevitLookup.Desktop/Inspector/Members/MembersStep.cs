@@ -155,7 +155,7 @@ internal sealed partial class MembersStep : InspectorStep
     public override bool CanCancel => HasUnreadMembers || _items.HasUnreadRows;
 
     /// <inheritdoc />
-    public override bool HasOutdatedQuantities => ListedMembers.Any(static member => member.HasOutdatedQuantity);
+    public override bool HasOutdatedQuantities => _items.HasOutdatedQuantities || ListedMembers.Any(static member => member.HasOutdatedQuantity);
 
     /// <inheritdoc />
     protected override string? DocumentId => InspectedObject?.Element?.DocumentId ?? base.DocumentId;
@@ -276,6 +276,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         // The active requests return the previous units
         _memberReader.Stop();
+        _items.MarkQuantitiesUnread();
 
         foreach (var member in _members)
         {
@@ -290,15 +291,15 @@ internal sealed partial class MembersStep : InspectorStep
         }
     }
 
-    /// <summary>
-    ///     Shows the numbers with the digits that the settings select.
-    /// </summary>
-    public void UpdateNumbers()
+    /// <inheritdoc />
+    public override void UpdateNumbers()
     {
         foreach (var member in _members)
         {
             member.UpdateNumbers();
         }
+
+        _items.UpdateNumbers();
     }
 
     /// <summary>

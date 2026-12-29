@@ -66,7 +66,7 @@ internal sealed class ValueShare(InspectedMember member)
     /// <summary>
     ///     Gets a value indicating whether the text of the value contains numbers that the settings round.
     /// </summary>
-    public bool HasDigits => Member.Value is NumberValue or QuantityValue or VectorValue;
+    public bool HasDigits => Member.Value is NumberValue or QuantityValue or VectorValue or ObjectValue { Quantity: not null };
 
     /// <summary>
     ///     Gets a value indicating whether the value opens as an object or a collection.

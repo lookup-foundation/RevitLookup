@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
@@ -104,7 +105,7 @@ internal sealed class ComparisonCopier(ItemsTarget set, ObjectTable table, Compa
         var lines = new List<string>(rows.Count);
         foreach (var row in rows)
         {
-            var texts = new List<string> { row.Name };
+            var texts = new List<string> { row.Item?.CompleteName ?? row.Name };
             foreach (var member in columns)
             {
                 texts.Add(await ReadTextAsync(comparison, row, member, cancellationToken));

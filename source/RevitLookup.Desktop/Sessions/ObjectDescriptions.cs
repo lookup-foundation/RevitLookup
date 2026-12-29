@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 
 namespace RevitLookup.Desktop.Sessions;
 
@@ -20,11 +22,12 @@ namespace RevitLookup.Desktop.Sessions;
 ///     Reads the descriptions of the objects for all parts of the window.
 /// </summary>
 /// <param name="inspection">The contract that describes the objects.</param>
+/// <param name="generalSettings">The settings with the units.</param>
 /// <remarks>
 ///     The tree and the list describe the same object after a selection. One request is sufficient for both, because Revit processes the requests one after another.
 ///     The user interface thread calls the methods.
 /// </remarks>
-internal sealed class ObjectDescriptions(IInspection inspection)
+internal sealed class ObjectDescriptions(IInspection inspection, SettingsFile<GeneralSettings> generalSettings)
 {
     private SharedRequest? _request;
 
@@ -65,7 +68,7 @@ internal sealed class ObjectDescriptions(IInspection inspection)
     private SharedRequest CreateRequest(IReadOnlyList<string> objectIds)
     {
         var cancellation = new CancellationTokenSource();
-        var request = new SharedRequest(objectIds, inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = objectIds }, cancellation.Token), cancellation);
+        var request = new SharedRequest(objectIds, inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = objectIds, Units = generalSettings.Current.UnitSystem }, cancellation.Token), cancellation);
         _request = request;
         _ = ForgetAsync(request);
 

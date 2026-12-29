@@ -14,6 +14,7 @@
 
 using System.Globalization;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 
@@ -84,7 +85,7 @@ internal sealed class ObjectCopier(ObjectReader objectReader)
             CopyFormat.Path => item.Path,
             CopyFormat.Code => item.Code?.Text,
             CopyFormat.Id => item.Content.Element?.ElementId.ToString(CultureInfo.InvariantCulture),
-            CopyFormat.ObjectName => item.Content.Name,
+            CopyFormat.ObjectName => item.Content.CompleteName,
             _ => null
         };
     }

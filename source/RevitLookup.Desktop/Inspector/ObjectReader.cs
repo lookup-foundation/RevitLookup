@@ -80,6 +80,11 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     public bool IsWaiting => requests.IsWaiting;
 
     /// <summary>
+    ///     Gets the number of digits after the point that the settings select, or <see langword="null" /> for all digits.
+    /// </summary>
+    public int? DecimalDigitCount => generalSettings.Current.DecimalDigitCount;
+
+    /// <summary>
     ///     Opens the object at a path.
     /// </summary>
     /// <param name="path">The path, for example <c>850211.Category.LineColor</c>.</param>
@@ -91,7 +96,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     /// </returns>
     public async Task<InspectedObject> OpenAsync(string path, string? documentId, CancellationToken cancellationToken)
     {
-        var request = new OpenObjectRequest { Path = path, DocumentId = documentId };
+        var request = new OpenObjectRequest { Path = path, DocumentId = documentId, Units = generalSettings.Current.UnitSystem };
         var inspectedObject = await requests.SendAsync(token => inspection.OpenAsync(request, token), cancellationToken);
         Receive([inspectedObject.ObjectId], cancellationToken);
 

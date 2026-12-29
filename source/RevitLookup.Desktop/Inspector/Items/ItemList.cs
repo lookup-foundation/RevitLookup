@@ -83,6 +83,11 @@ internal sealed class ItemList : IDisposable
     public bool HasUnreadVisibleRows => _itemReader.HasUnreadVisibleRows;
 
     /// <summary>
+    ///     Gets a value indicating whether a row shows the previous quantity until the next reading.
+    /// </summary>
+    public bool HasOutdatedQuantities => Rows.Any(static row => row.HasOutdatedQuantity);
+
+    /// <summary>
     ///     Replaces the objects.
     /// </summary>
     /// <param name="itemIds">The identifiers of the next objects. The list releases them.</param>
@@ -237,6 +242,31 @@ internal sealed class ItemList : IDisposable
         foreach (var row in Rows)
         {
             row.MarkUnread();
+        }
+    }
+
+    /// <summary>
+    ///     Marks the quantities as unread after a change of the units.
+    /// </summary>
+    public void MarkQuantitiesUnread()
+    {
+        // The active requests return the previous units
+        _itemReader.Stop();
+
+        foreach (var row in Rows)
+        {
+            row.MarkQuantityUnread();
+        }
+    }
+
+    /// <summary>
+    ///     Shows the quantities with the digits that the settings select.
+    /// </summary>
+    public void UpdateNumbers()
+    {
+        foreach (var row in Rows)
+        {
+            row.UpdateNumbers(_objectReader.DecimalDigitCount);
         }
     }
 
