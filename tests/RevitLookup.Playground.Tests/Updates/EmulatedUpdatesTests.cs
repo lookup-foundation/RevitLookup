@@ -13,16 +13,16 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Desktop.Tests;
 using RevitLookup.Playground.Updates;
 
 namespace RevitLookup.Playground.Tests.Updates;
 
 internal sealed class EmulatedUpdatesTests : IDisposable
 {
-    private readonly FakeTimeProvider _timeProvider = new();
+    private readonly DelayTimeProvider _timeProvider = new();
     private readonly EmulatedUpdates _updates;
 
     /// <summary>
@@ -60,16 +60,13 @@ internal sealed class EmulatedUpdatesTests : IDisposable
         // Act
         var stateDuringCheck = await _updates.Contract.GetStateAsync(cancellationToken);
         _updates.HasNewVersion = true;
-        while ((await _updates.Contract.GetStateAsync(cancellationToken)).Stage is UpdateStage.Checking)
-        {
-            // The check starts its delay on another thread
-            _timeProvider.Advance(TimeSpan.FromSeconds(1));
-            await Task.Yield();
-        }
+        await WaitForDelayAsync(_updates.Delay, cancellationToken);
+        _timeProvider.Advance(_updates.Delay);
+        var state = await WaitForStageAsync(UpdateStage.Available, cancellationToken);
 
         // Assert
         await Assert.That(stateDuringCheck.Stage).IsEqualTo(UpdateStage.Checking);
-        await WaitForStageAsync(UpdateStage.Available, cancellationToken);
+        await Assert.That(state.Release?.Version).IsEqualTo("2027.1.0");
     }
 
     [Test]
@@ -220,6 +217,15 @@ internal sealed class EmulatedUpdatesTests : IDisposable
         await _updates.Contract.InstallAsync(cancellationToken);
     }
 
+    private async Task WaitForDelayAsync(TimeSpan delay, CancellationToken cancellationToken)
+    {
+        // The check starts the delay on another thread, and its timeout uses the same clock
+        while (!_timeProvider.HasStarted(delay))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
+        }
+    }
+
     private async Task<UpdateState> WaitForStageAsync(UpdateStage stage, CancellationToken cancellationToken)
     {
         while (true)
@@ -228,6 +234,11 @@ internal sealed class EmulatedUpdatesTests : IDisposable
             if (state.Stage == stage)
             {
                 return state;
+            }
+
+            if (state.Stage is UpdateStage.Failed)
+            {
+                throw new InvalidOperationException($"The update failed: {state.Failure}");
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
