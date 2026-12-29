@@ -164,8 +164,19 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <summary>
     ///     Gets the description of the set for the pane at the right of the members.
     /// </summary>
-    /// <remarks>The search and the selected kind of the members don't change the description.</remarks>
-    public SetOverview Overview => _overview ??= CreateOverview();
+    /// <remarks>
+    ///     <para>The search and the selected kind of the members don't change the description.</para>
+    ///     <para>In the layout <see cref="ComparisonLayout.Charts" />, the description has no charts.</para>
+    /// </remarks>
+    public SetOverview Overview
+    {
+        get
+        {
+            var overview = _overview ??= CreateOverview();
+
+            return Layout is ComparisonLayout.Charts ? overview with { Charts = [], ShowChartsCommand = null } : overview;
+        }
+    }
 
     /// <summary>
     ///     Gets a value indicating whether Revit reads the objects of the set.
@@ -267,7 +278,6 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         _isObjectSearch = Layout is ComparisonLayout.Table;
         SelectedRow = null;
-        _overview = null;
         OnPropertyChanged(nameof(Layout));
 
         // The table searches objects, and the other layouts search members
@@ -939,17 +949,16 @@ internal sealed partial class ComparisonStep : InspectorStep
         var groups = new MemberArrangement(_options, _options.Kinds[0], _pinnedMembers.Current).CreateGroups(_members.Where(_options.Contains).ToArray());
         _overviewCharts.Update([..groups.SelectMany(group => group.Members)], Groups);
         var commonObject = Comparison.FindCommonObject();
-        var hasCharts = Layout is not ComparisonLayout.Charts && _overviewCharts.Cards.Count > 0;
 
         return new SetOverview
         {
             Name = Target.Name,
             Type = commonObject?.Type,
             Summary = commonObject?.Summary,
-            Charts = hasCharts ? [.._overviewCharts.Cards.Take(SetOverview.ChartCount)] : [],
+            Charts = [.._overviewCharts.Cards.Take(SetOverview.ChartCount)],
             CommonMemberCount = _overviewCharts.CommonMemberCount,
             UniqueMembers = _overviewCharts.UniqueMembers,
-            ShowChartsCommand = hasCharts ? ShowChartsCommand : null
+            ShowChartsCommand = _overviewCharts.Cards.Count > 0 ? ShowChartsCommand : null
         };
     }
 
