@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -173,6 +174,24 @@ internal sealed class ExplorerViewTests
         await Assert.That(elementIdsAfterChange).IsEquivalentTo(elementIds);
         await Assert.That(window.SelectedElementIds).IsEquivalentTo(elementIds);
         await Assert.That(window.Explorer.Tree.SelectedRows.Select(row => row.Object?.Element?.ElementId)).IsEquivalentTo(elementIds);
+    }
+
+    [Test]
+    public async Task PickButton_Tip_NamesEachObjectOfMenu(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var button = window.FindVisible<Button>().Single(static button => AutomationProperties.GetName(button) == "Pick in Revit");
+
+        // Act
+        var tip = (string)ToolTip.GetTip(button)!;
+
+        // Assert
+        foreach (var item in ((MenuFlyout)button.Flyout!).Items.OfType<MenuItem>())
+        {
+            await Assert.That(tip).Contains((string)item.Header!, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Test]

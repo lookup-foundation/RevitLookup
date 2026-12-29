@@ -31,7 +31,7 @@ internal sealed class ModelOptions
     /// <returns>The option.</returns>
     public static Option<string?> CreateSessionOption()
     {
-        return new Option<string?>("--session", "-s") { HelpName = "id", Description = "Use this Revit session, such as 2027" };
+        return new Option<string?>("--session", "-s") { HelpName = "id", Description = "Use this Revit session, for example 2027" };
     }
 
     /// <summary>
