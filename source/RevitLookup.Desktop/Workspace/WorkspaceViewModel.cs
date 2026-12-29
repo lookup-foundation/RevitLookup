@@ -169,6 +169,12 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     }
 
     /// <inheritdoc />
+    public override Task<Uri?> FindDocumentationAsync(SectionPart part)
+    {
+        return part is SectionPart.Side ? Explorer.FindDocumentationAsync() : base.FindDocumentationAsync(part);
+    }
+
+    /// <inheritdoc />
     public override void GoBack(SectionPart part)
     {
         if (part is SectionPart.Content && Inspector.GoBackCommand.CanExecute(null))
