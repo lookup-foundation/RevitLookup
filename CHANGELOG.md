@@ -21,6 +21,10 @@ The page [From the previous version](https://github.com/lookup-foundation/RevitL
 - The window opens the elements that you select in Revit.
 - A click on a value opens it in the same window. Backspace returns to the previous object. Ctrl+Click opens the value in a new window.
 - The details show the signature of a member, its value in other units, the time of the call, and a picture of the geometry.
+- F2 [edits a value](https://github.com/lookup-foundation/RevitLookup/wiki/Member-values#edit-a-value): a parameter or a property of one object or of several objects. The row shows the previous value, and **Restore Value** writes it again.
+- The command [Delete](https://github.com/lookup-foundation/RevitLookup/wiki/Member-explorer#delete-an-element) deletes one or several elements after a confirmation. **Undo** in Revit returns them.
+- The window [calls methods with arguments](https://github.com/lookup-foundation/RevitLookup/wiki/Member-values#call-a-method-with-arguments). The details contain a field for each argument.
+- In place of an empty list, the window shows the reason: Revit is busy, the object is deleted, the document is closed, or the reading failed.
 - The [search](https://github.com/lookup-foundation/RevitLookup/wiki/Search-elements) accepts names, IDs, a column of a spreadsheet, and the path of a value.
 - The section [Reference](https://github.com/lookup-foundation/RevitLookup/wiki/Reference) finds `BuiltInParameter`, `BuiltInCategory`, and `ForgeTypeId` identifiers by their labels.
 
@@ -41,6 +45,10 @@ The page [From the previous version](https://github.com/lookup-foundation/RevitL
 - `revitlookup run` runs a [C# script](https://github.com/lookup-foundation/RevitLookup/wiki/Scripts) inside Revit 2025 and later. Without `--commit`, the model doesn't change.
 - The [MCP server](https://github.com/lookup-foundation/RevitLookup/wiki/MCP-server) gives an AI client the same commands. The page **Settings** > **MCP Server** adds it to a client.
 
+## NuGet package
+
+- The package [RevitLookup.Descriptors](https://github.com/lookup-foundation/RevitLookup/blob/develop/source/RevitLookup.Descriptors/README.md) describes the types of the Revit API for LookupEngine. An add-in reads the same names, members, and extensions as RevitLookup.
+
 ## Update
 
 - **About** shows the notes of a release before the download.
@@ -60,7 +68,6 @@ The page [From the previous version](https://github.com/lookup-foundation/RevitL
 
 - The theme **High contrast**. The window uses the theme of Revit or of Windows in its place.
 - The settings **Smooth navigation** and **Hardware graphics acceleration**.
-- The commands **Edit value** and **Delete** of the window. To change a parameter, use `revitlookup set`. To delete an element, select it in Revit with F6.
 - The search in DuckDuckGo with F1. F1 opens only an existing page of the documentation.
 
 # **2027.0.4**
