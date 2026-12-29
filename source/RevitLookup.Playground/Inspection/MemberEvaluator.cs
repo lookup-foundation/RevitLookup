@@ -16,7 +16,9 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.RevitApi;
 using RevitLookup.Playground.Sessions;
+using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Inspection;
 
@@ -29,23 +31,47 @@ namespace RevitLookup.Playground.Inspection;
 /// <param name="defaultValues">The values of the members that the sample doesn't specify.</param>
 internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members, ObjectReader reader, DefaultValues defaultValues)
 {
+    private const string TextType = "System.String";
+
+    private readonly ArgumentTypes _argumentTypes = new(revit.Catalog);
+
     /// <summary>
     ///     Calls a member.
     /// </summary>
     /// <param name="owner">The object with the member.</param>
     /// <param name="request">The name, the arguments, and the transaction of the call.</param>
-    /// <returns>The member with its new value. Outside a transaction, a member that changes the document has the state <see cref="MemberState.Deferred" />.</returns>
+    /// <returns>
+    ///     The member with its new value.
+    ///     Outside a transaction, a member that changes the document has the state <see cref="MemberState.Deferred" />.
+    ///     If no overload accepts the arguments, the member has the state <see cref="MemberState.Failed" />.
+    /// </returns>
     /// <exception cref="ContractException">The object has no such member, or Revit rolled back the transaction.</exception>
     public InspectedMember Evaluate(OpenObject owner, EvaluateMemberRequest request)
     {
-        var member = members.GetMembers(owner.Item).FirstOrDefault(member => member.Parameter is null && member.Declaration.Name == request.MemberName && HasArguments(member, request.Arguments.Count))
-                     ?? throw new ContractException(new NotFoundError { MissingPart = $"{request.MemberName}({string.Join(", ", request.Arguments)})" });
+        var overloads = members.GetMembers(owner.Item).Where(member => member.Parameter is null && member.Declaration.Name == request.MemberName).ToArray();
 
+        if (overloads.Length == 0)
+        {
+            throw new ContractException(new NotFoundError { MissingPart = request.MemberName });
+        }
+
+        string? reason = null;
+        var member = request.Arguments.Count == 0 ? SelectMember(overloads) : SelectOverload(overloads, request.Arguments, owner.Document, out reason);
         var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
 
-        if (member.State is MemberState.Disabled || (member.ChangesDocument && !request.IsInTransaction))
+        if (member is null)
+        {
+            return overloads[0].Description with { State = MemberState.Failed, Exception = new MemberException { Type = "System.ArgumentException", Message = reason! } };
+        }
+
+        if (member.State is MemberState.Disabled || (member.State is MemberState.ArgumentsRequired && request.Arguments.Count == 0))
         {
             return member.Description;
+        }
+
+        if (member.ChangesDocument && !request.IsInTransaction)
+        {
+            return member.Description with { State = MemberState.Deferred };
         }
 
         if (member.State is MemberState.Pending && request.Arguments.Count == 0)
@@ -63,14 +89,53 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
             });
         }
 
-        return reader.CreateResult(owner, member, defaultValues.Create(owner.Item, member.Declaration), format);
+        return reader.CreateResult(owner, member, Call(owner, member.Declaration, request.Arguments), format);
     }
 
-    private static bool HasArguments(ObjectMember member, int count)
+    private static ObjectMember SelectMember(IReadOnlyList<ObjectMember> overloads)
     {
-        var parameterCount = member.Declaration.Parameters?.Count ?? 0;
+        return overloads.FirstOrDefault(static member => member.State is not MemberState.ArgumentsRequired) ?? overloads[0];
+    }
 
-        return parameterCount == count || (count == 0 && member.State is MemberState.Pending);
+    private ObjectMember? SelectOverload(IReadOnlyList<ObjectMember> members, IReadOnlyList<string> arguments, SampleDocument? document, out string? reason)
+    {
+        reason = null;
+
+        // Each text describes a string, so the overloads with fewer strings are first
+        var overloads = members
+            .Where(member => member.Declaration.Parameters?.Count == arguments.Count)
+            .OrderBy(static member => member.Declaration.Parameters!.Count(static parameter => parameter.Type == TextType))
+            .ToArray();
+
+        foreach (var overload in overloads)
+        {
+            var wrongArgument = overload.Declaration.Parameters!.Zip(arguments).FirstOrDefault(argument => !_argumentTypes.Accepts(argument.First, argument.Second, document));
+
+            if (wrongArgument is not ({ } parameter, var text))
+            {
+                return overload;
+            }
+
+            if (overloads.Length == 1)
+            {
+                reason = $"The argument '{parameter.Name}' of '{overload.Declaration.Name}' requires a value of the type '{parameter.Type}', but the text is '{text}'.";
+            }
+        }
+
+        reason ??= $"The arguments ({string.Join(", ", arguments)}) do not match the parameters of '{members[0].Declaration.Name}'.";
+
+        return null;
+    }
+
+    private SampleValue Call(OpenObject owner, ApiMember member, IReadOnlyList<string> arguments)
+    {
+        return (owner.Item, member.Name, arguments) switch
+        {
+            (SampleElement element, "LookupParameter", [var name]) => element.Parameters.FirstOrDefault(parameter => parameter.Name == name) is { } parameter ? parameter : NullObject,
+            (SampleElement element, "GetParameters", [var name]) => Collection(element.Parameters.Where(parameter => parameter.Name == name).ToArray()),
+            (SampleDocument document, "GetElement", [var id]) => document.FindElement(id) is { } element ? element : NullObject,
+            _ => defaultValues.Create(owner.Item, member)
+        };
     }
 
     /// <summary>

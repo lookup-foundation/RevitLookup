@@ -36,7 +36,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
         "FindInserts", "IsCreatedPhaseOrderValid", "IsDemolishedPhaseOrderValid", "IsHidden", "IsPhaseCreatedValid", "IsPhaseDemolishedValid", "IsWallCrossSectionValid"
     ];
 
-    private static readonly string[] ChangingVerbs = ["Clear", "Close", "Convert", "Create", "Delete", "Disable", "Duplicate", "Enable", "Flip", "Load", "Regenerate", "Reload", "Remove", "Reset", "Rotate", "Save", "Unload"];
+    private static readonly string[] ChangingVerbs = ["Change", "Clear", "Close", "Convert", "Create", "Delete", "Disable", "Duplicate", "Enable", "Flip", "Load", "Regenerate", "Reload", "Remove", "Reset", "Rotate", "Save", "Unload"];
 
     private readonly Dictionary<string, ObjectMember[]> _members = [];
     private readonly Lock _lock = new();
@@ -115,6 +115,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
             Declaration = member,
             DeclaringType = declaringType,
             State = state,
+            ChangesDocument = state is not MemberState.Disabled && HasEffect(member) && member.Name is not ("Close" or "Save" or "SaveAs"),
             Description = new InspectedMember
             {
                 Kind = member.Kind,
@@ -178,9 +179,18 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
         {
             _ when DisabledMembers.Contains(member.Name) => MemberState.Disabled,
             { Parameters.Count: > 0 } when !ResolvedMembers.Contains(member.Name) => MemberState.ArgumentsRequired,
-            { Kind: MemberKind.Method or MemberKind.Extension, ReturnType: "System.Void" } => MemberState.Deferred,
-            { Kind: MemberKind.Method } when ChangingVerbs.Any(verb => member.Name.StartsWith(verb, StringComparison.OrdinalIgnoreCase)) => MemberState.Deferred,
+            _ when HasEffect(member) => MemberState.Deferred,
             _ => MemberState.Pending
+        };
+    }
+
+    private static bool HasEffect(ApiMember member)
+    {
+        return member switch
+        {
+            { Kind: MemberKind.Method or MemberKind.Extension, ReturnType: "System.Void" } => true,
+            { Kind: MemberKind.Method } => ChangingVerbs.Any(verb => member.Name.StartsWith(verb, StringComparison.OrdinalIgnoreCase)),
+            _ => false
         };
     }
 }

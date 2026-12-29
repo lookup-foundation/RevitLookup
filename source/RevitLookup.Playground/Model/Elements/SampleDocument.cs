@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections.ObjectModel;
+using System.Globalization;
 using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements.Members;
@@ -255,6 +256,16 @@ internal sealed class SampleDocument : SampleObject
     public SampleElement? FindElement(long id)
     {
         return _elementsById.GetValueOrDefault(id);
+    }
+
+    /// <summary>
+    ///     Finds an element by the text of its ID or by its unique ID.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The element, or <see langword="null" /> if the document has none.</returns>
+    public SampleElement? FindElement(string text)
+    {
+        return long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var id) ? FindElement(id) : _elementsById.Values.FirstOrDefault(element => element.UniqueId == text);
     }
 
     /// <summary>

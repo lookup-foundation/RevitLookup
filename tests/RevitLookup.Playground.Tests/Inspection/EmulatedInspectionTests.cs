@@ -401,19 +401,67 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
-    public async Task Evaluate_MethodWithArguments_ReturnsValue(CancellationToken cancellationToken)
+    public async Task Evaluate_LookupParameter_ReturnsParameterOfElement(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
 
         // Act
-        var member = await connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "LookupParameter", Arguments = ["Length"], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
-        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "LookupParameter", Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken));
+        var member = await EvaluateAsync(connection, wall, "LookupParameter", ["Comments"], cancellationToken);
+        var otherMember = await EvaluateAsync(connection, wall, "LookupParameter", ["Missing"], cancellationToken);
+        var uncalledMember = await EvaluateAsync(connection, wall, "LookupParameter", [], cancellationToken);
 
         // Assert
-        await Assert.That(member.State).IsEqualTo(MemberState.Evaluated);
-        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = "LookupParameter()" });
+        using (Assert.Multiple())
+        {
+            await Assert.That((member.Value as ObjectValue)?.Text).IsEqualTo("Comments");
+            await Assert.That(otherMember.Value).IsTypeOf<NullValue>();
+            await Assert.That(uncalledMember.State).IsEqualTo(MemberState.ArgumentsRequired);
+        }
+    }
+
+    [Test]
+    [Arguments("GetAttachmentIds", "Top", MemberState.Evaluated, null)]
+    [Arguments("GetAttachmentIds", "Middle", MemberState.Failed, "The argument 'attachmentLocation' of 'GetAttachmentIds' requires a value of the type 'Autodesk.Revit.DB.AttachmentLocation', but the text is 'Middle'.")]
+    [Arguments("IsWrappingAtLocationAllowed", "1", MemberState.Evaluated, null)]
+    [Arguments("IsWrappingAtLocationAllowed", "1.5", MemberState.Failed, "The argument 'locationIndex' of 'IsWrappingAtLocationAllowed' requires a value of the type 'System.Int32', but the text is '1.5'.")]
+    [Arguments("AllowWrappingAtLocation", "1", MemberState.Deferred, null)]
+    [Arguments("GetChangeTypeParameter", "-1", MemberState.Evaluated, null)]
+    [Arguments("GetChangeTypeParameter", "Mark", MemberState.Failed, "The arguments (Mark) do not match the parameters of 'GetChangeTypeParameter'.")]
+    public async Task Evaluate_Argument_RequiresValueOfParameterType(string memberName, string argument, MemberState expectedState, string? expectedMessage, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var member = await EvaluateAsync(connection, wall, memberName, [argument], cancellationToken);
+
+        // Assert
+        await Assert.That(member.State).IsEqualTo(expectedState);
+        await Assert.That(member.Exception?.Message).IsEqualTo(expectedMessage);
+    }
+
+    [Test]
+    public async Task Evaluate_GetElement_SelectsOverloadByArgument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var document = await connection.OpenAsync("Document", cancellationToken);
+        var wall = connection.Addin.Revit.Session.Document!.Walls[0];
+
+        // Act
+        var memberById = await EvaluateAsync(connection, document, "GetElement", [$"{wall.Id}"], cancellationToken);
+        var memberByUniqueId = await EvaluateAsync(connection, document, "GetElement", [wall.UniqueId], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(memberById.Parameters![0].Type).IsEqualTo("Autodesk.Revit.DB.ElementId");
+            await Assert.That(memberByUniqueId.Parameters![0].Type).IsEqualTo("System.String");
+            await Assert.That(memberById.Value!.Text).IsEqualTo(memberByUniqueId.Value!.Text);
+        }
     }
 
     [Test]
@@ -805,6 +853,11 @@ internal sealed class EmulatedInspectionTests
 
         // Assert
         await Assert.That(error).IsEqualTo(new DocumentClosedError());
+    }
+
+    private static Task<InspectedMember> EvaluateAsync(EmulatedConnection connection, InspectedObject inspectedObject, string memberName, string[] arguments, CancellationToken cancellationToken)
+    {
+        return connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = inspectedObject.ObjectId, MemberName = memberName, Arguments = arguments, IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
     }
 
     private static VectorValue GetOrientation(SampleWall wall)
