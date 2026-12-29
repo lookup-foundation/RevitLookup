@@ -169,7 +169,13 @@ internal sealed class WindowSelection : IRevitSelection<Document>
             {
                 using (cancellationToken.Register(_revitThread.CancelInteraction))
                 {
-                    completion.TrySetResult(Pick(kind));
+                    var picked = Pick(kind);
+
+                    // The Esc key can end the pick before the cancellation of the task
+                    if (!cancellationToken.IsCancellationRequested)
+                    {
+                        completion.TrySetResult(picked);
+                    }
                 }
             }
             catch (Exception exception)
