@@ -26,7 +26,6 @@ internal interface IUpdater
     /// </summary>
     /// <param name="packagePath">The path of the verified installer.</param>
     /// <param name="sha256">The checksum of the installer.</param>
-    /// <exception cref="OperationCanceledException">A person declined the administrator rights.</exception>
     /// <exception cref="Win32Exception">The operating system rejected the start.</exception>
     /// <exception cref="IOException">The operating system rejected the copy of the program.</exception>
     /// <remarks>The installation starts after the end of this process.</remarks>

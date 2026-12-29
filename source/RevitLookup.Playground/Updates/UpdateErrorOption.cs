@@ -40,7 +40,7 @@ internal enum UpdateErrorOption
     OtherPublisher,
 
     /// <summary>
-    ///     A person declines the administrator rights before the installation.
+    ///     A person declines the administrator rights that Windows Installer requests.
     /// </summary>
     AdministratorRights,
 

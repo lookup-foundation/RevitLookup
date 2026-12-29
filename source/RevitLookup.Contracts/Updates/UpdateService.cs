@@ -180,7 +180,9 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
             return record with { IsInstallationStarted = false };
         }
 
-        return AddFailure(record, UpdateFailureCause.Installer, result?.ExitCode);
+        return result is { IsDeclined: true }
+            ? AddFailure(record, UpdateFailureCause.AdministratorRights, code: null)
+            : AddFailure(record, UpdateFailureCause.Installer, result?.ExitCode);
     }
 
     private async Task<UpdateState> FindUpdateAsync(CancellationToken cancellationToken)
@@ -316,10 +318,10 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
         {
             updater.Start(store.GetPackagePath(file), file.Sha256!);
         }
-        catch (Exception exception) when (exception is OperationCanceledException or Win32Exception or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is Win32Exception or IOException or UnauthorizedAccessException)
         {
             LogStepFailed(UpdateStep.Installation, exception);
-            SaveRecord(AddFailure(_record, exception is OperationCanceledException ? UpdateFailureCause.AdministratorRights : UpdateFailureCause.Installer, code: null));
+            SaveRecord(AddFailure(_record, UpdateFailureCause.Installer, code: null));
 
             return CreateReadyState();
         }

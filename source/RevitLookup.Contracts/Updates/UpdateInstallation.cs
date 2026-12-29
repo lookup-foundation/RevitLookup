@@ -43,7 +43,6 @@ internal static class UpdateInstallation
         return BackgroundInstance.Acquire(CreateName(revitVersion), TimeSpan.Zero);
     }
 
-    // An administrator who confirms the installation can be another user, therefore the name contains no user
     private static string CreateName(string revitVersion)
     {
         return $"RevitLookup.{revitVersion}.Update";

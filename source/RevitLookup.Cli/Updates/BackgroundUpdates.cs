@@ -55,7 +55,7 @@ internal static class BackgroundUpdates
             GitHubReleases.Create(),
             new AuthenticodeSignature(Environment.ProcessPath!, logger),
             new RevitProcesses(revitVersion, getConnectedProcessIds),
-            new UpdaterLauncher(revitVersion, product.Kind, installedUpdaterFolder, Path.Combine(store.Folder, UpdaterFolderName), Process.Start),
+            new UpdaterLauncher(revitVersion, installedUpdaterFolder, Path.Combine(store.Folder, UpdaterFolderName), Process.Start),
             TimeProvider.System,
             logger);
     }

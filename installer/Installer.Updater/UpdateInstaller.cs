@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
@@ -52,7 +51,6 @@ internal sealed partial class UpdateInstaller(UpdaterCommandLine commandLine, IS
 
     private InstallationResult Install(string logPath)
     {
-        // A person can open Revit while Windows asks for the administrator rights
         if (!WaitForBackgroundProcess() || isRevitOpen())
         {
             return new InstallationResult { IsPostponed = true };
@@ -71,9 +69,20 @@ internal sealed partial class UpdateInstaller(UpdaterCommandLine commandLine, IS
 
             var exitCode = windowsInstaller.Install(commandLine.PackagePath, logPath);
 
-            return new InstallationResult { ExitCode = exitCode, IsPostponed = exitCode is WindowsInstaller.InstallationAlreadyRunning or WindowsInstaller.SuccessRestartRequired };
+            return new InstallationResult
+            {
+                ExitCode = exitCode,
+                IsDeclined = exitCode is WindowsInstaller.UserExit or WindowsInstaller.InsufficientRights,
+                IsPostponed = exitCode switch
+                {
+                    WindowsInstaller.InstallationAlreadyRunning or WindowsInstaller.SuccessRestartRequired => true,
+                    // A person can open Revit while Windows Installer asks for the administrator rights
+                    WindowsInstaller.InstallationFailure => isRevitOpen(),
+                    _ => false
+                }
+            };
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or Win32Exception)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             LogFailed(exception);
 

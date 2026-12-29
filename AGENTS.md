@@ -105,7 +105,7 @@ Never change the following identifiers:
 * `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.
 * `tests/Installer.Msi.Tests` — the identity, the folders, and the features of the MSI packages, and the tables and the installation of real packages on Windows.
 * `tests/Installer.Msi.Abstractions.Tests` — the manifest, the names of the packages, and the product version.
-* `tests/Installer.Updater.Tests` — the verification of the package, the result of the installation, and the command of Windows Installer.
+* `tests/Installer.Updater.Tests` — the verification of the package and the result of the installation.
 * `build` — the build pipeline: the compilation, the tests, the packages, the signatures, and the release.
 
 ## Build and verify

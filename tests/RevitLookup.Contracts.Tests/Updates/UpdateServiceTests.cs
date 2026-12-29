@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using System.Net;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
@@ -306,10 +307,10 @@ internal sealed class UpdateServiceTests
     }
 
     [Test]
-    public async Task Install_DeclinedAdministratorRights_ReportsCause(CancellationToken cancellationToken)
+    public async Task Install_RejectedUpdater_ReportsCause(CancellationToken cancellationToken)
     {
         // Arrange
-        await using var update = new TestUpdate { StartFailure = new OperationCanceledException() };
+        await using var update = new TestUpdate { StartFailure = new Win32Exception(5) };
         await update.DownloadAsync(cancellationToken);
         update.CloseRevit();
 
@@ -317,7 +318,7 @@ internal sealed class UpdateServiceTests
         var state = await update.RunAsync(service => service.InstallAsync(cancellationToken), UpdateStage.Failed, cancellationToken);
 
         // Assert
-        await Assert.That(state.Failure).IsEqualTo(new UpdateFailure { Step = UpdateStep.Installation, Cause = UpdateFailureCause.AdministratorRights, CanRetry = true });
+        await Assert.That(state.Failure).IsEqualTo(new UpdateFailure { Step = UpdateStep.Installation, Cause = UpdateFailureCause.Installer, CanRetry = true });
         await Assert.That(update.Service.InstallationStarted.IsCancellationRequested).IsFalse();
     }
 
@@ -371,6 +372,29 @@ internal sealed class UpdateServiceTests
         // Assert
         await Assert.That(state.Stage).IsEqualTo(UpdateStage.Waiting);
         await Assert.That(update.Store.ReadRecord().FailureCount).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Start_DeclinedAdministratorRights_OffersInstallationAgain(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var update = new TestUpdate();
+        await StartInstallationAsync(update, cancellationToken);
+        update.Store.WriteResult(new InstallationResult { ExitCode = 1602, IsDeclined = true });
+
+        // Act
+        await update.RestartAsync();
+        var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Failed, cancellationToken);
+        var failureCount = update.Store.ReadRecord().FailureCount;
+        await update.RequestInstallationAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(state.Failure).IsEqualTo(new UpdateFailure { Step = UpdateStep.Installation, Cause = UpdateFailureCause.AdministratorRights, CanRetry = true });
+            await Assert.That(failureCount).IsEqualTo(1);
+            await Assert.That(update.Releases.DownloadCount).IsEqualTo(1);
+        }
     }
 
     [Test]

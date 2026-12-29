@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
 using TUnit.Core.Enums;
@@ -8,11 +7,13 @@ namespace Installer.Updater.Tests;
 internal sealed class UpdateInstallerTests
 {
     [Test]
-    [Arguments(0, false)]
-    [Arguments(1603, false)]
-    [Arguments(1618, true)]
-    [Arguments(3010, true)]
-    public async Task Run_VerifiedPackage_WritesExitCode(int exitCode, bool isPostponed)
+    [Arguments(0, false, false)]
+    [Arguments(1602, true, false)]
+    [Arguments(1603, false, false)]
+    [Arguments(1618, false, true)]
+    [Arguments(1925, true, false)]
+    [Arguments(3010, false, true)]
+    public async Task Run_VerifiedPackage_WritesExitCode(int exitCode, bool isDeclined, bool isPostponed)
     {
         // Arrange
         using var installation = new TestInstallation();
@@ -24,7 +25,7 @@ internal sealed class UpdateInstallerTests
         // Assert
         await Assert.That(updaterExitCode).IsEqualTo(exitCode);
         await Assert.That(installation.InstalledPackages).IsEquivalentTo([installation.PackagePath]);
-        await Assert.That(installation.TakeResult()).IsEqualTo(new InstallationResult { ExitCode = exitCode, IsPostponed = isPostponed });
+        await Assert.That(installation.TakeResult()).IsEqualTo(new InstallationResult { ExitCode = exitCode, IsDeclined = isDeclined, IsPostponed = isPostponed });
     }
 
     [Test]
@@ -40,6 +41,27 @@ internal sealed class UpdateInstallerTests
         // Assert
         await Assert.That(installation.InstalledPackages).IsEmpty();
         await Assert.That(installation.TakeResult()).IsEqualTo(new InstallationResult { IsPostponed = true });
+    }
+
+    [Test]
+    [Arguments(1602, true, false)]
+    [Arguments(1603, false, true)]
+    public async Task Run_RevitOpenedDuringQuestion_PostponesOnlyFailedInstallation(int exitCode, bool isDeclined, bool isPostponed)
+    {
+        // Arrange
+        using var installation = new TestInstallation();
+        installation.Install = () =>
+        {
+            installation.IsRevitOpen = true;
+
+            return exitCode;
+        };
+
+        // Act
+        installation.CreateInstaller().Run();
+
+        // Assert
+        await Assert.That(installation.TakeResult()).IsEqualTo(new InstallationResult { ExitCode = exitCode, IsDeclined = isDeclined, IsPostponed = isPostponed });
     }
 
     [Test]
@@ -77,7 +99,7 @@ internal sealed class UpdateInstallerTests
     {
         // Arrange
         using var installation = new TestInstallation();
-        installation.Install = static () => throw new Win32Exception(5);
+        installation.Install = static () => throw new UnauthorizedAccessException();
 
         // Act
         var exitCode = installation.CreateInstaller().Run();

@@ -30,6 +30,11 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     /// </summary>
     private const int InstallationErrorCode = 1603;
 
+    /// <summary>
+    ///     The code <c>ERROR_INSTALL_USEREXIT</c> of Windows Installer.
+    /// </summary>
+    private const int UserExitErrorCode = 1602;
+
     // The timeout of SessionRegistration
     private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(15);
 
@@ -165,7 +170,8 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
         switch (Error)
         {
             case UpdateErrorOption.AdministratorRights:
-                throw new OperationCanceledException("The emulated administrator rights are declined.");
+                CreateStore().WriteResult(new InstallationResult { ExitCode = UserExitErrorCode, IsDeclined = true });
+                break;
             case UpdateErrorOption.Installation:
                 CreateStore().WriteResult(new InstallationResult { ExitCode = InstallationErrorCode });
                 break;

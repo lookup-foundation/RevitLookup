@@ -36,12 +36,10 @@ internal sealed class UpdaterLauncherTests : IDisposable
     }
 
     [Test]
-    [Arguments(InstallationKind.SingleUser, "")]
-    [Arguments(InstallationKind.MultiUser, "runas")]
-    public async Task Start_InstalledUpdater_StartsCopyWithRightsOfInstallation(InstallationKind kind, string verb, CancellationToken cancellationToken)
+    public async Task Start_InstalledUpdater_StartsCopyWithoutAdministratorRights(CancellationToken cancellationToken)
     {
         // Arrange
-        var launcher = CreateLauncher(kind, startInfo =>
+        var launcher = CreateLauncher(startInfo =>
         {
             _startedProcesses.Add(startInfo);
 
@@ -57,7 +55,7 @@ internal sealed class UpdaterLauncherTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(startInfo.FileName).IsEqualTo(Path.Combine(_folder.FullName, "Copy", UpdaterCommandLine.ExecutableName));
-            await Assert.That(startInfo.Verb).IsEqualTo(verb);
+            await Assert.That(startInfo.Verb).IsEmpty();
             await Assert.That(startInfo.UseShellExecute).IsTrue();
             await Assert.That(isParsed).IsTrue();
             await Assert.That(commandLine).IsEqualTo(new UpdaterCommandLine(Environment.ProcessId, "2027", _packagePath, "4604d46d"));
@@ -66,20 +64,10 @@ internal sealed class UpdaterLauncherTests : IDisposable
     }
 
     [Test]
-    public async Task Start_DeclinedAdministratorRights_ThrowsOperationCanceled()
-    {
-        // Arrange
-        var launcher = CreateLauncher(InstallationKind.MultiUser, static _ => throw new Win32Exception(1223));
-
-        // Assert
-        await Assert.That(() => launcher.Start(_packagePath, "4604d46d")).Throws<OperationCanceledException>();
-    }
-
-    [Test]
     public async Task Start_RejectedProcess_ThrowsWin32Exception()
     {
         // Arrange
-        var launcher = CreateLauncher(InstallationKind.SingleUser, static _ => throw new Win32Exception(5));
+        var launcher = CreateLauncher(static _ => throw new Win32Exception(5));
 
         // Assert
         await Assert.That(() => launcher.Start(_packagePath, "4604d46d")).Throws<Win32Exception>();
@@ -92,7 +80,7 @@ internal sealed class UpdaterLauncherTests : IDisposable
         Directory.Delete(Path.Combine(_folder.FullName, "Installed"), recursive: true);
 
         // Assert
-        await Assert.That(() => CreateLauncher(InstallationKind.SingleUser, static _ => null).Start(_packagePath, "4604d46d")).Throws<IOException>();
+        await Assert.That(() => CreateLauncher(static _ => null).Start(_packagePath, "4604d46d")).Throws<IOException>();
     }
 
     /// <inheritdoc />
@@ -101,8 +89,8 @@ internal sealed class UpdaterLauncherTests : IDisposable
         _folder.Delete(recursive: true);
     }
 
-    private UpdaterLauncher CreateLauncher(InstallationKind kind, Func<ProcessStartInfo, Process?> startProcess)
+    private UpdaterLauncher CreateLauncher(Func<ProcessStartInfo, Process?> startProcess)
     {
-        return new UpdaterLauncher("2027", kind, Path.Combine(_folder.FullName, "Installed"), Path.Combine(_folder.FullName, "Copy"), startProcess);
+        return new UpdaterLauncher("2027", Path.Combine(_folder.FullName, "Installed"), Path.Combine(_folder.FullName, "Copy"), startProcess);
     }
 }

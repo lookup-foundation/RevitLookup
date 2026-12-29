@@ -25,6 +25,11 @@ internal sealed record InstallationResult
     public int? ExitCode { get; init; }
 
     /// <summary>
+    ///     Gets or initializes a value indicating whether Windows Installer received no administrator rights.
+    /// </summary>
+    public bool IsDeclined { get; init; }
+
+    /// <summary>
     ///     Gets or initializes a value indicating whether the installation must start again after the next Revit closes.
     /// </summary>
     /// <remarks>An open Revit, another installation, or files that Windows replaces only after a restart postpone the installation.</remarks>
