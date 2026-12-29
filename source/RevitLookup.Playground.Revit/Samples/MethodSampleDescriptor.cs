@@ -28,6 +28,7 @@ internal sealed class MethodSampleDescriptor(MethodSample sample) : Descriptor, 
     {
         configuration.Member(nameof(MethodSample.GetDisabledText)).Disable();
         configuration.Member(nameof(MethodSample.GetDeferredNumber)).Defer(() => sample.GetDeferredNumber());
+        configuration.Member(nameof(MethodSample.GetTextSlowly)).Defer(sample.GetTextSlowly);
         configuration.Member(nameof(MethodSample.GetNextDay)).Resolve(() => Variants.ForEnum<DayOfWeek, DayOfWeek>(sample.GetNextDay));
         configuration.Extension("CountWords").Register(() => sample.Text.Split(' ').Length);
         configuration.Extension("IncreaseCallCount").Defer(() => { sample.CallCount++; });

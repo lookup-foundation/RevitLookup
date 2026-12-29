@@ -100,7 +100,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                 if (member.State is EngineState.Pending && !IsTimeOver())
                 {
                     model.EnsureExists(source);
-                    member.Evaluate();
+                    composer.Evaluate(member);
                     isMemberRead = true;
                 }
 
@@ -264,6 +264,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         {
             var allocatedBytes = GC.GetAllocatedBytesForCurrentThread();
             var start = timeProvider.GetTimestamp();
+            composer.Wait(declaration.Name);
             var value = model.ReadParameter(parameter, format.Units);
             var computationTime = timeProvider.GetElapsedTime(start).TotalMilliseconds;
             allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBytes;
@@ -341,7 +342,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         };
     }
 
-    private static Func<DecomposedMember>? CreateCall(DecomposedMember member)
+    private Func<DecomposedMember>? CreateCall(DecomposedMember member)
     {
         if (!member.CanEvaluate)
         {
@@ -350,7 +351,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         return () =>
         {
-            member.Evaluate();
+            composer.Evaluate(member);
 
             return member;
         };
@@ -410,6 +411,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         try
         {
+            composer.Wait(member.PlainName);
             var method = member.MemberInfo as MethodInfo ?? ((PropertyInfo)member.MemberInfo!).GetMethod!;
             result = method.Invoke(method.IsStatic ? null : source.Value, arguments);
         }

@@ -49,7 +49,7 @@ internal sealed class ElementValuesTests
 
         static IEnumerable<(string Path, Func<string> ReadValue)> CreateReaders()
         {
-            var session = new SampleSession(2027, ModelSize.Medium) { HasSlowMembers = false };
+            var session = new SampleSession(2027, ModelSize.Medium);
 
             return SampleCategory.All
                 .SelectMany(category => session.Document!.GetElements(category.Name).Take(elementsInCategory).Concat(session.Document.GetElementTypes(category.Name).Take(elementsInCategory)))

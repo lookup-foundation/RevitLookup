@@ -26,8 +26,9 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// </summary>
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 /// <param name="descriptors">The descriptors of the types.</param>
-/// <remarks>No method evaluates a member.</remarks>
-internal sealed class ObjectComposer<TDocument>(DescriptorMap descriptors) where TDocument : class
+/// <param name="wait">The function that blocks the thread before the reading of a member with the specified name and returns the time of the wait, or <see langword="null" /> for no wait.</param>
+/// <remarks>Only <see cref="Evaluate" /> evaluates a member.</remarks>
+internal sealed class ObjectComposer<TDocument>(DescriptorMap descriptors, Func<string, TimeSpan>? wait) where TDocument : class
 {
     private readonly MethodEvaluationPolicy _evaluationPolicy = new() { EvaluatedFilter = static (method, declaringType) => method.IsRead(declaringType) };
 
@@ -78,6 +79,27 @@ internal sealed class ObjectComposer<TDocument>(DescriptorMap descriptors) where
         return document is null
             ? LookupComposer.DecomposeMembers(value, Configure(new DecomposeOptions(), filter))
             : LookupComposer.DecomposeMembers(value, Configure(new DecomposeOptions<TDocument> { Context = document }, filter));
+    }
+
+    /// <summary>
+    ///     Evaluates a member of <see cref="ListMembers" />.
+    /// </summary>
+    /// <param name="member">The member, which receives its value and its time.</param>
+    public void Evaluate(DecomposedMember member)
+    {
+        var waitTime = Wait(member.PlainName);
+        member.Evaluate();
+        member.ComputationTime += waitTime.TotalMilliseconds;
+    }
+
+    /// <summary>
+    ///     Waits before the reading of a parameter or before a call with arguments.
+    /// </summary>
+    /// <param name="memberName">The name of the member.</param>
+    /// <returns>The time of the wait.</returns>
+    public TimeSpan Wait(string memberName)
+    {
+        return wait?.Invoke(memberName) ?? TimeSpan.Zero;
     }
 
     /// <summary>

@@ -27,7 +27,6 @@ internal sealed class EmulatedModelTests : RevitModelContract<Document>, IDispos
 
     public EmulatedModelTests()
     {
-        _addin.Revit.Session.HasSlowMembers = false;
         Document = _addin.Revit.Session.Document!.Object;
     }
 

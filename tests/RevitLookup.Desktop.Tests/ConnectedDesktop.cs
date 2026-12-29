@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections.ObjectModel;
 using Autodesk.Revit.DB;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -35,6 +34,7 @@ using RevitLookup.Desktop.Windows.Placement;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 
 namespace RevitLookup.Desktop.Tests;
 
@@ -58,7 +58,6 @@ internal sealed class ConnectedDesktop : IDisposable
         ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
         Addin = addin;
         _timeProvider = timeProvider;
-        Addin.Revit.Session.HasSlowMembers = false;
 
         _contracts = Addin.CreateWindowContracts();
         _contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
@@ -279,7 +278,7 @@ internal sealed class ConnectedDesktop : IDisposable
     public void Dispose()
     {
         // A slow member blocks the emulated Revit until the end of its time
-        Addin.Revit.Session.MemberDurations = ReadOnlyDictionary<string, TimeSpan>.Empty;
+        Addin.Revit.Session.MemberDelay = new MemberDelay();
         (_timeProvider as FakeTimeProvider)?.Advance(TimeSpan.FromHours(1));
 
         _openHandler.Dispose();

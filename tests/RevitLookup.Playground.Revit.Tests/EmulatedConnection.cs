@@ -64,7 +64,6 @@ internal sealed class EmulatedConnection : IDisposable
     {
         var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero));
         var addin = new EmulatedAddin(revitVersion, modelSize, clock ?? timeProvider, NullLogger.Instance);
-        addin.Revit.Session.HasSlowMembers = false;
         var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
         await client.InitializeAsync(cancellationToken);
 

@@ -339,7 +339,7 @@ internal sealed class InspectorViewTests
         // Arrange
         var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["AssemblyInstanceId"] = SlowMemberDuration, ["GetMaterialArea"] = SlowMemberDuration };
+        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "AssemblyInstanceId", "GetMaterialArea");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         window.Resize(width: 1200, height: 700);
         await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
@@ -1105,7 +1105,7 @@ internal sealed class InspectorViewTests
 
     private static void SlowDown(ConnectedDesktop desktop, string memberName)
     {
-        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { [memberName] = SlowMemberDuration };
+        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, memberName);
     }
 
     private static ItemSource CreateObjectWithItems(IEnumerable<object> items)

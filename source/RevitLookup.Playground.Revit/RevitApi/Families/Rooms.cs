@@ -27,7 +27,7 @@ namespace Autodesk.Revit.DB
             m_proxy = record;
         }
 
-        public string Number { get => m_proxy.Get(SampleCategory.GetRoomNumber(m_proxy.Index)); set => m_proxy.Set(value); }
+        public string Number { get => m_proxy.Read(SampleCategory.GetRoomNumber(m_proxy.Index)); set => m_proxy.Set(value); }
         public double Area => SampleGeometry.ToSquareFeet(m_proxy.Solid.Section.Area);
         public double Perimeter => SampleGeometry.ToFeet(m_proxy.Solid.Section.Perimeter);
         public Level? Level => m_proxy.FindLevel()?.Object as Level;
@@ -72,7 +72,7 @@ namespace Autodesk.Revit.DB.Architecture
 
         public double Volume => SampleGeometry.ToCubicFeet(m_proxy.Solid.Volume);
         public double UnboundedHeight => SampleGeometry.ToFeet(m_proxy.Solid.Length);
-        public double BaseOffset { get => m_proxy.Get(0d); set => m_proxy.Set(value); }
+        public double BaseOffset { get => m_proxy.Read(0d); set => m_proxy.Set(value); }
         public Level? UpperLimit => Level;
         public GeometryElement ClosedShell => new(m_proxy, m_proxy.Solid);
         public bool IsPointInRoom(XYZ point) => m_proxy.Solid.Section.Contains(SampleGeometry.ToPlanPoint(point));

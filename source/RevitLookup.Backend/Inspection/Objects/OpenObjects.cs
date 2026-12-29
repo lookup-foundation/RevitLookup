@@ -38,11 +38,12 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// </summary>
     /// <param name="queue">The queue of the Revit thread.</param>
     /// <param name="model">The model that finds the objects.</param>
-    public OpenObjects(RevitQueue queue, IRevitModel<TDocument> model)
+    /// <param name="wait">The function that blocks the thread before the reading of a member, or <see langword="null" /> for no wait. <see cref="ObjectComposer{TDocument}" /> describes it.</param>
+    public OpenObjects(RevitQueue queue, IRevitModel<TDocument> model, Func<string, TimeSpan>? wait = null)
     {
         _queue = queue;
         Model = model;
-        Composer = new ObjectComposer<TDocument>(model.Descriptors);
+        Composer = new ObjectComposer<TDocument>(model.Descriptors, wait);
         Converter = new ValueConverter<TDocument>(model, Composer);
         Registry = new ObjectRegistry<TDocument>(model, Composer);
         Catalog = new MemberCatalog(new ArgumentParser<TDocument>(model).CanParse);

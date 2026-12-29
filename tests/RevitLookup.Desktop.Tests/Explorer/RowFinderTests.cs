@@ -479,7 +479,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["Width"] = SlowMemberDuration };
+        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "Width");
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForObjectAsync(cancellationToken);
@@ -501,7 +501,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["XVector"] = SlowMemberDuration };
+        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "XVector");
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForRowsAsync(cancellationToken);

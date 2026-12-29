@@ -92,25 +92,32 @@ internal sealed class SampleEntryPointsTests
     }
 
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task GetTextSlowly_SlowMembers_DetermineDuration(bool hasSlowMembers, CancellationToken cancellationToken)
+    public async Task Evaluate_GetTextSlowly_TakesOneSecond(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var sample = await connection.OpenAsync(SamplePath, cancellationToken);
-        connection.Addin.Revit.Session.HasSlowMembers = hasSlowMembers;
+        var request = new EvaluateMemberRequest { ObjectId = sample.ObjectId, MemberName = nameof(MethodSample.GetTextSlowly), Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 200 };
 
         // Act
-        var reading = connection.ReadAsync(sample.ObjectId, cancellationToken, nameof(MethodSample.GetTextSlowly));
-        var isComplete = await Task.WhenAny(reading, Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken)) == reading;
-        while (!reading.IsCompleted)
+        var stateBefore = (await connection.ReadAsync(sample.ObjectId, cancellationToken, nameof(MethodSample.GetTextSlowly)))[0].State;
+        var evaluation = connection.Client.Inspection.EvaluateAsync(request, cancellationToken);
+        while (!connection.Addin.Revit.Session.IsWaiting)
         {
-            connection.TimeProvider.Advance(TimeSpan.FromSeconds(1));
-            await Task.Yield();
+            await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
         }
 
+        connection.TimeProvider.Advance(TimeSpan.FromMilliseconds(999));
+        var isCompletedBefore = evaluation.IsCompleted;
+        connection.TimeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        var member = await evaluation;
+
         // Assert
-        await Assert.That(isComplete).IsEqualTo(!hasSlowMembers);
+        using (Assert.Multiple())
+        {
+            await Assert.That(stateBefore).IsEqualTo(MemberState.Deferred);
+            await Assert.That(isCompletedBefore).IsFalse();
+            await Assert.That(member.State).IsEqualTo(MemberState.Evaluated);
+        }
     }
 }

@@ -58,7 +58,6 @@ public class LargeModelBenchmarks
     {
         _addin = new EmulatedAddin(2027, ModelSize.Large, TimeProvider.System, NullLogger.Instance);
         _session = _addin.Revit.Session;
-        _session.HasSlowMembers = false;
     }
 
     /// <summary>

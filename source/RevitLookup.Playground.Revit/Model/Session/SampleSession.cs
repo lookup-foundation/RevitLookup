@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections.ObjectModel;
 using Autodesk.Revit.Exceptions;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
@@ -34,29 +33,6 @@ internal sealed class SampleSession
     public const int MainWindowHandle = 1_312_466;
 
     private const string FileName = "Snowdon Towers Sample Architectural.rvt";
-
-    /// <summary>
-    ///     The measured times of the slow members of a wall and a category in a project with 5,000 elements.
-    /// </summary>
-    private static readonly Dictionary<string, double> SlowMembers = new()
-    {
-        ["BoundingBox"] = 2.21,
-        ["FindInserts"] = 1.47,
-        ["Geometry"] = 21.4,
-        ["GetDependentElements"] = 5.9,
-        ["GetElements"] = 68.3,
-        ["GetEntity"] = 0.61,
-        ["GetJoinedElements"] = 0.84,
-        ["GetMaterialArea"] = 1.1,
-        ["GetValidTypes"] = 3.1,
-        ["Location"] = 0.31,
-        ["Parameters"] = 0.42
-    };
-
-    /// <summary>
-    ///     The numbers of the calls with different arguments that return one member.
-    /// </summary>
-    private static readonly Dictionary<string, int> CallCounts = new() { ["BoundingBox"] = 2, ["Geometry"] = 10 };
 
     /// <summary>
     ///     The shortest time that a timer measures. The default resolution of a timer in Windows is 15.6 ms.
@@ -183,9 +159,9 @@ internal sealed class SampleSession
     } = ProjectUnits.Metric;
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the slow members take the same time as in Revit.
+    ///     Gets or sets the time that Revit needs to read a member.
     /// </summary>
-    public bool HasSlowMembers { get; set; } = true;
+    public MemberDelay MemberDelay { get; set; } = new();
 
     /// <summary>
     ///     Gets or initializes the clock that measures the times of the members.
@@ -196,11 +172,6 @@ internal sealed class SampleSession
     ///     Gets a value indicating whether a member waits for the clock.
     /// </summary>
     public bool IsWaiting => TimeProvider.GetTimestamp() < Volatile.Read(ref _waitEnd);
-
-    /// <summary>
-    ///     Gets or sets the additional times of the members by their names.
-    /// </summary>
-    public IReadOnlyDictionary<string, TimeSpan> MemberDurations { get; set; } = ReadOnlyDictionary<string, TimeSpan>.Empty;
 
     /// <summary>
     ///     Gets or sets a value indicating whether Revit rolls back each transaction.
@@ -360,21 +331,26 @@ internal sealed class SampleSession
     ///     Blocks the thread of Revit during the time that a member needs.
     /// </summary>
     /// <param name="memberName">The name of the member.</param>
-    public void Wait(string memberName)
+    /// <returns>The time.</returns>
+    public TimeSpan WaitForMember(string memberName)
     {
-        var slowTime = HasSlowMembers ? TimeSpan.FromMilliseconds(SlowMembers.GetValueOrDefault(memberName)) : TimeSpan.Zero;
-        var duration = slowTime + MemberDurations.GetValueOrDefault(memberName);
+        var duration = MemberDelay.GetNext(memberName);
+        Wait(duration);
 
-        if (duration == TimeSpan.Zero)
-        {
-            return;
-        }
+        return duration;
+    }
 
-        duration /= CallCounts.GetValueOrDefault(memberName, 1);
+    /// <summary>
+    ///     Blocks the thread of Revit.
+    /// </summary>
+    /// <param name="duration">The time.</param>
+    public void Wait(TimeSpan duration)
+    {
         var startTime = TimeProvider.GetTimestamp();
         if (duration > TimerResolution)
         {
-            var delayTask = Task.Delay(duration, TimeProvider);
+            // A timer ignores the fraction of a millisecond
+            var delayTask = Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(duration.TotalMilliseconds)), TimeProvider);
             Volatile.Write(ref _waitEnd, startTime + (long)(duration.TotalSeconds * TimeProvider.TimestampFrequency));
             delayTask.Wait();
         }

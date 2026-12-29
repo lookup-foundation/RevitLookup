@@ -18,6 +18,7 @@ using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
@@ -28,8 +29,6 @@ namespace RevitLookup.Playground.Revit.ControlPanel;
 /// <remarks>A change of the version or of the model starts Revit again. The other changes apply to the running Revit.</remarks>
 internal sealed partial class RevitViewModel : ObservableObject, IDisposable
 {
-    private const string GeometryMember = "Geometry";
-
     private readonly DesktopSession _session;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private EmulatedRevit _revit;
@@ -61,7 +60,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public IReadOnlyList<ModelSize> ModelSizes { get; } = Enum.GetValues<ModelSize>();
 
     /// <summary>
-    ///     Gets the steps for <see cref="Delay" /> and <see cref="GeometryDuration" />.
+    ///     Gets the steps for the delays.
     /// </summary>
     public IReadOnlyList<TimeSpan> Durations { get; } =
     [
@@ -98,16 +97,18 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public partial TimeSpan Delay { get; set; }
 
     /// <summary>
-    ///     Gets or sets the additional time in which Revit reads the geometry of an element.
+    ///     Gets or sets the shortest time in which Revit reads a member.
     /// </summary>
+    /// <remarks>A time above <see cref="MaximumMemberDelay" /> changes the longest time to the same value.</remarks>
     [ObservableProperty]
-    public partial TimeSpan GeometryDuration { get; set; }
+    public partial TimeSpan MinimumMemberDelay { get; set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the slow members of an element take the time that a person measured in Revit.
+    ///     Gets or sets the longest time in which Revit reads a member.
     /// </summary>
+    /// <remarks>A time below <see cref="MinimumMemberDelay" /> changes the shortest time to the same value.</remarks>
     [ObservableProperty]
-    public partial bool HasSlowMembers { get; set; }
+    public partial TimeSpan MaximumMemberDelay { get; set; }
 
     /// <summary>
     ///     Gets or sets the theme in the options of Revit.
@@ -202,14 +203,24 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _revit.Delay = value;
     }
 
-    partial void OnGeometryDurationChanged(TimeSpan value)
+    partial void OnMinimumMemberDelayChanged(TimeSpan value)
     {
-        _revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { [GeometryMember] = value };
+        if (MaximumMemberDelay < value)
+        {
+            MaximumMemberDelay = value;
+        }
+
+        ApplyMemberDelay();
     }
 
-    partial void OnHasSlowMembersChanged(bool value)
+    partial void OnMaximumMemberDelayChanged(TimeSpan value)
     {
-        _revit.Session.HasSlowMembers = value;
+        if (MinimumMemberDelay > value)
+        {
+            MinimumMemberDelay = value;
+        }
+
+        ApplyMemberDelay();
     }
 
     partial void OnThemeChanged(ThemeOption value)
@@ -258,11 +269,18 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _synchronizationContext.Post(_ => Refresh(), state: null);
     }
 
+    private void ApplyMemberDelay()
+    {
+        _revit.Session.MemberDelay = new MemberDelay { Minimum = MinimumMemberDelay, Maximum = MaximumMemberDelay };
+    }
+
     private void Refresh()
     {
+        var memberDelay = _revit.Session.MemberDelay;
+
         Delay = _revit.Delay;
-        GeometryDuration = _revit.Session.MemberDurations.GetValueOrDefault(GeometryMember);
-        HasSlowMembers = _revit.Session.HasSlowMembers;
+        MinimumMemberDelay = memberDelay.Minimum;
+        MaximumMemberDelay = memberDelay.Maximum;
         Theme = _revit.ThemeOption;
         IsDialogOpen = _revit.IsDialogOpen;
         IsCommandActive = _revit.IsCommandActive;

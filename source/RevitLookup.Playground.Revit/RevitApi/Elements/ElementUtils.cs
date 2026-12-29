@@ -26,7 +26,7 @@ public static class DocumentValidation
 /// <summary>The joints of the geometry.</summary>
 public static class JoinGeometryUtils
 {
-    public static ICollection<ElementId> GetJoinedElements(Document document, Element element) => element.m_proxy.Wait(() => ElementValues.FindJoinedElements(element.m_proxy).Select(static joinedElement => joinedElement.ObjectId).ToList());
+    public static ICollection<ElementId> GetJoinedElements(Document document, Element element) => ElementValues.FindJoinedElements(element.m_proxy).Select(static joinedElement => joinedElement.ObjectId).ToList();
 }
 
 /// <summary>The work of several people in one model.</summary>

@@ -25,6 +25,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 using StreamJsonRpc;
 using StreamJsonRpc.Protocol;
 using TUnit.Assertions.Enums;
@@ -319,7 +320,7 @@ internal sealed class EmulatedInspectionTests
         // Arrange
         const int timeLimitMilliseconds = 100;
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken, clock: new DelayClock());
-        connection.Addin.Revit.Session.MemberDurations = new[] { "Width", "Flipped", "Location" }.ToDictionary(static name => name, static _ => TimeSpan.FromMilliseconds(120));
+        connection.Addin.Revit.Session.MemberDelay = new SlowMembers(TimeSpan.FromMilliseconds(120), "Width", "Flipped", "Location");
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         var pendingNames = (await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken)).Members
             .Where(static member => member is { State: MemberState.Pending, Kind: not MemberKind.Parameter })
@@ -344,7 +345,7 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken, clock: TimeProvider.System);
-        connection.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["Flipped"] = TimeSpan.FromMilliseconds(100) };
+        connection.Addin.Revit.Session.MemberDelay = CreateDelay(minimum: 100, maximum: 100);
         var inspection = connection.Addin.CreateCommandContracts().Inspection!;
         var wall = await inspection.OpenAsync(new OpenObjectRequest { Path = Wall }, cancellationToken);
 
@@ -360,6 +361,65 @@ internal sealed class EmulatedInspectionTests
             await Assert.That(members[0].ComputationMilliseconds!.Value).IsGreaterThanOrEqualTo(100);
             await Assert.That(members[1].State).IsEqualTo(MemberState.Pending);
         }
+    }
+
+    [Test]
+    [Arguments("Id")]
+    [Arguments("Width")]
+    [Arguments("GetHostWallId()")]
+    [Arguments("Geometry")]
+    [Arguments("GetJoinedElements")]
+    [Arguments("Parameters[\"Length\"]")]
+    public async Task Read_MemberDelay_AppliesToEachMember(string memberPath, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken, clock: new DelayClock());
+        connection.Addin.Revit.Session.MemberDelay = CreateDelay(minimum: 100, maximum: 100);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var member = (await connection.ReadAsync(wall.ObjectId, cancellationToken, memberPath))[0];
+
+        // Assert
+        await Assert.That(member.State).IsEqualTo(MemberState.Evaluated);
+        await Assert.That(member.ComputationMilliseconds!.Value).IsGreaterThanOrEqualTo(100);
+    }
+
+    [Test]
+    public async Task Evaluate_MemberDelay_AppliesToCallWithArguments(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken, clock: new DelayClock());
+        connection.Addin.Revit.Session.MemberDelay = CreateDelay(minimum: 100, maximum: 100);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var member = await EvaluateAsync(connection, wall, "IsWrappingAtLocationAllowed", ["1"], cancellationToken);
+
+        // Assert
+        await Assert.That(member.ComputationMilliseconds!.Value).IsEqualTo(100);
+    }
+
+    [Test]
+    public async Task Read_RangeOfMemberDelay_TakesOtherTimeInEachReading(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const int readingCount = 5;
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken, clock: new DelayClock());
+        connection.Addin.Revit.Session.MemberDelay = CreateDelay(minimum: 100, maximum: 1_000);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var times = new List<double>();
+        for (var reading = 0; reading < readingCount; reading++)
+        {
+            var member = await EvaluateAsync(connection, wall, "IsWrappingAtLocationAllowed", ["1"], cancellationToken);
+            times.Add(member.ComputationMilliseconds!.Value);
+        }
+
+        // Assert
+        await Assert.That(times.Distinct()).Count().IsGreaterThan(1);
+        await Assert.That(times).All(static time => time is >= 100 and <= 1_000);
     }
 
     [Test]
@@ -1040,6 +1100,11 @@ internal sealed class EmulatedInspectionTests
         return connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = inspectedObject.ObjectId, MemberName = memberName, Arguments = arguments, IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
     }
 
+    private static MemberDelay CreateDelay(int minimum, int maximum)
+    {
+        return new MemberDelay { Minimum = TimeSpan.FromMilliseconds(minimum), Maximum = TimeSpan.FromMilliseconds(maximum) };
+    }
+
     private static XYZ GetOrientation(SampleWall wall)
     {
         return ((Wall)wall.Object).Orientation;
@@ -1057,6 +1122,18 @@ internal sealed class EmulatedInspectionTests
             Advance(dueTime == Timeout.InfiniteTimeSpan ? TimeSpan.Zero : dueTime);
 
             return timer;
+        }
+    }
+
+    /// <summary>
+    ///     Represents an emulated Revit in which some members are slow and the other ones are fast.
+    /// </summary>
+    private sealed record SlowMembers(TimeSpan Duration, params string[] Names) : MemberDelay
+    {
+        /// <inheritdoc />
+        public override TimeSpan GetNext(string memberName)
+        {
+            return Names.Contains(memberName) ? Duration : TimeSpan.Zero;
         }
     }
 }

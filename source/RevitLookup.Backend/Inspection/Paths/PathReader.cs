@@ -130,7 +130,7 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
 
         if (member is { State: MemberState.Pending })
         {
-            member.Evaluate();
+            composer.Evaluate(member);
         }
 
         return member;
