@@ -19,7 +19,7 @@ using Avalonia.Platform;
 namespace RevitLookup.Desktop.Tests;
 
 /// <summary>
-///     Contains the builder of the playground on the headless platform.
+///     Contains the builder of the emulator on the headless platform.
 /// </summary>
 internal static class HeadlessApplication
 {

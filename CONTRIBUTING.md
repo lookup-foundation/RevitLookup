@@ -201,11 +201,11 @@ The `publish` folder of each project contains a native executable for your opera
 The playground is an emulated Revit with a generated model.
 It starts the same window process as the add-in and exchanges data with it through the same contracts.
 
-1. Start the `RevitLookup.Playground` project.
+1. Start the `RevitLookup.Playground.Revit` project.
    From the terminal:
 
    ```shell
-   dotnet run --project source/RevitLookup.Playground
+   dotnet run --project source/RevitLookup.Playground.Revit
    ```
 
 2. Select a command on the **Commands** tab, for example **Inspect Document**.
@@ -273,7 +273,7 @@ You can change the state of Revit while the window runs:
 
 The playground registers its emulated Revit for the command line in the same way as the add-in.
 
-1. Start the `RevitLookup.Playground` project.
+1. Start the `RevitLookup.Playground.Revit` project.
 2. Set the `REVITLOOKUP_REVIT` variable to the version on the **Revit** tab of the playground.
    In bash:
 
@@ -310,7 +310,7 @@ It selects the version of Revit and starts the command line of this version.
 In an installed RevitLookup, the launcher finds the versions in the registry.
 In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
 
-1. Start the `RevitLookup.Playground` project.
+1. Start the `RevitLookup.Playground.Revit` project.
 2. Build the command line and the launcher:
 
    ```shell
@@ -348,11 +348,11 @@ The second one starts only the command line of Revit 2027.
 The command `run` compiles a C# file with the .NET SDK and runs it inside Revit 2025 or later.
 In the playground, a script reads and changes the generated model through the `EmulatedModel` class.
 
-1. Start the `RevitLookup.Playground` project and set the `REVITLOOKUP_REVIT` variable.
+1. Start the `RevitLookup.Playground.Revit` project and set the `REVITLOOKUP_REVIT` variable.
 2. Save the following script as `check-walls.cs`:
 
    ```csharp
-   using RevitLookup.Playground.Scripts;
+   using RevitLookup.Playground.Revit.Scripts;
 
    var walls = EmulatedModel.GetElements("Walls");
    walls.Dump("Name", "Width");
@@ -378,7 +378,7 @@ In the preceding script:
 The command `mcp` starts the server for an AI client.
 The client starts this command and exchanges messages with it through the standard input and output.
 
-1. Start the `RevitLookup.Playground` project.
+1. Start the `RevitLookup.Playground.Revit` project.
 2. Build the command line:
 
    ```shell
@@ -452,7 +452,7 @@ dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
 `RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
 On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
 
-`RevitLookup.Playground.Tests` checks the emulated Revit through a real client of the contracts.
+`RevitLookup.Playground.Revit.Tests` checks the emulated Revit through a real client of the contracts.
 A test of the window connects to the emulated Revit in the same process:
 
 ```csharp
@@ -540,11 +540,11 @@ To add a version of Revit:
 2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Benchmarks.csproj](tests/RevitLookup.Benchmarks/RevitLookup.Benchmarks.csproj), [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj), and [RevitLookup.Descriptors.Sample.csproj](tests/RevitLookup.Descriptors.Sample/RevitLookup.Descriptors.Sample.csproj).
 3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props).
 4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
-5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground/Tools/RevitModules.cs).
-6. Change `lastVersion` in [ExportRevitApi.cs](source/RevitLookup.Playground/RevitApi/ExportRevitApi.cs), compile the solution for each version of Revit, and write the API of the playground again:
+5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground.Revit/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground.Revit/Tools/RevitModules.cs).
+6. Change `lastVersion` in [ExportRevitApi.cs](source/RevitLookup.Playground.Revit/RevitApi/ExportRevitApi.cs), compile the solution for each version of Revit, and write the API of the playground again:
 
    ```shell
-   dotnet run source/RevitLookup.Playground/RevitApi/ExportRevitApi.cs
+   dotnet run source/RevitLookup.Playground.Revit/RevitApi/ExportRevitApi.cs
    ```
 
 7. After the first release for this version of Revit, [register its WinGet package](.agents/skills/revitlookup-winget-publishing/SKILL.md).

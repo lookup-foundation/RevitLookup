@@ -29,8 +29,8 @@ using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Model;
-using RevitLookup.Playground.Sessions;
+using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

@@ -17,7 +17,7 @@ using Avalonia.Media;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
-using RevitLookup.Playground.Model.Units;
+using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details.Pictures;

@@ -8,14 +8,14 @@ The window and the command line are separate processes that exchange data with t
 
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
 * No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
-* `RevitLookup` references `RevitLookup.Descriptors` and `RevitLookup.Contracts`. `RevitLookup.Desktop`, `RevitLookup.Cli`, and `RevitLookup.Playground` reference only `RevitLookup.Contracts`. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
+* `RevitLookup` references `RevitLookup.Descriptors` and `RevitLookup.Contracts`. `RevitLookup.Desktop`, `RevitLookup.Cli`, and `RevitLookup.Playground.Revit` reference only `RevitLookup.Contracts`. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
 * Add a case to `RevitLookup.Architecture.Tests` in the commit that adds a project to `source`.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
 * Never open a transaction to read a member.
 * Never store a type or an object of a script after its run. A reference prevents the unload of the script.
-* Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
-* Develop the window against `RevitLookup.Playground`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
+* Implement every contract between two processes in the add-in and in the emulator. Run the same tests against both.
+* Develop the window against `RevitLookup.Playground.Revit`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
 * Each value of the emulated model comes from `SampleRandom`. The exceptions are facts of the project, for example its levels.
 * Version the contracts. A test fixes the names of their methods and fields.
 * Check for a type of the Revit API only in a descriptor, in a command, or in `RevitLookup/Inspection`. `RevitLookup/Inspection` finds the elements and converts the values that have their own kind in the contracts.
@@ -95,7 +95,7 @@ Never change the following identifiers:
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process with the releases of GitHub, and the MCP server.
 * `source/RevitLookup.Launcher` — the command `revitlookup`, one program for all installed versions, which selects the version of Revit and starts its command line.
-* `source/RevitLookup.Playground` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
+* `source/RevitLookup.Playground.Revit` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages and of the custom actions.
 * `installer/Installer.Msi.CustomActions` — the library that Windows Installer calls to check the open Revit and to end the processes of the installed add-in.
@@ -108,7 +108,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
 * `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the selection of the version of Revit, and the real executables of the command line and the launcher.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the geometry, the events, the profiler, the keys, the themes, the settings, and the place of the window.
-* `tests/RevitLookup.Playground.Tests` — the generated model, the contracts of the emulator, and the control panel.
+* `tests/RevitLookup.Playground.Revit.Tests` — the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `tests/RevitLookup.Desktop.Benchmarks` — the time to draw a mesh in the details and the preview of a shape in the settings, the time between a response of Revit and the next frame of the profiler, the time to open the large model of the emulator, and the time and the memory of a set of 300,000 objects.
 * `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.

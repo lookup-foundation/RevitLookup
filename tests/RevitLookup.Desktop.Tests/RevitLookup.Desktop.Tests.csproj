@@ -35,7 +35,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Cli\RevitLookup.Cli.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj"/>
-        <ProjectReference Include="..\..\source\RevitLookup.Playground\RevitLookup.Playground.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
     </ItemGroup>
 
 </Project>

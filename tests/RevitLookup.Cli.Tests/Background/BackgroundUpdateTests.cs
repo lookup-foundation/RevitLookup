@@ -17,7 +17,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
-using RevitLookup.Playground.Updates;
+using RevitLookup.Playground.Revit.Updates;
 
 namespace RevitLookup.Cli.Tests.Background;
 

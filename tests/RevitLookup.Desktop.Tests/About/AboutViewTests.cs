@@ -25,9 +25,9 @@ using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground;
-using RevitLookup.Playground.Model.Elements;
-using RevitLookup.Playground.Updates;
+using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Updates;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

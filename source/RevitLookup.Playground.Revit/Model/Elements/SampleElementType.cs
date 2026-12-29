@@ -1,0 +1,83 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Bogus;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Playground.Revit.Model.Building;
+using RevitLookup.Playground.Revit.Model.Elements.Members;
+using RevitLookup.Playground.Revit.Model.Units;
+using static RevitLookup.Playground.Revit.Model.SampleValues;
+
+namespace RevitLookup.Playground.Revit.Model.Elements;
+
+/// <summary>
+///     Represents a type of the elements in a category.
+/// </summary>
+/// <param name="document">The document that contains the type.</param>
+/// <param name="category">The category of the type.</param>
+/// <param name="index">The index of the type in the category.</param>
+/// <param name="id">The ID of the type.</param>
+/// <param name="name">The name of the type.</param>
+internal sealed class SampleElementType(SampleDocument document, SampleCategory category, int index, long id, string name) : SampleElement(document, category, index, id, category.TypeClass, name)
+{
+    /// <inheritdoc />
+    public override string Title => Name;
+
+    /// <inheritdoc />
+    public override PreviewKind? PreviewKind => WallStructure.GetLayers(Name).Count > 0 ? Contracts.Inspection.Previews.PreviewKind.CompoundStructure : null;
+
+    /// <inheritdoc />
+    public override LevelLayout? Level => null;
+
+    /// <inheritdoc />
+    public override SampleElement? ElementType => null;
+
+    /// <inheritdoc />
+    public override string? OriginalMark => null;
+
+    /// <inheritdoc />
+    public override Randomizer CreateRandom(string memberName)
+    {
+        return SampleRandom.Create($"{Category.Name}/type {Index}/{memberName}");
+    }
+
+    /// <inheritdoc />
+    public override ObjectPreview? CreatePreview(ProjectUnits units)
+    {
+        return PreviewKind is null ? null : WallStructure.CreatePreview(Document, Name, units);
+    }
+
+    /// <inheritdoc />
+    public override IEnumerable<SampleElement> GetDependents()
+    {
+        return Document.GetElements(Category.Name).Where(element => Category.GetTypeIndex(element.Index) == Index);
+    }
+
+    /// <inheritdoc />
+    protected override SampleValue? GetValue(string memberName)
+    {
+        var layers = WallStructure.GetLayers(Name);
+
+        return memberName switch
+        {
+            "FamilyName" => FamilyNames.Get(Category, Name),
+            "Width" when Category.Name == "Walls" => SampleQuantity.FromMillimeters(WallStructure.GetWidth(Name)).InternalValue,
+            "GetCompoundStructure" => layers.Count > 0 ? WallStructure.CreateObject(Document, Name) : NullObject,
+            "GetSimilarTypes" => Collection(Document.GetElementTypes(Category.Name)),
+            "GetDependentElements" => Collection([this]),
+            "GetPreviewImage" => Image("System.Drawing.Bitmap", 128, 128),
+            _ => ElementTypeValues.Find(this, memberName) ?? base.GetValue(memberName)
+        };
+    }
+}

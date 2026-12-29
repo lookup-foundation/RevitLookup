@@ -23,7 +23,7 @@ internal sealed class RunCommandTests
     private const string UndoneMessage = "The changes are undone. Run the script with '--commit' to change the model.";
 
     private const string WriteSource = """
-                                       using RevitLookup.Playground.Scripts;
+                                       using RevitLookup.Playground.Revit.Scripts;
                                        return EmulatedModel.SetParameter(875267, "Comments", args.Length > 0 ? args[0] : "Checked") ? 0 : 3;
                                        """;
 
@@ -152,7 +152,7 @@ internal sealed class RunCommandTests
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
-                                          using RevitLookup.Playground.Scripts;
+                                          using RevitLookup.Playground.Revit.Scripts;
                                           EmulatedModel.SetParameter(875267, "Comments", "Checked");
                                           throw new InvalidOperationException("No level");
                                           """);
@@ -200,7 +200,7 @@ internal sealed class RunCommandTests
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
-                                          using RevitLookup.Playground.Scripts;
+                                          using RevitLookup.Playground.Revit.Scripts;
                                           var wall = EmulatedModel.GetElement(875267);
                                           wall.Dump("WallType.Name", "Width", "Parameters['Length']");
                                           wall.Dump();
@@ -293,7 +293,7 @@ internal sealed class RunCommandTests
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
-                                          using RevitLookup.Playground.Scripts;
+                                          using RevitLookup.Playground.Revit.Scripts;
                                           EmulatedModel.SetParameter(875267, "Comments", "Checked");
                                           while (true)
                                           {

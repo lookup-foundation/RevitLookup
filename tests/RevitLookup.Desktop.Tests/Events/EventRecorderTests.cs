@@ -18,8 +18,8 @@ using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Workspace;
-using RevitLookup.Playground.Editing;
-using RevitLookup.Playground.Events;
+using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Events;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

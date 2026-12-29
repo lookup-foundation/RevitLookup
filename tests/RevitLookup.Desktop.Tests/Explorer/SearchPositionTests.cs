@@ -19,8 +19,8 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Editing;
-using RevitLookup.Playground.Sessions;
+using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

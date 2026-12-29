@@ -25,7 +25,7 @@ using RevitLookup.Desktop.Tests.Geometry;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Reference;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Sessions;
+using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Sessions;

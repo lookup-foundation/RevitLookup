@@ -19,7 +19,7 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
-using RevitLookup.Playground.Model.Units;
+using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details;

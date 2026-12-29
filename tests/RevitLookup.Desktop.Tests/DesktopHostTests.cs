@@ -21,8 +21,8 @@ using RevitLookup.Contracts.Folders;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground;
-using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests;
