@@ -340,6 +340,6 @@ internal sealed class UnitSystemTests
 
     private static string ReadList(MainWindow window)
     {
-        return string.Join("; ", window.RowList.FindVisible<ListBoxItem>().Where(static item => item.Content is MemberRow).SelectMany(static item => item.FindVisible<TextBlock>()).Select(static text => text.Text));
+        return string.Join("; ", window.RowList.FindVisible<ListBoxItem>().Where(static item => item.Content is MemberRow).SelectMany(static item => item.FindVisible<TextBlock>()).Select(static text => text.VisibleText));
     }
 }

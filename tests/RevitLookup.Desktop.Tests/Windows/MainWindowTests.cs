@@ -59,7 +59,7 @@ internal sealed class MainWindowTests
 
         // Assert
         // The cell of a table and a path trim a long text
-        var texts = window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.Text) && text.FindAncestorOfType<DataGridCell>() is null).ToArray();
+        var texts = window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.VisibleText) && text.FindAncestorOfType<DataGridCell>() is null).ToArray();
         var contentWidth = window.FindIslands()[window.Layout.Side is null ? 0 : 1].Width;
 
         using (Assert.Multiple())
@@ -67,8 +67,8 @@ internal sealed class MainWindowTests
             await Assert.That(window.FindIslands().Select(island => island.Right)).All(right => right <= 900);
             await Assert.That(contentWidth).IsGreaterThanOrEqualTo(400);
             await Assert.That(window.Layout.Side is not null && window.Layout.Details is not null && window.Layout.IsDetailsVisible).IsFalse();
-            await Assert.That(texts.Where(text => text.TextTrimming != TextTrimming.PathSegmentEllipsis && text.TextLayout.TextLines.Any(line => line.HasCollapsed)).Select(text => text.Text)).IsEmpty();
-            await Assert.That(texts.Where(text => window.GetPlace(text).Right > 900).Select(text => text.Text)).IsEmpty();
+            await Assert.That(texts.Where(text => text.TextTrimming != TextTrimming.PathSegmentEllipsis && text.TextLayout.TextLines.Any(line => line.HasCollapsed)).Select(text => text.VisibleText)).IsEmpty();
+            await Assert.That(texts.Where(text => window.GetPlace(text).Right > 900).Select(text => text.VisibleText)).IsEmpty();
         }
     }
 

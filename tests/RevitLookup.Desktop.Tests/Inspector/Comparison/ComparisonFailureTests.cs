@@ -299,7 +299,7 @@ internal sealed class ComparisonFailureTests
 
         return;
 
-        string?[] GetVisibleTexts() => window.ObjectTable.FindVisible<DataGridRow>().SelectMany(static row => row.FindVisible<TextBlock>()).Select(static textBlock => textBlock.Text).ToArray();
+        string?[] GetVisibleTexts() => window.ObjectTable.FindVisible<DataGridRow>().SelectMany(static row => row.FindVisible<TextBlock>()).Select(static textBlock => textBlock.VisibleText).ToArray();
     }
 
     private static async Task<MainWindow> OpenSetAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken, int objectCount = ObjectCount)
