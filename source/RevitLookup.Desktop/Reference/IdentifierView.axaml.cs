@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using RevitLookup.Desktop.Inspector.Details;
 
 namespace RevitLookup.Desktop.Reference;
 
@@ -27,5 +28,6 @@ internal sealed partial class IdentifierView : UserControl
     public IdentifierView()
     {
         InitializeComponent();
+        SelectedTextCopy.Attach(this);
     }
 }

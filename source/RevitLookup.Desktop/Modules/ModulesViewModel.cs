@@ -16,6 +16,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Tools;
+using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;
@@ -90,8 +91,22 @@ internal sealed partial class ModulesViewModel : SectionViewModel
     ///     Gets or sets the assembly in the panel of details.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Copies))]
+    [NotifyPropertyChangedFor(nameof(Facts), nameof(Copies))]
     public partial ModuleRow? SelectedRow { get; set; }
+
+    /// <summary>
+    ///     Gets the names and the texts of the selected assembly.
+    /// </summary>
+    public IReadOnlyList<Fact> Facts => SelectedRow is { } row
+        ?
+        [
+            new Fact { Name = "Version", Text = row.Module.Version },
+            new Fact { Name = LoadContextHeader, Text = row.Module.LoadContext },
+            new Fact { Name = "Order", Text = row.Order.ToString(CultureInfo.InvariantCulture) },
+            new Fact { Name = "Path", Text = row.PathText },
+            new Fact { Name = "Full name", Text = row.Module.FullName }
+        ]
+        : [];
 
     /// <summary>
     ///     Gets the other assemblies with the name of the selected one.

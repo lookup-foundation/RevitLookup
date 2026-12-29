@@ -15,10 +15,6 @@
     x:DataType="details:DetailsViewModel">
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-
         <!-- The text inside a button without a background starts on the line of the other texts: the padding of the button is 8, and its border is 1 -->
         <Style Selector=":is(Control).inset">
             <Setter Property="Margin" Value="9,0" />
@@ -27,24 +23,28 @@
 
     <UserControl.DataTemplates>
         <DataTemplate DataType="members:MemberRow">
-            <Button
-                Classes="subtle"
-                Padding="8,4"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Stretch"
-                Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).FindCommand}"
-                CommandParameter="{Binding}"
-                ToolTip.ShowDelay="500"
-                ToolTip.Tip="Show the member in the list">
-                <StackPanel>
+            <StackPanel Margin="0,0,0,8">
+                <Button
+                    Classes="subtle"
+                    Padding="8,4"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).FindCommand}"
+                    CommandParameter="{Binding}"
+                    ToolTip.ShowDelay="500"
+                    ToolTip.Tip="Show the member in the list">
+                    <Button.ContextFlyout>
+                        <MenuFlyout>
+                            <MenuItem Click="OnCopyMemberNameClick" Header="Copy" />
+                        </MenuFlyout>
+                    </Button.ContextFlyout>
                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock
-                        Classes="muted"
-                        Theme="{StaticResource CaptionTextBlockStyle}"
-                        Text="{Binding Member.Exception.Message}"
-                        TextWrapping="Wrap" />
-                </StackPanel>
-            </Button>
+                </Button>
+                <SelectableTextBlock
+                    Classes="caption muted inset"
+                    Text="{Binding Member.Exception.Message}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
         </DataTemplate>
 
         <DataTemplate DataType="calls:MemberCall">
@@ -107,18 +107,28 @@
                 <ItemsControl ItemsSource="{Binding Layers}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="pictures:LayerItem">
-                            <Panel Background="Transparent" ToolTip.Tip="{Binding Function}">
+                            <Grid
+                                Height="{x:Static pictures:LayersPicture.LayerHeight}"
+                                Margin="0,0,9,0"
+                                Background="Transparent"
+                                ColumnDefinitions="*,Auto"
+                                ColumnSpacing="8"
+                                ToolTip.Tip="{Binding Function}">
                                 <Button
                                     Classes="subtle"
-                                    Height="{x:Static pictures:LayersPicture.LayerHeight}"
                                     Padding="8,4"
                                     HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
                                     HorizontalContentAlignment="Stretch"
                                     Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).OpenMaterialCommand}"
                                     CommandParameter="{Binding}"
-                                    Focusable="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                    IsHitTestVisible="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                    IsVisible="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <Button.ContextFlyout>
+                                        <MenuFlyout>
+                                            <MenuItem Click="OnCopyMaterialClick" Header="Copy" />
+                                        </MenuFlyout>
+                                    </Button.ContextFlyout>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                         <ui:ColorSwatch Color="{Binding Color}" />
                                         <TextBlock
                                             Grid.Column="1"
@@ -126,14 +136,26 @@
                                             appearance:TrimmedText.HasToolTip="True"
                                             Text="{Binding Material}"
                                             TextTrimming="CharacterEllipsis" />
-                                        <TextBlock
-                                            Classes="muted"
-                                            Grid.Column="2"
-                                            VerticalAlignment="Center"
-                                            Text="{Binding Detail}" />
                                     </Grid>
                                 </Button>
-                            </Panel>
+                                <Grid
+                                    Margin="9,0,0,0"
+                                    ColumnDefinitions="Auto,*"
+                                    ColumnSpacing="8"
+                                    IsVisible="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNull}}">
+                                    <ui:ColorSwatch Color="{Binding Color}" />
+                                    <SelectableTextBlock
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        Text="{Binding Material}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                                <SelectableTextBlock
+                                    Classes="muted"
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Detail}" />
+                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -168,7 +190,7 @@
                                     Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
                                     IsVisible="{Binding IsCurrent}"
                                     Symbol="Checkmark" />
-                                <TextBlock
+                                <SelectableTextBlock
                                     Classes.muted="{Binding !IsCurrent}"
                                     Grid.Column="1"
                                     Text="{Binding Name}"
@@ -178,7 +200,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock
+                <SelectableTextBlock
                     Classes="muted"
                     IsVisible="{Binding OtherOptions, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Text="{Binding OtherOptions}" />
@@ -189,13 +211,12 @@
     <ScrollViewer x:Name="Scroll" IsVisible="{Binding Content, Converter={x:Static ObjectConverters.IsNotNull}}">
         <StackPanel Margin="7,16" Spacing="16">
             <StackPanel Classes="inset" Spacing="4">
-                <TextBlock
-                    Theme="{StaticResource BodyLargeStrongTextBlockStyle}"
+                <SelectableTextBlock
+                    Classes="title"
                     Text="{Binding Content.Title, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
-                <TextBlock
-                    Classes="muted"
-                    Theme="{StaticResource CaptionTextBlockStyle}"
+                <SelectableTextBlock
+                    Classes="caption muted"
                     IsVisible="{Binding Content.Subtitle.Length}"
                     Text="{Binding Content.Subtitle, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
@@ -211,7 +232,7 @@
                 HorizontalContentAlignment="Stretch"
                 Content="{Binding Call}"
                 IsVisible="{Binding Call, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <TextBlock
+            <SelectableTextBlock
                 Classes="muted inset"
                 IsVisible="{Binding Content.Explanation, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Text="{Binding Content.Explanation}"

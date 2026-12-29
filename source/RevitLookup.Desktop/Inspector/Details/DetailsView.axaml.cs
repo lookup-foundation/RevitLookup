@@ -15,6 +15,10 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
+using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -31,6 +35,7 @@ internal sealed partial class DetailsView : UserControl
     public DetailsView()
     {
         InitializeComponent();
+        SelectedTextCopy.Attach(this);
     }
 
     /// <summary>
@@ -47,6 +52,16 @@ internal sealed partial class DetailsView : UserControl
         _details?.PropertyChanged -= OnDetailsPropertyChanged;
         _details = DataContext as DetailsViewModel;
         _details?.PropertyChanged += OnDetailsPropertyChanged;
+    }
+
+    private void OnCopyMemberNameClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        _ = this.CopyAsync(((sender as Control)?.DataContext as MemberRow)?.Name);
+    }
+
+    private void OnCopyMaterialClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        _ = this.CopyAsync(((sender as Control)?.DataContext as LayerItem)?.Material);
     }
 
     private void OnDetailsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

@@ -24,6 +24,7 @@ using Avalonia.Layout;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Hosting;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Modules;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
@@ -127,7 +128,7 @@ internal sealed class ModulesViewTests
         viewModel.SearchText = "Newtonsoft";
         viewModel.SelectedFilter = viewModel.LoadContextFilters.Single(static filter => filter.LoadContext == "Dynamo");
         ConnectedDesktop.Settle();
-        var texts = window.FindVisible<TextBlock>().Select(static text => text.Text).ToArray();
+        var texts = window.FindVisible<TextBlock>().Select(static text => DetailsConverters.RemoveLineBreaks(text.VisibleText ?? string.Empty)).ToArray();
         var copy = window.FindVisible<Button>().Single(static button => button.DataContext is ModuleRow { Module.LoadContext: "Batch Print" });
 
         // Act

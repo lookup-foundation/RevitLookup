@@ -14,14 +14,13 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
-using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
 /// <summary>
 ///     Represents the view of names and texts below each other.
 /// </summary>
+/// <remarks>The pane with the view copies the texts through <see cref="SelectedTextCopy" />.</remarks>
 internal sealed partial class FactsView : UserControl
 {
     /// <summary>
@@ -30,7 +29,6 @@ internal sealed partial class FactsView : UserControl
     public FactsView()
     {
         InitializeComponent();
-        AddHandler(SelectableTextBlock.CopyingToClipboardEvent, OnTextCopyingToClipboard);
     }
 
     /// <summary>
@@ -38,15 +36,4 @@ internal sealed partial class FactsView : UserControl
     /// </summary>
     [GeneratedStyledProperty]
     public partial IReadOnlyList<Fact>? Facts { get; set; }
-
-    private void OnTextCopyingToClipboard(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (eventArgs.Source is SelectableTextBlock { SelectedText: { Length: > 0 } text } textBlock)
-        {
-            // If the whole text is selected, the copy also contains the digits that the rounding hides
-            var completeText = text == textBlock.Text ? (textBlock.DataContext as Fact)?.CompleteText : null;
-            eventArgs.Handled = true;
-            _ = this.CopyAsync(completeText ?? DetailsConverters.RemoveLineBreaks(text));
-        }
-    }
 }

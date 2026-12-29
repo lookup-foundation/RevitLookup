@@ -17,6 +17,8 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.Modules;
 
@@ -40,6 +42,7 @@ internal sealed partial class ModulesView : UserControl
     public ModulesView()
     {
         InitializeComponent();
+        SelectedTextCopy.Attach(this);
     }
 
     /// <summary>
@@ -107,6 +110,11 @@ internal sealed partial class ModulesView : UserControl
         var row = (ModuleRow)((Button)sender!).DataContext!;
         ViewModel.Show(row);
         Table.ScrollIntoView(row, column: null);
+    }
+
+    private void OnCopyNameOfLoadContextClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        _ = this.CopyAsync(((sender as Control)?.DataContext as ModuleRow)?.Module.LoadContext);
     }
 
     private async void OnOpenFolderClick(object? sender, RoutedEventArgs eventArgs)
