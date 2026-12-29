@@ -80,16 +80,16 @@ internal sealed class SettingsTransferTests : IDisposable
     [Arguments("2026 2, 2025 3, wpf 2026 1", 1)]
     [Arguments("2026 3, 2025 2, wpf 2026 1", 0)]
     [Arguments("2028 3, 2026 2, wpf 2027 1", 0)]
-    [Arguments("2026 2, wpf 2027 3, wpf 2026 1", 1)]
-    [Arguments("2026 2, wpf 2027 1, wpf 2023 3", 2)]
-    [Arguments("2026 2, wpf 2027 1, wpf 2028 3", 2)]
+    [Arguments("2026 2, wpf 2027 3, wpf 2026 1", 0)]
+    [Arguments("wpf 2027 3, 2025 1, 2026 2", 2)]
+    [Arguments("wpf 2023 3, wpf 2028 2, 2022 1", 2)]
     [Arguments("wpf 2027 1, wpf 2025 2", 1)]
     [Arguments("wpf 2027 2, wpf 2025 1", 0)]
     [Arguments("2025 1, 2028 1, 2026 1", 1)]
     [Arguments("wpf 2025 1, wpf 2027 1, wpf 2026 1", 1)]
     [Arguments("wpf 2026 1, 2026 1, wpf 2025 1", 1)]
-    [Arguments("2026 1, wpf 2027 1", 1)]
-    public async Task Start_SeveralSources_UsesLatestChange(string sources, int expectedIndex, CancellationToken cancellationToken)
+    [Arguments("2026 1, wpf 2027 1", 0)]
+    public async Task Start_SeveralSources_PrefersWindowAndLatestChange(string sources, int expectedIndex, CancellationToken cancellationToken)
     {
         // Arrange
         foreach (var (index, source) in sources.Split(", ").Index())
@@ -159,7 +159,7 @@ internal sealed class SettingsTransferTests : IDisposable
     public async Task Start_LaterFileOfWpfSettings_UsesTheirFolder(string fileName, CancellationToken cancellationToken)
     {
         // Arrange
-        await WriteAsync(2026, "General.json", """{ "theme": "light" }""", cancellationToken, day: 2);
+        AddWpfSample(2023, day: 2);
         AddWpfSample(2026, day: 1);
         SetChangeTime(_wpf.GetPath(2026, fileName), day: 3);
 
@@ -176,13 +176,12 @@ internal sealed class SettingsTransferTests : IDisposable
     [Arguments("General.json", """{ "theme": 5.5 }""")]
     [Arguments("Geometry.json", "[]")]
     [Arguments("MemberList.json", """{ "hasFields": "yes" }""")]
-    public async Task Start_DamagedLatestSettings_UsesNextOnesAndLogsReason(string damagedFileName, string text, CancellationToken cancellationToken)
+    public async Task Start_OnlyDamagedSettings_UsesWpfSettingsAndLogsReason(string damagedFileName, string text, CancellationToken cancellationToken)
     {
         // Arrange
         await WriteAsync(2028, "General.json", """{ "decimalDigitCount": 8 }""", cancellationToken, day: 3);
         await WriteAsync(2028, damagedFileName, text, cancellationToken, day: 3);
         AddWpfSample(2026, day: 2);
-        await WriteAsync(2025, "General.json", """{ "decimalDigitCount": 5 }""", cancellationToken, day: 1);
 
         // Act
         using var desktop = await StartAsync(2027, cancellationToken);
@@ -231,6 +230,7 @@ internal sealed class SettingsTransferTests : IDisposable
         // Arrange
         await WriteAsync(2026, "General.json", """{ "theme": "dark" }""", cancellationToken, day: 2);
         await WriteAsync(2025, "General.json", """{ "theme": "light" }""", cancellationToken, day: 1);
+        AddWpfSample(2026, day: 3);
         await using var stream = new FileStream(GetPath(2026, "General.json"), FileMode.Open, FileAccess.Read, FileShare.None);
 
         // Act
@@ -245,8 +245,9 @@ internal sealed class SettingsTransferTests : IDisposable
     public async Task Start_SeveralDamagedSettings_UsesReadableValuesOfLatestOnes(CancellationToken cancellationToken)
     {
         // Arrange
-        WriteWpf(2027, "Application.json", """{ "Theme": "Dark", """, day: 3);
-        await WriteAsync(2026, "General.json", "{", cancellationToken, day: 2);
+        WriteWpf(2027, "Application.json", """{ "Theme": "Light", """, day: 3);
+        await WriteAsync(2026, "General.json", """{ "theme": "dark" }""", cancellationToken, day: 2);
+        await WriteAsync(2026, "Geometry.json", "[]", cancellationToken, day: 2);
         WriteWpf(2025, "Application.json", """{ "Theme": "Light", """, day: 1);
 
         // Act

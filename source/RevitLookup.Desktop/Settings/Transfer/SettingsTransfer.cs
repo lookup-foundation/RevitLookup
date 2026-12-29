@@ -33,9 +33,9 @@ namespace RevitLookup.Desktop.Settings.Transfer;
 /// <param name="session">The session with the version of Revit.</param>
 /// <param name="logger">The logger of the source and the failures.</param>
 /// <remarks>
-///     The settings come from the source with the latest change: the settings of another version of Revit, or the settings of RevitLookup with WPF windows for any version.
+///     The settings come from this window for another version of Revit. If no version has them, they come from RevitLookup with WPF windows for any version.
+///     The source with the latest change precedes the other ones. If two times are equal, the later version of Revit is the source.
 ///     The time of a change is the latest write time of the files with the general settings, the looks of the shapes, and the filter of the members.
-///     If two times are equal, the later version of Revit is the source. For one version, the settings of this window precede the ones of RevitLookup with WPF windows.
 ///     If one of these files is damaged, the source with the next latest change follows. If each source has a damaged file, the readable values of the first source and the defaults apply.
 ///     A version with the file <see cref="GeneralSettings.FileName" /> has its settings. The transfer writes this file last, also with the defaults, and never changes the files of a source.
 /// </remarks>
@@ -126,11 +126,12 @@ internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSess
             .Where(static folder => HasWpfSettings(folder.Path))
             .Select(static folder => new SettingsSource(folder.Path, folder.RevitVersion, IsWpf: true, GetChangeTime(folder.Path, WpfFileNames)));
 
+        // RevitLookup with WPF windows writes its files each time Revit closes, also without a change
         return sources
             .Concat(wpfSources)
-            .OrderByDescending(static source => source.ChangeTime)
-            .ThenByDescending(static source => source.RevitVersion)
-            .ThenBy(static source => source.IsWpf);
+            .OrderBy(static source => source.IsWpf)
+            .ThenByDescending(static source => source.ChangeTime)
+            .ThenByDescending(static source => source.RevitVersion);
     }
 
     private static IEnumerable<(string Path, int RevitVersion)> FindFolders(string rootPath)
