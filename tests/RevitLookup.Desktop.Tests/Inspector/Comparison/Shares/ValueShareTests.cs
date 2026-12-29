@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details;
 

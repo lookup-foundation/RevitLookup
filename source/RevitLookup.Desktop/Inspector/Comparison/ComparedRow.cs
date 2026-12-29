@@ -37,7 +37,6 @@ internal sealed partial class ComparedRow : DeclaredRow
     /// </summary>
     public const int VisibleShareCount = 4;
 
-
     private readonly ComparisonStep _step;
     private Distribution? _distribution;
     private FrequentValues? _frequentValues;

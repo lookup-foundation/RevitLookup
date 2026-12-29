@@ -39,7 +39,6 @@ internal sealed partial class MembersStep : InspectorStep
 {
     private const string ItemsGroupName = "Items";
 
-
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly RowGroups _groups;
     private readonly ItemList _items;
