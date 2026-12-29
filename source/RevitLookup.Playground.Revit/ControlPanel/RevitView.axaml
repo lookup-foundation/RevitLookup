@@ -6,11 +6,9 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
     xmlns:elements="using:RevitLookup.Playground.Revit.Model.Elements"
-    xmlns:installation="using:RevitLookup.Contracts.Updates.Installation"
     xmlns:sessions="using:RevitLookup.Playground.Revit.Sessions"
     xmlns:system="using:System"
     xmlns:ui="https://github.com/lookup-foundation"
-    xmlns:updates="using:RevitLookup.Playground.Revit.Updates"
     x:DataType="controlPanel:RevitViewModel"
     d:DesignWidth="560"
     mc:Ignorable="d">
@@ -60,6 +58,12 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                </ui:SettingsCard>
+                <ui:SettingsCard Header="Restart Revit" Description="Installs an update that waits for the end of Revit.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="ArrowClockwise" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <Button Command="{Binding RestartCommand}" Content="Restart" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 
@@ -131,69 +135,6 @@
                         <ui:SymbolIcon Symbol="EyeOff" />
                     </ui:SettingsCard.HeaderIcon>
                     <ToggleSwitch AutomationProperties.Name="Geometry display error" IsChecked="{Binding ShouldFailDrawing}" />
-                </ui:SettingsCard>
-            </ui:SettingsGroup>
-
-            <ui:SettingsGroup Header="Update">
-                <ui:SettingsCard Header="New version" Description="{Binding UpdateText}">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="ArrowDownload" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ToggleSwitch AutomationProperties.Name="New version" IsChecked="{Binding HasNewVersion}" />
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Installation" Description="Changes how RevitLookup is installed.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="People" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ComboBox
-                        MinWidth="160"
-                        AutomationProperties.Name="Installation"
-                        ItemsSource="{Binding InstallationKinds}"
-                        SelectedItem="{Binding InstallationKind}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="installation:InstallationKind">
-                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.InstallationKindToText}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Update delay" Description="Delays each step of the update.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="Timer" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ComboBox
-                        MinWidth="160"
-                        AutomationProperties.Name="Update delay"
-                        ItemsSource="{Binding UpdateDurations}"
-                        SelectedItem="{Binding UpdateDuration}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="system:TimeSpan">
-                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DurationToText}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Update error" Description="Fails the update with the selected error.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="ErrorCircle" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ComboBox
-                        MinWidth="160"
-                        AutomationProperties.Name="Update error"
-                        ItemsSource="{Binding UpdateErrors}"
-                        SelectedItem="{Binding UpdateError}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="updates:UpdateErrorOption">
-                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.UpdateErrorToText}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Restart Revit" Description="Installs an update that waits for the end of Revit.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="ArrowClockwise" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <Button Command="{Binding RestartCommand}" Content="Restart" />
                 </ui:SettingsCard>
             </ui:SettingsGroup>
         </StackPanel>

@@ -30,11 +30,13 @@ internal sealed partial class ControlPanelViewModel : ObservableObject, IDisposa
     /// <param name="commands">The commands on the ribbon.</param>
     /// <param name="document">The document in Revit.</param>
     /// <param name="revit">The settings and the state of Revit.</param>
-    public ControlPanelViewModel(CommandsViewModel commands, DocumentViewModel document, RevitViewModel revit)
+    /// <param name="gitHub">The releases of RevitLookup.</param>
+    public ControlPanelViewModel(CommandsViewModel commands, DocumentViewModel document, RevitViewModel revit, GitHubViewModel gitHub)
     {
         Commands = commands;
         Document = document;
         Revit = revit;
+        GitHub = gitHub;
 
         document.PropertyChanged += OnDocumentPropertyChanged;
     }
@@ -55,7 +57,12 @@ internal sealed partial class ControlPanelViewModel : ObservableObject, IDisposa
     public RevitViewModel Revit { get; }
 
     /// <summary>
-    ///     Gets or sets the index of the visible tab in the order commands, document, Revit.
+    ///     Gets the releases of RevitLookup.
+    /// </summary>
+    public GitHubViewModel GitHub { get; }
+
+    /// <summary>
+    ///     Gets or sets the index of the visible tab in the order commands, document, Revit, GitHub.
     /// </summary>
     /// <remarks>If the window asks a person to pick an object, the tab with the pick opens.</remarks>
     [ObservableProperty]

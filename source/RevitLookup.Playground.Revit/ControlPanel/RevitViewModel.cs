@@ -16,11 +16,9 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
-using RevitLookup.Playground.Revit.Updates;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
@@ -76,27 +74,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         TimeSpan.FromMilliseconds(100),
         TimeSpan.FromSeconds(1)
     ];
-
-    /// <summary>
-    ///     Gets the kinds of the installation of RevitLookup.
-    /// </summary>
-    public IReadOnlyList<InstallationKind> InstallationKinds { get; } = Enum.GetValues<InstallationKind>();
-
-    /// <summary>
-    ///     Gets the steps for <see cref="UpdateDuration" />.
-    /// </summary>
-    public IReadOnlyList<TimeSpan> UpdateDurations { get; } =
-    [
-        TimeSpan.Zero,
-        TimeSpan.FromSeconds(1),
-        TimeSpan.FromSeconds(5),
-        TimeSpan.FromSeconds(10)
-    ];
-
-    /// <summary>
-    ///     Gets the failures of an update.
-    /// </summary>
-    public IReadOnlyList<UpdateErrorOption> UpdateErrors { get; } = Enum.GetValues<UpdateErrorOption>();
 
     /// <summary>
     ///     Gets the themes in the options of Revit.
@@ -174,47 +151,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     [ObservableProperty]
     public partial bool ShouldFailDrawing { get; set; }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether a later version of RevitLookup is published.
-    /// </summary>
-    public bool HasNewVersion
-    {
-        get => _session.Updates.HasNewVersion;
-        set => SetProperty(_session.Updates.HasNewVersion, value, _session.Updates, static (updates, hasNewVersion) => updates.HasNewVersion = hasNewVersion);
-    }
-
-    /// <summary>
-    ///     Gets or sets the kind of the installation of RevitLookup.
-    /// </summary>
-    public InstallationKind InstallationKind
-    {
-        get => _session.Updates.InstallationKind;
-        set => SetProperty(_session.Updates.InstallationKind, value, _session.Updates, static (updates, installationKind) => updates.InstallationKind = installationKind);
-    }
-
-    /// <summary>
-    ///     Gets or sets the time of each step of the update.
-    /// </summary>
-    public TimeSpan UpdateDuration
-    {
-        get => _session.Updates.Delay;
-        set => SetProperty(_session.Updates.Delay, value, _session.Updates, static (updates, delay) => updates.Delay = delay);
-    }
-
-    /// <summary>
-    ///     Gets or sets the failure of an update.
-    /// </summary>
-    public UpdateErrorOption UpdateError
-    {
-        get => _session.Updates.Error;
-        set => SetProperty(_session.Updates.Error, value, _session.Updates, static (updates, error) => updates.Error = error);
-    }
-
-    /// <summary>
-    ///     Gets the text about the installed version of RevitLookup.
-    /// </summary>
-    public string UpdateText => $"RevitLookup {_session.Updates.InstalledVersion} is installed.";
 
     /// <summary>
     ///     Gets a value indicating whether the version of Revit has a light and a dark theme.
@@ -306,7 +242,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _revit = _session.Addin.Revit;
         _revit.StateChanged += OnRevitStateChanged;
 
-        OnPropertyChanged(nameof(UpdateText));
         Refresh();
     }
 

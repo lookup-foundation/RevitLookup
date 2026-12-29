@@ -190,7 +190,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     {
         public OpenPanel(DesktopSession session)
         {
-            ViewModel = new ControlPanelViewModel(new CommandsViewModel(session), new DocumentViewModel(session), new RevitViewModel(session));
+            ViewModel = new ControlPanelViewModel(new CommandsViewModel(session), new DocumentViewModel(session), new RevitViewModel(session), new GitHubViewModel(session));
             Window = new ControlPanelWindow(ViewModel);
             Window.Show();
         }
@@ -205,6 +205,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
             ViewModel.Commands.Dispose();
             ViewModel.Document.Dispose();
             ViewModel.Revit.Dispose();
+            ViewModel.GitHub.Dispose();
             ViewModel.Dispose();
         }
     }

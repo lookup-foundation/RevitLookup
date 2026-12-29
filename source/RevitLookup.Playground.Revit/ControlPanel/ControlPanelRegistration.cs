@@ -36,6 +36,7 @@ internal static class ControlPanelRegistration
             services.AddSingleton<CommandsViewModel>();
             services.AddSingleton<DocumentViewModel>();
             services.AddSingleton<RevitViewModel>();
+            services.AddSingleton<GitHubViewModel>();
             services.AddSingleton<ControlPanelViewModel>();
             services.AddSingleton<ControlPanelWindow>();
 

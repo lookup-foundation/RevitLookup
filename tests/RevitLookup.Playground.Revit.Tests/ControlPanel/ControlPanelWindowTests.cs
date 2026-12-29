@@ -64,7 +64,8 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     [Test]
     [Arguments(0, "Process ID")]
     [Arguments(1, "Random events")]
-    [Arguments(2, "Response delay")]
+    [Arguments(2, "Geometry delay")]
+    [Arguments(3, "New version")]
     public async Task Show_EachTab_ContainsItsCards(int tabIndex, string expectedHeader)
     {
         // Arrange
@@ -94,13 +95,13 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         Dispatcher.UIThread.RunJobs();
         var tabs = window.GetVisualDescendants().OfType<SegmentedItem>().ToArray();
         var widths = tabs.Select(static tab => tab.Bounds.Width).ToArray();
-        var hasWholeTexts = tabs.SelectMany(static tab => tab.GetVisualDescendants().OfType<TextBlock>()).Where(static text => text.Text is "Commands" or "Document" or "Revit").Select(static text => !text.TextLayout.TextLines[0].HasCollapsed).ToArray();
+        var hasWholeTexts = tabs.SelectMany(static tab => tab.GetVisualDescendants().OfType<TextBlock>()).Where(static text => text.Text is "Commands" or "Document" or "Revit" or "GitHub").Select(static text => !text.TextLayout.TextLines[0].HasCollapsed).ToArray();
         window.Close();
 
         // Assert
-        await Assert.That(widths).Count().IsEqualTo(3);
+        await Assert.That(widths).Count().IsEqualTo(4);
         await Assert.That(widths.Distinct()).Count().IsEqualTo(1);
-        await Assert.That(hasWholeTexts).IsEquivalentTo([true, true, true]);
+        await Assert.That(hasWholeTexts).IsEquivalentTo([true, true, true, true]);
     }
 
     [Test]
@@ -347,16 +348,16 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
-    public async Task UpdateSettings_Changes_ApplyToEmulatedReleases()
+    public async Task GitHubSettings_Changes_ApplyToEmulatedReleases()
     {
         // Arrange
-        var settings = ViewModel.Revit;
+        var settings = ViewModel.GitHub;
 
         // Act
         settings.HasNewVersion = true;
         settings.InstallationKind = InstallationKind.MultiUser;
-        settings.UpdateDuration = TimeSpan.FromSeconds(5);
-        settings.UpdateError = UpdateErrorOption.DamagedFile;
+        settings.Delay = TimeSpan.FromSeconds(5);
+        settings.Error = UpdateErrorOption.DamagedFile;
 
         // Assert
         using (Assert.Multiple())
@@ -374,7 +375,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         // Arrange
         var settings = ViewModel.Revit;
         var revit = Session.Addin.Revit;
-        settings.HasNewVersion = true;
+        ViewModel.GitHub.HasNewVersion = true;
 
         // Act
         settings.RestartCommand.Execute(null);
@@ -385,8 +386,8 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         {
             await Assert.That(Session.Addin.Revit).IsNotSameReferenceAs(revit);
             await Assert.That(Session.Addin.Revit.Session.RevitVersion).IsEqualTo(settings.Version);
-            await Assert.That(settings.HasNewVersion).IsTrue();
-            await Assert.That(settings.UpdateText).IsEqualTo("RevitLookup 1.0.0 is installed.");
+            await Assert.That(ViewModel.GitHub.HasNewVersion).IsTrue();
+            await Assert.That(ViewModel.GitHub.InstalledText).IsEqualTo("RevitLookup 1.0.0 is installed.");
         }
     }
 

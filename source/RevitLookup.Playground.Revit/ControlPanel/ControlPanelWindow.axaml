@@ -49,11 +49,17 @@
                     <ui:SymbolIcon Symbol="AppGeneric" />
                 </ui:SegmentedItem.Icon>
             </ui:SegmentedItem>
+            <ui:SegmentedItem Content="GitHub">
+                <ui:SegmentedItem.Icon>
+                    <ui:SymbolIcon Symbol="Cloud" />
+                </ui:SegmentedItem.Icon>
+            </ui:SegmentedItem>
         </ui:Segmented>
         <Carousel Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}">
             <controlPanel:CommandsView DataContext="{Binding Commands}" />
             <controlPanel:DocumentView DataContext="{Binding Document}" />
             <controlPanel:RevitView DataContext="{Binding Revit}" />
+            <controlPanel:GitHubView DataContext="{Binding GitHub}" />
         </Carousel>
     </Grid>
 

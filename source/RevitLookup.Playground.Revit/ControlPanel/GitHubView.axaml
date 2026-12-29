@@ -1,0 +1,80 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Revit.ControlPanel.GitHubView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
+    xmlns:installation="using:RevitLookup.Contracts.Updates.Installation"
+    xmlns:system="using:System"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:updates="using:RevitLookup.Playground.Revit.Updates"
+    x:DataType="controlPanel:GitHubViewModel"
+    d:DesignWidth="560"
+    mc:Ignorable="d">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="16,24" Spacing="24">
+            <ui:SettingsGroup Header="Releases">
+                <ui:SettingsCard Header="New version" Description="{Binding InstalledText}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="ArrowDownload" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ToggleSwitch AutomationProperties.Name="New version" IsChecked="{Binding HasNewVersion}" />
+                </ui:SettingsCard>
+                <ui:SettingsCard Header="Response delay" Description="Delays each response of GitHub.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Timer" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ComboBox
+                        MinWidth="160"
+                        AutomationProperties.Name="Response delay"
+                        ItemsSource="{Binding Durations}"
+                        SelectedItem="{Binding Delay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="system:TimeSpan">
+                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DurationToText}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsCard>
+                <ui:SettingsCard Header="Update error" Description="Fails the update with the selected error.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="ErrorCircle" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ComboBox
+                        MinWidth="160"
+                        AutomationProperties.Name="Update error"
+                        ItemsSource="{Binding Errors}"
+                        SelectedItem="{Binding Error}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="updates:UpdateErrorOption">
+                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.UpdateErrorToText}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsCard>
+            </ui:SettingsGroup>
+
+            <ui:SettingsGroup Header="RevitLookup">
+                <ui:SettingsCard Header="Installation" Description="Changes how RevitLookup is installed.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="People" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ComboBox
+                        MinWidth="160"
+                        AutomationProperties.Name="Installation"
+                        ItemsSource="{Binding InstallationKinds}"
+                        SelectedItem="{Binding InstallationKind}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="installation:InstallationKind">
+                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.InstallationKindToText}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </ui:SettingsCard>
+            </ui:SettingsGroup>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>
