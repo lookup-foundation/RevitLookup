@@ -66,9 +66,20 @@ internal sealed class ComparedMember
     public IReadOnlyList<ValueShare> Shares => _shares;
 
     /// <summary>
-    ///     Gets a value indicating whether the objects have different values.
+    ///     Gets a value indicating whether the texts of the values are different.
     /// </summary>
     public bool IsDifferent => _shares.Count > 1;
+
+    /// <summary>
+    ///     Gets a value indicating whether all objects have the same value.
+    /// </summary>
+    /// <value><see langword="false" /> if the values are different, or if only their texts are equal.</value>
+    public bool HasOneValue => _shares is [{ IsSame: true }];
+
+    /// <summary>
+    ///     Gets a value indicating whether a value contains objects of Revit.
+    /// </summary>
+    public bool HasObjects { get; private set; }
 
     /// <summary>
     ///     Creates the identifier of a member among the members of a set.
@@ -117,6 +128,7 @@ internal sealed class ComparedMember
             shareIndex = AddShare(key, new ValueShare(Declaration with { State = member.State, Value = member.Value, Exception = member.Exception }));
         }
 
+        _shares[shareIndex].Add(member);
         Add(objectIndex, shareIndex);
     }
 
@@ -134,15 +146,16 @@ internal sealed class ComparedMember
     ///     Creates the values of a part of the objects.
     /// </summary>
     /// <param name="objectIndexes">The indexes of the objects. The position in the list is the index of the object in the part.</param>
+    /// <param name="readPositions">The positions of the objects with a value in the list.</param>
     /// <returns>A <see cref="ComparedMember" /> with the values of these objects.</returns>
-    public ComparedMember CreateSubset(IReadOnlyList<int> objectIndexes)
+    public ComparedMember CreateSubset(IReadOnlyList<int> objectIndexes, int[] readPositions)
     {
         var subset = new ComparedMember(Declaration, objectIndexes.Count);
         if (_objectShares is not { } objectShares)
         {
             subset.AddShare(_shareIndexes.Keys.Single(), new ValueShare(_shares[0].Member));
-            subset._shares[0].Add(objectIndexes.Count);
-            subset.ObjectCount = objectIndexes.Count;
+            subset.ObjectCount = readPositions.Length;
+            subset._shares[0].Add(readPositions.Length);
 
             return subset;
         }
@@ -154,10 +167,12 @@ internal sealed class ComparedMember
         }
 
         var subsetShares = new int?[_shares.Count];
-        for (var position = 0; position < objectIndexes.Count; position++)
+        foreach (var position in readPositions)
         {
             var shareIndex = objectShares[objectIndexes[position]];
-            subset.Add(position, subsetShares[shareIndex] ??= subset.AddShare(keys[shareIndex], new ValueShare(_shares[shareIndex].Member)));
+            var subsetShare = subsetShares[shareIndex] ??= subset.AddShare(keys[shareIndex], new ValueShare(_shares[shareIndex].Member));
+            subset._shares[subsetShare].Add(1);
+            subset.Add(position, subsetShare);
         }
 
         return subset;
@@ -184,6 +199,7 @@ internal sealed class ComparedMember
     {
         var shareIndex = _shares.Count;
         _shares.Add(share);
+        HasObjects |= share.HasObjects;
         _shareIndexes.Add(key, shareIndex);
 
         // The array contains zeros, and the objects before this one have the first value
@@ -197,7 +213,6 @@ internal sealed class ComparedMember
 
     private void Add(int objectIndex, int shareIndex)
     {
-        _shares[shareIndex].Add(1);
         _objectShares?[objectIndex] = shareIndex;
         _lastObjectIndex = objectIndex;
         ObjectCount++;

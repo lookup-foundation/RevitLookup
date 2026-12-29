@@ -28,16 +28,16 @@ namespace RevitLookup.Desktop.Benchmarks;
 // Job=InProcess  Toolchain=InProcessEmitToolchain  MaxIterationCount=20
 // Other programs used the processor during the measurement
 //
-// | Method       | ObjectCount | Mean           | Error        | StdDev       | Gen0       | Gen1       | Gen2      | Allocated     |
-// |------------- |------------ |---------------:|-------------:|-------------:|-----------:|-----------:|----------:|--------------:|
-// | AddObjects   | 5000        |    51,436.3 us |  2,267.01 us |  2,610.69 us |  1100.0000 |   900.0000 |  200.0000 |   52317.06 KB |
-// | CreateGroups | 5000        |     3,330.5 us |     65.64 us |     70.23 us |   152.3438 |   121.0938 |  101.5625 |    4843.59 KB |
-// | CreateSubset | 5000        |     3,413.3 us |    106.38 us |    122.50 us |   230.4688 |   121.0938 |  121.0938 |    8101.85 KB |
-// | SortObjects  | 5000        |       128.3 us |      1.87 us |      1.65 us |     2.1973 |          - |         - |     118.84 KB |
-// | AddObjects   | 300000      | 4,046,517.8 us | 14,174.48 us | 11,836.33 us | 51000.0000 | 50000.0000 | 1000.0000 | 2880943.77 KB |
-// | CreateGroups | 300000      |   138,567.5 us |    769.29 us |    719.59 us |          - |          - |         - |  200742.54 KB |
-// | CreateSubset | 300000      |   192,273.2 us |  7,423.05 us |  8,548.40 us |  1666.6667 |  1333.3333 |  333.3333 |  368127.99 KB |
-// | SortObjects  | 300000      |    19,794.7 us |    306.65 us |    286.84 us |          - |          - |         - |    7033.03 KB |
+// | Method       | ObjectCount | Mean           | Error         | StdDev        | Gen0       | Gen1       | Gen2      | Allocated     |
+// |------------- |------------ |---------------:|--------------:|--------------:|-----------:|-----------:|----------:|--------------:|
+// | AddObjects   | 5000        |    46,974.0 us |   1,323.05 us |   1,470.56 us |  1090.9091 |   909.0909 |  181.8182 |   52316.75 KB |
+// | CreateGroups | 5000        |     3,046.5 us |     120.15 us |     138.36 us |   156.2500 |   128.9063 |  105.4688 |    4849.59 KB |
+// | CreateSubset | 5000        |     3,135.5 us |      50.47 us |      44.74 us |   234.3750 |   175.7813 |  125.0000 |    8111.83 KB |
+// | SortObjects  | 5000        |       128.8 us |       3.00 us |       3.33 us |     2.1973 |          - |         - |     118.84 KB |
+// | AddObjects   | 300000      | 4,663,864.5 us | 258,275.82 us | 297,430.81 us | 51000.0000 | 50000.0000 | 1000.0000 | 2880943.44 KB |
+// | CreateGroups | 300000      |   147,161.6 us |   3,287.27 us |   3,375.79 us |          - |          - |         - |  200748.55 KB |
+// | CreateSubset | 300000      |   219,190.4 us |   8,183.08 us |   9,095.48 us |  1666.6667 |  1333.3333 |  333.3333 |  368714.02 KB |
+// | SortObjects  | 300000      |    19,710.4 us |     546.71 us |     584.97 us |          - |          - |         - |    7033.02 KB |
 
 /// <summary>
 ///     Measures the time and the memory of the shares of the values of a set.

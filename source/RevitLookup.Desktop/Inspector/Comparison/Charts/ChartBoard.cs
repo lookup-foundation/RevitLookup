@@ -70,9 +70,9 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
     public bool HasMeasures => Measures.Count > 1 && _hasMeasuredBars;
 
     /// <summary>
-    ///     Gets the number of the members whose value is the same for all objects.
+    ///     Gets the text with the number of the members with a common value, or an empty text if no member has one.
     /// </summary>
-    public int CommonMemberCount { get; private set; }
+    public string CommonMembers { get; private set; } = string.Empty;
 
     /// <summary>
     ///     Gets the names of the members whose value is different for each object.
@@ -88,7 +88,8 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
     {
         var measure = SelectedMeasure ?? ChartMeasure.ObjectCount;
         var chartMembers = members.Where(member => member.Values.IsDifferent && ChartFactory.HasGroups(member)).ToArray();
-        CommonMemberCount = members.Count(member => !member.Values.IsDifferent);
+        ComparedRow[] commonMembers = [..members.Where(member => member.Values.HasOneValue)];
+        CommonMembers = commonMembers.Length > 0 ? RowNoun.Find(commonMembers).Format(commonMembers.Length) : string.Empty;
         UniqueMembers = [..members.Where(member => member.HasOnlyUniqueValues && !ChartFactory.HasGroups(member)).Select(member => member.Name).Distinct()];
 
         var partitions = new List<Partition>();

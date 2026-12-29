@@ -12,8 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Comparison.Shares;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;
@@ -54,7 +57,7 @@ internal sealed class ComparisonOpener(ItemsTarget set, ObjectReader objectReade
     /// <param name="name">The name of the step.</param>
     /// <param name="comparison">The values of the set, or <see langword="null" /> if the next step reads them again.</param>
     /// <returns>The content of the step, or <see langword="null" /> if the part is empty.</returns>
-    public static InspectorTarget? CreatePart(IReadOnlyList<ItemRow> rows, string name, ObjectComparison? comparison)
+    public InspectorTarget? CreatePart(IReadOnlyList<ItemRow> rows, string name, ObjectComparison? comparison)
     {
         switch (rows)
         {
@@ -72,8 +75,85 @@ internal sealed class ComparisonOpener(ItemsTarget set, ObjectReader objectReade
             SelectedIds = [..rows.Select(row => row.ObjectId)],
             Name = name,
             IsFiltered = true,
-            Comparison = canReuse ? comparison!.CreateSubset([..rows.Select(row => row.Index)]) : null
+            Comparison = canReuse ? comparison!.CreateSubset([..rows.Select(row => row.Index)]) : null,
+            Parameters = (set as SelectionTarget)?.Parameters
         };
+    }
+
+    /// <summary>
+    ///     Creates the step with the objects that a member returns.
+    /// </summary>
+    /// <param name="owners">The objects of the set.</param>
+    /// <param name="member">The member.</param>
+    /// <returns>The content of the step.</returns>
+    /// <remarks>The step joins the objects of all values into one set and contains each of them once.</remarks>
+    public static ValuesTarget CreateValues(IReadOnlyList<ItemRow> owners, ComparedRow member)
+    {
+        return new ValuesTarget
+        {
+            OwnerIds = [..owners.Select(row => row.ObjectId)],
+            MemberName = member.Name,
+            MemberPath = member.Path,
+            Name = member.Name,
+            Signature = member.Signature,
+            HasItems = member.Values.Shares.Any(share => share.Member.Value is CollectionValue)
+        };
+    }
+
+    /// <summary>
+    ///     Creates the step that compares only the parameters.
+    /// </summary>
+    /// <param name="rows">The elements.</param>
+    /// <param name="member">The member that returns the parameters of an element.</param>
+    /// <param name="parameters">The parameters.</param>
+    /// <param name="comparison">The values of the set, or <see langword="null" /> if the next step reads them again.</param>
+    /// <returns>The content of the step.</returns>
+    public static SelectionTarget CreateParameters(IReadOnlyList<ItemRow> rows, ComparedRow member, IReadOnlySet<MemberKey> parameters, ObjectComparison? comparison)
+    {
+        // The elements of a part can have more common parameters than the whole set
+        var canReuse = comparison is not null && (!comparison.HasOtherMembers || comparison.ObjectCount == rows.Count);
+
+        return new SelectionTarget
+        {
+            SelectedIds = [..rows.Select(row => row.ObjectId)],
+            Name = member.Name,
+            Signature = member.Signature,
+            IsFiltered = true,
+            Comparison = canReuse ? comparison!.CreateSubset([..rows.Select(row => row.Index)]) : null,
+            Parameters = parameters
+        };
+    }
+
+    /// <summary>
+    ///     Finds the parameters that a member of an element returns.
+    /// </summary>
+    /// <param name="row">The element.</param>
+    /// <param name="member">The member.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the parameters, or an empty set if the member returns other objects.
+    /// </returns>
+    public async Task<IReadOnlySet<MemberKey>> FindParametersAsync(ItemRow row, ComparedRow member, CancellationToken cancellationToken)
+    {
+        var value = (await objectReader.ReadAsync(row.ObjectId, [member.Path], cancellationToken))[0].Value;
+
+        try
+        {
+            if (value is not CollectionValue { ObjectId: var collectionId })
+            {
+                return new HashSet<MemberKey>();
+            }
+
+            // Revit finds the parameters of a collection when it describes the collection
+            await objectReader.DescribeAsync([collectionId], cancellationToken);
+
+            return (await objectReader.GetParametersAsync(collectionId, cancellationToken)).Select(ComparedMember.CreateKey).ToHashSet();
+        }
+        finally
+        {
+            openObjects.Release(value?.ObjectId is { } valueId ? [valueId] : []);
+        }
     }
 
     /// <summary>

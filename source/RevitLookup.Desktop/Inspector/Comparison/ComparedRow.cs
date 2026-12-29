@@ -164,9 +164,9 @@ internal sealed partial class ComparedRow : DeclaredRow
     }
 
     /// <summary>
-    ///     Gets a value indicating whether all objects have the same value, which opens as an object or a collection.
+    ///     Gets a value indicating whether the values open as an object, a collection, or a set.
     /// </summary>
-    public bool CanOpen => !Values.IsDifferent && Values.Shares[0].CanOpen;
+    public bool CanOpen => Values.HasObjects || Values.Shares is [{ CanOpen: true }];
 
     private FrequentValues FrequentValues => _frequentValues ??= Distribution.GetFrequentValues(VisibleShareCount);
 
@@ -259,7 +259,7 @@ internal sealed partial class ComparedRow : DeclaredRow
     /// </summary>
     public void OpenInNewWindow()
     {
-        _step.OpenCommonValue(this, isNewWindow: true);
+        _step.OpenValues(this, isNewWindow: true);
     }
 
     /// <summary>
@@ -290,7 +290,7 @@ internal sealed partial class ComparedRow : DeclaredRow
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private void Open()
     {
-        _step.OpenCommonValue(this, isNewWindow: false);
+        _step.OpenValues(this, isNewWindow: false);
     }
 
     private ShareSegment[] CreateShares()

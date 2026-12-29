@@ -83,6 +83,16 @@ internal static class ComparisonExtensions
         }
 
         /// <summary>
+        ///     Finds a member of the open set in the list.
+        /// </summary>
+        /// <param name="name">The name of the member.</param>
+        /// <returns>The row.</returns>
+        public ComparedRow GetComparedRow(string name)
+        {
+            return window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == name);
+        }
+
+        /// <summary>
         ///     Shows a column of the table and finds its header.
         /// </summary>
         /// <param name="name">The name of the member.</param>

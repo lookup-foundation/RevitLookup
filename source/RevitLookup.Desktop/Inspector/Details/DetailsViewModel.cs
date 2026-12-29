@@ -406,7 +406,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
             (ItemRow { Item: { } item }, _) => new ObjectSubject { Object = item, IsListItem = true },
             (null, MembersStep { InspectedObject: { } inspectedObject }) => new ObjectSubject { Object = inspectedObject },
             (null, ComparisonStep set) => new SetSubject(set.Overview),
-            (null, { Target: CollectionTarget or ParametersTarget }) => new CollectionSubject(step.Target),
+            (null, { Target: CollectionTarget or ParametersTarget or ValuesTarget }) => new CollectionSubject(step.Target),
             _ => null
         };
 

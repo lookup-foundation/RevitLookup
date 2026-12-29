@@ -55,7 +55,7 @@ internal sealed partial class ComparisonOptions : ObservableObject
     }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the layout contains the members whose value is the same for all objects.
+    ///     Gets or sets a value indicating whether the layout contains the members that show the same value for all objects.
     /// </summary>
     /// <value>Defaults to <see langword="true" /> for the list and to <see langword="false" /> for the table.</value>
     public bool HasCommonValues

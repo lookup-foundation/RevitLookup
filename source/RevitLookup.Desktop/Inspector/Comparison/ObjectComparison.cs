@@ -167,12 +167,13 @@ internal sealed class ObjectComparison(int objectCount)
     /// <summary>
     ///     Creates the comparison of a part of the objects.
     /// </summary>
-    /// <param name="objectIndexes">The indexes of the read objects. The position in the list is the index of the object in the part.</param>
+    /// <param name="objectIndexes">The indexes of the objects. The position in the list is the index of the object in the part.</param>
     /// <returns>An <see cref="ObjectComparison" /> with the values of these objects.</returns>
-    /// <remarks>Revit receives no request.</remarks>
+    /// <remarks>Revit receives no request. An object without values has none in the part either.</remarks>
     public ObjectComparison CreateSubset(IReadOnlyList<int> objectIndexes)
     {
-        var subset = new ObjectComparison(objectIndexes.Count) { ReadCount = objectIndexes.Count };
+        int[] readPositions = [..Enumerable.Range(0, objectIndexes.Count).Where(position => IsRead(objectIndexes[position]))];
+        var subset = new ObjectComparison(objectIndexes.Count) { ReadCount = readPositions.Length, HasOtherMembers = HasOtherMembers };
         for (var position = 0; position < objectIndexes.Count; position++)
         {
             subset._objects[position] = _objects[objectIndexes[position]];
@@ -180,7 +181,7 @@ internal sealed class ObjectComparison(int objectCount)
 
         foreach (var member in Members)
         {
-            var subsetMember = member.CreateSubset(objectIndexes);
+            var subsetMember = member.CreateSubset(objectIndexes, readPositions);
             subset._members.Add(subsetMember);
             subset._membersByKey.Add(subsetMember.Key, subsetMember);
         }

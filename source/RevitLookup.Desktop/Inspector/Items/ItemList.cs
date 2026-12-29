@@ -83,16 +83,15 @@ internal sealed class ItemList : IDisposable
     public bool HasUnreadVisibleRows => _itemReader.HasUnreadVisibleRows;
 
     /// <summary>
-    ///     Requests the objects of a collection.
+    ///     Replaces the objects.
     /// </summary>
-    /// <param name="collectionId">The identifier of the collection.</param>
+    /// <param name="itemIds">The identifiers of the next objects. The list releases them.</param>
     /// <param name="rowCount">The number of the rows that fit into the list, or <see langword="null" /> if a search requires the texts of all objects.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous read operation.</returns>
     /// <remarks>If the number of the objects changed, <see cref="Rows" /> contains the previous objects until Revit returns the texts of the next ones, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.</remarks>
-    public async Task LoadAsync(string collectionId, int? rowCount, CancellationToken cancellationToken)
+    public async Task LoadAsync(IReadOnlyList<string> itemIds, int? rowCount, CancellationToken cancellationToken)
     {
-        var itemIds = await _objectReader.GetItemsAsync(collectionId, cancellationToken);
         var rows = CreateRows(itemIds);
 
         try
