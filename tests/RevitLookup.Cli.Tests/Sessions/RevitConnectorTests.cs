@@ -1,0 +1,212 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Cli.Commands;
+using RevitLookup.Cli.Sessions;
+using RevitLookup.Cli.Tests.Background;
+using RevitLookup.Cli.Tests.Mcp;
+using RevitLookup.Cli.Tests.Scripts;
+using RevitLookup.Contracts.Background;
+
+namespace RevitLookup.Cli.Tests.Sessions;
+
+internal sealed class RevitConnectorTests
+{
+    private const string Header = "ID\tREVIT\tDOCUMENTS";
+    private const string Document = "Snowdon Towers Sample Architectural.rvt";
+    private const string WidthArguments = """{ "paths": ["875267.Width"] }""";
+
+    [Test]
+    public async Task Sessions_TwoVersions_SelectsEachById(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var firstTable = new TestTable();
+        using var secondTable = new TestTable();
+        await firstTable.OpenRevitAsync(processId: 200, cancellationToken);
+        await secondTable.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync([firstTable.RevitVersion, secondTable.RevitVersion], TimeProvider.System, cancellationToken);
+
+        // Act
+        var sessions = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
+        await agent.CallAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-1" }, "session": "200" }""", cancellationToken);
+        await agent.CallAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-2" }, "session": "100" }""", cancellationToken);
+        var firstMark = await firstTable.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
+        var secondMark = await secondTable.RunAsync(["get", "875267.Parameters['Mark']"], cancellationToken);
+        var withoutSession = await agent.CallForTextsAsync("get", WidthArguments, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(sessions.Texts).IsEquivalentTo([$"{Header}\n200\t{firstTable.RevitVersion}\t{Document}\n100\t{secondTable.RevitVersion}\t{Document}"]);
+            await Assert.That(firstMark.Output).IsEqualTo($"W-1{Environment.NewLine}");
+            await Assert.That(secondMark.Output).IsEqualTo($"W-2{Environment.NewLine}");
+            await Assert.That(withoutSession.IsError).IsTrue();
+            await Assert.That(withoutSession.Texts[0].ReplaceLineEndings("\n")).IsEqualTo($"{sessions.Texts[0]}\n\nSeveral Revit sessions are open. Select one with 'session'.");
+        }
+    }
+
+    [Test]
+    public async Task Sessions_RevitOfOtherVersionOpensAndCloses_ChangesNextList(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var firstTable = new TestTable();
+        using var secondTable = new TestTable();
+        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync([firstTable.RevitVersion, secondTable.RevitVersion], TimeProvider.System, cancellationToken);
+
+        // Act
+        var before = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
+        var revit = await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
+        var opened = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
+        revit.Dispose();
+        await TestTable.WaitForSessionsAsync(secondTable.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
+        var closed = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(before.Texts).IsEquivalentTo([$"{Header}\n100\t{firstTable.RevitVersion}\t{Document}"]);
+            await Assert.That(opened.Texts).IsEquivalentTo([$"{before.Texts[0]}\n200\t{secondTable.RevitVersion}\t{Document}"]);
+            await Assert.That(closed.Texts).IsEquivalentTo(before.Texts);
+        }
+    }
+
+    [Test]
+    public async Task Connect_RevitClosesDuringCall_FailsAndOtherVersionContinues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var firstTable = new TestTable();
+        using var secondTable = new TestTable();
+        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
+        string[] versions = [firstTable.RevitVersion, secondTable.RevitVersion];
+        using var script = new ScriptFile("""
+                                          while (true)
+                                          {
+                                              Console.WriteLine("Running");
+                                          }
+                                          """);
+        await using var output = new WatchedWriter("Running");
+        await using var error = new StringWriter();
+
+        // Act
+        var command = CommandLine.RunAsync(["run", script.Path, "--session", "200"], new RevitConnector(versions, TimeProvider.System), output, error, cancellationToken);
+        await output.Printed.WaitAsync(cancellationToken);
+        revit.Dispose();
+        var exitCode = await command;
+        await TestTable.WaitForSessionsAsync(secondTable.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
+        var otherVersion = await TestTable.RunAsync(versions, ["get", "875267.Width"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(exitCode).IsEqualTo(1);
+            await Assert.That(error.ToString()).IsEqualTo($"Revit closed the connection. Open Revit and repeat the command.{Environment.NewLine}");
+            await Assert.That(otherVersion.ExitCode).IsEqualTo(0);
+        }
+    }
+
+    [Test]
+    public async Task Sessions_DifferentMajorVersion_NamesReasonAndListsOtherVersion(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var newerVersion = TestTable.CreateVersion();
+        await using var background = new TestBackground(newerVersion, new NewerTable());
+        await using var agent = await TestAgent.ConnectAsync([newerVersion, table.RevitVersion], TimeProvider.System, cancellationToken);
+        var reason = $"Revit {newerVersion}: The add-in 2028.0.0 uses version 2.0 of the protocol. Update RevitLookup for each version of Revit and restart Revit.";
+
+        // Act
+        var sessions = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
+        var onlySession = await agent.CallForTextsAsync("get", WidthArguments, cancellationToken);
+        var selectedVersion = await agent.CallForTextsAsync("get", $$"""{ "paths": ["875267.Width"], "session": "{{newerVersion}}" }""", cancellationToken);
+        var onlyVersion = await TestTable.RunAsync([newerVersion], ["session", "list"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(sessions.IsError).IsFalse();
+            await Assert.That(sessions.Texts).IsEquivalentTo([$"{Header}\n100\t{table.RevitVersion}\t{Document}", reason]);
+            await Assert.That(onlySession.Texts).IsEquivalentTo([revit.GetWall(875267).Width]);
+            await Assert.That(selectedVersion.IsError).IsTrue();
+            await Assert.That(selectedVersion.Texts).IsEquivalentTo([reason]);
+            await Assert.That(onlyVersion).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"{reason}{Environment.NewLine}"));
+        }
+    }
+
+    [Test]
+    public async Task Sessions_VersionWithoutResponse_ListsOtherVersionAfterTimeLimit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        var openVersion = TestTable.CreateVersion();
+        var silentVersion = TestTable.CreateVersion();
+        var session = new OpenSession { ProcessId = 100, RevitVersion = openVersion, Documents = [] };
+        await using var silentBackground = new TestBackground(silentVersion, new TestSessionTable(static () => new TaskCompletionSource<ListSessionsResult>().Task));
+        await using var background = new TestBackground(openVersion, new TestSessionTable(() => Task.FromResult(new ListSessionsResult { Sessions = [session] })));
+        await using var agent = await TestAgent.ConnectAsync([openVersion, silentVersion], timeProvider, cancellationToken);
+
+        // Act
+        var call = agent.CallForTextsAsync("sessions", "{}", cancellationToken);
+        await background.Served.WaitAsync(cancellationToken);
+        await TestTable.WaitAsync(() =>
+        {
+            timeProvider.Advance(TimeSpan.FromSeconds(10));
+
+            return call.IsCompleted;
+        }, cancellationToken);
+
+        // Assert
+        var sessions = await call;
+        await Assert.That(sessions.IsError).IsFalse();
+        await Assert.That(sessions.Texts).IsEquivalentTo([$"{Header}\n100\t{openVersion}\t", $"Revit {silentVersion}: Revit took more than 10 seconds to respond. Repeat the command, or restart Revit."]);
+    }
+
+    [Test]
+    [Arguments("session list")]
+    [Arguments("session list --json id,revitVersion,documents")]
+    [Arguments("find Brick --limit 5")]
+    [Arguments("get 875267")]
+    [Arguments("get 875267 --session 100")]
+    [Arguments("get 875267 --session 999")]
+    public async Task Run_OneOpenVersion_PrintsOutputOfLimitedProgram(string commandLine, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var limited = await TestTable.RunAsync([table.RevitVersion], commandLine.Split(' '), cancellationToken);
+        var result = await TestTable.RunAsync(["2027-closed", table.RevitVersion, "2026-closed"], commandLine.Split(' '), cancellationToken);
+
+        // Assert
+        await Assert.That(result).IsEqualTo(limited);
+    }
+
+    [Test]
+    public async Task Sessions_ClosedVersions_StartsNoBackgroundProcess(CancellationToken cancellationToken)
+    {
+        // Arrange
+        string[] versions = [TestTable.CreateVersion(), TestTable.CreateVersion()];
+
+        // Act
+        var result = await TestTable.RunAsync(versions, ["session", "list"], cancellationToken);
+
+        // Assert
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));
+        await Assert.That(versions.Where(static version => BackgroundInstance.Exists(BackgroundPipe.CreateName(version)))).IsEmpty();
+    }
+}

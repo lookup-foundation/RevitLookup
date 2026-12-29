@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Cli.Commands;
+using RevitLookup.Cli.Sessions;
 using RevitLookup.Cli.Tests.Scripts;
 using TUnit.Assertions.Enums;
 
@@ -305,7 +306,7 @@ internal sealed class RunCommandTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // Act
-        var command = CommandLine.RunAsync(["run", script.Path, "--commit"], table.RevitVersion, output, error, cancellation.Token);
+        var command = CommandLine.RunAsync(["run", script.Path, "--commit"], new RevitConnector([table.RevitVersion], TimeProvider.System), output, error, cancellation.Token);
         await output.Printed.WaitAsync(cancellationToken);
         await cancellation.CancelAsync();
         var exitCode = await command;
@@ -378,8 +379,8 @@ internal sealed class RunCommandTests
         using var project = new ScriptFile("<Project/>", "Walls.csproj");
 
         // Act
-        var missingFile = await TestTable.RunAsync("2027-closed", ["run", "missing.cs"], cancellationToken);
-        var projectFile = await TestTable.RunAsync("2027-closed", ["run", project.Path], cancellationToken);
+        var missingFile = await TestTable.RunAsync(["2027-closed"], ["run", "missing.cs"], cancellationToken);
+        var projectFile = await TestTable.RunAsync(["2027-closed"], ["run", project.Path], cancellationToken);
 
         // Assert
         using (Assert.Multiple())

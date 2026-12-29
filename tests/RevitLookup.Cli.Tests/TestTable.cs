@@ -97,24 +97,24 @@ internal sealed class TestTable : IDisposable
     /// </returns>
     public Task<CommandResult> RunAsync(string[] arguments, CancellationToken cancellationToken)
     {
-        return RunAsync(RevitVersion, arguments, cancellationToken);
+        return RunAsync([RevitVersion], arguments, cancellationToken);
     }
 
     /// <summary>
     ///     Runs a command in the process of the test.
     /// </summary>
-    /// <param name="revitVersion">The version of Revit, or <see langword="null" /> if the program has no add-in.</param>
+    /// <param name="revitVersions">The versions to which the program is limited.</param>
     /// <param name="arguments">The arguments of the command line.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous command.
     ///     The task result contains the exit code and the output.
     /// </returns>
-    public static async Task<CommandResult> RunAsync(string? revitVersion, string[] arguments, CancellationToken cancellationToken)
+    public static async Task<CommandResult> RunAsync(IReadOnlyList<string> revitVersions, string[] arguments, CancellationToken cancellationToken)
     {
         await using var output = new StringWriter();
         await using var error = new StringWriter();
-        var exitCode = await CommandLine.RunAsync(arguments, revitVersion, output, error, cancellationToken);
+        var exitCode = await CommandLine.RunAsync(arguments, new RevitConnector(revitVersions, System.TimeProvider.System), output, error, cancellationToken);
 
         return new CommandResult(exitCode, output.ToString(), error.ToString());
     }
@@ -128,9 +128,9 @@ internal sealed class TestTable : IDisposable
     /// <returns>A task that represents the asynchronous wait.</returns>
     public static Task WaitForSessionsAsync(string revitVersion, Func<IReadOnlyList<OpenSession>, bool> isExpected, CancellationToken cancellationToken)
     {
-        var connector = new RevitConnector(revitVersion);
+        var connector = new RevitConnector([revitVersion], System.TimeProvider.System);
 
-        return WaitAsync(async () => isExpected(await connector.GetSessionsAsync(cancellationToken)), cancellationToken);
+        return WaitAsync(async () => isExpected((await connector.GetSessionsAsync(cancellationToken))[0].Sessions), cancellationToken);
     }
 
     /// <summary>
