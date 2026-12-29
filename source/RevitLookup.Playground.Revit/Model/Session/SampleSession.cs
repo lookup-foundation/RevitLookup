@@ -283,17 +283,15 @@ internal sealed class SampleSession
         }
 
         duration /= CallCounts.GetValueOrDefault(memberName, 1);
+        var startTime = TimeProvider.GetTimestamp();
         if (duration > TimerResolution)
         {
-            var waitEnd = TimeProvider.GetTimestamp() + (long)(duration.TotalSeconds * TimeProvider.TimestampFrequency);
             var delayTask = Task.Delay(duration, TimeProvider);
-            Volatile.Write(ref _waitEnd, waitEnd);
+            Volatile.Write(ref _waitEnd, startTime + (long)(duration.TotalSeconds * TimeProvider.TimestampFrequency));
             delayTask.Wait();
-
-            return;
         }
 
-        var startTime = TimeProvider.GetTimestamp();
+        // The timer can fire a fraction of a millisecond too early
         var spinWait = new SpinWait();
 
         while (TimeProvider.GetElapsedTime(startTime) < duration)
