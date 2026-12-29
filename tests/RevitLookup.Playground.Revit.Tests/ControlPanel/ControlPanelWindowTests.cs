@@ -694,18 +694,18 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
 
         // Act
         await commands.OpenSelectionCommand.ExecuteAsync(null);
-        var activeView = requests[0].Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests[0].ObjectIds }, CancellationToken.None);
+        var activeView = await requests[0].Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests[0].ObjectIds }, CancellationToken.None);
         ViewModel.Document.SelectNextElementCommand.Execute(null);
         await commands.OpenSelectionCommand.ExecuteAsync(null);
-        var wall = requests[1].Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests[1].ObjectIds }, CancellationToken.None);
+        var wall = await requests[1].Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests[1].ObjectIds }, CancellationToken.None);
         var canCrash = commands.CrashWindowCommand.CanExecute(null);
         await commands.CrashWindowCommand.ExecuteAsync(null);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That((await activeView).Objects.Single().Type).IsEqualTo("Autodesk.Revit.DB.ViewPlan");
-            await Assert.That((await wall).Objects.Single().Type).IsEqualTo("Autodesk.Revit.DB.Wall");
+            await Assert.That(activeView.Objects.Single().Type).IsEqualTo("Autodesk.Revit.DB.ViewPlan");
+            await Assert.That(wall.Objects.Single().Type).IsEqualTo("Autodesk.Revit.DB.Wall");
             await Assert.That(canCrash).IsTrue();
             await Assert.That(commands.ProcessId).IsNull();
             await Assert.That(commands.HasFailed).IsFalse();
