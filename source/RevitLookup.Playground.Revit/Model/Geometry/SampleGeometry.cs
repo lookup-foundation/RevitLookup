@@ -77,7 +77,7 @@ internal static class SampleGeometry
     /// <returns>The point in feet.</returns>
     public static VectorValue CreatePoint(SpacePoint point)
     {
-        return Vector(Round(ToFeet(point.X)), Round(ToFeet(point.Y)), Round(ToFeet(point.Z)));
+        return Vector(ToFeet(Round(point.X)), ToFeet(Round(point.Y)), ToFeet(Round(point.Z)));
     }
 
     /// <summary>
