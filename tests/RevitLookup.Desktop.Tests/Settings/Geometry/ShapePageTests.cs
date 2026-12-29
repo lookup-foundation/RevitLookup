@@ -13,8 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Geometry;
-using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Tests.Geometry;
 using TUnit.Core.Executors;
 
@@ -39,8 +39,8 @@ internal sealed class ShapePageTests
         var options = desktop.GetOptions(kind);
         var sample = options.Sample;
         window.OpenPage(name);
-        var preview = window.FindVisible<ShapeDrawing>().Single();
-        var picture = preview.Picture;
+        var preview = window.FindVisible<GeometryView>().Single();
+        var geometry = preview.Geometry;
 
         // Act
         var slider = window.FindVisible<Slider>().Last();
@@ -50,7 +50,7 @@ internal sealed class ShapePageTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(preview.Picture).IsNotSameReferenceAs(picture);
+            await Assert.That(preview.Geometry).IsNotSameReferenceAs(geometry);
             await Assert.That(isLayoutValid).IsTrue();
             await Assert.That(options.Sample).IsSameReferenceAs(sample);
         }
@@ -59,6 +59,6 @@ internal sealed class ShapePageTests
         window.OpenPage("Geometry");
 
         // Assert
-        await Assert.That(window.FindVisible<ShapeDrawing>().Select(static drawing => drawing.Picture)).Contains(sample);
+        await Assert.That(window.FindVisible<GeometryView>().Select(static view => view.Geometry)).Contains(sample);
     }
 }

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -249,7 +250,9 @@ internal sealed class DetailsContentTests
         var content = DetailsContent.Create(CreateSubject(point), DetailsSupplement.Empty, decimalDigitCount);
 
         // Assert
-        await Assert.That(((PointPicture)content.Picture!).Coordinates.Select(static coordinate => coordinate.Text)).IsEquivalentTo(expectedCoordinates, CollectionOrdering.Matching);
+        var picture = (PointPicture)content.Picture!;
+
+        await Assert.That([picture.XText, picture.YText, picture.ZText]).IsEquivalentTo(expectedCoordinates, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -259,7 +262,7 @@ internal sealed class DetailsContentTests
         var content = Create(CreateMember(CreateVector(x: 30, y: 6.1e-17, z: -1e-8, ProjectUnits.Metric)));
 
         // Assert
-        await Assert.That(((PointPicture)content.Picture!).Coordinates.Select(static coordinate => coordinate.Value)).IsEquivalentTo([30, 0, -1e-8], CollectionOrdering.Matching);
+        await Assert.That(((PointPicture)content.Picture!).Point).IsEqualTo(new Vector3D(30, 0, -1e-8));
     }
 
     [Test]

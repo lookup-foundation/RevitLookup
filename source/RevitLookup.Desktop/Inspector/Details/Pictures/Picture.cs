@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using RevitLookup.Contracts.Inspection;
@@ -20,6 +21,7 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Values;
+using MaterialLayer = LookupFoundation.UI.Avalonia.Inspection.MaterialLayer;
 
 namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 
@@ -51,7 +53,7 @@ internal closed record Picture
     {
         return member.Value switch
         {
-            VectorValue vector when Math.Abs(Math.Sqrt(vector.X * vector.X + vector.Y * vector.Y + vector.Z * vector.Z) - 1) <= CoordinateTolerance => new DirectionPicture { X = vector.X, Y = vector.Y, Z = vector.Z },
+            VectorValue vector when Math.Abs(Math.Sqrt(vector.X * vector.X + vector.Y * vector.Y + vector.Z * vector.Z) - 1) <= CoordinateTolerance => new DirectionPicture(new Vector3D(vector.X, vector.Y, vector.Z)),
             VectorValue { Quantities: { } coordinates } => PointPicture.Create(coordinates, decimalDigitCount),
             ColorValue value when Color.TryParse(value.Hex, out var color) => new ColorPicture(color),
             { } value when member.Options is { Count: > 1 } options && OptionsPicture.Create(options, value) is { } picture => picture,
@@ -74,7 +76,7 @@ internal closed record Picture
             CompoundStructurePreview { Layers.Count: > 0 } structure => LayersPicture.Create(structure, decimalDigitCount),
             RoomBoundaryPreview boundary => BoundaryPicture.Create(boundary),
             ShapePreview shape => ShapePicture.Create(shape, inspectedObject),
-            SheetPreview { WidthMillimeters: > 0, HeightMillimeters: > 0 } sheet => new SheetPicture(sheet),
+            SheetPreview { WidthMillimeters: > 0, HeightMillimeters: > 0 } sheet => SheetPicture.Create(sheet),
             ColorPreview value when Color.TryParse(value.Color, out var color) => new ColorPicture(color),
             ImagePreview image => ImagePicture.Create(image),
             _ => null
@@ -115,23 +117,8 @@ internal sealed record PendingPicture(PreviewKind Kind) : Picture
 /// <summary>
 ///     Represents a unit vector.
 /// </summary>
-internal sealed record DirectionPicture : Picture
-{
-    /// <summary>
-    ///     Gets the first coordinate.
-    /// </summary>
-    public required double X { get; init; }
-
-    /// <summary>
-    ///     Gets the second coordinate.
-    /// </summary>
-    public required double Y { get; init; }
-
-    /// <summary>
-    ///     Gets the third coordinate.
-    /// </summary>
-    public required double Z { get; init; }
-}
+/// <param name="Direction">The vector.</param>
+internal sealed record DirectionPicture(Vector3D Direction) : Picture;
 
 /// <summary>
 ///     Represents a point.
@@ -139,24 +126,24 @@ internal sealed record DirectionPicture : Picture
 internal sealed record PointPicture : Picture
 {
     /// <summary>
-    ///     Gets the first coordinate.
+    ///     Gets the coordinates in the internal unit of Revit. A coordinate is zero within the tolerance of the Revit API.
     /// </summary>
-    public required PointCoordinate X { get; init; }
+    public required Vector3D Point { get; init; }
 
     /// <summary>
-    ///     Gets the second coordinate.
+    ///     Gets the first coordinate with its unit in the selected units.
     /// </summary>
-    public required PointCoordinate Y { get; init; }
+    public required string XText { get; init; }
 
     /// <summary>
-    ///     Gets the third coordinate.
+    ///     Gets the second coordinate with its unit in the selected units.
     /// </summary>
-    public required PointCoordinate Z { get; init; }
+    public required string YText { get; init; }
 
     /// <summary>
-    ///     Gets the three coordinates.
+    ///     Gets the third coordinate with its unit in the selected units.
     /// </summary>
-    public IReadOnlyList<PointCoordinate> Coordinates => [X, Y, Z];
+    public required string ZText { get; init; }
 
     /// <summary>
     ///     Creates a <see cref="PointPicture" /> from the coordinates of a point.
@@ -166,18 +153,19 @@ internal sealed record PointPicture : Picture
     /// <returns>The <see cref="PointPicture" />.</returns>
     public static PointPicture Create(IReadOnlyList<QuantityValue> coordinates, int? decimalDigitCount)
     {
-        return new PointPicture { X = CreateCoordinate(coordinates[0]), Y = CreateCoordinate(coordinates[1]), Z = CreateCoordinate(coordinates[2]) };
+        return new PointPicture
+        {
+            Point = new Vector3D(GetNumber(coordinates[0]), GetNumber(coordinates[1]), GetNumber(coordinates[2])),
+            XText = GetText(coordinates[0]),
+            YText = GetText(coordinates[1]),
+            ZText = GetText(coordinates[2])
+        };
 
-        PointCoordinate CreateCoordinate(QuantityValue coordinate) => new(Math.Abs(coordinate.InternalValue) <= CoordinateTolerance ? 0 : coordinate.InternalValue, NumberText.Round(coordinate, coordinate.Text, decimalDigitCount));
+        static double GetNumber(QuantityValue coordinate) => Math.Abs(coordinate.InternalValue) <= CoordinateTolerance ? 0 : coordinate.InternalValue;
+
+        string GetText(QuantityValue coordinate) => NumberText.Round(coordinate, coordinate.Text, decimalDigitCount);
     }
 }
-
-/// <summary>
-///     Represents a coordinate of a point.
-/// </summary>
-/// <param name="Value">The number in the internal unit of Revit, or zero within the tolerance of the Revit API.</param>
-/// <param name="Text">The number with its unit in the selected units.</param>
-internal readonly record struct PointCoordinate(double Value, string Text);
 
 /// <summary>
 ///     Represents a color.
@@ -207,6 +195,11 @@ internal sealed record LayersPicture : Picture
     public required IReadOnlyList<LayerItem> Layers { get; init; }
 
     /// <summary>
+    ///     Gets the thickness and the color of each layer for the cross section.
+    /// </summary>
+    public required IReadOnlyList<MaterialLayer> CrossSection { get; init; }
+
+    /// <summary>
     ///     Gets the thickness of all layers with its unit.
     /// </summary>
     public required string Thickness { get; init; }
@@ -219,9 +212,12 @@ internal sealed record LayersPicture : Picture
     /// <returns>The <see cref="LayersPicture" />.</returns>
     public static LayersPicture Create(CompoundStructurePreview structure, int? decimalDigitCount)
     {
+        var layers = structure.Layers.Select(layer => LayerItem.Create(layer, decimalDigitCount)).ToArray();
+
         return new LayersPicture
         {
-            Layers = structure.Layers.Select(layer => LayerItem.Create(layer, decimalDigitCount)).ToArray(),
+            Layers = layers,
+            CrossSection = structure.Layers.Zip(layers, static (layer, item) => new MaterialLayer(layer.WidthMillimeters, item.Color)).ToArray(),
             Thickness = NumberText.Round(structure.Width, structure.Width.Text, decimalDigitCount)
         };
     }
@@ -230,8 +226,22 @@ internal sealed record LayersPicture : Picture
 /// <summary>
 ///     Represents a sheet and the views on it.
 /// </summary>
-/// <param name="Sheet">The size of the sheet and the places of the views.</param>
-internal sealed record SheetPicture(SheetPreview Sheet) : Picture;
+/// <param name="Size">The size of the sheet in millimeters.</param>
+/// <param name="Viewports">The places of the views in millimeters. The origin is the bottom left corner of the sheet.</param>
+internal sealed record SheetPicture(Size Size, IReadOnlyList<Rect> Viewports) : Picture
+{
+    /// <summary>
+    ///     Creates a <see cref="SheetPicture" /> from the data of a descriptor.
+    /// </summary>
+    /// <param name="preview">The size of the sheet and the places of the views.</param>
+    /// <returns>The <see cref="SheetPicture" />.</returns>
+    public static SheetPicture Create(SheetPreview preview)
+    {
+        var viewports = preview.Viewports.Select(static viewport => new Rect(viewport.XMillimeters, viewport.YMillimeters, viewport.WidthMillimeters, viewport.HeightMillimeters)).ToArray();
+
+        return new SheetPicture(new Size(preview.WidthMillimeters, preview.HeightMillimeters), viewports);
+    }
+}
 
 /// <summary>
 ///     Represents the pixels of an image.

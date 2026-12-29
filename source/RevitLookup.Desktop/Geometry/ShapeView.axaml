@@ -3,17 +3,17 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
+    xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
-    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="geometry:ShapeViewModel">
 
     <StackPanel Spacing="8">
         <Border Classes="picture" Height="208">
-            <pictures:ShapeDrawing
+            <inspection:GeometryView
                 AutomationProperties.Name="Geometry"
-                Picture="{Binding Picture}"
-                ShapeStyle="{Binding Options.Style}" />
+                geometry:ShapeAppearance.Style="{Binding Options.Style}"
+                Geometry="{Binding Picture.Geometry}" />
         </Border>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
             <ToggleButton

@@ -3,8 +3,9 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:geometry="using:RevitLookup.Desktop.Settings.Geometry"
-    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
+    xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:settings="using:RevitLookup.Desktop.Settings"
+    xmlns:shapes="using:RevitLookup.Desktop.Geometry"
     x:DataType="geometry:GeometryPageViewModel">
 
     <StackPanel>
@@ -36,7 +37,7 @@
                                 Height="128"
                                 Background="{DynamicResource SettingsGroupFillBrush}"
                                 BorderThickness="0">
-                                <pictures:ShapeDrawing Picture="{Binding Options.Sample}" ShapeStyle="{Binding Options.Style}" />
+                                <inspection:GeometryView shapes:ShapeAppearance.Style="{Binding Options.Style}" Geometry="{Binding Options.Sample}" />
                             </Border>
                             <TextBlock
                                 Margin="0,0,0,8"

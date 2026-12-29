@@ -14,74 +14,38 @@
 
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using RevitLookup.Desktop.Inspector.Details.Pictures;
 
-namespace RevitLookup.Desktop.Tests.Inspector.Details.Pictures;
+namespace RevitLookup.Desktop.Tests;
 
 /// <summary>
-///     Contains extension members to read the pixels of a <see cref="PictureDrawing" />.
+///     Contains extension members to read the pixels of a <see cref="Control" /> and a <see cref="Bitmap" />.
 /// </summary>
-internal static class DrawingExtensions
+internal static class PixelExtensions
 {
     /// <summary>
-    ///     Defines extensions for <see cref="PictureDrawing" />.
+    ///     Defines extensions for <see cref="Control" />.
     /// </summary>
-    /// <param name="drawing">The drawing outside a window.</param>
-    extension(PictureDrawing drawing)
+    /// <param name="control">The control outside a window.</param>
+    extension(Control control)
     {
         /// <summary>
-        ///     Draws the picture and reads its pixels.
+        ///     Draws the control and reads its pixels.
         /// </summary>
-        /// <param name="size">The size of the drawing.</param>
+        /// <param name="size">The size of the control.</param>
         /// <returns>The colors of the rows from top to bottom.</returns>
         public Color[] ReadPixels(PixelSize size)
         {
-            drawing.Measure(size.ToSize(1));
-            drawing.Arrange(new Rect(size.ToSize(1)));
+            control.Measure(size.ToSize(1));
+            control.Arrange(new Rect(size.ToSize(1)));
 
             using var bitmap = new RenderTargetBitmap(size);
-            bitmap.Render(drawing);
+            bitmap.Render(control);
 
             return bitmap.ReadPixels();
-        }
-
-        /// <summary>
-        ///     Draws the picture and counts its separate shapes.
-        /// </summary>
-        /// <param name="size">The size of the drawing.</param>
-        /// <returns>The number of the groups of adjacent pixels.</returns>
-        public int CountRegions(PixelSize size)
-        {
-            var colors = drawing.ReadPixels(size);
-            var pixels = Enumerable.Range(0, colors.Length).Where(index => colors[index].A > 0).Select(index => (X: index % size.Width, Y: index / size.Width)).ToHashSet();
-            var regionCount = 0;
-
-            while (pixels.Count > 0)
-            {
-                var region = new Stack<(int X, int Y)>([pixels.First()]);
-                regionCount++;
-
-                while (region.TryPop(out var pixel))
-                {
-                    if (!pixels.Remove(pixel))
-                    {
-                        continue;
-                    }
-
-                    for (var x = pixel.X - 1; x <= pixel.X + 1; x++)
-                    {
-                        for (var y = pixel.Y - 1; y <= pixel.Y + 1; y++)
-                        {
-                            region.Push((x, y));
-                        }
-                    }
-                }
-            }
-
-            return regionCount;
         }
     }
 

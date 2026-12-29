@@ -14,9 +14,9 @@
 
 using Avalonia.Media;
 using LookupFoundation.UI.Avalonia.Icons;
+using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Previews;
-using RevitLookup.Desktop.Inspector.Details.Pictures;
 
 namespace RevitLookup.Desktop.Geometry.Options;
 
@@ -25,11 +25,7 @@ namespace RevitLookup.Desktop.Geometry.Options;
 /// </summary>
 internal sealed record ShapeDefinition
 {
-    /// <summary>
-    ///     The default color of the arrows.
-    /// </summary>
-    public static readonly Color ArrowColor = Color.FromRgb(0xFF, 0x59, 0x1E);
-
+    private static readonly Color Orange = Color.FromRgb(0xFF, 0x59, 0x1E);
     private static readonly Color Blue = Color.FromRgb(0x1E, 0x90, 0xFF);
     private static readonly Color DarkBlue = Color.FromRgb(0x1E, 0x51, 0xFF);
     private static readonly Color LightBlue = Color.FromRgb(0x1E, 0xE3, 0xFF);
@@ -48,7 +44,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Edges, "Edges", DarkBlue),
-                new PartDefinition(ShapePart.Axes, "Axes", ArrowColor)
+                new PartDefinition(ShapePart.Axes, "Axes", Orange)
             ],
             Sizes = [SizeDefinition.Transparency with { DefaultValue = 60 }],
             Sample = ShapeSamples.Box,
@@ -64,7 +60,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue),
-                new PartDefinition(ShapePart.Normals, "Normal", ArrowColor)
+                new PartDefinition(ShapePart.Normals, "Normal", Orange)
             ],
             Sizes =
             [
@@ -84,7 +80,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue),
-                new PartDefinition(ShapePart.Normals, "Normals", ArrowColor)
+                new PartDefinition(ShapePart.Normals, "Normals", Orange)
             ],
             Sizes =
             [
@@ -123,7 +119,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Curve, "Curve", DarkBlue),
-                new PartDefinition(ShapePart.Direction, "Direction", ArrowColor)
+                new PartDefinition(ShapePart.Direction, "Direction", Orange)
             ],
             Sizes =
             [
@@ -143,7 +139,7 @@ internal sealed record ShapeDefinition
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Curve, "Curves", DarkBlue),
-                new PartDefinition(ShapePart.Direction, "Direction", ArrowColor)
+                new PartDefinition(ShapePart.Direction, "Direction", Orange)
             ],
             Sizes =
             [
@@ -228,16 +224,22 @@ internal sealed record ShapeDefinition
     }
 
     /// <summary>
-    ///     Creates the picture of the example with the sizes.
+    ///     Creates the geometry of the example with the sizes.
     /// </summary>
     /// <param name="settings">The settings of the kind.</param>
-    /// <returns>The picture. Its scale is equal for each value of a size.</returns>
-    public ShapePicture? CreatePreview(ShapeSettings settings)
+    /// <returns>The geometry.</returns>
+    public Geometry3D? CreatePreview(ShapeSettings settings)
     {
-        var style = CreateStyle(settings, static (size, settings) => size.GetPreviewValue(settings));
-        var largestStyle = CreateStyle(settings, static (size, _) => size.Maximum);
+        return Sample.CreateGeometry(CreateStyle(settings, static (size, settings) => size.GetPreviewValue(settings)));
+    }
 
-        return ShapePicture.Create(Sample, style, largestStyle);
+    /// <summary>
+    ///     Creates the geometry of the example with the largest sizes.
+    /// </summary>
+    /// <returns>The geometry.</returns>
+    public Geometry3D? CreatePreviewFrame()
+    {
+        return Sample.CreateGeometry(CreateStyle(new ShapeSettings(), static (size, _) => size.Maximum));
     }
 
     private ShapeStyle CreateStyle(ShapeSettings settings, Func<SizeDefinition, ShapeSettings, double> readSize)

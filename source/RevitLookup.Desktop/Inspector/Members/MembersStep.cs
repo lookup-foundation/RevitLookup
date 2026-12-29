@@ -196,7 +196,7 @@ internal sealed partial class MembersStep : InspectorStep
         // The request of the visible rows also contains the fast rows of the queue
         _memberReader.SetQueue(_memberReader.Sort(members.Where(member => member.IsUnread && CanRead(member))).ToArray());
 
-        Show([.. CreateItemRows(), .. CreateRows(members)]);
+        Show([.. CreateRows(members), .. CreateItemRows()]);
         MeasureNames(members.Select(member => member.Name));
         OnPropertyChanged(nameof(SearchPrompt));
 
@@ -651,12 +651,13 @@ internal sealed partial class MembersStep : InspectorStep
     private async Task LoadMembersAsync(CancellationToken cancellationToken)
     {
         var members = await _objectReader.GetMembersAsync(_objectId, cancellationToken);
+        ShowMembers(members);
+
         if (members.Any(member => member.IsEnumerator))
         {
             await LoadItemsAsync(cancellationToken);
+            Arrange();
         }
-
-        ShowMembers(members);
 
         if (SelectedRow is ItemRow)
         {
@@ -664,7 +665,6 @@ internal sealed partial class MembersStep : InspectorStep
         }
     }
 
-    // The items precede the members, and the members would move down if they appeared first
     private async Task LoadItemsAsync(CancellationToken cancellationToken)
     {
         try

@@ -424,6 +424,42 @@ internal sealed class ObjectReplacementTests
     }
 
     [Test]
+    public async Task Open_ObjectWithSlowItems_ShowsMembersFirst(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var previousStep = window.Inspector.CurrentStep!;
+        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
+
+        // Act
+        desktop.Addin.Session.RequestWindow([new ItemSource(() => desktop.Walls)]);
+        await window.WaitAsync(() =>
+        {
+            _timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+
+            return window.Inspector.CurrentStep is { Rows.Count: > 0 } step && step != previousStep;
+        }, cancellationToken);
+        var step = window.Inspector.CurrentStep!;
+        var firstRows = step.Rows;
+        await window.WaitAsync(() =>
+        {
+            _timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+
+            return GetItems(step).Length > 0;
+        }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(firstRows.OfType<MemberRow>()).IsNotEmpty();
+            await Assert.That(firstRows.OfType<ItemRow>()).IsEmpty();
+            await Assert.That(step.Rows.Take(firstRows.Count).Select(row => row.Name)).IsEquivalentTo(firstRows.Select(row => row.Name), CollectionOrdering.Matching);
+            await Assert.That(GetItems(step)).Count().IsEqualTo(desktop.Walls.Count);
+        }
+    }
+
+    [Test]
     [Arguments(2)]
     [Arguments(5)]
     public async Task Refresh_CollectionWithOtherCount_ShowsNoEmptyRow(int nextCount, CancellationToken cancellationToken)

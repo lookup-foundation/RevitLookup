@@ -45,7 +45,7 @@ internal static class ShapeFacts
             (PreviewKind.RoomBoundary, null) => CreatePending("Area", "Segments"),
             (PreviewKind.Sheet, null) => CreatePending("Size", "Views"),
             (_, { Preview: ShapePreview { Size: { Count: > 0 } size } }) => [CreateSize("Bounding box", size, decimalDigitCount)],
-            (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [MemberFacts.CreateQuantity("Area", preview.Area, decimalDigitCount), CreateCount("Segments", boundary.Segments.Count)],
+            (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [MemberFacts.CreateQuantity("Area", preview.Area, decimalDigitCount), CreateCount("Segments", boundary.Loops.Sum(static loop => loop.Segments.Count))],
             (_, { Preview: SheetPreview sheet }) => [CreateSize("Size", [sheet.Width, sheet.Height], decimalDigitCount), CreateCount("Views", sheet.Viewports.Count)],
             _ => []
         };

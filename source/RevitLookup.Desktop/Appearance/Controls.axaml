@@ -1,7 +1,6 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
     xmlns:ui="https://github.com/lookup-foundation">
 
     <Design.PreviewWith>
@@ -60,12 +59,6 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
         <Setter Property="ClipToBounds" Value="True" />
-    </Style>
-
-    <Style Selector=":is(pictures|PictureDrawing)">
-        <Setter Property="AccentBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-        <Setter Property="LabelBrush" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        <Setter Property="LineBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
 
     <!-- Each segment is as wide as the longest one. A stretched control divides its width equally. -->

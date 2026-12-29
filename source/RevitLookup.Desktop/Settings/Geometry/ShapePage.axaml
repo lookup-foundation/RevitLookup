@@ -3,8 +3,9 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:geometry="using:RevitLookup.Desktop.Settings.Geometry"
+    xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
-    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
+    xmlns:shapes="using:RevitLookup.Desktop.Geometry"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="geometry:ShapePageViewModel">
 
@@ -16,10 +17,11 @@
                 Height="200"
                 Background="{DynamicResource SettingsGroupFillBrush}"
                 BorderThickness="0">
-                <pictures:ShapeDrawing
+                <inspection:GeometryView
                     AutomationProperties.Name="Preview"
-                    Picture="{Binding Options.Preview}"
-                    ShapeStyle="{Binding Options.Style}" />
+                    shapes:ShapeAppearance.Style="{Binding Options.Style}"
+                    Frame="{Binding Options.PreviewFrame}"
+                    Geometry="{Binding Options.Preview}" />
             </Border>
         </StackPanel>
 
