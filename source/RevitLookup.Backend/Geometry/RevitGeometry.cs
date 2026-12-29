@@ -29,7 +29,7 @@ namespace RevitLookup.Backend.Geometry;
 /// <remarks>Only the Revit thread reads and changes the list of the shapes.</remarks>
 internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable where TDocument : class
 {
-    private readonly ILogger<RevitGeometry<TDocument>> _logger;
+    private readonly ILogger _logger;
     private readonly OpenObjects<TDocument> _objects;
     private readonly List<ObjectShape> _shapes = [];
     private readonly IRevitViews<TDocument> _views;
@@ -42,7 +42,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
     /// <param name="objects">The objects that the client opened.</param>
     /// <param name="views">The views of Revit.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public RevitGeometry(OpenObjects<TDocument> objects, IRevitViews<TDocument> views, ILogger<RevitGeometry<TDocument>> logger)
+    public RevitGeometry(OpenObjects<TDocument> objects, IRevitViews<TDocument> views, ILogger logger)
     {
         _objects = objects;
         _views = views;

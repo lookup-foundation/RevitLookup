@@ -61,7 +61,7 @@ public class RecordEventBenchmarks
     public async Task SubscribeAsync()
     {
         _objects = new OpenObjects<SampleDocument>(_queue, new SampleModel(new SampleDocument()));
-        _events = new RevitEvents<SampleDocument>(_objects, _sender, new AddinCallFinder(typeof(RecordedEvent).Assembly), TimeProvider.System);
+        _events = new RevitEvents<SampleDocument>(_objects, _sender, new AddinCallFinder(typeof(RecordedEvent).Assembly).FindCaller, TimeProvider.System);
         _events.Raised += (_, recordedEvent) => _objects.Registry.Release([recordedEvent.ObjectId]);
         var result = await _events.GetNamesAsync(CancellationToken.None);
         await _events.SubscribeAsync(new SubscribeRequest { Names = result.Names }, CancellationToken.None);
@@ -122,7 +122,7 @@ internal sealed class SampleEventSender : IRevitEventSenders
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<Type> Types { get; } = [typeof(SampleEventSender)];
+    public IReadOnlyList<RevitEvent> Events { get; } = [..RevitEvent.GetEvents(typeof(SampleEventSender))];
 
     /// <inheritdoc />
     public IReadOnlyList<object> Current => [this];

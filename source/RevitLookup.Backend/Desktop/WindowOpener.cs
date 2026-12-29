@@ -34,7 +34,7 @@ namespace RevitLookup.Backend.Desktop;
 /// <param name="selection">The selection in the window of Revit.</param>
 /// <param name="logger">The logger of the failures.</param>
 /// <remarks>
-///     <para>Only the Revit thread calls the methods. The task of a method runs on the thread pool and completes after the request to the window.</para>
+///     <para>Only the Revit thread calls a method that doesn't state another thread in its remarks. The task of a method runs on the thread pool and completes after the request to the window.</para>
 ///     <para>If an object is deleted before the window process is ready, the window opens with its last content.</para>
 /// </remarks>
 internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IRevitModel<TDocument> model, IRevitElements<TDocument> elements, IRevitSelection<TDocument> selection, ILogger logger) where TDocument : class
@@ -115,7 +115,13 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
         });
     }
 
-    private Task OpenAsync(IEnumerable<InspectedSource<TDocument>>? sources)
+    /// <summary>
+    ///     Opens objects.
+    /// </summary>
+    /// <param name="sources">The objects, or <see langword="null" /> for the last content of the window. The Revit thread enumerates them in the steps of the request.</param>
+    /// <returns>A task that represents the asynchronous open operation.</returns>
+    /// <remarks>Any thread can call the method.</remarks>
+    public Task OpenAsync(IEnumerable<InspectedSource<TDocument>>? sources)
     {
         return Task.Run(() => RequestWindowAsync(sources));
     }
