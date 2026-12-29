@@ -41,6 +41,9 @@ internal sealed class WindowResizeTests
     private const int MaxWidth = 1400;
     private const int MinHeight = 560;
     private const int MaxHeight = 900;
+
+    // A prime number, so the sizes have each remainder of the division by the number of columns that share the width
+    private const int SizeStep = 7;
     private const double Tolerance = 0.001;
     private readonly FakeTimeProvider _timeProvider = new();
 
@@ -99,7 +102,7 @@ internal sealed class WindowResizeTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await RequestWindowAsync(desktop, content, cancellationToken);
-        var widths = Enumerable.Range(MinWidth, MaxWidth - MinWidth + 1).ToArray();
+        var widths = Enumerable.Sequence(MinWidth, MaxWidth, SizeStep).ToArray();
 
         // Act
         var growth = widths.ToDictionary(width => width, width => ReadLayout(window, width, MinHeight));
@@ -117,7 +120,7 @@ internal sealed class WindowResizeTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await RequestWindowAsync(desktop, content, cancellationToken);
-        var heights = Enumerable.Range(MinHeight, MaxHeight - MinHeight + 1).ToArray();
+        var heights = Enumerable.Sequence(MinHeight, MaxHeight, SizeStep).ToArray();
 
         // Act
         var growth = heights.ToDictionary(height => height, height => ReadLayout(window, MinWidth, height));
