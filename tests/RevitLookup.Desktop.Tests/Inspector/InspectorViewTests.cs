@@ -894,6 +894,22 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
+    public async Task Search_CollectionWithExplicitEnumerator_ShowsItems(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        await window.SearchAsync("Commands", cancellationToken);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any(static item => !item.IsUnread), cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep!.Rows[0].Name).IsEqualTo("Items");
+    }
+
+    [Test]
     public async Task Open_ItemOfObject_AddsItToPath(CancellationToken cancellationToken)
     {
         // Arrange

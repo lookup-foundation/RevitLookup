@@ -70,8 +70,11 @@ internal static class InspectedMemberExtensions
         /// <summary>
         ///     Gets a value indicating whether the member returns the enumerator of the object.
         /// </summary>
-        /// <remarks>The <c>foreach</c> statement of C# recognizes a collection by the same method.</remarks>
-        public bool IsEnumerator => member is { Kind: MemberKind.Method, Name: nameof(IEnumerable.GetEnumerator), HasParameters: false };
+        /// <remarks>
+        ///     The <c>foreach</c> statement of C# recognizes a collection by the same method.
+        ///     An explicit implementation has the name of the interface before the name of the method.
+        /// </remarks>
+        public bool IsEnumerator => member is { Kind: MemberKind.Method, HasParameters: false } && (member.Name is nameof(IEnumerable.GetEnumerator) || member.Name.EndsWith($".{nameof(IEnumerable.GetEnumerator)}", StringComparison.Ordinal));
 
         /// <summary>
         ///     Gets a value indicating whether the member has parameters.
