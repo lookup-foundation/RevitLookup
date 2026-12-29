@@ -313,6 +313,12 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
+    public bool CanParseArgument(Type type)
+    {
+        return RevitArguments.CanParse(type);
+    }
+
+    /// <inheritdoc />
     public object? ParseArgument(string text, Type type, Document? document)
     {
         return RevitArguments.Parse(text, type, document);

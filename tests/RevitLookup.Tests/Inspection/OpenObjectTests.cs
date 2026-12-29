@@ -266,6 +266,39 @@ internal sealed class OpenObjectTests : IDisposable
     }
 
     [Test]
+    [Arguments("DescribeSchedule", new[] { "null", "Sunday" })]
+    [Arguments("DescribeVisits", new[] { "null", "Sunday" })]
+    [Arguments("TryMeasure", new[] { "none", "none" })]
+    [Arguments("GetField", new[] { "none" })]
+    public async Task GetMembers_Method_StatesTheAcceptedNames(string methodName, string[] expectedNames, CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42 });
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var result = await _client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter { IncludeUnsupported = true } }, cancellationToken);
+
+        // Assert
+        var method = result.Members.Single(member => member.Name == methodName);
+        await Assert.That(method.Parameters!.Select(static parameter => parameter.Options is null ? "null" : parameter.Options.FirstOrDefault("none"))).IsEquivalentTo(expectedNames, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task GetMembers_DerivedClass_StartsWithTheBaseClasses(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42 });
+        var wall = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var result = await _client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter { IncludeFields = true, IncludePrivateMembers = true } }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Members.Select(static member => member.DeclaringType).Distinct()).IsEquivalentTo([typeof(SampleElement).FullName!, typeof(SampleWall).FullName!], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task GetMembers_Filter_SelectsTheKindsOfMembers(CancellationToken cancellationToken)
     {
         // Arrange

@@ -38,6 +38,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
 
     private static readonly string[] ChangingVerbs = ["Change", "Clear", "Close", "Convert", "Create", "Delete", "Disable", "Duplicate", "Enable", "Flip", "Load", "Regenerate", "Reload", "Remove", "Reset", "Rotate", "Save", "Unload"];
 
+    private readonly ArgumentTypes _argumentTypes = new(catalog);
     private readonly Dictionary<string, ObjectMember[]> _members = [];
     private readonly Lock _lock = new();
 
@@ -159,7 +160,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
 
     private MemberParameter CreateParameter(ApiParameter parameter)
     {
-        return new MemberParameter { Name = parameter.Name, Type = parameter.Type, DefaultValue = parameter.DefaultValue, Options = catalog.GetEnumerationNames(parameter.Type) };
+        return new MemberParameter { Name = parameter.Name, Type = parameter.Type, DefaultValue = parameter.DefaultValue, Options = _argumentTypes.GetOptions(parameter) };
     }
 
     private static MemberAttribute[]? GetAttributes(ApiMember member)
@@ -179,6 +180,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
         {
             _ when DisabledMembers.Contains(member.Name) => MemberState.Disabled,
             { Parameters.Count: > 0 } when !ResolvedMembers.Contains(member.Name) => MemberState.ArgumentsRequired,
+            _ when DescriptorExtensions.HasParameters(member) => MemberState.ArgumentsRequired,
             _ when HasEffect(member) => MemberState.Deferred,
             _ => MemberState.Pending
         };

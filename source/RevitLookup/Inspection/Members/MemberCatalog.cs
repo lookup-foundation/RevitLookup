@@ -28,8 +28,9 @@ namespace RevitLookup.Inspection.Members;
 /// <summary>
 ///     Represents the declared members of the types that a client opened.
 /// </summary>
+/// <param name="canParseArgument">The function that checks whether a text describes a value of the type of a parameter.</param>
 /// <remarks>Any thread can call the methods.</remarks>
-internal sealed class MemberCatalog
+internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
 {
     private readonly ConcurrentDictionary<MemberInfo, InspectedMember> _declarations = new();
     private readonly ConcurrentDictionary<ObjectType, IReadOnlyList<InspectedMember>> _declaredMembers = new();
@@ -187,7 +188,7 @@ internal sealed class MemberCatalog
         return hierarchy.ElementAtOrDefault(member.Depth + hierarchy.Count - 1);
     }
 
-    private static InspectedMember CreateDeclaration(MemberInfo member)
+    private InspectedMember CreateDeclaration(MemberInfo member)
     {
         var valueType = member.GetValueType();
         var parameters = member.GetMemberParameters();
@@ -222,15 +223,23 @@ internal sealed class MemberCatalog
         };
     }
 
-    private static MemberParameter CreateParameter(ParameterInfo parameter)
+    private MemberParameter CreateParameter(ParameterInfo parameter)
     {
         return new MemberParameter
         {
             Name = parameter.Name ?? string.Empty,
             Type = parameter.ParameterType.ToString(),
             DefaultValue = parameter.HasDefaultValue ? ValueText.Format(parameter.DefaultValue) : null,
-            Options = GetOptions(parameter.ParameterType)
+            Options = GetOptions(parameter)
         };
+    }
+
+    private IReadOnlyList<string>? GetOptions(ParameterInfo parameter)
+    {
+        // A call can't select the type arguments of a generic method
+        var canParse = canParseArgument(parameter.ParameterType) && parameter.Member is not MethodInfo { IsGenericMethodDefinition: true };
+
+        return canParse ? GetOptions(ArgumentCollection.FindItemType(parameter.ParameterType) ?? Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType) : [];
     }
 
     private static IReadOnlyList<string>? GetOptions(Type type)

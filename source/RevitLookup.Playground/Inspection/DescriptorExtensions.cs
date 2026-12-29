@@ -26,6 +26,12 @@ internal static class DescriptorExtensions
     private const string ElementIds = "System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId]";
     private const string References = "System.Collections.Generic.IList`1[Autodesk.Revit.DB.Reference]";
     private const string Double = "System.Double";
+
+    /// <summary>
+    ///     The type of an extension with parameters. A descriptor doesn't state the type of its value.
+    /// </summary>
+    private const string Unknown = "System.Object";
+
     private const string Void = "System.Void";
 
     private static readonly Dictionary<string, ApiMember[]> Extensions = new()
@@ -44,11 +50,21 @@ internal static class DescriptorExtensions
         ["Autodesk.Revit.DB.HostObject"] = [Create("GetBottomFaces", References), Create("GetSideFaces", References), Create("GetTopFaces", References)],
         ["Autodesk.Revit.DB.Wall"] = [Create("AllowJoinAtEnd", Void), Create("DisallowJoinAtEnd", Void), Create("IsJoinAllowedAtEnd", Boolean)],
         ["Autodesk.Revit.DB.WallType"] = [Create("IsWallTypeValidForFaceWall", Boolean)],
-        ["Autodesk.Revit.DB.FamilyInstance"] = [Create("CanFlipFramingEnds", Boolean), Create("IsAdaptiveComponentInstance", Boolean), Create("IsMassFamilyInstance", Boolean)],
+        ["Autodesk.Revit.DB.FamilyInstance"] = [Create("AllowFramingJoinAtEnd", Unknown), Create("CanFlipFramingEnds", Boolean), Create("IsAdaptiveComponentInstance", Boolean), Create("IsMassFamilyInstance", Boolean)],
         ["Autodesk.Revit.DB.Category"] = [Create("GetElements", "System.Collections.Generic.IList`1[Autodesk.Revit.DB.Element]")],
         ["Autodesk.Revit.DB.ExtensibleStorage.Schema"] = [Create("GetElements", "System.Collections.Generic.IList`1[Autodesk.Revit.DB.Element]")],
         ["Autodesk.Revit.DB.BoundingBoxXYZ"] = [Create("Centroid", "Autodesk.Revit.DB.XYZ"), Create("Volume", Double)]
     };
+
+    /// <summary>
+    ///     Determines whether a member is an extension with parameters.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns><see langword="true" /> if the extension has parameters; otherwise, <see langword="false" />.</returns>
+    public static bool HasParameters(ApiMember member)
+    {
+        return member is { Kind: MemberKind.Extension, ReturnType: Unknown };
+    }
 
     /// <summary>
     ///     Finds the members that the descriptor of a class adds.

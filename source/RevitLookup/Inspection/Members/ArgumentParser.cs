@@ -26,6 +26,19 @@ namespace RevitLookup.Inspection.Members;
 internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) where TDocument : class
 {
     /// <summary>
+    ///     Checks whether a text describes a value of a type.
+    /// </summary>
+    /// <param name="type">The type of the parameter.</param>
+    /// <returns><see langword="true" /> if a method converts a text to a value of the type; otherwise, <see langword="false" />.</returns>
+    public bool CanParse(Type type)
+    {
+        var valueType = Nullable.GetUnderlyingType(type) ?? type;
+        var itemType = ArgumentCollection.FindItemType(valueType) ?? valueType;
+
+        return valueType == typeof(TDocument) || itemType == typeof(Guid) || Type.GetTypeCode(itemType) is not (TypeCode.Object or TypeCode.DBNull) || model.CanParseArgument(itemType);
+    }
+
+    /// <summary>
     ///     Converts the text of an argument.
     /// </summary>
     /// <param name="text">The text.</param>
@@ -57,6 +70,7 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
     /// <remarks>
     ///     An empty text selects the document of the object for the type <typeparamref name="TDocument" />.
     ///     The text <c>null</c> selects <see langword="null" /> for each nullable type other than <see cref="string" />.
+    ///     A comma separates the items of a collection, for example <c>1001, 1002</c>. An item with commas has parentheses, for example <c>(0, 0, 1), (1, 0, 0)</c>.
     /// </remarks>
     public bool TryParse(string text, Type type, TDocument? document, out object? value)
     {
@@ -69,9 +83,37 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
             return true;
         }
 
-        value = valueType == typeof(TDocument) ? FindDocument(text, document) : Parse(text, valueType) ?? model.ParseArgument(text, valueType, document);
+        value = valueType switch
+        {
+            _ when valueType == typeof(TDocument) => FindDocument(text, document),
+            _ when ArgumentCollection.FindItemType(valueType) is { } itemType => ParseCollection(text, valueType, itemType, document),
+            _ => ParseItem(text, valueType, document)
+        };
 
         return value is not null;
+    }
+
+    private object? ParseCollection(string text, Type type, Type itemType, TDocument? document)
+    {
+        var texts = ArgumentCollection.Split(text);
+        var items = Array.CreateInstance(itemType, texts.Count);
+
+        for (var i = 0; i < texts.Count; i++)
+        {
+            if (ParseItem(texts[i], itemType, document) is not { } item)
+            {
+                return null;
+            }
+
+            items.SetValue(item, i);
+        }
+
+        return ArgumentCollection.Create(type, items);
+    }
+
+    private object? ParseItem(string text, Type type, TDocument? document)
+    {
+        return Parse(text, type) ?? model.ParseArgument(text, type, document);
     }
 
     private TDocument? FindDocument(string text, TDocument? document)

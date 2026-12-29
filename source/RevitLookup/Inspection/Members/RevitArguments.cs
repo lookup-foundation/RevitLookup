@@ -24,9 +24,19 @@ namespace RevitLookup.Inspection.Members;
 internal static class RevitArguments
 {
     /// <summary>
+    ///     Checks whether a text describes a value of a type.
+    /// </summary>
+    /// <param name="type">The type of the parameter.</param>
+    /// <returns><see langword="true" /> if <see cref="Parse" /> converts a text to a value of the type; otherwise, <see langword="false" />.</returns>
+    public static bool CanParse(Type type)
+    {
+        return type == typeof(ElementId) || type == typeof(ForgeTypeId) || type == typeof(XYZ) || type == typeof(UV) || type == typeof(Category) || typeof(Element).IsAssignableFrom(type);
+    }
+
+    /// <summary>
     ///     Converts the text of an argument.
     /// </summary>
-    /// <param name="text">The ID or the unique ID of an element, the identifier of a <see cref="ForgeTypeId" />, or the coordinates with commas between them.</param>
+    /// <param name="text">The ID or the unique ID of an element, the ID of a category, the identifier of a <see cref="ForgeTypeId" />, or the coordinates with commas between them.</param>
     /// <param name="type">The type of the parameter.</param>
     /// <param name="document">The document of the elements.</param>
     /// <returns>The value, or <see langword="null" /> if the text doesn't describe a value of the type.</returns>
@@ -52,7 +62,17 @@ internal static class RevitArguments
             return ParseCoordinates(text) is [var u, var v] ? new UV(u, v) : null;
         }
 
-        if (document is null || !typeof(Element).IsAssignableFrom(type))
+        if (document is null)
+        {
+            return null;
+        }
+
+        if (type == typeof(Category))
+        {
+            return ParseElementId(text) is { } categoryId ? Category.GetCategory(document, categoryId) : null;
+        }
+
+        if (!typeof(Element).IsAssignableFrom(type))
         {
             return null;
         }
@@ -80,7 +100,8 @@ internal static class RevitArguments
 
     private static double[] ParseCoordinates(string text)
     {
-        var parts = text.Split(',');
+        // Revit writes the coordinates of a point in parentheses
+        var parts = (text is ['(', .., ')'] ? text[1..^1] : text).Split(',');
         var coordinates = new double[parts.Length];
 
         for (var i = 0; i < parts.Length; i++)

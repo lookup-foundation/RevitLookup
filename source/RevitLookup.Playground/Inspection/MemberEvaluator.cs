@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
@@ -118,7 +119,7 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
 
             if (overloads.Length == 1)
             {
-                reason = $"The argument '{parameter.Name}' of '{overload.Declaration.Name}' requires a value of the type '{parameter.Type}', but the text is '{text}'.";
+                reason = $"The argument '{parameter.Name}' of '{overload.Declaration.Name}' requires a value of the type '{TypeName.Shorten(parameter.Type)}', but the text is '{text}'.";
             }
         }
 

@@ -44,6 +44,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         Composer = new ObjectComposer<TDocument>(model.Descriptors);
         Converter = new ValueConverter<TDocument>(model, Composer);
         Registry = new ObjectRegistry<TDocument>(model, Composer);
+        Catalog = new MemberCatalog(new ArgumentParser<TDocument>(model).CanParse);
         Model.DocumentClosed += OnModelDocumentClosed;
     }
 
@@ -75,7 +76,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <summary>
     ///     Gets the members of the types that the client opened.
     /// </summary>
-    public MemberCatalog Catalog { get; } = new();
+    public MemberCatalog Catalog { get; }
 
     /// <summary>
     ///     Runs a request on the Revit thread.

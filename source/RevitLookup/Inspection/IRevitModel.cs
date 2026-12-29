@@ -261,6 +261,13 @@ internal interface IRevitModel<TDocument> where TDocument : class
     bool IsColor(Type type);
 
     /// <summary>
+    ///     Checks whether a text describes a value of a Revit type.
+    /// </summary>
+    /// <param name="type">The type of the parameter.</param>
+    /// <returns><see langword="true" /> if <see cref="ParseArgument" /> converts a text to a value of the type; otherwise, <see langword="false" />.</returns>
+    bool CanParseArgument(Type type);
+
+    /// <summary>
     ///     Converts the text of an argument to a value of a Revit type.
     /// </summary>
     /// <param name="text">The text.</param>
