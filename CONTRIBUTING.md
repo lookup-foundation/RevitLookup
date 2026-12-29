@@ -100,12 +100,12 @@ The compiler treats a warning as an error.
 The [build pipeline](build/Program.cs) is the console project that the workflow runs.
 Each argument adds a stage:
 
-| Argument  | Runs                                                                                                                                       |
-|-----------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                       |
-| `test`    | The tests of the solution.                                                                                                                 |
-| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle) with their tests. This stage requires Windows.         |
-| `publish` | The stage `pack`, the signatures, and the publication on GitHub and WinGet. Only the [workflow of the release](#releases) runs this stage. |
+| Argument  | Runs                                                                                                                                                         |
+|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `compile` | The compilation of the solution for every version of Revit. A run without arguments runs this stage.                                                         |
+| `test`    | The tests of the solution.                                                                                                                                   |
+| `pack`    | The compilation, the tests, and the [packages](#installers-and-the-autodesk-bundle) with their tests. This stage requires Windows.                           |
+| `publish` | The stage `pack`, the signatures, and the publication on GitHub, WinGet, and GitHub Packages. Only the [workflow of the release](#releases) runs this stage. |
 
 Before you request a review, run the checks of the [Compile solution](.github/workflows/Compile.yml) workflow:
 
@@ -129,6 +129,7 @@ The `output` folder contains:
 
 - `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi` for each version of Revit.
 - `RevitLookup.bundle.zip` with the add-in for every version of Revit.
+- `packages/RevitLookup.Descriptors.<version>.nupkg` for each version of Revit.
 
 Your packages are unsigned: the pipeline skips the signatures if the option `Signing:VaultUri` is empty.
 Only the workflow of the release sets this option.
@@ -136,6 +137,50 @@ Only the workflow of the release sets this option.
 The stage creates small test packages before the real ones and reads the tables of their databases.
 In the workflow, the tests also install, update, and uninstall the test packages.
 On your computer, these tests are skipped and the installed products don't change.
+
+### NuGet package of the descriptors
+
+`RevitLookup.Descriptors` is a NuGet package for the developers of other add-ins.
+The stage `pack` creates one package for each version of Revit from the library that it compiled for the add-in.
+It stops if a package contains an unexpected file, an unexpected dependency, or a local path in the symbols.
+It then compiles [RevitLookup.Descriptors.Sample](tests/RevitLookup.Descriptors.Sample) with the packages for Revit 2021 and 2027.
+
+The [readme of the package](source/RevitLookup.Descriptors/README.md) shows code of the sample.
+When you change an example, change the same lines of the sample.
+
+You can also create a package and compile the sample on Linux:
+
+1. Create the package for one version of Revit:
+
+   ```shell
+   dotnet pack source/RevitLookup.Descriptors -c Release.R27 -p:PackageVersion=2027.0.0-local.1 -o output/packages
+   ```
+
+2. Set the variable `REVITLOOKUP_TEST_PACKAGES` to the folder with the package.
+
+   In PowerShell:
+
+   ```powershell
+   $env:REVITLOOKUP_TEST_PACKAGES = "$PWD/output/packages"
+   ```
+
+   In Bash:
+
+   ```shell
+   export REVITLOOKUP_TEST_PACKAGES="$PWD/output/packages"
+   ```
+
+3. Compile the sample:
+
+   ```shell
+   dotnet build tests/RevitLookup.Descriptors.Sample -c Release.R27
+   ```
+
+NuGet restores each version of a package once.
+Increase the number in `local.1` when you create the package again.
+
+To open the sample in Revit on Windows, add `-p:DeployAddin=true` to the last command.
+Revit then shows its two commands in **Add-Ins | External Tools**.
 
 ### Native AOT
 
@@ -492,7 +537,7 @@ The [Revit MSBuild SDK](https://github.com/Nice3point/Revit.Build.Tasks) defines
 To add a version of Revit:
 
 1. Add its `Debug.R##` and `Release.R##` configurations to `RevitLookup.slnx`, together with the mapping of each project.
-2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Benchmarks.csproj](tests/RevitLookup.Benchmarks/RevitLookup.Benchmarks.csproj), and [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj).
+2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Benchmarks.csproj](tests/RevitLookup.Benchmarks/RevitLookup.Benchmarks.csproj), [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj), and [RevitLookup.Descriptors.Sample.csproj](tests/RevitLookup.Descriptors.Sample/RevitLookup.Descriptors.Sample.csproj).
 3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props).
 4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
 5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground/Tools/RevitModules.cs).
@@ -535,6 +580,18 @@ To publish a release:
 The [Publish release](.github/workflows/PublishRelease.yml) workflow compiles, tests, signs, and publishes the packages.
 The release on GitHub contains two installers for each version of Revit and the Autodesk bundle.
 WinGet receives the installers of each registered package.
+GitHub Packages receives the [package of the descriptors](#nuget-package-of-the-descriptors) for each version of Revit.
+
+The package has the version of the add-in from `Build:Versions`.
+If the tag has a label and the version of the add-in doesn't, the package receives the label of the tag:
+
+| Tag                  | Version of the add-in for Revit 2026 | Package              |
+|----------------------|--------------------------------------|----------------------|
+| `2027.1.0`           | `2026.2.0`                           | `2026.2.0`           |
+| `2027.1.0-preview.1` | `2026.2.0`                           | `2026.2.0-preview.1` |
+
+GitHub Packages accepts each version once.
+The pipeline skips a package whose version is already published.
 
 The pipeline publishes nothing in the following cases:
 
@@ -542,8 +599,9 @@ The pipeline publishes nothing in the following cases:
 - `Build:Versions` doesn't contain the version.
 - The changelog has no section of the version.
 - The compilation, a test, a signature, or a package fails.
+- The release is stable, and the descriptors use a prerelease of LookupEngine.
 
-If the publication itself fails, run the failed job again: the pipeline uploads the missing files to the same release.
+If the publication itself fails, run the failed job again: the pipeline uploads the missing files to the same release and the missing packages to GitHub Packages.
 
 The workflow reads the following secrets of the repository:
 
