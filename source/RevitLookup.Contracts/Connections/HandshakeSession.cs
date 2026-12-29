@@ -73,6 +73,9 @@ internal sealed class HandshakeSession(ISession session) : ISession
         catch (Exception exception)
         {
             _handshake.TrySetException(exception);
+
+            // The client and the log of the connection receive the exception, even if no caller waits for the task
+            _ = _handshake.Task.Exception;
             throw;
         }
     }

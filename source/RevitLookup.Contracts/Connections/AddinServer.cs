@@ -40,7 +40,10 @@ public sealed class AddinServer : IDisposable
     /// <summary>
     ///     Gets the task that completes after the handshake.
     /// </summary>
-    /// <remarks>If the major versions of the protocol differ, the task fails with <see cref="Errors.ContractException" />.</remarks>
+    /// <remarks>
+    ///     If the major versions of the protocol differ, the task fails with <see cref="Errors.ContractException" />.
+    ///     The log of the connection contains the exception of a failed handshake.
+    /// </remarks>
     public Task Handshake => _session.Handshake;
 
     /// <summary>
