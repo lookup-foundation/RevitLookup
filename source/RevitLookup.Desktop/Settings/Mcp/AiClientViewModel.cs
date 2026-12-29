@@ -39,7 +39,7 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     /// <summary>
     ///     Gets the text that a person can add to the settings file.
     /// </summary>
-    public string Configuration => client.Format.Write("", ServerEntry.Installed);
+    public string Configuration => client.Format.Write("", settings.Entry);
 
     /// <summary>
     ///     Gets a value indicating whether the client is on this computer.
@@ -67,7 +67,7 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     public string StateText => FailureText ?? State switch
     {
         AiClientState.Configured => "Configured",
-        AiClientState.Outdated => "Configured, but the path of the server changed. Configure it again.",
+        AiClientState.Outdated => "Configured with another command. Configure it again.",
         _ => "Not configured"
     };
 
@@ -77,7 +77,7 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     public Symbol StateIcon => HasProblem ? Symbol.ErrorCircle : IsConfigured ? Symbol.CheckmarkCircle : Symbol.Prohibited;
 
     /// <summary>
-    ///     Gets a value indicating whether the client starts the installed server.
+    ///     Gets a value indicating whether the client starts the server with the entry of the page.
     /// </summary>
     public bool IsConfigured => FailureText is null && State is AiClientState.Configured;
 

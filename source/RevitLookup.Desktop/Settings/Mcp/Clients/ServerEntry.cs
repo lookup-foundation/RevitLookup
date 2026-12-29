@@ -12,12 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Desktop.Settings.CommandLine;
+
 namespace RevitLookup.Desktop.Settings.Mcp.Clients;
 
 /// <summary>
 ///     Represents the entry of an MCP server in the settings of an AI client.
 /// </summary>
-/// <param name="Command">The path of the program that the client starts, or <see langword="null" /> if the entry has no program.</param>
+/// <param name="Command">The name or the path of the program that the client starts, or <see langword="null" /> if the entry has no program.</param>
 /// <param name="Arguments">The arguments of the program.</param>
 internal sealed record ServerEntry(string? Command, IReadOnlyList<string> Arguments)
 {
@@ -30,6 +32,11 @@ internal sealed record ServerEntry(string? Command, IReadOnlyList<string> Argume
     ///     Gets the entry that starts the command line installed next to the window.
     /// </summary>
     public static ServerEntry Installed { get; } = new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Cli", OperatingSystem.IsWindows() ? "RevitLookup.Cli.exe" : "RevitLookup.Cli")), ["mcp"]);
+
+    /// <summary>
+    ///     Gets the entry that starts the command of all installed versions by its name.
+    /// </summary>
+    public static ServerEntry Shared { get; } = Installed with { Command = TerminalFolders.ProgramName };
 
     /// <summary>
     ///     Determines whether another entry starts the same program with the same arguments.

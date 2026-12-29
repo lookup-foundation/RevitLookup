@@ -51,7 +51,7 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings) : Sett
     /// <summary>
     ///     Gets the text for the settings of another client.
     /// </summary>
-    public string Configuration { get; } = new JsonFormat().Write("", ServerEntry.Installed);
+    public string Configuration => new JsonFormat().Write("", settings.Entry);
 
     /// <summary>
     ///     Gets the tools of the server.

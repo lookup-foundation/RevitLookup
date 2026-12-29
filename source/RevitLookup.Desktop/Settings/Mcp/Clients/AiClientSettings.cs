@@ -36,6 +36,12 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Terminal
     public IReadOnlyList<AiClient> Clients { get; } = AiClient.CreateAll(folders);
 
     /// <summary>
+    ///     Gets the entry for the settings of each client.
+    /// </summary>
+    /// <value>The command <c>revitlookup</c>, or the full path of the installed program if a new terminal doesn't find the command.</value>
+    public ServerEntry Entry => terminalFolders.Contains(TerminalFolders.ProgramName) ? ServerEntry.Shared : ServerEntry.Installed;
+
+    /// <summary>
     ///     Reads the state of a client.
     /// </summary>
     /// <param name="client">The client.</param>
@@ -46,7 +52,7 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Terminal
         return Run(client, path => client.Format.Read(ReadText(path).Text) switch
         {
             null => AiClientState.NotConfigured,
-            { } entry when entry.IsSameServer(ServerEntry.Installed) || IsCommand(entry) => AiClientState.Configured,
+            { } entry when entry.IsSameServer(Entry) || IsCommand(entry) => AiClientState.Configured,
             _ => AiClientState.Outdated
         });
     }
@@ -58,7 +64,7 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Terminal
     /// <exception cref="AiClientException">The file has an error, or another program blocks it.</exception>
     public void Configure(AiClient client)
     {
-        Change(client, static (format, text) => format.Write(text, ServerEntry.Installed));
+        Change(client, (format, text) => format.Write(text, Entry));
         LogConfigured(logger, client.Name);
     }
 
