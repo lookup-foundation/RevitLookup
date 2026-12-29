@@ -44,8 +44,7 @@ internal static class BackgroundUpdates
             return null;
         }
 
-        var folderName = BuildEnvironment.IsProduction ? null : Environment.GetEnvironmentVariable(ProductFolderOptions.NameVariable);
-        var productFolder = new ProductFolderOptions { Name = folderName ?? ProductFolderOptions.DefaultName };
+        var productFolder = ProductFolderOptions.FromEnvironment(BuildEnvironment.Name);
         var store = new UpdateStore(Path.Combine(productFolder.LocalDataPath, revitVersion, FolderName), logger);
         var installedUpdaterFolder = Path.GetFullPath(Path.Combine(programFolder, "..", UpdaterFolderName));
 
