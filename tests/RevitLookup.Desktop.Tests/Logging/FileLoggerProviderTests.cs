@@ -91,6 +91,21 @@ internal sealed class FileLoggerProviderTests : IDisposable
     }
 
     [Test]
+    public async Task Log_DisposedProvider_CreatesNoFile()
+    {
+        // Arrange
+        var provider = new FileLoggerProvider(_folders, _timeProvider);
+        var logger = provider.CreateLogger("Windows");
+        provider.Dispose();
+
+        // Act
+        logger.LogInformation("The connection is closed");
+
+        // Assert
+        await Assert.That(Directory.Exists(_path)).IsFalse();
+    }
+
+    [Test]
     public async Task Log_FolderIsNotWritable_Continues()
     {
         // Arrange
