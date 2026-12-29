@@ -21,6 +21,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using TUnit.Assertions.Enums;
@@ -55,6 +56,36 @@ internal sealed class OpenedParametersTests
             await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", $"{member} ({expectedCount})"], CollectionOrdering.Matching);
             await Assert.That(window.FindVisible<ComboBox>()).IsEmpty().Because("the list has members of one kind");
         }
+    }
+
+    [Test]
+    public async Task Refresh_DeletedElement_ShowsNoNumberUntilUndo(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.OpenParametersAsync(cancellationToken, "GetOrderedParameters()");
+        var step = window.Inspector.CurrentStep!;
+        var countTexts = new List<string>();
+        step.PropertyChanged += (_, eventArgs) =>
+        {
+            if (eventArgs.PropertyName is nameof(InspectorStep.CountText))
+            {
+                countTexts.Add(step.CountText);
+            }
+        };
+
+        // Act
+        EmulatedEditing.Delete(desktop.Addin.Revit, [desktop.Walls[0]]);
+        step.Refresh();
+        await window.WaitAsync(() => step.Failure is not null, cancellationToken);
+        desktop.Addin.Revit.UndoDeletion();
+        step.Refresh();
+        await window.WaitAsync(() => step is { Failure: null, IsLoading: false }, cancellationToken);
+
+        // Assert
+        await Assert.That(countTexts.Distinct()).IsEquivalentTo(["", "17 items"], CollectionOrdering.Matching);
+        await Assert.That(step.CountText).IsEqualTo("17 items");
     }
 
     [Test]

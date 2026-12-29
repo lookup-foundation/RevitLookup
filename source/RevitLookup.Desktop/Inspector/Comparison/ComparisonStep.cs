@@ -216,16 +216,8 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         UpdatePins();
 
-        var members = _members.Where(member => _options.Contains(member) && IsInLayout(member)).ToArray();
-
-        // The window shows the numbers of the previous object until Revit returns the first values
-        if (IsVisible && IsLoaded)
-        {
-            foreach (var kind in _options.Kinds)
-            {
-                kind.Count = members.Count(kind.Contains);
-            }
-        }
+        var members = GetListedMembers();
+        UpdateCounts(members);
 
         var groups = new MemberArrangement(_options, _options.SelectedKind, _pinnedMembers.Current).CreateGroups(members.Where(_options.SelectedKind.Contains).ToArray()).ToArray();
         ComparedRow[] arrangedMembers = [..groups.SelectMany(group => group.Members)];
@@ -588,6 +580,7 @@ internal sealed partial class ComparisonStep : InspectorStep
                 _updates.Stop();
             }
 
+            UpdateCounts(GetListedMembers());
             UpdateStatus();
         }
     }
@@ -610,6 +603,20 @@ internal sealed partial class ComparisonStep : InspectorStep
         _updates.Start();
         RemoveTargetValues();
         MarkValuesUnread();
+    }
+
+    private ComparedRow[] GetListedMembers()
+    {
+        return [.._members.Where(member => _options.Contains(member) && IsInLayout(member))];
+    }
+
+    // The window shows the numbers of the previous object until Revit returns the first values
+    private void UpdateCounts(IReadOnlyList<ComparedRow> members)
+    {
+        if (IsVisible && HasContent)
+        {
+            _options.UpdateCounts(HasList ? members : null);
+        }
     }
 
     private void MarkValuesUnread()

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
@@ -147,7 +148,7 @@ internal sealed partial class MembersStep : InspectorStep
     public override bool CanShowAll => base.CanShowAll || HasKinds && _options.SelectedKind != _options.Kinds[0];
 
     /// <inheritdoc />
-    public override string CountText => _parameters is null ? string.Empty : ItemsStep.FormatCount(_members.Count);
+    public override string CountText => _parameters is not null && HasList ? ItemsStep.FormatCount(_members.Count) : string.Empty;
 
     /// <inheritdoc />
     public override bool CanCancel => HasUnreadMembers || _items.HasUnreadRows;
@@ -185,15 +186,7 @@ internal sealed partial class MembersStep : InspectorStep
         UpdatePins();
 
         var members = _members.Where(_options.Contains).ToArray();
-
-        // The window shows the numbers of the previous object until Revit returns the names of the members
-        if (HasKinds && IsVisible && IsLoaded)
-        {
-            foreach (var kind in _options.Kinds)
-            {
-                kind.Count = members.Count(kind.Contains);
-            }
-        }
+        UpdateCounts(members);
 
         members = members.Where(SelectedKind.Contains).ToArray();
 
@@ -504,6 +497,17 @@ internal sealed partial class MembersStep : InspectorStep
     }
 
     /// <inheritdoc />
+    protected override void OnPropertyChanged(PropertyChangedEventArgs eventArgs)
+    {
+        base.OnPropertyChanged(eventArgs);
+
+        if (eventArgs.PropertyName is nameof(Failure))
+        {
+            UpdateCounts([.._members.Where(_options.Contains)]);
+        }
+    }
+
+    /// <inheritdoc />
     protected override void ReadVisibleRows()
     {
         _memberReader.SetVisibleRows(VisibleRows.OfType<MemberRow>().ToArray());
@@ -524,6 +528,15 @@ internal sealed partial class MembersStep : InspectorStep
         _openObjects.Release(_members.Select(member => member.MarkUnread()).OfType<string>().ToArray());
         _items.MarkUnread();
         Arrange();
+    }
+
+    // The window shows the numbers of the previous object until Revit returns the names of the members
+    private void UpdateCounts(IReadOnlyList<MemberRow> members)
+    {
+        if (HasKinds && IsVisible && HasContent)
+        {
+            _options.UpdateCounts(HasList ? members : null);
+        }
     }
 
     private async Task<IReadOnlyList<InspectedMember>> ReadParametersAsync(CancellationToken cancellationToken)
