@@ -86,6 +86,9 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     public override string Key => document.Link is null ? $"{id}" : $"{document.Key}.{id}";
 
     /// <inheritdoc />
+    public override string Identity => $"{document.Id}/{id}";
+
+    /// <inheritdoc />
     /// <value>The type and the name of a view, or the name of another element.</value>
     public override string Title => category.Name switch
     {
@@ -200,7 +203,7 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
             "Document" => document,
             "LevelId" => FindLevel() is { } level ? level : InvalidElementId,
             "GetTypeId" => ElementType is { } elementType ? elementType : InvalidElementId,
-            "WorksetId" => new SampleObject("Autodesk.Revit.DB.WorksetId", "0"),
+            "WorksetId" => new SampleObject("Autodesk.Revit.DB.WorksetId", "0") { Identity = $"{document.Id}/0" },
             SampleDocument.LinkMember when category.Name == "RVT Links" => document.GetLinkedDocument(this),
             "IsValidObject" or "IsModifiable" or "IsCategorySupportedByElementIntersectsFilter" or "IsSupportedByElementIntersectsFilter" => true,
             "CanBeDeleted" => CanBeDeleted,

@@ -170,6 +170,25 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
+    public string? GetIdentity(object value, Document? document)
+    {
+        return value switch
+        {
+            Document openDocument => GetDocumentId(openDocument),
+            Element element when GetElementId(element) is { } elementId => CreateIdentity(element.Document, elementId),
+            Category category when document is not null => CreateIdentity(document, category.Id.ToInt64()),
+            ElementId elementId when document is not null => CreateIdentity(document, elementId.ToInt64()),
+            WorksetId worksetId when document is not null => CreateIdentity(document, worksetId.IntegerValue),
+            _ => null
+        };
+
+        string CreateIdentity(Document objectDocument, long id)
+        {
+            return $"{GetDocumentId(objectDocument)}/{ValueText.Format(id)}";
+        }
+    }
+
+    /// <inheritdoc />
     public string GetElementName(object element)
     {
         return ElementDescriptor.GetName((Element)element);

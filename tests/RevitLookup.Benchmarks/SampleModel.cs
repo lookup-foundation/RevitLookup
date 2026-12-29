@@ -157,6 +157,9 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public long? GetElementId(object value) => (value as SampleElement)?.Properties.ElementId;
 
     /// <inheritdoc />
+    public string? GetIdentity(object value, SampleDocument? document) => GetPathStart(value);
+
+    /// <inheritdoc />
     public string GetElementName(object element) => ((SampleElement)element).Name;
 
     /// <inheritdoc />

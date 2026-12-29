@@ -221,6 +221,7 @@ internal static class ContractSamples
         yield return (new InvalidElementIdValue { Text = "-1" }, """{"kind":"invalidElementId","text":"-1"}""");
         yield return (new ImageValue { ObjectId = "o:43", WidthPixels = 32, HeightPixels = 32, Text = "32 × 32 pixels" }, """{"kind":"image","objectId":"o:43","widthPixels":32,"heightPixels":32,"text":"32 \u00D7 32 pixels"}""");
         yield return (new ObjectValue { ObjectId = "o:42", Text = "Interior - Partition, ID6515" }, """{"kind":"object","objectId":"o:42","text":"Interior - Partition, ID6515"}""");
+        yield return (new ObjectValue { ObjectId = "o:42", Text = "Interior - Partition, ID6515", Identity = "d:1/6515" }, """{"kind":"object","objectId":"o:42","identity":"d:1/6515","text":"Interior - Partition, ID6515"}""");
         yield return (new CollectionValue { ObjectId = "o:43", ItemCount = 35, FirstItems = ["850211", "850212"], Text = "35 items" }, """{"kind":"collection","objectId":"o:43","itemCount":35,"firstItems":["850211","850212"],"text":"35 items"}""");
         yield return (new UnknownValue { Text = "Hologram" }, """{"kind":"unknown","text":"Hologram"}""");
     }

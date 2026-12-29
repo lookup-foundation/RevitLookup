@@ -399,7 +399,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     {
         var item = openObject.Item;
 
-        return new ObjectValue { ObjectId = openObject.Id, Text = item.Description is null || item.Key is not null ? item.Text : $"{item.Text}, {item.Description}" };
+        return new ObjectValue { ObjectId = openObject.Id, Text = item.Description is null || item.Key is not null ? item.Text : $"{item.Text}, {item.Description}", Identity = item.Identity };
     }
 
     private OpenObject OpenCollection(OpenObject owner, ObjectMember member, SampleCollection collection)

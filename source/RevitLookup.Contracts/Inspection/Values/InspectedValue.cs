@@ -227,6 +227,12 @@ public sealed record ObjectValue : InspectedValue
     ///     Gets or initializes the identifier of the object.
     /// </summary>
     public required string ObjectId { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the text that is equal in all values with this object, or <see langword="null" /> if RevitLookup can't compare the object with another one.
+    /// </summary>
+    /// <remarks>Each value with the same element has a different <see cref="ObjectId" />.</remarks>
+    public string? Identity { get; init; }
 }
 
 /// <summary>

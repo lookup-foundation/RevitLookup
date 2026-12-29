@@ -120,6 +120,15 @@ internal interface IRevitModel<TDocument> where TDocument : class
     long? GetElementId(object value);
 
     /// <summary>
+    ///     Returns the text that is equal for all references to an object.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The text, or <see langword="null" /> if the Revit API doesn't identify the object.</returns>
+    /// <remarks>Two objects of the same type compare their texts.</remarks>
+    string? GetIdentity(object value, TDocument? document);
+
+    /// <summary>
     ///     Returns the name of an element.
     /// </summary>
     /// <param name="element">The element.</param>
