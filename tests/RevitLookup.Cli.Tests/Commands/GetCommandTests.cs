@@ -283,6 +283,40 @@ internal sealed class GetCommandTests
     }
 
     [Test]
+    [Arguments("875267.Width", "")]
+    [Arguments("875267.Width", "GetHashCode")]
+    [Arguments("875267.Name", "Length")]
+    [Arguments("875267.WallType.Kind", "")]
+    [Arguments("875267.CurtainGrid", "")]
+    public async Task Get_JsonOfSimpleValue_PrintsError(string path, string fields, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(fields.Length == 0 ? ["get", path, "--json"] : ["get", path, "--json", fields], cancellationToken);
+
+        // Assert
+        await Assert.That(result.ExitCode).IsEqualTo(1);
+        await Assert.That(result.Error).StartsWith($"'{path}' is a value without members.");
+    }
+
+    [Test]
+    public async Task Get_JsonOfColor_ListsMembers(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["get", "575211.Color", "--json"], cancellationToken);
+
+        // Assert
+        await Assert.That(result.Output.Split(Environment.NewLine)).Contains("Red");
+    }
+
+    [Test]
     public async Task Get_UnknownField_PrintsError(CancellationToken cancellationToken)
     {
         // Arrange

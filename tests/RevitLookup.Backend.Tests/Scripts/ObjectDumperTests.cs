@@ -103,6 +103,16 @@ internal sealed class ObjectDumperTests : IDisposable
     }
 
     [Test]
+    public async Task Read_PointWithMemberPath_ReturnsItsMember()
+    {
+        // Act
+        var output = _dumper.Read(new SamplePoint(1, 2, 3), ["Y"]);
+
+        // Assert
+        await Assert.That(output.Objects[0].Members[0].Value!.Text).IsEqualTo("2");
+    }
+
+    [Test]
     public async Task Read_Null_ReturnsNull()
     {
         // Act

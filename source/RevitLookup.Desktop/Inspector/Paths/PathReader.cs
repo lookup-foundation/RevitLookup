@@ -135,7 +135,7 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
                 }
 
                 var memberCode = CodeExpression.CreateMember(code, owner, member, isHidden: false);
-                var opensByPath = member.Value is ColorValue or VectorValue or ForgeTypeIdValue || member.Kind is MemberKind.Parameter && position < path.Steps.Count - 1;
+                var opensByPath = member.Value?.OpensByPath is true || member.Kind is MemberKind.Parameter && position < path.Steps.Count - 1;
                 target = opensByPath ? await OpenAsync($"{owner.Path}.{step}", openedPath, documentId, memberCode, cancellationToken) with { Name = member.DisplayName } : InspectorTarget.Create(member, memberCode, source);
 
                 if (target is null)

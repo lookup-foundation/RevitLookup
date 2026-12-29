@@ -77,9 +77,10 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
     {
         if (value.ObjectId is null)
         {
-            var target = await FindObjectAsync(value.Path, documentId, cancellationToken) ?? throw new CommandException($"'{value.Path}' is a value without members. Remove {style.Fields} to read it.");
+            // The add-in opens every path, and the class of a number also has members
+            var target = value.Value is ImageValue || value.Value?.OpensByPath is true ? await FindObjectAsync(value.Path, documentId, cancellationToken) : null;
 
-            return [target];
+            return [target ?? throw new CommandException($"'{value.Path}' is a value without members. Remove {style.Fields} to read it.")];
         }
 
         IEnumerable<string> objectIds = [value.ObjectId];
