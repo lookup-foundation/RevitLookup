@@ -276,7 +276,9 @@ public class DocumentSavingEventArgs : RevitAPIPreDocEventArgs;
 /// <summary>The data of the event FailuresProcessing.</summary>
 public class FailuresProcessingEventArgs : RevitAPISingleEventArgs
 {
-    public FailureProcessingResult GetProcessingResult() => m_proxy.Get<FailureProcessingResult>();
+    public FailuresAccessor GetFailuresAccessor() => m_proxy.Get<FailuresAccessor>()!;
+    public FailureProcessingResult GetProcessingResult() => m_proxy.Get<FailuresAccessor>(nameof(GetFailuresAccessor))?.m_proxy.Result ?? m_proxy.Get<FailureProcessingResult>();
+    public void SetProcessingResult(FailureProcessingResult failureProcessingResult) => GetFailuresAccessor().m_proxy.Result = failureProcessingResult;
 }
 
 /// <summary>The data of the event DocumentChanged.</summary>
@@ -286,7 +288,7 @@ public class DocumentChangedEventArgs : RevitAPISingleEventArgs
     public ICollection<ElementId> GetAddedElementIds() => [.. m_proxy.GetItems<ElementId>()];
     public ICollection<ElementId> GetDeletedElementIds() => [.. m_proxy.GetItems<ElementId>()];
     public ICollection<ElementId> GetModifiedElementIds() => [.. m_proxy.GetItems<ElementId>()];
-    public Document? GetDocument() => m_proxy.Get<Document>();
+    public Document GetDocument() => m_proxy.Get<Document>()!;
     public IList<string> GetTransactionNames() => [.. m_proxy.GetItems<string>()];
 }
 

@@ -37,6 +37,25 @@ public class Transaction : IDisposable
     public void Dispose() => m_proxy.Dispose();
 }
 
+/// <summary>The transactions of a document that a person undoes together.</summary>
+public class TransactionGroup : IDisposable
+{
+    internal readonly SampleTransactionGroup m_proxy;
+
+    public TransactionGroup(Document document, string transGroupName)
+    {
+        m_proxy = new SampleTransactionGroup(document.m_proxy, transGroupName);
+    }
+
+    public bool IsFailureHandlingForcedModal { get => true; set { } }
+    public string GetName() => m_proxy.Name;
+    public TransactionStatus GetStatus() => m_proxy.Status;
+    public TransactionStatus Start() => m_proxy.Start();
+    public TransactionStatus Assimilate() => m_proxy.Assimilate();
+    public TransactionStatus RollBack() => m_proxy.RollBack();
+    public void Dispose() => m_proxy.Dispose();
+}
+
 /// <summary>The reaction of a transaction to a failure.</summary>
 public class FailureHandlingOptions
 {
@@ -64,15 +83,18 @@ public interface IFailuresPreprocessor
 /// <summary>The failures of a transaction.</summary>
 public class FailuresAccessor
 {
-    internal readonly FailureMessage[] m_proxy;
+    internal readonly TransactionFailures m_proxy;
 
-    internal FailuresAccessor(FailureMessage[] failures)
+    internal FailuresAccessor(TransactionFailures failures)
     {
         m_proxy = failures;
     }
 
-    public IList<FailureMessageAccessor> GetFailureMessages() => [.. m_proxy.Select(static failure => new FailureMessageAccessor(failure))];
-    public FailureSeverity GetSeverity() => m_proxy.Select(static failure => failure.GetSeverity()).DefaultIfEmpty().Max();
+    public IList<FailureMessageAccessor> GetFailureMessages() => [.. m_proxy.Messages.Select(static failure => new FailureMessageAccessor(failure))];
+    public FailureSeverity GetSeverity() => m_proxy.Messages.Select(static failure => failure.GetSeverity()).DefaultIfEmpty().Max();
+    public void DeleteAllWarnings() => m_proxy.Messages.RemoveAll(static failure => failure.GetSeverity() is FailureSeverity.Warning);
+    public FailureHandlingOptions GetFailureHandlingOptions() => m_proxy.Transaction.FailureOptions;
+    public void SetFailureHandlingOptions(FailureHandlingOptions options) => m_proxy.Transaction.FailureOptions = options;
 }
 
 /// <summary>A failure of a transaction.</summary>

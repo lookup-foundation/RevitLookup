@@ -246,7 +246,7 @@ internal sealed class ComparisonFailureTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Inspector.Comparison.Layout = layout;
-        desktop.Addin.Revit.IsDialogOpen = true;
+        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
         await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(ObjectCount)]);
         await window.WaitAsync(() => window.Inspector is { IsWaiting: true, CurrentStep: ComparisonStep }, cancellationToken);
 

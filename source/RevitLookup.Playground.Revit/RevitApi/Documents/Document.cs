@@ -49,7 +49,8 @@ public partial class Document : IDisposable
     public bool IsValidObject => m_proxy.IsValid;
     public Element GetElement(ElementId? id) => id is null ? null! : m_proxy.FindElement(id.Value)?.Object!;
     public Element? GetElement(string uniqueId) => m_proxy.FindElement(uniqueId)?.Object;
-    public Element? GetElement(Reference reference) => GetElement(reference.ElementId);
+    public Element GetElement(Reference reference) => GetElement(reference.ElementId);
+    public Subelement? GetSubelement(Reference reference) => GetElement(reference) is { } element ? new Subelement(element) : null;
     public ElementId GetDefaultFamilyTypeId(ElementId familyCategoryId) => m_proxy.GetElementTypes(m_proxy.FindCategory((BuiltInCategory)familyCategoryId.Value)?.Name ?? "").FirstOrDefault().ObjectId;
     public Units GetUnits() => new(m_proxy.Units);
     public IList<FailureMessage> GetWarnings() => DocumentWarnings.Create(m_proxy);

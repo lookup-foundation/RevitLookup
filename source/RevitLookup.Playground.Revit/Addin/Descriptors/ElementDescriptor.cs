@@ -37,7 +37,17 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
     public string RowText => _element.m_proxy.Mark is { Length: > 0 } mark ? mark : _element.Id.ToString();
 
     /// <inheritdoc />
-    public string? Summary => null;
+    /// <exception cref="Autodesk.Revit.Exceptions.InternalException">A person selected the failure of the reading.</exception>
+    /// <remarks>Only the description of an open object contains the summary, so the tree shows the element.</remarks>
+    public string? Summary
+    {
+        get
+        {
+            _element.m_proxy.Document.Session.EnsureReadable(_element.m_proxy);
+
+            return null;
+        }
+    }
 
     /// <summary>
     ///     Returns the name of an element without its ID.

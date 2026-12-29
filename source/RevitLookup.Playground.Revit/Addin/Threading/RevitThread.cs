@@ -14,22 +14,23 @@
 
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Playground.Revit.Sessions;
 
-namespace RevitLookup.Playground.Revit.Sessions;
+namespace RevitLookup.Threading;
 
 /// <summary>
-///     Starts the requests in the emulated Revit.
+///     Starts the requests and the picks in the emulated Revit.
 /// </summary>
 /// <param name="revit">The Revit that processes the requests.</param>
 /// <param name="timeProvider">The clock of the delay.</param>
-internal sealed class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvider) : IRevitThread
+internal sealed class RevitThread(EmulatedRevit revit, TimeProvider timeProvider) : IRevitThread
 {
-    private long _delayEnd;
+    private volatile Task? _delay;
 
     /// <summary>
     ///     Gets a value indicating whether the requests wait for the clock, a dialog, or a command.
     /// </summary>
-    public bool IsWaiting => revit.WaitReason is not null || revit.Session.IsWaiting || timeProvider.GetTimestamp() < Volatile.Read(ref _delayEnd);
+    public bool IsWaiting => revit.WaitReason is not null || revit.Session.IsWaiting || _delay is { IsCompleted: false };
 
     /// <inheritdoc />
     public bool TryPost(Action action)
@@ -37,6 +38,24 @@ internal sealed class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvi
         _ = RunAsync(action);
 
         return true;
+    }
+
+    /// <summary>
+    ///     Requests one call of an action that waits for a person.
+    /// </summary>
+    /// <param name="action">The action.</param>
+    /// <returns>The value is always <see langword="true" />.</returns>
+    public bool TryPostInteraction(Action action)
+    {
+        return TryPost(action);
+    }
+
+    /// <summary>
+    ///     Ends the active command as the Esc key does.
+    /// </summary>
+    public void CancelInteraction()
+    {
+        revit.IsCommandActive = false;
     }
 
     /// <inheritdoc />
@@ -51,10 +70,8 @@ internal sealed class EmulatedThread(EmulatedRevit revit, TimeProvider timeProvi
 
         if (revit.Delay is { Ticks: > 0 } delay)
         {
-            var delayEnd = timeProvider.GetTimestamp() + (long)(delay.TotalSeconds * timeProvider.TimestampFrequency);
-            var delayTask = Task.Delay(delay, timeProvider);
-            Volatile.Write(ref _delayEnd, delayEnd);
-            await delayTask;
+            _delay = Task.Delay(delay, timeProvider);
+            await _delay;
         }
 
         // A dialog or a command opens during the delay

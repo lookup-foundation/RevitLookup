@@ -65,7 +65,7 @@ internal sealed class EmulatedEventsTests
         var doors = connection.Addin.Revit.Session.Document!.GetElements("Doors").Take(24).ToArray();
 
         // Act
-        connection.Addin.Revit.Session.Commit(new ModelTransaction { Name = "Renumber doors", ModifiedElements = doors, CalledFrom = "DoorTools.RenumberCommand.Execute" });
+        connection.Addin.Revit.Session.Commit(new ModelTransaction { Document = connection.Addin.Revit.Session.Document!, Name = "Renumber doors", ModifiedElements = doors, CalledFrom = "DoorTools.RenumberCommand.Execute" });
         var recordedEvent = await events.ReadAsync(cancellationToken);
         var arguments = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [recordedEvent.ObjectId] }, cancellationToken);
         var members = await connection.ReadAsync(recordedEvent.ObjectId, cancellationToken, "GetModifiedElementIds", "GetTransactionNames");

@@ -12,19 +12,24 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
+using RevitLookup.Inspection.Elements;
+using RevitLookup.Inspection.Objects;
+
 namespace RevitLookup.Playground.Revit.Scripts;
 
 /// <summary>
-///     Represents the document of the emulated Revit for a script.
+///     Represents the active document of the emulated Revit for a script.
 /// </summary>
 /// <remarks>The emulator has no Revit API. A script reads and changes the elements of the sample with this class.</remarks>
 public static class EmulatedModel
 {
-    [ThreadStatic]
-    private static ScriptChanges? _changes;
+    private const string TransactionName = "Edit parameters";
+
+    private static Document? ActiveDocument => RevitContext.Session is null ? throw new InvalidOperationException("Only the thread of a script reads the emulated model.") : RevitContext.ActiveDocument;
 
     /// <summary>
-    ///     Gets an element of the open document.
+    ///     Gets an element of the active document.
     /// </summary>
     /// <param name="elementId">The ID of the element.</param>
     /// <returns>The element, whose members <c>Dump</c> prints.</returns>
@@ -32,7 +37,7 @@ public static class EmulatedModel
     /// <exception cref="InvalidOperationException">Another thread than the one of the script calls the method.</exception>
     public static object GetElement(long elementId)
     {
-        return GetChanges().FindElement(elementId);
+        return FindElement(elementId);
     }
 
     /// <summary>
@@ -43,7 +48,7 @@ public static class EmulatedModel
     /// <exception cref="InvalidOperationException">Another thread than the one of the script calls the method.</exception>
     public static IReadOnlyList<object> GetElements(string category)
     {
-        return GetChanges().GetElements(category);
+        return ActiveDocument is { } document ? [.. document.m_proxy.GetElements(category).Select(static element => element.Object)] : [];
     }
 
     /// <summary>
@@ -57,20 +62,22 @@ public static class EmulatedModel
     /// <exception cref="InvalidOperationException">Another thread than the one of the script calls the method.</exception>
     public static bool SetParameter(long elementId, string name, string value)
     {
-        return GetChanges().SetParameter(elementId, name, value);
+        var element = FindElement(elementId);
+        var parameter = RevitParameters.Find(element, name) ?? throw new ArgumentException($"The element has no parameter '{name}'.");
+
+        using var transaction = new Transaction(element.Document, TransactionName);
+        transaction.Start();
+
+        if (parameter.IsReadOnly || !RevitParameters.TryWrite(parameter, value, out _))
+        {
+            throw new ArgumentException($"The parameter '{name}' doesn't accept the value '{value}'.");
+        }
+
+        return transaction.Commit() is TransactionStatus.Committed;
     }
 
-    /// <summary>
-    ///     Selects the changes of the script that runs on this thread.
-    /// </summary>
-    /// <param name="changes">The changes, or <see langword="null" /> after the end of the script.</param>
-    internal static void SetChanges(ScriptChanges? changes)
+    private static Element FindElement(long elementId)
     {
-        _changes = changes;
-    }
-
-    private static ScriptChanges GetChanges()
-    {
-        return _changes ?? throw new InvalidOperationException("Only the thread of a script reads the emulated model.");
+        return ActiveDocument?.GetElement(elementId.ToElementId()) ?? throw new ArgumentException($"The document has no element '{elementId.ToString(CultureInfo.InvariantCulture)}'.");
     }
 }

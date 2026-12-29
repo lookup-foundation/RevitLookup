@@ -18,7 +18,7 @@ using Bogus;
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
 /// <summary>
-///     Represents an element that the tree doesn't show, for example a phase or a view template.
+///     Represents an element that the project has without a place in the building, for example a phase or a view template.
 /// </summary>
 internal sealed class ProjectElement : SampleElement
 {
@@ -36,7 +36,6 @@ internal sealed class ProjectElement : SampleElement
     private const long FirstViewTemplateId = 2_401;
     private const long FirstFilterId = 2_501;
     private const long FirstPatternId = 2_601;
-    private const long FirstTitleBlockId = 2_701;
     private const long FirstAssemblyId = 2_801;
     private const long FirstFamilyId = 3_001;
     private const long FirstTextTypeId = 2_901;
@@ -50,20 +49,20 @@ internal sealed class ProjectElement : SampleElement
     /// </summary>
     public static IReadOnlyList<string> PhaseNames { get; } = ["Existing", "New Construction"];
 
+    private static readonly SampleCategory InformationCategory = new("Project Information", BuiltInCategory.OST_ProjectInformation, 0);
     private static readonly string[] DesignOptions = ["Option 1 (primary)", "Option 2", "Option 3"];
     private static readonly string[] Groups = ["Open Office Bay", "Meeting Room Set", "Lobby Seating", "Restroom Core", "Typical Office", "Break Area"];
     private static readonly string[] Revisions = ["Issued for Design Development", "Coordination Update", "Issued for Permit", "Owner Comments"];
     private static readonly string[] ViewTemplates = ["Architectural Plan", "Furniture Plan", "Presentation Plan", "Coordination Plan", "Room Data Plan"];
     private static readonly string[] Filters = ["Fire-Rated Walls", "Demolished Elements", "Structural Walls", "Supply Air", "Existing Elements"];
     private static readonly string[] Patterns = ["Solid fill", "Diagonal crosshatch", "Sand - Dense", "Brick 215 x 65", "Wood 1", "Plywood", "Concrete", "Gypsum - Plaster", "Vertical 150"];
-    private static readonly string[] TitleBlocks = ["A0 Metric", "A1 Metric", "A2 Metric", "A3 Metric"];
     private static readonly string[] AssetKinds = ["Appearance", "Structural", "Thermal", "Embodied Carbon"];
     private static readonly string[] TextTypes = ["Schedule Title 3.5 mm", "Schedule Header 2.5 mm", "Schedule Body 2 mm"];
     private static readonly string[] Assemblies = ["Entrance Canopy", "Stair Tower Frame", "Roof Truss T1"];
     private static readonly string[] Systems = ["Supply Air 1", "Supply Air 2", "Supply Air 3", "Return Air 1", "Return Air 2", "Exhaust Air 1"];
     private readonly Func<ProjectElement, Element>? _createObject;
 
-    private ProjectElement(SampleDocument document, int index, long id, string name, Func<ProjectElement, Element>? createObject) : base(document, SampleCategory.Hidden, index, id, name)
+    private ProjectElement(SampleDocument document, int index, long id, string name, Func<ProjectElement, Element>? createObject, SampleCategory? category = null) : base(document, category ?? SampleCategory.Hidden, index, id, name)
     {
         _createObject = createObject;
     }
@@ -120,7 +119,7 @@ internal sealed class ProjectElement : SampleElement
     /// <returns>The description.</returns>
     public static ProjectElement GetInformation(SampleDocument document)
     {
-        return Get(document, InformationId, 0, "Project Information", static element => new ProjectInfo(element));
+        return document.GetProjectElement(InformationId, () => new ProjectElement(document, 0, InformationId, "Project Information", static element => new ProjectInfo(element), InformationCategory));
     }
 
     /// <summary>
@@ -276,25 +275,6 @@ internal sealed class ProjectElement : SampleElement
     public static ProjectElement GetGridLine(SampleElement wall, int number)
     {
         return Get(wall.Document, FirstGridLineId, wall.Index * 1000 + number, "Curtain Wall Grid");
-    }
-
-    /// <summary>
-    ///     Returns the title block of a sheet.
-    /// </summary>
-    /// <param name="document">The document.</param>
-    /// <param name="heightMillimeters">The height of the sheet.</param>
-    /// <returns>The title block for the format of ISO 216.</returns>
-    public static ProjectElement GetTitleBlock(SampleDocument document, double heightMillimeters)
-    {
-        var index = heightMillimeters switch
-        {
-            > 800 => 0,
-            > 500 => 1,
-            > 400 => 2,
-            _ => 3
-        };
-
-        return Get(document, FirstTitleBlockId, index, TitleBlocks[index]);
     }
 
     /// <summary>

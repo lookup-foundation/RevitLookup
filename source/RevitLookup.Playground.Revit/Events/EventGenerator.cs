@@ -81,7 +81,7 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
     {
         if (declaration.Name == EmulatedEvent.DocumentChanged && document is not null)
         {
-            return EmulatedEvent.CreateDocumentChanged(CreateTransaction(document), document);
+            return EmulatedEvent.CreateDocumentChanged(CreateTransaction(document));
         }
 
         var family = Select(Families);
@@ -128,9 +128,9 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
     {
         return _random.Next(3) switch
         {
-            0 => new ModelTransaction { Name = "Renumber doors", ModifiedElements = SelectElements(document.GetElements("Doors")), CalledFrom = "DoorTools.RenumberCommand.Execute" },
-            1 => new ModelTransaction { Name = "Delete Selection", DeletedElements = SelectElements(document.GetElements(Select(ModelCategories))) },
-            _ => new ModelTransaction { Name = Select(Transactions), ModifiedElements = SelectElements(document.GetElements(Select(ModelCategories))) }
+            0 => new ModelTransaction { Name = "Renumber doors", Document = document, ModifiedElements = SelectElements(document.GetElements("Doors")), CalledFrom = "DoorTools.RenumberCommand.Execute" },
+            1 => new ModelTransaction { Name = "Delete Selection", Document = document, DeletedElements = SelectElements(document.GetElements(Select(ModelCategories))) },
+            _ => new ModelTransaction { Name = Select(Transactions), Document = document, ModifiedElements = SelectElements(document.GetElements(Select(ModelCategories))) }
         };
     }
 

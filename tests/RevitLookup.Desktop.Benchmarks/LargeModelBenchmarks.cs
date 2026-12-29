@@ -18,23 +18,22 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Tree;
 
 namespace RevitLookup.Desktop.Benchmarks;
 
 // BenchmarkDotNet v0.15.8, Linux CachyOS
-// AMD Ryzen 9 9950X3D 5.29GHz, 1 CPU, 32 logical and 16 physical cores
+// AMD Ryzen 9 9950X3D 4.21GHz, 1 CPU, 32 logical and 16 physical cores
 // .NET SDK 11.0.101
 //   [Host] : .NET 11.0.1 (11.0.1, 11.0.126.57004), X64 RyuJIT x86-64-v4
 //
 // Job=InProcess  Toolchain=InProcessEmitToolchain
 //
-// | Method       | Mean          | Error       | StdDev      | Gen0      | Gen1      | Gen2     | Allocated   |
-// |------------- |--------------:|------------:|------------:|----------:|----------:|---------:|------------:|
-// | OpenDocument | 24,004.195 us | 468.7270 us | 795.9341 us | 1062.5000 | 1031.2500 | 531.2500 | 46222.14 KB |
-// | CreateTree   | 36,723.918 us | 458.3146 us | 428.7077 us | 1285.7143 |  928.5714 | 571.4286 |  53501.6 KB |
-// | ReadRows     |      3.803 us |   0.0547 us |   0.0512 us |    0.1106 |         - |        - |     5.45 KB |
-// | OpenElements |     32.056 us |   0.1612 us |   0.1508 us |    0.5469 |         - |        - |    27.62 KB |
+// | Method       | Mean           | Error         | StdDev        | Gen0      | Gen1      | Gen2     | Allocated    |
+// |------------- |---------------:|--------------:|--------------:|----------:|----------:|---------:|-------------:|
+// | OpenDocument |  20,831.277 us |   235.3154 us |   220.1142 us | 1062.5000 | 1031.2500 | 531.2500 |  46222.53 KB |
+// | CreateTree   | 129,913.578 us | 2,156.5531 us | 1,911.7282 us | 2000.0000 | 1000.0000 |        - | 153179.55 KB |
+// | ReadRows     |       2.964 us |     0.0172 us |     0.0161 us |    0.1106 |         - |        - |      5.45 KB |
+// | OpenElements |      31.831 us |     0.1311 us |     0.1226 us |    0.5469 |         - |        - |     27.62 KB |
 
 /// <summary>
 ///     Measures the time and the memory of the emulated Revit with the model of 300,000 elements.
@@ -82,13 +81,16 @@ public class LargeModelBenchmarks
     }
 
     /// <summary>
-    ///     Creates the rows of the tree.
+    ///     Reads and groups all elements for the first request of a client.
     /// </summary>
-    /// <returns>The number of the documents.</returns>
+    /// <returns>The rows of the document.</returns>
     [Benchmark]
-    public int CreateTree()
+    public async Task<TreeRows> CreateTree()
     {
-        return _addin.Revit.Run(() => new ModelTree(_session, _addin.EntryPoints.Root, TreeGrouping.Category).Documents.Count);
+        var tree = _addin.CreateCommandContracts().Tree!;
+        var roots = await tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, CancellationToken.None);
+
+        return await tree.GetChildrenAsync(new GetChildrenRequest { RowId = roots.Rows[0].RowId, Skip = 0, Take = ElementCount }, CancellationToken.None);
     }
 
     /// <summary>

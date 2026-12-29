@@ -49,7 +49,7 @@ internal sealed class WindowServiceTests
         window.Activated += (_, _) => activationCount++;
 
         // Act
-        desktop.Addin.Session.RequestWindow([]);
+        await desktop.Addin.OpenWindowAsync([]);
         await ConnectedDesktop.WaitAsync(() => window.WindowState is WindowState.Normal, cancellationToken);
         ConnectedDesktop.Settle();
 
@@ -90,7 +90,7 @@ internal sealed class WindowServiceTests
         var document = desktop.Addin.Revit.Session.Document!;
 
         // Act
-        desktop.Addin.Session.RequestWindow([document.Object]);
+        await desktop.Addin.OpenWindowAsync([document.Object]);
         await ConnectedDesktop.WaitAsync(() => window.ViewModel.Section is not Section.Settings, cancellationToken);
 
         // Assert

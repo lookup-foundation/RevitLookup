@@ -406,7 +406,7 @@ internal sealed class RowFinderTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         await window.ExpandAsync(window.FindRow("Levels"), cancellationToken);
-        desktop.Addin.Revit.IsDialogOpen = true;
+        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
         desktop.Addin.Selection.Select([levels[1], levels[2]]);
         await window.WaitAsync(() => window.Explorer.IsFindingRows, cancellationToken);
 
@@ -458,7 +458,7 @@ internal sealed class RowFinderTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForObjectAsync(cancellationToken);
-        desktop.Addin.Revit.IsDialogOpen = true;
+        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
 
         // Act
         desktop.Addin.Selection.Select([desktop.Walls[1]]);

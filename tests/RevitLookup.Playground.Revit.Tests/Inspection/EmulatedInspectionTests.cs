@@ -345,10 +345,11 @@ internal sealed class EmulatedInspectionTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken, clock: TimeProvider.System);
         connection.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["Flipped"] = TimeSpan.FromMilliseconds(100) };
-        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var inspection = connection.Addin.CreateCommandContracts().Inspection!;
+        var wall = await inspection.OpenAsync(new OpenObjectRequest { Path = Wall }, cancellationToken);
 
         // Act
-        var request = connection.Addin.Contracts.Inspection!.ReadAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId], MemberPaths = ["Flipped", "Width"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 50 }, cancellationToken);
+        var request = inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId], MemberPaths = ["Flipped", "Width"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 50 }, cancellationToken);
         var isCompletedBefore = request.IsCompleted;
         var members = (await request).Objects[0].Members;
 

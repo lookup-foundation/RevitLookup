@@ -130,7 +130,7 @@ internal sealed class InspectorViewTests
         SlowDown(desktop, "GetHostWallId");
 
         // Act
-        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Object]);
+        await desktop.Addin.OpenWindowAsync([GetWalls(desktop)[1].Object]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         await window.WaitAsync(() => !window.IsReplacing && window.Members.Count > 1 && !window.Members[1].IsUnread, cancellationToken);
@@ -158,7 +158,7 @@ internal sealed class InspectorViewTests
         }, cancellationToken);
 
         // Act
-        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Object]);
+        await desktop.Addin.OpenWindowAsync([GetWalls(desktop)[1].Object]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Count(member => member.IsUnread) == 1, cancellationToken);
 
         // Assert
@@ -178,7 +178,7 @@ internal sealed class InspectorViewTests
         SlowDown(desktop, "Width");
 
         // Act
-        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Object]);
+        await desktop.Addin.OpenWindowAsync([GetWalls(desktop)[1].Object]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         await window.WaitAsync(() => !window.IsReplacing && window.Members[0] != previousMembers[0] && window.VisibleRows.Take(window.Inspector.VisibleRowCount).OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
@@ -477,7 +477,7 @@ internal sealed class InspectorViewTests
         ConnectedDesktop.Settle();
         var firstRows = window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name).ToArray();
 
-        desktop.Addin.Session.RequestWindow([GetDocument(desktop).ActiveView.Object]);
+        await desktop.Addin.OpenWindowAsync([GetDocument(desktop).ActiveView.Object]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetDocument(desktop).ActiveView.Id, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
 
@@ -506,7 +506,7 @@ internal sealed class InspectorViewTests
         // Act
         GetFireCompartments(window)[position].TogglePinCommand.Execute(null);
         ConnectedDesktop.Settle();
-        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Object]);
+        await desktop.Addin.OpenWindowAsync([GetWalls(desktop)[1].Object]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
 
@@ -777,7 +777,7 @@ internal sealed class InspectorViewTests
         // Arrange
         var timeProvider = new FakeTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        desktop.Addin.Revit.IsDialogOpen = true;
+        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
@@ -856,7 +856,7 @@ internal sealed class InspectorViewTests
         for (var index = 1; index <= 3; index++)
         {
             var wall = GetWalls(desktop)[index];
-            desktop.Addin.Session.RequestWindow([wall.Object]);
+            await desktop.Addin.OpenWindowAsync([wall.Object]);
             await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == wall.Id, cancellationToken);
             await window.WaitForMembersAsync(cancellationToken);
         }

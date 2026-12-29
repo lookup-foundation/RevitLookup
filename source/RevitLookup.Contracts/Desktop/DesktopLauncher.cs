@@ -57,6 +57,11 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
     internal int? ProcessId { get; private set; }
 
     /// <summary>
+    ///     Gets a value indicating whether the process is connected.
+    /// </summary>
+    internal bool IsConnected => _process is { IsConnected: true };
+
+    /// <summary>
     ///     Starts the window process if it isn't running.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
@@ -86,7 +91,7 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
 
         try
         {
-            if (_process is { IsConnected: true })
+            if (IsConnected)
             {
                 return true;
             }

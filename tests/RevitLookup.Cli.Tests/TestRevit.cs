@@ -41,7 +41,7 @@ internal sealed class TestRevit : IDisposable
         ProcessId = processId;
         Addin = new EmulatedAddin(year ?? EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
         Addin.Revit.Session.HasSlowMembers = false;
-        Registration = new SessionRegistration(executablePath, new TestSession(Addin.CommandSession, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
+        Registration = new SessionRegistration(executablePath, new TestSession(Addin.Session, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
         Completion = Task.Run(Registration.RunAsync);
     }
 

@@ -38,6 +38,7 @@ public enum BuiltInCategory
     OST_RvtLinks = -2001352,
     OST_Planting = -2001360,
     OST_Sheets = -2003100,
+    OST_ProjectInformation = -2003101,
     OST_Grids = -2000220,
     OST_Levels = -2000240,
     OST_Views = -2000279,

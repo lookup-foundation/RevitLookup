@@ -32,6 +32,16 @@ internal sealed class RevitSession(SampleSession session)
     }
 
     /// <summary>
+    ///     Returns the name of a document.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>The name of the file, or the title of a document without a file.</returns>
+    public static string GetName(Document document)
+    {
+        return document.m_proxy.Name;
+    }
+
+    /// <summary>
     ///     Returns the open documents without the links.
     /// </summary>
     /// <returns>The documents in the order of their opening.</returns>

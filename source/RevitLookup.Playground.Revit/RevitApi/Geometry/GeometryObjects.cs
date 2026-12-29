@@ -14,6 +14,7 @@
 
 using System.Collections;
 using System.Runtime.CompilerServices;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Elements.Members;
 using RevitLookup.Playground.Revit.Model.Geometry;
@@ -193,27 +194,34 @@ public class MeshTriangle
 /// <summary>A reference to an element or to a part of its geometry.</summary>
 public class Reference : APIObject
 {
-    internal readonly (SampleElement Element, GeometryObject? Geometry) m_proxy;
+    internal readonly (SampleElement Element, GeometryObject? Geometry, SampleElement? Link, XYZ? Point) m_proxy;
 
-    internal Reference(SampleElement element, GeometryObject? geometry)
+    internal Reference(SampleElement element, GeometryObject? geometry, SampleElement? link = null, XYZ? point = null)
     {
-        m_proxy = (element, geometry);
+        m_proxy = (element, geometry, link, point);
     }
 
     public Reference(Element element) : this(element.m_proxy, geometry: null)
     {
     }
 
-    public ElementId ElementId => m_proxy.Element.ObjectId;
-    public ElementId LinkedElementId => ElementId.InvalidElementId;
+    public ElementId ElementId => (m_proxy.Link ?? m_proxy.Element).ObjectId;
+    public ElementId LinkedElementId => m_proxy.Link is null ? ElementId.InvalidElementId : m_proxy.Element.ObjectId;
     public ElementReferenceType ElementReferenceType => m_proxy.Geometry switch
     {
         null => ElementReferenceType.REFERENCE_TYPE_NONE,
         Face => ElementReferenceType.REFERENCE_TYPE_SURFACE,
         _ => ElementReferenceType.REFERENCE_TYPE_LINEAR
     };
-    public XYZ? GlobalPoint => null;
-    public string ConvertToStableRepresentation(Document document) => m_proxy.Geometry is null ? m_proxy.Element.UniqueId : $"{m_proxy.Element.UniqueId}:{m_proxy.Element.Index % 9}:{(m_proxy.Geometry is Face ? "SURFACE" : "LINEAR")}";
+    public XYZ? GlobalPoint => m_proxy.Point;
+    public Reference CreateLinkReference(RevitLinkInstance revitLinkInstance) => new(m_proxy.Element, m_proxy.Geometry, revitLinkInstance.m_proxy);
+    public string ConvertToStableRepresentation(Document document) => m_proxy.Geometry switch
+    {
+        Face { m_proxy.Face.Name: var name } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute(name) % 10_000}:SURFACE",
+        Edge { m_proxy.Curve: var curve } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute($"{curve.Start}{curve.End}") % 10_000}:LINEAR",
+        Curve { m_proxy.Curve: var curve } => $"{m_proxy.Element.UniqueId}:{StableHash.Compute($"{curve.Start}{curve.End}") % 10_000}:LINEAR",
+        _ => m_proxy.Element.UniqueId
+    };
 }
 
 /// <summary>The checks of the geometry with external tags.</summary>

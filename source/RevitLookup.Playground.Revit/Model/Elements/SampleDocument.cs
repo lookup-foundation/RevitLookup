@@ -96,6 +96,11 @@ internal sealed class SampleDocument
     public SampleSession Session { get; }
 
     /// <summary>
+    ///     Gets the handlers of the events of the document.
+    /// </summary>
+    public EventHandlers Handlers { get; } = new();
+
+    /// <summary>
     ///     Gets the object of the Revit API.
     /// </summary>
     public Document Object => field ??= new Document(this);

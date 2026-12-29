@@ -36,6 +36,11 @@ internal static class RevitContext
     public static Document? ActiveDocument => Session?.Document?.Object;
 
     /// <summary>
+    ///     Gets the active document in the interface, or <see langword="null" /> if no document is open.
+    /// </summary>
+    public static UIDocument? ActiveUiDocument => Session?.UiApplication.ActiveUIDocument;
+
+    /// <summary>
     ///     Gets the application with its interface.
     /// </summary>
     public static UIApplication UiApplication => Session!.UiApplication;

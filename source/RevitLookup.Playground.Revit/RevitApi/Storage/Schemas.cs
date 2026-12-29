@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Session;
 using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationException;
@@ -92,5 +93,5 @@ public sealed class ExtensibleStorageFilter : ElementFilter
         m_proxy = guid;
     }
 
-    private protected override bool Passes(Element element) => element.GetEntitySchemaGuids().Contains(m_proxy);
+    internal override bool Passes(SampleElement element) => element.Object.GetEntitySchemaGuids().Contains(m_proxy);
 }

@@ -32,13 +32,13 @@ internal sealed class DesktopSessionTests
         var windowRequest = ObserveWindowRequest(session);
 
         // Act
-        var isOpen = await session.OpenWindowAsync([session.Addin.Revit.Session.Document!.Object], cancellationToken);
+        await session.Addin.OpenWindowAsync(session.Addin.Revit.Session.Document!.Object);
         var request = await windowRequest;
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(isOpen).IsTrue();
+            await Assert.That(session.IsWindowOpen).IsTrue();
             await Assert.That(session.ProcessId).IsNotNull();
             await Assert.That(request.ObjectIds.Count).IsEqualTo(1);
         }
@@ -50,17 +50,17 @@ internal sealed class DesktopSessionTests
         // Arrange
         await using var emulator = new TestEmulator();
         var session = emulator.Session;
-        await session.OpenWindowAsync([], cancellationToken);
+        await session.Addin.OpenWindowAsync();
         var firstProcessId = session.ProcessId!.Value;
         using var firstProcess = Process.GetProcessById(firstProcessId);
 
         // Act
         await session.CrashWindowAsync(cancellationToken);
         await firstProcess.WaitForExitAsync(cancellationToken);
-        var isOpen = await session.OpenWindowAsync([], cancellationToken);
+        await session.Addin.OpenWindowAsync();
 
         // Assert
-        await Assert.That(isOpen).IsTrue();
+        await Assert.That(session.IsWindowOpen).IsTrue();
         await Assert.That(session.ProcessId).IsNotEqualTo(firstProcessId);
     }
 
@@ -78,18 +78,18 @@ internal sealed class DesktopSessionTests
         session.Addin.Revit.Session.ShouldRejectTransactions = true;
         session.Addin.Revit.Session.ShouldFailReading = true;
         session.Addin.Revit.ShouldFailDrawing = true;
-        await session.OpenWindowAsync([], cancellationToken);
+        await session.Addin.OpenWindowAsync();
         using var process = Process.GetProcessById(session.ProcessId!.Value);
 
         // Act
         session.Restart(2023, ModelSize.Empty);
         await process.WaitForExitAsync(cancellationToken);
-        var isOpen = await session.OpenWindowAsync([], cancellationToken);
+        await session.Addin.OpenWindowAsync();
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(isOpen).IsTrue();
+            await Assert.That(session.IsWindowOpen).IsTrue();
             await Assert.That(session.Addin.Revit.Session.RevitVersion).IsEqualTo(2023);
             await Assert.That(session.Addin.Revit.ModelSize).IsEqualTo(ModelSize.Empty);
             await Assert.That(session.Addin.Revit.Delay).IsEqualTo(TimeSpan.FromMilliseconds(1));
@@ -110,7 +110,7 @@ internal sealed class DesktopSessionTests
         var path = WriteSettings(emulator, """{ "theme": "dark", "isAboveRevit": false }""");
 
         // Act
-        await emulator.Session.OpenWindowAsync([], cancellationToken);
+        await emulator.Session.Addin.OpenWindowAsync();
         var fields = JsonNode.Parse(await File.ReadAllTextAsync(path, cancellationToken))!;
 
         // Assert
@@ -130,7 +130,7 @@ internal sealed class DesktopSessionTests
         var logsPath = Path.Combine(emulator.ProductFolder.LocalDataPath, "Logs");
 
         // Act
-        await emulator.Session.OpenWindowAsync([], cancellationToken);
+        await emulator.Session.Addin.OpenWindowAsync();
         while (!Directory.Exists(logsPath) || Directory.GetFiles(logsPath) is [])
         {
             await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
@@ -166,7 +166,7 @@ internal sealed class DesktopSessionTests
     private static Task<WindowRequest> ObserveWindowRequest(DesktopSession session)
     {
         var windowRequest = new TaskCompletionSource<WindowRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
-        session.Addin.Session.WindowRequested += (_, request) => windowRequest.TrySetResult(request);
+        session.Addin.WindowConnected += (_, contracts) => contracts.Session.WindowRequested += (_, request) => windowRequest.TrySetResult(request);
 
         return windowRequest.Task;
     }
