@@ -19,8 +19,6 @@ namespace RevitLookup.Cli.Tests.Launcher;
 
 internal sealed class ProgramRunnerTests
 {
-    private readonly ProgramRunner _programs = new();
-
     [Test]
     [MethodDataSource(nameof(GetDamagedPaths))]
     public async Task Run_DamagedProgram_NamesVersionAndNextStep(string path)
@@ -29,24 +27,14 @@ internal sealed class ProgramRunnerTests
         var version = new InstalledVersion("2027", path);
 
         // Act
-        var exception = Assert.Throws<ProgramException>(() => _programs.Run(version, ["find"]));
+        var exception = Assert.Throws<ProgramException>(() => ProgramRunner.Run(version, ["find"]));
 
         // Assert
-        await AssertDamagedAsync(exception, path);
-    }
-
-    [Test]
-    [MethodDataSource(nameof(GetDamagedPaths))]
-    public async Task Read_DamagedProgram_NamesVersionAndNextStep(string path, CancellationToken cancellationToken)
-    {
-        // Arrange
-        var version = new InstalledVersion("2027", path);
-
-        // Act
-        var exception = await Assert.ThrowsAsync<ProgramException>(() => _programs.ReadAsync(version, ["session", "list"], cancellationToken));
-
-        // Assert
-        await AssertDamagedAsync(exception!, path);
+        using (Assert.Multiple())
+        {
+            await Assert.That(exception.Message).StartsWith("The program of RevitLookup for Revit 2027 ");
+            await Assert.That(exception.Message).EndsWith($"('{path}'). Repair or uninstall it in the installed apps of Windows.");
+        }
     }
 
     /// <summary>
@@ -56,14 +44,5 @@ internal sealed class ProgramRunnerTests
     public static IEnumerable<string> GetDamagedPaths()
     {
         return ["", "RevitLookup.Cli", Path.Combine(AppContext.BaseDirectory, "Deleted", "RevitLookup.Cli"), AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, "RevitLookup.Cli.Tests.deps.json")];
-    }
-
-    private static async Task AssertDamagedAsync(ProgramException exception, string path)
-    {
-        using (Assert.Multiple())
-        {
-            await Assert.That(exception.Message).StartsWith("The program of RevitLookup for Revit 2027 ");
-            await Assert.That(exception.Message).EndsWith($"('{path}'). Repair or uninstall it in the installed apps of Windows.");
-        }
     }
 }

@@ -17,19 +17,8 @@ using RevitLookup.Launcher.Versions;
 namespace RevitLookup.Launcher.Programs;
 
 /// <summary>
-///     The exception that is thrown when the program of an installed version doesn't return a result.
+///     The exception that is thrown when the program of an installed version doesn't start.
 /// </summary>
-/// <param name="message">The version, the problem, and the next step.</param>
-internal sealed class ProgramException(string message) : Exception(message)
-{
-    /// <summary>
-    ///     Creates the exception for a damaged version.
-    /// </summary>
-    /// <param name="version">The version.</param>
-    /// <param name="problem">The problem of the program, a part of a sentence.</param>
-    /// <returns>The exception.</returns>
-    public static ProgramException CreateDamaged(InstalledVersion version, string problem)
-    {
-        return new ProgramException($"The program of RevitLookup for Revit {version.Name} {problem}. Repair or uninstall it in the installed apps of Windows.");
-    }
-}
+/// <param name="version">The version.</param>
+/// <param name="problem">The problem of the program, a part of a sentence.</param>
+internal sealed class ProgramException(InstalledVersion version, string problem) : Exception($"The program of RevitLookup for Revit {version.Name} {problem}. Repair or uninstall it in the installed apps of Windows.");

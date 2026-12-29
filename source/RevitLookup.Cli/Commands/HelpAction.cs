@@ -33,14 +33,13 @@ internal sealed class HelpAction(IReadOnlyList<Option> sharedOptions) : Synchron
     private const int OptionGap = 3;
 
     /// <summary>
-    ///     The rule by which the launcher selects the version of Revit.
+    ///     The rule by which a command selects the Revit.
     /// </summary>
     private static readonly string[] VersionRule =
     [
         "'--session' selects a Revit by its year or its ID.",
         "Without it, a command uses the only open Revit.",
-        "If several versions of Revit are open, only 'mcp' starts and uses the latest one.",
-        "If Revit is closed, the latest installed version runs the command."
+        "If several are open, a command lists them and requires '--session'."
     ];
 
     /// <summary>

@@ -16,7 +16,6 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
-using RevitLookup.Cli.Sessions;
 using Sourcy.DotNet;
 
 namespace RevitLookup.Cli.Tests;
@@ -34,7 +33,6 @@ internal static class CliExecutable
     /// <summary>
     ///     Runs a command as a separate process.
     /// </summary>
-    /// <param name="revitVersion">The year in the name of the Revit version.</param>
     /// <param name="arguments">The arguments of the command line.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <param name="searchPath">The folders in which the process searches for programs, or <see langword="null" /> for the ones of the test.</param>
@@ -42,11 +40,10 @@ internal static class CliExecutable
     ///     A task that represents the asynchronous command.
     ///     The task result contains the exit code and the output.
     /// </returns>
-    public static async Task<CommandResult> RunAsync(string revitVersion, string[] arguments, CancellationToken cancellationToken, string? searchPath = null)
+    public static async Task<CommandResult> RunAsync(string[] arguments, CancellationToken cancellationToken, string? searchPath = null)
     {
         var startInfo = new ProcessStartInfo(Path, arguments)
         {
-            Environment = { [RevitVersions.Variable] = revitVersion },
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,

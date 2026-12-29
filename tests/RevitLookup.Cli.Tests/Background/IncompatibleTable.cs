@@ -18,9 +18,11 @@ using RevitLookup.Contracts.Errors;
 namespace RevitLookup.Cli.Tests.Background;
 
 /// <summary>
-///     Represents the table of a background process with the next major version of the protocol.
+///     Represents the table of a background process with another major version of the protocol.
 /// </summary>
-internal sealed class NewerTable : ISessionTable
+/// <param name="protocolVersion">The version of the protocol.</param>
+/// <param name="productVersion">The version of RevitLookup.</param>
+internal sealed class IncompatibleTable(string protocolVersion, string productVersion) : ISessionTable
 {
     /// <inheritdoc />
     public Task RegisterAsync(RegisterSessionRequest request, CancellationToken cancellationToken)
@@ -40,8 +42,8 @@ internal sealed class NewerTable : ISessionTable
         throw new NotSupportedException();
     }
 
-    private static ContractException CreateException()
+    private ContractException CreateException()
     {
-        return new ContractException(new ProtocolMismatchError { ProtocolVersion = "2.0", ProductVersion = "2028.0.0" });
+        return new ContractException(new ProtocolMismatchError { ProtocolVersion = protocolVersion, ProductVersion = productVersion });
     }
 }

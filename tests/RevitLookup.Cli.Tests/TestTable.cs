@@ -103,7 +103,7 @@ internal sealed class TestTable : IDisposable
     /// <summary>
     ///     Runs a command in the process of the test.
     /// </summary>
-    /// <param name="revitVersions">The versions to which the program is limited.</param>
+    /// <param name="revitVersions">The versions that the program finds.</param>
     /// <param name="arguments">The arguments of the command line.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
@@ -114,7 +114,7 @@ internal sealed class TestTable : IDisposable
     {
         await using var output = new StringWriter();
         await using var error = new StringWriter();
-        var exitCode = await CommandLine.RunAsync(arguments, new RevitConnector(revitVersions, System.TimeProvider.System), output, error, cancellationToken);
+        var exitCode = await CommandLine.RunAsync(arguments, new RevitConnector(() => revitVersions, System.TimeProvider.System), output, error, cancellationToken);
 
         return new CommandResult(exitCode, output.ToString(), error.ToString());
     }
@@ -128,9 +128,9 @@ internal sealed class TestTable : IDisposable
     /// <returns>A task that represents the asynchronous wait.</returns>
     public static Task WaitForSessionsAsync(string revitVersion, Func<IReadOnlyList<OpenSession>, bool> isExpected, CancellationToken cancellationToken)
     {
-        var connector = new RevitConnector([revitVersion], System.TimeProvider.System);
+        var connector = new RevitConnector(() => [revitVersion], System.TimeProvider.System);
 
-        return WaitAsync(async () => isExpected((await connector.GetSessionsAsync(cancellationToken))[0].Sessions), cancellationToken);
+        return WaitAsync(async () => isExpected((await connector.GetSessionsAsync(selectedVersion: null, cancellationToken))[0].Sessions), cancellationToken);
     }
 
     /// <summary>

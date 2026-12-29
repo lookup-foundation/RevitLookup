@@ -325,13 +325,12 @@ Each version of Revit and each product folder have a separate background process
 Without `ProductFolder__Name`, the command line finds only the Revit processes of an installed RevitLookup.
 
 The command line finds the background process of each version by the name of its pipe.
-The `REVITLOOKUP_REVIT` variable limits it to one version, for example `2027`.
 
 ### Running the launcher without Revit
 
 The command `revitlookup` is a launcher.
-It selects the version of Revit and starts the command line of this version.
-For the command `mcp`, it starts the latest version, because the server shows the open Revit of each version.
+It starts the command line of the latest installed version, which finds the open Revit of each version.
+If this program doesn't start, the launcher prints the cause and starts the next version.
 In an installed RevitLookup, the launcher finds the versions in the registry.
 In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
 
@@ -364,11 +363,9 @@ In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
 
    ```shell
    dotnet run --project source/RevitLookup.Launcher -- session list
-   dotnet run --project source/RevitLookup.Launcher -- find Brick --session 2027
    ```
 
-The first command prints the open Revit of both versions.
-The second one starts only the command line of Revit 2027.
+The command prints the open Revit of each version.
 
 ### Running a script without Revit
 
@@ -534,7 +531,7 @@ In the preceding code:
 `RevitLookup.Cli.Tests` runs the commands against the emulated Revit.
 A test of the MCP server calls its tools through a real client of the protocol in the same process.
 Several tests start the real executable as a command, as the background process, and as the MCP server.
-The tests of the launcher start it with several versions of the emulated Revit.
+The tests of the launcher start it with a working and a damaged version.
 
 `RevitLookup.Desktop.Tests` checks the window with an emulated Revit.
 Avalonia draws the window in memory, and these tests need no display.

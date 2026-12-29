@@ -22,21 +22,6 @@ namespace RevitLookup.Cli.Sessions;
 internal static class RevitVersions
 {
     /// <summary>
-    ///     The environment variable that limits the program to one version of Revit.
-    /// </summary>
-    /// <example><c>2027</c>.</example>
-    public const string Variable = "REVITLOOKUP_REVIT";
-
-    /// <summary>
-    ///     Reads the version to which <see cref="Variable" /> limits the program.
-    /// </summary>
-    /// <returns>The year, or <see langword="null" /> if the variable has no value.</returns>
-    public static IReadOnlyList<string>? ReadLimit()
-    {
-        return Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } version ? [version] : null;
-    }
-
-    /// <summary>
     ///     Finds the versions by the names of the pipes.
     /// </summary>
     /// <returns>The years, the latest one first.</returns>

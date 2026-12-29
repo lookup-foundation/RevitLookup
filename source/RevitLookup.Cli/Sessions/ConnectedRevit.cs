@@ -23,7 +23,8 @@ namespace RevitLookup.Cli.Sessions;
 /// <param name="Client">The connection to the add-in.</param>
 /// <param name="Session">The version and the capabilities of the Revit.</param>
 /// <param name="DocumentId">The identifier of the document, or <see langword="null" /> for the active document.</param>
-internal sealed record ConnectedRevit(AddinClient Client, InitializeResult Session, string? DocumentId) : IDisposable
+/// <param name="Messages">The messages about the versions of Revit that returned no list of sessions.</param>
+internal sealed record ConnectedRevit(AddinClient Client, InitializeResult Session, string? DocumentId, IReadOnlyList<string> Messages) : IDisposable
 {
     /// <inheritdoc />
     public void Dispose()
