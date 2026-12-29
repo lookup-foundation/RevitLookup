@@ -103,7 +103,7 @@ internal sealed partial class WindowService(
         var window = openWindow.Window;
         window.Closed += (_, _) => Close(openWindow);
 
-        WindowPlacer.PlaceBeside(window, sourceWindow);
+        placer.PlaceBeside(window, sourceWindow);
         window.Show();
         PlaceAboveRevit(openWindow);
     }
