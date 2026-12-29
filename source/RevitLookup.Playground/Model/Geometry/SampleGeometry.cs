@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Geometry;
@@ -26,13 +27,6 @@ namespace RevitLookup.Playground.Model.Geometry;
 /// </summary>
 internal static class SampleGeometry
 {
-    /// <summary>
-    ///     The number of millimeters in the internal unit of Revit.
-    /// </summary>
-    public const double MillimetersInFoot = 304.8;
-
-    private const double MetersInFoot = 0.3048;
-
     /// <summary>
     ///     The difference of the length of a direction from 1.
     /// </summary>
@@ -53,7 +47,7 @@ internal static class SampleGeometry
     /// <returns>The length in feet.</returns>
     public static double ToFeet(double meters)
     {
-        return Round(meters / MetersInFoot);
+        return SampleQuantity.FromMillimeters(meters * 1000).InternalValue;
     }
 
     /// <summary>
@@ -63,7 +57,7 @@ internal static class SampleGeometry
     /// <returns>The area in square feet.</returns>
     public static double ToSquareFeet(double squareMeters)
     {
-        return Round(squareMeters / (MetersInFoot * MetersInFoot));
+        return SampleQuantity.FromSquareMeters(squareMeters).InternalValue;
     }
 
     /// <summary>
@@ -73,7 +67,7 @@ internal static class SampleGeometry
     /// <returns>The volume in cubic feet.</returns>
     public static double ToCubicFeet(double cubicMeters)
     {
-        return Round(cubicMeters / (MetersInFoot * MetersInFoot * MetersInFoot));
+        return SampleQuantity.FromCubicMeters(cubicMeters).InternalValue;
     }
 
     /// <summary>
@@ -83,7 +77,7 @@ internal static class SampleGeometry
     /// <returns>The point in feet.</returns>
     public static VectorValue CreatePoint(SpacePoint point)
     {
-        return Vector(ToFeet(point.X), ToFeet(point.Y), ToFeet(point.Z));
+        return Vector(Round(ToFeet(point.X)), Round(ToFeet(point.Y)), Round(ToFeet(point.Z)));
     }
 
     /// <summary>
@@ -452,12 +446,12 @@ internal static class SampleGeometry
     // A vector of the length 1 is a direction, and Revit draws only points
     private static SampleShape? CreatePointShape(VectorValue point)
     {
-        return Math.Abs(GetLength(point) - 1) < DirectionTolerance ? null : new SampleShape(ShapeKind.Point, [new ShapePoint { XMillimeters = point.X * MillimetersInFoot, YMillimeters = point.Y * MillimetersInFoot, ZMillimeters = point.Z * MillimetersInFoot }]);
+        return Math.Abs(GetLength(point) - 1) < DirectionTolerance ? null : new SampleShape(ShapeKind.Point, [new ShapePoint { XMillimeters = DisplayUnit.Millimeters.FromInternal(point.X), YMillimeters = DisplayUnit.Millimeters.FromInternal(point.Y), ZMillimeters = DisplayUnit.Millimeters.FromInternal(point.Z) }]);
     }
 
     private static VectorValue CreatePoint(ShapePoint point)
     {
-        return Vector(Round(point.XMillimeters / MillimetersInFoot), Round(point.YMillimeters / MillimetersInFoot), Round(point.ZMillimeters / MillimetersInFoot));
+        return CreatePoint(new SpacePoint(point.XMillimeters / 1000, point.YMillimeters / 1000, point.ZMillimeters / 1000));
     }
 
     /// <summary>

@@ -144,7 +144,7 @@ internal sealed class SampleParameter(SampleElement element, string name, string
             }),
             "AsValueString" => ValueText is { } text ? text : NullText,
             "AsString" => storageType == "System.String" && ValueText is { } text ? text : NullText,
-            "AsDouble" => Value is SampleQuantity quantity ? quantity.InternalValue : 0,
+            "AsDouble" => Value is SampleQuantity quantity ? quantity : 0,
             "AsInteger" => Options is not null && ValueText is { } option ? Options.IndexOf(option) : 0,
             "AsElementId" => Value is SampleElement value ? value : InvalidElementId,
             "GUID" => builtInParameter is null ? $"{Guid}" : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "This parameter is not a shared parameter."),

@@ -19,6 +19,7 @@ using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.RevitApi;
 
 namespace RevitLookup.Playground.Tests.Model.Elements;
@@ -100,6 +101,26 @@ internal sealed class ElementValuesTests
         {
             await Assert.That(texts.Count(static text => text is null)).IsGreaterThan(texts.Length / 2);
             await Assert.That(texts.OfType<string>().Distinct().Count()).IsGreaterThan(5);
+        }
+    }
+
+    [Test]
+    public async Task Parameters_EachQuantity_HasDataTypeOfItsKind()
+    {
+        // Act
+        var types = SampleCategory.All
+            .SelectMany(category => _document.GetElements(category.Name).Concat(_document.GetElementTypes(category.Name)))
+            .SelectMany(static element => element.Parameters)
+            .Where(static parameter => parameter.Value is SampleQuantity)
+            .Select(static parameter => (Kind: $"{((SampleQuantity)parameter.Value.Value!).Kind}", DataType: ((parameter.FindValue("Definition")!.Value.Value as SampleObject)?.FindValue("GetDataType")!.Value.Value as InspectedValue)?.Text))
+            .Distinct()
+            .ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(types.Select(static type => type.Kind)).IsEquivalentTo(Enum.GetNames<QuantityKind>());
+            await Assert.That(types.Where(static type => type.DataType != type.Kind)).IsEmpty();
         }
     }
 

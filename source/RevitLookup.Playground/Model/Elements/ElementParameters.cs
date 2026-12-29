@@ -86,6 +86,11 @@ internal static class ElementParameters
         yield return CreateQuantity(wall, "Area", "HOST_AREA_COMPUTED", FromSquareMeters(areaSquareMeters), isReadOnly: true);
         yield return CreateQuantity(wall, "Volume", "HOST_VOLUME_COMPUTED", FromCubicMeters(areaSquareMeters * wall.WidthMillimeters / 1000), isReadOnly: true);
 
+        if (wall.SlantAngle is not 0 and var slantAngle)
+        {
+            yield return CreateQuantity(wall, "Angle From Vertical", "WALL_SINGLE_SLANT_ANGLE_FROM_VERTICAL", new SampleQuantity(slantAngle, QuantityKind.Angle));
+        }
+
         yield return new SampleParameter(wall, "Studs at 16\"", builtInParameter: null, Text) { Value = SampleValues.Text(WallProperties.GetStudMaterial(wall)) };
         yield return new SampleParameter(wall, "Fire Compartment", builtInParameter: null, Text) { Group = ParameterGroup.Construction, Value = WallProperties.GetFireCompartment(wall) };
         yield return new SampleParameter(wall, "Fire Compartment", builtInParameter: null, Text) { Group = ParameterGroup.IdentityData, Value = WallProperties.GetZone(wall) };

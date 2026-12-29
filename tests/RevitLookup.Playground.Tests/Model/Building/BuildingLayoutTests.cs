@@ -14,12 +14,12 @@
 
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.RevitApi;
 
 namespace RevitLookup.Playground.Tests.Model.Building;
@@ -178,14 +178,14 @@ internal sealed class BuildingLayoutTests
         var sizes = _document.GetElements(category)
             .Select(element => (Parameter: element.Parameters.FirstOrDefault(parameter => parameter.BuiltInParameter == parameterName), Member: element.FindValue(memberName)))
             .Where(static size => size.Parameter is not null)
-            .Select(static size => (Parameter: size.Parameter!.FindValue("AsDouble")?.Value, Member: size.Member?.Value))
+            .Select(static size => (Parameter: size.Parameter!.Value.Value, Member: size.Member?.Value))
             .ToArray();
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(sizes).IsNotEmpty();
-            await Assert.That(sizes.Where(static size => size is not (double parameter, double member) || Math.Abs(parameter - member) > Tolerance)).IsEmpty();
+            await Assert.That(sizes.Where(static size => size is not (SampleQuantity parameter, double member) || !parameter.InternalValue.Equals(member))).IsEmpty();
         }
     }
 
@@ -197,7 +197,7 @@ internal sealed class BuildingLayoutTests
         // Act
         var places = _document.GetElements(category).OfType<SampleFamilyInstance>()
             .Where(static opening => opening.FindHost() is not null)
-            .Select(static opening => (Actual: (double)opening.FindValue("HostParameter")!.Value.Value! * SampleGeometry.MillimetersInFoot / 1000, Expected: GetPlace(opening.FindHost()!.Geometry!.Axis!, opening.Geometry!.Position!.Value)));
+            .Select(static opening => (Actual: DisplayUnit.Millimeters.FromInternal((double)opening.FindValue("HostParameter")!.Value.Value!) / 1000, Expected: GetPlace(opening.FindHost()!.Geometry!.Axis!, opening.Geometry!.Position!.Value)));
 
         // Assert
         await Assert.That(places.Where(static place => Math.Abs(place.Actual - place.Expected) > Tolerance)).IsEmpty();

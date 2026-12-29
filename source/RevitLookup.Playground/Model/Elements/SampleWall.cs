@@ -92,7 +92,7 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
 
             var random = CreateRandom(nameof(SlantAngle));
 
-            return (random.Int(3, 15) * Math.PI / 180).OrDefault(random.Faker, 0.9f);
+            return double.DegreesToRadians(random.Int(3, 15)).OrDefault(random.Faker, 0.9f);
         }
     }
 
@@ -197,7 +197,7 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
         return memberName switch
         {
             "WallType" => ElementType is { } elementType ? elementType : NullObject,
-            "Width" => WidthMillimeters / SampleGeometry.MillimetersInFoot,
+            "Width" => SampleQuantity.FromMillimeters(WidthMillimeters).InternalValue,
             "Orientation" => SampleGeometry.CreateDirection(Orientation),
             "Flipped" => IsOriginallyFlipped,
             "StructuralUsage" => Enumeration(StructuralUsages[StructuralUsage]),

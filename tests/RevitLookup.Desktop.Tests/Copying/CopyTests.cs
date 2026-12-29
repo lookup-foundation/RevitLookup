@@ -33,6 +33,7 @@ using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Workspace;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -351,7 +352,7 @@ internal sealed class CopyTests
         // Assert
         var wallId = desktop.Walls[0].Id;
         var height = desktop.Walls[0].Parameters.Single(static parameter => parameter.BuiltInParameter == "WALL_USER_HEIGHT_PARAM");
-        var internalValue = Convert.ToString(height.FindValue("AsDouble")!.Value.Value, CultureInfo.InvariantCulture);
+        var internalValue = ((SampleQuantity)height.Value.Value!).InternalValue.ToString(CultureInfo.InvariantCulture);
 
         await Assert.That(texts).IsEquivalentTo(
         [

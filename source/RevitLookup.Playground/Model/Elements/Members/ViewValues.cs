@@ -15,6 +15,7 @@
 using Bogus;
 using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Geometry;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements.Members;
@@ -135,8 +136,8 @@ internal static class ViewValues
             "KeyScheduleParameterName" => "",
             "RowHeightOverride" => Enumeration("None"),
             // The height of a row of the body text with its margins
-            "RowHeight" => Math.Round(schedule.CreateRandom(memberName).Int(4, 8) / 304.8, 10),
-            "ImageRowHeight" => Math.Round(25.4 / 304.8, 10),
+            "RowHeight" => SampleQuantity.FromMillimeters(schedule.CreateRandom(memberName).Int(4, 8)).InternalValue,
+            "ImageRowHeight" => SampleQuantity.FromMillimeters(25.4).InternalValue,
             "MinimumColumnWidth" or "MinimumRowHeight" => 1,
             "MaximumColumnWidth" or "MaximumRowHeight" or "MaximumGridWidth" => 1000,
             "TitleTextTypeId" => ProjectElement.CreateTextType(schedule.Document, 0),

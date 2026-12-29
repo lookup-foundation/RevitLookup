@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements.Members;
@@ -38,7 +39,7 @@ internal static class DefinitionValues
             "GetAssociatedGlobalParameter" => InvalidElementId,
             "Description" => "",
             "Value" or "getADocument" => NullObject,
-            "AsDoubleInForgeStorageUnit" => parameter.FindValue("AsDouble"),
+            "AsDoubleInForgeStorageUnit" => parameter.Value is SampleQuantity quantity ? quantity.InternalValue : 0,
             _ => default(SampleValue?)
         };
     }
@@ -75,9 +76,10 @@ internal static class DefinitionValues
     {
         return parameter switch
         {
-            { StorageType: "System.Double", Name: "Area" } => ForgeTypeId("autodesk.spec.aec:area-2.0.0", "Area"),
-            { StorageType: "System.Double", Name: "Volume" } => ForgeTypeId("autodesk.spec.aec:volume-2.0.0", "Volume"),
-            { StorageType: "System.Double" } => ForgeTypeId("autodesk.spec.aec:length-2.0.0", "Length"),
+            { Value: SampleQuantity { Kind: QuantityKind.Length } } => ForgeTypeId("autodesk.spec.aec:length-2.0.0", "Length"),
+            { Value: SampleQuantity { Kind: QuantityKind.Area } } => ForgeTypeId("autodesk.spec.aec:area-2.0.0", "Area"),
+            { Value: SampleQuantity { Kind: QuantityKind.Volume } } => ForgeTypeId("autodesk.spec.aec:volume-2.0.0", "Volume"),
+            { Value: SampleQuantity { Kind: QuantityKind.Angle } } => ForgeTypeId("autodesk.spec.aec:angle-2.0.0", "Angle"),
             { StorageType: "System.Int32", Options: ["No", "Yes"] } => ForgeTypeId("autodesk.spec:spec.bool-1.0.0", "Yes/No"),
             { StorageType: "System.Int32" } => ForgeTypeId("autodesk.spec:spec.int64-2.0.0", "Integer"),
             { StorageType: "System.String" } => ForgeTypeId("autodesk.spec:spec.string-2.0.0", "Text"),

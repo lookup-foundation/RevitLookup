@@ -16,7 +16,6 @@ using Bogus;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Elements.Members;
-using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
@@ -73,7 +72,7 @@ internal sealed class SampleElementType(SampleDocument document, SampleCategory 
         return memberName switch
         {
             "FamilyName" => FamilyNames.Get(Category, Name),
-            "Width" when Category.Name == "Walls" => WallStructure.GetWidth(Name) / SampleGeometry.MillimetersInFoot,
+            "Width" when Category.Name == "Walls" => SampleQuantity.FromMillimeters(WallStructure.GetWidth(Name)).InternalValue,
             "GetCompoundStructure" => layers.Count > 0 ? WallStructure.CreateObject(Document, Name) : NullObject,
             "GetSimilarTypes" => Collection(Document.GetElementTypes(Category.Name)),
             "GetDependentElements" => Collection([this]),

@@ -16,7 +16,6 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements.Members;
-using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
@@ -87,7 +86,7 @@ internal static class WallStructure
             Values = memberName => memberName switch
             {
                 "LayerCount" => layers.Count,
-                "GetWidth" => GetWidth(typeName) / SampleGeometry.MillimetersInFoot,
+                "GetWidth" => SampleQuantity.FromMillimeters(GetWidth(typeName)).InternalValue,
                 "GetLayers" => new SampleCollection(layers.Count, () => layers.Select((layer, index) => CreateLayer(document, layer, index))),
                 _ => CompoundStructureValues.Find(FindConstruction(typeName)!, memberName)
             }
@@ -102,7 +101,7 @@ internal static class WallStructure
             Values = memberName => memberName switch
             {
                 "Function" => Enumeration(layer.Function),
-                "Width" => layer.WidthMillimeters / SampleGeometry.MillimetersInFoot,
+                "Width" => SampleQuantity.FromMillimeters(layer.WidthMillimeters).InternalValue,
                 "LayerId" => index,
                 "MaterialId" => FindMaterial(document, layer) is { } material ? material : InvalidElementId,
                 _ => CompoundStructureValues.FindLayerValue(layer, memberName)

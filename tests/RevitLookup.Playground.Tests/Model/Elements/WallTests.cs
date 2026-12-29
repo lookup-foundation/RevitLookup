@@ -19,6 +19,7 @@ using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.RevitApi;
 
 namespace RevitLookup.Playground.Tests.Model.Elements;
@@ -61,13 +62,32 @@ internal sealed class WallTests
         var widths = _document.Walls
             .Where(static wall => wall.Construction.Layers.Count > 0)
             .Select(static wall => (
-                Member: (double)wall.FindValue("Width")!.Value.Value! * SampleGeometry.MillimetersInFoot,
-                Parameter: (double)wall.ElementType!.Parameters.Single(static parameter => parameter.BuiltInParameter == "WALL_ATTR_WIDTH_PARAM").FindValue("AsDouble")!.Value.Value! * SampleGeometry.MillimetersInFoot,
+                Member: DisplayUnit.Millimeters.FromInternal((double)wall.FindValue("Width")!.Value.Value!),
+                Parameter: DisplayUnit.Millimeters.FromInternal(((SampleQuantity)wall.ElementType!.Parameters.Single(static parameter => parameter.BuiltInParameter == "WALL_ATTR_WIDTH_PARAM").Value.Value!).InternalValue),
                 Layers: wall.Construction.Layers.Sum(static layer => layer.WidthMillimeters)))
             .ToArray();
 
         // Assert
         await Assert.That(widths.Where(static width => Math.Abs(width.Member - width.Layers) > Tolerance || Math.Abs(width.Parameter - width.Layers) > Tolerance)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Parameters_AngleFromVertical_ExistsOnlyForInclinedWalls()
+    {
+        // Act
+        var angles = _document.Walls
+            .Select(static wall => (
+                CrossSection: ((InspectedValue)wall.FindValue("CrossSection")!.Value.Value!).Text,
+                Parameter: wall.Parameters.SingleOrDefault(static parameter => parameter.BuiltInParameter == "WALL_SINGLE_SLANT_ANGLE_FROM_VERTICAL")?.Value.Value,
+                Slope: wall.SlantAngle))
+            .ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(angles.Where(static angle => angle.CrossSection == "SingleSlanted")).IsNotEmpty().And.ContainsOnly(static angle => angle.Parameter is SampleQuantity { Kind: QuantityKind.Angle } parameter && Math.Abs(parameter.InternalValue - angle.Slope) < Tolerance);
+            await Assert.That(angles.Where(static angle => angle.CrossSection == "Vertical")).ContainsOnly(static angle => angle.Parameter is null);
+        }
     }
 
     [Test]
@@ -111,7 +131,7 @@ internal sealed class WallTests
 
         async Task AssertSameLengthsAsync(string parameterName, Func<SampleWall, double> getLength)
         {
-            await Assert.That(_document.Walls.Where(wall => Math.Abs((double)GetParameter(wall, parameterName).FindValue("AsDouble")!.Value.Value! * SampleGeometry.MillimetersInFoot / 1000 - getLength(wall)) > Tolerance)).IsEmpty().Because(parameterName);
+            await Assert.That(_document.Walls.Where(wall => Math.Abs(DisplayUnit.Millimeters.FromInternal(((SampleQuantity)GetParameter(wall, parameterName).Value.Value!).InternalValue) / 1000 - getLength(wall)) > Tolerance)).IsEmpty().Because(parameterName);
         }
     }
 

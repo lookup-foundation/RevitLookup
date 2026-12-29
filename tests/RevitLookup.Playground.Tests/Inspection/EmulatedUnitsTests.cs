@@ -72,6 +72,56 @@ internal sealed class EmulatedUnitsTests
     }
 
     [Test]
+    [Arguments("Walls")]
+    [Arguments("Rooms")]
+    [Arguments("Ducts")]
+    public async Task Read_ParametersInOtherUnits_HaveSameInternalValues(string category, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var element = connection.Addin.Revit.Session.Document!.GetElements(category).MaxBy(static element => element.Parameters.Count(IsQuantity))!;
+        var description = await connection.OpenAsync($"{element.Id}", cancellationToken);
+        var paths = element.Parameters.Where(IsQuantity).Select(static parameter => $"Parameters[\"{parameter.BuiltInParameter}\"]").ToArray();
+
+        // Act
+        var metric = await ReadAsync(UnitSystem.Metric);
+        var imperial = await ReadAsync(UnitSystem.Imperial);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(metric.Select(static quantity => quantity.Unit)).IsNotEmpty().And.ContainsOnly(static unit => unit is "mm" or "m²" or "m³" or "°");
+            await Assert.That(imperial.Select(static quantity => quantity.Unit)).ContainsOnly(static unit => unit is "Feet and fractional inches" or "SF" or "CF" or "°");
+            await Assert.That(imperial.Select(static quantity => quantity.InternalValue)).IsEquivalentTo(metric.Select(static quantity => quantity.InternalValue), CollectionOrdering.Matching);
+        }
+
+        static bool IsQuantity(SampleParameter parameter) => parameter.Value is SampleQuantity;
+
+        async Task<QuantityValue[]> ReadAsync(UnitSystem units)
+        {
+            var request = new ReadMembersRequest { ObjectIds = [description.ObjectId], MemberPaths = paths, MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
+            var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+
+            return [.. result.Objects[0].Members.Select(static member => (QuantityValue)member.Value!)];
+        }
+    }
+
+    [Test]
+    public async Task Read_AsDouble_HasRequestedUnits(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var parameter = await connection.OpenAsync($"{Wall}.{Height}", cancellationToken);
+        var request = new ReadMembersRequest { ObjectIds = [parameter.ObjectId], MemberPaths = ["AsDouble()"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = UnitSystem.Imperial };
+
+        // Act
+        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(ProjectUnits.Imperial.Convert(GetHeight(connection)));
+    }
+
+    [Test]
     public async Task GetPreview_ImperialUnits_AddsThemToFixedMillimeters(CancellationToken cancellationToken)
     {
         // Arrange

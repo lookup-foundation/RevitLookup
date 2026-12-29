@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using RevitLookup.Playground.Model.Geometry;
 using static RevitLookup.Playground.Model.SampleValues;
 
@@ -35,9 +34,7 @@ internal static class DatumValues
         {
             "FindAssociatedPlanViewId" => ElementId(datum.Document.GetElements("Views").FirstOrDefault(view => view.Name == datum.Name)),
             "GetPlaneReference" => SampleGeometry.CreateReference(datum, "REFERENCE_TYPE_SURFACE"),
-            "GetExtents" => datum.Geometry is { Box: var box }
-                ? new SampleObject("Autodesk.Revit.DB.Outline", "Outline") { Description = string.Create(CultureInfo.InvariantCulture, $"{box.Size.X * 1000:0} x {box.Size.Y * 1000:0} mm") }
-                : NullObject,
+            "GetExtents" => datum.Geometry is null ? NullObject : new SampleObject("Autodesk.Revit.DB.Outline", "Outline"),
             _ => default(SampleValue?)
         };
     }

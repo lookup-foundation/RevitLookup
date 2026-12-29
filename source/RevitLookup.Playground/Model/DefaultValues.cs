@@ -137,7 +137,7 @@ internal sealed class DefaultValues(SampleSession session, ApiCatalog catalog)
             _ when memberName.Contains("Scale", StringComparison.Ordinal) || memberName.Contains("Factor", StringComparison.Ordinal) => 1,
             _ when memberName.Contains("Angle", StringComparison.Ordinal) || memberName.Contains("Rotation", StringComparison.Ordinal) => Math.Round(random.Int(0, 23) * Math.PI / 12, 10),
             _ when memberName.Contains("Offset", StringComparison.Ordinal) => random.Int(0, 20) / 4d,
-            _ => Math.Round(random.Int(150, 4_500) / 304.8, 10)
+            _ => SampleQuantity.FromMillimeters(random.Int(150, 4_500)).InternalValue
         };
     }
 
