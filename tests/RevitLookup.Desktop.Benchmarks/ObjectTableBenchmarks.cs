@@ -35,14 +35,14 @@ namespace RevitLookup.Desktop.Benchmarks;
 // Job=InProcess  Toolchain=InProcessEmitToolchain  MaxIterationCount=20
 // Other programs used the processor during the measurement
 //
-// | Method        | ObjectCount |      Mean |     Error |    StdDev |    Gen0 |    Gen1 |   Gen2 | Allocated |
+// | Method        | ObjectCount | Mean      | Error     | StdDev    | Gen0    | Gen1    | Gen2   | Allocated |
 // |-------------- |------------ |----------:|----------:|----------:|--------:|--------:|-------:|----------:|
-// | ScrollRows    | 5000        |  6.836 ms | 0.2283 ms | 0.2443 ms |       - |       - |      - |   3.71 MB |
-// | ScrollColumns | 5000        |  2.220 ms | 0.0106 ms | 0.0089 ms | 23.4375 | 11.7188 | 3.9063 |   1.91 MB |
-// | Sort          | 5000        |  8.741 ms | 0.1561 ms | 0.1460 ms | 62.5000 | 31.2500 |      - |   4.42 MB |
-// | ScrollRows    | 300000      |  7.255 ms | 0.1404 ms | 0.1502 ms | 54.6875 | 23.4375 |      - |   3.63 MB |
-// | ScrollColumns | 300000      |  2.412 ms | 0.0469 ms | 0.0502 ms | 19.5313 |  7.8125 |      - |   1.91 MB |
-// | Sort          | 300000      | 51.205 ms | 0.4487 ms | 0.3977 ms |       - |       - |      - |  23.55 MB |
+// | ScrollRows    | 5000        | 10.074 ms | 1.3047 ms | 1.5025 ms |       - |       - |      - |    3.6 MB |
+// | ScrollColumns | 5000        |  3.020 ms | 0.2264 ms | 0.2607 ms | 23.4375 | 11.7188 | 3.9063 |   1.91 MB |
+// | Sort          | 5000        | 13.857 ms | 0.6095 ms | 0.7019 ms | 62.5000 | 31.2500 |      - |   4.42 MB |
+// | ScrollRows    | 300000      | 10.866 ms | 1.0318 ms | 1.1883 ms | 46.8750 | 15.6250 |      - |   3.63 MB |
+// | ScrollColumns | 300000      |  2.378 ms | 0.2169 ms | 0.2411 ms | 19.5313 |  7.8125 |      - |   1.91 MB |
+// | Sort          | 300000      | 54.981 ms | 2.3166 ms | 2.6678 ms |       - |       - |      - |  23.55 MB |
 
 /// <summary>
 ///     Measures the time between an action in the table of a set and the next frame.
