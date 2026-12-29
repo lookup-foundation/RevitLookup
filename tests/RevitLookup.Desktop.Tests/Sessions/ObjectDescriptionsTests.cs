@@ -13,6 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Tests;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -108,8 +112,109 @@ internal sealed class ObjectDescriptionsTests
         await ConnectedDesktop.WaitAsync(() => desktop.Requests.Count("$/cancelRequest") > previousCount, cancellationToken);
     }
 
+    [Test]
+    public async Task ReadAsync_RejectionAfterCancellation_LeavesNoUnobservedException(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string message = "The wall is deleted after the cancellation.";
+        var isCanceled = false;
+
+        // Act
+        var exceptions = await UnobservedExceptions.CollectAsync(message, async () =>
+        {
+            var inspection = new FakeInspection();
+            using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var reading = new ObjectDescriptions(inspection).ReadAsync(["o:1"], cancellation.Token);
+            cancellation.Cancel();
+            await Assert.That(async () => await reading).Throws<OperationCanceledException>();
+            isCanceled = inspection.IsCanceled;
+            inspection.Response.SetException(new InvalidOperationException(message));
+
+            return new WeakReference(inspection.Response.Task);
+        }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isCanceled).IsTrue();
+            await Assert.That(exceptions).IsEmpty();
+        }
+    }
+
     private static Task<InspectedObject> OpenAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         return desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}", documentId: null, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Represents an add-in that only describes objects.
+    /// </summary>
+    private sealed class FakeInspection : IInspection
+    {
+        /// <summary>
+        ///     Gets the response that the test completes.
+        /// </summary>
+        public TaskCompletionSource<DescribeObjectsResult> Response { get; } = new();
+
+        /// <summary>
+        ///     Gets a value indicating whether the window canceled the request.
+        /// </summary>
+        public bool IsCanceled { get; private set; }
+
+        /// <inheritdoc />
+        public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
+        {
+            cancellationToken.Register(() => IsCanceled = true);
+
+            return Response.Task;
+        }
+
+        /// <inheritdoc />
+        public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task<GetItemsResult> GetItemsAsync(GetItemsRequest request, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task<InspectedMembers> GetMembersAsync(GetMembersRequest request, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
     }
 }

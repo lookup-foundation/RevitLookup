@@ -107,6 +107,22 @@ internal static class ComparisonExtensions
         }
 
         /// <summary>
+        ///     Moves the pointer over a cell of the column that the table added last.
+        /// </summary>
+        /// <returns>The cell.</returns>
+        public ComparedCell MoveToLastColumn()
+        {
+            var column = (MemberColumn)window.ObjectTable.Columns[^1];
+            window.ObjectTable.ScrollIntoView(item: null, column);
+            ConnectedDesktop.Settle();
+            var cell = window.ObjectTable.FindVisible<ComparedCell>().Where(cell => cell.Member == column.Member).OrderBy(cell => window.GetPlace(cell).Y).ElementAt(1);
+            window.MouseMove(window.GetPlace(cell).Center);
+            ConnectedDesktop.Settle();
+
+            return cell;
+        }
+
+        /// <summary>
         ///     Finds a card of the charts.
         /// </summary>
         /// <param name="name">The title.</param>

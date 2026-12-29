@@ -14,10 +14,12 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Sessions;
@@ -94,6 +96,87 @@ internal sealed class SearchPositionTests
             await Assert.That(GetScroll(window).Offset).IsEqualTo(offset);
             await Assert.That(window.FindRows()).IsEquivalentTo(rows, CollectionOrdering.Matching);
             await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo(selectedRows);
+        }
+    }
+
+    [Test]
+    [Arguments("Glazed")]
+    [Arguments("Unknown name")]
+    [Arguments("")]
+    public async Task PressEscape_SelectedRowAboveVisibleRows_MovesFocusToTreeAtSamePosition(string text, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenScrolledTreeAsync(desktop, cancellationToken);
+        var selectedRow = window.Explorer.Tree.SelectedRows.Single();
+        var nextRow = selectedRow.Parent!.Children[Array.IndexOf(selectedRow.Parent.Children, selectedRow) + 1];
+        var offset = GetScroll(window).Offset;
+        await window.SearchAsync(text, cancellationToken);
+
+        // Act
+        window.Press(PhysicalKey.Escape);
+        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        ConnectedDesktop.Settle();
+        var isTreeFocused = window.FindVisible<TreeDataGrid>().Single().IsKeyboardFocusWithin;
+        var offsetAfterSearch = GetScroll(window).Offset;
+        window.Press(PhysicalKey.ArrowDown);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isTreeFocused).IsTrue();
+            await Assert.That(offsetAfterSearch).IsEqualTo(offset);
+            await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([nextRow]);
+            await Assert.That(window.FindRows()).Contains(nextRow);
+            await Assert.That(window.FocusManager!.GetFocusedElement()).IsAssignableTo<TreeDataGridCell>();
+        }
+    }
+
+    [Test]
+    public async Task PressContextMenu_SelectedRowAboveVisibleRows_OpensItsMenu(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenScrolledTreeAsync(desktop, cancellationToken);
+        await window.SearchAsync("Glazed", cancellationToken);
+        window.Press(PhysicalKey.Escape);
+        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Act
+        window.Press(PhysicalKey.ContextMenu);
+        await window.WaitForMenuAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.MenuTexts).Contains("Open in New Window (Shift+Enter)").And.Contains("Select in Revit (F6)");
+    }
+
+    [Test]
+    [Arguments("Glazed")]
+    [Arguments("")]
+    public async Task PressEscape_PartOfSelectedRowIsVisible_PreservesPosition(string text, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenScrolledTreeAsync(desktop, cancellationToken);
+        await window.SelectAsync(window.FindRows()[3], cancellationToken);
+        var row = window.FindVisible<TreeDataGridRow>().Single(row => row.Model == window.Explorer.Tree.SelectedRows.Single());
+        GetScroll(window).Offset = new Vector(0, row.Bounds.Center.Y);
+        ConnectedDesktop.Settle();
+        var offset = GetScroll(window).Offset;
+        await window.SearchAsync(text, cancellationToken);
+
+        // Act
+        window.Press(PhysicalKey.Escape);
+        await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(GetScroll(window).Offset).IsEqualTo(offset);
+            await Assert.That(window.FindVisible<TreeDataGrid>().Single().IsKeyboardFocusWithin).IsTrue();
         }
     }
 

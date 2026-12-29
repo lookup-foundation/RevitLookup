@@ -46,7 +46,10 @@ internal static class CommandMenu
     /// <param name="description">The reading of the objects in the selected rows.</param>
     /// <param name="createGroups">The function that creates the commands for the objects.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    /// <remarks>If Revit doesn't return the objects in time, the menu opens without their commands and receives them later.</remarks>
+    /// <remarks>
+    ///     If Revit doesn't return the objects in time, the menu opens without their commands and receives them later.
+    ///     If the reading fails, the menu opens without their commands. The returned task then fails with the exception of the reading.
+    /// </remarks>
     public static async Task ShowAsync(Control target, ContextRequestedEventArgs request, Task<IReadOnlyList<InspectedObject>> description, Func<IReadOnlyList<InspectedObject>, IEnumerable<IReadOnlyList<Control>>> createGroups)
     {
         // The position is known only during the event
@@ -55,17 +58,15 @@ internal static class CommandMenu
         var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
 
         await Task.WhenAny(description, Task.Delay(MaxDelay));
-        ShowItems(menu, createGroups(description.IsCompletedSuccessfully ? description.Result : []));
+        var hasObjects = description.IsCompletedSuccessfully;
+        ShowItems(menu, createGroups(hasObjects ? description.Result : []));
 
-        if (menu.Items.Count == 0)
+        if (menu.Items.Count > 0)
         {
-            return;
+            menu.ShowAt(placementTarget, isPointer);
         }
 
-        var isComplete = description.IsCompleted;
-        menu.ShowAt(placementTarget, isPointer);
-
-        if (!isComplete && await description is { Count: > 0 } objects && menu.IsOpen)
+        if (await description is { Count: > 0 } objects && !hasObjects && menu.IsOpen)
         {
             ShowItems(menu, createGroups(objects));
         }

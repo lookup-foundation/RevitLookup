@@ -47,6 +47,14 @@ internal sealed class ObjectRows : IReadOnlyList<ItemRow>, INotifyCollectionChan
         }
 
         _rows = rows;
+        Reset();
+    }
+
+    /// <summary>
+    ///     Creates the rows of the table again for the same objects.
+    /// </summary>
+    public void Reset()
+    {
         CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
     }
 

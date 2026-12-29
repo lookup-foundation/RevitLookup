@@ -127,6 +127,122 @@ internal sealed class ObjectTableViewTests
     }
 
     [Test]
+    public async Task Open_SmallerSetWithPointerOverLastColumn_ShowsNextSet(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenTableAsync(desktop, cancellationToken);
+        var columnCount = window.ObjectTable.Columns.Count;
+        window.MoveToLastColumn();
+
+        // Act
+        desktop.Addin.Selection.Select([.. desktop.Walls.Skip(ObjectCount).Take(2)]);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.ObjectTable.Columns.Count).IsLessThan(columnCount);
+            await AssertTableAsync(window);
+        }
+    }
+
+    [Test]
+    public async Task Open_SmallerSetDuringReadingWithPointerOverLastColumn_ShowsNextSet(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider, isDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        window.Resize(width: 1400, height: 900);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        await desktop.WaitForNextObjectAsync(window, timeProvider, cancellationToken);
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(200);
+        desktop.Addin.Selection.Select([.. desktop.Walls.Take(ObjectCount)]);
+        await AdvanceAsync(() => window.Inspector.CurrentStep is ComparisonStep { Comparison.ReadCount: > 2, Table.Columns.Count: > 0 });
+        window.MoveToLastColumn();
+        var isReading = window.Comparison.IsReading;
+
+        // Act
+        desktop.Addin.Selection.Select([.. desktop.Walls.Skip(ObjectCount).Take(2)]);
+        await AdvanceAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ComparisonStep { IsReading: false, Comparison: { ObjectCount: 2, ReadCount: 2 } } });
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isReading).IsTrue();
+            await AssertTableAsync(window);
+        }
+
+        Task AdvanceAsync(Func<bool> condition)
+        {
+            return window.WaitAsync(() =>
+            {
+                timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+
+                return condition();
+            }, cancellationToken);
+        }
+    }
+
+    [Test]
+    public async Task Click_HeaderAfterRemovalOfColumnUnderPointer_SortsObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenTableAsync(desktop, cancellationToken);
+        window.Inspector.Comparison.HasCommonValues = true;
+        ConnectedDesktop.Settle();
+        window.MoveToLastColumn();
+
+        // Act
+        window.Inspector.Comparison.HasCommonValues = false;
+        ConnectedDesktop.Settle();
+        window.Click(window.ShowColumn("Length").FindVisible<TextBlock>().First());
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Comparison.Table.Order?.Member).IsEqualTo(window.Comparison.Table.Columns.Single(member => member.Name == "Length").Values.Key);
+            await AssertTableAsync(window);
+        }
+    }
+
+    [Test]
+    public async Task HasCommonValues_ClearedWithPointerOverRemovedColumn_PreservesRows(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenTableAsync(desktop, cancellationToken);
+        window.Inspector.Comparison.HasCommonValues = true;
+        ConnectedDesktop.Settle();
+        window.ObjectTable.ScrollIntoView(window.Comparison.Rows[^1], column: null);
+        ConnectedDesktop.Settle();
+        window.Click(window.MoveToLastColumn());
+        var offset = window.ObjectTable.VerticalOffset;
+        var selectedRow = window.Comparison.SelectedRow;
+
+        // Act
+        window.Inspector.Comparison.HasCommonValues = false;
+        ConnectedDesktop.Settle();
+        var cells = window.GetCells(window.Comparison.Table.Columns[^1].Name);
+        window.MouseMove(window.GetPlace(cells[^2]).Center);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(offset).IsGreaterThan(0);
+            await Assert.That(window.ObjectTable.VerticalOffset).IsEqualTo(offset);
+            await Assert.That(window.ObjectTable.IsKeyboardFocusWithin).IsTrue();
+            await Assert.That(selectedRow).IsNotNull();
+            await Assert.That(window.Comparison.SelectedRow).IsEqualTo(selectedRow);
+            await Assert.That(window.ObjectTable.SelectedItem).IsEqualTo(selectedRow);
+            await AssertTableAsync(window);
+        }
+    }
+
+    [Test]
     public async Task DragHeader_ToFirstPosition_MovesColumnOfStep(CancellationToken cancellationToken)
     {
         // Arrange
@@ -305,6 +421,13 @@ internal sealed class ObjectTableViewTests
         // Assert
         await Assert.That(skeletonCount).IsGreaterThan(0);
         await Assert.That(window.ObjectTable.FindVisible<Skeleton>()).IsEmpty();
+    }
+
+    private static async Task AssertTableAsync(MainWindow window)
+    {
+        await Assert.That(window.FindVisible<ObjectTableView>().Single().DataContext).IsEqualTo(window.Comparison);
+        await Assert.That(window.ObjectTable.Columns.OfType<MemberColumn>().Select(column => column.Member)).IsEquivalentTo(window.Comparison.Table.Columns);
+        await Assert.That(window.ObjectTable.FindVisible<DataGridRow>()).IsNotEmpty().And.All(row => row.DataContext == window.Comparison.Objects[row.Index]);
     }
 
     private static bool HasColumn(MainWindow window, string name)

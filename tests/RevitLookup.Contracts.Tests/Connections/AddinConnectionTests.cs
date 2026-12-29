@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nerdbank.Streams;
 using RevitLookup.Contracts.Connections;
@@ -80,6 +81,31 @@ internal sealed class AddinConnectionTests
 
         // Assert
         await connection.Server.Completion.WaitAsync(cancellationToken);
+    }
+
+    [Test]
+    public async Task Initialize_FailedHandshakeWithoutReader_LeavesNoUnobservedException(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string message = "Revit is closing during the handshake.";
+        var logger = new RecordingLogger();
+
+        // Act
+        var exceptions = await UnobservedExceptions.CollectAsync(message, async () =>
+        {
+            using var connection = Connect(new AddinContracts { Session = new FakeSession { Failure = new InvalidOperationException(message) } }, logger);
+            await Assert.That(async () => await connection.Client.InitializeAsync(cancellationToken)).Throws<RemoteInvocationException>();
+            await connection.Server.Completion.WaitAsync(cancellationToken);
+
+            return new WeakReference(connection.Server.Handshake);
+        }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(exceptions).IsEmpty();
+            await Assert.That(logger.Messages.Where(entry => entry.Contains(message))).HasSingleItem().Because("the log of the connection contains the exception");
+        }
     }
 
     [Test]
@@ -311,11 +337,11 @@ internal sealed class AddinConnectionTests
         yield return (new RevitRejectedError { Messages = ["The walls overlap."] }, 1005);
     }
 
-    private static Connection Connect(AddinContracts contracts)
+    private static Connection Connect(AddinContracts contracts, ILogger? logger = null)
     {
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
 
-        return new Connection(AddinServer.Open(addinStream, contracts, NullLogger.Instance), AddinClient.Open(clientStream, NullLogger.Instance));
+        return new Connection(AddinServer.Open(addinStream, contracts, logger ?? NullLogger.Instance), AddinClient.Open(clientStream, NullLogger.Instance));
     }
 
     private sealed record Connection(AddinServer Server, AddinClient Client) : IDisposable

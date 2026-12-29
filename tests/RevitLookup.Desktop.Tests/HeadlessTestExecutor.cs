@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Headless;
+using Avalonia.Logging;
 using TUnit.Core.Interfaces;
 
 namespace RevitLookup.Desktop.Tests;
@@ -30,7 +31,10 @@ internal sealed class HeadlessTestExecutor : ITestExecutor
         // The session blocks its thread when it receives a canceled token before the end of the test, and the test has the same token
         await Session.Dispatch(async () =>
         {
+            var bindingErrors = new BindingErrorSink();
+            Logger.Sink = bindingErrors;
             await action();
+            await Assert.That(bindingErrors.Errors).IsEmpty().Because("the window shows no value after an exception in a binding");
 
             return true;
         }, CancellationToken.None);

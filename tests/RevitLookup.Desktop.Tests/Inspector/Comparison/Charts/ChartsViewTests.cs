@@ -14,6 +14,7 @@
 
 using Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Controls;
+using ProCharts.Avalonia;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Sections;
@@ -172,6 +173,28 @@ internal sealed class ChartsViewTests
 
         // Assert
         await Assert.That(window.FindVisible<EmptyState>().Select(state => state.Header)).IsEquivalentTo(new object?[] { "Nothing to show" });
+    }
+
+    [Test]
+    public async Task Open_ObjectsWithOneEmptyParameter_ShowsChartWithOneBar(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var door = desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0];
+
+        // Act
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0], door);
+        await window.WaitForSetAsync(objectCount: 2, cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var chart = window.FindCard("Empty parameters").FindVisible<DistributionChart>().Single();
+        var bar = ((ChartCard)window.FindCard("Empty parameters").DataContext!).Summary.Content.Bars.Single();
+        using (Assert.Multiple())
+        {
+            await Assert.That(chart.Content?.Bars).IsEquivalentTo([bar]);
+            await Assert.That(chart.FindVisible<ProChartView>().Single().ChartModel?.Snapshot.Series[0].Values).IsEquivalentTo(new double?[] { bar.Value });
+        }
     }
 
     [Test]

@@ -55,10 +55,9 @@ internal sealed class ObjectDescriptions(IInspection inspection)
         {
             request.CallCount--;
 
-            // A fast response can arrive before the second call of the turn
-            if (request is { CallCount: 0, Reading.IsCompleted: false })
+            if (request.CallCount == 0)
             {
-                request.Cancellation.Cancel();
+                _ = EndAsync(request);
             }
         }
     }
@@ -82,6 +81,18 @@ internal sealed class ObjectDescriptions(IInspection inspection)
         {
             _request = null;
         }
+    }
+
+    // The log of the connection contains the error of a request that Revit rejects after the cancellation
+    private static async Task EndAsync(SharedRequest request)
+    {
+        // A fast response can arrive before the second call of the turn
+        if (!request.Reading.IsCompleted)
+        {
+            request.Cancellation.Cancel();
+        }
+
+        await ((Task)request.Reading).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     private sealed class SharedRequest(IReadOnlyList<string> objectIds, Task<DescribeObjectsResult> reading, CancellationTokenSource cancellation)
