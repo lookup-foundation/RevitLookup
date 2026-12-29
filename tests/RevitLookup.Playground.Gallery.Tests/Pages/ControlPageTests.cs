@@ -167,8 +167,8 @@ internal sealed class ControlPageTests
         var otherMember = viewModel.Cards.First(card => card != viewModel.Card && card.Member?.HeaderChart is not null).Member!;
 
         // Act
+        // The comparison continues to read, and its next response would replace the values
         member.Show(otherMember.Values);
-        GalleryWindow.Settle();
 
         // Assert
         var chart = page.GetVisualDescendants().OfType<DistributionChart>().Last();
