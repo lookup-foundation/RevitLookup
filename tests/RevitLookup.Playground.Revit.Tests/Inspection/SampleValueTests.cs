@@ -151,10 +151,12 @@ internal sealed class SampleValueTests
         yield return (Wall, "Width", typeof(NumberValue), "0.385498687664042");
         yield return (Wall, "Unconnected Height", typeof(QuantityValue), "4250 mm");
         yield return (Wall, "Orientation", typeof(VectorValue), "-0.3420201433, -0.9396926208, 0");
+        yield return ($"{Wall}.Location.Curve", "Origin", typeof(VectorValue), "95.21028111351706, 66.79715261384516, -0.8202099737532808");
         yield return (Material, "Color", typeof(ColorValue), "#AA5C46");
         yield return (Wall, "CrossSection", typeof(EnumValue), "Vertical");
         yield return ("Document", "PathName", typeof(FileValue), @"C:\Projects\Snowdon Towers Sample Architectural.rvt");
         yield return ($"{Wall}.GetOrderedParameters()[8].Definition", "GetDataType", typeof(ForgeTypeIdValue), "autodesk.spec.aec:length-1.0.0");
+        yield return (Wall, "CreatedPhaseId", typeof(ObjectValue), "New Construction, ID2002");
         yield return (Wall, "GroupId", typeof(InvalidElementIdValue), "-1");
         yield return (RibbonButton, "Image", typeof(ImageValue), "16 × 16 pixels");
         yield return (Wall, "WallType", typeof(ObjectValue), "Interior - 118mm Partition, ID8300");
