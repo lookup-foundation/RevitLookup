@@ -32,7 +32,7 @@
             </TextBox>
         </sections:SearchStrip.SearchBox>
         <sections:SearchStrip.EndTools>
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="4">
                 <ui:Segmented
                     VerticalAlignment="Center"
                     AutomationProperties.Name="Layout"
