@@ -12,11 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Inspection.Values;
+using RevitLookup.Contracts.Inspection;
+
+namespace RevitLookup.Playground.Inspection;
 
 /// <summary>
-///     Represents the limits of the values in one response.
+///     Represents the limits and the units of the values in one response.
 /// </summary>
-/// <param name="MaxItemCount">The maximum number of items whose texts a collection contains.</param>
-/// <param name="MaxTextLength">The maximum number of characters in a text.</param>
-internal readonly record struct ValueLimits(int MaxItemCount, int MaxTextLength);
+/// <param name="MaxItemCount">The maximum number of the first items of a collection.</param>
+/// <param name="MaxTextLength">The maximum number of the characters in a text.</param>
+/// <param name="Units">The units of the quantities.</param>
+internal readonly record struct ValueFormat(int MaxItemCount, int MaxTextLength, UnitSystem Units);

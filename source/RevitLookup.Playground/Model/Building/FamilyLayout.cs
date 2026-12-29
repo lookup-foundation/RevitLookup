@@ -19,17 +19,10 @@ using RevitLookup.Playground.Model.Geometry;
 namespace RevitLookup.Playground.Model.Building;
 
 /// <summary>
-///     Places the furniture, the equipment, the panels of the facade, and the other loaded families.
+///     Places the furniture, the equipment, and the other loaded families.
 /// </summary>
 internal static class FamilyLayout
 {
-    /// <summary>
-    ///     The distance between two mullions of the facade in meters.
-    /// </summary>
-    private const double PanelPitch = 1.5;
-
-    private const double PanelThickness = 0.05;
-
     /// <summary>
     ///     The width of a cabinet of the counters in meters.
     /// </summary>
@@ -45,25 +38,32 @@ internal static class FamilyLayout
     {
         var index = instance.Index;
         var elevation = instance.Level!.ElevationMeters;
-        if (instance.Category.Name == "Curtain Panels")
-        {
-            return CreatePanel(index, elevation, random);
-        }
-
         var (region, bottom, height) = GetBody(instance.Name, random);
         var (first, second) = BuildingLayout.GetPosition(index);
-        var (corner, quarterTurns) = instance.Category.Name switch
+        var (corner, angle) = instance.Category.Name switch
         {
             "Lighting Fixtures" => (new PlanPoint(1.2 + 2.4 * (index % 17), 1.5 + 3 * (index / 17 % 8)), 0),
             "Parking" => (new PlanPoint(2.7 * (index % 15), index / 15 % 2 == 0 ? 0.5 : 17.5), 0),
             "Planting" => (new PlanPoint(-10 + first * 62, (index % 2 == 0 ? -9 : 27) + second * 6), 0),
-            _ => (new PlanPoint(BuildingLayout.Snap(0.5 + first * (BuildingLayout.Width - 4)), BuildingLayout.Snap(0.5 + second * (BuildingLayout.Depth - 4))), index % 2)
+            _ => (new PlanPoint(BuildingLayout.Snap(0.5 + first * (BuildingLayout.Width - 4)), BuildingLayout.Snap(0.5 + second * (BuildingLayout.Depth - 4))), GetAngle(instance, random))
         };
 
-        // A turn moves the region to the negative side of the X axis
-        var depth = region.Outline.Max(static curve => curve.Points.Max(static point => point.Y));
+        // A turn moves a part of the region to the negative side of the axes
+        var points = region.Move(new PlanMotion(angle, 0, 0)).Outline.SelectMany(static curve => curve.Points).ToArray();
+        var motion = new PlanMotion(angle, corner.X - points.Min(static point => point.X), corner.Y - points.Min(static point => point.Y));
 
-        return Create(region.Move(new PlanMotion(quarterTurns, corner.X + quarterTurns * depth, corner.Y)), elevation + bottom, height, quarterTurns);
+        return Create(region.Move(motion), elevation + bottom, height, angle);
+    }
+
+    /// <summary>
+    ///     Selects the angle of an instance. Only a part of the furniture stands at an angle to the walls.
+    /// </summary>
+    private static double GetAngle(SampleElement instance, Randomizer random)
+    {
+        var quarterTurns = random.Int(0, 3);
+        var stepCount = instance.Category.Name == "Furniture" && random.Bool(0.3f) ? random.Int(1, 5) : 0;
+
+        return quarterTurns * PlanMotion.QuarterTurn + stepCount * Math.PI / 12;
     }
 
     /// <summary>
@@ -113,31 +113,11 @@ internal static class FamilyLayout
         };
     }
 
-    private static ElementGeometry CreatePanel(int index, double elevation, Randomizer random)
-    {
-        var side = index % 4;
-        var length = side % 2 == 0 ? BuildingLayout.Width : BuildingLayout.Depth;
-        var position = PanelPitch * (index / 4 % (int)(length / PanelPitch));
-        var bottom = elevation + index / 112 % 2 * PanelPitch;
-        var region = PlanRegion.CreateRectangle(random.Length(0.9, PanelPitch), PanelThickness);
-
-        // The thickness of a panel follows the turn of its side
-        var motion = side switch
-        {
-            0 => new PlanMotion(0, position, 0),
-            1 => new PlanMotion(1, BuildingLayout.Width, position),
-            2 => new PlanMotion(2, BuildingLayout.Width - position, BuildingLayout.Depth),
-            _ => new PlanMotion(3, 0, BuildingLayout.Depth - position)
-        };
-
-        return Create(region.Move(motion), bottom, random.Length(0.9, PanelPitch), side);
-    }
-
-    private static ElementGeometry Create(PlanRegion region, double bottom, double height, int quarterTurns)
+    private static ElementGeometry Create(PlanRegion region, double bottom, double height, double angle)
     {
         var geometry = ElementGeometry.Create(new SampleSolid(region, SolidFrame.CreateHorizontal(bottom), height));
 
-        return geometry with { Position = geometry.Box.Center with { Z = bottom }, QuarterTurns = quarterTurns };
+        return geometry with { Position = geometry.Box.Center with { Z = bottom }, Angle = angle };
     }
 
     private static PlanRegion CreateCircle(double diameter)

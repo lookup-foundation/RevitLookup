@@ -243,10 +243,10 @@ internal sealed class ShapeViewTests
         var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
         desktop.Addin.Revit.IsDialogOpen = false;
         await desktop.WaitForShapesAsync(1, cancellationToken);
+        await window.WaitAsync(() => !window.FindVisible<InfoBar>().Any(), cancellationToken);
 
         // Assert
         await Assert.That(titles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
-        await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
     }
 
     [Test]

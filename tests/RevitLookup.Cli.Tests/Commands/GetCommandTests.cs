@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Playground.Model;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace RevitLookup.Cli.Tests.Commands;
@@ -50,13 +51,13 @@ internal sealed class GetCommandTests
     {
         // Arrange
         using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
         var result = await table.RunAsync(["get", "875267.Width"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"1.2171916010498687{Environment.NewLine}", Error: ""));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"{revit.GetWall(875267).Width}{Environment.NewLine}", Error: ""));
     }
 
     [Test]
@@ -90,16 +91,18 @@ internal sealed class GetCommandTests
     {
         // Arrange
         using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var firstWall = revit.GetWall(875267);
+        var secondWall = revit.GetWall(875344);
 
         // Act
         var result = await table.RunAsync(["get", "875267", "875344", "--json", "WallType.Name,Width"], cancellationToken);
 
         // Assert
-        await Assert.That(result.Output).IsEqualTo("""
+        await Assert.That(result.Output).IsEqualTo($$"""
             [
-                { "$path": "875267", "WallType.Name": "Exterior - Brick on CMU", "Width": 1.2171916010498687 },
-                { "$path": "875344", "WallType.Name": "Exterior - Brick on CMU", "Width": 1.2171916010498687 }
+                { "$path": "875267", "WallType.Name": "{{firstWall.Name}}", "Width": {{firstWall.Width}} },
+                { "$path": "875344", "WallType.Name": "{{secondWall.Name}}", "Width": {{secondWall.Width}} }
             ]
 
             """.ReplaceLineEndings());
@@ -200,14 +203,15 @@ internal sealed class GetCommandTests
     {
         // Arrange
         using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var inserts = (SampleCollection)revit.Walls.Single(static wall => wall.Id == 875267).FindValue("FindInserts")!.Value.Value!;
 
         // Act
         var result = await table.RunAsync(["get", "875267.FindInserts"], cancellationToken);
         var resultWithParentheses = await table.RunAsync(["get", "875267.FindInserts()"], cancellationToken);
 
         // Assert
-        await Assert.That(result.Output.Split(Environment.NewLine)).Count().IsEqualTo(3);
+        await Assert.That(result.Output).IsEqualTo(string.Concat(inserts.GetItems().Select(static insert => $"{insert.Text}{Environment.NewLine}")));
         await Assert.That(resultWithParentheses).IsEqualTo(result);
     }
 
@@ -237,7 +241,7 @@ internal sealed class GetCommandTests
     {
         // Arrange
         using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
         var result = await table.RunAsync(["get", "875267"], cancellationToken);
@@ -248,7 +252,7 @@ internal sealed class GetCommandTests
         using (Assert.Multiple())
         {
             await Assert.That(lines[0]).Matches("^MEMBER +TYPE +VALUE$");
-            await Assert.That(lines).Contains(static line => line.StartsWith("Width ", StringComparison.Ordinal) && line.EndsWith(" 1.2171916010498687", StringComparison.Ordinal));
+            await Assert.That(lines).Contains(line => line.StartsWith("Width ", StringComparison.Ordinal) && line.EndsWith($" {revit.GetWall(875267).Width}", StringComparison.Ordinal));
         }
     }
 

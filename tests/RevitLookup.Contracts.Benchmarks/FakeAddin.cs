@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Contracts.Benchmarks;
@@ -27,6 +28,13 @@ internal sealed class FakeAddin(ReadMembersResult members) : ISession, IInspecti
 {
     /// <inheritdoc />
     public event EventHandler<SessionState>? StateChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
+    public event EventHandler<OpenDocument>? UnitsChanged
     {
         add { }
         remove { }
@@ -73,6 +81,9 @@ internal sealed class FakeAddin(ReadMembersResult members) : ISession, IInspecti
 
     /// <inheritdoc />
     public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();

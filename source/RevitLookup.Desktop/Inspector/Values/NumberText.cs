@@ -38,7 +38,7 @@ internal static class NumberText
             : value switch
             {
                 NumberValue => Round(text, count),
-                QuantityValue quantity when text.EndsWith($" {quantity.Unit}", StringComparison.Ordinal) => $"{Round(text[..^(quantity.Unit.Length + 1)], count)} {quantity.Unit}",
+                QuantityValue quantity when quantity.FindUnit(text) is { } unit => $"{Round(text[..^unit.Length], count)}{unit}",
                 VectorValue => string.Join(CoordinateSeparator, text.Split(CoordinateSeparator).Select(number => Round(number, count))),
                 _ => text
             };

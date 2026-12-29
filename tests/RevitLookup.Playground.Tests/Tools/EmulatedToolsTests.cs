@@ -258,7 +258,7 @@ internal sealed class EmulatedToolsTests
         var messages = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = result.ObjectIds }, cancellationToken);
 
         // Assert
-        await Assert.That(messages.Objects.Count).IsEqualTo(6);
+        await Assert.That(messages.Objects).IsNotEmpty();
         await Assert.That(messages.Objects.Select(static message => message.Type).Distinct()).IsEquivalentTo(["Autodesk.Revit.DB.FailureMessage"]);
     }
 

@@ -14,11 +14,9 @@
 
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
-using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Inspection;
 
@@ -43,7 +41,7 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
         var member = members.GetMembers(owner.Item).FirstOrDefault(member => member.Parameter is null && member.Declaration.Name == request.MemberName && HasArguments(member, request.Arguments.Count))
                      ?? throw new ContractException(new NotFoundError { MissingPart = $"{request.MemberName}({string.Join(", ", request.Arguments)})" });
 
-        var limits = new ReadLimits(request.MaxItemCount, request.MaxTextLength);
+        var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
 
         if (member.State is MemberState.Disabled || (member.ChangesDocument && !request.IsInTransaction))
         {
@@ -52,7 +50,7 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
 
         if (member.State is MemberState.Pending && request.Arguments.Count == 0)
         {
-            return reader.Read(owner, member, limits);
+            return reader.Read(owner, member, format);
         }
 
         if (request.IsInTransaction && owner.Element is { } element)
@@ -65,7 +63,7 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
             });
         }
 
-        return reader.CreateResult(owner, member, defaultValues.Create(owner.Item, member.Declaration), limits);
+        return reader.CreateResult(owner, member, defaultValues.Create(owner.Item, member.Declaration), format);
     }
 
     private static bool HasArguments(ObjectMember member, int count)
@@ -84,12 +82,6 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
         {
             case "Flip" when element.FindValue("Flipped") is bool isFlipped:
                 element.Write("Flipped", !isFlipped);
-                if (element.FindValue("Orientation") is InspectedValue and VectorValue orientation)
-                {
-                    // The negation of zero returns -0
-                    element.Write("Orientation", Vector(0 - orientation.X, 0 - orientation.Y, orientation.Z));
-                }
-
                 break;
             case "flipHand" when element.FindValue("HandFlipped") is bool isHandFlipped:
                 element.Write("HandFlipped", !isHandFlipped);

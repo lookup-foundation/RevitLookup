@@ -42,22 +42,22 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     /// <param name="member">The member, or <see langword="null" /> for an extension and an item of a collection.</param>
     /// <param name="step">The step of the path from <paramref name="owner" /> to the value.</param>
     /// <param name="owner">The object that returned the value.</param>
-    /// <param name="limits">The limits of the value.</param>
+    /// <param name="format">The limits and the units of the value.</param>
     /// <param name="batch">The batch that opens an object.</param>
     /// <returns>The converted value.</returns>
-    public InspectedValue Convert(DecomposedValue value, MemberInfo? member, string step, InspectedSource<TDocument> owner, ValueLimits limits, ObjectBatch<TDocument> batch)
+    public InspectedValue Convert(DecomposedValue value, MemberInfo? member, string step, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
     {
         if (value.RawValue is not { } rawValue)
         {
             return ConvertNull(member);
         }
 
-        if (rawValue is double number && model.ConvertQuantity(number, owner.Value, member, owner.Document) is { } quantity)
+        if (rawValue is double number && model.ConvertQuantity(number, owner.Value, member, owner.Document, format.Units) is { } quantity)
         {
             return quantity;
         }
 
-        if (ConvertPlainValue(rawValue, limits.MaxTextLength) is { } plainValue)
+        if (ConvertPlainValue(rawValue, format.MaxTextLength) is { } plainValue)
         {
             return plainValue;
         }
@@ -69,7 +69,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
 
         if (value.Descriptor is IDescriptorEnumerator enumerator)
         {
-            return ConvertCollection(enumerator, source, limits, batch);
+            return ConvertCollection(enumerator, source, format, batch);
         }
 
         if (model.GetImageSize(rawValue) is { } size)
@@ -86,7 +86,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         return new ObjectValue
         {
             ObjectId = batch.Add(source),
-            Text = ValueText.Limit(value.Name, limits.MaxTextLength)
+            Text = ValueText.Limit(value.Name, format.MaxTextLength)
         };
     }
 
@@ -140,7 +140,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         };
     }
 
-    private CollectionValue ConvertCollection(IDescriptorEnumerator enumerator, InspectedSource<TDocument> source, ValueLimits limits, ObjectBatch<TDocument> batch)
+    private CollectionValue ConvertCollection(IDescriptorEnumerator enumerator, InspectedSource<TDocument> source, ValueFormat format, ObjectBatch<TDocument> batch)
     {
         int itemCount;
         var firstItems = new List<string>();
@@ -169,9 +169,9 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         void AddFirstItems(IEnumerable<object?> items)
         {
             // The name of an item can change the collection, so its enumeration ends before them
-            foreach (var item in items.Take(limits.MaxItemCount).ToList())
+            foreach (var item in items.Take(format.MaxItemCount).ToList())
             {
-                firstItems.Add(GetItemText(item, source.Document, limits.MaxTextLength));
+                firstItems.Add(GetItemText(item, source.Document, format.MaxTextLength));
             }
         }
     }

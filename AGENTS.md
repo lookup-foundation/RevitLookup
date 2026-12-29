@@ -8,7 +8,7 @@ The window and the command line are separate processes that exchange data with t
 
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
 * No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
-* `RevitLookup` references `RevitLookup.Descriptors` and `RevitLookup.Contracts`. `RevitLookup.Desktop`, `RevitLookup.Cli`, and `RevitLookup.Playground` reference only `RevitLookup.Contracts`. The descriptors and the contracts reference no project of the solution.
+* `RevitLookup` references `RevitLookup.Descriptors` and `RevitLookup.Contracts`. `RevitLookup.Desktop`, `RevitLookup.Cli`, and `RevitLookup.Playground` reference only `RevitLookup.Contracts`. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
 * Add a case to `RevitLookup.Architecture.Tests` in the commit that adds a project to `source`.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
 * Call the Revit API only on the Revit thread, through the single queue of the add-in.
@@ -16,14 +16,16 @@ The window and the command line are separate processes that exchange data with t
 * Never store a type or an object of a script after its run. A reference prevents the unload of the script.
 * Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
 * Develop the window against `RevitLookup.Playground`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
+* Each value of the emulated model comes from `SampleRandom`. The exceptions are facts of the project, for example its levels.
 * Version the contracts. A test fixes the names of their methods and fields.
 * Check for a type of the Revit API only in a descriptor, in a command, or in `RevitLookup/Inspection`. `RevitLookup/Inspection` finds the elements and converts the values that have their own kind in the contracts.
 * Add a command to `RevitActions` if it requires only `RevitAPI.dll`, and to `RevitUiActions` if it requires the interface of Revit.
 * Check the condition of a command only for the object that a person selects, never for each row of a tree.
 * A descriptor disables a member only if the member waits for the user, closes the document, changes the document, or invalidates the object.
-* `RevitLookup.Desktop` and `RevitLookup.Cli` compile with Native AOT and without warnings. Use a source generator in place of reflection.
+* `RevitLookup.Desktop`, `RevitLookup.Cli`, and `RevitLookup.Launcher` compile with Native AOT and without warnings. Use a source generator in place of reflection.
 * Print the texts of the contracts in the command line. Never format a value of Revit in `RevitLookup.Cli`.
 * A command writes its data to the standard output and each message to the standard error. The exit code is 0 after a success, 1 after a failure, and 2 for a wrong command line.
+* The launcher starts the command lines of other releases. It exchanges with them only their commands, their exit codes, and the JSON of `session list`.
 * Add a command or an option in the commit that implements its behavior.
 * Every type of the add-in and the descriptors compiles for every supported version of Revit.
 
@@ -69,6 +71,7 @@ Never change the following identifiers:
 | Installer              | `UpgradeCodes` in [build/appsettings.json](build/appsettings.json), a separate one for each version of Revit                                           |
 | Features               | `RevitLookup` and `CommandLine` in [FeatureLayout.cs](installer/Installer.Msi/Layouts/FeatureLayout.cs). An update finds the selected features by them |
 | Launcher               | The component codes and the folders in [LauncherLayout.cs](installer/Installer.Msi/Layouts/LauncherLayout.cs), the same for every version of Revit     |
+| Installed versions     | The registry key in [VersionLayout.cs](installer/Installer.Msi/Layouts/VersionLayout.cs). The launcher finds the command line of each version by it    |
 | Files of a release     | `RevitLookup-<version>-SingleUser.msi` and `RevitLookup-<version>-MultiUser.msi`. The released version finds its update by these names                 |
 | Version                | The major number is the version of Revit. `Versions` in [build/appsettings.json](build/appsettings.json) lists the last released versions              |
 | Packages of WinGet     | `LookupFoundation.RevitLookup.<version of Revit>`                                                                                                      |
@@ -87,6 +90,7 @@ Never change the following identifiers:
 * `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the folder of the settings and the logs, the environment of the build, the registration of a Revit in the background process, the check, the download, and the wait of the update, and the load context of a script.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process with the releases of GitHub, and the MCP server.
+* `source/RevitLookup.Launcher` — the command `revitlookup`, one program for all installed versions, which selects the version of Revit and starts its command line.
 * `source/RevitLookup.Playground` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages and of the custom actions.
@@ -97,7 +101,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Benchmarks` — the time that the add-in adds to the calls of the members and to the events, and the time of the tree and of the vertices of a mesh without the calls of the Revit API.
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
-* `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, and the real executable.
+* `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the selection of the version of Revit, and the real executables of the command line and the launcher.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the geometry, the events, the profiler, the keys, the themes, the settings, and the place of the window.
 * `tests/RevitLookup.Playground.Tests` — the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.

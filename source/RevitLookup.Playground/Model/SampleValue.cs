@@ -13,10 +13,11 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Playground.Model.Units;
 
 namespace RevitLookup.Playground.Model;
 
 /// <summary>
 ///     Represents the result of a member in the sample.
 /// </summary>
-internal union SampleValue(string, bool, double, InspectedValue, SampleObject, SampleCollection, SampleFailure);
+internal union SampleValue(string, bool, double, SampleQuantity, InspectedValue, SampleObject, SampleCollection, SampleFailure);

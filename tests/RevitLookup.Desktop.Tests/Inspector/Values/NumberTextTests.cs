@@ -74,6 +74,10 @@ internal sealed class NumberTextTests
         yield return static () => (new NumberValue { Value = 0.4123, Text = "0.4123" }, "0.41");
         yield return static () => (new QuantityValue { Value = 125.4567, Unit = "mm", InternalValue = 0.4116, Text = "125.4567 mm" }, "125.46 mm");
         yield return static () => (new QuantityValue { Value = 1.5, Unit = "ft", InternalValue = 1.5, Text = "1' 6\"" }, "1' 6\"");
+        yield return static () => (new QuantityValue { Value = 12.3828125, Unit = "Feet and fractional inches", InternalValue = 12.3828125, Text = "12' - 4 19/32\"" }, "12' - 4 19/32\"");
+        yield return static () => (new QuantityValue { Value = 147.59375, Unit = "\"", InternalValue = 12.2994791666667, Text = "147 19/32\"" }, "147 19/32\"");
+        yield return static () => (new QuantityValue { Value = 57.2957795130823, Unit = "°", InternalValue = 1, Text = "57.2957795130823°" }, "57.3°");
+        yield return static () => (new QuantityValue { Value = 12.3828125, Unit = "'", InternalValue = 12.3828125, Text = "12.3828125'" }, "12.38'");
         yield return static () => (new VectorValue { X = 0.7071, Y = -0.7071, Z = 0, Text = "0.7071, -0.7071, 0" }, "0.71, -0.71, 0");
         yield return static () => (new QuantityValue { Value = 0.0004, Unit = "m²", InternalValue = 0.0043, Text = "0.0004 m²" }, "0.0004 m²");
         yield return static () => (new VectorValue { X = 1, Y = 6.123233995736766E-17, Z = 0, Text = "1, 6.123233995736766E-17, 0" }, "1, 6.1E-17, 0");

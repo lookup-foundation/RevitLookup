@@ -16,6 +16,7 @@ using Avalonia;
 using Avalonia.Media;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Playground.Model.Units;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details.Pictures;
@@ -62,7 +63,7 @@ internal sealed class SheetDrawingTests
     {
         return new SheetDrawing
         {
-            Picture = new SheetPicture(new SheetPreview { WidthMillimeters = 841, HeightMillimeters = 594, Viewports = viewports }),
+            Picture = new SheetPicture(new SheetPreview { WidthMillimeters = 841, HeightMillimeters = 594, Width = ProjectUnits.Metric.Convert(SampleQuantity.FromMillimeters(841)), Height = ProjectUnits.Metric.Convert(SampleQuantity.FromMillimeters(594)), Viewports = viewports }),
             AccentBrush = Brushes.Red
         };
     }

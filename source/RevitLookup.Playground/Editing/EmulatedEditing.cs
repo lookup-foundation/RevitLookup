@@ -15,6 +15,7 @@
 using System.Globalization;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model;
@@ -39,7 +40,7 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
         return queue.RunAsync(() =>
         {
             var assignments = request.Changes.Select(CreateAssignment).ToArray();
-            var limits = new ReadLimits(request.MaxItemCount, request.MaxTextLength);
+            var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, UnitSystem.Project);
 
             revit.Commit(() =>
             {
@@ -56,7 +57,7 @@ internal sealed class EmulatedEditing(EmulatedRevit revit, RequestQueue queue, O
                 Objects = assignments.GroupBy(static assignment => assignment.Target.Id).Select(group => new InspectedMembers
                 {
                     ObjectId = group.Key,
-                    Members = group.Select(assignment => reader.Read(assignment.Owner, assignment.Member, limits)).ToArray()
+                    Members = group.Select(assignment => reader.Read(assignment.Owner, assignment.Member, format)).ToArray()
                 }).ToArray(),
                 Warnings = GetWarnings(assignments)
             };

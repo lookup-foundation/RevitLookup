@@ -134,7 +134,6 @@ internal sealed class EmulatedGeometryTests
     [Arguments("350211.BoundingBox[0]", ShapeKind.BoundingBox, 2)]
     [Arguments("875211.GetSideFaces()[0]", ShapeKind.Face, 4)]
     [Arguments("875211.GetSideFaces()[0].Triangulate()", ShapeKind.Mesh, 25)]
-    [Arguments("875211.Geometry[0].GetEnumerator()[0]", ShapeKind.Solid, 8)]
     [Arguments("875211.Location.Curve", ShapeKind.Curve, 2)]
     [Arguments("875211.Geometry[0].GetEnumerator()[0].Edges[0]", ShapeKind.Curve, 2)]
     [Arguments("875211.GetSideFaces()[0].GetEdgesAsCurveLoops()[0]", ShapeKind.CurveLoop, 4)]
@@ -158,6 +157,25 @@ internal sealed class EmulatedGeometryTests
             await Assert.That(preview!.ShapeKind).IsEqualTo(expectedKind);
             await Assert.That(preview.Points).Count().IsEqualTo(expectedPointCount);
             await Assert.That((shape.ShapeKind, shape.DocumentId, shape.Path)).IsEqualTo((expectedKind, preview.DocumentId, preview.Path));
+        }
+    }
+
+    [Test]
+    public async Task GetPreview_Solid_ContainsCornersOfModel(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = connection.Addin.Revit.Session.Document!.Walls[0];
+        var solid = await connection.OpenAsync($"{wall.Id}.Geometry[0].GetEnumerator()[0]", cancellationToken);
+
+        // Act
+        var preview = await connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = solid.ObjectId }, cancellationToken) as ShapePreview;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(preview!.ShapeKind).IsEqualTo(ShapeKind.Solid);
+            await Assert.That(preview.Points).Count().IsEqualTo(2 * wall.Geometry!.Solid!.Section.Loops.Sum(static loop => loop.Count)).Because("each corner of the section is at both ends of the solid");
         }
     }
 

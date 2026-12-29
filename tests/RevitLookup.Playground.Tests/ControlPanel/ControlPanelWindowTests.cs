@@ -36,6 +36,7 @@ using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Playground.ControlPanel;
 using RevitLookup.Playground.Desktop;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
 using RevitLookup.Playground.Updates;
 using TUnit.Assertions.Enums;
@@ -79,6 +80,27 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         // Assert
         await Assert.That(texts).Contains(expectedHeader);
         await Assert.That(window.Title).IsEqualTo("Revit 2027");
+    }
+
+    [Test]
+    public async Task Show_SmallestWindow_HasTabsOfEqualWidth()
+    {
+        // Arrange
+        var window = _playground.GetService<ControlPanelWindow>();
+        window.Width = window.MinWidth;
+
+        // Act
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var tabs = window.GetVisualDescendants().OfType<SegmentedItem>().ToArray();
+        var widths = tabs.Select(static tab => tab.Bounds.Width).ToArray();
+        var hasWholeTexts = tabs.SelectMany(static tab => tab.GetVisualDescendants().OfType<TextBlock>()).Where(static text => text.Text is "Commands" or "Document" or "Revit").Select(static text => !text.TextLayout.TextLines[0].HasCollapsed).ToArray();
+        window.Close();
+
+        // Assert
+        await Assert.That(widths).Count().IsEqualTo(3);
+        await Assert.That(widths.Distinct()).Count().IsEqualTo(1);
+        await Assert.That(hasWholeTexts).IsEquivalentTo([true, true, true]);
     }
 
     [Test]
@@ -520,6 +542,26 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(openNames).IsEquivalentTo(["Snowdon Towers Sample Architectural.rvt", "Project1"], CollectionOrdering.Matching);
             await Assert.That(Session.Addin.Revit.Session.Documents).HasSingleItem();
             await Assert.That(document.IsNewProjectOpen).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task UnitsIndex_ImperialProject_RemainsAfterRestart()
+    {
+        // Arrange
+        var document = ViewModel.Document;
+
+        // Act
+        document.UnitsIndex = 1;
+        document.UnitsIndex = -1;
+        ViewModel.Revit.ModelSize = ModelSize.Empty;
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(document.UnitsIndex).IsEqualTo(1);
+            await Assert.That(Session.Addin.Revit.Session.Document!.Units).IsSameReferenceAs(ProjectUnits.Imperial);
         }
     }
 

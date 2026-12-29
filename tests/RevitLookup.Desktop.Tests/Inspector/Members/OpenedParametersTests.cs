@@ -49,7 +49,7 @@ internal sealed class OpenedParametersTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Members).Count().IsEqualTo(expectedCount);
-            await Assert.That(window.GetMember("Unconnected Height").Text).IsEqualTo("3100 mm");
+            await Assert.That(window.GetMember("Unconnected Height").Text).IsEqualTo(GetHeight(desktop.Walls[0]).ValueText);
             await Assert.That(window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().First().Name).IsEqualTo("Constraints");
             await Assert.That(window.Inspector.CurrentStep!.CountText).IsEqualTo($"{expectedCount} items");
             await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", $"{member} ({expectedCount})"], CollectionOrdering.Matching);
@@ -126,9 +126,8 @@ internal sealed class OpenedParametersTests
 
     [Test]
     [Arguments("unconnected")]
-    [Arguments("3100 mm")]
     [Arguments("wall_user_height")]
-    public async Task SearchText_NameOrValueOrIdentifier_FindsParameter(string searchText, CancellationToken cancellationToken)
+    public async Task SearchText_NameOrIdentifier_FindsParameter(string searchText, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -137,6 +136,22 @@ internal sealed class OpenedParametersTests
 
         // Act
         window.Inspector.CurrentStep!.SearchText = searchText;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(window.Members.Select(static member => member.Name)).IsEquivalentTo(["Unconnected Height"]);
+    }
+
+    [Test]
+    public async Task SearchText_Value_FindsParameter(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.OpenParametersAsync(cancellationToken);
+
+        // Act
+        window.Inspector.CurrentStep!.SearchText = GetHeight(desktop.Walls[0]).ValueText!;
         ConnectedDesktop.Settle();
 
         // Assert
@@ -235,7 +250,7 @@ internal sealed class OpenedParametersTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(desktop.Windows[1].GetMember("Unconnected Height").Text).IsEqualTo("3100 mm");
+            await Assert.That(desktop.Windows[1].GetMember("Unconnected Height").Text).IsEqualTo(GetHeight(desktop.Walls[0]).ValueText);
             await Assert.That(window.Inspector.Path).HasSingleItem();
         }
     }
@@ -278,5 +293,10 @@ internal sealed class OpenedParametersTests
         // Assert
         await Assert.That(countOfParameters).IsGreaterThan(countOfWall);
         await Assert.That(openObjects.Count).IsEqualTo(countOfWall);
+    }
+
+    private static SampleParameter GetHeight(SampleElement wall)
+    {
+        return SampleParameter.Find(wall.Parameters, "WALL_USER_HEIGHT_PARAM")!;
     }
 }

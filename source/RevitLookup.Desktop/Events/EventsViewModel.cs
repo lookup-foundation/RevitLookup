@@ -80,10 +80,15 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets or sets the event whose arguments are visible.
     /// </summary>
-    /// <remarks>The selection follows the newest event until a person selects another one.</remarks>
+    /// <remarks>In the order of time, the selection follows the newest event until a person selects another one.</remarks>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenArgumentsCommand))]
     public partial EventRow? SelectedRow { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the table shows the newest event first.
+    /// </summary>
+    public bool IsNewestFirst { get; set; } = true;
 
     /// <summary>
     ///     Gets or sets the text that filters the events by their names, methods, and arguments.
@@ -225,7 +230,7 @@ internal sealed partial class EventsViewModel : ObservableObject, IDisposable
     /// </summary>
     private void UpdateRows()
     {
-        var isFollowing = SelectedRow is null || SelectedRow == Rows.FirstOrDefault();
+        var isFollowing = SelectedRow is null || (IsNewestFirst && SelectedRow == Rows.FirstOrDefault());
         var position = 0;
 
         foreach (var row in _recorder.Rows.Where(IsFound))

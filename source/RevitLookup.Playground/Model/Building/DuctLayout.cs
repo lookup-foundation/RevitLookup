@@ -28,7 +28,12 @@ internal static class DuctLayout
     /// </summary>
     public const string RoundType = "Round Duct - Taps";
 
-    private const double AxisHeight = 3.3;
+    /// <summary>
+    ///     The heights of the axis above the level. The highest duct of 400 mm ends below the beams.
+    /// </summary>
+    private const double MinimumAxisHeight = 2.9;
+
+    private const double MaximumAxisHeight = 3.3;
     private const double MinimumLength = 1;
 
     /// <summary>
@@ -49,7 +54,8 @@ internal static class DuctLayout
     /// <returns>The geometry.</returns>
     public static ElementGeometry Create(SampleElement duct, Randomizer random)
     {
-        var isAlongBuilding = duct.Index % 2 == 0;
+        var isAlongBuilding = random.Bool(0.6f);
+        var angle = isAlongBuilding ? 0 : PlanMotion.QuarterTurn;
         var length = random.Length(MinimumLength, 2 * BuildingLayout.Bay);
         var size = random.ArrayElement(Sizes);
         var section = duct.Name == RoundType
@@ -58,13 +64,13 @@ internal static class DuctLayout
 
         var x = random.Length(MinimumLength, BuildingLayout.Width - (isAlongBuilding ? length : 0) - MinimumLength);
         var y = random.Length(MinimumLength, BuildingLayout.Depth - (isAlongBuilding ? 0 : length) - MinimumLength);
-        var start = new SpacePoint(x, y, duct.Level!.ElevationMeters + AxisHeight);
-        var frame = SolidFrame.CreateVertical(start, isAlongBuilding);
+        var start = new SpacePoint(x, y, duct.Level!.ElevationMeters + random.Length(MinimumAxisHeight, MaximumAxisHeight));
+        var frame = SolidFrame.CreateVertical(start, angle);
 
         return ElementGeometry.Create(new SampleSolid(section, frame, length)) with
         {
             Axis = SpaceCurve.CreateLine(start, start + frame.Direction * length, length),
-            QuarterTurns = isAlongBuilding ? 0 : 1
+            Angle = angle
         };
     }
 }

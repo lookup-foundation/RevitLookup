@@ -32,6 +32,9 @@ internal sealed record InstallationResult
     /// <summary>
     ///     Gets or initializes a value indicating whether the installation must start again after the next Revit closes.
     /// </summary>
-    /// <remarks>An open Revit, another installation, or files that Windows replaces only after a restart postpone the installation.</remarks>
+    /// <remarks>
+    ///     An open Revit, another installation, or a required restart of Windows postpones the installation.
+    ///     The background process of the new version ignores the value: Windows Installer also requires a restart to delete the previous file of a running launcher.
+    /// </remarks>
     public bool IsPostponed { get; init; }
 }

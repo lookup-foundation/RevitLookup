@@ -26,7 +26,8 @@ internal sealed class CliExecutableTests
     {
         // Arrange
         using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var brickWalls = revit.Walls.Where(static wall => wall.Name.Contains("Brick", StringComparison.Ordinal)).ToArray();
 
         // Act
         var width = await CliExecutable.RunAsync(table.RevitVersion, ["get", "875267.Width"], cancellationToken);
@@ -37,14 +38,14 @@ internal sealed class CliExecutableTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(width).IsEqualTo(new CommandResult(ExitCode: 0, $"1.2171916010498687{Environment.NewLine}", Error: ""));
-            await Assert.That(walls.Output).IsEqualTo("""
+            await Assert.That(width).IsEqualTo(new CommandResult(ExitCode: 0, $"{revit.GetWall(875267).Width}{Environment.NewLine}", Error: ""));
+            await Assert.That(walls.Output).IsEqualTo($$"""
                 [
-                    { "$path": "875267", "Name": "Exterior - Brick on CMU" }
+                    { "$path": "{{brickWalls[0].Id}}", "Name": "{{brickWalls[0].Name}}" }
                 ]
 
                 """.ReplaceLineEndings());
-            await Assert.That(walls.Error).IsEqualTo($"Showing 1 of 42 elements. Set '--limit' to see more.{Environment.NewLine}");
+            await Assert.That(walls.Error).IsEqualTo($"Showing 1 of {brickWalls.Length} elements. Set '--limit' to see more.{Environment.NewLine}");
             await Assert.That(wrongCommand.ExitCode).IsEqualTo(2);
             await Assert.That(wrongCommand.Output).IsEmpty();
             await Assert.That(missingElement.ExitCode).IsEqualTo(1);

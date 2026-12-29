@@ -34,6 +34,7 @@ using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Identifiers;
 using RevitLookup.Inspection.Objects;
+using RevitLookup.Inspection.Values;
 using RevitLookup.Ribbon;
 using RevitLookup.Search;
 using RevitLookup.Selection;
@@ -76,10 +77,11 @@ public sealed class Application : ExternalApplication
 
         var revitThread = new RevitThread(Application.MainWindowHandle);
         _queue = new RevitQueue(revitThread, TimeProvider.System);
-        var session = new RevitSession(Application, _queue);
+        var units = new RevitUnits();
+        var session = new RevitSession(Application, _queue, units);
         var entryPoints = new RevitEntryPoints(new RunningRevit(Application));
         var identifiers = new RevitIdentifiers();
-        var model = new RevitModel(session, entryPoints, identifiers);
+        var model = new RevitModel(session, entryPoints, identifiers, units);
         var elements = new RevitElements(Application.ControlledApplication, session);
         var selection = new WindowSelection(Application, revitThread, model);
         var views = new RevitViews(session);

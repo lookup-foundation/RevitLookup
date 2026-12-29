@@ -339,14 +339,17 @@ internal sealed class UpdateServiceTests
         await Assert.That(state.Stage).IsEqualTo(UpdateStage.Waiting).Because("the search of the next Revit doesn't cancel the request");
     }
 
+    /// <remarks>Windows Installer returns 3010 if it replaces the running launcher of the command line.</remarks>
     [Test]
-    public async Task Start_InstalledVersion_DeletesInstaller(CancellationToken cancellationToken)
+    [Arguments(0, false)]
+    [Arguments(3010, true)]
+    public async Task Start_InstalledVersion_EndsUpdate(int exitCode, bool isPostponed, CancellationToken cancellationToken)
     {
         // Arrange
         await using var update = new TestUpdate();
         await StartInstallationAsync(update, cancellationToken);
         update.InstalledVersion = new ReleaseVersion(2027, 1, 0, IsPreview: false);
-        update.Store.WriteResult(new InstallationResult { ExitCode = 0 });
+        update.Store.WriteResult(new InstallationResult { ExitCode = exitCode, IsPostponed = isPostponed });
 
         // Act
         await update.RestartAsync();
@@ -354,6 +357,7 @@ internal sealed class UpdateServiceTests
 
         // Assert
         await Assert.That(state.Release!.Version).IsEqualTo("2027.1.0");
+        await Assert.That(update.Store.ReadRecord().IsInstallationRequested).IsFalse();
         await Assert.That(update.FileNames).IsEquivalentTo(["update.json"]);
     }
 

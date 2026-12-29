@@ -15,6 +15,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Chrome;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -135,6 +136,87 @@ internal static class WindowExtensions
             window.KeyPressQwerty(key, modifiers);
             window.KeyReleaseQwerty(key, modifiers);
             ConnectedDesktop.Settle();
+        }
+
+        /// <summary>
+        ///     Opens the menu and waits for the end of its animation, which the islands follow.
+        /// </summary>
+        /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        public Task OpenMenuAsync(CancellationToken cancellationToken)
+        {
+            var closedStart = window.FindIslands()[0].X;
+            var previousStart = closedStart;
+            window.Drawer.IsOpen = true;
+
+            return window.WaitAsync(() =>
+            {
+                var start = window.FindIslands()[0].X;
+                var isComplete = start > closedStart && start.Equals(previousStart);
+                previousStart = start;
+
+                return isComplete;
+            }, cancellationToken);
+        }
+
+        /// <summary>
+        ///     Moves the pointer with the pressed left button.
+        /// </summary>
+        /// <param name="start">The place in the coordinates of the window.</param>
+        /// <param name="distance">The distance to the place where the button is released.</param>
+        public void Drag(Point start, Vector distance)
+        {
+            window.MouseMove(start);
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(start + distance, RawInputModifiers.LeftMouseButton);
+            window.MouseUp(start + distance, MouseButton.Left);
+            ConnectedDesktop.Settle();
+        }
+
+        /// <summary>
+        ///     Moves the border between two parts of the window.
+        /// </summary>
+        /// <param name="splitter">The border.</param>
+        /// <param name="distance">The distance, which can be longer than the possible way.</param>
+        /// <param name="hasKeyboard"><see langword="true" /> to press the arrow keys; <see langword="false" /> to drag the border.</param>
+        public void MoveSplitter(GridSplitter splitter, Vector distance, bool hasKeyboard)
+        {
+            if (!hasKeyboard)
+            {
+                window.Drag(window.GetPlace(splitter).Center, distance);
+                return;
+            }
+
+            splitter.Focus();
+            var key = distance.X < 0 ? PhysicalKey.ArrowLeft : distance.X > 0 ? PhysicalKey.ArrowRight : distance.Y < 0 ? PhysicalKey.ArrowUp : PhysicalKey.ArrowDown;
+
+            for (var way = 0d; way < distance.Length; way += splitter.KeyboardIncrement)
+            {
+                window.Press(key);
+            }
+        }
+
+        /// <summary>
+        ///     Finds the visible header of a column.
+        /// </summary>
+        /// <param name="text">The text of the header.</param>
+        /// <returns>The header.</returns>
+        public DataGridColumnHeader FindHeader(string text)
+        {
+            return window.FindVisible<DataGridColumnHeader>().Single(header => header.Content as string == text);
+        }
+
+        /// <summary>
+        ///     Clicks the header of a column.
+        /// </summary>
+        /// <param name="text">The text of the header.</param>
+        /// <param name="count">The number of clicks.</param>
+        public void ClickHeader(string text, int count = 1)
+        {
+            for (var click = 0; click < count; click++)
+            {
+                window.Drag(window.GetPlace(window.FindHeader(text)).Center, default);
+            }
         }
 
         /// <summary>

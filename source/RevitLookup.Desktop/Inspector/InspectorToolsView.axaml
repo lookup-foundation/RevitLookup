@@ -4,108 +4,112 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="inspector:InspectorViewModel">
 
     <UserControl.DataTemplates>
         <DataTemplate DataType="inspector:InspectorStep">
             <TextBlock
-                Margin="4,0,0,0"
+                Margin="12,0,0,0"
                 VerticalAlignment="Center"
                 Text="{Binding CountText}" />
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <Grid ColumnDefinitions="Auto,*,240,Auto" ColumnSpacing="8">
-        <ComboBox
-            Margin="-8,0,0,0"
-            AutomationProperties.Name="Kind of the members"
-            IsVisible="{Binding HasKinds}"
-            ItemsSource="{Binding Options.Kinds}"
-            SelectedItem="{Binding Options.SelectedKind}">
-            <ComboBox.Resources>
-                <StaticResource x:Key="ComboBoxBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-                <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
-                <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
-                <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
-            </ComboBox.Resources>
-            <ComboBox.Styles>
-                <Style Selector="ComboBoxItem" x:DataType="members:MemberKindFilter">
-                    <Setter Property="IsEnabled" Value="{Binding HasMembers}" />
-                </Style>
+    <sections:SearchStrip SearchTip="Search (Ctrl+F)">
+        <sections:SearchStrip.SearchBox>
+            <TextBox
+                x:Name="SearchBox"
+                Classes="clearButton"
+                AutomationProperties.Name="Search"
+                IsEnabled="{Binding CurrentStep, Converter={x:Static ObjectConverters.IsNotNull}}"
+                PlaceholderText="{Binding CurrentStep.SearchPrompt, FallbackValue='Search members'}"
+                Text="{Binding CurrentStep.SearchText}">
+                <TextBox.InnerLeftContent>
+                    <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+        </sections:SearchStrip.SearchBox>
+        <sections:SearchStrip.EndTools>
+            <Button
+                Classes="subtle icon"
+                AutomationProperties.Name="Filter and sort"
+                IsVisible="{Binding HasMembers}"
+                ToolTip.Tip="Filter and sort">
+                <Panel>
+                    <ui:SymbolIcon IsVisible="{Binding !Options.IsChanged}" Symbol="Filter" />
+                    <ui:SymbolIcon
+                        Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                        IsVisible="{Binding Options.IsChanged}"
+                        Symbol="Filter" />
+                </Panel>
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                        <members:MemberFilterView />
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </sections:SearchStrip.EndTools>
+        <Panel>
+            <ComboBox
+                AutomationProperties.Name="Kind of the members"
+                IsVisible="{Binding HasKinds}"
+                ItemsSource="{Binding Options.Kinds}"
+                SelectedItem="{Binding Options.SelectedKind}">
+                <ComboBox.Resources>
+                    <StaticResource x:Key="ComboBoxBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                    <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                    <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                    <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+                    <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                    <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
+                </ComboBox.Resources>
+                <ComboBox.Styles>
+                    <Style Selector="ComboBoxItem" x:DataType="members:MemberKindFilter">
+                        <Setter Property="IsEnabled" Value="{Binding HasMembers}" />
+                    </Style>
 
-                <Style Selector="TextBlock.count">
-                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                </Style>
-                <Style Selector="ComboBoxItem:disabled TextBlock.count">
-                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
-                </Style>
+                    <Style Selector="TextBlock.count">
+                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </Style>
+                    <Style Selector="ComboBoxItem:disabled TextBlock.count">
+                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+                    </Style>
 
-                <!-- Only the open list shows the icons, and the names in it start on one line -->
-                <Style Selector="Panel.kind">
-                    <Setter Property="IsVisible" Value="False" />
-                </Style>
-                <Style Selector="ComboBoxItem Panel.kind">
-                    <Setter Property="IsVisible" Value="True" />
-                </Style>
-            </ComboBox.Styles>
-            <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="members:MemberKindFilter">
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Panel
-                            Classes="kind"
-                            Width="16"
-                            Margin="0,0,8,0">
-                            <ui:SymbolIcon Symbol="{Binding Kind, Converter={x:Static members:MemberIcons.KindSymbol}}" />
-                        </Panel>
-                        <TextBlock
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Text="{Binding Name}" />
-                        <TextBlock
-                            Classes="count"
-                            Grid.Column="2"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Center"
-                            Text="{Binding Count}" />
-                    </Grid>
-                </DataTemplate>
-            </ComboBox.ItemTemplate>
-        </ComboBox>
-        <ContentControl VerticalAlignment="Center" Content="{Binding CurrentStep}" />
-        <TextBox
-            x:Name="SearchBox"
-            Classes="clearButton"
-            Grid.Column="2"
-            AutomationProperties.Name="Search"
-            IsEnabled="{Binding CurrentStep, Converter={x:Static ObjectConverters.IsNotNull}}"
-            PlaceholderText="{Binding CurrentStep.SearchPrompt, FallbackValue='Search members'}"
-            Text="{Binding CurrentStep.SearchText}">
-            <TextBox.InnerLeftContent>
-                <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
-            </TextBox.InnerLeftContent>
-        </TextBox>
-        <Button
-            Classes="subtle icon"
-            Grid.Column="3"
-            AutomationProperties.Name="Filter and sort"
-            IsVisible="{Binding HasMembers}"
-            ToolTip.Tip="Filter and sort">
-            <Panel>
-                <ui:SymbolIcon IsVisible="{Binding !Options.IsChanged}" Symbol="Filter" />
-                <ui:SymbolIcon
-                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                    IsVisible="{Binding Options.IsChanged}"
-                    Symbol="Filter" />
-            </Panel>
-            <Button.Flyout>
-                <Flyout Placement="BottomEdgeAlignedRight">
-                    <members:MemberFilterView />
-                </Flyout>
-            </Button.Flyout>
-        </Button>
-    </Grid>
+                    <!-- Only the open list shows the icons, and the names in it start on one line -->
+                    <Style Selector="Panel.kind">
+                        <Setter Property="IsVisible" Value="False" />
+                    </Style>
+                    <Style Selector="ComboBoxItem Panel.kind">
+                        <Setter Property="IsVisible" Value="True" />
+                    </Style>
+                </ComboBox.Styles>
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="members:MemberKindFilter">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Panel
+                                Classes="kind"
+                                Width="16"
+                                Margin="0,0,8,0">
+                                <ui:SymbolIcon Symbol="{Binding Kind, Converter={x:Static members:MemberIcons.KindSymbol}}" />
+                            </Panel>
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="{Binding Name}" />
+                            <TextBlock
+                                Classes="count"
+                                Grid.Column="2"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                Text="{Binding Count}" />
+                        </Grid>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <ContentControl VerticalAlignment="Center" Content="{Binding CurrentStep}" />
+        </Panel>
+    </sections:SearchStrip>
 
 </UserControl>

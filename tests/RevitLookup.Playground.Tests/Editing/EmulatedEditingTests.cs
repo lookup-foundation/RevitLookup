@@ -109,7 +109,7 @@ internal sealed class EmulatedEditingTests
         // Assert
         await Assert.That(writeError).IsTypeOf<RevitRejectedError>();
         await Assert.That(deletionError).IsTypeOf<RevitRejectedError>();
-        await Assert.That(mark[0].Value).IsTypeOf<NullValue>();
+        await Assert.That(mark[0].Value?.Text).IsEqualTo(connection.Addin.Revit.Session.Document!.Walls[0].OriginalMark);
     }
 
     [Test]

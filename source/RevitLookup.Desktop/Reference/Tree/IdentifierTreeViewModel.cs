@@ -156,12 +156,6 @@ internal sealed partial class IdentifierTreeViewModel : ObservableObject, ITreeS
     }
 
     [RelayCommand]
-    private void OpenSearch()
-    {
-        IsSearchOpen = true;
-    }
-
-    [RelayCommand]
     private void CloseSearch()
     {
         IsSearchOpen = false;

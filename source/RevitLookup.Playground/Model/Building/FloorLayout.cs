@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Bogus;
+using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Geometry;
 
@@ -35,7 +36,7 @@ internal static class FloorLayout
     /// <returns>The thickness in meters.</returns>
     public static double GetThickness(string typeName)
     {
-        return typeName == "Wood Truss Joist 300 mm" ? 0.3 : 0.2;
+        return FloorConstructions.Find(typeName)!.WidthMillimeters / 1000;
     }
 
     /// <summary>
@@ -55,7 +56,7 @@ internal static class FloorLayout
         var region = random.Bool() ? CutStair(outline, random) : outline.Region;
 
         var corner = new PlanPoint(random.Length(0, BuildingLayout.Width - width), random.Length(0, BuildingLayout.Depth - depth));
-        var motion = random.Bool() ? new PlanMotion(2, corner.X + width, corner.Y + depth) : new PlanMotion(0, corner.X, corner.Y);
+        var motion = random.Bool() ? new PlanMotion(Math.PI, corner.X + width, corner.Y + depth) : new PlanMotion(0, corner.X, corner.Y);
         var thickness = GetThickness(floor.Name);
 
         return ElementGeometry.Create(new SampleSolid(region.Move(motion), SolidFrame.CreateHorizontal(floor.Level!.ElevationMeters - thickness), thickness));

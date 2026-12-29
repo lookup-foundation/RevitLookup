@@ -25,6 +25,9 @@ internal sealed class FakeSession : ISession
     public event EventHandler<SessionState>? StateChanged;
 
     /// <inheritdoc />
+    public event EventHandler<OpenDocument>? UnitsChanged;
+
+    /// <inheritdoc />
     public event EventHandler<WindowRequest>? WindowRequested;
 
     /// <summary>
@@ -57,6 +60,14 @@ internal sealed class FakeSession : ISession
     public void ChangeState(SessionState state)
     {
         StateChanged?.Invoke(this, state);
+    }
+
+    /// <summary>
+    ///     Raises <see cref="UnitsChanged" />.
+    /// </summary>
+    public void ChangeUnits(OpenDocument document)
+    {
+        UnitsChanged?.Invoke(this, document);
     }
 
     /// <summary>

@@ -38,6 +38,7 @@ internal sealed class ProjectReferenceTests
     [Arguments("RevitLookup.Contracts")]
     [Arguments("RevitLookup.Descriptors")]
     [Arguments("RevitLookup.Desktop", "RevitLookup.Contracts")]
+    [Arguments("RevitLookup.Launcher")]
     [Arguments("RevitLookup.Playground", "RevitLookup.Contracts")]
     public async Task References_SourceProject_MatchDependencies(string project, params string[] dependencies)
     {

@@ -12,13 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Model.Elements;
+using RevitLookup.Launcher.Output;
+using RevitLookup.Launcher.Programs;
+using RevitLookup.Launcher.Routing;
+using RevitLookup.Launcher.Versions;
 
-/// <summary>
-///     Represents a layer of a wall type.
-/// </summary>
-/// <param name="Function">The name of the function in the Revit API.</param>
-/// <param name="Material">The name of the material.</param>
-/// <param name="Color">The color of the material.</param>
-/// <param name="WidthMillimeters">The thickness.</param>
-internal sealed record WallLayer(string Function, string Material, string Color, double WidthMillimeters);
+return await new CommandRouter(InstalledVersions.Read(), new ProgramRunner(), new Terminal(), TimeProvider.System).RunAsync(args);
