@@ -60,13 +60,13 @@
                 Header="Distribution chart"
                 Description="The header of a column in the table shows a small chart of the same values."
                 XamlCode="{Binding ChartXaml}"
-                IsVisible="{Binding HeaderChart, Converter={x:Static ObjectConverters.IsNotNull}}">
+                IsVisible="{Binding Card.Member.HeaderChart, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
                 <Panel Height="{x:Static viewModels:ChartCardPageViewModel.MaximumColumnHeight}">
                     <charts:DistributionChart
                         Width="{Binding Width}"
                         VerticalAlignment="Bottom"
                         ColumnHeight="{Binding ColumnHeight}"
-                        Content="{Binding HeaderChart}" />
+                        Content="{Binding Card.Member.HeaderChart}" />
                 </Panel>
                 <controls:ControlExample.Options>
                     <StackPanel Spacing="12">

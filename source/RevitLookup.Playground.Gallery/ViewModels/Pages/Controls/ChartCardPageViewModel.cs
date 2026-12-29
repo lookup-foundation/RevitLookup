@@ -70,13 +70,7 @@ internal sealed partial class ChartCardPageViewModel : ObservableObject, IDispos
     ///     Gets or sets the visible card.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HeaderChart))]
     public partial ChartCard? Card { get; set; }
-
-    /// <summary>
-    ///     Gets the chart in the header of the table, or <see langword="null" /> if the header shows a text.
-    /// </summary>
-    public ChartContent? HeaderChart => Card?.Member?.HeaderChart;
 
     /// <summary>
     ///     Gets or sets the width of the card.

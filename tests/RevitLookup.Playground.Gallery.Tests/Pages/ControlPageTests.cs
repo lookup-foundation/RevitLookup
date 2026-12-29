@@ -19,6 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
@@ -28,6 +29,7 @@ using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 using RevitLookup.Playground.Gallery.Views.Pages.Controls;
 using RevitLookup.Playground.Revit.Model.Elements;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Gallery.Tests.Pages;
@@ -150,6 +152,26 @@ public sealed class ControlPageTests
 
         // Assert
         await Assert.That(viewModel.Cards).Contains(viewModel.Card!);
+    }
+
+    [Test]
+    public async Task HeaderChart_MemberWithNewValues_ShowsNewValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var gallery = GalleryWindow.Open();
+        var page = await gallery.OpenAsync<ChartCardPage>();
+        var viewModel = (ChartCardPageViewModel)page.DataContext!;
+        await GalleryWindow.WaitAsync(() => viewModel.Card is { Member.HeaderChart: not null } && viewModel.Cards.Any(card => card != viewModel.Card && card.Member?.HeaderChart is not null), cancellationToken);
+        var member = viewModel.Card!.Member!;
+        var otherMember = viewModel.Cards.First(card => card != viewModel.Card && card.Member?.HeaderChart is not null).Member!;
+
+        // Act
+        member.Show(otherMember.Values);
+        GalleryWindow.Settle();
+
+        // Assert
+        var chart = page.GetVisualDescendants().OfType<DistributionChart>().Last();
+        await Assert.That(chart.Content!.Bars.Select(static bar => bar.Value)).IsEquivalentTo(member.HeaderChart!.Bars.Select(static bar => bar.Value), CollectionOrdering.Matching);
     }
 
     [Test]
