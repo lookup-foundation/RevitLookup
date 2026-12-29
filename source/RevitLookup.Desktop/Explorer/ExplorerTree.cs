@@ -373,6 +373,8 @@ internal sealed class ExplorerTree : IDisposable
             }
 
             Selection.EndBatchUpdate();
+            // A click with Shift selects the rows between this one and the clicked one
+            Selection.RangeAnchorIndex = Selection.SelectedIndex;
         });
     }
 

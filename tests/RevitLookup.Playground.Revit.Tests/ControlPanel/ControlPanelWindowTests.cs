@@ -732,6 +732,23 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Commands_InspectSample_OpensFirstSample(bool isDocumentOpen, CancellationToken cancellationToken)
+    {
+        // Arrange
+        Session.Addin.Revit.IsDocumentOpen = isDocumentOpen;
+        var requests = ObserveRequests();
+
+        // Act
+        await ViewModel.Commands.OpenSampleCommand.ExecuteAsync(null);
+        var sample = await requests.Single().Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests.Single().ObjectIds }, cancellationToken);
+
+        // Assert
+        await Assert.That(sample.Objects.Single().Path).IsEqualTo("Samples[\"Sample 1\"]");
+    }
+
+    [Test]
     public async Task Commands_ThirdCrash_ShowsFailure(CancellationToken cancellationToken)
     {
         // Arrange

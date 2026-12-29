@@ -39,6 +39,7 @@ using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.Revit.Events;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Samples;
 using RevitLookup.Playground.Revit.Scripts;
 using RevitLookup.Playground.Revit.Selection;
 using RevitLookup.Playground.Revit.Sessions;
@@ -97,7 +98,7 @@ internal sealed class EmulatedAddin : IDisposable
         var session = new RevitSession(Revit.Session);
         _thread = new RevitThread(Revit, timeProvider);
         _queue = new RevitQueue(_thread, timeProvider);
-        EntryPoints = new RevitEntryPoints(new RunningRevit(application));
+        EntryPoints = new SampleEntryPoints(new RevitEntryPoints(new RunningRevit(application)), Revit.Session);
         Model = new RevitModel(session, EntryPoints, _identifiers, new RevitUnits());
         _elements = new RevitElements(application.ControlledApplication, session);
         _selection = new WindowSelection(application, _thread, Model);
@@ -122,9 +123,9 @@ internal sealed class EmulatedAddin : IDisposable
     public EmulatedRevit Revit { get; }
 
     /// <summary>
-    ///     Gets the objects that the API of this Revit starts from.
+    ///     Gets the objects that the API of this Revit starts from, and the samples.
     /// </summary>
-    public RevitEntryPoints EntryPoints { get; }
+    public SampleEntryPoints EntryPoints { get; }
 
     /// <summary>
     ///     Gets the documents with their objects.

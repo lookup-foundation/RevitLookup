@@ -31,4 +31,11 @@ internal interface IRevitEntryPoints
     /// <param name="pathStart">The first name of the path.</param>
     /// <returns>The object, or <see langword="null" /> if no entry point has the name.</returns>
     object? Find(string pathStart);
+
+    /// <summary>
+    ///     Checks whether an object belongs to the application and to no document.
+    /// </summary>
+    /// <param name="value">The object, or a collection with the objects of one class.</param>
+    /// <returns><see langword="true" /> if the object exists without an open document; otherwise, <see langword="false" />.</returns>
+    bool IsApplicationObject(object value);
 }

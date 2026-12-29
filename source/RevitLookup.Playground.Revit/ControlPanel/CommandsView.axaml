@@ -79,6 +79,15 @@
                     </ui:SettingsCard>
                 </ui:SettingsGroup>
 
+                <ui:SettingsGroup Header="Samples">
+                    <ui:SettingsCard Header="Sample object" Description="Has each kind of value: texts, numbers, colors, objects, collections, fields, methods, and events.">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Shapes" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding OpenSampleCommand}" Content="Inspect Sample" />
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
+
                 <ui:SettingsGroup Header="Process">
                     <ui:SettingsCard Header="Process ID" Description="{Binding ProcessText}">
                         <ui:SettingsCard.HeaderIcon>

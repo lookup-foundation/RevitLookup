@@ -146,4 +146,7 @@ internal sealed class SampleEntryPoints : IRevitEntryPoints
 
     /// <inheritdoc />
     public object? Find(string pathStart) => null;
+
+    /// <inheritdoc />
+    public bool IsApplicationObject(object value) => false;
 }

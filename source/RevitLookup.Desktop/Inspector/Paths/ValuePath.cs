@@ -29,6 +29,11 @@ internal sealed partial record ValuePath
     /// </summary>
     public const string LinkedDocumentStep = "GetLinkDocument";
 
+    /// <summary>
+    ///     The start of the paths in the active document.
+    /// </summary>
+    private const string DocumentStart = "Document";
+
     private ValuePath(string start, IReadOnlyList<string> steps)
     {
         Start = start;
@@ -44,6 +49,16 @@ internal sealed partial record ValuePath
     ///     Gets the members and the items after <see cref="Start" />, for example <c>WallType</c>, <c>Parameters["Width"]</c>, <c>[0]</c>, or the ID of an element after <see cref="LinkedDocumentStep" />.
     /// </summary>
     public IReadOnlyList<string> Steps { get; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the path starts with a document or an element.
+    /// </summary>
+    public bool IsInDocument => Start is DocumentStart || IsElementId(Start);
+
+    /// <summary>
+    ///     Gets a value indicating whether the text can also be the name or the ID of a row, because it has neither members nor keys.
+    /// </summary>
+    public bool IsName => Steps.Count == 0 && !Start.EndsWith(']');
 
     /// <summary>
     ///     Parses a text that a person entered.

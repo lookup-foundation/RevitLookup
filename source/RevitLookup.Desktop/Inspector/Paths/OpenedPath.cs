@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Sessions;
 
@@ -20,12 +21,18 @@ namespace RevitLookup.Desktop.Inspector.Paths;
 /// <summary>
 ///     Represents the objects on a path that Revit returned.
 /// </summary>
+/// <param name="start">The first object of the path.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <remarks>The disposal releases the objects. The steps of the breadcrumbs retain them before it.</remarks>
-internal sealed class OpenedPath(OpenObjects openObjects) : IDisposable
+internal sealed class OpenedPath(InspectedObject start, OpenObjects openObjects) : IDisposable
 {
-    private readonly List<string> _objectIds = [];
+    private readonly List<string> _objectIds = [start.ObjectId];
     private readonly List<InspectorTarget> _targets = [];
+
+    /// <summary>
+    ///     Gets the first object of the path.
+    /// </summary>
+    public InspectedObject Start => start;
 
     /// <summary>
     ///     Gets the contents of the breadcrumbs from the start of the path to the last object.

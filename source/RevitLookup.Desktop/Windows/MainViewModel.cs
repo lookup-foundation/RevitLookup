@@ -62,6 +62,8 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
 
         WaitTime = waitTime;
         Title = CreateTitle();
+        GetWorkspace(Section.Model).Explorer.SectionFound += OnSectionFound;
+        GetWorkspace(Section.Revit).Explorer.SectionFound += OnSectionFound;
         events.Opened += OnEventsOpened;
         elements.Found += OnElementsFound;
         session.StateChanged += OnSessionStateChanged;
@@ -114,7 +116,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (request.ObjectIds.Count > 0)
         {
-            OpenInModel(request.ObjectIds);
+            GetWorkspace(Section.Model).Explorer.OpenRequestedCommand.Execute(request.ObjectIds);
         }
     }
 
@@ -158,10 +160,9 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         _windowService.OpenNewWindow(this);
     }
 
-    private void OpenInModel(IReadOnlyList<string> objectIds)
+    private WorkspaceViewModel GetWorkspace(Section section)
     {
-        Section = Section.Model;
-        Explorer?.OpenCommand.Execute(objectIds);
+        return (WorkspaceViewModel)_sections[section];
     }
 
     private string CreateTitle()
@@ -173,7 +174,23 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnElementsFound(object? sender, IReadOnlyList<string> objectIds)
     {
-        OpenInModel(objectIds);
+        Section = Section.Model;
+        Explorer?.OpenCommand.Execute(objectIds);
+    }
+
+    private void OnSectionFound(object? sender, SectionContent content)
+    {
+        Section = content.Section;
+        var workspace = GetWorkspace(Section);
+
+        if (content.Path is { } path)
+        {
+            workspace.Inspector.Open(path);
+        }
+        else if (workspace.Explorer != sender)
+        {
+            workspace.Explorer.OpenCommand.Execute(content.ObjectIds);
+        }
     }
 
     // The section Model has no list of members without a document
@@ -184,7 +201,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
             Section = Section.Revit;
         }
 
-        ((WorkspaceViewModel)_sections[Section]).Inspector.OpenPath(path);
+        GetWorkspace(Section).Inspector.OpenPath(path);
     }
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)

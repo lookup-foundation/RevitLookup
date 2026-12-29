@@ -67,10 +67,12 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
     /// <remarks>The caller disposes the result.</remarks>
     public async Task<OpenedPath?> ReadAsync(ValuePath path, CancellationToken cancellationToken)
     {
-        var openedPath = new OpenedPath(openObjects);
+        OpenedPath? openedPath = null;
 
         try
         {
+            openedPath = new OpenedPath(await objectReader.OpenAsync(path.Start, documentId: null, cancellationToken), openObjects);
+
             if (await ReadAsync(path, openedPath, cancellationToken))
             {
                 return openedPath;
@@ -78,7 +80,7 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
         }
         catch (Exception exception)
         {
-            openedPath.Dispose();
+            openedPath?.Dispose();
 
             if (exception is RemoteRpcException { DeserializedErrorData: NotFoundError })
             {
@@ -95,9 +97,8 @@ internal sealed class PathReader(ObjectReader objectReader, OpenObjects openObje
 
     private async Task<bool> ReadAsync(ValuePath path, OpenedPath openedPath, CancellationToken cancellationToken)
     {
-        var owner = await objectReader.OpenAsync(path.Start, documentId: null, cancellationToken);
+        var owner = openedPath.Start;
         var code = CodeExpression.CreateStart(owner, session.RevitVersion);
-        openedPath.Own(owner.ObjectId);
         openedPath.Add(new ObjectTarget { ObjectId = owner.ObjectId, Name = InspectorTarget.GetName(owner), DocumentId = owner.Element?.DocumentId, Code = code, Path = owner.Path });
 
         for (var position = 0; position < path.Steps.Count; position++)

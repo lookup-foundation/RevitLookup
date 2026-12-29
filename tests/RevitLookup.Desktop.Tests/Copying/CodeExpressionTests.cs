@@ -23,6 +23,11 @@ internal sealed class CodeExpressionTests
     private const int LastRevitVersion = 2027;
 
     /// <summary>
+    ///     The namespace of the samples that only the emulated Revit contains.
+    /// </summary>
+    private const string SampleNamespace = "Autodesk.RevitSamples.";
+
+    /// <summary>
     ///     The errors of an unknown <see href="https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/cs1061">instance</see> and <see href="https://learn.microsoft.com/dotnet/csharp/misc/cs0117">static</see> member.
     /// </summary>
     private static readonly string[] UnknownMemberErrors = ["-> CS1061 ", "-> CS0117 "];
@@ -43,6 +48,7 @@ internal sealed class CodeExpressionTests
 
         // Act
         await walk.VisitAsync(async rows => expressions.UnionWith(await walk.CopyAsync(CopyFormat.Code, rows)), cancellationToken);
+        expressions.RemoveWhere(static expression => expression.Contains(SampleNamespace)); // Revit has no such classes
 
         // Assert
         // The sample classes have the members of the last version, and the previous ones lack some of them

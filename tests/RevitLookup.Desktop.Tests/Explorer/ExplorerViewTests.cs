@@ -149,6 +149,23 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
+    public async Task Click_RangeAfterObjectOfRevit_SelectsRowsFromItsRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[2]);
+        await window.WaitForObjectAsync(cancellationToken);
+        var rows = window.FindRows();
+        var position = rows.ToList().IndexOf(window.Explorer.Tree.SelectedRows.Single());
+
+        // Act
+        window.Click(rows[position - 1], RawInputModifiers.Shift);
+
+        // Assert
+        await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([rows[position - 1], rows[position]]);
+    }
+
+    [Test]
     public async Task Grouping_SeveralSelectedElements_SelectsSameElements(CancellationToken cancellationToken)
     {
         // Arrange
