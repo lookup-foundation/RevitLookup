@@ -20,6 +20,8 @@ using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.Explorer;
 
+// The package of the tree uses one buffer for all trees of the process
+[NotInParallel("headless")]
 internal sealed class ExplorerTreeTests : IDisposable
 {
     private const int LevelCount = 250;
