@@ -23,6 +23,13 @@ namespace RevitLookup.Cli.Tests;
 /// <param name="revitVersion">The version, which is a part of the name of the pipe.</param>
 internal sealed class TestSession(ISession session, string revitVersion) : ISession
 {
+    private int _initializationCount;
+
+    /// <summary>
+    ///     Gets the number of the completed initializations.
+    /// </summary>
+    public int InitializationCount => Volatile.Read(ref _initializationCount);
+
     /// <inheritdoc />
     public event EventHandler<SessionState>? StateChanged
     {
@@ -47,6 +54,9 @@ internal sealed class TestSession(ISession session, string revitVersion) : ISess
     /// <inheritdoc />
     public async Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
-        return await session.InitializeAsync(request, cancellationToken) with { RevitVersion = revitVersion };
+        var result = await session.InitializeAsync(request, cancellationToken) with { RevitVersion = revitVersion };
+        Interlocked.Increment(ref _initializationCount);
+
+        return result;
     }
 }

@@ -54,13 +54,19 @@ internal sealed class EmulatedSession : ISession
         remove { }
     }
 
+    /// <summary>
+    ///     Gets or initializes a value indicating whether the initialization raises <see cref="StateChanged" /> for a wait that started before the connection.
+    /// </summary>
+    /// <remarks>The registration for the command line initializes its session after each <see cref="StateChanged" />.</remarks>
+    public bool ShouldReportWait { get; init; }
+
     /// <inheritdoc />
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
         var state = _revit.Run(CreateState);
 
         // The result doesn't contain the reason of a waiting that started before the connection
-        if (state.WaitReason is not null)
+        if (ShouldReportWait && state.WaitReason is not null)
         {
             StateChanged?.Invoke(this, state);
         }

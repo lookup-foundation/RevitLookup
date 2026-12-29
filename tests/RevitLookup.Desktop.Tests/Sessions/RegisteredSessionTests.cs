@@ -1,0 +1,73 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Cli.Background;
+using RevitLookup.Cli.Tests;
+using RevitLookup.Contracts.Background;
+using RevitLookup.Contracts.Pipes;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Tests.Explorer;
+using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Menus;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Sessions;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class RegisteredSessionTests
+{
+    [Test]
+    public async Task Refresh_FinishedCommandOfRegisteredRevit_ShowsObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var revitVersion = $"{Guid.NewGuid():N}";
+        using var stop = new CancellationTokenSource();
+        var background = new Thread(() => BackgroundProcess.Run(revitVersion, new SessionTable(), updates: null, TimeProvider.System, NullLogger.Instance, stop.Token)) { IsBackground = true };
+        background.Start();
+        await ConnectedDesktop.WaitAsync(() => BackgroundInstance.Exists(BackgroundPipe.CreateName(revitVersion)), cancellationToken);
+
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var session = new TestSession(desktop.Addin.CreateCommandContracts().Session!, revitVersion);
+        using var registration = new SessionRegistration("RevitLookup.Missing", session, desktop.Addin.CreateCommandContracts, TimeProvider.System, NullLogger.Instance);
+        _ = Task.Run(registration.RunAsync, cancellationToken);
+        await ConnectedDesktop.WaitAsync(() => session.InitializationCount >= 2, cancellationToken);
+
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.SearchAsync("Commands", cancellationToken);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any(static item => !item.IsUnread), cancellationToken);
+        var step = window.Inspector.CurrentStep!;
+
+        // Act
+        await window.OpenMenuAsync(window.FindListRow(window.VisibleRows.OfType<ItemRow>().First().Name), cancellationToken);
+        window.ClickMenu("Run in Revit");
+        await window.WaitAsync(() => desktop.Addin.Revit.IsCommandActive && session.InitializationCount >= 3, cancellationToken);
+        desktop.Addin.Revit.IsCommandActive = false;
+        await window.WaitAsync(() => session.InitializationCount >= 4, cancellationToken);
+        window.Inspector.RefreshCommand.Execute(null);
+        await window.WaitAsync(() => step is { IsLoading: false }, cancellationToken);
+        await stop.CancelAsync();
+        background.Join();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(step.Failure).IsNull();
+            await Assert.That(step.Rows.OfType<ItemRow>()).IsNotEmpty();
+            await Assert.That(session.InitializationCount).IsEqualTo(4).Because("the registration reads the state only after its start and after each change");
+        }
+    }
+}

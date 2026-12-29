@@ -33,6 +33,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="..\RevitLookup.Cli.Tests\TestSession.cs" Link="Sessions\TestSession.cs"/>
         <Compile Include="..\RevitLookup.Contracts.Tests\UnobservedExceptions.cs" Link="UnobservedExceptions.cs"/>
     </ItemGroup>
 
