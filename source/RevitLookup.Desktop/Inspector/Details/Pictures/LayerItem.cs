@@ -49,11 +49,6 @@ internal sealed record LayerItem
     public required Color? Color { get; init; }
 
     /// <summary>
-    ///     Gets the thickness in millimeters.
-    /// </summary>
-    public required double Width { get; init; }
-
-    /// <summary>
     ///     Gets the thickness, or the function of a layer without a thickness.
     /// </summary>
     public required string Detail { get; init; }
@@ -72,7 +67,6 @@ internal sealed record LayerItem
             MaterialElement = layer.MaterialElement,
             Function = layer.Function,
             Color = Avalonia.Media.Color.TryParse(layer.Color, out var color) ? color : null,
-            Width = layer.WidthMillimeters,
             Detail = layer.WidthMillimeters > 0 ? NumberText.Round(layer.Width, layer.Width.Text, decimalDigitCount) : layer.Function
         };
     }

@@ -17,22 +17,22 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
+using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
-using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
-using RevitLookup.Desktop.Tests.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
+using VectorValue = RevitLookup.Contracts.Inspection.Values.VectorValue;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details;
 
@@ -54,14 +54,14 @@ internal sealed class PointPictureTests
         await window.ShowMemberAsync("Origin", cancellationToken);
 
         // Assert
-        var drawing = FindDrawing(window);
-        var place = drawing.TranslatePoint(drawing.CreateLayout((PointPicture)drawing.Picture!, drawing.Bounds.Size).Place, window)!.Value;
+        var point = FindPoint(window);
+        var place = window.GetPlace(point);
         using var frame = window.CaptureRenderedFrame()!;
-        var pixels = frame.ReadPixels();
+        var pixels = frame.ReadPixels().Index().Where(pixel => place.Contains(new Point(pixel.Index % frame.PixelSize.Width, pixel.Index / frame.PixelSize.Width))).Select(static pixel => pixel.Item);
         using (Assert.Multiple())
         {
-            await Assert.That(pixels[(int)place.Y * frame.PixelSize.Width + (int)place.X]).IsEqualTo(((ISolidColorBrush)drawing.AccentBrush!).Color);
-            await Assert.That(window.Details.FindVisible<DirectionDrawing>()).IsEmpty();
+            await Assert.That(pixels).Contains(((ISolidColorBrush)point.AccentBrush!).Color);
+            await Assert.That(window.Details.FindVisible<DirectionView>()).IsEmpty();
         }
     }
 
@@ -72,19 +72,19 @@ internal sealed class PointPictureTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenFaceAsync(desktop, cancellationToken);
         var countBefore = CountRequests();
-        var drawings = new List<Type>();
+        var pictures = new List<Type>();
 
         // Act
         foreach (var name in new[] { "FaceNormal", "Origin", "XVector", "Origin" })
         {
             await window.ShowMemberAsync(name, cancellationToken);
-            drawings.Add(window.Details.FindVisible<AxesDrawing>().Single().GetType());
+            pictures.Add(window.Details.FindVisible<Control>().Single(static control => control is DirectionView or PointView).GetType());
         }
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(drawings).IsEquivalentTo([typeof(DirectionDrawing), typeof(PointDrawing), typeof(DirectionDrawing), typeof(PointDrawing)], CollectionOrdering.Matching);
+            await Assert.That(pictures).IsEquivalentTo([typeof(DirectionView), typeof(PointView), typeof(DirectionView), typeof(PointView)], CollectionOrdering.Matching);
             await Assert.That(CountRequests()).IsEqualTo(countBefore);
         }
 
@@ -166,7 +166,7 @@ internal sealed class PointPictureTests
             window.Comparison.SelectedRow = window.GetComparedRow("Origin");
             ConnectedDesktop.Settle();
 
-            return window.FindVisible<PointDrawing>().Any();
+            return window.FindVisible<PointView>().Any();
         }
     }
 
@@ -239,14 +239,16 @@ internal sealed class PointPictureTests
         ConnectedDesktop.Settle();
     }
 
-    private static PointDrawing FindDrawing(MainWindow window)
+    private static PointView FindPoint(MainWindow window)
     {
-        return window.Details.FindVisible<PointDrawing>().Single();
+        return window.Details.FindVisible<PointView>().Single();
     }
 
     private static string[] ReadCoordinates(MainWindow window)
     {
-        return [.. ((PointPicture)FindDrawing(window).Picture!).Coordinates.Select(static coordinate => coordinate.Text)];
+        var point = FindPoint(window);
+
+        return [point.XText!, point.YText!, point.ZText!];
     }
 
     private static IEnumerable<string> FormatOrigin(ConnectedDesktop desktop, ProjectUnits units)

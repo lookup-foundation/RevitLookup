@@ -18,14 +18,18 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
+using LookupFoundation.UI.Avalonia.Inspection;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
@@ -41,6 +45,8 @@ using RevitLookup.Playground.Revit.Model.Units;
 using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
+using ColorValue = RevitLookup.Contracts.Inspection.Values.ColorValue;
+using QuantityValue = RevitLookup.Contracts.Inspection.Values.QuantityValue;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details;
 
@@ -265,7 +271,7 @@ internal sealed class DetailsViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Facts["Class"]).IsEqualTo("Autodesk.Revit.DB.WallType");
-            await Assert.That(window.Details.FindVisible<LayersDrawing>()).HasSingleItem();
+            await Assert.That(window.Details.FindVisible<MaterialLayersView>()).HasSingleItem();
         }
     }
 
@@ -280,7 +286,7 @@ internal sealed class DetailsViewTests
         await window.ShowMemberAsync("Orientation", cancellationToken);
 
         // Assert
-        await Assert.That(window.Details.FindVisible<DirectionDrawing>()).HasSingleItem();
+        await Assert.That(window.Details.FindVisible<DirectionView>()).HasSingleItem();
     }
 
     [Test]
@@ -338,7 +344,7 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Details.FindVisible<LayersDrawing>()).HasSingleItem();
+            await Assert.That(window.Details.FindVisible<MaterialLayersView>()).HasSingleItem();
             await Assert.That(window.Details.FindVisible<ColorSwatch>()).Count().IsEqualTo(layers.Count);
             await Assert.That(window.DetailsTexts).Contains(layers[0].Material!);
         }
@@ -358,10 +364,26 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Details.FindVisible<BoundaryDrawing>().Single().Picture).IsTypeOf<BoundaryPicture>();
+            await Assert.That(window.Details.FindVisible<OutlineView>().Single().Loops!.Select(static loop => loop.Segments.Count)).IsEquivalentTo(preview.Loops.Select(static loop => loop.Segments.Count));
             await Assert.That(window.Facts["Area"]).IsEqualTo(preview.Area.Text);
             await Assert.That(window.Facts["Segments"]).IsEqualTo($"{preview.Loops[0].Segments.Count}");
         }
+    }
+
+    [Test]
+    public async Task Show_Room_HasArrowsInDefaultColorOfSettings(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var direction = ShapeDefinition.All.Single(static definition => definition.Kind is ShapeKind.CurveLoop).Parts.Single(static part => part.Part is ShapePart.Direction);
+
+        // Act
+        var window = await OpenAsync(desktop, GetDocument(desktop).GetElements("Rooms")[0], cancellationToken);
+
+        // Assert
+        var boundary = window.Details.FindVisible<OutlineView>().Single();
+
+        await Assert.That(((ISolidColorBrush)boundary.DirectionBrush!).Color).IsEqualTo(direction.DefaultColor!.Value);
     }
 
     [Test]
@@ -379,7 +401,7 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Details.FindVisible<SheetDrawing>().Single().Picture).IsTypeOf<SheetPicture>();
+            await Assert.That(window.Details.FindVisible<SheetView>().Single().Viewports!).Count().IsEqualTo(preview.Viewports.Count);
             await Assert.That(window.Facts["Size"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{preview.WidthMillimeters} × {preview.HeightMillimeters} mm"));
             await Assert.That(window.Facts["Views"]).IsEqualTo($"{preview.Viewports.Count}");
         }
@@ -532,7 +554,7 @@ internal sealed class DetailsViewTests
 
         // Act
         window.Comparison.SelectedRow = window.Comparison.Rows[^1];
-        await window.WaitAsync(() => window.Details.FindVisible<LayersDrawing>().Any(), cancellationToken);
+        await window.WaitAsync(() => window.Details.FindVisible<MaterialLayersView>().Any(), cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -685,7 +707,7 @@ internal sealed class DetailsViewTests
         {
             await Assert.That(countOfHiddenPane).IsEqualTo(0);
             await Assert.That(desktop.Requests.Count("inspection/getPreview")).IsEqualTo(1);
-            await Assert.That(window.Details.FindVisible<LayersDrawing>()).HasSingleItem();
+            await Assert.That(window.Details.FindVisible<MaterialLayersView>()).HasSingleItem();
         }
     }
 

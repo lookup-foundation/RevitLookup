@@ -15,8 +15,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
+using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Geometry;
-using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Settings;
 
 namespace RevitLookup.Desktop.Geometry.Options;
@@ -42,8 +42,9 @@ internal sealed partial class ShapeOptions : ObservableObject
         Style = definition.CreateStyle(Settings);
         Parts = definition.Parts.Select(part => new PartOption(part, this)).ToArray();
         Sizes = definition.Sizes.Select(size => new SizeOption(size, this)).ToArray();
-        Sample = ShapePicture.Create(definition.Sample);
+        Sample = definition.Sample.CreateGeometry();
         Preview = definition.CreatePreview(Settings);
+        PreviewFrame = definition.CreatePreviewFrame();
     }
 
     /// <summary>
@@ -72,9 +73,14 @@ internal sealed partial class ShapeOptions : ObservableObject
     public IReadOnlyList<SizeOption> Sizes { get; }
 
     /// <summary>
-    ///     Gets the picture of an example.
+    ///     Gets the geometry of an example.
     /// </summary>
-    public ShapePicture? Sample { get; }
+    public Geometry3D? Sample { get; }
+
+    /// <summary>
+    ///     Gets the geometry of the example with the largest sizes, which specifies the scale of <see cref="Preview" />.
+    /// </summary>
+    public Geometry3D? PreviewFrame { get; }
 
     /// <summary>
     ///     Gets the changes of a person.
@@ -88,10 +94,10 @@ internal sealed partial class ShapeOptions : ObservableObject
     public partial ShapeStyle Style { get; private set; }
 
     /// <summary>
-    ///     Gets the picture of the example with the current sizes.
+    ///     Gets the geometry of the example with the current sizes.
     /// </summary>
     [ObservableProperty]
-    public partial ShapePicture? Preview { get; private set; }
+    public partial Geometry3D? Preview { get; private set; }
 
     /// <summary>
     ///     Changes the look.

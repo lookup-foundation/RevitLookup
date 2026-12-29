@@ -8,6 +8,7 @@
     xmlns:contracts="using:RevitLookup.Contracts.Inspection"
     xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
+    xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
     xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -67,12 +68,17 @@
         </DataTemplate>
         <DataTemplate DataType="pictures:DirectionPicture">
             <Border Classes="picture inset" Height="160">
-                <pictures:DirectionDrawing AutomationProperties.Name="Direction" Picture="{Binding}" />
+                <inspection:DirectionView AutomationProperties.Name="Direction" Direction="{Binding Direction}" />
             </Border>
         </DataTemplate>
         <DataTemplate DataType="pictures:PointPicture">
             <Border Classes="picture inset" Height="160">
-                <pictures:PointDrawing AutomationProperties.Name="Point" Picture="{Binding}" />
+                <inspection:PointView
+                    AutomationProperties.Name="Point"
+                    Point="{Binding Point}"
+                    XText="{Binding XText}"
+                    YText="{Binding YText}"
+                    ZText="{Binding ZText}" />
             </Border>
         </DataTemplate>
         <DataTemplate DataType="pictures:ColorPicture">
@@ -85,12 +91,12 @@
         </DataTemplate>
         <DataTemplate DataType="pictures:BoundaryPicture">
             <Border Classes="picture inset" Height="208">
-                <pictures:BoundaryDrawing AutomationProperties.Name="Boundary" Picture="{Binding}" />
+                <inspection:OutlineView AutomationProperties.Name="Boundary" Loops="{Binding Loops}" />
             </Border>
         </DataTemplate>
         <DataTemplate DataType="pictures:SheetPicture">
             <Border Classes="picture inset" Height="208">
-                <pictures:SheetDrawing AutomationProperties.Name="Sheet" Picture="{Binding}" />
+                <inspection:SheetView AutomationProperties.Name="Sheet" SheetSize="{Binding Size}" Viewports="{Binding Viewports}" />
             </Border>
         </DataTemplate>
         <DataTemplate DataType="pictures:ImagePicture">
@@ -107,7 +113,12 @@
         <DataTemplate DataType="pictures:LayersPicture">
             <StackPanel Spacing="8">
                 <Border Classes="picture inset" Height="160">
-                    <pictures:LayersDrawing AutomationProperties.Name="Layers" Picture="{Binding}" />
+                    <inspection:MaterialLayersView
+                        AutomationProperties.Name="Layers"
+                        EndText="Interior"
+                        Layers="{Binding CrossSection}"
+                        StartText="Exterior"
+                        TotalText="{Binding Thickness}" />
                 </Border>
                 <ItemsControl ItemsSource="{Binding Layers}">
                     <ItemsControl.ItemTemplate>
