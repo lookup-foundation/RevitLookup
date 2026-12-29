@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
+    xmlns:editing="using:RevitLookup.Desktop.Inspector.Editing"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:items="using:RevitLookup.Desktop.Inspector.Items"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
@@ -104,14 +105,8 @@
         </Style>
         <Style Selector="ListBoxItem:pointerover ContentControl.actions, ListBoxItem:selected ContentControl.actions">
             <Setter Property="ContentTemplate" Value="{StaticResource MemberActions}" />
+            <Setter Property="Margin" Value="8,0,0,0" />
         </Style>
-
-        <!-- In a wider list, the value has 58 pixels or more beside its previous value and two buttons, and the text "2750 mm" requires 58 pixels -->
-        <ContainerQuery Name="Rows" Query="max-width:478">
-            <Style Selector="ListBoxItem:pointerover ui|Badge.previous, ListBoxItem:selected ui|Badge.previous">
-                <Setter Property="MaxWidth" Value="0" />
-            </Style>
-        </ContainerQuery>
 
         <Style Selector="Button.name:pointerover TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
@@ -182,29 +177,31 @@
                     Text="{Binding Name}"
                     TextTrimming="CharacterEllipsis"
                     ToolTip.Tip="{Binding Signature}" />
-                <Panel Grid.Column="2">
-                    <ui:Skeleton Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}" IsVisible="{Binding IsPending}" />
-                    <ContentControl
-                        Classes="value"
-                        HorizontalContentAlignment="Stretch"
-                        VerticalContentAlignment="Center"
-                        Content="{Binding Content, Converter={x:Static values:ContentConverters.Member}}"
-                        IsVisible="{Binding !IsPending}" />
-                </Panel>
-                <StackPanel
-                    Grid.Column="3"
-                    Margin="8,0,0,0"
-                    Orientation="Horizontal">
+                <editing:PreviousValuePanel Grid.Column="2">
+                    <Panel>
+                        <ui:Skeleton Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}" IsVisible="{Binding IsPending}" />
+                        <ContentControl
+                            Classes="value"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Center"
+                            Content="{Binding Content, Converter={x:Static values:ContentConverters.Member}}"
+                            IsVisible="{Binding !IsPending}" />
+                    </Panel>
                     <ui:Badge
-                        Classes="previous"
                         Padding="6,2"
                         VerticalAlignment="Center"
                         Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                        ClipToBounds="True"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Content="{Binding RoundedPreviousText, StringFormat='was {0}'}"
-                        IsVisible="{Binding PreviousText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <ContentControl Classes="actions" Content="{Binding}" />
-                </StackPanel>
+                        IsVisible="{Binding PreviousText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        ToolTip.Tip="{Binding PreviousText, StringFormat='Previous value: {0}'}">
+                        <TextBlock Text="{Binding RoundedPreviousText, StringFormat='Previous: {0}'}" TextTrimming="CharacterEllipsis" />
+                    </ui:Badge>
+                </editing:PreviousValuePanel>
+                <ContentControl
+                    Classes="actions"
+                    Grid.Column="3"
+                    Content="{Binding}" />
             </Grid>
         </DataTemplate>
 
@@ -237,7 +234,6 @@
                 <ContentControl
                     Classes="actions"
                     Grid.Column="3"
-                    Margin="8,0,0,0"
                     Content="{Binding}" />
             </Grid>
         </DataTemplate>
@@ -295,8 +291,6 @@
             Classes="rows"
             Padding="8,4"
             AutomationProperties.Name="Members"
-            Container.Name="Rows"
-            Container.Sizing="Width"
             Focusable="True"
             SelectionMode="Multiple"
             ContextRequested="OnListContextRequested"

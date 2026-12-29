@@ -39,9 +39,9 @@ internal sealed record SettingState(EntryKey Key, string Value)
     public bool IsInFile { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the state before the changes of the session, for example <c>was 2</c>, or <see langword="null" /> if the entry is the same.
+    ///     Gets or initializes the change of the entry in this session, or <see langword="null" /> if the entry is the same.
     /// </summary>
-    public string? Note { get; init; }
+    public SettingNote? Note { get; init; }
 
     /// <summary>
     ///     Gets a value indicating whether Revit uses another value than a new installation.

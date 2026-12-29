@@ -252,11 +252,9 @@
                                             HorizontalAlignment="Right"
                                             Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            IsVisible="{Binding State.Note, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                            <TextBlock
-                                                Text="{Binding State.Note}"
-                                                TextTrimming="CharacterEllipsis"
-                                                appearance:TrimmedText.HasToolTip="True" />
+                                            IsVisible="{Binding State.Note, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                            ToolTip.Tip="{Binding State.Note.Detail}">
+                                            <TextBlock Text="{Binding State.Note.Text}" TextTrimming="CharacterEllipsis" />
                                         </ui:Badge>
                                     </UniformGrid>
                                 </DataTemplate>
