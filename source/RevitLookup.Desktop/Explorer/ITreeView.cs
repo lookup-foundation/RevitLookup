@@ -23,4 +23,10 @@ internal interface ITreeView
     ///     Moves the focus to the first selected row, or to the first row of the tree.
     /// </summary>
     void FocusRow();
+
+    /// <summary>
+    ///     Moves the focus to the tree at its scroll position.
+    /// </summary>
+    /// <remarks>The arrow keys continue from the selected row, even if it is outside the visible rows.</remarks>
+    void FocusTree();
 }

@@ -79,6 +79,8 @@
             Grid.Row="2"
             Margin="4,4,0,0"
             AutomationProperties.Name="Tree"
+            Focusable="True"
+            IsTabStop="False"
             IsVisible="{Binding HasRows}"
             Model="{Binding Tree.Source}"
             SelectionMode="Row, Multiple"

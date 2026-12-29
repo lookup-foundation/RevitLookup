@@ -55,7 +55,7 @@ internal sealed partial class ExplorerSearchBox : TextBox
                 break;
             case Key.Escape:
                 ViewModel.IsSearchOpen = false;
-                Tree?.FocusRow();
+                Tree?.FocusTree();
                 break;
             case Key.Down:
                 Tree?.FocusRow();
