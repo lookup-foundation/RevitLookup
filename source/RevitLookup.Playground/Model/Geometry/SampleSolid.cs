@@ -68,14 +68,19 @@ internal sealed record SampleSolid(PlanRegion Section, SolidFrame Frame, double 
     public IReadOnlyList<string> SideNames { get; init; } = [];
 
     /// <summary>
+    ///     Gets or initializes the names of the faces at the start and at the end.
+    /// </summary>
+    public (string Start, string End) EndNames { get; init; } = ("Bottom", "Top");
+
+    /// <summary>
     ///     Gets the face at the start of the solid.
     /// </summary>
-    public SolidFace StartFace => CreateEnd("Bottom", isEnd: false);
+    public SolidFace StartFace => CreateEnd(EndNames.Start, isEnd: false);
 
     /// <summary>
     ///     Gets the face at the end of the solid.
     /// </summary>
-    public SolidFace EndFace => CreateEnd("Top", isEnd: true);
+    public SolidFace EndFace => CreateEnd(EndNames.End, isEnd: true);
 
     /// <summary>
     ///     Gets the faces between the start and the end, one for each curve of the section.

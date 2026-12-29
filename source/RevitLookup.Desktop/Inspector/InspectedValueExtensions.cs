@@ -46,6 +46,30 @@ internal static class InspectedValueExtensions
         ///     A <see cref="double" /> has <see href="https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double">up to 15 decimal digits of precision</see>.
         ///     A unit without a symbol has its own notation, for example feet and fractional inches.
         /// </remarks>
-        public string CompleteText => value is QuantityValue quantity && quantity.Text.EndsWith($" {quantity.Unit}", StringComparison.Ordinal) ? string.Create(CultureInfo.InvariantCulture, $"{quantity.Value:G15} {quantity.Unit}") : value.Text;
+        public string CompleteText => value is QuantityValue quantity && quantity.FindUnit(quantity.Text) is { } unit ? string.Create(CultureInfo.InvariantCulture, $"{quantity.Value:G15}{unit}") : value.Text;
+    }
+
+    /// <summary>
+    ///     Defines extensions for <see cref="QuantityValue" />.
+    /// </summary>
+    /// <param name="quantity">The quantity.</param>
+    extension(QuantityValue quantity)
+    {
+        /// <summary>
+        ///     Finds the unit after the decimal number in a text of the quantity.
+        /// </summary>
+        /// <param name="text">The current or the previous text.</param>
+        /// <returns>The unit with the space before it, or <see langword="null" /> if the text contains another notation, for example feet and fractional inches.</returns>
+        public string? FindUnit(string text)
+        {
+            if (!text.EndsWith(quantity.Unit, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            var number = text.AsSpan(..^quantity.Unit.Length).TrimEnd();
+
+            return double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? text[number.Length..] : null;
+        }
     }
 }

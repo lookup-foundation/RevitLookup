@@ -25,11 +25,17 @@ namespace RevitLookup.Desktop.Inspector.Details;
 internal closed record DetailsSubject
 {
     /// <summary>
+    ///     Gets the number of the changes of the units before the description.
+    /// </summary>
+    /// <remarks>Two descriptions of one object in different units have different subjects.</remarks>
+    public int UnitsRevision { get; init; }
+
+    /// <summary>
     ///     Gets a value indicating whether the list doesn't contain all data of the pane.
     /// </summary>
     public bool HasUnreadData => this switch
     {
-        MemberSubject member => member.ValueId is not null || member.HasCutText,
+        MemberSubject member => member.ValueId is not null || member.ConvertibleNumber is not null || member.HasCutText,
         ObjectSubject item => item.IsListItem || item.Object.PreviewKind is not (null or PreviewKind.UnknownFutureValue),
         CollectionSubject => true,
         SelectionSubject => false
@@ -65,6 +71,11 @@ internal sealed record MemberSubject : DetailsSubject
     ///     Gets the identifier of the object or the image that the member returned, or <see langword="null" />.
     /// </summary>
     public string? ValueId => Member.Value is ObjectValue or ImageValue ? Member.Value.ObjectId : null;
+
+    /// <summary>
+    ///     Gets the number whose unit the Revit API doesn't return, or <see langword="null" /> for zero and for another value.
+    /// </summary>
+    public double? ConvertibleNumber => Member is { ReturnType: "System.Double", Value: NumberValue { Value: not 0 and var number } } && double.IsFinite(number) ? number : null;
 
     /// <summary>
     ///     Gets a value indicating whether the list received only the start of a text.

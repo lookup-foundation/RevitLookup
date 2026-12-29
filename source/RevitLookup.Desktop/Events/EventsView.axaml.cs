@@ -12,8 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.DataGridSorting;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -27,6 +29,12 @@ namespace RevitLookup.Desktop.Events;
 internal sealed partial class EventsView : UserControl
 {
     private readonly HashSet<DataGridRow> _rows = [];
+    private readonly ColumnDefinition _tableColumn;
+    private readonly ColumnDefinition _splitterColumn;
+    private readonly ColumnDefinition _argumentsColumn;
+    private readonly double _sufficientTableWidth;
+    private readonly double _preferredArgumentsWidth;
+    private double _proposedArgumentsWidth;
     private bool _isReporting;
 
     /// <summary>
@@ -36,14 +44,38 @@ internal sealed partial class EventsView : UserControl
     {
         InitializeComponent();
 
+        _tableColumn = Halves.ColumnDefinitions[0];
+        _splitterColumn = Halves.ColumnDefinitions[1];
+        _argumentsColumn = Halves.ColumnDefinitions[2];
+        _tableColumn.MinWidth = Table.Margin.Left + Table.Columns.Sum(static column => column.MinWidth);
+        _sufficientTableWidth = Table.Margin.Left + Table.Columns.Sum(static column => column.Width.IsStar ? column.MinWidth : column.Width.Value);
+        _preferredArgumentsWidth = _argumentsColumn.Width.Value;
+        _proposedArgumentsWidth = _preferredArgumentsWidth;
+
         Table.LoadingRow += OnTableLoadingRow;
         Table.UnloadingRow += OnTableUnloadingRow;
+        Table.SortingModel.SortingChanged += OnTableSortingChanged;
         Table.AddHandler(KeyDownEvent, OnTableKeyDownPreview, RoutingStrategies.Tunnel);
         SearchBox.AddHandler(KeyDownEvent, OnSearchBoxKeyDownPreview, RoutingStrategies.Tunnel);
         LayoutUpdated += OnLayoutUpdated;
     }
 
     private EventsViewModel? ViewModel => DataContext as EventsViewModel;
+
+    /// <inheritdoc />
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        LimitArguments(availableSize.Width);
+
+        return base.MeasureOverride(availableSize);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDataContextChanged(EventArgs eventArgs)
+    {
+        base.OnDataContextChanged(eventArgs);
+        ReportSorting();
+    }
 
     /// <inheritdoc />
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs eventArgs)
@@ -78,6 +110,24 @@ internal sealed partial class EventsView : UserControl
         }
     }
 
+    // In a narrow panel, the arguments give their width to the table until a person changes it
+    private void LimitArguments(double width)
+    {
+        if (!double.IsFinite(width))
+        {
+            return;
+        }
+
+        var halvesWidth = width - _splitterColumn.Width.Value;
+        _argumentsColumn.MaxWidth = Math.Max(_argumentsColumn.MinWidth, halvesWidth - _tableColumn.MinWidth);
+
+        if (_argumentsColumn.Width.Value.Equals(_proposedArgumentsWidth))
+        {
+            _proposedArgumentsWidth = Math.Clamp(halvesWidth - _sufficientTableWidth, _argumentsColumn.MinWidth, _preferredArgumentsWidth);
+            _argumentsColumn.Width = new GridLength(_proposedArgumentsWidth);
+        }
+    }
+
     private void OpenSearch()
     {
         ViewModel?.OpenSearchCommand.Execute(null);
@@ -86,6 +136,13 @@ internal sealed partial class EventsView : UserControl
         UpdateLayout();
         SearchBox.Focus();
         SearchBox.SelectAll();
+    }
+
+    // The rows of the view model are in the order from the newest event to the oldest one
+    private void ReportSorting()
+    {
+        var descriptors = Table.SortingModel.Descriptors;
+        ViewModel?.IsNewestFirst = descriptors is [] || (descriptors is [{ Direction: ListSortDirection.Descending } descriptor] && descriptor.Comparer == EventRow.TimeComparer);
     }
 
     private void ReportVisibleRows(bool isVisible)
@@ -110,6 +167,11 @@ internal sealed partial class EventsView : UserControl
     private void OnTableUnloadingRow(object? sender, DataGridRowEventArgs eventArgs)
     {
         _rows.Remove(eventArgs.Row);
+    }
+
+    private void OnTableSortingChanged(object? sender, SortingChangedEventArgs eventArgs)
+    {
+        ReportSorting();
     }
 
     private void OnTableDoubleTapped(object? sender, TappedEventArgs eventArgs)

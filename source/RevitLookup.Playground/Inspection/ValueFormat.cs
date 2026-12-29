@@ -12,13 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Model.Elements;
+using RevitLookup.Contracts.Inspection;
+
+namespace RevitLookup.Playground.Inspection;
 
 /// <summary>
-///     Represents a layer of a wall type.
+///     Represents the limits and the units of the values in one response.
 /// </summary>
-/// <param name="Function">The name of the function in the Revit API.</param>
-/// <param name="Material">The name of the material.</param>
-/// <param name="Color">The color of the material.</param>
-/// <param name="WidthMillimeters">The thickness.</param>
-internal sealed record WallLayer(string Function, string Material, string Color, double WidthMillimeters);
+/// <param name="MaxItemCount">The maximum number of the first items of a collection.</param>
+/// <param name="MaxTextLength">The maximum number of the characters in a text.</param>
+/// <param name="Units">The units of the quantities.</param>
+internal readonly record struct ValueFormat(int MaxItemCount, int MaxTextLength, UnitSystem Units);

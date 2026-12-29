@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Inspector.Values;
@@ -111,6 +112,16 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     {
         get => _settings.Current.HasModifyTabButton;
         set => _settings.Update(settings => settings with { HasModifyTabButton = value });
+    }
+
+    /// <summary>
+    ///     Gets or sets the index of the unit system in the order project units, metric, imperial.
+    /// </summary>
+    /// <remarks>A control without a selected item sends -1, and the unit system is unchanged.</remarks>
+    public int UnitSystemIndex
+    {
+        get => (int)_settings.Current.UnitSystem;
+        set => _settings.Update(settings => value < 0 ? settings : settings with { UnitSystem = (UnitSystem)value });
     }
 
     /// <summary>

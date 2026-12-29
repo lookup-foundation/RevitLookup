@@ -26,6 +26,18 @@
                         </ui:SettingsCard.HeaderIcon>
                         <ToggleSwitch AutomationProperties.Name="Open new project" IsChecked="{Binding IsNewProjectOpen}" />
                     </ui:SettingsCard>
+                    <ui:SettingsCard Header="Project units" Description="Sets the units of the documents in Revit.">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Ruler" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ComboBox
+                            MinWidth="160"
+                            AutomationProperties.Name="Project units"
+                            SelectedIndex="{Binding UnitsIndex}">
+                            <ComboBoxItem Content="Metric" />
+                            <ComboBoxItem Content="Imperial" />
+                        </ComboBox>
+                    </ui:SettingsCard>
                 </ui:SettingsGroup>
 
                 <ui:SettingsGroup Header="Selection">

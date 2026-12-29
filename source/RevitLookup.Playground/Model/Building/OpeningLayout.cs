@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Bogus;
+using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Geometry;
 
@@ -29,9 +30,14 @@ internal static class OpeningLayout
     public const string SkylightType = "Skylight 1180 x 1400";
 
     /// <summary>
-    ///     The distance from an opening to the end of its wall in meters.
+    ///     The name of the door type in a curtain wall.
     /// </summary>
-    private const double WallMargin = 0.1;
+    public const string CurtainWallDoorType = "Curtain Wall Single Glass";
+
+    /// <summary>
+    ///     The smallest distance from an opening to the end of its wall and to the next opening in meters.
+    /// </summary>
+    public const double WallMargin = 0.1;
 
     private const double SkylightHeight = 0.1;
 
@@ -48,7 +54,7 @@ internal static class OpeningLayout
             "Single Flush 800 x 2100" => (0.8, 2.1),
             "Double Glass 1800 x 2100" => (1.8, 2.1),
             // The door of 36 x 84 inches in the families of Revit
-            "Curtain Wall Single Glass" => (0.915, 2.134),
+            CurtainWallDoorType => (0.915, 2.134),
             "Fixed 915 x 1220" => (0.915, 1.22),
             "Casement 610 x 1220" => (0.61, 1.22),
             SkylightType => (1.18, 1.4),
@@ -61,17 +67,22 @@ internal static class OpeningLayout
     /// </summary>
     /// <param name="wall">The wall.</param>
     /// <param name="opening">The door or the window.</param>
-    /// <returns><see langword="true" /> if the wall is straight, is on the level of the opening, and has a suitable type; otherwise, <see langword="false" />.</returns>
+    /// <returns><see langword="true" /> if the wall is straight and vertical, is on the level of the opening, and has a suitable type; otherwise, <see langword="false" />.</returns>
     public static bool CanContain(SampleWall wall, SampleFamilyInstance opening)
     {
-        var wallType = opening switch
+        if (wall.Level != opening.Level)
         {
-            { Category.Name: "Windows" } => "Exterior - Brick on CMU",
-            { Name: "Curtain Wall Single Glass" } => "Curtain Wall Storefront",
-            _ => "Interior"
+            return false;
+        }
+
+        var hasSuitableType = opening switch
+        {
+            { Category.Name: "Windows" } => wall is { IsExterior: true, Construction.Kind: ConstructionKind.Basic } && wall.Name.StartsWith("Exterior", StringComparison.Ordinal),
+            { Name: CurtainWallDoorType } => wall.Construction.Kind is ConstructionKind.Curtain,
+            _ => !wall.IsExterior
         };
 
-        return !WallLayout.IsArc(wall.Index) && wall.Name.StartsWith(wallType, StringComparison.Ordinal) && wall.Level == opening.Level;
+        return hasSuitableType && wall is { IsArc: false, SlantAngle: 0, StackedOwner: null };
     }
 
     /// <summary>
@@ -85,21 +96,33 @@ internal static class OpeningLayout
         var (width, height) = GetSize(opening.Name);
         var elevation = opening.Level!.ElevationMeters;
 
-        if (opening.FindHost()?.Geometry is not { } wall)
+        if (opening.Document.Openings.FindPart(opening) is not var (wall, start, freeLength))
         {
-            var corner = new PlanPoint(random.Length(0, BuildingLayout.Width - width), random.Length(0, BuildingLayout.Depth - height));
+            var center = new PlanPoint(random.Length(width, BuildingLayout.Width - width), random.Length(height, BuildingLayout.Depth - height));
 
-            return Create(corner, width, height, elevation, SkylightHeight, quarterTurns: 0);
+            return Create(center, angle: 0, width, height, elevation, SkylightHeight);
         }
 
-        var isAlongBuilding = wall.QuarterTurns % 2 == 0;
-        var offset = random.Double(WallMargin, wall.Axis!.Length - width - WallMargin);
-        var position = Math.Round(offset, 2);
+        var axis = wall.Geometry!.Axis!;
+        var place = axis.Start + (axis.End - axis.Start).Normalize() * Math.Round(start + width / 2 + random.Double(0, freeLength), 2);
         var bottom = elevation + (opening.Category.Name == "Doors" ? 0 : GetSill(random));
 
-        return isAlongBuilding
-            ? Create(new PlanPoint(wall.Box.Minimum.X + position, wall.Box.Minimum.Y), width, wall.Box.Size.Y, bottom, height, wall.QuarterTurns)
-            : Create(new PlanPoint(wall.Box.Minimum.X, wall.Box.Minimum.Y + position), wall.Box.Size.X, width, bottom, height, wall.QuarterTurns);
+        return CreateInsert(wall, new PlanPoint(place.X, place.Y), width, bottom, height);
+    }
+
+    /// <summary>
+    ///     Creates the geometry of an instance that has the thickness of its wall.
+    /// </summary>
+    /// <param name="wall">The wall.</param>
+    /// <param name="center">The center of the instance in the plan.</param>
+    /// <param name="width">The width of the instance in meters.</param>
+    /// <param name="bottom">The height of the bottom above the ground in meters.</param>
+    /// <param name="height">The height of the instance in meters.</param>
+    /// <returns>The geometry.</returns>
+    public static ElementGeometry CreateInsert(SampleWall wall, PlanPoint center, double width, double bottom, double height)
+    {
+        // The front of a family looks along its Y axis, and the exterior side of a wall looks against the Y axis
+        return Create(center, wall.Geometry!.Angle + Math.PI, width, WallLayout.GetThickness(wall), bottom, height);
     }
 
     /// <summary>
@@ -111,14 +134,11 @@ internal static class OpeningLayout
         return random.Int(92, 106) / 100d;
     }
 
-    private static ElementGeometry Create(PlanPoint corner, double width, double depth, double bottom, double height, int quarterTurns)
+    private static ElementGeometry Create(PlanPoint center, double angle, double width, double depth, double bottom, double height)
     {
         var frame = SolidFrame.CreateHorizontal(bottom);
+        var region = PlanRegion.CreateRectangle(width, depth).Move(new PlanMotion(0, -width / 2, -depth / 2)).Move(new PlanMotion(angle, center.X, center.Y));
 
-        return ElementGeometry.Create(new SampleSolid(PlanRegion.CreateRectangle(width, depth).Move(new PlanMotion(0, corner.X, corner.Y)), frame, height)) with
-        {
-            Position = frame.Place(new PlanPoint(corner.X + width / 2, corner.Y + depth / 2)),
-            QuarterTurns = quarterTurns
-        };
+        return ElementGeometry.Create(new SampleSolid(region, frame, height)) with { Position = frame.Place(center), Angle = angle };
     }
 }

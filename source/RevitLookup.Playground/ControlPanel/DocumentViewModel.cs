@@ -20,6 +20,7 @@ using RevitLookup.Playground.Desktop;
 using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Events;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 
 namespace RevitLookup.Playground.ControlPanel;
 
@@ -35,6 +36,8 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     private const int EventSeed = 1;
 
     private static readonly string[] SelectableCategories = ["Walls", "Doors", "Rooms", "Levels"];
+
+    private static readonly ProjectUnits[] UnitOptions = [ProjectUnits.Metric, ProjectUnits.Imperial];
 
     private readonly DesktopSession _session;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
@@ -68,6 +71,22 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     /// </summary>
     [ObservableProperty]
     public partial bool IsNewProjectOpen { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the index of the units of the documents in the order metric, imperial.
+    /// </summary>
+    /// <remarks>A control without a selected item sends -1. This value doesn't change the units.</remarks>
+    public int UnitsIndex
+    {
+        get => UnitOptions.IndexOf(_addin.Revit.Units);
+        set
+        {
+            if (value >= 0)
+            {
+                _addin.Revit.Units = UnitOptions[value];
+            }
+        }
+    }
 
     /// <summary>
     ///     Gets a value indicating whether the open document contains doors.

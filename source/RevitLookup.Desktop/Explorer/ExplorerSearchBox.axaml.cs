@@ -68,18 +68,6 @@ internal sealed partial class ExplorerSearchBox : TextBox
         eventArgs.Handled = true;
     }
 
-    /// <inheritdoc />
-    /// <remarks>An empty search closes. The menu of the text box also takes the focus, and it pastes into the open search.</remarks>
-    protected override void OnLostFocus(FocusChangedEventArgs eventArgs)
-    {
-        base.OnLostFocus(eventArgs);
-
-        if (string.IsNullOrEmpty(Text) && ContextFlyout is not { IsOpen: true })
-        {
-            ViewModel.IsSearchOpen = false;
-        }
-    }
-
     // A text box with one line ignores the text after the first line break, and a column of a spreadsheet has one value in each line
     private async void OnPastingFromClipboard(object? sender, RoutedEventArgs eventArgs)
     {

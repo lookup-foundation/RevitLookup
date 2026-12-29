@@ -12,6 +12,8 @@
         <PackageReference Include="CommunityToolkit.Mvvm"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia"/>
         <PackageReference Include="Microsoft.Extensions.Hosting"/>
+        <!-- The generator writes its types into each project that references it, also into the tests that read the internal types -->
+        <PackageReference Include="UnitsNet.Modular" PrivateAssets="all"/>
     </ItemGroup>
 
     <ItemGroup>

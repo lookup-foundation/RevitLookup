@@ -81,22 +81,29 @@
         </Grid>
 
         <Grid
+            x:Name="Halves"
             Grid.Row="1"
-            ColumnDefinitions="911*,1,440*"
             IsVisible="{Binding Rows.Count}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1" />
+                <!-- The minimum is the same as the one of the details -->
+                <ColumnDefinition Width="372" MinWidth="170" />
+            </Grid.ColumnDefinitions>
             <DataGrid
                 x:Name="Table"
                 Classes="subtle"
                 Margin="4,0,0,0"
                 AutoGenerateColumns="False"
                 AutomationProperties.Name="Events"
-                CanUserSortColumns="False"
+                CanUserResizeColumns="True"
                 GridLinesVisibility="None"
                 IsReadOnly="True"
                 ItemsSource="{Binding Rows}"
                 RowHeight="36"
                 SelectedItem="{Binding SelectedRow}"
                 SelectionMode="Single"
+                SortCycleMode="AscendingDescendingNone"
                 DoubleTapped="OnTableDoubleTapped">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
@@ -104,12 +111,23 @@
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
+                    <!--
+                        The smallest widths fit the headers with the icon of the sorting, and the time fits completely.
+                        In a narrow table, the caller becomes narrower before the event.
+                    -->
                     <DataGridTextColumn
                         Width="112"
+                        MinWidth="112"
                         x:DataType="events:EventRow"
                         Binding="{Binding Time}"
+                        CustomSortComparer="{x:Static events:EventRow.TimeComparer}"
                         Header="Time" />
-                    <DataGridTemplateColumn Width="216" Header="Event">
+                    <DataGridTemplateColumn
+                        Width="216"
+                        MinWidth="80"
+                        CanUserSort="True"
+                        CustomSortComparer="{x:Static events:EventRow.NameComparer}"
+                        Header="Event">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="events:EventRow">
                                 <DockPanel
@@ -135,8 +153,12 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <!-- The smallest widths fit the headers -->
-                    <DataGridTemplateColumn Width="320*" MinWidth="116" Header="Arguments">
+                    <!-- Only the arguments of the visible events are known, therefore the table can't sort them -->
+                    <DataGridTemplateColumn
+                        Width="*"
+                        MinWidth="116"
+                        CanUserSort="False"
+                        Header="Arguments">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="events:EventRow">
                                 <TextBlock
@@ -147,7 +169,12 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Width="248*" MinWidth="120" Header="Caller">
+                    <DataGridTemplateColumn
+                        Width="192"
+                        MinWidth="81"
+                        CanUserSort="True"
+                        CustomSortComparer="{x:Static events:EventRow.CallerComparer}"
+                        Header="Caller">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="events:EventRow">
                                 <TextBlock

@@ -20,25 +20,6 @@ namespace RevitLookup.Descriptors.Tests.Inspection;
 internal sealed class RevitValuesTests : DocumentTest
 {
     [Test]
-    public async Task ConvertQuantity_LengthInMetricProject_HasMillimeters()
-    {
-        // Arrange
-        var parameter = CreateWall().get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH);
-
-        // Act
-        var quantity = RevitValues.ConvertQuantity(parameter.AsDouble(), parameter.Definition, Document)!;
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(quantity.InternalValue).IsEqualTo(10);
-            await Assert.That(quantity.Value).IsEqualTo(3048).Within(1e-9);
-            await Assert.That(quantity.Unit).IsEqualTo("mm");
-            await Assert.That(quantity.Text).IsEqualTo("3048 mm");
-        }
-    }
-
-    [Test]
     public async Task Convert_ValuesWithTheirOwnKind_HaveTheirTexts()
     {
         using (Assert.Multiple())

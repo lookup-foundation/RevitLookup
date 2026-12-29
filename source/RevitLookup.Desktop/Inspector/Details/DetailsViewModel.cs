@@ -62,6 +62,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     private Preparation? _preparation;
     private InspectorRow? _row;
     private InspectorStep? _step;
+    private int _unitsRevision;
     private DetailsDescription? _visibleDescription;
 
     /// <summary>
@@ -189,6 +190,16 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         Update(canShowPrevious: false);
     }
 
+    /// <summary>
+    ///     Reads the data of the description again after a change of the units.
+    /// </summary>
+    /// <remarks>The previous description remains visible until the response, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.</remarks>
+    public void UpdateUnits()
+    {
+        _unitsRevision++;
+        Update();
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -208,7 +219,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     {
         try
         {
-            var reading = _preparation is { Cancellation.IsCancellationRequested: false } preparation && preparation.Subject == description.Subject ? preparation.Reading.WaitAsync(cancellationToken) : ReadAfterDelayAsync(description.Subject!, cancellationToken);
+            var reading = _preparation is { Cancellation.IsCancellationRequested: false } preparation && preparation.Subject == description.Subject ? preparation.Reading.WaitAsync(cancellationToken) : ReadAfterDelayAsync(description, cancellationToken);
             _nextDescription = description with { Supplement = await reading };
             _updates.Report(isComplete: true);
         }
@@ -217,11 +228,15 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task<DetailsSupplement> ReadAfterDelayAsync(DetailsSubject subject, CancellationToken cancellationToken)
+    private async Task<DetailsSupplement> ReadAfterDelayAsync(DetailsDescription description, CancellationToken cancellationToken)
     {
-        await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
+        // A person can select the next row within the delay, but a change of the units applies to the same row
+        if (description.Source != _visibleDescription?.Source || description.Subject!.UnitsRevision == _visibleDescription?.Subject?.UnitsRevision)
+        {
+            await Task.Delay(RequestDelay, _timeProvider, cancellationToken);
+        }
 
-        return await ReadSupplementAsync(subject, _row, cancellationToken);
+        return await ReadSupplementAsync(description.Subject!, _row, cancellationToken);
     }
 
     private async Task<DetailsSupplement> ReadSupplementAsync(DetailsSubject subject, InspectorRow? row, CancellationToken cancellationToken)
@@ -366,9 +381,9 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         return new[] { _visibleDescription, knownDescription }.FirstOrDefault(description => description is { IsComplete: true } && description.Source == source && description.Subject == subject);
     }
 
-    private static DetailsSubject? CreateSubject(InspectorStep step, InspectorRow? row)
+    private DetailsSubject? CreateSubject(InspectorStep step, InspectorRow? row)
     {
-        return (row, step) switch
+        DetailsSubject? subject = (row, step) switch
         {
             (_, { Failure: not null }) => null,
             (MemberRow member, MembersStep { Target: MembersTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, PreviousText = member.PreviousText, HasCutText = member.HasCutText },
@@ -378,6 +393,8 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
             (null, { Target: SelectionTarget target }) => new SelectionSubject(target),
             _ => null
         };
+
+        return subject is null ? null : subject with { UnitsRevision = _unitsRevision };
     }
 
     private void ShowNextDescription()

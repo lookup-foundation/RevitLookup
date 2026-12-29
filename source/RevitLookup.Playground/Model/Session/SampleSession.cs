@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.RevitApi;
 using static RevitLookup.Playground.Model.SampleValues;
 
@@ -104,6 +105,19 @@ internal sealed class SampleSession
     ///     Gets the open documents in the order of their opening.
     /// </summary>
     public IReadOnlyList<SampleDocument> Documents => _documents;
+
+    /// <summary>
+    ///     Gets or sets the units of the documents.
+    /// </summary>
+    public ProjectUnits Units
+    {
+        get;
+        set
+        {
+            field = value;
+            _documents.ForEach(document => document.Units = value);
+        }
+    } = ProjectUnits.Metric;
 
     /// <summary>
     ///     Gets the tabs of the ribbon.
@@ -197,7 +211,7 @@ internal sealed class SampleSession
 
     private SampleDocument Open(string name, ModelSize modelSize)
     {
-        var document = new SampleDocument($"d:{++_documentCount}", name, modelSize, Application);
+        var document = new SampleDocument($"d:{++_documentCount}", name, modelSize, Application) { Units = Units };
         _documents.Add(document);
 
         return document;
@@ -287,7 +301,7 @@ internal sealed class SampleSession
             "CurrentUsersDataFolderPath" => File($@"C:\Users\architect\AppData\Roaming\Autodesk\Revit\Autodesk Revit {RevitVersion}"),
             "FamilyTemplatePath" => File($@"C:\ProgramData\Autodesk\RVT {RevitVersion}\Family Templates\English"),
             "SharedParametersFilename" => "",
-            _ => null
+            _ => ApplicationValues.Find(RevitVersion, memberName)
         };
     }
 
@@ -300,7 +314,7 @@ internal sealed class SampleSession
             "ActiveAddInId" => NullObject,
             "MainWindowHandle" => MainWindowHandle,
             "IsValidObject" => true,
-            _ => null
+            _ => ApplicationValues.FindUserInterfaceValue(memberName)
         };
     }
 
@@ -311,18 +325,21 @@ internal sealed class SampleSession
             "Document" => GetDocument(),
             "Application" => UiApplication,
             "ActiveView" or "ActiveGraphicalView" => Document?.ActiveView is { } view ? view : NullObject,
+            "GetOpenUIViews" => Collection([.. Document?.GetElements("Views").Take(3).Select(static view => new SampleObject("Autodesk.Revit.UI.UIView", view.Name)) ?? []]),
+            "Selection" => new SampleObject("Autodesk.Revit.UI.Selection.Selection", "Selection"),
             "IsValidObject" => true,
             _ => null
         };
     }
 
-    private static SampleValue? GetControlledApplicationValue(string memberName)
+    private SampleValue? GetControlledApplicationValue(string memberName)
     {
         return memberName switch
         {
             "MainWindowHandle" => MainWindowHandle,
             "IsLateAddinLoading" or "IsViewerModeActive" => false,
-            _ => null
+            "getUIApplication" or "m_uiapplication" => UiApplication,
+            _ => ApplicationValues.FindUserInterfaceValue(memberName)
         };
     }
 
@@ -343,7 +360,7 @@ internal sealed class SampleSession
             "Tabs" => Collection(Ribbon) with { Unit = "tabs" },
             "ActiveTab" => Ribbon[0],
             "IsVisible" or "IsEnabled" => true,
-            _ => null
+            _ => SampleRibbon.FindControlValue(memberName)
         };
     }
 

@@ -16,6 +16,7 @@ The window and the command line are separate processes that exchange data with t
 * Never store a type or an object of a script after its run. A reference prevents the unload of the script.
 * Implement every contract between two processes in the add-in and in the playground. Run the same tests against both.
 * Develop the window against `RevitLookup.Playground`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
+* Each value of the emulated model comes from `SampleRandom`. The exceptions are facts of the project, for example its levels.
 * Version the contracts. A test fixes the names of their methods and fields.
 * Check for a type of the Revit API only in a descriptor, in a command, or in `RevitLookup/Inspection`. `RevitLookup/Inspection` finds the elements and converts the values that have their own kind in the contracts.
 * Add a command to `RevitActions` if it requires only `RevitAPI.dll`, and to `RevitUiActions` if it requires the interface of Revit.

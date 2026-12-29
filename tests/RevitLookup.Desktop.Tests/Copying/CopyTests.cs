@@ -31,6 +31,9 @@ using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Workspace;
+using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -200,7 +203,7 @@ internal sealed class CopyTests
         var text = await window.CopyAsync(() => window.Press(PhysicalKey.C, RawInputModifiers.Control), cancellationToken);
 
         // Assert
-        await Assert.That(text).IsEqualTo("0.4068241469816273");
+        await Assert.That(text).IsEqualTo(GetWidth(desktop.Walls[0]).ToString(CultureInfo.InvariantCulture));
     }
 
     [Test]
@@ -223,12 +226,12 @@ internal sealed class CopyTests
     }
 
     [Test]
-    [Arguments("WallType", "WallType", "WallType")]
-    [Arguments("Orientation", "Orientation", "Orientation")]
-    [Arguments("FindInserts()", "FindInserts", "FindInserts() (1)")]
-    [Arguments("Width", "Width", null)]
-    [Arguments("CurtainGrid", "CurtainGrid", null)]
-    public async Task Paste_CopiedPath_OpensSameValue(string name, string expectedMember, string? expectedStep, CancellationToken cancellationToken)
+    [Arguments("WallType", "WallType", true)]
+    [Arguments("Orientation", "Orientation", true)]
+    [Arguments("FindInserts()", "FindInserts", true)]
+    [Arguments("Width", "Width", false)]
+    [Arguments("CurtainGrid", "CurtainGrid", false)]
+    public async Task Paste_CopiedPath_OpensSameValue(string name, string expectedMember, bool isStep, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -246,11 +249,13 @@ internal sealed class CopyTests
         await window.WaitAsync(() => !window.IsReplacing && window.Inspector.CurrentStep is { Rows.Count: > 0 }, cancellationToken);
 
         // Assert
+        var expectedSteps = isStep ? new[] { $"Wall {desktop.Walls[0].Id}", desktop.Walls[0].FindValue(expectedMember)!.Value.Value is SampleCollection items ? $"{name} ({items.ItemCount})" : name } : [$"Wall {desktop.Walls[0].Id}"];
+
         using (Assert.Multiple())
         {
             await Assert.That(path).IsEqualTo($"{desktop.Walls[0].Id}.{expectedMember}");
-            await Assert.That(string.Join(" > ", window.Inspector.Path.Select(step => step.Target.Name))).IsEqualTo($"Wall {desktop.Walls[0].Id}{(expectedStep is null ? string.Empty : $" > {expectedStep}")}");
-            await Assert.That(window.Inspector.CurrentStep!.SelectedRow?.Name).IsEqualTo(expectedStep is null ? name : null);
+            await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo(expectedSteps, CollectionOrdering.Matching);
+            await Assert.That(window.Inspector.CurrentStep!.SelectedRow?.Name).IsEqualTo(isStep ? null : name);
         }
     }
 
@@ -304,9 +309,9 @@ internal sealed class CopyTests
     }
 
     [Test]
-    [Arguments(0, "FC-01")]
-    [Arguments(1, "North wing")]
-    public async Task Paste_PathWithGuid_SelectsItsParameter(int position, string expectedText, CancellationToken cancellationToken)
+    [Arguments(0)]
+    [Arguments(1)]
+    public async Task Paste_PathWithGuid_SelectsItsParameter(int position, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -319,6 +324,7 @@ internal sealed class CopyTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
+        var expectedText = desktop.Walls[0].Parameters.Where(static parameter => parameter.Name == "Fire Compartment").ElementAt(position).ValueText;
         var row = window.Inspector.CurrentStep!.SelectedRow as MemberRow;
 
         await Assert.That((row?.Path, row?.Text)).IsEqualTo((path, expectedText));
@@ -345,19 +351,21 @@ internal sealed class CopyTests
 
         // Assert
         var wallId = desktop.Walls[0].Id;
+        var height = desktop.Walls[0].Parameters.Single(static parameter => parameter.BuiltInParameter == "WALL_USER_HEIGHT_PARAM");
+        var internalValue = ((SampleQuantity)height.Value.Value!).InternalValue.ToString(CultureInfo.InvariantCulture);
 
         await Assert.That(texts).IsEquivalentTo(
         [
-            "Value: 3100 mm",
+            $"Value: {height.ValueText}",
             "MemberName: Unconnected Height",
-            "NameAndValue: Unconnected Height: 3100 mm",
+            $"NameAndValue: Unconnected Height: {height.ValueText}",
             $"Path: {wallId}.Parameters[\"WALL_USER_HEIGHT_PARAM\"]",
             $"Code: doc.GetElement(new ElementId({wallId})).get_Parameter(BuiltInParameter.WALL_USER_HEIGHT_PARAM)",
             $"Id: {wallId}",
             $"ObjectName: {desktop.Walls[0].Name}",
             $$"""
               Json: [
-                  { "$path": "{{wallId}}", "Parameters[\"WALL_USER_HEIGHT_PARAM\"]": { "internalValue": 10.170603674540683, "text": "3100 mm" } }
+                  { "$path": "{{wallId}}", "Parameters[\"WALL_USER_HEIGHT_PARAM\"]": { "internalValue": {{internalValue}}, "text": "{{height.ValueText}}" } }
               ]
               """.ReplaceLineEndings()
         ], CollectionOrdering.Matching);
@@ -381,6 +389,28 @@ internal sealed class CopyTests
         {
             await Assert.That(path).IsEqualTo($"{desktop.Walls[0].Id}.Parameters[\"CURVE_ELEM_LENGTH\"]");
             await Assert.That(code).IsEqualTo($"doc.GetElement(new ElementId({desktop.Walls[0].Id})).get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH)");
+        }
+    }
+
+    [Test]
+    public async Task Copy_ItemOfEnumerator_CopiesCodeOfItsCollection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var room = desktop.Addin.Revit.Session.Document!.GetElements("Rooms")[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, room);
+        await window.SearchAsync($"{room.Id}.ClosedShell.GetEnumerator()", cancellationToken);
+        await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep { Rows.Count: > 0 }, cancellationToken);
+        window.Inspector.CurrentStep!.SelectedRow = window.Inspector.CurrentStep!.Rows[0];
+
+        // Act
+        var code = await window.Inspector.CreateCopyTextAsync(CopyFormat.Code);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(code).IsEqualTo($"((Solid)((Autodesk.Revit.DB.Architecture.Room)doc.GetElement(new ElementId({room.Id}))).ClosedShell.Cast<object>().ElementAt(0))");
+            await Assert.That(new RevitApiReference(2027).Compile([code!])).IsEmpty();
         }
     }
 
@@ -469,7 +499,7 @@ internal sealed class CopyTests
         {
             await Assert.That(wall.EnumerateObject().Select(field => field.Name)).IsEquivalentTo(["$path", "Flipped", "Width"], CollectionOrdering.Matching);
             await Assert.That(wall.GetProperty("$path").GetString()).IsEqualTo($"{desktop.Walls[0].Id}");
-            await Assert.That(wall.GetProperty("Width").GetDouble()).IsEqualTo(0.4068241469816273);
+            await Assert.That(wall.GetProperty("Width").GetDouble()).IsEqualTo(GetWidth(desktop.Walls[0]));
         }
     }
 
@@ -520,5 +550,10 @@ internal sealed class CopyTests
             await Assert.That(await copying).IsNull();
             await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsNull();
         }
+    }
+
+    private static double GetWidth(SampleElement wall)
+    {
+        return (double)wall.FindValue("Width")!.Value.Value!;
     }
 }

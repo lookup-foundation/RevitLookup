@@ -13,11 +13,14 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
 
 namespace RevitLookup.Playground.Inspection;
@@ -104,7 +107,7 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     {
         return queue.RunAsync(() =>
         {
-            var limits = new ReadLimits(request.MaxItemCount, request.MaxTextLength);
+            var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
             var elapsedMilliseconds = 0d;
 
             return new ReadMembersResult { Objects = request.ObjectIds.Select(id => ReadObject(GetObject(id))).ToArray() };
@@ -112,8 +115,8 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
             InspectedMembers ReadObject(OpenObject openObject)
             {
                 var results = request.MemberPaths is { } paths
-                    ? paths.Select(path => ReadMember(() => reader.Read(openObject, path, limits), () => reader.ReadDeclaration(openObject, path)))
-                    : members.GetMembers(openObject.Item).Where(static member => member.Matches(DefaultFilter)).Select(member => ReadMember(() => reader.Read(openObject, member, limits), () => member.Description));
+                    ? paths.Select(path => ReadMember(() => reader.Read(openObject, path, format), () => reader.ReadDeclaration(openObject, path)))
+                    : members.GetMembers(openObject.Item).Where(static member => member.Matches(DefaultFilter)).Select(member => ReadMember(() => reader.Read(openObject, member, format), () => member.Description));
 
                 return new InspectedMembers { ObjectId = openObject.Id, Members = results.ToArray() };
             }
@@ -137,6 +140,23 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     public Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken)
     {
         return queue.RunAsync(() => ApplyDuration(evaluator.Evaluate(GetObject(request.ObjectId), request)), GetDuration, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken)
+    {
+        return queue.RunAsync(() =>
+        {
+            var units = GetUnits(GetObject(request.ObjectId), request.Units);
+
+            return new ConvertNumberResult
+            {
+                Length = units.Convert(new SampleQuantity(request.Value, QuantityKind.Length)),
+                Area = units.Convert(new SampleQuantity(request.Value, QuantityKind.Area)),
+                Volume = units.Convert(new SampleQuantity(request.Value, QuantityKind.Volume)),
+                Angle = units.Convert(new SampleQuantity(request.Value, QuantityKind.Angle))
+            };
+        }, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -167,7 +187,9 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
             return image.CreatePreview(request.MaxWidthPixels ?? image.Width, request.MaxHeightPixels ?? image.Height);
         }
 
-        if (openObject.Item.CreatePreview() is { } preview)
+        var units = GetUnits(openObject, request.Units);
+
+        if (openObject.Item.CreatePreview(units) is { } preview)
         {
             return preview;
         }
@@ -181,11 +203,24 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
                 Path = openObject.Path,
                 Points = shape.Points,
                 Triangles = shape.Triangles,
-                Lines = shape.Lines
+                Lines = shape.Lines,
+                Size = shape is { Kind: ShapeKind.BoundingBox, Points: [var minimum, var maximum] } ? CreateSize(minimum, maximum, units) : null
             };
         }
 
         throw new ContractException(new NotFoundError { MissingPart = openObject.Id });
+    }
+
+    private static QuantityValue[] CreateSize(ShapePoint minimum, ShapePoint maximum, ProjectUnits units)
+    {
+        double[] lengths = [maximum.XMillimeters - minimum.XMillimeters, maximum.YMillimeters - minimum.YMillimeters, maximum.ZMillimeters - minimum.ZMillimeters];
+
+        return [.. lengths.Select(length => units.Convert(SampleQuantity.FromMillimeters(length)))];
+    }
+
+    private ProjectUnits GetUnits(OpenObject openObject, UnitSystem unitSystem)
+    {
+        return ProjectUnits.Select(unitSystem, openObject.Document ?? revit.Session.Document);
     }
 
     private InspectedMember ApplyDuration(InspectedMember member)

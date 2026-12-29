@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Background;
@@ -61,6 +62,23 @@ internal sealed class TestRevit : IDisposable
     ///     Gets the task that completes when the registration ends.
     /// </summary>
     public Task Completion { get; }
+
+    /// <summary>
+    ///     Gets the walls of the open document.
+    /// </summary>
+    public IReadOnlyList<SampleWall> Walls => Addin.Revit.Session.Document!.Walls;
+
+    /// <summary>
+    ///     Finds a wall of the open document.
+    /// </summary>
+    /// <param name="id">The ID of the wall.</param>
+    /// <returns>The name of the type and the width in feet.</returns>
+    public (string Name, string Width) GetWall(long id)
+    {
+        var wall = Walls.Single(wall => wall.Id == id);
+
+        return (wall.Name, Convert.ToString(wall.FindValue("Width")!.Value.Value, CultureInfo.InvariantCulture)!);
+    }
 
     /// <inheritdoc />
     /// <remarks>The pipes close, as they do when Revit closes or crashes.</remarks>

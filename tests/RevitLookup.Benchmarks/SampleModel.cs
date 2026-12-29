@@ -26,6 +26,7 @@ using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Threading;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Benchmarks;
 
@@ -171,7 +172,7 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public InspectedMember DescribeParameter(object parameter, object owner) => throw new NotSupportedException();
 
     /// <inheritdoc />
-    public object ReadParameter(object parameter) => throw new NotSupportedException();
+    public object ReadParameter(object parameter, UnitSystem unitSystem) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public bool IsValid(object value) => true;
@@ -201,7 +202,10 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public InspectedValue? ConvertValue(object value) => null;
 
     /// <inheritdoc />
-    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document) => null;
+    public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document, UnitSystem unitSystem) => null;
+
+    /// <inheritdoc />
+    public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public bool IsColor(Type type) => false;

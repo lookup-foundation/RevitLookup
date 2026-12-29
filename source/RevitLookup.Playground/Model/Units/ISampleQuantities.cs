@@ -12,11 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Inspection;
+using UnitsNet.Modular;
+using Catalog = UnitsNet.Modular.BuiltIns;
+
+namespace RevitLookup.Playground.Model.Units;
 
 /// <summary>
-///     Represents the limits for one value of a response.
+///     Defines a contract that lists the quantities of UnitsNet in the emulated Revit.
 /// </summary>
-/// <param name="MaxItemCount">The maximum number of the first items of a collection.</param>
-/// <param name="MaxTextLength">The maximum number of the characters in a text.</param>
-internal readonly record struct ReadLimits(int MaxItemCount, int MaxTextLength);
+[UnitsNetModule]
+internal interface ISampleQuantities : IInclude<Catalog.LengthSpec>, IInclude<Catalog.AreaSpec>, IInclude<Catalog.VolumeSpec>, IInclude<Catalog.AngleSpec>;

@@ -21,6 +21,7 @@ using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Selection;
@@ -37,6 +38,7 @@ namespace RevitLookup.Contracts.Serialization;
 [JsonSerializable(typeof(InitializeRequest))]
 [JsonSerializable(typeof(InitializeResult))]
 [JsonSerializable(typeof(SessionState))]
+[JsonSerializable(typeof(OpenDocument))]
 [JsonSerializable(typeof(WindowRequest))]
 [JsonSerializable(typeof(GetRootsRequest))]
 [JsonSerializable(typeof(GetChildrenRequest))]
@@ -58,6 +60,8 @@ namespace RevitLookup.Contracts.Serialization;
 [JsonSerializable(typeof(InspectedMember))]
 [JsonSerializable(typeof(GetPreviewRequest))]
 [JsonSerializable(typeof(ObjectPreview))]
+[JsonSerializable(typeof(ConvertNumberRequest))]
+[JsonSerializable(typeof(ConvertNumberResult))]
 [JsonSerializable(typeof(ReleaseObjectsRequest))]
 [JsonSerializable(typeof(FindElementsRequest))]
 [JsonSerializable(typeof(FindElementsResult))]

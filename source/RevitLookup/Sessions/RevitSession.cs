@@ -17,6 +17,7 @@ using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Inspection.Values;
 using RevitLookup.Threading;
 
 namespace RevitLookup.Sessions;
@@ -33,6 +34,7 @@ internal sealed class RevitSession : ISession
     private readonly List<(string Id, Document Document)> _openDocuments = [];
     private readonly RevitQueue _queue;
     private readonly string _revitVersion;
+    private readonly RevitUnits _units;
 
     private int _lastDocumentNumber;
     private volatile SessionState _state;
@@ -42,12 +44,14 @@ internal sealed class RevitSession : ISession
     /// </summary>
     /// <param name="application">The application that opens the documents.</param>
     /// <param name="queue">The queue that reports the reason for the wait of the requests.</param>
+    /// <param name="units">The units of the quantities in the responses.</param>
     /// <remarks>The add-in creates the session when Revit starts, before the first document opens.</remarks>
-    public RevitSession(UIControlledApplication application, RevitQueue queue)
+    public RevitSession(UIControlledApplication application, RevitQueue queue, RevitUnits units)
     {
         var controlledApplication = application.ControlledApplication;
 
         _queue = queue;
+        _units = units;
         _revitVersion = controlledApplication.VersionNumber;
         _language = GetLanguageTag(controlledApplication.Language);
         _state = ReadState();
@@ -55,6 +59,7 @@ internal sealed class RevitSession : ISession
         controlledApplication.DocumentCreated += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
         controlledApplication.DocumentOpened += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
         controlledApplication.DocumentSavedAs += (_, _) => UpdateState();
+        controlledApplication.DocumentChanged += OnApplicationDocumentChanged;
         controlledApplication.DocumentClosing += OnApplicationDocumentClosing;
         controlledApplication.DocumentClosed += OnApplicationDocumentClosed;
 #if REVIT2024_OR_GREATER
@@ -66,6 +71,10 @@ internal sealed class RevitSession : ISession
     /// <inheritdoc />
     /// <remarks>The Revit thread or the thread pool raises the event.</remarks>
     public event EventHandler<SessionState>? StateChanged;
+
+    /// <inheritdoc />
+    /// <remarks>The Revit thread raises the event.</remarks>
+    public event EventHandler<OpenDocument>? UnitsChanged;
 
     /// <inheritdoc />
     /// <remarks>Only <see cref="WindowSession{TDocument}" /> raises the event, because the identifiers of open objects belong to one connection.</remarks>
@@ -166,6 +175,16 @@ internal sealed class RevitSession : ISession
         return id;
     }
 
+    private void OnApplicationDocumentChanged(object? sender, DocumentChangedEventArgs eventArgs)
+    {
+        var document = eventArgs.GetDocument();
+
+        if (_units.Update(document))
+        {
+            UnitsChanged?.Invoke(this, CreateDocument(GetDocumentId(document), document));
+        }
+    }
+
     private void OnApplicationDocumentClosing(object? sender, DocumentClosingEventArgs eventArgs)
     {
         // The arguments of the next event contain only the identifier, because the document doesn't exist
@@ -230,15 +249,16 @@ internal sealed class RevitSession : ISession
     {
         return new SessionState
         {
-            Documents = _openDocuments.ConvertAll(openDocument => new OpenDocument
-            {
-                Id = openDocument.Id,
-                Name = GetName(openDocument.Document)
-            }),
+            Documents = _openDocuments.ConvertAll(static openDocument => CreateDocument(openDocument.Id, openDocument.Document)),
 #if REVIT2024_OR_GREATER
             Theme = UIThemeManager.CurrentTheme is UITheme.Dark ? RevitTheme.Dark : RevitTheme.Light
 #endif
         };
+    }
+
+    private static OpenDocument CreateDocument(string id, Document document)
+    {
+        return new OpenDocument { Id = id, Name = GetName(document) };
     }
 
     private static string GetLanguageTag(LanguageType language)

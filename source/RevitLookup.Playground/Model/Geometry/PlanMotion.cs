@@ -17,15 +17,25 @@ namespace RevitLookup.Playground.Model.Geometry;
 /// <summary>
 ///     Represents a rotation around the origin of a plan and the shift that follows it.
 /// </summary>
-/// <param name="QuarterTurns">The number of the counterclockwise turns by 90 degrees, from 0 to 3.</param>
+/// <param name="Angle">The counterclockwise angle of the rotation in radians.</param>
 /// <param name="X">The shift along the X axis in meters.</param>
 /// <param name="Y">The shift along the Y axis in meters.</param>
-internal readonly record struct PlanMotion(int QuarterTurns, double X, double Y)
+internal readonly record struct PlanMotion(double Angle, double X, double Y)
 {
     /// <summary>
-    ///     Gets the angle of the rotation in radians.
+    ///     The angle of a turn by 90 degrees in radians.
     /// </summary>
-    public double Angle => QuarterTurns * Math.PI / 2;
+    public const double QuarterTurn = Math.PI / 2;
+
+    /// <summary>
+    ///     The number of the digits after the point of a sine and a cosine. A turn by 90 degrees moves the points without a remainder.
+    /// </summary>
+    private const int DirectionDigits = 15;
+
+    /// <summary>
+    ///     Gets the direction of the X axis after the rotation.
+    /// </summary>
+    public PlanPoint Direction => new(Math.Round(Math.Cos(Angle), DirectionDigits), Math.Round(Math.Sin(Angle), DirectionDigits));
 
     /// <summary>
     ///     Moves a point.
@@ -34,14 +44,20 @@ internal readonly record struct PlanMotion(int QuarterTurns, double X, double Y)
     /// <returns>The moved point.</returns>
     public PlanPoint Apply(PlanPoint point)
     {
-        var (x, y) = QuarterTurns switch
-        {
-            0 => (point.X, point.Y),
-            1 => (-point.Y, point.X),
-            2 => (-point.X, -point.Y),
-            _ => (point.Y, -point.X)
-        };
+        var direction = Direction;
 
-        return new PlanPoint(x + X, y + Y);
+        return new PlanPoint(direction.X * point.X - direction.Y * point.Y + X, direction.Y * point.X + direction.X * point.Y + Y);
+    }
+
+    /// <summary>
+    ///     Combines the motion with the next one.
+    /// </summary>
+    /// <param name="next">The motion that follows this one.</param>
+    /// <returns>The motion with the result of both.</returns>
+    public PlanMotion Then(PlanMotion next)
+    {
+        var shift = next.Apply(new PlanPoint(X, Y));
+
+        return new PlanMotion(Angle + next.Angle, shift.X, shift.Y);
     }
 }

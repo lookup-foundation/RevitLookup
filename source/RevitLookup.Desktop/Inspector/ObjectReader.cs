@@ -21,6 +21,8 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -33,8 +35,9 @@ namespace RevitLookup.Desktop.Inspector;
 /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
 /// <param name="openObjects">The objects that the windows opened.</param>
 /// <param name="descriptions">The descriptions of the objects.</param>
+/// <param name="generalSettings">The settings with the units of the values.</param>
 /// <remarks>The caller owns the objects of a response and releases them through <see cref="OpenObjects" />.</remarks>
-internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelection selection, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions)
+internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelection selection, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings)
 {
     /// <summary>
     ///     The number of the first items that describe a collection in one row.
@@ -235,9 +238,26 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
     /// </returns>
     public Task<ObjectPreview> GetPreviewAsync(string objectId, PixelSize maxImageSize, CancellationToken cancellationToken)
     {
-        var request = new GetPreviewRequest { ObjectId = objectId, MaxWidthPixels = maxImageSize.Width, MaxHeightPixels = maxImageSize.Height };
+        var request = new GetPreviewRequest { ObjectId = objectId, MaxWidthPixels = maxImageSize.Width, MaxHeightPixels = maxImageSize.Height, Units = generalSettings.Current.UnitSystem };
 
         return requests.SendAsync(token => inspection.GetPreviewAsync(request, token), cancellationToken);
+    }
+
+    /// <summary>
+    ///     Converts a number without a unit to the quantities that it can mean.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object whose member returned the number.</param>
+    /// <param name="number">The finite number in the internal units of Revit.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous conversion.
+    ///     The task result contains the number as a length, an area, a volume, and an angle.
+    /// </returns>
+    public Task<ConvertNumberResult> ConvertAsync(string objectId, double number, CancellationToken cancellationToken)
+    {
+        var request = new ConvertNumberRequest { ObjectId = objectId, Value = number, Units = generalSettings.Current.UnitSystem };
+
+        return requests.SendAsync(token => inspection.ConvertAsync(request, token), cancellationToken);
     }
 
     /// <summary>
@@ -302,7 +322,8 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
             Arguments = [],
             IsInTransaction = isInTransaction,
             MaxItemCount = MaxItemCount,
-            MaxTextLength = int.MaxValue
+            MaxTextLength = int.MaxValue,
+            Units = generalSettings.Current.UnitSystem
         };
         var member = await requests.SendAsync(token => inspection.EvaluateAsync(request, token), cancellationToken);
         Receive(member.Value?.ObjectId is { } valueId ? [valueId] : [], cancellationToken);
@@ -318,7 +339,8 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
             MemberPaths = memberPaths,
             MaxItemCount = MaxItemCount,
             MaxTextLength = maxTextLength,
-            TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds
+            TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds,
+            Units = generalSettings.Current.UnitSystem
         };
         var result = await requests.SendAsync(token => inspection.ReadAsync(request, token), cancellationToken);
         var members = result.Objects[0].Members;

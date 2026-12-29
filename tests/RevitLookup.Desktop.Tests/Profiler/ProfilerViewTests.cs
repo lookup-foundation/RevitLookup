@@ -12,13 +12,16 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Profiler;
@@ -129,6 +132,127 @@ internal sealed class ProfilerViewTests
 
         // Assert
         await Assert.That(window.FindVisible<ProfilerView>().Single().FindVisible<EmptyState>().Single().Header).IsEqualTo("No evaluated members");
+    }
+
+    [Test]
+    [Arguments("Member", ListSortDirection.Ascending)]
+    [Arguments("% of total time", ListSortDirection.Descending)]
+    [Arguments("Allocated size", ListSortDirection.Descending)]
+    public async Task Header_TwoClicks_SortsInBothDirections(string header, ListSortDirection firstDirection, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var profiler = window.OpenProfiler();
+        var expectedValues = ReadValues(profiler, header).Order().ToArray();
+
+        // Act
+        List<(ListSortDirection? Direction, int DirectionCount, IComparable[] Values)> orders = [];
+
+        for (var click = 0; click < 2; click++)
+        {
+            window.ClickHeader(header);
+            orders.Add((window.BottomTable.Columns.Single(column => column.Header as string == header).SortDirection, window.BottomTable.Columns.Count(column => column.SortDirection is not null), ReadValues(profiler, header)));
+        }
+
+        // Assert
+        var visibleMembers = window.BottomTable.FindVisible<DataGridRow>().OrderBy(row => window.GetPlace(row).Y).Select(row => row.DataContext).OfType<ProfiledMember>().ToArray();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(orders[0].Direction).IsEqualTo(firstDirection);
+            await Assert.That(orders[1].Direction).IsNotNull().And.IsNotEqualTo(firstDirection);
+            await Assert.That(orders.Select(order => order.DirectionCount)).All(count => count == 1);
+            await Assert.That(orders.Single(order => order.Direction is ListSortDirection.Ascending).Values).IsEquivalentTo(expectedValues, CollectionOrdering.Matching);
+            await Assert.That(orders.Single(order => order.Direction is ListSortDirection.Descending).Values).IsEquivalentTo(expectedValues.Reverse(), CollectionOrdering.Matching);
+            await Assert.That(visibleMembers).IsNotEmpty().And.IsEquivalentTo(profiler.Members.Take(visibleMembers.Length), CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Show_NewWindow_SortsByTimeAndShowsDirection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+
+        // Act
+        window.OpenProfiler();
+
+        // Assert
+        var sortedColumn = window.BottomTable.Columns.Single(column => column.SortDirection is not null);
+
+        await Assert.That(sortedColumn.Header).IsEqualTo("Time");
+        await Assert.That(sortedColumn.SortDirection).IsEqualTo(ListSortDirection.Descending);
+    }
+
+    [Test]
+    public async Task Header_ClickWithSelectedMember_SelectsSameMember(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var profiler = window.OpenProfiler();
+        window.ClickTableRow(profiler.Members[1]);
+        var selectedRow = profiler.SelectedMember!.Row;
+
+        // Act
+        window.ClickHeader("Member");
+
+        // Assert
+        await Assert.That(profiler.SelectedMember!.Row).IsEqualTo(selectedRow);
+        await Assert.That(window.BottomTable.SelectedItem).IsEqualTo(profiler.SelectedMember);
+    }
+
+    [Test]
+    public async Task Show_OtherObject_PreservesSorting(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var profiler = window.OpenProfiler();
+        window.ClickHeader("Member");
+        var level = desktop.Addin.Revit.Session.Document!.GetElements("Levels")[0];
+
+        // Act
+        desktop.Addin.Selection.Select([level]);
+        await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == level.Id, cancellationToken);
+        await window.WaitForSummaryAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(profiler.Members).Count().IsGreaterThan(1);
+            await Assert.That(profiler.Members).IsEquivalentTo(profiler.Members.OrderBy(member => member.Name, StringComparer.OrdinalIgnoreCase), CollectionOrdering.Matching);
+            await Assert.That(window.BottomTable.Columns[0].SortDirection).IsEqualTo(ListSortDirection.Ascending);
+        }
+    }
+
+    [Test]
+    public async Task Resize_SmallestWindowWithMenu_ShowsWholeHeaders(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        window.OpenProfiler();
+
+        // Act
+        window.Resize(window.MinWidth, window.MinHeight);
+        await window.OpenMenuAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.BottomTable.FindVisible<DataGridColumnHeader>().SelectMany(header => header.FindVisible<TextBlock>())).All(text => !text.TextLayout.TextLines[0].HasCollapsed);
+        await Assert.That(window.BottomTable.Columns.Sum(column => column.ActualWidth)).IsEqualTo(window.BottomTable.Bounds.Width);
+    }
+
+    private static IComparable[] ReadValues(ProfilerViewModel profiler, string header)
+    {
+        return header switch
+        {
+            "Member" => profiler.Members.Select(IComparable (member) => member.Name.ToUpperInvariant()).ToArray(),
+            "Allocated size" => profiler.Members.Select(IComparable (member) => member.AllocatedBytes!.Value).ToArray(),
+            _ => profiler.Members.Select(IComparable (member) => member.Milliseconds).ToArray()
+        };
     }
 
     private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

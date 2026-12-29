@@ -45,9 +45,13 @@ internal sealed record ElementGeometry
     public SpacePoint? Position { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the number of the counterclockwise turns by 90 degrees.
+    ///     Gets or initializes the counterclockwise angle of the element in radians, from 0 to 2π.
     /// </summary>
-    public int QuarterTurns { get; init; }
+    public double Angle
+    {
+        get;
+        init => field = (value % Math.Tau + Math.Tau) % Math.Tau;
+    }
 
     /// <summary>
     ///     Creates the geometry of an element with a volume.

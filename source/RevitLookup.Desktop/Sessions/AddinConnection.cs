@@ -50,6 +50,7 @@ internal sealed partial class AddinConnection(Func<CancellationToken, Task<Strea
 
         // Revit can send an event before the response of the handshake
         client.Session.StateChanged += (_, state) => session.Update(state);
+        client.Session.UnitsChanged += (_, _) => session.ReportUnitsChange();
         client.Session.WindowRequested += (_, request) => session.RequestWindow(request);
         client.Selection.Changed += (_, selection) => session.Update(selection);
 

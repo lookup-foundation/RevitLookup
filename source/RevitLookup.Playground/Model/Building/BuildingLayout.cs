@@ -12,13 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Geometry;
 
 namespace RevitLookup.Playground.Model.Building;
 
 /// <summary>
-///     Places the elements in an office building of 42 x 24 m.
+///     Places the elements in an office building of 42 x 24 m with a wing.
 /// </summary>
 internal static class BuildingLayout
 {
@@ -43,6 +44,12 @@ internal static class BuildingLayout
     public const double StoreyHeight = 4;
 
     private const int RoofIndex = 5;
+    private const int BasementIndex = 6;
+
+    /// <summary>
+    ///     The number of the storeys with a facade.
+    /// </summary>
+    private const int FacadeStoreyCount = 4;
 
     /// <summary>
     ///     Gets the levels.
@@ -60,6 +67,16 @@ internal static class BuildingLayout
     ];
 
     /// <summary>
+    ///     Finds the next level over a level.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <returns>The next level, or <see langword="null" /> for the highest one.</returns>
+    public static LevelLayout? FindNextLevel(LevelLayout level)
+    {
+        return Levels.Where(other => other.ElevationMeters > level.ElevationMeters).MinBy(static other => other.ElevationMeters);
+    }
+
+    /// <summary>
     ///     Selects the level of an element.
     /// </summary>
     /// <param name="category">The category of the element.</param>
@@ -72,9 +89,14 @@ internal static class BuildingLayout
             "Parking" => 7,
             "Planting" => 0,
             "Windows" when category.TypeNames[category.GetTypeIndex(index)] == OpeningLayout.SkylightType => RoofIndex,
+            "Walls" when WallConstructions.FindStackedOwner(index) is { } ownerIndex => GetLevelIndex(category, ownerIndex),
+            "Walls" when category.TypeNames[category.GetTypeIndex(index)] is var type && (type.StartsWith("Foundation", StringComparison.Ordinal) || type.StartsWith("Retaining", StringComparison.Ordinal)) => BasementIndex,
+            "Walls" when !category.TypeNames[category.GetTypeIndex(index)].StartsWith("Interior", StringComparison.Ordinal) => index % 11 % FacadeStoreyCount,
+            "Windows" => index % 11 % FacadeStoreyCount,
+            "Doors" when category.TypeNames[category.GetTypeIndex(index)] == OpeningLayout.CurtainWallDoorType => index % 11 % FacadeStoreyCount,
             _ => (index % 11 % 6) switch
             {
-                > 3 => 6,
+                > 3 => BasementIndex,
                 var level => level
             }
         };
@@ -106,8 +128,10 @@ internal static class BuildingLayout
 
         return element switch
         {
+            SampleWall { StackedOwner: { } owner } member => WallLayout.CreateMember(member, owner),
             SampleWall wall => WallLayout.Create(wall, random),
             SampleRoom room => RoomLayout.Create(room, random),
+            SampleFamilyInstance { IsPanel: true } panel => CurtainPanelLayout.Create(panel),
             SampleFamilyInstance { IsOpening: true } opening => OpeningLayout.Create(opening, random),
             { Category.Name: "Floors" } => FloorLayout.Create(element, random),
             { Category.Name: "Structural Columns" } => StructureLayout.CreateColumn(element, random),

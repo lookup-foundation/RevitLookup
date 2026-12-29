@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Geometry;
 using static RevitLookup.Playground.Model.SampleValues;
@@ -28,19 +27,25 @@ namespace RevitLookup.Playground.Model.Elements;
 /// <param name="id">The ID of the instance.</param>
 internal sealed class SampleFamilyInstance(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id, category.ElementClass)
 {
-    private SampleWall? _host;
-
     /// <summary>
     ///     Gets a value indicating whether the instance cuts an opening in a wall.
     /// </summary>
     public bool IsOpening => Category.Name is "Doors" or "Windows";
+
+    /// <summary>
+    ///     Gets a value indicating whether the instance is a panel of a curtain wall.
+    /// </summary>
+    public bool IsPanel => Category.Name == "Curtain Panels";
+
+    /// <inheritdoc />
+    public override LevelLayout? Level => IsPanel ? CurtainPanelLayout.GetWall(this).Level : base.Level;
 
     /// <inheritdoc />
     /// <remarks>A door and a window have a mark, which schedules and drawings contain.</remarks>
     public override string Description => IsOpening && Mark is { Length: > 0 } mark ? mark : base.Description;
 
     /// <inheritdoc />
-    public override string? OriginalMark => IsOpening ? $"{Index + 1}" : null;
+    public override string? OriginalMark => IsOpening ? $"{Index + 1}" : base.OriginalMark;
 
     /// <summary>
     ///     Finds the wall that contains the instance.
@@ -48,7 +53,7 @@ internal sealed class SampleFamilyInstance(SampleDocument document, SampleCatego
     /// <returns>The wall, or <see langword="null" /> if the instance has no host.</returns>
     public SampleWall? FindHost()
     {
-        return IsOpening && Name != OpeningLayout.SkylightType ? _host ??= FindSuitableWall() : null;
+        return IsPanel ? CurtainPanelLayout.GetWall(this) : Document.Openings.FindPart(this)?.Wall;
     }
 
     /// <inheritdoc />
@@ -58,12 +63,9 @@ internal sealed class SampleFamilyInstance(SampleDocument document, SampleCatego
         {
             "Symbol" => ElementType is { } elementType ? elementType : NullObject,
             "Host" => FindHost() is { } host ? host : NullObject,
-            "Room" or "ToRoom" when Category.Name is "Doors" or "Furniture" && Document.GetElements("Rooms") is { Count: > 0 } rooms => rooms[Index % rooms.Count],
-            "HandOrientation" => GetOrientation(Geometry!.QuarterTurns),
-            "FacingOrientation" => GetOrientation(Geometry!.QuarterTurns + 1),
-            "HostParameter" => FindHost()?.Geometry!.Axis is { } axis ? SampleGeometry.ToFeet(axis.GetDistance(Geometry!.Position!.Value)) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The family instance has no host."),
-            "HandFlipped" => Index % 3 == 1,
-            "FacingFlipped" => Index % 5 == 2,
+            "HostParameter" => FindHost()?.Geometry!.Axis is { } axis && !IsPanel ? SampleGeometry.ToFeet(axis.GetDistance(Geometry!.Position!.Value)) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The family instance has no host."),
+            "HandFlipped" => IsOpening && CreateRandom(memberName).Bool(0.4f),
+            "FacingFlipped" => IsOpening && CreateRandom(memberName).Bool(0.25f),
             "CanFlipHand" or "CanFlipFacing" => IsOpening,
             "StructuralType" => Enumeration(Category.Name switch
             {
@@ -71,36 +73,12 @@ internal sealed class SampleFamilyInstance(SampleDocument document, SampleCatego
                 "Structural Framing" => "Beam",
                 _ => "NonStructural"
             }),
-            "StructuralUsage" => Enumeration(Category.Name switch
+            "StructuralUsage" when Category.Name != "Structural Framing" => Enumeration(Category.Name switch
             {
                 "Structural Columns" => "Column",
-                "Structural Framing" => "Girder",
                 _ => "Undefined"
             }),
-            "HasSpatialElementCalculationPoint" => false,
-            "GetSpatialElementCalculationPoint" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The family instance has no spatial element calculation point."),
             _ => base.GetValue(memberName)
-        };
-    }
-
-    /// <summary>
-    ///     Finds the next wall that can contain the opening. The openings start from different walls.
-    /// </summary>
-    private SampleWall? FindSuitableWall()
-    {
-        var walls = Document.Walls;
-
-        return Enumerable.Range(0, walls.Count).Select(offset => walls[(Index * 3 + offset) % walls.Count]).FirstOrDefault(wall => OpeningLayout.CanContain(wall, this));
-    }
-
-    private static VectorValue GetOrientation(int quarterTurns)
-    {
-        return (quarterTurns % 4) switch
-        {
-            0 => Vector(1, 0, 0),
-            1 => Vector(0, 1, 0),
-            2 => Vector(-1, 0, 0),
-            _ => Vector(0, -1, 0)
         };
     }
 }

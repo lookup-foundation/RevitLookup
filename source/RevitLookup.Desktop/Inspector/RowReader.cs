@@ -120,7 +120,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
             return;
         }
 
-        foreach (var request in requests)
+        foreach (var request in Enumerable.Reverse(requests))
         {
             request.Cancel();
             run.End(request);
@@ -380,7 +380,8 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
         /// <param name="visibleRows">The visible rows.</param>
         public void CancelHiddenRows(IReadOnlyList<TRow> visibleRows)
         {
-            foreach (var request in _requests.Where(request => !request.Rows.Any(visibleRows.Contains)).ToArray())
+            // The end of a request starts the one that waits for it, therefore the last request is canceled first
+            while (_requests.FindLast(request => !request.Token.IsCancellationRequested && !request.Rows.Any(visibleRows.Contains)) is { } request)
             {
                 request.Cancel();
             }

@@ -24,6 +24,8 @@ using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -102,8 +104,10 @@ internal sealed class DecimalDigitsTests
         SetDigitCount(desktop, 1);
 
         // Assert
-        await Assert.That(window.Facts["Value"]).IsEqualTo("4.4 m³");
-        await Assert.That(window.Facts["Internal units"]).IsEqualTo("156.1");
+        var volume = ProjectUnits.Metric.Convert((SampleQuantity)SampleParameter.Find(desktop.Walls[0].Parameters, "HOST_VOLUME_COMPUTED")!.Value.Value!);
+
+        await Assert.That(window.Facts["Value"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{volume.Value:0.#} m³"));
+        await Assert.That(window.Facts["Internal units"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{volume.InternalValue:0.#}"));
     }
 
     [Test]
@@ -220,7 +224,8 @@ internal sealed class DecimalDigitsTests
 
     private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.Walls[0]);
+        desktop.Walls[0].Write("Width", SampleValues.Number(double.Parse(CompleteWidth, CultureInfo.InvariantCulture)));
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
         await window.WaitForMembersAsync(cancellationToken);
 

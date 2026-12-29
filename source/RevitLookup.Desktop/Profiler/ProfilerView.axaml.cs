@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -31,12 +32,48 @@ internal sealed partial class ProfilerView : UserControl
     public ProfilerView()
     {
         InitializeComponent();
+
+        // The view model sorts the members. A comparer without differences preserves their order, and a header with a comparer shows the direction.
+        foreach (var column in Table.Columns)
+        {
+            column.CustomSortComparer = Comparer<object>.Create(static (_, _) => 0);
+        }
+
         Table.AddHandler(KeyDownEvent, OnTableKeyDownPreview, RoutingStrategies.Tunnel);
+    }
+
+    private ProfilerViewModel? ViewModel => DataContext as ProfilerViewModel;
+
+    /// <inheritdoc />
+    protected override void OnDataContextChanged(EventArgs eventArgs)
+    {
+        base.OnDataContextChanged(eventArgs);
+        ShowSorting();
+    }
+
+    private void ShowSorting()
+    {
+        ListSortDirection? direction = ViewModel is { IsDescending: true } ? ListSortDirection.Descending : ListSortDirection.Ascending;
+
+        foreach (var column in Table.Columns)
+        {
+            column.SortDirection = Equals(column.Tag, ViewModel?.SortColumn) ? direction : null;
+        }
     }
 
     private void FindMember()
     {
-        (DataContext as ProfilerViewModel)?.FindCommand.Execute(null);
+        ViewModel?.FindCommand.Execute(null);
+    }
+
+    private void OnTableSorting(object? sender, DataGridColumnEventArgs eventArgs)
+    {
+        if (eventArgs.Column.Tag is ProfilerColumn column)
+        {
+            ViewModel?.Sort(column);
+            ShowSorting();
+            eventArgs.Handled = true;
+        }
     }
 
     private void OnTableTapped(object? sender, TappedEventArgs eventArgs)

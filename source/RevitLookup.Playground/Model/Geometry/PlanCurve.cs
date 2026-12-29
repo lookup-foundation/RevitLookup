@@ -46,6 +46,12 @@ internal closed record PlanCurve
     /// <param name="motion">The motion.</param>
     /// <returns>The moved curve.</returns>
     public abstract PlanCurve Move(PlanMotion motion);
+
+    /// <summary>
+    ///     Creates the same curve in the opposite direction.
+    /// </summary>
+    /// <returns>The curve.</returns>
+    public abstract PlanCurve Reverse();
 }
 
 /// <summary>
@@ -71,6 +77,12 @@ internal sealed record PlanLine(PlanPoint Start, PlanPoint End) : PlanCurve
     public override PlanCurve Move(PlanMotion motion)
     {
         return new PlanLine(motion.Apply(Start), motion.Apply(End));
+    }
+
+    /// <inheritdoc />
+    public override PlanCurve Reverse()
+    {
+        return new PlanLine(End, Start);
     }
 }
 
@@ -121,6 +133,12 @@ internal sealed record PlanArc(PlanPoint Center, double Radius, double StartAngl
     public override PlanCurve Move(PlanMotion motion)
     {
         return this with { Center = motion.Apply(Center), StartAngle = StartAngle + motion.Angle };
+    }
+
+    /// <inheritdoc />
+    public override PlanCurve Reverse()
+    {
+        return this with { StartAngle = StartAngle + SweepAngle, SweepAngle = -SweepAngle };
     }
 
     private PlanPoint GetPoint(double angle)

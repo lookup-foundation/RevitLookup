@@ -21,7 +21,8 @@ internal sealed class FindCommandTests
     {
         // Arrange
         using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var brickWalls = revit.Walls.Where(static wall => wall.Name.Contains("Brick", StringComparison.Ordinal)).ToArray();
 
         // Act
         var result = await table.RunAsync(["find", "Brick", "--category", "Walls"], cancellationToken);
@@ -31,10 +32,10 @@ internal sealed class FindCommandTests
         using (Assert.Multiple())
         {
             await Assert.That(result.Output.Split(Environment.NewLine)).Count().IsEqualTo(32).Because("the table has a header, 30 rows, and the last line break");
-            await Assert.That(result.Error).IsEqualTo($"Showing 30 of 42 elements. Set '--limit' to see more.{Environment.NewLine}");
-            await Assert.That(limitedResult.Output).IsEqualTo("""
-                ID      NAME                     CLASS
-                875267  Exterior - Brick on CMU  Wall
+            await Assert.That(result.Error).IsEqualTo($"Showing 30 of {brickWalls.Length} elements. Set '--limit' to see more.{Environment.NewLine}");
+            await Assert.That(limitedResult.Output).IsEqualTo($"""
+                ID      {"NAME".PadRight(brickWalls[0].Name.Length)}  CLASS
+                {brickWalls[0].Id}  {brickWalls[0].Name}  Wall
 
                 """.ReplaceLineEndings());
         }
@@ -73,7 +74,7 @@ internal sealed class FindCommandTests
         await table.RunAsync(["set", "875344", "--parameter", "Comments=Checked"], cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["find", "--where", "Mark = W-12", "--where", "Comments = Checked", "--where", "Length > 5000", "--json", "Id"], cancellationToken);
+        var result = await table.RunAsync(["find", "--where", "Mark = W-12", "--where", "Comments = Checked", "--where", "Length > 1000", "--json", "Id"], cancellationToken);
         var emptyResult = await table.RunAsync(["find", "--where", "Mark = W-12", "--where", "Length < 0"], cancellationToken);
 
         // Assert
