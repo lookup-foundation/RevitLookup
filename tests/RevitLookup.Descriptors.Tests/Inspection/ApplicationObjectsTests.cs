@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Nice3point.Revit.Extensions.UI;
 using Nice3point.TUnit.Revit;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Inspection.EntryPoints;
