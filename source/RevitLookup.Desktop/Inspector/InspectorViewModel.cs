@@ -99,6 +99,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
+    /// <param name="memberListSettings">The settings with the filter and the order of the members in the next window.</param>
     /// <param name="comparisonSettings">The settings with the layout of the next window.</param>
     /// <param name="generalSettings">The settings with the units and the number of digits.</param>
     /// <param name="memberTimes">The expected times of the members.</param>
@@ -106,7 +107,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _deletion = new ElementDeletion(deletionDialog, objectReader);
@@ -118,6 +119,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _timeProvider = timeProvider;
         _logger = logger;
         Details = details;
+        Options = new MemberListOptions(memberListSettings);
         Comparison = new ComparisonOptions(comparisonSettings);
         _unitSystem = generalSettings.Current.UnitSystem;
 
@@ -160,7 +162,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the filter and the order of the members.
     /// </summary>
-    public MemberListOptions Options { get; } = new();
+    public MemberListOptions Options { get; }
 
     /// <summary>
     ///     Gets the layout and the filter of the sets of objects.
