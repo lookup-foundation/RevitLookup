@@ -4,7 +4,7 @@
         <OutputType>Exe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
         <AspireCliInvocationMode>DnxPinned</AspireCliInvocationMode>
-        <!-- Aspire reads the answers of its orchestrator with reflection -->
+        <!-- Aspire reads the responses of its orchestrator with reflection -->
         <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     </PropertyGroup>
 
