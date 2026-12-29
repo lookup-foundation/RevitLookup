@@ -56,7 +56,7 @@ internal static class ShapeExtensions
         }
 
         /// <summary>
-        ///     Opens an object and waits for its picture.
+        ///     Opens an object and waits for its picture and all texts of its details.
         /// </summary>
         /// <param name="item">The object.</param>
         /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
@@ -68,7 +68,7 @@ internal static class ShapeExtensions
         {
             var window = await desktop.RequestWindowAsync(cancellationToken, item);
             window.Resize(width: 1400, height: 860);
-            await window.WaitForMembersAsync(cancellationToken);
+            await window.WaitForSummaryAsync(cancellationToken);
             await window.WaitForDetailsAsync(cancellationToken);
 
             return window;

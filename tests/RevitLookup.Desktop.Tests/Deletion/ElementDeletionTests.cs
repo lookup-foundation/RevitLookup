@@ -181,6 +181,7 @@ internal sealed class ElementDeletionTests
         // Act
         window.Explorer.DeleteCommand.Execute(null);
         var (title, _) = await ConfirmAsync(window, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.ObjectIds.Count == 1, cancellationToken);
         await window.WaitForSelectionAsync(selectedRowCount: 1, cancellationToken);
 
         // Assert
@@ -316,6 +317,7 @@ internal sealed class ElementDeletionTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, [..desktop.Walls.Take(wallCount)]);
         await window.WaitForSelectionAsync(wallCount, cancellationToken);
+        await window.WaitAsync(() => window.Inspector.CurrentStep!.Rows.Any(static row => row is { Name: "Width", IsUnread: false }), cancellationToken);
         window.Select("Width");
 
         // Act

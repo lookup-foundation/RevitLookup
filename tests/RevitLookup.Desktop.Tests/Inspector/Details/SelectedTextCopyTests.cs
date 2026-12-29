@@ -55,7 +55,7 @@ internal sealed class SelectedTextCopyTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
 
         // Act
-        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitForSummaryAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
