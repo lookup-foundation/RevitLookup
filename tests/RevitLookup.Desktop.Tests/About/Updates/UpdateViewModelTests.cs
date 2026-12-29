@@ -31,6 +31,7 @@ internal sealed class UpdateViewModelTests : IDisposable
         Name = "2027.1.0",
         Version = "2027.1.0",
         Notes = "- Faster search",
+        PublishedAt = DateTimeOffset.UnixEpoch,
         PageUrl = "https://example.com/page",
         DownloadUrl = "https://example.com/package.msi",
         Size = 5 * 1024 * 1024
@@ -205,6 +206,28 @@ internal sealed class UpdateViewModelTests : IDisposable
         await Assert.That(stageAfterDelay).IsEqualTo(UpdateStage.Checking);
         await Assert.That(stageAfterResult).IsEqualTo(UpdateStage.Checking);
         await Assert.That(stages).IsEquivalentTo([UpdateStage.Checking, UpdateStage.Latest], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Description_LongCheck_IsTextOfPreviousState(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await _monitor.RunAsync(cancellationToken);
+        _updates.Report(new UpdateState { Stage = UpdateStage.Failed, Failure = new UpdateFailure { Step = UpdateStep.Check, Cause = UpdateFailureCause.Connection, CanRetry = true } });
+        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+        var descriptionBeforeCheck = _viewModel.Description;
+
+        // Act
+        _updates.Report(new UpdateState { Stage = UpdateStage.Checking });
+        _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(_viewModel.Title).IsEqualTo("Checking for updates");
+            await Assert.That(descriptionBeforeCheck).IsNotNull();
+            await Assert.That(_viewModel.Description).IsEqualTo(descriptionBeforeCheck).Because("the card has the same height during a check");
+        }
     }
 
     [Test]

@@ -36,6 +36,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly TimeProvider _timeProvider;
     private readonly ITimer _timer;
+    private string? _descriptionBeforeCheck;
     private UpdateStage _nextStage;
     private long _nextStageStart;
     private long _visibleStageStart;
@@ -73,7 +74,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     public string Title => State switch
     {
         { Stage: UpdateStage.Checking } => "Checking for updates",
-        { Stage: UpdateStage.Latest } when IsInstalledForNextStart => $"{Subject} is installed",
+        _ when IsInstalledForNextStart => $"{Subject} is installed",
         { Stage: UpdateStage.Latest } => "This is the latest version",
         { Stage: UpdateStage.Available } => $"{Subject} is available",
         { Stage: UpdateStage.Downloading } => $"Downloading {Subject.ToLowerInvariant()}",
@@ -88,10 +89,11 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the progress, the cause of the failure with the next step, or the time of the last search.
     /// </summary>
+    /// <remarks>During a search, the text is the one of the previous state. The view hides it and shows the progress in its place.</remarks>
     public string? Description => State switch
     {
-        { Stage: UpdateStage.Checking } => null,
-        { Stage: UpdateStage.Latest } when IsInstalledForNextStart => "Restart Revit to use it",
+        { Stage: UpdateStage.Checking } => _descriptionBeforeCheck,
+        _ when IsInstalledForNextStart => "Restart Revit to use it",
         { Stage: UpdateStage.Downloading, DownloadedSize: { } downloadedSize, Release.Size: { } size } => $"{FormatSize(downloadedSize)} of {FormatSize(size)}",
         { Stage: UpdateStage.Ready } => $"The installation starts after the last Revit {_session.RevitVersion} closes",
         { Stage: UpdateStage.Waiting } => $"Close each open Revit {_session.RevitVersion} to start the installation",
@@ -125,6 +127,11 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     ///     Gets the downloaded part of the installer from 0 to 1.
     /// </summary>
     public double Progress => State is { DownloadedSize: { } downloadedSize, Release.Size: > 0 and var size } ? (double)downloadedSize / size : 0;
+
+    /// <summary>
+    ///     Gets a value indicating whether the first published release is later than the running version.
+    /// </summary>
+    public bool HasLaterRelease => Version.TryParse(State.Release?.Version, out var latestVersion) && Version.TryParse(_session.ProductVersion.Split('-', '+')[0], out var runningVersion) && latestVersion > runningVersion;
 
     /// <summary>
     ///     Gets the name of the command that <see cref="RunCommand" /> runs, or <see langword="null" /> if the state has no command.
@@ -162,7 +169,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the latest version replaced the files of the running one.
     /// </summary>
-    private bool IsInstalledForNextStart => Version.TryParse(State.Release?.Version, out var latestVersion) && Version.TryParse(_session.ProductVersion.Split('-', '+')[0], out var runningVersion) && latestVersion > runningVersion;
+    private bool IsInstalledForNextStart => State.Stage is UpdateStage.Latest && HasLaterRelease;
 
     private bool CanRun => !IsChecking;
 
@@ -194,7 +201,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
         {
             0 => "today",
             1 => "yesterday",
-            _ => localTime.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)
+            _ => DateText.Format(localTime)
         };
 
         return string.Create(CultureInfo.InvariantCulture, $"{date}, {localTime:HH:mm}");
@@ -254,6 +261,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
             }
 
             _visibleStageStart = _timeProvider.GetTimestamp();
+            _descriptionBeforeCheck = Description;
         }
 
         State = state;

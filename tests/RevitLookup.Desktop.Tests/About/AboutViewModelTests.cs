@@ -28,7 +28,7 @@ namespace RevitLookup.Desktop.Tests.About;
 
 internal sealed class AboutViewModelTests : IDisposable
 {
-    private static readonly IReadOnlyList<Release> Changelog = ReleaseNotes.ReadChangelog();
+    private static readonly IReadOnlyList<UpdateRelease> InstalledReleases = [CreateRelease("2027.0.4", "2026.1.4"), CreateRelease("2027.0.3", "2026.1.3")];
 
     private readonly UpdateMonitor _monitor;
     private readonly RevitSession _session = new();
@@ -48,47 +48,68 @@ internal sealed class AboutViewModelTests : IDisposable
     }
 
     [Test]
-    public async Task Releases_WithoutResponse_MarksRunningVersionInChangelog()
+    public async Task Releases_BeforeFirstResponse_AreLoading()
     {
         // Act
-        using var latest = CreateAbout(Changelog[0].Name);
-        using var earlier = CreateAbout(Changelog[1].Name);
-        using var other = CreateAbout("2026.1.4");
-        ShowReleases(latest);
-        ShowReleases(earlier);
-        ShowReleases(other);
+        using var about = CreateAbout("2026.1.4");
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(latest.Releases.Select(static release => release.Name)).IsEquivalentTo(Changelog.Select(static release => release.Name), CollectionOrdering.Matching);
-            await Assert.That(FindStatuses(latest)).IsEquivalentTo([$"{Changelog[0].Name} Installed"]);
-            await Assert.That(FindStatuses(earlier)).IsEquivalentTo([$"{Changelog[1].Name} Installed"]);
-            await Assert.That(FindStatuses(other)).IsEmpty().Because("the changelog has only the version for the latest Revit");
+            await Assert.That(about.IsLoading).IsTrue();
+            await Assert.That(about.HasNoReleases).IsFalse();
+            await Assert.That(about.HasNextRelease).IsFalse();
         }
     }
 
     [Test]
-    public async Task Releases_SameReleasesInResponse_PreservesEntries(CancellationToken cancellationToken)
+    [Arguments(UpdateStage.Failed, "The connection to GitHub failed. Check your network and try again.")]
+    [Arguments(UpdateStage.Latest, "GitHub has no release for Revit 2026.")]
+    public async Task Releases_SearchWithoutResult_AreEmptyWithCause(UpdateStage stage, string expectedText, CancellationToken cancellationToken)
     {
         // Arrange
         using var about = CreateAbout("2026.1.4");
         await _monitor.RunAsync(cancellationToken);
+
+        // Act
+        Report(stage, releases: null);
+        var state = (about.IsLoading, about.HasNoReleases, about.EmptyText);
+        Report(UpdateStage.Checking, releases: null);
+        var isLoadingAgain = about.IsLoading;
+        Report(UpdateStage.Latest, InstalledReleases);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(state).IsEqualTo((false, true, expectedText));
+            await Assert.That(isLoadingAgain).IsTrue();
+            await Assert.That(about.IsLoading || about.HasNoReleases).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task Releases_StoredReleases_AreVisibleDuringCheckAndAfterIt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var about = CreateAbout("2026.1.4");
+        await _monitor.RunAsync(cancellationToken);
+        Report(UpdateStage.Checking, InstalledReleases);
         ShowReleases(about);
+        var statusesDuringCheck = FindStatuses(about);
         var changeCount = 0;
         about.Releases.CollectionChanged += (_, _) => changeCount++;
 
         // Act
-        Report(UpdateStage.Latest, [.. Changelog.Select(static (release, index) => CreateRelease(release.Name, $"2026.1.{4 - index}"))]);
-        var statuses = FindStatuses(about);
+        Report(UpdateStage.Latest, [.. InstalledReleases.Select(static release => release with { })]);
         Report(UpdateStage.Failed, releases: null);
 
         // Assert
         using (Assert.Multiple())
         {
+            await Assert.That(about.Releases.Select(static release => release.Name)).IsEquivalentTo(["2027.0.4", "2027.0.3"], CollectionOrdering.Matching);
             await Assert.That(changeCount).IsEqualTo(0).Because("the view draws a changed entry again");
-            await Assert.That(statuses).IsEquivalentTo([$"{Changelog[0].Name} Installed"]);
-            await Assert.That(FindStatuses(about)).IsEquivalentTo(statuses);
+            await Assert.That(statusesDuringCheck).IsEquivalentTo(["2027.0.4 Installed"]);
+            await Assert.That(FindStatuses(about)).IsEquivalentTo(statusesDuringCheck);
         }
     }
 
@@ -98,59 +119,58 @@ internal sealed class AboutViewModelTests : IDisposable
         // Arrange
         using var about = CreateAbout("2026.1.4");
         await _monitor.RunAsync(cancellationToken);
+        Report(UpdateStage.Latest, InstalledReleases);
         ShowReleases(about);
-        var changelogEntries = about.Releases.ToArray();
-        IReadOnlyList<UpdateRelease> releases =
-        [
-            CreateRelease("2028.0.1", "2026.2.1"),
-            CreateRelease("2028.0.0", "2026.2.0"),
-            .. Changelog.Select(static (release, index) => CreateRelease(release.Name, $"2026.1.{4 - index}"))
-        ];
+        var entries = about.Releases.ToArray();
+        IReadOnlyList<UpdateRelease> releases = [CreateRelease("2028.0.1", "2026.2.1"), CreateRelease("2028.0.0", "2026.2.0"), .. InstalledReleases];
 
         // Act
         Report(UpdateStage.Available, releases);
         var statuses = FindStatuses(about);
+        Report(UpdateStage.Checking, releases);
+        var statusesDuringCheck = FindStatuses(about);
         Report(UpdateStage.Latest, releases);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(about.Releases.Take(2).Select(static release => (release.Name, release.Notes))).IsEquivalentTo([("2028.0.1", "The notes of 2028.0.1"), ("2028.0.0", "The notes of 2028.0.0")], CollectionOrdering.Matching);
-            await Assert.That(about.Releases.Skip(2).SequenceEqual(changelogEntries)).IsTrue();
-            await Assert.That(statuses).IsEquivalentTo(["2028.0.1 Available", $"{Changelog[0].Name} Installed"], CollectionOrdering.Matching);
-            await Assert.That(FindStatuses(about)).IsEquivalentTo([$"{Changelog[0].Name} Installed"]).Because("the latest release replaced the files, and the open Revit runs the previous one");
+            await Assert.That(about.Releases.Skip(2).SequenceEqual(entries)).IsTrue();
+            await Assert.That(statuses).IsEquivalentTo(["2028.0.1 Available", "2027.0.4 Installed"], CollectionOrdering.Matching);
+            await Assert.That(statusesDuringCheck).IsEquivalentTo(statuses, CollectionOrdering.Matching);
+            await Assert.That(FindStatuses(about)).IsEquivalentTo(["2027.0.4 Installed"]).Because("the latest release replaced the files, and the open Revit runs the previous one");
         }
     }
 
     [Test]
-    public async Task Releases_OtherReleasesInResponse_ReplacesChangelog(CancellationToken cancellationToken)
+    public async Task Releases_UnpublishedRunningVersion_HaveNoStatus(CancellationToken cancellationToken)
     {
         // Arrange
-        using var about = CreateAbout("1.0.0");
+        using var about = CreateAbout("2026.2.0-preview.1");
         await _monitor.RunAsync(cancellationToken);
-        ShowReleases(about);
 
         // Act
-        Report(UpdateStage.Latest, [CreateRelease("1.0.0", "1.0.0"), CreateRelease("0.9.0", version: null)]);
+        Report(UpdateStage.Checking, InstalledReleases);
+        ShowReleases(about);
 
         // Assert
-        await Assert.That(about.Releases.Select(static release => release.Name)).IsEquivalentTo(["1.0.0", "0.9.0"], CollectionOrdering.Matching);
-        await Assert.That(FindStatuses(about)).IsEquivalentTo(["1.0.0 Installed"]);
+        await Assert.That(about.Releases).Count().IsEqualTo(2);
+        await Assert.That(FindStatuses(about)).IsEmpty();
     }
 
     [Test]
-    public async Task Releases_BeforeOpening_AreEmpty(CancellationToken cancellationToken)
+    public async Task Releases_Publication_HasDateWithMonthName(CancellationToken cancellationToken)
     {
         // Arrange
-        using var about = CreateAbout("1.0.0");
+        using var about = CreateAbout("2026.1.4");
         await _monitor.RunAsync(cancellationToken);
+        var publicationTime = new DateTime(2027, 3, 9, 12, 0, 0, DateTimeKind.Local);
 
         // Act
-        Report(UpdateStage.Latest, [CreateRelease("1.0.0", "1.0.0")]);
+        Report(UpdateStage.Latest, [InstalledReleases[0] with { PublishedAt = publicationTime }]);
 
         // Assert
-        await Assert.That(about.Releases).IsEmpty();
-        await Assert.That(about.HasNextRelease).IsTrue();
+        await Assert.That(about.Releases.Single().Date).IsEqualTo("9 March 2027");
     }
 
     [Test]
@@ -161,7 +181,6 @@ internal sealed class AboutViewModelTests : IDisposable
         await _monitor.RunAsync(cancellationToken);
         IReadOnlyList<UpdateRelease> releases = [CreateRelease("1.0.0", "1.0.0"), CreateRelease("0.9.0", version: null), CreateRelease("0.8.0", version: null)];
         Report(UpdateStage.Latest, releases);
-        about.ShowNextRelease();
         about.ShowNextRelease();
         var installedRelease = about.Releases[0];
 
@@ -210,13 +229,13 @@ internal sealed class AboutViewModelTests : IDisposable
 
     private void Report(UpdateStage stage, IReadOnlyList<UpdateRelease>? releases)
     {
-        _updates.Report(new UpdateState { Stage = stage, Releases = releases });
+        _updates.Report(new UpdateState { Stage = stage, Releases = releases, Failure = stage is UpdateStage.Failed ? new UpdateFailure { Step = UpdateStep.Check, Cause = UpdateFailureCause.Connection, CanRetry = true } : null });
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
     }
 
     private static UpdateRelease CreateRelease(string name, string? version)
     {
-        return new UpdateRelease { Name = name, Version = version, Notes = $"The notes of {name}", PageUrl = $"https://example.com/{name}" };
+        return new UpdateRelease { Name = name, Version = version, Notes = $"The notes of {name}", PublishedAt = DateTimeOffset.UnixEpoch, PageUrl = $"https://example.com/{name}" };
     }
 
     private static void ShowReleases(AboutViewModel about)

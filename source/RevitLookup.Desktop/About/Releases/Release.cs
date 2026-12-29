@@ -13,25 +13,30 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using RevitLookup.Contracts.Updates;
 
 namespace RevitLookup.Desktop.About.Releases;
 
 /// <summary>
 ///     Represents a release with its notes.
 /// </summary>
-/// <param name="name">The name of the release, which all versions of Revit share.</param>
-/// <param name="notes">The notes in Markdown.</param>
-internal sealed partial class Release(string name, string notes) : ObservableObject
+/// <param name="release">The published release.</param>
+internal sealed partial class Release(UpdateRelease release) : ObservableObject
 {
     /// <summary>
-    ///     Gets the name of the release.
+    ///     Gets the name of the release, which all versions of Revit share.
     /// </summary>
-    public string Name => name;
+    public string Name => release.Name;
+
+    /// <summary>
+    ///     Gets the date of the publication.
+    /// </summary>
+    public string Date { get; } = DateText.Format(release.PublishedAt.ToLocalTime());
 
     /// <summary>
     ///     Gets the notes in Markdown.
     /// </summary>
-    public string Notes => notes;
+    public string Notes => release.Notes;
 
     /// <summary>
     ///     Gets or sets the word beside the name, or <see langword="null" /> for a release that is neither installed nor offered.

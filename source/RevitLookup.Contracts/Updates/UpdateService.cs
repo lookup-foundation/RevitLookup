@@ -75,6 +75,8 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
             {
                 SaveRecord(record);
             }
+
+            _state = CreateState(UpdateStage.Checking);
         }
 
         Run(() => _record is { IsInstallationRequested: true, File: not null } ? CreateState(UpdateStage.Waiting) : null, InstallAfterExitAsync);
@@ -108,7 +110,7 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
     /// <inheritdoc />
     public Task CheckAsync(CancellationToken cancellationToken)
     {
-        Run(() => _state.Stage is UpdateStage.Installing ? null : new UpdateState { Stage = UpdateStage.Checking, CheckedAt = _record.CheckedAt }, FindUpdateAsync);
+        Run(() => _state.Stage is UpdateStage.Installing ? null : CreateState(UpdateStage.Checking), FindUpdateAsync);
 
         return Task.CompletedTask;
     }

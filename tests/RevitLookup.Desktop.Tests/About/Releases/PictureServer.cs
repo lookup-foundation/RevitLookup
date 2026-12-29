@@ -24,6 +24,8 @@ namespace RevitLookup.Desktop.Tests.About.Releases;
 /// </summary>
 internal sealed class PictureServer : IDisposable
 {
+    private const string PicturePath = "/picture.png";
+
     private readonly TcpListener _listener = new(IPAddress.Loopback, port: 0);
     private readonly MemoryStream _picture = new();
 
@@ -36,7 +38,7 @@ internal sealed class PictureServer : IDisposable
         picture.CopyTo(_picture);
 
         _listener.Start();
-        Address = $"http://{_listener.LocalEndpoint}/picture.png";
+        Address = $"http://{_listener.LocalEndpoint}{PicturePath}";
         _ = Task.Run(AcceptAsync);
     }
 
@@ -74,8 +76,16 @@ internal sealed class PictureServer : IDisposable
             {
                 await using var stream = client.GetStream();
                 using var reader = new StreamReader(stream, Encoding.ASCII);
+                var requestLine = await reader.ReadLineAsync();
                 while (await reader.ReadLineAsync() is { Length: > 0 })
                 {
+                }
+
+                if (requestLine != $"GET {PicturePath} HTTP/1.1")
+                {
+                    await stream.WriteAsync("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray());
+
+                    return;
                 }
 
                 await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {_picture.Length}\r\nConnection: close\r\n\r\n"));

@@ -12,8 +12,10 @@
         <Style Selector="TextBlock.secondary">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
+        <Style Selector="TextBlock.replaced">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
         <Style Selector="Button.link">
-            <Setter Property="Margin" Value="-12,0" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
@@ -21,6 +23,31 @@
             <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
             <Setter Property="BorderThickness" Value="0,1,0,0" />
         </Style>
+        <Style Selector="releases|StickyDecorator">
+            <Setter Property="Padding" Value="0,24,0,16" />
+            <Setter Property="DockPanel.Dock" Value="Top" />
+        </Style>
+        <Style Selector="releases|StickyDecorator > StackPanel">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Spacing" Value="12" />
+        </Style>
+        <Style Selector=":is(Control).notes">
+            <Setter Property="Margin" Value="0,0,0,24" />
+        </Style>
+        <ContainerQuery Name="Releases" Query="min-width:640">
+            <Style Selector="releases|StickyDecorator">
+                <Setter Property="Width" Value="152" />
+                <Setter Property="Padding" Value="0,24" />
+                <Setter Property="DockPanel.Dock" Value="Left" />
+            </Style>
+            <Style Selector="releases|StickyDecorator > StackPanel">
+                <Setter Property="Orientation" Value="Vertical" />
+                <Setter Property="Spacing" Value="8" />
+            </Style>
+            <Style Selector=":is(Control).notes">
+                <Setter Property="Margin" Value="0,24" />
+            </Style>
+        </ContainerQuery>
     </UserControl.Styles>
 
     <sections:SectionLayout Header="About">
@@ -48,21 +75,20 @@
                                     AutomationProperties.LiveSetting="Polite"
                                     Text="{Binding Update.Title}"
                                     TextWrapping="Wrap" />
-                                <!-- The card has the same height before, during, and after a check -->
+                                <!-- The hidden text of the previous state preserves the height of the card during a check -->
                                 <Panel>
-                                    <Panel.Resources>
-                                        <!-- The result of the previous check is visible during the delay of the bar -->
-                                        <x:TimeSpan x:Key="SkeletonDelay">0:0:0</x:TimeSpan>
-                                    </Panel.Resources>
                                     <TextBlock
                                         x:Name="UpdateDescription"
                                         Classes="secondary"
+                                        Classes.replaced="{Binding Update.IsChecking}"
                                         Theme="{StaticResource CaptionTextBlockStyle}"
                                         Text="{Binding Update.Description}"
                                         TextWrapping="Wrap" />
-                                    <ui:Skeleton
-                                        x:Name="CheckSkeleton"
+                                    <ProgressBar
+                                        x:Name="CheckProgress"
                                         VerticalAlignment="Center"
+                                        AutomationProperties.Name="{Binding Update.Title}"
+                                        IsIndeterminate="True"
                                         IsVisible="{Binding Update.IsChecking}" />
                                 </Panel>
                             </StackPanel>
@@ -115,7 +141,8 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <StackPanel>
+                    <!-- The texts of the buttons start at the same place as the texts above. The list clips its content, therefore the margin is outside it -->
+                    <StackPanel x:Name="LinkList" Margin="-12,0">
                         <ItemsControl ItemsSource="{Binding Links}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="about:AboutLink">
@@ -158,34 +185,99 @@
                 VerticalAlignment="Center"
                 Text="What's New" />
         </sections:SectionLayout.Tools>
-        <ScrollViewer x:Name="NotesView" ui:IncrementalLoading.Command="{Binding $parent[about:AboutView].ShowNextReleaseCommand}">
-            <ItemsControl
-                x:Name="ReleaseList"
-                Classes="releases"
-                MaxWidth="864"
-                Margin="24,0"
-                ContainerClearing="OnReleaseClearing"
-                ContainerPrepared="OnReleasePrepared"
-                ItemsSource="{Binding Releases}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="releases:Release">
-                        <Border Padding="0,24">
-                            <StackPanel Spacing="16">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <SelectableTextBlock
-                                        FontSize="{StaticResource TitleTextBlockFontSize}"
-                                        FontWeight="SemiBold"
-                                        LineHeight="{StaticResource TitleTextBlockLineHeight}"
-                                        Text="{Binding Name}" />
-                                    <ui:Badge VerticalAlignment="Center" Content="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                </StackPanel>
-                                <releases:ReleaseNotesView />
+        <Panel>
+            <ScrollViewer x:Name="NotesView" ui:IncrementalLoading.Command="{Binding $parent[about:AboutView].ShowNextReleaseCommand}">
+                <Panel
+                    x:Name="ReleaseArea"
+                    Container.Name="Releases"
+                    Container.Sizing="Width"
+                    MaxWidth="864"
+                    Margin="24,0">
+                    <ItemsControl
+                        x:Name="ReleaseList"
+                        Classes="releases"
+                        ContainerClearing="OnReleaseClearing"
+                        ContainerPrepared="OnReleasePrepared"
+                        ItemsSource="{Binding Releases}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="releases:Release">
+                                <Border>
+                                    <DockPanel>
+                                        <releases:StickyDecorator>
+                                            <StackPanel VerticalAlignment="Top">
+                                                <SelectableTextBlock
+                                                    FontSize="{StaticResource TitleTextBlockFontSize}"
+                                                    FontWeight="SemiBold"
+                                                    LineHeight="{StaticResource TitleTextBlockLineHeight}"
+                                                    Text="{Binding Name}" />
+                                                <SelectableTextBlock
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding Date}" />
+                                                <ui:Badge
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Center"
+                                                    Content="{Binding Status}"
+                                                    IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            </StackPanel>
+                                        </releases:StickyDecorator>
+                                        <releases:ReleaseNotesView Classes="notes" />
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- The places and the heights are those of a release -->
+                    <DockPanel
+                        x:Name="ReleaseSkeleton"
+                        VerticalAlignment="Top"
+                        IsVisible="{Binding IsLoading}">
+                        <releases:StickyDecorator>
+                            <StackPanel VerticalAlignment="Top">
+                                <ui:Skeleton Width="64" Height="{StaticResource TitleTextBlockLineHeight}" HorizontalAlignment="Left" />
+                                <ui:Skeleton Width="112" HorizontalAlignment="Left" VerticalAlignment="Center" />
                             </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+                        </releases:StickyDecorator>
+                        <StackPanel Classes="notes" Spacing="8">
+                            <ui:Skeleton
+                                Width="240"
+                                Height="24"
+                                Margin="0,0,0,8"
+                                HorizontalAlignment="Left" />
+                            <ui:Skeleton />
+                            <ui:Skeleton />
+                            <ui:Skeleton Width="320" HorizontalAlignment="Left" />
+                            <ui:Skeleton
+                                Width="160"
+                                Height="24"
+                                Margin="0,16,0,8"
+                                HorizontalAlignment="Left" />
+                            <ui:Skeleton Width="400" HorizontalAlignment="Left" />
+                            <ui:Skeleton Width="288" HorizontalAlignment="Left" />
+                            <ui:Skeleton Width="352" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </DockPanel>
+                </Panel>
+            </ScrollViewer>
+            <ui:EmptyState
+                x:Name="NoReleases"
+                Margin="24"
+                Description="{Binding EmptyText}"
+                Header="Release notes are not available"
+                IsVisible="{Binding HasNoReleases}">
+                <ui:EmptyState.Icon>
+                    <ui:SymbolIcon Symbol="ErrorCircle" />
+                </ui:EmptyState.Icon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding Update.RunCommand}" Content="{Binding Update.ActionText}" />
+                    <HyperlinkButton
+                        Content="Open Releases Page"
+                        NavigateUri="{Binding ReleasesPage}"
+                        ToolTip.Tip="{Binding ReleasesPage}" />
+                </StackPanel>
+            </ui:EmptyState>
+        </Panel>
     </sections:SectionLayout>
 
 </UserControl>
