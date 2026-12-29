@@ -110,7 +110,7 @@ public class InternalDefinition : Definition
     {
     }
 
-    public ElementId Id => m_proxy.Identifier is null ? m_proxy.Id : ElementId.InvalidElementId;
+    public ElementId Id => m_proxy.Id;
     public BuiltInParameter BuiltInParameter => m_proxy.Identifier ?? BuiltInParameter.INVALID;
     public bool Visible => m_proxy.IsVisible;
 }

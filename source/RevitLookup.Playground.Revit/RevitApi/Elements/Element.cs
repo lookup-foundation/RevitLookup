@@ -81,8 +81,8 @@ public class Element : IDisposable
     public Entity GetEntity(Schema schema) => m_proxy.Wait(() => new Entity(SchemaEntities.GetSchemas(m_proxy).Contains(schema.m_proxy) ? schema : null));
     public GeometryObject? GetGeometryObjectFromReference(Reference reference) => reference.m_proxy.Geometry;
     public ExternalFileReference GetExternalFileReference() => throw new InvalidOperationException("This Element does not represent an external file.");
-    public bool CanBeHidden(View pView) => !m_proxy.Category.IsHidden;
-    public bool IsHidden(View pView) => m_proxy.CreateRandom($"IsHidden/{pView.Id}").Bool(0.1f);
+    public bool CanBeHidden(View pView) => m_proxy.Geometry is not null;
+    public bool IsHidden(View pView) => CanBeHidden(pView) && m_proxy.CreateRandom($"IsHidden/{pView.Id}").Bool(0.1f);
     public bool DeleteSubelements(IList<Subelement> subelems) => throw new InvalidOperationException("The element has no subelements.");
     [SpecialName] public BoundingBoxXYZ? get_BoundingBox(View? view) => m_proxy.Wait(() => m_proxy.Geometry is { } geometry ? new BoundingBoxXYZ(geometry.Box) : null, "BoundingBox");
     [SpecialName] public Parameter? get_Parameter(BuiltInParameter parameterId) => m_proxy.Parameters.FirstOrDefault(parameter => parameter.Identifier == parameterId)?.Object;

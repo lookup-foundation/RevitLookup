@@ -140,6 +140,32 @@ internal sealed class ElementValuesTests
     }
 
     [Test]
+    public async Task Definition_EachParameterOfWall_HasIdentifierOfParameter()
+    {
+        // Act
+        var parameters = _document.GetElements("Walls")[0].Object.GetOrderedParameters();
+
+        // Assert
+        await Assert.That(parameters.Select(static parameter => ((InternalDefinition)parameter.Definition).Id)).IsEquivalentTo(parameters.Select(static parameter => parameter.Id));
+    }
+
+    [Test]
+    public async Task IsHidden_ElementWithoutGeometry_ReturnsFalse()
+    {
+        // Act
+        var elements = _document.Elements.Concat(SampleCategory.All.SelectMany(category => _document.GetElementTypes(category.Name))).Select(static element => element.Object).ToArray();
+        var hiddenElements = elements.Where(element => element.IsHidden(_document.Object.ActiveView)).ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(hiddenElements).IsNotEmpty();
+            await Assert.That(hiddenElements.Where(element => !element.CanBeHidden(_document.Object.ActiveView))).IsEmpty();
+            await Assert.That(elements.OfType<ElementType>().Where(element => element.CanBeHidden(_document.Object.ActiveView))).IsEmpty();
+        }
+    }
+
+    [Test]
     public async Task DemolishedPhaseId_EachElement_FollowsCreatedPhase()
     {
         // Act
