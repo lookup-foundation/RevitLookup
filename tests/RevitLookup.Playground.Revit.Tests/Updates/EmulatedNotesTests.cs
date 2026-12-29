@@ -19,10 +19,18 @@ namespace RevitLookup.Playground.Revit.Tests.Updates;
 internal sealed class EmulatedNotesTests
 {
     [Test]
-    public async Task Create_SameVersion_ReturnsSameNotes()
+    [MethodDataSource(nameof(EnumerateKinds))]
+    public async Task Create_SameVersion_ReturnsSameNotes(Func<string, string> createNotes)
     {
-        await Assert.That(EmulatedNotes.Create("1.1.0")).IsEqualTo(EmulatedNotes.Create("1.1.0"));
-        await Assert.That(EmulatedNotes.Create("1.1.0")).IsNotEqualTo(EmulatedNotes.Create("1.2.0"));
-        await Assert.That(EmulatedNotes.CreateShort("1.0.0")).IsEqualTo(EmulatedNotes.CreateShort("1.0.0"));
+        await Assert.That(createNotes("1.1.0")).IsEqualTo(createNotes("1.1.0"));
+        await Assert.That(createNotes("1.1.0")).IsNotEqualTo(createNotes("1.2.0"));
+    }
+
+    public static IEnumerable<Func<Func<string, string>>> EnumerateKinds()
+    {
+        yield return static () => EmulatedNotes.CreateComplete;
+        yield return static () => EmulatedNotes.CreateWide;
+        yield return static () => EmulatedNotes.CreateGroups;
+        yield return static () => EmulatedNotes.CreateList;
     }
 }

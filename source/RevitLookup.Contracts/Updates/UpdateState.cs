@@ -30,6 +30,7 @@ public sealed record UpdateState
     ///     Gets or initializes the published releases from the latest one, or <see langword="null" /> if RevitLookup hasn't found one.
     /// </summary>
     /// <remarks>
+    ///     <para>During a search, the releases are those of the last successful one.</para>
     ///     <para>The first release has an installer for this version of Revit.</para>
     ///     <para>The list ends with the first release in the year of the installed one.</para>
     /// </remarks>

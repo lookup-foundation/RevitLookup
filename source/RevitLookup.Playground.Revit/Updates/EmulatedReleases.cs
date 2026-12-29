@@ -26,8 +26,6 @@ internal sealed class EmulatedReleases(TimeProvider timeProvider) : IReleaseSour
 {
     private const string RepositoryUrl = "https://github.com/lookup-foundation/RevitLookup/releases";
 
-    private static readonly ReleaseVersion PreviousVersion = new(Major: 0, Minor: 9, Patch: 0, IsPreview: false);
-
     /// <summary>
     ///     Gets the version of the first installation.
     /// </summary>
@@ -60,9 +58,17 @@ internal sealed class EmulatedReleases(TimeProvider timeProvider) : IReleaseSour
         await Task.Delay(Delay, timeProvider, cancellationToken);
         ThrowIfDisconnected();
 
-        IReadOnlyList<PublishedRelease> releases = [CreateRelease(FirstVersion, EmulatedNotes.CreateShort($"{FirstVersion}")), CreateRelease(PreviousVersion, notes: string.Empty)];
+        IReadOnlyList<PublishedRelease> releases =
+        [
+            CreateRelease(NewVersion, new DateOnly(2026, 12, 14), EmulatedNotes.CreateList),
+            CreateRelease(FirstVersion, new DateOnly(2026, 11, 9), EmulatedNotes.CreateComplete),
+            CreateRelease(new ReleaseVersion(Major: 0, Minor: 9, Patch: 0, IsPreview: false), new DateOnly(2026, 9, 28), EmulatedNotes.CreateWide),
+            CreateRelease(new ReleaseVersion(Major: 0, Minor: 8, Patch: 0, IsPreview: false), new DateOnly(2026, 7, 6), EmulatedNotes.CreateGroups),
+            CreateRelease(new ReleaseVersion(Major: 0, Minor: 7, Patch: 0, IsPreview: false), new DateOnly(2026, 5, 18), EmulatedNotes.CreateList),
+            CreateRelease(new ReleaseVersion(Major: 0, Minor: 6, Patch: 0, IsPreview: false), new DateOnly(2026, 3, 2), static _ => string.Empty)
+        ];
 
-        yield return HasNewVersion ? [CreateRelease(NewVersion, EmulatedNotes.Create($"{NewVersion}")), .. releases] : releases;
+        yield return HasNewVersion ? releases : [.. releases.Skip(1)];
     }
 
     /// <inheritdoc />
@@ -81,14 +87,15 @@ internal sealed class EmulatedReleases(TimeProvider timeProvider) : IReleaseSour
         }
     }
 
-    private static PublishedRelease CreateRelease(ReleaseVersion version, string notes)
+    private static PublishedRelease CreateRelease(ReleaseVersion version, DateOnly date, Func<string, string> createNotes)
     {
         var name = version.ToString();
 
         return new PublishedRelease
         {
             Name = name,
-            Notes = notes,
+            Notes = createNotes(name),
+            PublishedAt = new DateTimeOffset(date, new TimeOnly(hour: 12, minute: 0), TimeSpan.Zero),
             PageUrl = $"{RepositoryUrl}/tag/{name}",
             IsPreview = false,
             Files = [CreateFile(InstallationKind.SingleUser), CreateFile(InstallationKind.MultiUser)]

@@ -242,8 +242,20 @@ If you change the theme in the playground, the window follows Revit again.
 
 The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
 The emulated RevitLookup has the version 1.0.0 in every version of Revit.
-**About** lists the releases of the emulated server: 1.0.0 with short notes and 0.9.0 without notes.
-Until the first response, it lists the releases of `CHANGELOG.md`.
+**About** lists the releases of the emulated server:
+
+| Release | Notes                                                                                                                |
+|---------|----------------------------------------------------------------------------------------------------------------------|
+| 1.1.0   | A short list. The server publishes this release if you select **New version** on the **GitHub** tab.                 |
+| 1.0.0   | Every Markdown element, and the tags `<br>` and `<img>`. One picture has no file at its address.                     |
+| 0.9.0   | A long text with a table of seven columns, a long line of code, a type name, a path, and an address with parameters. |
+| 0.8.0   | Groups with links to the issues and a picture in a list.                                                             |
+| 0.7.0   | One list.                                                                                                            |
+| 0.6.0   | No text.                                                                                                             |
+
+To see the page before the first response, set **Response delay** on the **GitHub** tab to 10 seconds and select another **Installation**.
+To see the page without a connection, set **Update error** to **Connection** and select another **Installation**.
+
 The **GitHub** tab sets the releases on the server and its responses.
 The emulator creates these responses itself, without a server process.
 You can change the state of Revit while the window runs:
@@ -273,7 +285,7 @@ You can change the state of Revit while the window runs:
 | Revit    | Failures        | Roll back changes      | Rolls back each transaction.                                                                                                                                                                                                                                               |
 | Revit    | Failures        | Element read error     | Reports an exception in place of the members of each element that the window opens. **Try Again** in the window reads the element again.                                                                                                                                   |
 | Revit    | Failures        | Geometry display error | Reports a failure for each shape that the window draws in the views.                                                                                                                                                                                                       |
-| GitHub   | Releases        | New version            | Publishes RevitLookup 1.1.0 with notes that contain every Markdown element. The section **About** offers it, and the icon of the section has a dot. The card shows the installed version.                                                                                  |
+| GitHub   | Releases        | New version            | Publishes RevitLookup 1.1.0. The section **About** offers it, and the icon of the section has a dot. The card shows the installed version.                                                                                                                                 |
 | GitHub   | Releases        | Response delay         | Sets the time of the check and the download, from 0 ms to 10 seconds. The installation takes the same time.                                                                                                                                                                |
 | GitHub   | Releases        | Update error           | Fails the update with the selected error. **About** shows an error of the installation after **Restart Revit**. After the third failed installation, **About** shows only the link to the file.                                                                            |
 | GitHub   | RevitLookup     | Installation           | Selects the installation for the current user or for all users, or the bundle of the Autodesk App Store. **About** offers a bundle only the page of the release.                                                                                                           |

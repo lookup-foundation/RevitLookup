@@ -120,6 +120,7 @@ internal sealed class GitHubReleasesTests
                                               "body": "- Faster search",
                                               "html_url": "https://github.com/lookup-foundation/RevitLookup/releases/tag/{{name}}",
                                               "prerelease": false,
+                                              "published_at": "2026-12-14T08:30:00Z",
                                               "assets": [
                                                 { "name": "RevitLookup-{{name}}-SingleUser.msi", "size": 4911104, "digest": "sha256:4604d46d", "browser_download_url": "https://github.com/lookup-foundation/RevitLookup/releases/download/{{name}}/RevitLookup-{{name}}-SingleUser.msi" },
                                                 { "name": "RevitLookup.bundle.zip", "size": 100, "digest": null, "browser_download_url": "https://github.com/lookup-foundation/RevitLookup/releases/download/{{name}}/RevitLookup.bundle.zip" }

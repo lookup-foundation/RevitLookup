@@ -37,6 +37,11 @@ public sealed record UpdateRelease
     public required string Notes { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the time of the publication.
+    /// </summary>
+    public required DateTimeOffset PublishedAt { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the address of the page of the release.
     /// </summary>
     public required string PageUrl { get; init; }
