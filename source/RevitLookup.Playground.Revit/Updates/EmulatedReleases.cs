@@ -60,7 +60,7 @@ internal sealed class EmulatedReleases(TimeProvider timeProvider) : IReleaseSour
         await Task.Delay(Delay, timeProvider, cancellationToken);
         ThrowIfDisconnected();
 
-        IReadOnlyList<PublishedRelease> releases = [CreateRelease(FirstVersion, notes: string.Empty), CreateRelease(PreviousVersion, notes: string.Empty)];
+        IReadOnlyList<PublishedRelease> releases = [CreateRelease(FirstVersion, EmulatedNotes.CreateShort($"{FirstVersion}")), CreateRelease(PreviousVersion, notes: string.Empty)];
 
         yield return HasNewVersion ? [CreateRelease(NewVersion, EmulatedNotes.Create($"{NewVersion}")), .. releases] : releases;
     }

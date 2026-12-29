@@ -102,4 +102,24 @@ internal static class EmulatedNotes
         string Sentence() => random.Faker.Lorem.Sentence();
         string Paragraph() => random.Faker.Lorem.Paragraph();
     }
+
+    /// <summary>
+    ///     Creates the notes of a small release: a list of changes and a link to the commits.
+    /// </summary>
+    /// <param name="version">The version of the release.</param>
+    /// <returns>The notes. The same version gives the same notes in every run.</returns>
+    public static string CreateShort(string version)
+    {
+        var random = SampleRandom.Create($"Release notes/{version}");
+
+        return $"""
+                - {Sentence()}
+                - {Sentence()} `{random.Faker.Lorem.Word()}` https://github.com/lookup-foundation/RevitLookup/issues/{random.Int(min: 1, max: 500)}
+                - {Sentence()} **{random.Faker.Lorem.Word()}**
+
+                **Full changelog**: https://github.com/lookup-foundation/RevitLookup/releases/tag/{version}
+                """;
+
+        string Sentence() => random.Faker.Lorem.Sentence();
+    }
 }

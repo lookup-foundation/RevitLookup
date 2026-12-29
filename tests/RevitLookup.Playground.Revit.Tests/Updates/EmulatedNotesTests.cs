@@ -23,5 +23,6 @@ internal sealed class EmulatedNotesTests
     {
         await Assert.That(EmulatedNotes.Create("1.1.0")).IsEqualTo(EmulatedNotes.Create("1.1.0"));
         await Assert.That(EmulatedNotes.Create("1.1.0")).IsNotEqualTo(EmulatedNotes.Create("1.2.0"));
+        await Assert.That(EmulatedNotes.CreateShort("1.0.0")).IsEqualTo(EmulatedNotes.CreateShort("1.0.0"));
     }
 }

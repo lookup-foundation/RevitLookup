@@ -239,6 +239,8 @@ If you change the theme in the playground, the window follows Revit again.
 
 The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
 The emulated RevitLookup has the version 1.0.0 in every version of Revit.
+**About** lists the releases of the emulated server: 1.0.0 with short notes and 0.9.0 without notes.
+Until the first response, it lists the releases of `CHANGELOG.md`.
 The **GitHub** tab sets the releases on the server and its responses.
 The emulator creates these responses itself, without a server process.
 You can change the state of Revit while the window runs:
