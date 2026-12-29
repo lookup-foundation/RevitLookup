@@ -12,9 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Errors;
-using StreamJsonRpc;
-
 namespace RevitLookup.Desktop.Inspector.Items;
 
 /// <summary>
@@ -22,7 +19,7 @@ namespace RevitLookup.Desktop.Inspector.Items;
 /// </summary>
 /// <param name="objectReader">The requests to Revit.</param>
 /// <param name="timeProvider">The clock that measures the responses.</param>
-internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timeProvider) : RowReader<ItemRow>
+internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timeProvider) : ItemRowReader
 {
     private int _portionSize;
 
@@ -48,16 +45,10 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var startTimestamp = timeProvider.GetTimestamp();
-        await ReadExistingAsync(rows, cancellationToken);
+        await ReadReadableAsync(rows, cancellationToken);
 
         // The description of objects has no time limit in Revit, and the number of the objects limits the time
         _portionSize = timeProvider.GetElapsedTime(startTimestamp) > ObjectReader.PortionTime ? Math.Max(rows.Count / 2, 1) : Math.Max(rows.Count * 2, _portionSize);
-    }
-
-    /// <inheritdoc />
-    protected override IEnumerable<ItemRow[]> SplitVisibleRows(ItemRow[] rows, IEnumerable<ItemRow> queue)
-    {
-        return rows.Length > 0 ? [rows] : [];
     }
 
     /// <inheritdoc />
@@ -66,28 +57,13 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
         return rows.Take(Math.Max(_portionSize, 1)).ToArray();
     }
 
-    // Revit rejects the whole request if one object is deleted
-    private async Task ReadExistingAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    /// <inheritdoc />
+    protected override async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        try
+        var items = await objectReader.DescribeAsync(rows.Select(row => row.ObjectId).ToArray(), cancellationToken);
+        foreach (var (row, item) in rows.Zip(items))
         {
-            var items = await objectReader.DescribeAsync(rows.Select(row => row.ObjectId).ToArray(), cancellationToken);
-            foreach (var (row, item) in rows.Zip(items))
-            {
-                row.Show(item);
-            }
-        }
-        catch (RemoteRpcException exception) when (exception.DeserializedErrorData is ObjectDeletedError or NotFoundError)
-        {
-            if (rows.Count == 1)
-            {
-                rows[0].ShowDeleted();
-                return;
-            }
-
-            var middle = rows.Count / 2;
-            await ReadExistingAsync(rows.Take(middle).ToArray(), cancellationToken);
-            await ReadExistingAsync(rows.Skip(middle).ToArray(), cancellationToken);
+            row.Show(item);
         }
     }
 }

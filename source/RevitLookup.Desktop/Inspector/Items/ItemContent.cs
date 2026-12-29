@@ -30,7 +30,12 @@ internal sealed record ItemContent
     public string? Description { get; init; }
 
     /// <summary>
+    ///     Gets the reason why Revit returned no description, or <see langword="null" />.
+    /// </summary>
+    public InspectorFailure? Failure { get; init; }
+
+    /// <summary>
     ///     Gets a value indicating whether the model doesn't contain the object.
     /// </summary>
-    public bool IsDeleted { get; init; }
+    public bool IsDeleted => Failure == InspectorFailure.ObjectDeleted;
 }

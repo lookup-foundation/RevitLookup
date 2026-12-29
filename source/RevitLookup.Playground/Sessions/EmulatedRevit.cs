@@ -96,6 +96,11 @@ internal sealed class EmulatedRevit
     public bool ShouldFailReading { get; set; }
 
     /// <summary>
+    ///     Gets or sets the elements whose opening throws an exception.
+    /// </summary>
+    public IReadOnlyCollection<SampleElement> UnreadableElements { get; set; } = [];
+
+    /// <summary>
     ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
     /// </summary>
     public bool ShouldFailDrawing
