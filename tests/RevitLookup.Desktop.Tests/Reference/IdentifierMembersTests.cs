@@ -20,6 +20,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Menus;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -155,6 +156,28 @@ internal sealed class IdentifierMembersTests
         // Assert
         await Assert.That(failure!.Title).IsEqualTo("No open document");
         await Assert.That(window.Reference.Inspector.Path.Single().Target.Name).IsEqualTo("Walls");
+    }
+
+    [Test]
+    public async Task TryAgain_OpenDialog_ShowsThatRequestWaits(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.OpenReferenceAsync(cancellationToken);
+        await window.OpenMembersAsync("BuiltInCategory.INVALID", cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        window.Click(window.FindVisible<Button>().Single(static button => button.Content is "Try Again"));
+        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await window.WaitAsync(() => !window.FindVisible<InfoBar>().Any(), cancellationToken);
+
+        // Assert
+        await Assert.That(titles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
+        await Assert.That(window.Reference.Failure!.Title).IsEqualTo("No such category in the document");
     }
 
     [Test]

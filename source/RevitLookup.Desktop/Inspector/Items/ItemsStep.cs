@@ -38,7 +38,7 @@ internal sealed class ItemsStep : InspectorStep
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the open documents.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
-    public ItemsStep(CollectionTarget target, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, TimeProvider timeProvider) : base(target, openObjects)
+    public ItemsStep(CollectionTarget target, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
     {
         _target = target;
         _objectReader = objectReader;
@@ -57,14 +57,14 @@ internal sealed class ItemsStep : InspectorStep
     public override string SearchPrompt => "Search objects";
 
     /// <inheritdoc />
-    public override string EmptyText => "No objects found";
+    public override string EmptyText => CanShowAll ? "No objects found" : "No items";
 
     /// <inheritdoc />
-    /// <remarks>Only the search reads items that a person can cancel.</remarks>
-    public override bool CanCancel => _items.HasUnreadRows;
+    /// <remarks>A person can cancel the reading of the collection and the search, which reads all items.</remarks>
+    public override bool CanCancel => IsLoading || _items.HasUnreadRows;
 
     /// <inheritdoc />
-    public override string CountText => FormatCount(_items.Rows.Count);
+    public override string CountText => IsLoaded ? FormatCount(_items.Rows.Count) : string.Empty;
 
     /// <inheritdoc />
     protected override bool HasUnreadVisibleRows => _items.HasUnreadVisibleRows;
@@ -96,9 +96,14 @@ internal sealed class ItemsStep : InspectorStep
     }
 
     /// <inheritdoc />
-    /// <remarks>The reading of the visible items continues, because the rows show nothing without it.</remarks>
+    /// <remarks>After a search, the reading of the visible items continues, because the rows show nothing without it.</remarks>
     public override void Cancel()
     {
+        if (IsLoading)
+        {
+            CancelReading();
+        }
+
         _items.ReadVisible();
     }
 
@@ -140,8 +145,8 @@ internal sealed class ItemsStep : InspectorStep
             return;
         }
 
-        OnPropertyChanged(nameof(CountText));
         CompleteLoading();
+        OnPropertyChanged(nameof(CountText));
         Arrange();
         SelectedRow = _items.FindCurrent(SelectedRow);
     }

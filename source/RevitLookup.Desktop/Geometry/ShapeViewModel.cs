@@ -87,11 +87,6 @@ internal sealed partial class ShapeViewModel : ObservableObject, IDisposable
     /// </summary>
     public string? ErrorMessage => _requestFailure ?? (_requestedState is null ? _shapes.Find(Picture)?.ErrorMessage : null);
 
-    /// <summary>
-    ///     Gets a value indicating whether a change of the shapes waits for the end of a dialog or a command in Revit.
-    /// </summary>
-    public bool IsWaiting => _shapes.IsWaiting;
-
     /// <inheritdoc />
     public void Dispose()
     {

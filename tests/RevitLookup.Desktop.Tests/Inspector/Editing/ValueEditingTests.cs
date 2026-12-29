@@ -149,6 +149,34 @@ internal sealed class ValueEditingTests
     }
 
     [Test]
+    public async Task PressEnter_OpenDialog_ShowsOneMessageUntilWriting(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenParametersAsync(desktop, cancellationToken);
+        var member = window.GetMember(Height);
+        window.Select(Height);
+        window.Press(PhysicalKey.F2);
+        window.KeyTextInput("3000");
+        desktop.Addin.Revit.IsDialogOpen = true;
+
+        // Act
+        window.Press(PhysicalKey.Enter);
+        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await window.WaitAsync(() => member.Editor is null && !window.FindVisible<InfoBar>().Any(), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(titles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
+            await Assert.That(member.Text).IsEqualTo("3000 mm");
+            await Assert.That(desktop.Requests!.Count("editing/write")).IsEqualTo(1);
+        }
+    }
+
+    [Test]
     public async Task PressF2_Enumeration_OffersNames(CancellationToken cancellationToken)
     {
         // Arrange
