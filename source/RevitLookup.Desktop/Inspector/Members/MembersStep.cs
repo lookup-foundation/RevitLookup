@@ -658,7 +658,7 @@ internal sealed partial class MembersStep : InspectorStep
 
         if (members.Any(member => member.IsEnumerator))
         {
-            await LoadItemsAsync(cancellationToken);
+            await LoadItemsAsync(members.HasVariants, cancellationToken);
             Arrange();
         }
 
@@ -668,11 +668,11 @@ internal sealed partial class MembersStep : InspectorStep
         }
     }
 
-    private async Task LoadItemsAsync(CancellationToken cancellationToken)
+    private async Task LoadItemsAsync(bool areVariants, CancellationToken cancellationToken)
     {
         try
         {
-            await _items.LoadAsync(await _objectReader.GetItemsAsync(_objectId, cancellationToken), SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
+            await _items.LoadAsync(await _objectReader.GetItemsAsync(_objectId, cancellationToken), areVariants, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
         }
         catch (RemoteRpcException exception)
         {

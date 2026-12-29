@@ -167,7 +167,6 @@
                 <ui:SymbolIcon
                     Classes="muted"
                     Margin="0,0,8,0"
-                    IsVisible="{Binding $parent[inspector:RowListView].HasIcons}"
                     Symbol="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberSymbol}}"
                     ToolTip.Tip="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberName}}" />
                 <TextBlock
@@ -244,7 +243,11 @@
                 Margin="24,0,0,0"
                 ColumnDefinitions="Auto,Auto,*,Auto"
                 Background="Transparent">
-                <Panel Width="24" IsVisible="{Binding $parent[inspector:RowListView].HasIcons}" />
+                <ui:SymbolIcon
+                    Classes="muted"
+                    Margin="0,0,8,0"
+                    Symbol="{Binding IsVariant, Converter={x:Static items:ItemIcons.ItemSymbol}}"
+                    ToolTip.Tip="{Binding IsVariant, Converter={x:Static items:ItemIcons.ItemName}}" />
                 <Panel
                     Grid.Column="1"
                     Width="{Binding $parent[inspector:RowListView].NameWidth}"

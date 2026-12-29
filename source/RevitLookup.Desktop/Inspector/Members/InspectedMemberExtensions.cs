@@ -24,6 +24,20 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// </summary>
 internal static class InspectedMemberExtensions
 {
+    private const string VariantsType = "LookupEngine.Abstractions.Decomposition.Containers.Variants`1";
+
+    /// <summary>
+    ///     Defines extensions for the members of one object.
+    /// </summary>
+    /// <param name="members">The members.</param>
+    extension(IReadOnlyList<InspectedMember> members)
+    {
+        /// <summary>
+        ///     Gets a value indicating whether the object is a set of variants, which LookupEngine creates for a member with several arguments.
+        /// </summary>
+        public bool HasVariants => members.Any(static member => member.DeclaringType.StartsWith(VariantsType, StringComparison.Ordinal));
+    }
+
     /// <summary>
     ///     Defines extensions for <see cref="InspectedMember" />.
     /// </summary>

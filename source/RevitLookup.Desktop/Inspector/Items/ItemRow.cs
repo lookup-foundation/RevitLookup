@@ -54,6 +54,11 @@ internal sealed partial class ItemRow : InspectorRow
     /// </summary>
     public string ObjectId { get; }
 
+    /// <summary>
+    ///     Gets or initializes a value indicating whether the object is a variant: the value of a member for one of several arguments.
+    /// </summary>
+    public bool IsVariant { get; init; }
+
     /// <inheritdoc />
     public override string Name => Content?.Name ?? string.Empty;
 
