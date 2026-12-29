@@ -2,6 +2,7 @@ using Build.Pipeline.Compilation;
 using Build.Pipeline.Packaging;
 using Build.Pipeline.Packaging.NuGet;
 using Build.Pipeline.Publishing;
+using Build.Pipeline.Publishing.NuGet;
 using Build.Pipeline.Signing;
 using Build.Pipeline.Signing.Vault;
 using Build.Pipeline.Testing;
@@ -64,6 +65,7 @@ public static class PipelineRegistration
                 builder.AddReleaseOptionsValidation();
                 builder.AddModule<PublishGithubModule>();
                 builder.AddModule<PublishWinGetModule>();
+                builder.AddModule<PublishNuGetPackageModule>();
             }
 
             return builder;
@@ -106,6 +108,7 @@ public static class PipelineRegistration
 
             builder.Services.AddOptions<PublishOptions>().Bind(builder.Configuration.GetSection(PublishOptions.ConfigurationSectionName));
             builder.Services.AddOptions<SigningOptions>().Bind(builder.Configuration.GetSection(SigningOptions.ConfigurationSectionName));
+            builder.Services.AddOptions<NuGetOptions>().Bind(builder.Configuration.GetSection(NuGetOptions.ConfigurationSectionName));
         }
 
         /// <summary>
@@ -119,6 +122,9 @@ public static class PipelineRegistration
 
             builder.Services.AddOptionsWithValidateOnStart<SigningOptions>();
             builder.Services.AddSingleton<IValidateOptions<SigningOptions>, SigningOptionsValidator>();
+
+            builder.Services.AddOptionsWithValidateOnStart<NuGetOptions>();
+            builder.Services.AddSingleton<IValidateOptions<NuGetOptions>, NuGetOptionsValidator>();
         }
     }
 }

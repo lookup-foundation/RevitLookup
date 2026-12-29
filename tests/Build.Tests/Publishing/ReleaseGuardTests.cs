@@ -15,6 +15,7 @@
 using Build.Pipeline;
 using Build.Pipeline.Compilation;
 using Build.Pipeline.Publishing;
+using Build.Pipeline.Publishing.NuGet;
 using Build.Pipeline.Publishing.Changelog;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,7 +49,8 @@ internal sealed class ReleaseGuardTests
             ["Signing:TenantId"] = "tenant",
             ["Signing:ClientId"] = "client",
             ["Signing:ClientSecret"] = "secret",
-            ["Signing:CertificateName"] = "certificate"
+            ["Signing:CertificateName"] = "certificate",
+            ["NuGet:ApiKey"] = "key"
         });
 
         builder.ConfigureOptions(options => options with { FailureMode = FailureMode.ContinueOnFailure, ThrowOnPipelineFailure = false });
@@ -63,17 +65,18 @@ internal sealed class ReleaseGuardTests
             .Select(command => string.Join(' ', command.Split(' ').Take(2)));
 
         var publishingStatuses = summary.Results
-            .Where(result => result.Name is nameof(PublishGithubModule) or nameof(PublishWinGetModule))
+            .Where(result => result.Name is nameof(PublishGithubModule) or nameof(PublishWinGetModule) or nameof(PublishNuGetPackageModule))
             .Select(result => result.Status);
 
         await Assert.That(commands).IsEquivalentTo([.. Enumerable.Repeat("dotnet build", versions.Count), "dotnet test"], CollectionOrdering.Matching).Because("the solution compiles for each version of Revit, and the failed test stops the release");
-        await Assert.That(publishingStatuses).IsEquivalentTo([ModuleStatus.DependencyFailed, ModuleStatus.DependencyFailed]);
+        await Assert.That(publishingStatuses).IsEquivalentTo([ModuleStatus.DependencyFailed, ModuleStatus.DependencyFailed, ModuleStatus.DependencyFailed]);
     }
 
     [Test]
-    [Arguments("2027.0.99", "https://contoso.vault.azure.net", "2027.0.99")]
-    [Arguments("2027.0.4", "", "VaultUri")]
-    public async Task Publish_InvalidOptions_StartsNoStep(string version, string vaultUri, string invalidValue, CancellationToken cancellationToken)
+    [Arguments("2027.0.99", "https://contoso.vault.azure.net", "key", "2027.0.99")]
+    [Arguments("2027.0.4", "", "key", "VaultUri")]
+    [Arguments("2027.0.4", "https://contoso.vault.azure.net", "", "ApiKey")]
+    public async Task Publish_InvalidOptions_StartsNoStep(string version, string vaultUri, string apiKey, string invalidValue, CancellationToken cancellationToken)
     {
         // Arrange
         var recorder = new CommandRecorder(_ => CommandResult.Fail());
@@ -84,7 +87,8 @@ internal sealed class ReleaseGuardTests
             ["Signing:TenantId"] = "tenant",
             ["Signing:ClientId"] = "client",
             ["Signing:ClientSecret"] = "secret",
-            ["Signing:CertificateName"] = "certificate"
+            ["Signing:CertificateName"] = "certificate",
+            ["NuGet:ApiKey"] = apiKey
         });
 
         builder.AddStages(["publish"]);

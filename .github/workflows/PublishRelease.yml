@@ -13,7 +13,7 @@ concurrency:
 permissions:
   contents: write
   discussions: write
-  packages: read
+  packages: write
 
 jobs:
   windows:
@@ -46,6 +46,7 @@ jobs:
           NuGetPackageSourceCredentials_lookup-foundation: Username=token;Password=${{ github.token }}
           Publish__Version: ${{ github.ref_name }}
           Publish__WinGetToken: ${{ secrets.WINGET_TOKEN }}
+          NuGet__ApiKey: ${{ github.token }}
           Signing__VaultUri: ${{ secrets.AZURE_VAULT_URI }}
           Signing__TenantId: ${{ secrets.AZURE_VAULT_TENANT_ID }}
           Signing__ClientId: ${{ secrets.AZURE_VAULT_CLIENT_ID }}
