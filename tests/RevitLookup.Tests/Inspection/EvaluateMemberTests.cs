@@ -154,7 +154,7 @@ internal sealed class EvaluateMemberTests : IDisposable
 
     [Test]
     [Arguments("DescribeSchedule", new[] { "", "Someday" }, "The argument 'day' of 'DescribeSchedule' requires a value of the type 'DayOfWeek', but the text is 'Someday'.")]
-    [Arguments("DescribeVisits", new[] { "42, x", "" }, "The argument 'neighbors' of 'DescribeVisits' requires a value of the type 'ISet<SampleElement>', but the text is '42, x'.")]
+    [Arguments("DescribeVisits", new[] { "42", "Someday" }, "The argument 'days' of 'DescribeVisits' requires a value of the type 'IReadOnlyList<DayOfWeek>', but the text is 'Someday'.")]
     [Arguments("DescribeSchedule", new[] { "" }, "The arguments () do not match the parameters of 'DescribeSchedule'.")]
     [Arguments("Name", new[] { "1" }, "The arguments (1) do not match the parameters of 'Name'.")]
     public async Task Evaluate_WrongArguments_ReturnsTheReason(string memberName, string[] arguments, string expectedMessage, CancellationToken cancellationToken)
@@ -169,6 +169,18 @@ internal sealed class EvaluateMemberTests : IDisposable
             await Assert.That(member.Exception).IsEqualTo(new MemberException { Type = "System.ArgumentException", Message = expectedMessage });
             await Assert.That(member.Value).IsNull();
         }
+    }
+
+    [Test]
+    [Arguments("DescribeVisits", new[] { "42, x", "" }, "42, x")]
+    [Arguments("DescribeSchedule", new[] { "d:9", "Friday" }, "d:9")]
+    public async Task Evaluate_MissingObject_FailsWithItsText(string memberName, string[] arguments, string expectedText, CancellationToken cancellationToken)
+    {
+        // Act
+        var exception = await Assert.That(async () => await EvaluateAsync(memberName, arguments, isInTransaction: false, cancellationToken)).Throws<ContractException>();
+
+        // Assert
+        await Assert.That(exception!.Error).IsEqualTo(new NotFoundError { MissingPart = expectedText });
     }
 
     [Test]

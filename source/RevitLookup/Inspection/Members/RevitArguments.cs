@@ -30,7 +30,17 @@ internal static class RevitArguments
     /// <returns><see langword="true" /> if <see cref="Parse" /> converts a text to a value of the type; otherwise, <see langword="false" />.</returns>
     public static bool CanParse(Type type)
     {
-        return type == typeof(ElementId) || type == typeof(ForgeTypeId) || type == typeof(XYZ) || type == typeof(UV) || type == typeof(Category) || typeof(Element).IsAssignableFrom(type);
+        return type == typeof(ElementId) || type == typeof(ForgeTypeId) || type == typeof(XYZ) || type == typeof(UV) || IsDocumentObject(type);
+    }
+
+    /// <summary>
+    ///     Checks whether a document contains the objects of a type.
+    /// </summary>
+    /// <param name="type">The type of the parameter.</param>
+    /// <returns><see langword="true" /> for a category and each class of elements; otherwise, <see langword="false" />.</returns>
+    public static bool IsDocumentObject(Type type)
+    {
+        return type == typeof(Category) || typeof(Element).IsAssignableFrom(type);
     }
 
     /// <summary>

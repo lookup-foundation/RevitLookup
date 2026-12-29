@@ -34,7 +34,8 @@ internal abstract partial class TextInput : ObservableObject, INotifyDataErrorIn
     /// <summary>
     ///     Gets the names that a person selects, or <see langword="null" /> if the value is a text.
     /// </summary>
-    public required IReadOnlyList<string>? Options { get; init; }
+    [ObservableProperty]
+    public required partial IReadOnlyList<string>? Options { get; set; }
 
     /// <summary>
     ///     Gets the text of the empty field.

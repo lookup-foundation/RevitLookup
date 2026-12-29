@@ -46,7 +46,7 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
     ///     Outside a transaction, a member that changes the document has the state <see cref="MemberState.Deferred" />.
     ///     If no overload accepts the arguments, the member has the state <see cref="MemberState.Failed" />.
     /// </returns>
-    /// <exception cref="ContractException">The object has no such member, or Revit rolled back the transaction.</exception>
+    /// <exception cref="ContractException">The object has no such member, Revit has no object for the text of an argument, or Revit rolled back the transaction.</exception>
     public InspectedMember Evaluate(OpenObject owner, EvaluateMemberRequest request)
     {
         // A derived class has priority over its base classes
@@ -107,6 +107,7 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
     private ObjectMember? SelectOverload(IReadOnlyList<ObjectMember> members, IReadOnlyList<string> arguments, SampleDocument? document, out string? reason)
     {
         reason = null;
+        string? missingText = null;
 
         // Each text describes a string, so the overloads with fewer strings are first
         var overloads = members
@@ -116,17 +117,27 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
 
         foreach (var overload in overloads)
         {
-            var wrongArgument = overload.Declaration.Parameters!.Zip(arguments).FirstOrDefault(argument => !_argumentTypes.Accepts(argument.First, argument.Second, document));
+            var wrongArgument = overload.Declaration.Parameters!.Zip(arguments).FirstOrDefault(argument => !_argumentTypes.Accepts(argument.First, argument.Second, document, revit.Session));
 
             if (wrongArgument is not ({ } parameter, var text))
             {
                 return overload;
             }
 
+            if (_argumentTypes.IsReference(parameter))
+            {
+                missingText ??= text;
+            }
+
             if (overloads.Length == 1)
             {
                 reason = $"The argument '{parameter.Name}' of '{overload.Declaration.Name}' requires a value of the type '{TypeName.Shorten(parameter.Type)}', but the text is '{text}'.";
             }
+        }
+
+        if (missingText is not null)
+        {
+            throw new ContractException(new NotFoundError { MissingPart = missingText });
         }
 
         reason ??= $"The arguments ({string.Join(", ", arguments)}) do not match the parameters of '{members[0].Declaration.Name}'.";

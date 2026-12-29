@@ -422,6 +422,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
             _visibleDescription = _nextDescription;
             Source = _nextDescription is { Subject: not null } ? _nextDescription.Source : null;
             Call = (Source as MemberRow)?.Call;
+            Call?.UpdateDocuments();
             ActionFailure = null;
             Failures = GetFailures(Source);
             ShowContent();

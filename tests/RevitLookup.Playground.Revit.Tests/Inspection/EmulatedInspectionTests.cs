@@ -33,6 +33,7 @@ internal sealed class EmulatedInspectionTests
 {
     private const string Wall = "875211";
     private const string Door = "350211";
+    private const string Level = "525211";
     private const string Room = "675211";
 
     [Test]
@@ -530,6 +531,40 @@ internal sealed class EmulatedInspectionTests
         // Assert
         await Assert.That(member.State).IsEqualTo(expectedState);
         await Assert.That(member.Exception?.Message).IsEqualTo(expectedMessage);
+    }
+
+    [Test]
+    [Arguments("d:2")]
+    [Arguments("")]
+    public async Task Evaluate_DocumentArgument_AcceptsOpenDocument(string text, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.IsNewProjectOpen = true;
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var member = await EvaluateAsync(connection, wall, "IsValidTargetAttachment", [text, "1001"], cancellationToken);
+
+        // Assert
+        await Assert.That(member.State).IsEqualTo(MemberState.Evaluated);
+    }
+
+    [Test]
+    [Arguments(Level, "CanBeVisibleInView", new[] { "999" }, "999")]
+    [Arguments(Level, "CanBeVisibleInView", new[] { Wall }, Wall)]
+    [Arguments(Wall, "IsValidTargetAttachment", new[] { "d:9", "1001" }, "d:9")]
+    public async Task Evaluate_MissingObject_FailsWithItsText(string objectPath, string memberName, string[] arguments, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var item = await connection.OpenAsync(objectPath, cancellationToken);
+
+        // Act
+        var exception = await Assert.That(() => EvaluateAsync(connection, item, memberName, arguments, cancellationToken)).Throws<RemoteInvocationException>();
+
+        // Assert
+        await Assert.That(exception!.DeserializedErrorData).IsEqualTo(new NotFoundError { MissingPart = expectedText });
     }
 
     [Test]

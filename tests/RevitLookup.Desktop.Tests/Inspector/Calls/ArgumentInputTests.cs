@@ -13,12 +13,16 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Inspector.Calls;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Calls;
 
 internal sealed class ArgumentInputTests
 {
+    private const string DocumentType = "Autodesk.Revit.DB.Document";
+
     [Test]
     [Arguments("System.String", null, true)]
     [Arguments("System.Int32", "1", true)]
@@ -28,8 +32,15 @@ internal sealed class ArgumentInputTests
     [Arguments("System.Double", "3.28", true)]
     [Arguments("System.Double", "3,28", false)]
     [Arguments("System.Double", "10'", false)]
+    [Arguments("System.UInt32", "4294967295", true)]
+    [Arguments("System.UInt32", "-1", false)]
+    [Arguments("System.Int64", "9223372036854775808", false)]
+    [Arguments("System.Char", "ab", false)]
+    [Arguments("System.DateTime", "2027-01-31", true)]
+    [Arguments("System.DateTime", "asd", false)]
+    [Arguments("System.Nullable`1[System.Int32]", "null", true)]
+    [Arguments("System.Nullable`1[System.Int32]", "asd", false)]
     [Arguments("System.Guid", "4f1b", false)]
-    [Arguments("Autodesk.Revit.DB.Document", null, true)]
     [Arguments("Autodesk.Revit.DB.ElementId", "-1", true)]
     [Arguments("Autodesk.Revit.DB.ElementId", "Level 1", false)]
     [Arguments("Autodesk.Revit.DB.ElementId", "null", true)]
@@ -42,6 +53,11 @@ internal sealed class ArgumentInputTests
     [Arguments("Autodesk.Revit.DB.Category", "Walls", false)]
     [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "1001, 1002", true)]
     [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "", true)]
+    [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "null", true)]
+    [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "1001, Level 1", false)]
+    [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.XYZ]", "(0, 0, 1), (1, 0, 0)", true)]
+    [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.XYZ]", "(0, 0, 1), (1, 0)", false)]
+    [Arguments("System.Collections.Generic.IList`1[System.Boolean]", "true, no", false)]
     public async Task Validate_Text_RequiresNotationOfType(string type, string? text, bool expectedResult)
     {
         // Arrange
@@ -89,6 +105,87 @@ internal sealed class ArgumentInputTests
             await Assert.That(input.Placeholder).IsEqualTo("Not supported");
             await Assert.That(input.Options).IsNull();
         }
+    }
+
+    [Test]
+    [Arguments("Top, Base", null)]
+    [Arguments("Top, Middle", "Enter the names of the values of AttachmentLocation with commas between them.")]
+    public async Task Validate_CollectionOfEnumeration_RequiresNames(string text, string? expectedError)
+    {
+        // Arrange
+        var input = ArgumentInput.Create(new MemberParameter { Name = "locations", Type = "Autodesk.Revit.DB.AttachmentLocation[]", Options = ["Top", "Base"] });
+        input.Text = text;
+
+        // Act
+        input.Validate();
+
+        // Assert
+        await Assert.That(input.Error).IsEqualTo(expectedError);
+    }
+
+    [Test]
+    [Arguments("d:2", null, new[] { "Tower.rvt", "House.rvt", "Tower.rvt (2)" }, "d:2")]
+    [Arguments("d:3", null, new[] { "Tower.rvt (2)", "House.rvt", "Tower.rvt" }, "d:3")]
+    [Arguments("d:1/42", null, new[] { "Document of the object", "House.rvt", "Tower.rvt", "Tower.rvt (2)" }, "")]
+    [Arguments(null, null, new[] { "Document of the object", "House.rvt", "Tower.rvt", "Tower.rvt (2)" }, "")]
+    [Arguments("d:1", "null", new[] { "null", "House.rvt", "Tower.rvt", "Tower.rvt (2)" }, "null")]
+    public async Task ShowDocuments_SameNames_SelectsFirstOption(string? documentId, string? defaultValue, string[] expectedOptions, string expectedArgument)
+    {
+        // Arrange
+        var input = ArgumentInput.Create(new MemberParameter { Name = "document", Type = DocumentType, DefaultValue = defaultValue });
+
+        // Act
+        input.ShowDocuments([CreateDocument("d:1", "House.rvt"), CreateDocument("d:2", "Tower.rvt"), CreateDocument("d:3", "Tower.rvt")], documentId);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(input.Options!).IsEquivalentTo(expectedOptions, CollectionOrdering.Matching);
+            await Assert.That(input.Text).IsEqualTo(expectedOptions[0]);
+            await Assert.That(input.Argument).IsEqualTo(expectedArgument);
+            await Assert.That(input.Validate()).IsTrue();
+        }
+    }
+
+    [Test]
+    [Arguments("d:3", "d:3")]
+    [Arguments("d:2", "d:1")]
+    public async Task ShowDocuments_ClosedDocument_PreservesSelectionOfOpenDocument(string selectedId, string expectedArgument)
+    {
+        // Arrange
+        OpenDocument[] documents = [CreateDocument("d:1", "Tower.rvt"), CreateDocument("d:2", "Tower.rvt"), CreateDocument("d:3", "Tower.rvt")];
+        var input = ArgumentInput.Create(new MemberParameter { Name = "document", Type = DocumentType });
+        input.ShowDocuments(documents, "d:1");
+        input.Text = input.Options![Array.FindIndex(documents, document => document.Id == selectedId)];
+
+        // Act
+        input.ShowDocuments([documents[0], documents[2]], "d:1");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(input.Options).IsEquivalentTo(["Tower.rvt", "Tower.rvt (2)"], CollectionOrdering.Matching);
+            await Assert.That(input.Argument).IsEqualTo(expectedArgument);
+        }
+    }
+
+    [Test]
+    [Arguments("Autodesk.Revit.DB.View", "311", "The document doesn't contain an object of the class View with the ID 311.")]
+    [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.View]", "311", "The document doesn't contain an object of the class View with the ID 311.")]
+    [Arguments("Autodesk.Revit.DB.View", "312", null)]
+    [Arguments("System.String", "311", null)]
+    public async Task TryReject_MissingObject_StatesReason(string type, string text, string? expectedError)
+    {
+        // Arrange
+        var input = ArgumentInput.Create(new MemberParameter { Name = "value", Type = type });
+        input.Text = text;
+
+        // Act
+        var isRejected = input.TryReject("311");
+
+        // Assert
+        await Assert.That(isRejected).IsEqualTo(expectedError is not null);
+        await Assert.That(input.Error).IsEqualTo(expectedError);
     }
 
     [Test]
@@ -145,5 +242,10 @@ internal sealed class ArgumentInputTests
             await Assert.That(input.Options ?? []).IsEquivalentTo(expectedOptions);
             await Assert.That(input.Validate()).IsTrue();
         }
+    }
+
+    private static OpenDocument CreateDocument(string id, string name)
+    {
+        return new OpenDocument { Id = id, Name = name };
     }
 }

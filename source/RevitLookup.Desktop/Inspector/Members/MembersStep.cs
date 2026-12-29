@@ -17,10 +17,12 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Editing;
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Calls;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
@@ -479,8 +481,25 @@ internal sealed partial class MembersStep : InspectorStep
         catch (Exception exception)
         {
             member.Skip();
-            Fail(exception);
+
+            if (exception is RemoteRpcException { DeserializedErrorData: NotFoundError error } && member.HasArguments && member.Call!.TryReject(error.MissingPart))
+            {
+                RequestDetails();
+            }
+            else
+            {
+                Fail(exception);
+            }
         }
+    }
+
+    /// <summary>
+    ///     Offers the open documents in the field of an argument.
+    /// </summary>
+    /// <param name="argument">The field.</param>
+    public void ShowDocuments(ArgumentInput argument)
+    {
+        argument.ShowDocuments(_session.State.Documents, DocumentId);
     }
 
     /// <summary>

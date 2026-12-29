@@ -125,6 +125,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
         session.ModelChanged += OnSessionModelChanged;
         session.UnitsChanged += OnSessionUnitsChanged;
+        session.StateChanged += OnSessionStateChanged;
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
         details.Shapes.PropertyChanged += OnShapesPropertyChanged;
         Options.PropertyChanged += OnOptionsPropertyChanged;
@@ -541,6 +542,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         _session.ModelChanged -= OnSessionModelChanged;
         _session.UnitsChanged -= OnSessionUnitsChanged;
+        _session.StateChanged -= OnSessionStateChanged;
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
         Details.Shapes.PropertyChanged -= OnShapesPropertyChanged;
         Options.PropertyChanged -= OnOptionsPropertyChanged;
@@ -934,6 +936,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             step.MarkOutdated();
         }
+    }
+
+    private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
+    {
+        _synchronizationContext.Post(_ => Details.Call?.UpdateDocuments(), null);
     }
 
     private void OnSessionUnitsChanged(object? sender, EventArgs eventArgs)

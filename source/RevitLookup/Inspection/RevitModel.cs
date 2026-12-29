@@ -339,6 +339,12 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
+    public bool IsDocumentObject(Type type)
+    {
+        return RevitArguments.IsDocumentObject(type);
+    }
+
+    /// <inheritdoc />
     public object? ParseArgument(string text, Type type, Document? document)
     {
         return RevitArguments.Parse(text, type, document);

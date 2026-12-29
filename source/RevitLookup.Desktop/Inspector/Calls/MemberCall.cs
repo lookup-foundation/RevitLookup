@@ -14,6 +14,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Members;
 
 namespace RevitLookup.Desktop.Inspector.Calls;
@@ -29,7 +30,7 @@ internal sealed partial class MemberCall(MembersStep step, MemberRow member) : O
     /// <summary>
     ///     Gets the fields in the order of the parameters.
     /// </summary>
-    public IReadOnlyList<ArgumentInput> Arguments { get; } = member.HasArguments ? [..member.Declaration.Parameters!.Select(ArgumentInput.Create)] : [];
+    public IReadOnlyList<ArgumentInput> Arguments { get; } = member.HasArguments ? CreateArguments(step, member.Declaration.Parameters!) : [];
 
     /// <summary>
     ///     Gets the reason why a person can't call the member, or <see langword="null" />.
@@ -83,6 +84,30 @@ internal sealed partial class MemberCall(MembersStep step, MemberRow member) : O
     }
 
     /// <summary>
+    ///     Shows below a field that Revit has no object for its text.
+    /// </summary>
+    /// <param name="missingText">The text of the argument that Revit rejected.</param>
+    /// <returns><see langword="true" /> if a field contains the text; otherwise, <see langword="false" />.</returns>
+    public bool TryReject(string missingText)
+    {
+        var rejectedArgument = Arguments.FirstOrDefault(argument => argument.TryReject(missingText));
+        RequestedArgument = rejectedArgument;
+
+        return rejectedArgument is not null;
+    }
+
+    /// <summary>
+    ///     Offers the open documents in the fields of the type <c>Document</c>.
+    /// </summary>
+    public void UpdateDocuments()
+    {
+        foreach (var argument in Arguments)
+        {
+            step.ShowDocuments(argument);
+        }
+    }
+
+    /// <summary>
     ///     Copies the texts and the transaction of another call.
     /// </summary>
     /// <param name="call">The call with the same number of parameters.</param>
@@ -115,5 +140,13 @@ internal sealed partial class MemberCall(MembersStep step, MemberRow member) : O
         {
             await step.EvaluateAsync(member, IsInTransaction);
         }
+    }
+
+    private static ArgumentInput[] CreateArguments(MembersStep step, IReadOnlyList<MemberParameter> parameters)
+    {
+        ArgumentInput[] arguments = [..parameters.Select(ArgumentInput.Create)];
+        Array.ForEach(arguments, step.ShowDocuments);
+
+        return arguments;
     }
 }

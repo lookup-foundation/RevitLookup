@@ -39,6 +39,16 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
     }
 
     /// <summary>
+    ///     Checks whether the text of an argument identifies a document or an object of a document.
+    /// </summary>
+    /// <param name="type">The type of the parameter.</param>
+    /// <returns><see langword="true" /> if the conversion of a text fails because Revit has no such object; otherwise, <see langword="false" />.</returns>
+    public bool IsReference(Type type)
+    {
+        return type == typeof(TDocument) || model.IsDocumentObject(ArgumentCollection.FindItemType(type) ?? type);
+    }
+
+    /// <summary>
     ///     Converts the text of an argument.
     /// </summary>
     /// <param name="text">The text.</param>
