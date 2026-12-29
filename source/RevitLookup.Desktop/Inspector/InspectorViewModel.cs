@@ -22,6 +22,7 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Documentation;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
@@ -119,6 +120,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         session.ModelChanged += OnSessionModelChanged;
         session.UnitsChanged += OnSessionUnitsChanged;
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
+        details.Shapes.PropertyChanged += OnShapesPropertyChanged;
         Options.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
         generalSettings.Changed += OnGeneralSettingsChanged;
@@ -290,9 +292,9 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public partial string? ErrorMessage { get; private set; }
 
     /// <summary>
-    ///     Gets a value indicating whether Revit waits for the end of a dialog or a command.
+    ///     Gets a value indicating whether a request of the list, the details, or the shapes waits for the end of a dialog or a command in Revit.
     /// </summary>
-    public bool IsWaiting => _objectReader.IsWaiting;
+    public bool IsWaiting => _objectReader.IsWaiting || Details.Shapes.IsWaiting;
 
     /// <summary>
     ///     Opens objects in place of the current ones.
@@ -528,6 +530,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _session.ModelChanged -= OnSessionModelChanged;
         _session.UnitsChanged -= OnSessionUnitsChanged;
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
+        Details.Shapes.PropertyChanged -= OnShapesPropertyChanged;
         Options.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
         _copying.TryCancel();
@@ -907,6 +910,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private void OnObjectReaderIsWaitingChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(IsWaiting));
+    }
+
+    private void OnShapesPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(DrawnShapes.IsWaiting))
+        {
+            OnPropertyChanged(nameof(IsWaiting));
+        }
     }
 
     private void OnOptionsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

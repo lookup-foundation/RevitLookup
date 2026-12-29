@@ -6,7 +6,6 @@
     xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
     xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
     xmlns:ui="https://github.com/lookup-foundation"
-    xmlns:windows="using:RevitLookup.Desktop.Windows"
     x:DataType="geometry:ShapeViewModel">
 
     <StackPanel Spacing="8">
@@ -40,13 +39,6 @@
                 </Button.Flyout>
             </Button>
         </Grid>
-        <ui:InfoBar
-            IsClosable="False"
-            IsOpen="{Binding IsWaiting, Mode=OneWay}"
-            IsVisible="{Binding IsWaiting}"
-            Message="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).WaitTime.Message}"
-            Severity="Warning"
-            Title="Waiting for Revit" />
         <ui:InfoBar
             IsClosable="False"
             IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
