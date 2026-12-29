@@ -48,7 +48,6 @@ internal sealed record CommandRequest(CommandKind Kind, string? Session = null, 
         return options switch
         {
             ["find" or "get" or "set" or "run", ..] => new CommandRequest(CommandKind.Model, Session: FindSession(options)),
-            ["mcp"] => new CommandRequest(CommandKind.Server),
             ["session", "list"] => new CommandRequest(CommandKind.SessionList),
             ["session", "list", JsonOption, var fields] => ReadSessionList(fields),
             ["session", "list", var option] when GetValue(option, JsonOption) is { } fields => ReadSessionList(fields),

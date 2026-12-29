@@ -40,6 +40,7 @@ internal sealed class UpdateServiceTests
             await Assert.That(firstState.Stage).IsEqualTo(UpdateStage.Checking);
             await Assert.That(state.Release!.Version).IsEqualTo("2027.1.0");
             await Assert.That(state.Release.Notes).IsEqualTo("The notes of 2027.1.0");
+            await Assert.That(state.Release.PublishedAt).IsEqualTo(FakeReleaseSource.PublicationTime);
             await Assert.That(state.CheckedAt).IsEqualTo(update.TimeProvider.GetUtcNow());
         }
     }
@@ -77,11 +78,17 @@ internal sealed class UpdateServiceTests
         await update.RestartAsync();
 
         // Act
+        var firstState = await update.Service.GetStateAsync(cancellationToken);
         var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Failed, cancellationToken);
 
         // Assert
-        await Assert.That(state.Releases!.Select(static release => release.Name)).IsEquivalentTo(["2027.1.0", "2027.0.4"], CollectionOrdering.Matching);
-        await Assert.That(state.Releases!).IsEquivalentTo(stateBefore.Releases!, CollectionOrdering.Matching);
+        using (Assert.Multiple())
+        {
+            await Assert.That(state.Releases!.Select(static release => release.Name)).IsEquivalentTo(["2027.1.0", "2027.0.4"], CollectionOrdering.Matching);
+            await Assert.That(state.Releases!).IsEquivalentTo(stateBefore.Releases!, CollectionOrdering.Matching);
+            await Assert.That(firstState.Stage).IsEqualTo(UpdateStage.Checking);
+            await Assert.That(firstState.Releases!).IsEquivalentTo(stateBefore.Releases!, CollectionOrdering.Matching).Because("the window shows the releases before the response");
+        }
     }
 
     [Test]

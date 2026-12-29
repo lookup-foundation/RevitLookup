@@ -179,6 +179,7 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
             Category category when document is not null => CreateIdentity(document, category.Id.ToInt64()),
             ElementId elementId when document is not null => CreateIdentity(document, elementId.ToInt64()),
             WorksetId worksetId when document is not null => CreateIdentity(document, worksetId.IntegerValue),
+            Type type => type.ToString(),
             _ => null
         };
 
@@ -341,6 +342,12 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     public bool CanParseArgument(Type type)
     {
         return RevitArguments.CanParse(type);
+    }
+
+    /// <inheritdoc />
+    public bool IsDocumentObject(Type type)
+    {
+        return RevitArguments.IsDocumentObject(type);
     }
 
     /// <inheritdoc />

@@ -377,6 +377,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
+    public bool IsDocumentObject(Type type)
+    {
+        return type == typeof(SampleElement);
+    }
+
+    /// <inheritdoc />
     public object? ParseArgument(string text, Type type, SampleDocument? document)
     {
         return type == typeof(SampleElement) ? FindPathStart(text, document) : null;

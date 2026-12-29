@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows.Placement;
 
@@ -138,6 +139,26 @@ internal static class WpfSettingsConverter
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///     Converts the filter of the members.
+    /// </summary>
+    /// <param name="engine">The file <c>LookupEngine.json</c>.</param>
+    /// <returns>The filter with the default order.</returns>
+    /// <remarks>An unsupported member of RevitLookup with WPF windows is a method with parameters, a property with an index, or a property without a getter.</remarks>
+    public static MemberListSettings ConvertMemberList(WpfSettingsFile engine)
+    {
+        var defaults = new MemberListSettings();
+
+        return defaults with
+        {
+            HasFields = engine.FindSwitch("IncludeFields") ?? defaults.HasFields,
+            HasRootMembers = engine.FindSwitch("IncludeRoot") ?? defaults.HasRootMembers,
+            HasMethodsWithParameters = engine.FindSwitch("IncludeUnsupported") ?? defaults.HasMethodsWithParameters,
+            HasPrivateMembers = engine.FindSwitch("IncludePrivate") ?? defaults.HasPrivateMembers,
+            HasStaticMembers = engine.FindSwitch("IncludeStatic") ?? defaults.HasStaticMembers
+        };
     }
 
     /// <summary>

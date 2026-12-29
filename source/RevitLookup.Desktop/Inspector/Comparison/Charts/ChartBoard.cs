@@ -248,7 +248,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         {
             return new ChartContent
             {
-                Bars = [..parameters.Take(barCount).Select(item => new ChartBar { Name = item.Member.Name, Value = item.Values.ObjectCount, Open = isNewWindow => step.Filter(item.Member, item.Values, isNewWindow) })],
+                Bars = [..parameters.Take(barCount).Select(item => new ChartBar { Name = item.Member.Name, Value = item.Values.ObjectCount, Open = step.CreateFilter(item.Member, item.Values) })],
                 Maximum = step.Comparison.ReadCount,
                 Format = ChartMeasure.ObjectCount.CreateFormat(decimalDigitCount: null)
             };

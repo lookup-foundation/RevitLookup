@@ -60,7 +60,7 @@ internal sealed class CliExecutableTests
         // Arrange
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.StartAsync(table.RevitVersion, cancellationToken);
+        await using var agent = await TestAgent.StartAsync(new Dictionary<string, string?> { [RevitVersions.Variable] = table.RevitVersion }, cancellationToken);
 
         // Act
         var change = await agent.CallForTextsAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-12" } }""", cancellationToken);
@@ -80,7 +80,7 @@ internal sealed class CliExecutableTests
         // Arrange
         var startInfo = new ProcessStartInfo(CliExecutable.Path, ["mcp"])
         {
-            Environment = { [InstalledRevit.VersionVariable] = "2027-closed" },
+            Environment = { [RevitVersions.Variable] = "2027-closed" },
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true

@@ -30,6 +30,11 @@ public sealed record MemberFilter
     public bool IncludePrivateMembers { get; init; }
 
     /// <summary>
+    ///     Gets a value indicating whether the list contains the members of <see cref="object" />.
+    /// </summary>
+    public bool IncludeRootMembers { get; init; }
+
+    /// <summary>
     ///     Gets a value indicating whether the list contains static members.
     /// </summary>
     public bool IncludeStaticMembers { get; init; }

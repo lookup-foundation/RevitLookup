@@ -19,6 +19,7 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows.Placement;
@@ -32,27 +33,22 @@ namespace RevitLookup.Desktop.Settings.Transfer;
 /// <param name="session">The session with the version of Revit.</param>
 /// <param name="logger">The logger of the source and the failures.</param>
 /// <remarks>
-///     The settings come from the first source that exists:
-///     <list type="number">
-///         <item>
-///             <description>The settings of RevitLookup with WPF windows for the same version.</description>
-///         </item>
-///         <item>
-///             <description>The settings for the newest earlier version.</description>
-///         </item>
-///         <item>
-///             <description>The settings of RevitLookup with WPF windows for the newest earlier version.</description>
-///         </item>
-///         <item>
-///             <description>The defaults.</description>
-///         </item>
-///     </list>
+///     The settings come from this window for another version of Revit. If no version has them, they come from RevitLookup with WPF windows for any version.
+///     The source with the latest change precedes the other ones. If two times are equal, the later version of Revit is the source.
+///     The time of a change is the latest write time of the files with the general settings, the looks of the shapes, and the filter of the members.
+///     If one of these files is damaged, the source with the next latest change follows. If each source has a damaged file, the readable values of the first source and the defaults apply.
 ///     A version with the file <see cref="GeneralSettings.FileName" /> has its settings. The transfer writes this file last, also with the defaults, and never changes the files of a source.
 /// </remarks>
 internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSession session, ILogger<SettingsTransfer> logger) : IHostedService
 {
-    private const string WpfApplicationFileName = "Application.json";
-    private const string WpfVisualizationFileName = "Visualization.json";
+    private static readonly string[] WpfFileNames = [WpfSettingsFile.ApplicationFileName, WpfSettingsFile.EngineFileName, WpfSettingsFile.VisualizationFileName];
+
+    private static readonly Dictionary<string, JsonTypeInfo> TypeInfos = new()
+    {
+        [GeneralSettings.FileName] = SettingsJsonContext.Default.GeneralSettings,
+        [GeometrySettings.FileName] = SettingsJsonContext.Default.GeometrySettings,
+        [MemberListSettings.FileName] = SettingsJsonContext.Default.MemberListSettings
+    };
 
     /// <inheritdoc />
     /// <remarks>If the file system refuses the transfer, the window starts with the defaults. The next start repeats the transfer.</remarks>
@@ -84,100 +80,139 @@ internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSess
             return;
         }
 
-        var wpfPath = ProductFolders.GetSettingsPath(folders.WpfPath, session.RevitVersion);
-        if (HasWpfSettings(wpfPath))
+        var content = ReadLatestContent();
+        if (content is not null)
         {
-            Convert(wpfPath, targetPath);
+            LogTransfer(logger, session.RevitVersion, content.SourcePath);
         }
-        else if (FindEarlierSettings(folders.RoamingPath, HasSettings) is { } earlierPath)
+
+        Write(targetPath, content?.Files ?? new Dictionary<string, JsonObject>());
+    }
+
+    private SettingsContent? ReadLatestContent()
+    {
+        SettingsContent? damagedContent = null;
+        foreach (var source in FindSources())
         {
-            Copy(earlierPath, targetPath);
+            var content = source.IsWpf ? Convert(source.FolderPath) : Copy(source.FolderPath);
+            if (!content.IsDamaged)
+            {
+                return content;
+            }
+
+            damagedContent ??= content;
         }
-        else if (FindEarlierSettings(folders.WpfPath, HasWpfSettings) is { } earlierWpfPath)
+
+        return damagedContent;
+    }
+
+    private static bool HasSettings(string folderPath)
+    {
+        return File.Exists(Path.Combine(folderPath, GeneralSettings.FileName));
+    }
+
+    private static bool HasWpfSettings(string folderPath)
+    {
+        return WpfFileNames.Any(fileName => File.Exists(Path.Combine(folderPath, fileName)));
+    }
+
+    private IEnumerable<SettingsSource> FindSources()
+    {
+        var sources = FindFolders(folders.RoamingPath)
+            .Where(static folder => HasSettings(folder.Path))
+            .Select(static folder => new SettingsSource(folder.Path, folder.RevitVersion, IsWpf: false, GetChangeTime(folder.Path, TypeInfos.Keys)));
+
+        var wpfSources = FindFolders(folders.WpfPath)
+            .Where(static folder => HasWpfSettings(folder.Path))
+            .Select(static folder => new SettingsSource(folder.Path, folder.RevitVersion, IsWpf: true, GetChangeTime(folder.Path, WpfFileNames)));
+
+        // RevitLookup with WPF windows writes its files each time Revit closes, also without a change
+        return sources
+            .Concat(wpfSources)
+            .OrderBy(static source => source.IsWpf)
+            .ThenByDescending(static source => source.ChangeTime)
+            .ThenByDescending(static source => source.RevitVersion);
+    }
+
+    private static IEnumerable<(string Path, int RevitVersion)> FindFolders(string rootPath)
+    {
+        if (!Directory.Exists(rootPath))
         {
-            Convert(earlierWpfPath, targetPath);
+            yield break;
         }
-        else
+
+        foreach (var versionPath in Directory.EnumerateDirectories(rootPath))
         {
-            Create(targetPath, GeneralSettings.FileName, new GeneralSettings(), SettingsJsonContext.Default.GeneralSettings);
+            var name = Path.GetFileName(versionPath);
+            if (int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out var version))
+            {
+                yield return (ProductFolders.GetSettingsPath(rootPath, name), version);
+            }
         }
     }
 
-    private static bool HasSettings(string path)
+    private static DateTime GetChangeTime(string folderPath, IEnumerable<string> fileNames)
     {
-        return File.Exists(Path.Combine(path, GeneralSettings.FileName));
+        // The time of a missing file is in the year 1601
+        return fileNames.Max(fileName => File.GetLastWriteTimeUtc(Path.Combine(folderPath, fileName)));
     }
 
-    private static bool HasWpfSettings(string path)
+    private SettingsContent Convert(string folderPath)
     {
-        return File.Exists(Path.Combine(path, WpfApplicationFileName)) || File.Exists(Path.Combine(path, WpfVisualizationFileName));
-    }
-
-    private string? FindEarlierSettings(string rootPath, Func<string, bool> hasSettings)
-    {
-        if (!Directory.Exists(rootPath) || ParseVersion(session.RevitVersion) is not { } currentVersion)
-        {
-            return null;
-        }
-
-        return Directory.EnumerateDirectories(rootPath)
-            .Select(static path => ParseVersion(Path.GetFileName(path)))
-            .Where(version => version < currentVersion)
-            .OrderDescending()
-            .Select(version => ProductFolders.GetSettingsPath(rootPath, version!.Value.ToString(CultureInfo.InvariantCulture)))
-            .FirstOrDefault(hasSettings);
-    }
-
-    private static int? ParseVersion(string name)
-    {
-        return int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out var version) ? version : null;
-    }
-
-    private void Convert(string sourcePath, string targetPath)
-    {
-        LogTransfer(logger, session.RevitVersion, sourcePath);
-
-        var application = WpfSettingsFile.Read(Path.Combine(sourcePath, WpfApplicationFileName), logger);
-        var visualization = WpfSettingsFile.Read(Path.Combine(sourcePath, WpfVisualizationFileName), logger);
+        var application = WpfSettingsFile.Read(Path.Combine(folderPath, WpfSettingsFile.ApplicationFileName), logger);
+        var engine = WpfSettingsFile.Read(Path.Combine(folderPath, WpfSettingsFile.EngineFileName), logger);
+        var visualization = WpfSettingsFile.Read(Path.Combine(folderPath, WpfSettingsFile.VisualizationFileName), logger);
         var generalSettings = WpfSettingsConverter.ConvertGeneral(application);
+
+        var files = new Dictionary<string, JsonObject>
+        {
+            [GeneralSettings.FileName] = Serialize(generalSettings, SettingsJsonContext.Default.GeneralSettings),
+            [GeometrySettings.FileName] = Serialize(WpfSettingsConverter.ConvertGeometry(visualization), SettingsJsonContext.Default.GeometrySettings),
+            [MemberListSettings.FileName] = Serialize(WpfSettingsConverter.ConvertMemberList(engine), SettingsJsonContext.Default.MemberListSettings)
+        };
 
         if (generalSettings.IsWindowSizeRemembered && WpfSettingsConverter.ConvertPlacement(application) is { } placement)
         {
-            Create(targetPath, WindowPlacement.FileName, placement, SettingsJsonContext.Default.WindowPlacement);
+            files[WindowPlacement.FileName] = Serialize(placement, SettingsJsonContext.Default.WindowPlacement);
         }
 
-        Create(targetPath, GeometrySettings.FileName, WpfSettingsConverter.ConvertGeometry(visualization), SettingsJsonContext.Default.GeometrySettings);
-        Create(targetPath, GeneralSettings.FileName, generalSettings, SettingsJsonContext.Default.GeneralSettings);
+        return new SettingsContent(folderPath, files, application.IsDamaged || engine.IsDamaged || visualization.IsDamaged);
     }
 
-    private void Copy(string sourcePath, string targetPath)
+    private SettingsContent Copy(string folderPath)
     {
-        LogTransfer(logger, session.RevitVersion, sourcePath);
+        var files = new Dictionary<string, JsonObject>();
+        var isDamaged = false;
 
-        foreach (var filePath in Directory.EnumerateFiles(sourcePath, "*.json"))
+        foreach (var filePath in Directory.EnumerateFiles(folderPath, "*.json"))
         {
             var fileName = Path.GetFileName(filePath);
-            if (fileName is not GeneralSettings.FileName && ReadFields(filePath) is { } fields)
+            var typeInfo = TypeInfos.GetValueOrDefault(fileName);
+
+            if (ReadFields(filePath, typeInfo) is { } fields)
             {
-                Create(targetPath, fileName, fields);
+                files[fileName] = fields;
+            }
+            else if (typeInfo is not null)
+            {
+                isDamaged = true;
             }
         }
 
-        if (ReadFields(Path.Combine(sourcePath, GeneralSettings.FileName)) is { } generalFields)
-        {
-            Create(targetPath, GeneralSettings.FileName, generalFields);
-        }
-        else
-        {
-            Create(targetPath, GeneralSettings.FileName, new GeneralSettings(), SettingsJsonContext.Default.GeneralSettings);
-        }
+        return new SettingsContent(folderPath, files, isDamaged);
     }
 
-    private JsonObject? ReadFields(string filePath)
+    private JsonObject? ReadFields(string filePath, JsonTypeInfo? typeInfo)
     {
         try
         {
-            return JsonObjectFile.Read(filePath);
+            var fields = JsonObjectFile.Read(filePath);
+            if (typeInfo is not null)
+            {
+                _ = fields.Deserialize(typeInfo);
+            }
+
+            return fields;
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -187,9 +222,22 @@ internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSess
         }
     }
 
-    private static void Create<TSettings>(string folderPath, string fileName, TSettings settings, JsonTypeInfo<TSettings> typeInfo)
+    private static void Write(string targetPath, IReadOnlyDictionary<string, JsonObject> files)
     {
-        Create(folderPath, fileName, JsonSerializer.SerializeToNode(settings, typeInfo)!.AsObject());
+        foreach (var (fileName, fields) in files)
+        {
+            if (fileName is not GeneralSettings.FileName)
+            {
+                Create(targetPath, fileName, fields);
+            }
+        }
+
+        Create(targetPath, GeneralSettings.FileName, files.GetValueOrDefault(GeneralSettings.FileName) ?? Serialize(new GeneralSettings(), SettingsJsonContext.Default.GeneralSettings));
+    }
+
+    private static JsonObject Serialize<TSettings>(TSettings settings, JsonTypeInfo<TSettings> typeInfo)
+    {
+        return JsonSerializer.SerializeToNode(settings, typeInfo)!.AsObject();
     }
 
     private static void Create(string folderPath, string fileName, JsonObject fields)
@@ -211,6 +259,23 @@ internal sealed partial class SettingsTransfer(ProductFolders folders, RevitSess
     [LoggerMessage(LogLevel.Warning, "Settings of Revit {RevitVersion} could not be created; the next start repeats the transfer")]
     private static partial void LogTransferFailed(ILogger logger, Exception exception, string revitVersion);
 
-    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be copied; the defaults replace them")]
+    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be copied")]
     private static partial void LogCopyFailed(ILogger logger, Exception exception, string filePath);
+
+    /// <summary>
+    ///     Represents a folder with the settings of one version of Revit.
+    /// </summary>
+    /// <param name="FolderPath">The path of the folder.</param>
+    /// <param name="RevitVersion">The year in the name of the version.</param>
+    /// <param name="IsWpf">A value indicating whether the folder belongs to RevitLookup with WPF windows.</param>
+    /// <param name="ChangeTime">The time of the last change in UTC.</param>
+    private sealed record SettingsSource(string FolderPath, int RevitVersion, bool IsWpf, DateTime ChangeTime);
+
+    /// <summary>
+    ///     Represents the files that the transfer creates from a source.
+    /// </summary>
+    /// <param name="SourcePath">The path of the source.</param>
+    /// <param name="Files">The content of the files by their names.</param>
+    /// <param name="IsDamaged">A value indicating whether a file that determines the time of a change could not be read completely.</param>
+    private sealed record SettingsContent(string SourcePath, IReadOnlyDictionary<string, JsonObject> Files, bool IsDamaged);
 }

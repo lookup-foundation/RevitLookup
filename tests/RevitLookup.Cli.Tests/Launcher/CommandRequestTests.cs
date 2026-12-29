@@ -42,7 +42,7 @@ internal sealed class CommandRequestTests
     public async Task Read_Session_EqualsSessionOfProgram(params string[] arguments)
     {
         // Arrange
-        var program = CommandLine.CreateRootCommand(new RevitConnector("2027")).Parse(arguments);
+        var program = CommandLine.CreateRootCommand(new RevitConnector(["2027"], TimeProvider.System)).Parse(arguments);
 
         // Act
         var request = CommandRequest.Read(arguments);
@@ -55,7 +55,7 @@ internal sealed class CommandRequestTests
     public async Task Read_CommandsOfProgram_WithSessionRequireRevit()
     {
         // Arrange
-        var commands = CommandLine.CreateRootCommand(new RevitConnector("2027")).Subcommands;
+        var commands = CommandLine.CreateRootCommand(new RevitConnector(["2027"], TimeProvider.System)).Subcommands;
 
         // Act
         var modelCommands = commands.Where(static command => CommandRequest.Read([command.Name]).Kind is CommandKind.Model);

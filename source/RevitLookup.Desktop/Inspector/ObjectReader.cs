@@ -55,6 +55,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     {
         IncludeFields = true,
         IncludePrivateMembers = true,
+        IncludeRootMembers = true,
         IncludeStaticMembers = true,
         IncludeUnsupported = true
     };
@@ -218,15 +219,19 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     ///     Reads the members of several objects for a comparison of their values.
     /// </summary>
     /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="memberPaths">The paths of the members, or <see langword="null" /> for the public members that Revit calls itself.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the members of each object. The members of the last objects have no values if Revit reads the first ones longer than <see cref="PortionTime" />.
     /// </returns>
     /// <remarks>The window releases the objects of the values at once, because a comparison contains only their texts.</remarks>
-    public Task<IReadOnlyList<InspectedMembers>> CompareAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<InspectedMembers>> CompareAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken)
     {
-        return CompareAsync(objectIds, memberPaths: null, cancellationToken);
+        var objects = await ReadAsync(objectIds, memberPaths, cancellationToken);
+        openObjects.Release(GetValueIds(objects));
+
+        return objects;
     }
 
     /// <summary>
@@ -435,14 +440,6 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     private static IEnumerable<InspectedMembers> SelectRead(IReadOnlyList<InspectedMembers> objects)
     {
         return objects.TakeWhile(item => item.Members.All(member => member.State is not MemberState.Pending));
-    }
-
-    private async Task<IReadOnlyList<InspectedMembers>> CompareAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken)
-    {
-        var objects = await ReadAsync(objectIds, memberPaths, cancellationToken);
-        openObjects.Release(GetValueIds(objects));
-
-        return objects;
     }
 
     private async Task<IReadOnlyList<InspectedMembers>> ReadAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken)

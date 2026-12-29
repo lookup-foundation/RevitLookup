@@ -21,9 +21,11 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Calls;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Calls;
@@ -139,6 +141,96 @@ internal sealed class MemberCallTests
         // Assert
         await Assert.That(placeholder).IsEqualTo("1001, 1002");
         await Assert.That(member.Member.State).IsEqualTo(MemberState.Evaluated);
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(20)]
+    public async Task Evaluate_DocumentWithSameName_SendsIdentifier(int delayMilliseconds, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.Addin.Revit.IsNewProjectOpen = true;
+        var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
+        var session = desktop.GetService<RevitSession>();
+        session.Update(session.State with { Documents = [..session.State.Documents.Select(static document => document with { Name = "Project1" })] });
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(delayMilliseconds);
+        var member = await SelectAsync(window, "IsValidTargetAttachment", cancellationToken);
+        var field = window.Details.FindVisible<ComboBox>().Single();
+        var names = field.Items.Cast<string>().ToArray();
+        var selectedName = field.SelectedItem;
+
+        // Act
+        field.SelectedItem = names[1];
+        member.Call!.Arguments[1].Text = "1001";
+        window.Click(FindButton(window));
+        await window.WaitAsync(() => member is { IsPending: false, RequiresArguments: false }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(names).IsEquivalentTo(["Project1", "Project1 (2)"], CollectionOrdering.Matching);
+            await Assert.That(selectedName).IsEqualTo("Project1");
+            await Assert.That(member.Call.Arguments[0].Argument).IsEqualTo(desktop.Addin.Revit.Session.NewProject!.Id);
+            await Assert.That(member.Member.State).IsEqualTo(MemberState.Evaluated);
+        }
+    }
+
+    [Test]
+    public async Task CloseDocument_OpenPane_RemovesDocumentFromField(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
+        await SelectAsync(window, "IsValidTargetAttachment", cancellationToken);
+        var field = window.Details.FindVisible<ComboBox>().Single();
+        var name = field.SelectedItem;
+
+        // Act
+        desktop.Addin.Revit.IsNewProjectOpen = true;
+        await window.WaitAsync(() => field.ItemCount == 2, cancellationToken);
+        var nameAfterOpening = field.SelectedItem;
+        field.SelectedIndex = 1;
+        desktop.Addin.Revit.IsNewProjectOpen = false;
+        await window.WaitAsync(() => field.ItemCount == 1, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(name).IsEqualTo(desktop.Addin.Revit.Session.Document!.Name);
+            await Assert.That(nameAfterOpening).IsEqualTo(name);
+            await Assert.That(field.SelectedItem).IsEqualTo(name);
+        }
+    }
+
+    [Test]
+    [Arguments("999", 0)]
+    [Arguments("999", 20)]
+    [Arguments("wall", 0)]
+    public async Task Evaluate_MissingElement_ShowsReasonBelowField(string text, int delayMilliseconds, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.Document!.GetElements("Levels")[0], cancellationToken);
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(delayMilliseconds);
+        var member = await SelectAsync(window, "CanBeVisibleInView", cancellationToken);
+        window.Press(PhysicalKey.Enter);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Act
+        window.KeyTextInput(text == "wall" ? $"{desktop.Walls[1].Id}" : text);
+        window.Press(PhysicalKey.Enter);
+        await window.WaitAsync(() => member.Call!.Arguments[0].HasErrors, cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.DetailsTexts).Contains($"The document doesn't contain an object of the class View with the ID {member.Call!.Arguments[0].Text}.");
+            await Assert.That(window.Details.FindVisible<TextBox>().Single().IsFocused).IsTrue();
+            await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
+            await Assert.That((member.IsPending, member.RequiresArguments)).IsEqualTo((false, true));
+        }
     }
 
     [Test]

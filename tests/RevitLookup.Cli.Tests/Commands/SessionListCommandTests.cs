@@ -85,7 +85,7 @@ internal sealed class SessionListCommandTests
     public async Task SessionList_ClosedRevit_PrintsMessage(CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync("2027-closed", ["session", "list"], cancellationToken);
+        var result = await TestTable.RunAsync(["2027-closed"], ["session", "list"], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", $"Revit 2027-closed is closed. Open Revit and repeat the command.{Environment.NewLine}"));
@@ -95,7 +95,7 @@ internal sealed class SessionListCommandTests
     public async Task SessionList_JsonWithoutFields_ListsFields(CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync("2027-closed", ["session", "list", "--json"], cancellationToken);
+        var result = await TestTable.RunAsync(["2027-closed"], ["session", "list", "--json"], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, string.Join(Environment.NewLine, "id", "revitVersion", "documents", ""), Error: ""));

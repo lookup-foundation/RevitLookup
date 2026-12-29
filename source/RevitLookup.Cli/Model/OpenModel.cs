@@ -43,6 +43,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
     ///     A task that represents the asynchronous read operation.
     ///     The task result contains the processes, or the message about a closed Revit.
     /// </returns>
+    /// <exception cref="CommandException">No version returned an open Revit, and the request to at least one version failed.</exception>
     public async Task<ModelResponse> ListSessionsAsync(IReadOnlyList<string>? fields, CancellationToken cancellationToken)
     {
         if (fields is [])
@@ -50,11 +51,11 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
             return new ModelResponse($"{string.Join(Environment.NewLine, SessionFields.Names)}{Environment.NewLine}", []);
         }
 
-        var sessions = await connector.GetSessionsAsync(cancellationToken);
+        var (sessions, failures) = await GetSessionsAsync(cancellationToken);
         var table = sessions.Count > 0 ? FormatSessions(sessions) : "";
         var text = fields is null ? table : $"{SessionFields.Format(sessions, fields)}{Environment.NewLine}";
 
-        return new ModelResponse(text, sessions.Count > 0 ? [] : [connector.ClosedMessage]);
+        return new ModelResponse(text, sessions.Count > 0 ? [..failures.Values] : [connector.ClosedMessage]);
     }
 
     /// <summary>
@@ -212,7 +213,13 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
 
     private async Task<ConnectedRevit> ConnectAsync(ModelSelection selection, CancellationToken cancellationToken)
     {
-        var client = await connector.ConnectAsync(sessions => SelectSession(sessions, selection.Session), cancellationToken);
+        var (sessions, failures) = await GetSessionsAsync(cancellationToken);
+        if (sessions.Count == 0)
+        {
+            throw new CommandException(connector.ClosedMessage);
+        }
+
+        var client = await connector.ConnectAsync(SelectSession(sessions, failures, selection.Session), cancellationToken);
 
         try
         {
@@ -232,7 +239,18 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         return TextTable.Format(["ID", "REVIT", "DOCUMENTS"], sessions.Select(static session => new[] { $"{session.ProcessId}", session.RevitVersion, string.Join(", ", session.Documents.Select(static document => document.Name)) }), style.HasAlignedColumns);
     }
 
-    private OpenSession SelectSession(IReadOnlyList<OpenSession> sessions, string? id)
+    private async Task<(IReadOnlyList<OpenSession> Sessions, IReadOnlyDictionary<string, string> Failures)> GetSessionsAsync(CancellationToken cancellationToken)
+    {
+        var versions = await connector.GetSessionsAsync(cancellationToken);
+        var sessions = versions.SelectMany(static version => version.Sessions).ToArray();
+        var failures = versions
+            .Where(static version => version.Failure is not null)
+            .ToDictionary(static version => version.RevitVersion, version => $"Revit {version.RevitVersion}: {ErrorMessage.Create(version.Failure!, style)}");
+
+        return sessions.Length == 0 && failures.Count > 0 ? throw new CommandException(string.Join(Environment.NewLine, failures.Values)) : (sessions, failures);
+    }
+
+    private OpenSession SelectSession(IReadOnlyList<OpenSession> sessions, IReadOnlyDictionary<string, string> failures, string? id)
     {
         if (id is null)
         {
@@ -248,6 +266,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
         return sessions.Where(openSession => openSession.RevitVersion == id).ToArray() switch
         {
             [var onlySession] => onlySession,
+            [] when failures.TryGetValue(id, out var failure) => throw new CommandException(failure),
             [] => throw new CommandException($"{FormatSessions(sessions)}{Environment.NewLine}The session '{id}' is closed. Select an open one with {style.Session}."),
             _ => throw new CommandException($"{FormatSessions(sessions)}{Environment.NewLine}Several sessions of Revit {id} are open. Select one with {style.Session}.")
         };

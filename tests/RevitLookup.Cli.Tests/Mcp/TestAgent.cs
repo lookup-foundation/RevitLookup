@@ -53,18 +53,33 @@ internal sealed class TestAgent : IAsyncDisposable
     /// <summary>
     ///     Connects to a server in the process of the test.
     /// </summary>
-    /// <param name="revitVersion">The version of Revit, or <see langword="null" /> if the program has no add-in.</param>
+    /// <param name="revitVersion">The version to which the server is limited.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous connect operation.
     ///     The task result contains the client.
     /// </returns>
-    public static async Task<TestAgent> ConnectAsync(string? revitVersion, CancellationToken cancellationToken)
+    public static Task<TestAgent> ConnectAsync(string revitVersion, CancellationToken cancellationToken)
+    {
+        return ConnectAsync([revitVersion], TimeProvider.System, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Connects to a server in the process of the test.
+    /// </summary>
+    /// <param name="revitVersions">The versions to which the server is limited.</param>
+    /// <param name="timeProvider">The clock of the time limit for a background process.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous connect operation.
+    ///     The task result contains the client.
+    /// </returns>
+    public static async Task<TestAgent> ConnectAsync(IReadOnlyList<string> revitVersions, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         var requests = new Pipe();
         var responses = new Pipe();
         var transport = new StreamServerTransport(requests.Reader.AsStream(), responses.Writer.AsStream());
-        var server = ModelServer.RunAsync(transport, new RevitConnector(revitVersion), CancellationToken.None);
+        var server = ModelServer.RunAsync(transport, new RevitConnector(revitVersions, timeProvider), CancellationToken.None);
         var client = await McpClient.CreateAsync(new StreamClientTransport(requests.Writer.AsStream(), responses.Reader.AsStream()), cancellationToken: cancellationToken);
 
         return new TestAgent(client, async () =>
@@ -77,19 +92,20 @@ internal sealed class TestAgent : IAsyncDisposable
     /// <summary>
     ///     Starts the executable and connects to its standard input and output.
     /// </summary>
-    /// <param name="revitVersion">The version of Revit.</param>
+    /// <param name="variables">The environment variables of the executable.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="executablePath">The path of the executable, or <see langword="null" /> for the command line.</param>
     /// <returns>
     ///     A task that represents the asynchronous connect operation.
     ///     The task result contains the client.
     /// </returns>
-    public static async Task<TestAgent> StartAsync(string revitVersion, CancellationToken cancellationToken)
+    public static async Task<TestAgent> StartAsync(Dictionary<string, string?> variables, CancellationToken cancellationToken, string? executablePath = null)
     {
         var transport = new StdioClientTransport(new StdioClientTransportOptions
         {
-            Command = CliExecutable.Path,
+            Command = executablePath ?? CliExecutable.Path,
             Arguments = ["mcp"],
-            EnvironmentVariables = new Dictionary<string, string?> { [InstalledRevit.VersionVariable] = revitVersion }
+            EnvironmentVariables = variables
         });
 
         return new TestAgent(await McpClient.CreateAsync(transport, cancellationToken: cancellationToken), static () => Task.CompletedTask);

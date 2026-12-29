@@ -16,6 +16,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 
 namespace RevitLookup.Playground.Revit.RevitApi;
 
@@ -60,16 +61,27 @@ internal sealed partial class ArgumentTypes(ApiCatalog catalog)
     /// <param name="parameter">The parameter.</param>
     /// <param name="text">The text.</param>
     /// <param name="document">The document of the object, or <see langword="null" />.</param>
+    /// <param name="session">The session with the open documents.</param>
     /// <returns><see langword="true" /> if the parameter accepts the text; otherwise, <see langword="false" />.</returns>
-    public bool Accepts(ApiParameter parameter, string text, SampleDocument? document)
+    public bool Accepts(ApiParameter parameter, string text, SampleDocument? document, SampleSession session)
     {
         return parameter.Type switch
         {
             _ when text == parameter.DefaultValue => true,
-            DocumentType => text is NullText || (text.Length == 0 ? document is not null : document?.Host.FindDocument(text) is not null),
+            DocumentType => text is NullText || (text.Length == 0 ? document is not null : session.FindDocument(text) is not null),
             _ when FindItemType(parameter.Type) is { } itemType => text is NullText || SplitItems(text).All(item => AcceptsItem(itemType, item, document)),
             _ => AcceptsItem(parameter.Type, text, document)
         };
+    }
+
+    /// <summary>
+    ///     Determines whether the text of a parameter identifies a document or an element.
+    /// </summary>
+    /// <param name="parameter">The parameter.</param>
+    /// <returns><see langword="true" /> if Revit has no object for a text that the parameter doesn't accept; otherwise, <see langword="false" />.</returns>
+    public bool IsReference(ApiParameter parameter)
+    {
+        return parameter.Type is DocumentType || IsElement(FindItemType(parameter.Type) ?? parameter.Type, ElementType);
     }
 
     /// <summary>

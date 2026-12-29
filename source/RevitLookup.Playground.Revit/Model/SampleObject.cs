@@ -85,6 +85,11 @@ internal class SampleObject(string type, string name)
     public ApiType? Definition { get; init; }
 
     /// <summary>
+    ///     Gets or initializes a value indicating whether the object is the class itself, which has only static members.
+    /// </summary>
+    public bool IsClass { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the function that returns the value of a member, or <see langword="null" /> for a member without a specific value.
     /// </summary>
     public Func<string, SampleValue?>? Values { get; init; }

@@ -242,6 +242,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     public override void Arrange()
     {
+        ReadRootMembers();
         UpdatePins();
 
         var members = GetListedMembers();
@@ -391,18 +392,8 @@ internal sealed partial class ComparisonStep : InspectorStep
             return;
         }
 
-        // A canceled reading remains canceled, and the table reads its visible objects without the queue
-        _reader.Stop();
-        ReadQueue([.._queue.Union(_rows.Where(static row => !row.IsUnread))]);
-        MarkValuesUnread();
         _hasOutdatedQuantities = IsLoaded;
-
-        if (State is StepState.Open or StepState.Preparing)
-        {
-            _updates.Start();
-            ReadVisibleRows();
-            UpdateStatus();
-        }
+        ReadValuesAgain();
     }
 
     /// <summary>
@@ -547,6 +538,17 @@ internal sealed partial class ComparisonStep : InspectorStep
     public void Filter(ComparedRow member, ValueGroup values, bool isNewWindow)
     {
         Filter(member, Comparison, values, isNewWindow);
+    }
+
+    /// <summary>
+    ///     Creates the function that opens the objects with one of several values.
+    /// </summary>
+    /// <param name="member">The member with the values.</param>
+    /// <param name="values">The values.</param>
+    /// <returns>The function, or <see langword="null" /> if every object of the set has one of the values. The argument is <see langword="true" /> for a new window.</returns>
+    public Action<bool>? CreateFilter(ComparedRow member, ValueGroup values)
+    {
+        return values.ObjectCount < Comparison.ObjectCount ? isNewWindow => Filter(member, values, isNewWindow) : null;
     }
 
     /// <summary>
@@ -711,14 +713,44 @@ internal sealed partial class ComparisonStep : InspectorStep
         }
     }
 
+    // The filter excludes the members without a request, and a comparison without them requires one reading
+    private void ReadRootMembers()
+    {
+        if (HasRootMembers && !_reader.Comparison.HasRootMembers && _rows.Length > 0 && Failure is null)
+        {
+            RemoveTargetValues();
+            ReadValuesAgain();
+        }
+    }
+
+    private void ReadValuesAgain()
+    {
+        // A canceled reading remains canceled, and the table reads its visible objects without the queue
+        _reader.Stop();
+        ReadQueue([.._queue.Union(_rows.Where(static row => !row.IsUnread))]);
+        MarkValuesUnread();
+
+        if (State is StepState.Open or StepState.Preparing)
+        {
+            _updates.Start();
+            ReadVisibleRows();
+            UpdateStatus();
+        }
+    }
+
     private void MarkValuesUnread()
     {
-        _reader.Comparison = new ObjectComparison(_rows.Length);
+        _reader.Comparison = CreateComparison();
 
         foreach (var row in _rows)
         {
             row.MarkUnread();
         }
+    }
+
+    private ObjectComparison CreateComparison()
+    {
+        return new ObjectComparison(_rows.Length) { HasRootMembers = HasRootMembers };
     }
 
     // The next window reads the current values
@@ -751,7 +783,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         var previousRows = _rows.Length == objectIds.Count ? _rows : [];
         _rows = objectIds.Select((objectId, index) => new ItemRow(index, objectId, index < previousRows.Length ? previousRows[index].Content : null, Open)).ToArray();
-        _reader.Comparison = comparison ?? new ObjectComparison(_rows.Length);
+        _reader.Comparison = comparison ?? CreateComparison();
 
         foreach (var row in _rows)
         {
@@ -1005,6 +1037,8 @@ internal sealed partial class ComparisonStep : InspectorStep
     }
 
     private IReadOnlySet<MemberKey>? Parameters => (Target as SelectionTarget)?.Parameters;
+
+    private bool HasRootMembers => HasKinds && _options.HasRootMembers;
 
     private MemberKindFilter SelectedKind => HasKinds ? _options.SelectedKind : MemberKindFilter.OnlyParameters;
 

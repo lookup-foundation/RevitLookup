@@ -38,7 +38,7 @@ internal static class InspectorRegistration
         public IServiceCollection AddInspector()
         {
             services.AddSettingsFile("PinnedMembers.json", SettingsJsonContext.Default.PinnedMembers);
-            services.AddSettingsFile("MemberList.json", SettingsJsonContext.Default.MemberListSettings);
+            services.AddSettingsFile(MemberListSettings.FileName, SettingsJsonContext.Default.MemberListSettings);
             services.AddSettingsFile("Comparison.json", SettingsJsonContext.Default.ComparisonSettings);
             services.AddSettingsFile("Details.json", SettingsJsonContext.Default.DetailsSettings);
             services.AddSingleton<MemberTimes>();

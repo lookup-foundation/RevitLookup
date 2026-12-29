@@ -33,6 +33,7 @@ internal sealed class EmulatedInspectionTests
 {
     private const string Wall = "875211";
     private const string Door = "350211";
+    private const string Level = "525211";
     private const string Room = "675211";
 
     [Test]
@@ -222,11 +223,72 @@ internal sealed class EmulatedInspectionTests
             await Assert.That(unsupportedMembers.Any(static member => member is { Name: "Dispose", State: MemberState.Disabled })).IsTrue();
             await Assert.That(unsupportedMembers.Any(static member => member.State is MemberState.ArgumentsRequired)).IsTrue();
             await Assert.That(staticMembers.Any(static member => member.Attributes?.Contains(MemberAttribute.Static) is true)).IsTrue();
+            await Assert.That(staticMembers.Any(static member => member.DeclaringType == "System.Object")).IsFalse();
         }
 
         async Task<IReadOnlyList<InspectedMember>> GetMembersAsync(MemberFilter filter)
         {
             return (await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = filter }, cancellationToken)).Members;
+        }
+    }
+
+    [Test]
+    [Arguments(Wall, "Autodesk.Revit.DB.Element")]
+    [Arguments($"{Wall}.Category", "Autodesk.Revit.DB.APIObject")]
+    public async Task GetMembers_RootMembers_PrecedeBaseClasses(string path, string expectedBaseClass, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var openObject = await connection.OpenAsync(path, cancellationToken);
+
+        // Act
+        var rootMembers = await GetMembersAsync(new MemberFilter { IncludeRootMembers = true });
+        var allMembers = await GetMembersAsync(new MemberFilter { IncludeRootMembers = true, IncludeStaticMembers = true, IncludeUnsupported = true });
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(rootMembers.Select(static member => member.DeclaringType).Distinct().Take(2)).IsEquivalentTo(["System.Object", expectedBaseClass], CollectionOrdering.Matching);
+            await Assert.That(GetRootNames(rootMembers)).IsEquivalentTo(["GetType", "ToString", "GetHashCode"]);
+            await Assert.That(GetRootNames(allMembers)).IsEquivalentTo(["GetType", "ToString", "Equals", "Equals", "ReferenceEquals", "GetHashCode"]);
+            await Assert.That(openObject.BaseTypes).DoesNotContain("System.Object");
+        }
+
+        return;
+
+        static IEnumerable<string> GetRootNames(IReadOnlyList<InspectedMember> members)
+        {
+            return members.Where(static member => member.DeclaringType == "System.Object").Select(static member => member.Name);
+        }
+
+        async Task<IReadOnlyList<InspectedMember>> GetMembersAsync(MemberFilter filter)
+        {
+            return (await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = openObject.ObjectId, Filter = filter }, cancellationToken)).Members;
+        }
+    }
+
+    [Test]
+    public async Task Read_RootMembers_ReturnsValuesOfObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var walls = connection.Addin.Revit.Session.Document!.Walls;
+        var wall = await connection.OpenAsync($"{walls[0].Id}", cancellationToken);
+        var otherWall = await connection.OpenAsync($"{walls[1].Id}", cancellationToken);
+
+        // Act
+        var members = await connection.ReadAsync(wall.ObjectId, cancellationToken, "ToString()", "GetHashCode()", "GetType()");
+        var otherMembers = await connection.ReadAsync(otherWall.ObjectId, cancellationToken, "GetHashCode()");
+        var type = await connection.OpenAsync($"{wall.Path}.GetType()", cancellationToken);
+        var typeMembers = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = type.ObjectId, Filter = new MemberFilter { IncludeUnsupported = true } }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(members[0].Value).IsEqualTo(new TextValue { Text = "Autodesk.Revit.DB.Wall" });
+            await Assert.That(members[1].Value).IsNotEqualTo(otherMembers[0].Value);
+            await Assert.That((members[2].Value as ObjectValue)?.Text).IsEqualTo("Wall");
+            await Assert.That(typeMembers.Members).IsNotEmpty().And.All(static member => member.Attributes!.Contains(MemberAttribute.Static));
         }
     }
 
@@ -469,6 +531,40 @@ internal sealed class EmulatedInspectionTests
         // Assert
         await Assert.That(member.State).IsEqualTo(expectedState);
         await Assert.That(member.Exception?.Message).IsEqualTo(expectedMessage);
+    }
+
+    [Test]
+    [Arguments("d:2")]
+    [Arguments("")]
+    public async Task Evaluate_DocumentArgument_AcceptsOpenDocument(string text, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.IsNewProjectOpen = true;
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var member = await EvaluateAsync(connection, wall, "IsValidTargetAttachment", [text, "1001"], cancellationToken);
+
+        // Assert
+        await Assert.That(member.State).IsEqualTo(MemberState.Evaluated);
+    }
+
+    [Test]
+    [Arguments(Level, "CanBeVisibleInView", new[] { "999" }, "999")]
+    [Arguments(Level, "CanBeVisibleInView", new[] { Wall }, Wall)]
+    [Arguments(Wall, "IsValidTargetAttachment", new[] { "d:9", "1001" }, "d:9")]
+    public async Task Evaluate_MissingObject_FailsWithItsText(string objectPath, string memberName, string[] arguments, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var item = await connection.OpenAsync(objectPath, cancellationToken);
+
+        // Act
+        var exception = await Assert.That(() => EvaluateAsync(connection, item, memberName, arguments, cancellationToken)).Throws<RemoteInvocationException>();
+
+        // Assert
+        await Assert.That(exception!.DeserializedErrorData).IsEqualTo(new NotFoundError { MissingPart = expectedText });
     }
 
     [Test]

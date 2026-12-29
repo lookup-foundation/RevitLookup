@@ -80,7 +80,7 @@ Never change the following identifiers:
 | Packages of WinGet     | `LookupFoundation.RevitLookup.<version of Revit>`                                                                                                      |
 | Package of NuGet       | `RevitLookup.Descriptors` for every version of Revit. The major number of its version is the version of Revit                                          |
 | Folder of the settings | `%AppData%\LookupFoundation\RevitLookup\<version of Revit>\Settings`                                                                                   |
-| Previous settings      | `%AppData%\RevitLookup\<version of Revit>\Settings`. The first start of the new version reads the settings of the installed one from it                |
+| Previous settings      | `%AppData%\RevitLookup\<version of Revit>\Settings`. The first start of the new version converts them if it has settings for no other version of Revit |
 
 ## Release
 

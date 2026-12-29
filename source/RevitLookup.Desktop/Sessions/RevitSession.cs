@@ -25,7 +25,6 @@ namespace RevitLookup.Desktop.Sessions;
 internal sealed class RevitSession
 {
     private readonly Channel<WindowRequest> _windowRequests = Channel.CreateUnbounded<WindowRequest>();
-    private bool _isSelectionExpected;
     private InitializeResult? _revit;
     private SessionState? _state;
 
@@ -78,11 +77,6 @@ internal sealed class RevitSession
     /// </summary>
     /// <value>An empty list until the first change of the selection.</value>
     public IReadOnlyList<string> SelectedObjectIds { get; private set; } = [];
-
-    /// <summary>
-    ///     Gets a value indicating whether a window requested the selection in <see cref="SelectedObjectIds" />.
-    /// </summary>
-    public bool IsSelectionRequested { get; private set; }
 
     /// <summary>
     ///     Gets the identifier of the process of the add-in, or <see langword="null" /> if the system doesn't name it.
@@ -140,30 +134,8 @@ internal sealed class RevitSession
     /// <param name="selection">The new selection.</param>
     public void Update(SelectionState selection)
     {
-        IsSelectionRequested = Interlocked.Exchange(ref _isSelectionExpected, false);
         SelectedObjectIds = selection.ObjectIds;
         SelectionChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>
-    ///     Runs a request that changes the selection in Revit.
-    /// </summary>
-    /// <param name="request">The function that sends the request.</param>
-    /// <returns>A task that represents the asynchronous request.</returns>
-    /// <remarks>Revit reports the selection before or after the response.</remarks>
-    public async Task RequestSelectionAsync(Func<Task> request)
-    {
-        Volatile.Write(ref _isSelectionExpected, true);
-
-        try
-        {
-            await request();
-        }
-        catch
-        {
-            Volatile.Write(ref _isSelectionExpected, false);
-            throw;
-        }
     }
 
     /// <summary>

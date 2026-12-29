@@ -125,6 +125,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
         session.ModelChanged += OnSessionModelChanged;
         session.UnitsChanged += OnSessionUnitsChanged;
+        session.StateChanged += OnSessionStateChanged;
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
         details.Shapes.PropertyChanged += OnShapesPropertyChanged;
         Options.PropertyChanged += OnOptionsPropertyChanged;
@@ -148,6 +149,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <remarks>The argument is the running deletion. The task fails if Revit rejects it, and the view model shows the reason.</remarks>
     public event EventHandler<Task>? DeletionStarted;
+
+    /// <summary>
+    ///     An event that is raised before the window sends the objects of the selected rows to Revit.
+    /// </summary>
+    public event EventHandler<IReadOnlyList<InspectedObject>>? SelectionSending;
 
     /// <summary>
     ///     An event that is raised when a person opens a value or returns to a step of the path.
@@ -541,6 +547,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         _session.ModelChanged -= OnSessionModelChanged;
         _session.UnitsChanged -= OnSessionUnitsChanged;
+        _session.StateChanged -= OnSessionStateChanged;
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
         Details.Shapes.PropertyChanged -= OnShapesPropertyChanged;
         Options.PropertyChanged -= OnOptionsPropertyChanged;
@@ -660,11 +667,12 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return RunAsync(async () =>
         {
-            string[] objectIds = [..(await DescribeRowsAsync()).Where(static inspectedObject => inspectedObject.IsSelectable).Select(static inspectedObject => inspectedObject.ObjectId)];
+            InspectedObject[] objects = [..(await DescribeRowsAsync()).Where(static inspectedObject => inspectedObject.IsSelectable)];
 
-            if (objectIds.Length > 0)
+            if (objects.Length > 0)
             {
-                await _session.RequestSelectionAsync(() => send(objectIds, CancellationToken.None));
+                SelectionSending?.Invoke(this, objects);
+                await send(Array.ConvertAll(objects, static inspectedObject => inspectedObject.ObjectId), CancellationToken.None);
             }
         });
     }
@@ -934,6 +942,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             step.MarkOutdated();
         }
+    }
+
+    private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
+    {
+        _synchronizationContext.Post(_ => Details.Call?.UpdateDocuments(), null);
     }
 
     private void OnSessionUnitsChanged(object? sender, EventArgs eventArgs)

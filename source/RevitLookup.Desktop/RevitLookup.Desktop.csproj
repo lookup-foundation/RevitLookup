@@ -50,7 +50,6 @@
 
     <ItemGroup>
         <AvaloniaResource Include="Assets\**"/>
-        <EmbeddedResource Include="..\..\CHANGELOG.md" LogicalName="CHANGELOG.md" Visible="false"/>
     </ItemGroup>
 
     <ItemGroup>

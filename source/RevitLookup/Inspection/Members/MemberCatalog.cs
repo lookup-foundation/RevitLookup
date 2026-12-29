@@ -32,6 +32,8 @@ namespace RevitLookup.Inspection.Members;
 /// <remarks>Any thread can call the methods.</remarks>
 internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
 {
+    private static readonly string RootTypeName = typeof(object).ToString();
+
     private readonly ConcurrentDictionary<MemberInfo, InspectedMember> _declarations = new();
     private readonly ConcurrentDictionary<ObjectType, IReadOnlyList<InspectedMember>> _declaredMembers = new();
     private readonly ConcurrentDictionary<ObjectType, IReadOnlyList<InspectedMember>> _members = new();
@@ -43,6 +45,7 @@ internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
     {
         IncludeFields = true,
         IncludePrivateMembers = true,
+        IncludeRootMembers = true,
         IncludeStaticMembers = true,
         IncludeUnsupported = true
     };
@@ -84,6 +87,7 @@ internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
         {
             return (filter.IncludeFields || member.Kind is not MemberKind.Field)
                    && (filter.IncludePrivateMembers || member.Attributes?.Contains(MemberAttribute.Private) is not true)
+                   && (filter.IncludeRootMembers || member.DeclaringType != RootTypeName)
                    && (filter.IncludeStaticMembers || type.IsStatic || member.Attributes?.Contains(MemberAttribute.Static) is not true)
                    && (filter.IncludeUnsupported || member.State is not (MemberState.Disabled or MemberState.ArgumentsRequired));
         }
@@ -156,6 +160,7 @@ internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
         var typeFlags = type.IsStatic ? flags : flags | BindingFlags.Instance;
 
         return type.GetHierarchy()
+            .Append(typeof(object))
             .Reverse()
             .SelectMany(declaringType => declaringType.GetMembers(typeFlags))
             .Where(member => member switch
@@ -182,10 +187,10 @@ internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
 
     private static Type? GetDeclaringType(DecomposedMember member, ObjectType type)
     {
-        // The depth of the least derived type is 0, and each derived type has a depth that is less by 1
+        // The depth of the class object is 0, and each derived type has a depth that is less by 1
         var hierarchy = type.GetHierarchy().ToList();
 
-        return hierarchy.ElementAtOrDefault(member.Depth + hierarchy.Count - 1);
+        return hierarchy.ElementAtOrDefault(member.Depth + hierarchy.Count);
     }
 
     private InspectedMember CreateDeclaration(MemberInfo member)

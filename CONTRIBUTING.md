@@ -225,22 +225,38 @@ To select another folder for the playground or for your build of the add-in, set
 A released RevitLookup ignores this variable.
 To run the emulated and the installed Revit from one place, use the [dashboard](#running-revit-from-the-dashboard).
 
-At the first start for a version of Revit, the window reads the settings of RevitLookup with WPF windows, or it copies the settings of an earlier version.
+At the first start for a version of Revit, the window takes its most recently changed settings of another version.
+If no version has them, it takes the settings of RevitLookup with WPF windows.
+The files `General.json`, `Geometry.json`, and `MemberList.json` determine the time of the last change.
+RevitLookup with WPF windows writes its files each time Revit closes.
 To check the transfer in the playground:
 
 1. Close the playground.
-2. Delete the folder `<version of Revit>` in the preceding folder of the settings.
+2. Delete the folder of each version of Revit in the preceding folder of the settings.
 3. Copy the folder `<version of Revit>` from `%AppData%\RevitLookup` to `%AppData%\RevitLookup.Playground`.
    On Linux, copy it to `~/.config/RevitLookup.Playground`.
 4. Start the playground, select this version of Revit, and open the window.
 
 The log of the window contains the path of the source.
+To check the transfer between two versions of Revit, change a setting in one version and open the window of a version without a folder.
 If you change the theme in the playground, the window follows Revit again.
 
 The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
 The emulated RevitLookup has the version 1.0.0 in every version of Revit.
-**About** lists the releases of the emulated server: 1.0.0 with short notes and 0.9.0 without notes.
-Until the first response, it lists the releases of `CHANGELOG.md`.
+**About** lists the releases of the emulated server:
+
+| Release | Notes                                                                                                                |
+|---------|----------------------------------------------------------------------------------------------------------------------|
+| 1.1.0   | A short list. The server publishes this release if you select **New version** on the **GitHub** tab.                 |
+| 1.0.0   | Every Markdown element, and the tags `<br>` and `<img>`. One picture has no file at its address.                     |
+| 0.9.0   | A long text with a table of seven columns, a long line of code, a type name, a path, and an address with parameters. |
+| 0.8.0   | Groups with links to the issues and a picture in a list.                                                             |
+| 0.7.0   | One list.                                                                                                            |
+| 0.6.0   | No text.                                                                                                             |
+
+To see the page before the first response, set **Response delay** on the **GitHub** tab to 10 seconds and select another **Installation**.
+To see the page without a connection, set **Update error** to **Connection** and select another **Installation**.
+
 The **GitHub** tab sets the releases on the server and its responses.
 The emulator creates these responses itself, without a server process.
 You can change the state of Revit while the window runs:
@@ -270,7 +286,7 @@ You can change the state of Revit while the window runs:
 | Revit    | Failures        | Roll back changes      | Rolls back each transaction.                                                                                                                                                                                                                                               |
 | Revit    | Failures        | Element read error     | Reports an exception in place of the members of each element that the window opens. **Try Again** in the window reads the element again.                                                                                                                                   |
 | Revit    | Failures        | Geometry display error | Reports a failure for each shape that the window draws in the views.                                                                                                                                                                                                       |
-| GitHub   | Releases        | New version            | Publishes RevitLookup 1.1.0 with notes that contain every Markdown element. The section **About** offers it, and the icon of the section has a dot. The card shows the installed version.                                                                                  |
+| GitHub   | Releases        | New version            | Publishes RevitLookup 1.1.0. The section **About** offers it, and the icon of the section has a dot. The card shows the installed version.                                                                                                                                 |
 | GitHub   | Releases        | Response delay         | Sets the time of the check and the download, from 0 ms to 10 seconds. The installation takes the same time.                                                                                                                                                                |
 | GitHub   | Releases        | Update error           | Fails the update with the selected error. **About** shows an error of the installation after **Restart Revit**. After the third failed installation, **About** shows only the link to the file.                                                                            |
 | GitHub   | RevitLookup     | Installation           | Selects the installation for the current user or for all users, or the bundle of the Autodesk App Store. **About** offers a bundle only the page of the release.                                                                                                           |
@@ -280,20 +296,16 @@ You can change the state of Revit while the window runs:
 The playground registers its emulated Revit for the command line in the same way as the add-in.
 
 1. Start the `RevitLookup.Playground.Revit` project.
-2. Set the variables of the command line.
-   `REVITLOOKUP_REVIT` is the version on the **Revit** tab of the playground.
-   `ProductFolder__Name` is the product folder of the playground.
+2. Select the product folder of the playground.
    In bash:
 
    ```shell
-   export REVITLOOKUP_REVIT=2027
    export ProductFolder__Name=RevitLookup.Playground
    ```
 
    In PowerShell:
 
    ```powershell
-   $env:REVITLOOKUP_REVIT = "2027"
    $env:ProductFolder__Name = "RevitLookup.Playground"
    ```
 
@@ -307,18 +319,19 @@ The playground registers its emulated Revit for the command line in the same way
 The first command prints the process of the playground and its document.
 The second one prints the identifiers of the walls, which you can pass to `get` and `set`.
 
-In an installed RevitLookup, the command line finds the version in the add-in next to it.
-The variable replaces this version.
-
 The playground and the add-in start `RevitLookup.Cli` as a background process.
 It contains the table of the open Revit processes and ends five minutes after the last connection.
-Each product folder has a separate background process.
+Each version of Revit and each product folder have a separate background process.
 Without `ProductFolder__Name`, the command line finds only the Revit processes of an installed RevitLookup.
+
+The command line finds the background process of each version by the name of its pipe.
+The `REVITLOOKUP_REVIT` variable limits it to one version, for example `2027`.
 
 ### Running the launcher without Revit
 
 The command `revitlookup` is a launcher.
 It selects the version of Revit and starts the command line of this version.
+For the command `mcp`, it starts the latest version, because the server shows the open Revit of each version.
 In an installed RevitLookup, the launcher finds the versions in the registry.
 In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
 
@@ -362,7 +375,7 @@ The second one starts only the command line of Revit 2027.
 The command `run` compiles a C# file with the .NET SDK and runs it inside Revit 2025 or later.
 In the playground, a script reads and changes the generated model through the `EmulatedModel` class.
 
-1. Start the `RevitLookup.Playground.Revit` project and set the variables of the [command line](#running-a-command-without-revit).
+1. Start the `RevitLookup.Playground.Revit` project and select its product folder for the [command line](#running-a-command-without-revit).
 2. Save the following script as `check-walls.cs`:
 
    ```csharp
@@ -402,7 +415,7 @@ The client starts this command and exchanges messages with it through the standa
 3. Add the server to a project of Claude Code, for example in bash:
 
    ```shell
-   claude mcp add revitlookup --env REVITLOOKUP_REVIT=2027 --env ProductFolder__Name=RevitLookup.Playground -- "$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli" mcp
+   claude mcp add revitlookup --env ProductFolder__Name=RevitLookup.Playground -- "$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli" mcp
    ```
 
 4. Ask the client for the walls of the open model.

@@ -24,6 +24,11 @@ namespace RevitLookup.Contracts.Tests.Updates;
 internal sealed class FakeReleaseSource : IReleaseSource
 {
     /// <summary>
+    ///     Gets the time of the publication of each release.
+    /// </summary>
+    public static DateTimeOffset PublicationTime { get; } = new(2027, 3, 9, 8, 30, 0, TimeSpan.Zero);
+
+    /// <summary>
     ///     Gets the content of each installer.
     /// </summary>
     public static byte[] Content { get; } = [.. Enumerable.Range(0, 200_000).Select(static index => (byte)index)];
@@ -65,6 +70,7 @@ internal sealed class FakeReleaseSource : IReleaseSource
         {
             Name = name,
             Notes = $"The notes of {name}",
+            PublishedAt = PublicationTime,
             PageUrl = $"https://example.com/releases/{name}",
             IsPreview = false,
             Files = [.. fileNames.Select(static fileName => new PublishedFile { Name = fileName, Size = Content.Length, Sha256 = Convert.ToHexStringLower(SHA256.HashData(Content)), DownloadUrl = $"https://example.com/{fileName}" })]

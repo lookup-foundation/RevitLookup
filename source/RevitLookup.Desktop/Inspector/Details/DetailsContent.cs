@@ -31,8 +31,6 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// </summary>
 internal sealed record DetailsContent
 {
-    private const string RootType = "System.Object";
-
     private DetailsContent()
     {
     }
@@ -210,7 +208,7 @@ internal sealed record DetailsContent
             yield return new Fact { Name = "Count", Text = itemCount.ToString("N0", CultureInfo.InvariantCulture) };
         }
 
-        var baseTypes = inspectedObject.BaseTypes.Where(baseType => baseType is not RootType).Select(TypeName.Shorten).ToArray();
+        var baseTypes = inspectedObject.BaseTypes.Where(baseType => baseType is not TypeName.Root).Select(TypeName.Shorten).ToArray();
         if (baseTypes.Length > 0)
         {
             yield return new Fact { Name = "Base types", Text = string.Join(", ", baseTypes) };

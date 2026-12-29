@@ -90,6 +90,7 @@ internal static class ReleaseSelection
             Name = release.Name,
             Version = release.Files.Select(publishedFile => FindVersion(publishedFile, suffix, revitVersion)).Max()?.ToString(),
             Notes = release.Notes,
+            PublishedAt = release.PublishedAt,
             PageUrl = release.PageUrl,
             DownloadUrl = file?.DownloadUrl,
             Size = file?.Size

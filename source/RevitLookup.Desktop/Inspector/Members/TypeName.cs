@@ -22,6 +22,11 @@ namespace RevitLookup.Desktop.Inspector.Members;
 internal static class TypeName
 {
     /// <summary>
+    ///     The full name of the class from which every class derives.
+    /// </summary>
+    public const string Root = "System.Object";
+
+    /// <summary>
     ///     Removes the namespaces from the name of a type.
     /// </summary>
     /// <param name="fullName">The name in the format of <see cref="Type.ToString" />.</param>

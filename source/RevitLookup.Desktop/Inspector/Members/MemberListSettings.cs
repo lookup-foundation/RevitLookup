@@ -20,6 +20,11 @@ namespace RevitLookup.Desktop.Inspector.Members;
 internal sealed record MemberListSettings
 {
     /// <summary>
+    ///     The name of the file with these settings.
+    /// </summary>
+    public const string FileName = "MemberList.json";
+
+    /// <summary>
     ///     Gets a value indicating whether the names set the order in place of the classes.
     /// </summary>
     public bool IsAlphabetical { get; init; }

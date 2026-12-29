@@ -72,6 +72,7 @@ internal sealed class ObjectComposer<TDocument>(DescriptorMap descriptors) where
     /// <param name="document">The document that the descriptors receive.</param>
     /// <param name="filter">The filter of the members.</param>
     /// <returns>The members without their values.</returns>
+    /// <remarks>Each list starts with the members of <see cref="object" />, because the depth of a member is relative to the first type.</remarks>
     public List<DecomposedMember> ListMembers(object value, TDocument? document, MemberFilter filter)
     {
         return document is null
@@ -100,6 +101,7 @@ internal sealed class ObjectComposer<TDocument>(DescriptorMap descriptors) where
     {
         options.Descriptors = descriptors;
         options.EnableRedirection = true;
+        options.IncludeRoot = true;
 
         return options;
     }

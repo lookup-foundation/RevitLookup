@@ -46,7 +46,7 @@ internal static class CliExecutable
     {
         var startInfo = new ProcessStartInfo(Path, arguments)
         {
-            Environment = { [InstalledRevit.VersionVariable] = revitVersion },
+            Environment = { [RevitVersions.Variable] = revitVersion },
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,

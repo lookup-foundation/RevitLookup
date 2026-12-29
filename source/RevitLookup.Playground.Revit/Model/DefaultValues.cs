@@ -14,6 +14,7 @@
 
 using System.Globalization;
 using Bogus;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Elements;
@@ -83,6 +84,8 @@ internal sealed class DefaultValues(SampleSession session, ApiCatalog catalog)
         return member switch
         {
             { Name: "Clone" } => owner,
+            { Name: "GetType" } => new SampleObject(owner.Type, TypeName.Shorten(owner.Type)) { Identity = owner.Type, IsClass = true },
+            { Name: "ToString" } => owner.Type is ElementIdType ? owner.Name : owner.Type,
             { Kind: MemberKind.Event } => EventHandlerName.Create(member.ReturnType!),
             { ReturnType: "System.Void" } => NoReturnValue,
             { ReturnType: "System.Boolean" } => CreateFlag(member.Name, random),

@@ -112,6 +112,31 @@ internal sealed class ControlPanelThemeTests : IDisposable
     }
 
     [Test]
+    [Arguments(2025)]
+    [Arguments(2026)]
+    public async Task Theme_FirstWindowOfThirdVersion_CopiesLatestChange(int latestVersion, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var panel = new OpenPanel(_session);
+        foreach (var version in (int[])[2025, 2026])
+        {
+            var path = Path.Combine(ProductFolders.GetSettingsPath(_folders.RoamingPath, $"{version}"), GeneralSettings.FileName);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, $$"""{ "theme": "light", "decimalDigitCount": {{version - 2020}} }""");
+            File.SetLastWriteTimeUtc(path, new DateTime(2026, 1, version == latestVersion ? 2 : 1, 0, 0, 0, DateTimeKind.Utc));
+        }
+
+        panel.ViewModel.Revit.Version = 2027;
+
+        // Act
+        panel.ViewModel.Revit.Theme = ThemeOption.Dark;
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
+
+        // Assert
+        await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current).IsEqualTo(new GeneralSettings { DecimalDigitCount = latestVersion - 2020 });
+    }
+
+    [Test]
     public async Task Theme_SystemThemeChanges_AppliesToWindow(CancellationToken cancellationToken)
     {
         // Arrange

@@ -44,6 +44,11 @@ internal sealed class ObjectComparison(int objectCount)
     public int ObjectCount => objectCount;
 
     /// <summary>
+    ///     Gets a value indicating whether the comparison contains the members of <see cref="object" />.
+    /// </summary>
+    public bool HasRootMembers { get; init; }
+
+    /// <summary>
     ///     Gets the number of the objects with their values.
     /// </summary>
     public int ReadCount { get; private set; }
@@ -173,7 +178,7 @@ internal sealed class ObjectComparison(int objectCount)
     public ObjectComparison CreateSubset(IReadOnlyList<int> objectIndexes)
     {
         int[] readPositions = [..Enumerable.Range(0, objectIndexes.Count).Where(position => IsRead(objectIndexes[position]))];
-        var subset = new ObjectComparison(objectIndexes.Count) { ReadCount = readPositions.Length, HasOtherMembers = HasOtherMembers };
+        var subset = new ObjectComparison(objectIndexes.Count) { HasRootMembers = HasRootMembers, ReadCount = readPositions.Length, HasOtherMembers = HasOtherMembers };
         for (var position = 0; position < objectIndexes.Count; position++)
         {
             subset._objects[position] = _objects[objectIndexes[position]];

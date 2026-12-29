@@ -41,6 +41,11 @@ internal static class MemberExtensions
         public string PathStep => member.MemberInfo is MethodInfo ? $".{member.PlainName}()" : $".{member.PlainName}";
 
         /// <summary>
+        ///     Gets a value indicating whether only <see cref="MemberFilter.IncludeRootMembers" /> selects the member.
+        /// </summary>
+        public bool IsRoot => member.MemberInfo?.DeclaringType == typeof(object);
+
+        /// <summary>
         ///     Gets a value indicating whether only <see cref="MemberFilter.IncludeUnsupported" /> selects the member.
         /// </summary>
         /// <remarks>If the descriptor of the declaring type failed, the value of a disabled member is the exception, and each filter selects the member.</remarks>

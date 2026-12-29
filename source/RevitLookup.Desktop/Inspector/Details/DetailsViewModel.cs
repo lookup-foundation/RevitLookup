@@ -422,6 +422,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
             _visibleDescription = _nextDescription;
             Source = _nextDescription is { Subject: not null } ? _nextDescription.Source : null;
             Call = (Source as MemberRow)?.Call;
+            Call?.UpdateDocuments();
             ActionFailure = null;
             Failures = GetFailures(Source);
             ShowContent();
@@ -506,7 +507,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
                 FollowRow();
                 Update();
                 break;
-            case nameof(InspectorStep.Failure) or nameof(InspectorStep.Target) or nameof(MembersStep.InspectedObject) or nameof(MembersStep.Failures) or nameof(ComparisonStep.Comparison):
+            case nameof(InspectorStep.Failure) or nameof(InspectorStep.Target) or nameof(MembersStep.InspectedObject) or nameof(MembersStep.Failures) or nameof(ComparisonStep.Comparison) or nameof(ComparisonStep.Layout):
                 Update();
                 break;
         }

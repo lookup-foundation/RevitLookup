@@ -24,6 +24,11 @@ namespace RevitLookup.Playground.Revit.Inspection;
 internal sealed record ObjectMember
 {
     /// <summary>
+    ///     The full name of the class from which every other class derives.
+    /// </summary>
+    public const string RootTypeName = "System.Object";
+
+    /// <summary>
     ///     Gets or initializes the declaration of the member.
     /// </summary>
     public required ApiMember Declaration { get; init; }
@@ -68,6 +73,7 @@ internal sealed record ObjectMember
     {
         return (Declaration.Kind is not MemberKind.Field || filter.IncludeFields)
                && (!Declaration.IsPrivate || filter.IncludePrivateMembers)
+               && (DeclaringType != RootTypeName || filter.IncludeRootMembers)
                && (!Declaration.IsStatic || BelongsToStaticClass || filter.IncludeStaticMembers)
                && (State is not (MemberState.Disabled or MemberState.ArgumentsRequired) || filter.IncludeUnsupported);
     }

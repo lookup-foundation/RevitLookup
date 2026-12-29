@@ -30,7 +30,7 @@ internal sealed record ChartBar
     public required double Value { get; init; }
 
     /// <summary>
-    ///     Gets the function that opens the objects of the bar. The argument is <see langword="true" /> for a new window.
+    ///     Gets the function that opens the objects of the bar, or <see langword="null" /> if the bar contains the complete set. The argument is <see langword="true" /> for a new window.
     /// </summary>
-    public required Action<bool> Open { get; init; }
+    public required Action<bool>? Open { get; init; }
 }

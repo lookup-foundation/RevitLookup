@@ -31,11 +31,11 @@ namespace RevitLookup.Desktop.Benchmarks;
 //
 // | Method  | Mean       | Error     | StdDev    | Allocated |
 // |-------- |-----------:|----------:|----------:|----------:|
-// | Convert | 212.827 us | 3.4117 us | 3.0244 us |  196792 B |
-// | Copy    | 124.404 us | 1.9790 us | 2.1175 us |   53656 B |
-// | Skip    |   1.685 us | 0.0342 us | 0.0819 us |         - |
+// | Convert | 313.826 us | 6.2185 us | 8.5119 us |  231104 B |
+// | Copy    | 203.791 us | 4.0604 us | 8.4756 us |   70384 B |
+// | Skip    |   2.312 us | 0.1710 us | 0.4681 us |         - |
 //
-// A frame of 60 Hz has 16.7 ms, and the slowest transfer takes 1.3 % of it
+// A frame of 60 Hz has 16.7 ms, and the slowest transfer takes 1.9 % of it
 
 /// <summary>
 ///     Measures the time that the transfer of the settings adds to the start of the window process.
@@ -44,6 +44,7 @@ namespace RevitLookup.Desktop.Benchmarks;
 [MemoryDiagnoser]
 public class TransferSettingsBenchmarks
 {
+    private const int FirstRevitVersion = 2021;
     private const int RevitVersion = 2027;
 
     private readonly RevitSession _session = new();
@@ -67,17 +68,20 @@ public class TransferSettingsBenchmarks
     }
 
     /// <summary>
-    ///     Creates the settings of RevitLookup with WPF windows for the same version.
+    ///     Creates the settings of RevitLookup with WPF windows for each supported version.
     /// </summary>
     [IterationSetup(Target = nameof(Convert))]
     public void AddWpfSettings()
     {
         _wpf = new WpfFolder();
-        _wpf.AddSample(2026, RevitVersion);
+        for (var version = FirstRevitVersion; version <= RevitVersion; version++)
+        {
+            _wpf.AddSample(2026, version);
+        }
     }
 
     /// <summary>
-    ///     Creates the settings of an earlier version.
+    ///     Creates the settings of another version.
     /// </summary>
     [IterationSetup(Target = nameof(Copy))]
     public void AddEarlierSettings()

@@ -286,6 +286,13 @@ internal interface IRevitModel<TDocument> where TDocument : class
     bool CanParseArgument(Type type);
 
     /// <summary>
+    ///     Checks whether a document contains the objects of a type, for example the elements.
+    /// </summary>
+    /// <param name="type">The type of the parameter.</param>
+    /// <returns><see langword="true" /> if the text of an argument is the ID of an object of the document; otherwise, <see langword="false" />.</returns>
+    bool IsDocumentObject(Type type);
+
+    /// <summary>
     ///     Converts the text of an argument to a value of a Revit type.
     /// </summary>
     /// <param name="text">The text.</param>

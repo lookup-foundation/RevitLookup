@@ -28,6 +28,7 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
+using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
@@ -165,6 +166,53 @@ internal sealed class WorkspaceViewTests
         // Assert
         await Assert.That(window.Inspector.CurrentStep).IsEqualTo(step);
         await Assert.That(window.Inspector.HasPath).IsTrue();
+    }
+
+    [Test]
+    public async Task SelectInRevit_RowOfList_PreservesListUntilNextSelection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = GetWalls(desktop);
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowMemberAsync("LevelId", cancellationToken);
+        var step = window.Inspector.CurrentStep!;
+
+        // Act
+        window.Press(PhysicalKey.F6);
+        await window.WaitAsync(() => window.Explorer.FollowCommand.ExecutionTask is { IsCompleted: true }, cancellationToken);
+        var stepAfterRequest = window.Inspector.CurrentStep;
+        var selectedRow = step.SelectedRow;
+        desktop.Addin.Selection.Select([walls[1]]);
+        await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([walls[1].Id]), cancellationToken);
+        desktop.Addin.Selection.Select([walls[0].FindLevel()!]);
+        await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([walls[0].FindLevel()!.Id]), cancellationToken);
+
+        // Assert
+        await Assert.That(stepAfterRequest).IsSameReferenceAs(step);
+        await Assert.That(selectedRow).IsNotNull();
+        await Assert.That(window.Inspector.HasPath).IsFalse();
+    }
+
+    [Test]
+    public async Task IsFollowing_EnabledAfterRequest_OpensSelection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.ShowMemberAsync("LevelId", cancellationToken);
+        window.Explorer.IsFollowing = false;
+        window.Press(PhysicalKey.F6);
+        await window.WaitAsync(() => desktop.Addin.Selection.SelectedElements.Count == 1 && desktop.GetService<RevitSession>().SelectedObjectIds.Count == 1, cancellationToken);
+
+        // Act
+        window.Explorer.IsFollowing = true;
+
+        // Assert
+        await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([wall.FindLevel()!.Id]), cancellationToken);
     }
 
     [Test]

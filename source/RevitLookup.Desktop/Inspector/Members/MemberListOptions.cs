@@ -25,8 +25,6 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// <remarks>The options apply to each object that a person opens. The settings contain the choices of a person for the next window except the kind.</remarks>
 internal sealed partial class MemberListOptions : ObservableObject
 {
-    private const string RootType = "System.Object";
-
     private readonly SettingsFile<MemberListSettings> _settings;
 
     /// <summary>
@@ -131,7 +129,7 @@ internal sealed partial class MemberListOptions : ObservableObject
                && (HasMethodsWithParameters || member.State is not MemberState.ArgumentsRequired)
                && (HasPrivateMembers || member.Kind is MemberKind.Field || !member.Has(MemberAttribute.Private))
                && (HasFields || member.Kind is not MemberKind.Field)
-               && (HasRootMembers || member.DeclaringType is not RootType);
+               && (HasRootMembers || member.DeclaringType is not TypeName.Root);
     }
 
     /// <summary>
@@ -160,7 +158,7 @@ internal sealed partial class MemberListOptions : ObservableObject
         HasMethodsWithParameters |= member.State is MemberState.ArgumentsRequired;
         HasPrivateMembers |= member.Kind is not MemberKind.Field && member.Has(MemberAttribute.Private);
         HasFields |= member.Kind is MemberKind.Field;
-        HasRootMembers |= member.DeclaringType is RootType;
+        HasRootMembers |= member.DeclaringType is TypeName.Root;
         _isTemporary = false;
 
         if (!SelectedKind.Contains(row))

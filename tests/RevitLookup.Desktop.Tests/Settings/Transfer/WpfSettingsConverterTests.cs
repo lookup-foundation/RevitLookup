@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Settings.Transfer;
 using RevitLookup.Desktop.Windows.Placement;
@@ -85,6 +86,48 @@ internal sealed class WpfSettingsConverterTests : IDisposable
 
         // Assert
         await Assert.That(settings).IsEqualTo(new GeneralSettings());
+    }
+
+    [Test]
+    [Arguments("true", true)]
+    [Arguments("false", false)]
+    public async Task ConvertMemberList_Options_ReturnsTheirStates(string state, bool expectedState)
+    {
+        // Act
+        var fields = ConvertOption("IncludeFields");
+        var rootMembers = ConvertOption("IncludeRoot");
+        var unsupportedMembers = ConvertOption("IncludeUnsupported");
+        var privateMembers = ConvertOption("IncludePrivate");
+        var staticMembers = ConvertOption("IncludeStatic");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(fields).IsEqualTo(new MemberListSettings { HasFields = expectedState });
+            await Assert.That(rootMembers).IsEqualTo(new MemberListSettings { HasRootMembers = expectedState });
+            await Assert.That(unsupportedMembers).IsEqualTo(new MemberListSettings { HasMethodsWithParameters = expectedState });
+            await Assert.That(privateMembers).IsEqualTo(new MemberListSettings { HasPrivateMembers = expectedState });
+            await Assert.That(staticMembers).IsEqualTo(new MemberListSettings { HasStaticMembers = expectedState });
+        }
+
+        MemberListSettings ConvertOption(string name)
+        {
+            return WpfSettingsConverter.ConvertMemberList(Read($$"""{ "{{name}}": {{state}} }"""));
+        }
+    }
+
+    [Test]
+    [Arguments("{}")]
+    [Arguments("""{ "IncludeFields": "yes", "IncludeStatic": null }""")]
+    [Arguments("""{ "IncludeEvents": true, "IncludeExtensions": true, "ShowTimeColumn": true, "ShowMemoryColumn": true }""")]
+    [Arguments("""{ "IncludeEvents": false, "IncludeExtensions": false, "ShowTimeColumn": false, "ShowMemoryColumn": false }""")]
+    public async Task ConvertMemberList_NoEquivalentOption_ReturnsDefaults(string text)
+    {
+        // Act
+        var settings = WpfSettingsConverter.ConvertMemberList(Read(text));
+
+        // Assert
+        await Assert.That(settings).IsEqualTo(new MemberListSettings());
     }
 
     [Test]

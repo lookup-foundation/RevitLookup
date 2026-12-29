@@ -35,6 +35,11 @@ internal sealed record GitHubRelease
     public string? Body { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the time of the publication.
+    /// </summary>
+    public required DateTimeOffset PublishedAt { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the address of the page.
     /// </summary>
     public required string HtmlUrl { get; init; }
@@ -59,6 +64,7 @@ internal sealed record GitHubRelease
         {
             Name = TagName,
             Notes = Body ?? string.Empty,
+            PublishedAt = PublishedAt,
             PageUrl = HtmlUrl,
             IsPreview = Prerelease,
             Files =
