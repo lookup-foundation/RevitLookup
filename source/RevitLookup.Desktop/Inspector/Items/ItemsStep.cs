@@ -64,7 +64,7 @@ internal sealed class ItemsStep : InspectorStep
     public override bool CanCancel => IsLoading || _items.HasUnreadRows;
 
     /// <inheritdoc />
-    public override string CountText => IsLoaded ? FormatCount(_items.Rows.Count) : string.Empty;
+    public override string CountText => HasList ? FormatCount(_items.Rows.Count) : string.Empty;
 
     /// <inheritdoc />
     protected override bool HasUnreadVisibleRows => _items.HasUnreadVisibleRows;

@@ -56,7 +56,7 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     {
         return queue.RunAsync(() =>
         {
-            if (revit.ShouldFailReading && request.ObjectIds.Any(id => GetObject(id).Item is SampleElement))
+            if (request.ObjectIds.Any(id => GetObject(id).Item is SampleElement element && (revit.ShouldFailReading || revit.UnreadableElements.Contains(element))))
             {
                 throw CreateReadingException();
             }

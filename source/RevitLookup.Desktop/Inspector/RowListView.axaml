@@ -270,6 +270,10 @@
                     MaxLines="1"
                     Text="{Binding Content, Converter={x:Static values:ContentConverters.Item}}"
                     TextTrimming="CharacterEllipsis" />
+                <ContentControl
+                    Grid.Column="2"
+                    VerticalContentAlignment="Center"
+                    Content="{Binding Content.Failure.Error}" />
                 <Button
                     Theme="{StaticResource RowButtonTheme}"
                     Grid.Column="3"

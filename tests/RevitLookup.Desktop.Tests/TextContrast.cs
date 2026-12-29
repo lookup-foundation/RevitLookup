@@ -15,6 +15,7 @@
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -46,8 +47,8 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
         using var frame = window.CaptureRenderedFrame()!;
 
         return window.FindVisible<TextBlock>()
-            .Where(text => text.IsEffectivelyEnabled && !string.IsNullOrEmpty(text.Text) && !IsBelowWindow(text) && !IsScrolledOut(text))
-            .Select(text => Measure(text, GetColor(frame, window.GetPlace(text).TopLeft)))
+            .Where(text => text.IsEffectivelyEnabled && !string.IsNullOrEmpty(text.VisibleText) && !IsBelowWindow(text) && !IsScrolledOut(text))
+            .SelectMany(text => FindParts(text).Select(part => Measure(text, part.Text, part.Foreground, GetColor(frame, window.GetPlace(text).TopLeft))))
             .ToArray();
 
         // A table and a tree create the row after the last visible one
@@ -62,14 +63,21 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
         }
     }
 
-    private static TextContrast Measure(TextBlock text, Color background)
+    private static IEnumerable<(string Text, IBrush Foreground)> FindParts(TextBlock text)
     {
-        var color = ((ISolidColorBrush)text.Foreground!).Color;
-        var opacity = text.GetSelfAndVisualAncestors().Aggregate(color.A / 255.0 * text.Foreground!.Opacity, (value, visual) => value * visual.Opacity);
+        return text.Inlines is { Count: > 0 } parts
+            ? parts.OfType<Run>().Where(static run => !string.IsNullOrEmpty(run.Text)).Select(static run => (run.Text!, run.Foreground!))
+            : [(text.Text!, text.Foreground!)];
+    }
+
+    private static TextContrast Measure(TextBlock text, string content, IBrush foreground, Color background)
+    {
+        var color = ((ISolidColorBrush)foreground).Color;
+        var opacity = text.GetSelfAndVisualAncestors().Aggregate(color.A / 255.0 * foreground.Opacity, (value, visual) => value * visual.Opacity);
         var visibleColor = Color.FromRgb(Blend(color.R, background.R), Blend(color.G, background.G), Blend(color.B, background.B));
         var (first, second) = (GetLuminance(visibleColor), GetLuminance(background));
 
-        return new TextContrast(text.Text!, text.TemplatedParent is IconElement, (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05), visibleColor, background);
+        return new TextContrast(content, text.TemplatedParent is IconElement, (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05), visibleColor, background);
 
         byte Blend(byte above, byte below)
         {

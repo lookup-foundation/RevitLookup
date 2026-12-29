@@ -34,9 +34,9 @@ internal sealed record ObjectFrame
     public required string MarkedRow { get; init; }
 
     /// <summary>
-    ///     Gets the number of all members in the menu with the kinds.
+    ///     Gets the number of all members in the menu with the kinds, or <see langword="null" /> if the menu shows none.
     /// </summary>
-    public required int MemberCount { get; init; }
+    public required int? MemberCount { get; init; }
 
     /// <summary>
     ///     Gets the number of the visible rows without a value.

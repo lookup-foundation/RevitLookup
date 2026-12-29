@@ -98,6 +98,7 @@
                                         Classes="muted"
                                         Grid.Column="1"
                                         Text="{Binding Content, Converter={x:Static values:ContentConverters.Item}}" />
+                                    <ContentControl Grid.Column="1" Content="{Binding Content.Failure.Error}" />
                                 </Grid>
                             </Panel>
                         </DataTemplate>

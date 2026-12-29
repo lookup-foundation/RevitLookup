@@ -60,6 +60,33 @@ internal sealed class ReleaseNotesTests
     }
 
     [Test]
+    public async Task ParseChangelog_ReleaseWithoutYear_ReturnsReleasesOfLatestYear()
+    {
+        // Arrange
+        using var reader = new StringReader("""
+                                            # Changelog
+
+                                            # **Unreleased**
+
+                                            Next release
+
+                                            # **2027.0.1**
+
+                                            Last release
+
+                                            # 2025-07-26 **2026.0.1**
+
+                                            Earlier year
+                                            """);
+
+        // Act
+        var releases = ReleaseNotes.ParseChangelog(reader);
+
+        // Assert
+        await Assert.That(releases.Select(release => release.Name)).IsEquivalentTo(["Unreleased", "2027.0.1"], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task Parse_Blocks_ReturnsHeadingsBulletsAndParagraphs()
     {
         // Act

@@ -12,12 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
-using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;
 
@@ -26,7 +24,7 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 /// </summary>
 /// <param name="objectReader">The reader of the objects.</param>
 /// <param name="timeProvider">The clock of the requests.</param>
-internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider timeProvider) : RowReader<ItemRow>
+internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider timeProvider) : ItemRowReader
 {
     private int _portionSize = 1;
 
@@ -83,7 +81,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
-    ///     The task result contains the objects without the deleted ones.
+    ///     The task result contains the objects that Revit returned.
     /// </returns>
     public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
     {
@@ -99,17 +97,11 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var startTimestamp = timeProvider.GetTimestamp();
-        await ReadExistingAsync(rows, cancellationToken);
+        await ReadReadableAsync(rows, cancellationToken);
 
         // The response contains only the objects that fit into the time limit, and the names of the other ones are useless
         var readCount = rows.Count(row => !row.IsUnread);
         _portionSize = readCount < rows.Count || timeProvider.GetElapsedTime(startTimestamp) > ObjectReader.PortionTime ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _portionSize);
-    }
-
-    /// <inheritdoc />
-    protected override IEnumerable<ItemRow[]> SplitVisibleRows(ItemRow[] rows, IEnumerable<ItemRow> queue)
-    {
-        return rows.Length > 0 ? [rows] : [];
     }
 
     /// <inheritdoc />
@@ -118,28 +110,8 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         return rows.Take(_portionSize).ToArray();
     }
 
-    // Revit rejects the whole request if one object is deleted
-    private async Task ReadExistingAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await ReadValuesAsync(rows, cancellationToken);
-        }
-        catch (RemoteRpcException exception) when (exception.DeserializedErrorData is ObjectDeletedError or NotFoundError)
-        {
-            if (rows.Count == 1)
-            {
-                rows[0].ShowDeleted();
-                return;
-            }
-
-            var middle = rows.Count / 2;
-            await ReadExistingAsync(rows.Take(middle).ToArray(), cancellationToken);
-            await ReadExistingAsync(rows.Skip(middle).ToArray(), cancellationToken);
-        }
-    }
-
-    private async Task ReadValuesAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    /// <inheritdoc />
+    protected override async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var comparison = Comparison;
         var objectIds = rows.Select(row => row.ObjectId).ToArray();

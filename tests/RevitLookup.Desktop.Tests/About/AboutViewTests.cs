@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -65,6 +66,29 @@ internal sealed class AboutViewTests : IDisposable
             await Assert.That(actions).IsEquivalentTo(["Download", "Install"], CollectionOrdering.Matching);
             await Assert.That(versionBeforeRestart).IsEqualTo("2027.0.4");
             await Assert.That(_updates.InstalledVersion).IsEqualTo("2027.1.0");
+        }
+    }
+
+    [Test]
+    public async Task UpdateButton_Check_PreservesPositionsOfLinks(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
+        var positionsBeforeCheck = FindPositions(window);
+        _updates.Delay = TimeSpan.FromHours(1);
+
+        // Act
+        Click(window, "UpdateButton");
+        await WaitForStageAsync(window, UpdateStage.Checking, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(FindPositions(window)).IsEqualTo(positionsBeforeCheck);
+            await Assert.That(Find<ProgressBar>(window, "CheckProgress").IsEffectivelyVisible).IsTrue();
+            await Assert.That(Find<Button>(window, "UpdateButton").IsEffectivelyEnabled).IsFalse();
         }
     }
 
@@ -269,6 +293,16 @@ internal sealed class AboutViewTests : IDisposable
     private static IReadOnlyList<string> FindStatuses(MainWindow window)
     {
         return [.. Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<Badge>().Where(badge => badge.IsEffectivelyVisible).Select(badge => $"{badge.Content}")];
+    }
+
+    private static (double Button, double Facts, double Links) FindPositions(MainWindow window)
+    {
+        return (FindTop(window, "UpdateButton"), FindTop(window, "FactList"), FindTop(window, "SoftwareButton"));
+    }
+
+    private static double FindTop(MainWindow window, string name)
+    {
+        return Find<Control>(window, name).TranslatePoint(default, window)!.Value.Y;
     }
 
     private static TControl Find<TControl>(MainWindow window, string name) where TControl : Control

@@ -25,7 +25,7 @@ internal enum AiClientState
     NotConfigured,
 
     /// <summary>
-    ///     The settings have the entry of the installed server.
+    ///     The settings have an entry that starts the installed server or the command <c>revitlookup</c>.
     /// </summary>
     Configured,
 

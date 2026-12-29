@@ -419,10 +419,20 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
             ShowContent();
         }
 
-        // The first content of an empty pane replaces nothing
-        if (isEmpty && Content is null)
+        if (Content is not null)
         {
+            return;
+        }
+
+        if (isEmpty)
+        {
+            // The first content of an empty pane replaces nothing
             _updates.SkipInterval();
+        }
+        else
+        {
+            // The next complete description replaces the empty pane at once
+            _updates.Start();
         }
     }
 

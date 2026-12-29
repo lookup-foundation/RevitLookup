@@ -22,7 +22,7 @@ namespace RevitLookup.Desktop.Geometry.Options;
 ///     Represents a part of a shape that a person can hide.
 /// </summary>
 /// <param name="Part">The part.</param>
-/// <param name="Name">The name for a person.</param>
+/// <param name="Name">The name for a person, in the plural if a shape has several parts of this kind.</param>
 /// <param name="DefaultColor">The color before a change, or <see langword="null" /> if other parts determine the color.</param>
 internal sealed record PartDefinition(ShapePart Part, string Name, Color? DefaultColor)
 {

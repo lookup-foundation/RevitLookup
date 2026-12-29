@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Desktop.Inspector.Members;
 using StreamJsonRpc;
@@ -34,6 +35,11 @@ internal sealed record InspectorFailure
     public static InspectorFailure Canceled { get; } = new() { Title = "The reading was canceled" };
 
     /// <summary>
+    ///     Gets the <see cref="InspectorFailure" /> of a deleted object.
+    /// </summary>
+    public static InspectorFailure ObjectDeleted { get; } = new() { Title = "The object is deleted", Reason = "Undo the deletion in Revit or select another object." };
+
+    /// <summary>
     ///     Gets the <see cref="InspectorFailure" /> of a set whose objects are all deleted.
     /// </summary>
     public static InspectorFailure ObjectsDeleted { get; } = new() { Title = "The objects are deleted", Reason = "Undo the deletion in Revit or select other objects." };
@@ -49,6 +55,11 @@ internal sealed record InspectorFailure
     public string Reason { get; private init; } = string.Empty;
 
     /// <summary>
+    ///     Gets the exception of Revit, or <see langword="null" /> if the reason is another one.
+    /// </summary>
+    public ErrorValue? Error { get; private init; }
+
+    /// <summary>
     ///     Creates an <see cref="InspectorFailure" /> from the error of a request.
     /// </summary>
     /// <param name="exception">The exception of the request.</param>
@@ -57,10 +68,15 @@ internal sealed record InspectorFailure
     {
         return (exception as RemoteRpcException)?.DeserializedErrorData switch
         {
-            ObjectDeletedError => new InspectorFailure { Title = "The object is deleted", Reason = "Undo the deletion in Revit or select another object." },
+            ObjectDeletedError => ObjectDeleted,
             DocumentClosedError => new InspectorFailure { Title = "The document is closed", Reason = "Open the document in Revit and select the object again." },
-            CommonErrorData { TypeName: { } typeName } error => new InspectorFailure { Title = "The reading of the object failed", Reason = $"{TypeName.Shorten(typeName)}: {error.Message}" },
+            CommonErrorData { TypeName: { } typeName } error => Create(new ErrorValue(TypeName.Shorten(typeName), error.Message ?? string.Empty)),
             _ => new InspectorFailure { Title = "The reading of the object failed", Reason = exception.Message }
         };
+    }
+
+    private static InspectorFailure Create(ErrorValue error)
+    {
+        return new InspectorFailure { Title = "The reading of the object failed", Reason = error.Text, Error = error };
     }
 }

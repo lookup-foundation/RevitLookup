@@ -40,6 +40,11 @@ internal sealed class ExplorerTree : IDisposable
     private bool _isUpdating;
 
     /// <summary>
+    ///     The first level that the result of a search replaces, or <see langword="null" />.
+    /// </summary>
+    private SuspendedLevel? _suspendedLevel;
+
+    /// <summary>
     ///     Initializes a new instance of the <see cref="ExplorerTree" /> class.
     /// </summary>
     /// <param name="openObjects">The objects that the windows opened.</param>
@@ -84,6 +89,11 @@ internal sealed class ExplorerTree : IDisposable
     ///     Gets a value indicating whether the first level is loaded.
     /// </summary>
     public bool HasFirstLevel => Root.TotalCount is not null;
+
+    /// <summary>
+    ///     Gets or sets the vertical offset that the control had before a search, or <see langword="null" /> if the tree shows no result of a search.
+    /// </summary>
+    public double? SuspendedOffset { get; set; }
 
     /// <summary>
     ///     Gets the state of each row in the first level.
@@ -180,11 +190,68 @@ internal sealed class ExplorerTree : IDisposable
     }
 
     /// <summary>
+    ///     Removes the first level. The next call of <see cref="Resume" /> returns its rows and the state of the branches.
+    /// </summary>
+    /// <remarks>The caller then adds the result of a search.</remarks>
+    public void Suspend()
+    {
+        if (Root.TotalCount is { } totalCount)
+        {
+            _suspendedLevel = new SuspendedLevel(Root.Children, totalCount, _expansions.ToArray());
+            Root.Unload();
+        }
+    }
+
+    /// <summary>
+    ///     Replaces the result of a search with the rows that the tree had before it.
+    /// </summary>
+    /// <returns><see langword="true" /> if the tree has the previous rows; otherwise, <see langword="false" />.</returns>
+    public bool Resume()
+    {
+        if (_suspendedLevel is not { } level)
+        {
+            return false;
+        }
+
+        var previousContent = GetContent(Root.Children);
+        _suspendedLevel = null;
+        _expansions.Clear();
+
+        foreach (var (rowId, isExpanded) in level.Expansions)
+        {
+            _expansions[rowId] = isExpanded;
+        }
+
+        Update(() =>
+        {
+            ReplaceChildren(Root, level.Rows, level.TotalCount);
+            RestoreExpansions(Root);
+        });
+
+        Release(previousContent);
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Removes the rows that the tree had before a search.
+    /// </summary>
+    public void DiscardSuspendedRows()
+    {
+        if (_suspendedLevel is { } level)
+        {
+            _suspendedLevel = null;
+            SuspendedOffset = 0;
+            Release(GetContent(level.Rows));
+        }
+    }
+
+    /// <summary>
     ///     Marks the content of each row as outdated. A visible row with this mark is pending.
     /// </summary>
     public void Invalidate()
     {
-        foreach (var row in LoadedRows)
+        foreach (var row in LoadedRows.Concat(GetLoadedRows(_suspendedLevel?.Rows ?? [])))
         {
             row.IsOutdated = true;
         }
@@ -357,6 +424,7 @@ internal sealed class ExplorerTree : IDisposable
     public void Dispose()
     {
         Release(GetContent(Root.Children));
+        DiscardSuspendedRows();
         Source.Dispose();
     }
 
@@ -555,4 +623,12 @@ internal sealed class ExplorerTree : IDisposable
     {
         return [..GetLoadedRows(rows).Select(row => row.Content!)];
     }
+
+    /// <summary>
+    ///     Represents the first level that a search replaces.
+    /// </summary>
+    /// <param name="Rows">The rows with the levels below them.</param>
+    /// <param name="TotalCount">The number of rows that Revit has in the level.</param>
+    /// <param name="Expansions">The identifiers of the branches with their states.</param>
+    private sealed record SuspendedLevel(ExplorerRow[] Rows, int TotalCount, IReadOnlyList<KeyValuePair<string, bool>> Expansions);
 }

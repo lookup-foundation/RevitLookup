@@ -249,7 +249,7 @@ internal sealed class UpdateViewModelTests : IDisposable
     {
         var checkedAt = new DateTimeOffset(2027, 3, 12, 9, 12, 0, TimeSpan.Zero);
 
-        yield return () => (new UpdateState { Stage = UpdateStage.Checking }, "Checking for updates", null, null);
+        yield return () => (new UpdateState { Stage = UpdateStage.Checking, CheckedAt = new DateTimeOffset(2027, 3, 12, 9, 5, 0, TimeSpan.Zero) }, "Checking for updates", null, "Check for Updates");
         yield return () => (new UpdateState { Stage = UpdateStage.Latest, CheckedAt = checkedAt }, "This is the latest version", "Last check: today, 09:12", "Check for Updates");
         yield return () => (new UpdateState { Stage = UpdateStage.Latest, Release = Release, CheckedAt = checkedAt }, "Version 2027.1.0 is installed", "Restart Revit to use it", "Check for Updates");
         yield return () => (new UpdateState { Stage = UpdateStage.Latest, Release = Release with { Version = "2027.0.4" }, CheckedAt = checkedAt }, "This is the latest version", "Last check: today, 09:12", "Check for Updates");
