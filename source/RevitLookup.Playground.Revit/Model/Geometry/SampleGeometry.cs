@@ -47,7 +47,7 @@ internal static class SampleGeometry
     /// <returns>The length in feet.</returns>
     public static double ToFeet(double meters)
     {
-        return SampleQuantity.FromMillimeters(meters * 1000).InternalValue;
+        return CreateLength(meters).InternalValue;
     }
 
     /// <summary>
@@ -122,7 +122,7 @@ internal static class SampleGeometry
     {
         return new SampleObject(curve.Circle is null ? "Autodesk.Revit.DB.Line" : "Autodesk.Revit.DB.Arc", curve.Circle is null ? "Line" : "Arc")
         {
-            Description = FormatLength(curve.Length),
+            Quantity = CreateLength(curve.Length),
             Shape = SampleShape.Create(curve),
             Values = memberName => memberName switch
             {
@@ -146,9 +146,9 @@ internal static class SampleGeometry
     /// <returns>The object.</returns>
     public static SampleObject CreateFace(SampleElement element, SolidFace face)
     {
-        return new SampleObject(face.Circle is null ? "Autodesk.Revit.DB.PlanarFace" : "Autodesk.Revit.DB.CylindricalFace", face.Name)
+        return new SampleObject(face.Circle is null ? "Autodesk.Revit.DB.PlanarFace" : "Autodesk.Revit.DB.CylindricalFace", face.Circle is null ? "PlanarFace" : "CylindricalFace")
         {
-            Description = string.Create(CultureInfo.InvariantCulture, $"{face.Area:0.##} m²"),
+            Quantity = SampleQuantity.FromSquareMeters(face.Area),
             Shape = SampleShape.Create(face),
             Values = memberName => memberName switch
             {
@@ -177,7 +177,7 @@ internal static class SampleGeometry
     {
         return new SampleObject("Autodesk.Revit.DB.Edge", "Edge")
         {
-            Description = FormatLength(edge.Length),
+            Quantity = CreateLength(edge.Length),
             Shape = SampleShape.Create(edge),
             Values = memberName => memberName switch
             {
@@ -199,7 +199,6 @@ internal static class SampleGeometry
     {
         return new SampleObject("Autodesk.Revit.DB.BoundingBoxXYZ", name)
         {
-            Description = string.Create(CultureInfo.InvariantCulture, $"{box.Size.X * 1000:0} x {box.Size.Y * 1000:0} x {box.Size.Z * 1000:0} mm"),
             Shape = SampleShape.Create(box),
             Values = memberName => memberName switch
             {
@@ -322,7 +321,7 @@ internal static class SampleGeometry
 
         return new SampleObject("Autodesk.Revit.DB.CurveLoop", "CurveLoop")
         {
-            Description = FormatLength(length),
+            Quantity = CreateLength(length),
             Shape = SampleShape.CreateCurveLoop(loop),
             Values = memberName => memberName switch
             {
@@ -358,7 +357,7 @@ internal static class SampleGeometry
     {
         return new SampleObject("Autodesk.Revit.DB.Solid", "Solid")
         {
-            Description = string.Create(CultureInfo.InvariantCulture, $"{solid.Volume:0.###} m³"),
+            Quantity = SampleQuantity.FromCubicMeters(solid.Volume),
             Shape = SampleShape.Create(solid),
             Values = memberName => memberName switch
             {
@@ -470,8 +469,8 @@ internal static class SampleGeometry
         return Math.Round(value, CoordinateDigits) + 0.0;
     }
 
-    private static string FormatLength(double meters)
+    private static SampleQuantity CreateLength(double meters)
     {
-        return string.Create(CultureInfo.InvariantCulture, $"{meters * 1000:0} mm");
+        return SampleQuantity.FromMillimeters(meters * 1000);
     }
 }

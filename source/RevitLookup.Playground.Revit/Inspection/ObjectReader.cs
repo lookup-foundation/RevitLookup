@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
@@ -89,15 +90,19 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     ///     Describes an open object.
     /// </summary>
     /// <param name="openObject">The object.</param>
+    /// <param name="units">The units of the quantity.</param>
     /// <returns>The description for the clients.</returns>
-    public InspectedObject Describe(OpenObject openObject)
+    public InspectedObject Describe(OpenObject openObject, UnitSystem units = UnitSystem.Project)
     {
+        var quantity = ConvertQuantity(openObject.Item, openObject.Document, units);
+
         return new InspectedObject
         {
             ObjectId = openObject.Id,
             Path = openObject.Path,
             Name = openObject.Item.Title,
-            Description = openObject.Item.Description,
+            Description = JoinTexts(openObject.Item.Description, quantity?.Text),
+            Quantity = quantity,
             Summary = openObject.Item.Summary,
             Type = openObject.Item.Type,
             BaseTypes = members.GetBaseTypes(openObject.Item.Type),
@@ -171,7 +176,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         {
             if (ObjectPath.TryParse(path, out var objectPath) && objectPath.Parts is [.., var itemPart] && (itemPart.Index is not null || itemPart.ElementId is not null))
             {
-                return CreateResult(Follow(openObject, objectPath.Parts), itemPart);
+                return CreateResult(Follow(openObject, objectPath.Parts), itemPart, format.Units);
             }
 
             var (owner, member) = Find(openObject, path);
@@ -253,7 +258,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         return GetItems(collection).Select((item, index) => objects.Open(item, $"{collection.Path}[{index}]", collection));
     }
 
-    private static InspectedMember CreateResult(OpenObject item, PathPart part)
+    private InspectedMember CreateResult(OpenObject item, PathPart part, UnitSystem units)
     {
         return new InspectedMember
         {
@@ -263,7 +268,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             ReturnType = item.Item.Type,
             CanWrite = false,
             State = MemberState.Evaluated,
-            Value = CreateValue(item)
+            Value = CreateValue(item, units)
         };
     }
 
@@ -384,23 +389,50 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             SampleQuantity quantity => ProjectUnits.Select(format.Units, owner.Document ?? session.Document).Convert(quantity),
             InspectedValue result => result,
             SampleImage image => new ImageValue { ObjectId = objects.Open(image, GetPath(owner, member), owner).Id, WidthPixels = image.Width, HeightPixels = image.Height, Text = image.Name },
-            SampleObject item => CreateValue(objects.Open(item, GetPath(owner, member), owner)),
-            SampleCollection collection => new CollectionValue
-            {
-                ObjectId = OpenCollection(owner, member, collection).Id,
-                ItemCount = collection.ItemCount,
-                FirstItems = collection.GetItems().Take(format.MaxItemCount).Select(static item => item.Text).ToArray(),
-                Text = collection.Text
-            },
+            SampleObject item => CreateValue(objects.Open(item, GetPath(owner, member), owner), format.Units),
+            SampleCollection collection => CreateValue(collection, OpenCollection(owner, member, collection), format),
             SampleFailure failure => throw new InvalidOperationException(failure.Message)
         };
     }
 
-    private static ObjectValue CreateValue(OpenObject openObject)
+    private ObjectValue CreateValue(OpenObject openObject, UnitSystem units)
     {
         var item = openObject.Item;
+        var quantity = ConvertQuantity(item, openObject.Document, units);
 
-        return new ObjectValue { ObjectId = openObject.Id, Text = item.Description is null || item.Key is not null ? item.Text : $"{item.Text}, {item.Description}", Identity = item.Identity };
+        return new ObjectValue
+        {
+            ObjectId = openObject.Id,
+            Text = JoinTexts(item.Key is null ? JoinTexts(item.Text, item.Description) : item.Text, quantity?.Text),
+            Identity = item.Identity,
+            Quantity = quantity
+        };
+    }
+
+    private CollectionValue CreateValue(SampleCollection collection, OpenObject openCollection, ValueFormat format)
+    {
+        var items = collection.GetItems().Take(format.MaxItemCount).ToArray();
+        var quantities = Array.ConvertAll(items, item => ConvertQuantity(item, openCollection.Document, format.Units));
+
+        return new CollectionValue
+        {
+            ObjectId = openCollection.Id,
+            ItemCount = collection.ItemCount,
+            FirstItems = [.. items.Zip(quantities, static (item, quantity) => JoinTexts(item.Text, quantity?.Text))],
+            FirstQuantities = Array.Exists(quantities, static quantity => quantity is not null) ? quantities : null,
+            Text = collection.Text
+        };
+    }
+
+    private QuantityValue? ConvertQuantity(SampleObject item, SampleDocument? document, UnitSystem units)
+    {
+        return item.Quantity is { } quantity ? ProjectUnits.Select(units, document ?? session.Document).Convert(quantity) : null;
+    }
+
+    [return: NotNullIfNotNull(nameof(text))]
+    private static string? JoinTexts(string? text, string? nextText)
+    {
+        return text is null || nextText is null ? text ?? nextText : $"{text}, {nextText}";
     }
 
     private OpenObject OpenCollection(OpenObject owner, ObjectMember member, SampleCollection collection)

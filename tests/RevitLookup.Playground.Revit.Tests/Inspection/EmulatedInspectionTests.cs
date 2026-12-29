@@ -42,7 +42,7 @@ internal sealed class EmulatedInspectionTests
     [Arguments($"{Wall}.Parameters[\"Studs at 16\\\"\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Studs at 16\"")]
     [Arguments("575211.Color", "Autodesk.Revit.DB.Color", "#AA5C46")]
     [Arguments($"{Wall}.Parameters[\"Length\"].GetUnitTypeId()", "Autodesk.Revit.DB.ForgeTypeId", "Millimeters")]
-    [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[2]", "Autodesk.Revit.DB.PlanarFace", "Interior")]
+    [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[2]", "Autodesk.Revit.DB.PlanarFace", "PlanarFace")]
     [Arguments($"{Room}.Level", "Autodesk.Revit.DB.Level", "Level 1")]
     [Arguments("Document.ActiveView", "Autodesk.Revit.DB.ViewPlan", "Floor Plan: Level 1")]
     [Arguments("Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Autodesk.Windows.RibbonButton", "Wall")]

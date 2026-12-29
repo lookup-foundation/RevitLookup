@@ -88,7 +88,7 @@ internal sealed class RowFinderTests
     }
 
     [Test]
-    [Arguments(PickKind.Face, "Exterior")]
+    [Arguments(PickKind.Face, "PlanarFace")]
     [Arguments(PickKind.Edge, "Edge")]
     [Arguments(PickKind.Point, "Start")]
     public async Task Pick_PartOfWall_SelectsRowOfWall(PickKind kind, string name, CancellationToken cancellationToken)
@@ -517,7 +517,7 @@ internal sealed class RowFinderTests
         // Assert
         await Assert.That(_timeProvider.GetUtcNow() - startTime).IsLessThan(SlowMemberDuration).Because("the member ends after the requests of the tree");
         await Assert.That(window.Explorer.Tree.SelectedRows.Select(row => row.Object?.Element?.ElementId)).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
-        await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", "Exterior"], CollectionOrdering.Matching);
+        await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", "PlanarFace"], CollectionOrdering.Matching);
         await Assert.That(window.GetMember("XVector").IsUnread).IsTrue();
     }
 

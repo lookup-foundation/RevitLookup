@@ -47,7 +47,7 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
         {
             var document = request.DocumentId is { } documentId ? revit.Session.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError()) : revit.Session.Document;
 
-            return DescribeSelected(reader.Open(request.Path, document));
+            return DescribeSelected(reader.Open(request.Path, document), request.Units);
         }, cancellationToken);
     }
 
@@ -64,8 +64,8 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
             return new DescribeObjectsResult
             {
                 Objects = request.ObjectIds is [var objectId]
-                    ? [DescribeSelected(GetObject(objectId))]
-                    : request.ObjectIds.Select(id => reader.Describe(GetObject(id)) with { Actions = [] }).ToArray()
+                    ? [DescribeSelected(GetObject(objectId), request.Units)]
+                    : request.ObjectIds.Select(id => reader.Describe(GetObject(id), request.Units) with { Actions = [] }).ToArray()
             };
         }, cancellationToken);
     }
@@ -180,11 +180,11 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
         return Task.CompletedTask;
     }
 
-    private InspectedObject DescribeSelected(OpenObject openObject)
+    private InspectedObject DescribeSelected(OpenObject openObject, UnitSystem units)
     {
         objects.SetParametersFound(openObject.Id);
 
-        return reader.Describe(openObject);
+        return reader.Describe(openObject, units);
     }
 
     private ObjectPreview CreatePreview(OpenObject openObject, GetPreviewRequest request)

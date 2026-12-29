@@ -182,7 +182,7 @@ internal sealed class ShapeViewTests
         var rows = window.FindVisible<ItemsControl>().Single(control => ReferenceEquals(control.ItemsSource, shapes)).GetRealizedContainers();
         var texts = rows.Select(static row => string.Join(" | ", row.FindVisible<TextBlock>().Select(static textBlock => textBlock.Text)));
 
-        await Assert.That(texts).IsEquivalentTo(["Single Flush 900 x 2100 | 350211", "Exterior | 875211.GetSideFaces()[0]"], CollectionOrdering.Matching);
+        await Assert.That(texts).IsEquivalentTo(["Single Flush 900 x 2100 | 350211", "PlanarFace | 875211.GetSideFaces()[0]"], CollectionOrdering.Matching);
     }
 
     [Test]

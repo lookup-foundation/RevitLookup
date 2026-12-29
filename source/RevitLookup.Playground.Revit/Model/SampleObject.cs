@@ -60,6 +60,11 @@ internal class SampleObject(string type, string name)
     public virtual string? Description { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the quantity that describes the object, for example the area of a face, or <see langword="null" /> if the object has none.
+    /// </summary>
+    public SampleQuantity? Quantity { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the explanation of the object, or <see langword="null" /> if it has none.
     /// </summary>
     public string? Summary { get; init; }

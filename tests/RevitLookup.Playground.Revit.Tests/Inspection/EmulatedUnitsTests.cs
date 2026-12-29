@@ -30,6 +30,7 @@ internal sealed class EmulatedUnitsTests
 {
     private const string Wall = "875211";
     private const string Height = "Parameters[\"Unconnected Height\"]";
+    private const string Solid = $"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0]";
 
     [Test]
     [Arguments(false, UnitSystem.Project, UnitSystem.Metric)]
@@ -119,6 +120,59 @@ internal sealed class EmulatedUnitsTests
 
         // Assert
         await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(ProjectUnits.Imperial.Convert(GetHeight(connection)));
+    }
+
+    [Test]
+    [Arguments(false, UnitSystem.Project, "m²")]
+    [Arguments(true, UnitSystem.Project, "SF")]
+    [Arguments(true, UnitSystem.Metric, "m²")]
+    [Arguments(false, UnitSystem.Imperial, "SF")]
+    public async Task Read_FacesOfSolid_HaveDifferentAreasInRequestedUnits(bool isImperialProject, UnitSystem units, string expectedUnit, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.Units = isImperialProject ? ProjectUnits.Imperial : ProjectUnits.Metric;
+        var solid = await connection.OpenAsync(Solid, cancellationToken);
+        var request = new ReadMembersRequest { ObjectIds = [solid.ObjectId], MemberPaths = ["Faces"], MaxItemCount = 100, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
+
+        // Act
+        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+
+        // Assert
+        var faces = (CollectionValue)result.Objects[0].Members[0].Value!;
+        using (Assert.Multiple())
+        {
+            await Assert.That(faces.FirstQuantities!.Select(static area => area!.Unit)).ContainsOnly(unit => unit == expectedUnit);
+            await Assert.That(faces.FirstQuantities!.Select(static area => area!.InternalValue).Distinct().Count()).IsGreaterThan(2);
+            await Assert.That(faces.FirstItems).IsEquivalentTo(faces.FirstQuantities!.Select(static area => $"PlanarFace, {area!.Text}"), CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    [Arguments(Solid, "Solid")]
+    [Arguments($"{Solid}.Faces[0]", "PlanarFace")]
+    [Arguments($"{Solid}.Edges[0]", "Edge")]
+    [Arguments($"{Wall}.Location.Curve", "Line")]
+    [Arguments($"{Solid}.Faces[0].GetEdgesAsCurveLoops()[0]", "CurveLoop")]
+    public async Task Describe_ObjectWithQuantity_HasNameOfClassAndRequestedUnits(string path, string expectedName, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var metric = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = path }, cancellationToken);
+        var imperial = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [metric.ObjectId], Units = UnitSystem.Imperial }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(metric.Name).IsEqualTo(expectedName);
+            await Assert.That(metric.Description).IsEqualTo(metric.Quantity!.Text);
+            await Assert.That(metric.Quantity.Unit).StartsWith("m");
+            await Assert.That(imperial.Objects[0].Description).IsEqualTo(imperial.Objects[0].Quantity!.Text);
+            await Assert.That(imperial.Objects[0].Quantity!.Unit).IsIn("Feet and fractional inches", "SF", "CF");
+            await Assert.That(imperial.Objects[0].Quantity!.InternalValue).IsEqualTo(metric.Quantity.InternalValue);
+        }
     }
 
     [Test]
