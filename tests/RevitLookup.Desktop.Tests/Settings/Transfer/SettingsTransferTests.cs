@@ -334,7 +334,7 @@ internal sealed class SettingsTransferTests : IDisposable
         _wpf.AddSample(2023);
         _wpf.AddSample(2026);
         _wpf.Write(2026, "Visualization.json", "{");
-        foreach (var path in Directory.GetFileSystemEntries(_wpf.Path, "*", SearchOption.AllDirectories))
+        foreach (var path in Directory.GetFiles(_wpf.Path, "*", SearchOption.AllDirectories))
         {
             File.SetLastWriteTimeUtc(path, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc));
         }
