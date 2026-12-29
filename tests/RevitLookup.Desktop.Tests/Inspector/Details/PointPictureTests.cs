@@ -16,6 +16,7 @@ using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Media;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
@@ -137,6 +138,32 @@ internal sealed class PointPictureTests
         }
     }
 
+    [Test]
+    public async Task UnitSystem_ChangeForPointOfSet_ChangesCoordinates(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var views = desktop.Addin.Revit.Session.Document!.GetElements("Views").GroupBy(static view => view.FindValue("Origin")).First(static type => type.Count() > 1).Take(2).ToArray();
+        var origin = (VectorValue)views[0].FindValue("Origin")!.Value.Value!;
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. views]);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForSetAsync(views.Length, cancellationToken);
+        window.Comparison.SelectedRow = window.GetComparedRow("Origin");
+        ConnectedDesktop.Settle();
+        var coordinatesBefore = ReadCoordinates(window);
+
+        // Act
+        SelectSettings(desktop, static settings => settings with { UnitSystem = UnitSystem.Imperial });
+        await window.WaitForSetAsync(views.Length, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(coordinatesBefore).IsEquivalentTo(Format(origin, ProjectUnits.Metric), CollectionOrdering.Matching);
+            await Assert.That(ReadCoordinates(window)).IsEquivalentTo(Format(origin, ProjectUnits.Imperial), CollectionOrdering.Matching);
+        }
+    }
+
     private static async Task<MainWindow> OpenFaceAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var face = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[0]", documentId: null, cancellationToken);
@@ -161,15 +188,18 @@ internal sealed class PointPictureTests
         return window.Details.FindVisible<PointDrawing>().Single();
     }
 
-    private static IEnumerable<string> ReadCoordinates(MainWindow window)
+    private static string[] ReadCoordinates(MainWindow window)
     {
-        return ((PointPicture)FindDrawing(window).Picture!).Coordinates.Select(static coordinate => coordinate.Text);
+        return [.. ((PointPicture)FindDrawing(window).Picture!).Coordinates.Select(static coordinate => coordinate.Text)];
     }
 
     private static IEnumerable<string> FormatOrigin(ConnectedDesktop desktop, ProjectUnits units)
     {
-        var origin = SampleGeometry.CreatePoint(desktop.Walls[0].Geometry!.Solid!.Faces[0].Loops[0][0].Start);
+        return Format(SampleGeometry.CreatePoint(desktop.Walls[0].Geometry!.Solid!.Faces[0].Loops[0][0].Start), units);
+    }
 
-        return units.Convert(origin)!.Select(static coordinate => coordinate.Text);
+    private static IEnumerable<string> Format(VectorValue point, ProjectUnits units)
+    {
+        return units.Convert(point)!.Select(static coordinate => coordinate.Text);
     }
 }
