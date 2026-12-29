@@ -27,6 +27,11 @@
         <AssemblyMetadata Include="RevitApi" Value="@(RevitApi)"/>
     </ItemGroup>
 
+    <!-- RevitLookup with WPF windows writes these files -->
+    <ItemGroup>
+        <None Update="Settings\Transfer\WpfSettings\**\*.json" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Cli\RevitLookup.Cli.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Desktop\RevitLookup.Desktop.csproj"/>

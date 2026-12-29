@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Pipes;
 using RevitLookup.Contracts.Processes;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Updates;
 using StreamJsonRpc;
 
 namespace RevitLookup.Contracts.Background;
@@ -42,7 +43,13 @@ public sealed partial class SessionRegistration(string executablePath, ISession 
     private readonly ConcurrentDictionary<AddinServer, bool> _clients = new();
     private readonly RestartPolicy _restartPolicy = new(timeProvider);
     private readonly CancellationTokenSource _shutdown = new();
+    private readonly UpdateRelay _updates = new(StartTimeout, timeProvider);
     private bool _isStartAllowed = true;
+
+    /// <summary>
+    ///     Gets the update of RevitLookup, which the background process finds and installs.
+    /// </summary>
+    public IUpdates Updates => _updates;
 
     /// <summary>
     ///     Gets the identifier of the Revit process.
@@ -144,6 +151,13 @@ public sealed partial class SessionRegistration(string executablePath, ISession 
             return null;
         }
 
+        if (UpdateInstallation.IsRunning(revitVersion))
+        {
+            _updates.ReportInstallation();
+
+            return null;
+        }
+
         BackgroundProcessId = IsolatedProcess.Start(executablePath, $"background {revitVersion}");
         LogStarted(BackgroundProcessId.Value);
 
@@ -158,6 +172,7 @@ public sealed partial class SessionRegistration(string executablePath, ISession 
 
         using var client = TableClient.Open(pipe, new ClientConnector(this), logger);
         session.StateChanged += OnSessionStateChanged;
+        _updates.Connect(client.Updates);
 
         try
         {
@@ -186,6 +201,7 @@ public sealed partial class SessionRegistration(string executablePath, ISession 
         finally
         {
             session.StateChanged -= OnSessionStateChanged;
+            _updates.Disconnect(client.Updates);
         }
 
         void OnSessionStateChanged(object? sender, SessionState eventArgs)

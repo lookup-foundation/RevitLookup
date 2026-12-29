@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts.Updates;
 using StreamJsonRpc;
 
 namespace RevitLookup.Contracts.Background;
@@ -44,11 +45,12 @@ public sealed class TableServer : IDisposable
     /// </summary>
     /// <param name="stream">The connected pipe, or another duplex stream to the client.</param>
     /// <param name="createTable">The function that creates the table for the connection. Its argument is the connector of the add-in at the other end.</param>
+    /// <param name="updates">The update of RevitLookup, or <see langword="null" /> if the process has none.</param>
     /// <param name="logger">The logger of the connection.</param>
     /// <returns>The open connection.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="stream" />, <paramref name="createTable" />, or <paramref name="logger" /> is <see langword="null" />.</exception>
     /// <remarks>The connection disposes the stream. When the connection ends, it disposes the table if the table implements <see cref="IDisposable" />.</remarks>
-    public static TableServer Open(Stream stream, Func<IClientConnector, ISessionTable> createTable, ILogger logger)
+    public static TableServer Open(Stream stream, Func<IClientConnector, ISessionTable> createTable, IUpdates? updates, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(createTable);
@@ -57,6 +59,7 @@ public sealed class TableServer : IDisposable
         var rpc = new ContractRpc(stream, logger);
         var server = new TableServer(rpc, rpc.WaitForCloseAsync());
         AddinServer.AddContract(rpc, createTable(server._connector));
+        AddinServer.AddContract(rpc, updates);
         rpc.StartListening();
 
         return server;

@@ -1,0 +1,255 @@
+{
+  "BoundingBoxSettings": {
+    "Transparency": 60,
+    "SurfaceColor": {
+      "A": 255,
+      "R": 30,
+      "G": 144,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.278894305,
+      "ScB": 1
+    },
+    "EdgeColor": {
+      "A": 255,
+      "R": 30,
+      "G": 81,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.0822827145,
+      "ScB": 1
+    },
+    "AxisColor": {
+      "A": 255,
+      "R": 255,
+      "G": 89,
+      "B": 30,
+      "ScA": 1,
+      "ScR": 1,
+      "ScG": 0.0998987332,
+      "ScB": 0.0129830325
+    },
+    "ShowSurface": true,
+    "ShowEdge": true,
+    "ShowAxis": true
+  },
+  "FaceSettings": {
+    "Transparency": 20,
+    "Extrusion": 24,
+    "MinExtrusion": 0.006280599353999999,
+    "SurfaceColor": {
+      "A": 255,
+      "R": 30,
+      "G": 144,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.278894305,
+      "ScB": 1
+    },
+    "MeshColor": {
+      "A": 255,
+      "R": 30,
+      "G": 81,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.0822827145,
+      "ScB": 1
+    },
+    "NormalVectorColor": {
+      "A": 255,
+      "R": 255,
+      "G": 89,
+      "B": 30,
+      "ScA": 1,
+      "ScR": 1,
+      "ScG": 0.0998987332,
+      "ScB": 0.0129830325
+    },
+    "ShowSurface": true,
+    "ShowMeshGrid": true,
+    "ShowNormalVector": true
+  },
+  "MeshSettings": {
+    "Transparency": 20,
+    "Extrusion": 0.006280599353999999,
+    "MinExtrusion": 0.006280599353999999,
+    "SurfaceColor": {
+      "A": 255,
+      "R": 30,
+      "G": 144,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.278894305,
+      "ScB": 1
+    },
+    "MeshColor": {
+      "A": 255,
+      "R": 30,
+      "G": 81,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.0822827145,
+      "ScB": 1
+    },
+    "NormalVectorColor": {
+      "A": 255,
+      "R": 255,
+      "G": 89,
+      "B": 30,
+      "ScA": 1,
+      "ScR": 1,
+      "ScG": 0.0998987332,
+      "ScB": 0.0129830325
+    },
+    "ShowSurface": true,
+    "ShowMeshGrid": true,
+    "ShowNormalVector": true
+  },
+  "PolylineSettings": {
+    "Transparency": 20,
+    "Diameter": 0.10000000000000001,
+    "MinThickness": 0.10000000000000001,
+    "SurfaceColor": {
+      "A": 255,
+      "R": 30,
+      "G": 144,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.278894305,
+      "ScB": 1
+    },
+    "CurveColor": {
+      "A": 255,
+      "R": 30,
+      "G": 81,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.0822827145,
+      "ScB": 1
+    },
+    "DirectionColor": {
+      "A": 255,
+      "R": 255,
+      "G": 89,
+      "B": 30,
+      "ScA": 1,
+      "ScR": 1,
+      "ScG": 0.0998987332,
+      "ScB": 0.0129830325
+    },
+    "ShowSurface": true,
+    "ShowCurve": true,
+    "ShowDirection": true
+  },
+  "CurveLoopSettings": {
+    "Transparency": 20,
+    "Diameter": 6,
+    "MinThickness": 0.10000000000000001,
+    "SurfaceColor": {
+      "A": 255,
+      "R": 30,
+      "G": 144,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.278894305,
+      "ScB": 1
+    },
+    "CurveColor": {
+      "A": 255,
+      "R": 200,
+      "G": 100,
+      "B": 50,
+      "ScA": 1,
+      "ScR": 0.577580452,
+      "ScG": 0.127437681,
+      "ScB": 0.0318960324
+    },
+    "DirectionColor": {
+      "A": 255,
+      "R": 255,
+      "G": 89,
+      "B": 30,
+      "ScA": 1,
+      "ScR": 1,
+      "ScG": 0.0998987332,
+      "ScB": 0.0129830325
+    },
+    "ShowSurface": true,
+    "ShowCurve": true,
+    "ShowDirection": true
+  },
+  "SolidSettings": {
+    "Transparency": 20,
+    "Scale": 400,
+    "FaceColor": {
+      "A": 255,
+      "R": 30,
+      "G": 144,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.278894305,
+      "ScB": 1
+    },
+    "EdgeColor": {
+      "A": 255,
+      "R": 30,
+      "G": 81,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.0822827145,
+      "ScB": 1
+    },
+    "ShowFace": true,
+    "ShowEdge": true
+  },
+  "XyzSettings": {
+    "Transparency": 0,
+    "AxisLength": 0.10000000000000001,
+    "MinAxisLength": 0.10000000000000001,
+    "XColor": {
+      "A": 255,
+      "R": 30,
+      "G": 227,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.768151164,
+      "ScB": 1
+    },
+    "YColor": {
+      "A": 255,
+      "R": 30,
+      "G": 144,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.278894305,
+      "ScB": 1
+    },
+    "ZColor": {
+      "A": 255,
+      "R": 30,
+      "G": 81,
+      "B": 255,
+      "ScA": 1,
+      "ScR": 0.0129830325,
+      "ScG": 0.0822827145,
+      "ScB": 1
+    },
+    "ShowPlane": true,
+    "ShowXAxis": true,
+    "ShowYAxis": true,
+    "ShowZAxis": true
+  }
+}

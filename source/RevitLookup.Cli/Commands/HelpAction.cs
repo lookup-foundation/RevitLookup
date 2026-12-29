@@ -33,6 +33,17 @@ internal sealed class HelpAction(IReadOnlyList<Option> sharedOptions) : Synchron
     private const int OptionGap = 3;
 
     /// <summary>
+    ///     The rule by which the launcher selects the version of Revit.
+    /// </summary>
+    private static readonly string[] VersionRule =
+    [
+        "'--session' selects a Revit by its year or its ID.",
+        "Without it, a command uses the only open Revit.",
+        "If several versions of Revit are open, only 'mcp' starts and uses the latest one.",
+        "If Revit is closed, the latest installed version runs the command."
+    ];
+
+    /// <summary>
     ///     Returns the names from the program to a command.
     /// </summary>
     /// <param name="command">The command.</param>
@@ -54,6 +65,7 @@ internal sealed class HelpAction(IReadOnlyList<Option> sharedOptions) : Synchron
         AppendTable(text, "COMMANDS", command.Subcommands.Where(static subcommand => !subcommand.Hidden).Select(static subcommand => (subcommand.Name, subcommand.Description)), CommandGap);
         AppendTable(text, "ARGUMENTS", command.Arguments.Select(static argument => (argument.Name, argument.Description)), OptionGap);
         AppendTable(text, "FLAGS", options.Select(static option => (GetSyntax(option), option.Description)), OptionGap);
+        AppendSection(text, "VERSION OF REVIT", command is RootCommand ? VersionRule : []);
         AppendSection(text, "EXAMPLES", command is DocumentedCommand { Examples: var examples } ? examples : []);
         parseResult.InvocationConfiguration.Output.Write(text);
 

@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Installer.Msi.Abstractions.Installation;
+using RevitLookup.Launcher.Versions;
 
 namespace Installer.Msi.Tests.Packages;
 
@@ -111,8 +112,29 @@ internal sealed class PackageDatabaseTests(CreatedPackages packages)
         {
             await Assert.That(values).IsNotEmpty();
             await Assert.That(values.Select(value => value.Value)).HasDistinctItems();
-            await Assert.That(values).All(value => value.Value.StartsWith(@"Software\LookupFoundation\RevitLookup\Components\", StringComparison.Ordinal));
+            await Assert.That(values).All(value => value.Value.StartsWith(@"Software\LookupFoundation\RevitLookup\", StringComparison.Ordinal));
         }
+    }
+
+    [Test]
+    [Arguments(InstallationMode.SingleUser, "1")]
+    [Arguments(InstallationMode.MultiUser, "2")]
+    public async Task Registry_CommandLine_RegistersVersionForLauncher(InstallationMode mode, string root)
+    {
+        // Arrange
+        var program = packages
+            .Read(2027, mode, "SELECT `File`, `Component_`, `FileName` FROM `File`")
+            .Single(row => row[2].EndsWith("RevitLookup.Cli.exe", StringComparison.Ordinal));
+
+        // Act
+        var values = packages
+            .Read(2027, mode, "SELECT `Root`, `Key`, `Name`, `Value`, `Component_` FROM `Registry`")
+            .Where(row => row[1] == InstalledVersions.RegistryPath)
+            .ToArray();
+
+        // Assert
+        await Assert.That(values).HasSingleItem();
+        await Assert.That(values[0]).IsEquivalentTo([root, InstalledVersions.RegistryPath, "2027", $"[#{program[0]}]", program[1]]).Because("1 is the registry of the user, 2 is the registry of the computer, and the reference to the file becomes its path");
     }
 
     [Test]

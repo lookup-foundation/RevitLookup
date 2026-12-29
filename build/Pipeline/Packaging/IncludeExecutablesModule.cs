@@ -7,7 +7,7 @@ using ModularPipelines.FileSystem;
 namespace Build.Pipeline.Packaging;
 
 /// <summary>
-///     Represents the pipeline step that copies the window and the command line to the published add-in of each version of Revit.
+///     Represents the pipeline step that copies the window, the command line, and the updater to the published add-in of each version of Revit.
 /// </summary>
 /// <remarks>When the pipeline signs the release, the step copies the signed executables.</remarks>
 [DependsOn<PublishAddinModule>]
@@ -33,6 +33,7 @@ public sealed class IncludeExecutablesModule : Module<PublishedAddin[]>
             var addinFolder = addin.Directory.GetFolder(AddinFolderName);
             await CopyAsync(executables.Desktop, addinFolder.GetFolder("Desktop"), cancellationToken);
             await CopyAsync(executables.Cli, addinFolder.GetFolder("Cli"), cancellationToken);
+            await CopyAsync(executables.Updater, addinFolder.GetFolder("Updater"), cancellationToken);
         }
 
         return addins;

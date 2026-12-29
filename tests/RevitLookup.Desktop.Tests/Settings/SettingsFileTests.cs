@@ -189,7 +189,7 @@ internal sealed class SettingsFileTests
 
         // Act
         WriteFile(desktop, "{ damaged");
-        await ConnectedDesktop.WaitAsync(() => ReadLog(desktop).Contains($"Settings {GetPath(desktop, "2027")} could not be read after a change; the previous values apply"), cancellationToken);
+        await ConnectedDesktop.WaitAsync(() => desktop.ReadLog().Contains($"Settings {GetPath(desktop, "2027")} could not be read after a change; the previous values apply"), cancellationToken);
 
         // Assert
         await Assert.That(window.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);
@@ -245,23 +245,10 @@ internal sealed class SettingsFileTests
         await desktop.RequestWindowAsync(cancellationToken);
 
         // Assert
-        var log = ReadLog(desktop);
+        var log = desktop.ReadLog();
 
         await Assert.That(log).Contains($"[Warning] RevitLookup.Desktop.Settings.SettingsFile: Settings {GetPath(desktop, "2027")} could not be parsed; the window replaces the file");
         await Assert.That(log).Contains("System.Text.Json.JsonReaderException");
-    }
-
-    private static string ReadLog(ConnectedDesktop desktop)
-    {
-        if (Directory.Exists(Path.Combine(desktop.Folders.LocalPath, "Logs")) && Directory.GetFiles(Path.Combine(desktop.Folders.LocalPath, "Logs")) is [var logPath])
-        {
-            using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var reader = new StreamReader(stream);
-
-            return reader.ReadToEnd();
-        }
-
-        return "";
     }
 
     private static void WriteFile(ConnectedDesktop desktop, string text)

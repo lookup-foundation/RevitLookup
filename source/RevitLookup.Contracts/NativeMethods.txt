@@ -1,3 +1,7 @@
 AllowSetForegroundWindow
 CloseHandle
 CreateProcess
+WINTRUST_DATA
+WINTRUST_FILE_INFO
+WTHelperProvDataFromStateData
+WinVerifyTrust

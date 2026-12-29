@@ -14,12 +14,14 @@
 
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Settings.Geometry;
 using RevitLookup.Desktop.Settings.Mcp;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Settings.Shortcuts;
+using RevitLookup.Desktop.Settings.Transfer;
 
 namespace RevitLookup.Desktop.Settings;
 
@@ -38,10 +40,15 @@ internal static class SettingsRegistration
         ///     Adds the settings files and the pages of the section Settings to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>The section shows the pages in the order of their registration.</remarks>
+        /// <remarks>
+        ///     The section shows the pages in the order of their registration.
+        ///     The host starts the transfer of the settings after the connection of <see cref="SessionsRegistration" />, which reports the version of Revit.
+        /// </remarks>
         public IServiceCollection AddSettings()
         {
-            services.AddSettingsFile("General.json", SettingsJsonContext.Default.GeneralSettings);
+            services.AddHostedService<SettingsTransfer>();
+
+            services.AddSettingsFile(GeneralSettings.FileName, SettingsJsonContext.Default.GeneralSettings);
             services.AddScoped<SettingsPageViewModel, GeneralPageViewModel>();
             services.AddScoped<SettingsPageViewModel, GeometryPageViewModel>();
 

@@ -82,7 +82,7 @@ public sealed record InstallerManifest
         /// <summary>
         ///     Gets or initializes the source directory of the glob patterns.
         /// </summary>
-        /// <value>A path relative to the directory of the manifest file.</value>
+        /// <value>An absolute path, or a path relative to the directory of the manifest file.</value>
         public required string BasePath { get; init; }
 
         /// <summary>

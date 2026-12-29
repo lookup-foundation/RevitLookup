@@ -32,11 +32,13 @@ using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Playground.ControlPanel;
 using RevitLookup.Playground.Desktop;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
+using RevitLookup.Playground.Updates;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -339,6 +341,50 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(revit.MemberDurations["Geometry"]).IsEqualTo(TimeSpan.FromMilliseconds(100));
             await Assert.That(revit.ShouldRejectTransactions).IsTrue();
             await Assert.That(revit.ShouldFailDrawing).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task UpdateSettings_Changes_ApplyToEmulatedReleases()
+    {
+        // Arrange
+        var settings = ViewModel.Revit;
+
+        // Act
+        settings.HasNewVersion = true;
+        settings.InstallationKind = InstallationKind.MultiUser;
+        settings.UpdateDuration = TimeSpan.FromSeconds(5);
+        settings.UpdateError = UpdateErrorOption.DamagedFile;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(Session.Updates.HasNewVersion).IsTrue();
+            await Assert.That(Session.Updates.InstallationKind).IsEqualTo(InstallationKind.MultiUser);
+            await Assert.That(Session.Updates.Delay).IsEqualTo(TimeSpan.FromSeconds(5));
+            await Assert.That(Session.Updates.Error).IsEqualTo(UpdateErrorOption.DamagedFile);
+        }
+    }
+
+    [Test]
+    public async Task RestartCommand_SelectedVersion_StartsSameRevitAgain()
+    {
+        // Arrange
+        var settings = ViewModel.Revit;
+        var revit = Session.Addin.Revit;
+        settings.HasNewVersion = true;
+
+        // Act
+        settings.RestartCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(Session.Addin.Revit).IsNotSameReferenceAs(revit);
+            await Assert.That(Session.Addin.Revit.Session.RevitVersion).IsEqualTo(settings.Version);
+            await Assert.That(settings.HasNewVersion).IsTrue();
+            await Assert.That(settings.UpdateText).IsEqualTo("RevitLookup 2027.0.4 is installed.");
         }
     }
 

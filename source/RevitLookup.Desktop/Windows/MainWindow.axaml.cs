@@ -17,6 +17,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
 using RevitLookup.Desktop.Sections;
 
@@ -50,11 +51,13 @@ internal sealed partial class MainWindow : Window
     /// </summary>
     /// <param name="viewModel">The view model.</param>
     /// <param name="viewFactory">The factory of the sections.</param>
-    public MainWindow(MainViewModel viewModel, INavigationPageFactory viewFactory) : this()
+    /// <param name="dialogService">The dialogs of the window.</param>
+    public MainWindow(MainViewModel viewModel, INavigationPageFactory viewFactory, IContentDialogService dialogService) : this()
     {
         DataContext = viewModel;
         _viewModel = viewModel;
         _viewFactory = viewFactory;
+        dialogService.SetHost(DialogHost);
 
         ShowSection(viewModel.Section);
         SectionMenu.PropertyChanged += OnSectionMenuPropertyChanged;

@@ -1,0 +1,10 @@
+{
+  "Theme": "Dark",
+  "Background": "Tabbed",
+  "Transition": "FadeInWithSlide",
+  "WindowWidth": 1310.4,
+  "WindowHeight": 742.4,
+  "UseHardwareRendering": false,
+  "UseSizeRestoring": true,
+  "UseModifyTab": true
+}

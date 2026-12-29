@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Installer.Msi.Abstractions.Installation;
+using RevitLookup.Launcher.Versions;
 
 namespace Installer.Msi.Tests.Packages;
 
@@ -40,6 +41,8 @@ internal sealed class PackageInstallationTests
         var package2027 = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken))[mode];
         var update2026 = (await _content.CreatePackagesAsync("2026.1.5", cancellationToken))[mode];
         var assembly2026 = products.GetAddinPath(2026, "RevitLookup", "RevitLookup.dll");
+        var version2026 = new InstalledVersion("2026", products.GetAddinPath(2026, "RevitLookup", "Cli", "RevitLookup.Cli.exe"));
+        var version2027 = new InstalledVersion("2027", products.GetAddinPath(2027, "RevitLookup", "Cli", "RevitLookup.Cli.exe"));
 
         // Act and Assert: two versions
         await products.InstallAsync(package2026, cancellationToken);
@@ -51,6 +54,7 @@ internal sealed class PackageInstallationTests
             await Assert.That(File.Exists(products.GetAddinPath(2027, "RevitLookup.addin"))).IsTrue();
             await Assert.That(File.Exists(products.LauncherPath)).IsTrue();
             await Assert.That(products.LauncherPathEntries).IsEqualTo(1);
+            await Assert.That(InstalledVersions.Read()).IsEquivalentTo([version2026, version2027]);
         }
 
         // Act and Assert: the other version after the removal and its update
@@ -63,6 +67,7 @@ internal sealed class PackageInstallationTests
             await Assert.That(File.Exists(assembly2026)).IsTrue();
             await Assert.That(File.Exists(products.LauncherPath)).IsTrue();
             await Assert.That(products.LauncherPathEntries).IsEqualTo(1);
+            await Assert.That(InstalledVersions.Read()).IsEquivalentTo([version2026]);
         }
 
         await products.InstallAsync(update2026, cancellationToken, replacedPackage: package2026);
@@ -72,6 +77,7 @@ internal sealed class PackageInstallationTests
             await Assert.That(await File.ReadAllTextAsync(assembly2026, cancellationToken)).IsEqualTo("2026.1.5");
             await Assert.That(File.Exists(products.LauncherPath)).IsTrue();
             await Assert.That(products.LauncherPathEntries).IsEqualTo(1);
+            await Assert.That(InstalledVersions.Read()).IsEquivalentTo([version2026]);
         }
 
         // Act and Assert: the last version
@@ -82,6 +88,7 @@ internal sealed class PackageInstallationTests
             await Assert.That(Directory.Exists(products.GetAddinPath(2026, "RevitLookup"))).IsFalse();
             await Assert.That(Directory.Exists(products.CompanyFolder)).IsFalse();
             await Assert.That(products.LauncherPathEntries).IsEqualTo(0);
+            await Assert.That(InstalledVersions.Read()).IsEmpty();
         }
     }
 

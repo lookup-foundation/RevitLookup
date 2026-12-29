@@ -23,6 +23,11 @@ namespace RevitLookup.Desktop.Settings.General;
 internal sealed record GeneralSettings
 {
     /// <summary>
+    ///     The name of the file with these settings.
+    /// </summary>
+    public const string FileName = "General.json";
+
+    /// <summary>
     ///     Gets or initializes the theme of the windows.
     /// </summary>
     public WindowTheme Theme { get; init; }
