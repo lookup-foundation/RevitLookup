@@ -21,6 +21,7 @@ The window and the command line are separate processes that exchange data with t
 * Each value of the emulated model comes from `SampleRandom`. The exceptions are facts of the project, for example its levels.
 * Export a log to the dashboard only in a development build. A release has no reference to OpenTelemetry.
 * Version the contracts. A test fixes the names of their methods and fields.
+* Never rename or remove a released method, field, kind, or enumeration value of the contracts, a command, or an option. Add the new one, mark the previous one with `[Obsolete("Use <new name>.")]`, and fill both. Only the next major version of the protocol removes it.
 * Check for a type of the Revit API only in a descriptor, in a command, or in `RevitLookup/Inspection`. `RevitLookup/Inspection` finds the elements and converts the values that have their own kind in the contracts.
 * Add a command to `RevitActions` if it requires only `RevitAPI.dll`, and to `RevitUiActions` if it requires the interface of Revit.
 * Check the condition of a command only for the object that a person selects, never for each row of a tree.
