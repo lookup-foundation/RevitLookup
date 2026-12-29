@@ -66,6 +66,12 @@ internal sealed class RevitEntryPoints(RunningRevit revit) : IRevitEntryPoints
         };
     }
 
+    /// <inheritdoc />
+    public bool IsApplicationObject(object value)
+    {
+        return ApplicationObjects.Contains(value);
+    }
+
     private IReadOnlyList<EntryPoint> GetObjects()
     {
         return

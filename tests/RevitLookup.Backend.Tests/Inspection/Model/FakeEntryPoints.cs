@@ -42,6 +42,12 @@ internal sealed class FakeEntryPoints : IRevitEntryPoints
         return pathStart == "Ribbon" ? _ribbon : null;
     }
 
+    /// <inheritdoc />
+    public bool IsApplicationObject(object value)
+    {
+        return value is SampleRibbon;
+    }
+
     private IReadOnlyList<EntryPoint> GetTabs()
     {
         return [.._ribbon.Tabs.Select(static tab => new EntryPoint(tab, $"Ribbon[\"{tab}\"]")
