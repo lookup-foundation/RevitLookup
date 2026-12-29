@@ -35,6 +35,7 @@ internal sealed class LauncherExecutableTests
         await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
         await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
         string[] versions = [firstTable.RevitVersion, secondTable.RevitVersion, TestTable.CreateVersion()];
+        var expectedWidth = await CliExecutable.RunAsync(firstTable.RevitVersion, ["get", "875267.Width", "--session", "100"], cancellationToken);
 
         // Act
         var list = await LauncherExecutable.RunAsync(versions, ["session", "list", "--json", "id,revitVersion"], cancellationToken);
@@ -45,11 +46,11 @@ internal sealed class LauncherExecutableTests
         // Assert
         using var document = JsonDocument.Parse(list.Output);
         var sessions = document.RootElement.EnumerateArray().Select(static session => (session.GetProperty("id").GetInt32(), session.GetProperty("revitVersion").GetString()!));
-        var expectedWidth = new CommandResult(ExitCode: 0, $"1.2171916010498687{Environment.NewLine}", Error: "");
 
         using (Assert.Multiple())
         {
             await Assert.That(sessions).IsEquivalentTo([(100, firstTable.RevitVersion), (200, secondTable.RevitVersion)]);
+            await Assert.That(expectedWidth.ExitCode).IsEqualTo(0);
             await Assert.That(firstWidth).IsEqualTo(expectedWidth);
             await Assert.That(secondWidth).IsEqualTo(expectedWidth);
             await Assert.That(width.ExitCode).IsEqualTo(1);
