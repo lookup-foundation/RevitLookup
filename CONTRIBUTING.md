@@ -225,7 +225,8 @@ To select another folder for the playground or for your build of the add-in, set
 A released RevitLookup ignores this variable.
 To run the emulated and the installed Revit from one place, use the [dashboard](#running-revit-from-the-dashboard).
 
-At the first start for a version of Revit, the window takes the most recently changed settings: the ones of another version, or the ones of RevitLookup with WPF windows for any version.
+At the first start for a version of Revit, the window takes its most recently changed settings of another version.
+If no version has them, it takes the settings of RevitLookup with WPF windows.
 The files `General.json`, `Geometry.json`, and `MemberList.json` determine the time of the last change.
 RevitLookup with WPF windows writes its files each time Revit closes.
 To check the transfer in the playground:
