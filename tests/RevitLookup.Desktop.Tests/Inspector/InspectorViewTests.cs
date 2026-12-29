@@ -858,7 +858,7 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
-    public async Task Open_ObjectWithEnumerator_ShowsItemsBeforeMembers(CancellationToken cancellationToken)
+    public async Task Open_ObjectWithEnumerator_ShowsItemsAfterMembers(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -870,8 +870,15 @@ internal sealed class InspectorViewTests
         await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 3, cancellationToken);
 
         // Assert
-        await Assert.That(window.VisibleRows.Take(5).Select(row => row.Name)).IsEquivalentTo(["Items", walls[0].Name, walls[1].Name, walls[2].Name, "APIObject"], CollectionOrdering.Matching);
-        await Assert.That(((GroupRow)window.VisibleRows[0]).Count).IsEqualTo(3);
+        var rows = window.Inspector.CurrentStep!.Rows;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(rows[0].Name).IsEqualTo("APIObject");
+            await Assert.That(rows[^5]).IsTypeOf<MemberRow>();
+            await Assert.That(rows.TakeLast(4).Select(row => row.Name)).IsEquivalentTo(["Items", walls[0].Name, walls[1].Name, walls[2].Name], CollectionOrdering.Matching);
+            await Assert.That(((GroupRow)rows[^4]).Count).IsEqualTo(3);
+        }
     }
 
     [Test]
@@ -926,12 +933,12 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().First().ToggleCommand.Execute(null);
+        window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Last().ToggleCommand.Execute(null);
         ConnectedDesktop.Settle();
 
         // Assert
         await Assert.That(window.VisibleRows.OfType<ItemRow>()).IsEmpty();
-        await Assert.That(window.VisibleRows[0].Name).IsEqualTo("Items");
+        await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("Items");
     }
 
     [Test]
@@ -991,7 +998,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        await Assert.That(step.SelectedRow).IsEqualTo(step.Rows[2]).And.IsNotNull();
+        await Assert.That(step.SelectedRow).IsEqualTo(step.Rows[^2]).And.IsNotNull();
         await Assert.That(step.SelectedRow!.Name).IsEqualTo(walls[1].Name);
     }
 
