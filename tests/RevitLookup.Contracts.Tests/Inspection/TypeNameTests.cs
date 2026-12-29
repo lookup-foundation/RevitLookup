@@ -12,9 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Cli.Output;
+using RevitLookup.Contracts.Inspection;
 
-namespace RevitLookup.Cli.Tests.Output;
+namespace RevitLookup.Contracts.Tests.Inspection;
 
 internal sealed class TypeNameTests
 {
@@ -24,6 +24,7 @@ internal sealed class TypeNameTests
     [Arguments("System.Double[,]", "Double[,]")]
     [Arguments("Autodesk.Revit.DB.Document+DocumentAbortOpenStatus", "DocumentAbortOpenStatus")]
     [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.ElementId]", "IList<ElementId>")]
+    [Arguments("System.Collections.Generic.ISet`1[System.Nullable`1[System.Int32]]&", "ISet<Nullable<Int32>>")]
     [Arguments("System.Collections.Generic.IDictionary`2[System.String,System.Collections.Generic.IList`1[System.Int32[]]]", "IDictionary<String, IList<Int32[]>>")]
     public async Task Shorten_FullName_ReturnsNameWithoutNamespaces(string fullName, string expectedName)
     {
