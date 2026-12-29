@@ -26,6 +26,11 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 /// </summary>
 internal sealed partial class DistributionChart : Decorator
 {
+    /// <summary>
+    ///     The smallest capacity of a <see cref="StreamingChartDataSource" />.
+    /// </summary>
+    private const int MinCapacity = 2;
+
     private readonly ProChartView _chart = new() { IsItemClickEnabled = true };
 
     /// <summary>
@@ -72,7 +77,7 @@ internal sealed partial class DistributionChart : Decorator
 
     private static ChartModel CreateModel(ChartContent content)
     {
-        var source = new StreamingChartDataSource(content.Bars.Count, kind: content.HasColumns ? ChartSeriesKind.Column : ChartSeriesKind.Bar);
+        var source = new StreamingChartDataSource(Math.Max(content.Bars.Count, MinCapacity), kind: content.HasColumns ? ChartSeriesKind.Column : ChartSeriesKind.Bar);
         source.AppendRange([..content.Bars.Select((bar, index) => new ChartSample(index, bar.Value, bar.Name))]);
 
         var model = new ChartModel { DataSource = source };
