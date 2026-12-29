@@ -76,7 +76,7 @@ internal sealed record DetailsContent
     public IReadOnlyList<Fact> Facts { get; init; } = [];
 
     /// <summary>
-    ///     Gets the number as a length, an area, a volume, and an angle in the selected units.
+    ///     Gets the number as a length, an area, a volume, and an angle, or the coordinates of a point as lengths, in the selected units.
     /// </summary>
     public IReadOnlyList<Fact> Conversions { get; init; } = [];
 

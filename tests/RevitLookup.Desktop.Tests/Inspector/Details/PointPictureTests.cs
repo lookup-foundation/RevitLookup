@@ -13,12 +13,15 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input.Platform;
 using Avalonia.Media;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
@@ -107,7 +110,36 @@ internal sealed class PointPictureTests
         {
             await Assert.That(coordinatesBefore).IsEquivalentTo(FormatOrigin(desktop, ProjectUnits.Metric), CollectionOrdering.Matching);
             await Assert.That(ReadCoordinates(window)).IsEquivalentTo(FormatOrigin(desktop, ProjectUnits.Imperial), CollectionOrdering.Matching);
+            await Assert.That(window.Facts["Length"]).IsEqualTo(string.Join(", ", FormatOrigin(desktop, ProjectUnits.Imperial)));
         }
+    }
+
+    [Test]
+    public async Task Copy_LengthsOfOrigin_TakesAllDigitsOfPictureWithOneUnit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        SelectSettings(desktop, static settings => settings with { DecimalDigitCount = 2 });
+        var window = await OpenFaceAsync(desktop, cancellationToken);
+        await window.ShowMemberAsync("Origin", cancellationToken);
+        var fact = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is Fact { Name: "Length" });
+        var visibleText = window.Facts["Length"];
+
+        // Act
+        fact.SelectAll();
+        fact.Copy();
+        ConnectedDesktop.Settle();
+        var copiedText = await window.Clipboard!.TryGetTextAsync();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(visibleText).IsEqualTo(JoinWithOneUnit(ReadCoordinates(window)));
+            await Assert.That(copiedText).IsEqualTo(JoinWithOneUnit(FormatOrigin(desktop, ProjectUnits.Metric)));
+            await Assert.That(copiedText).IsNotEqualTo(visibleText);
+        }
+
+        static string JoinWithOneUnit(IEnumerable<string> coordinates) => $"{string.Join(", ", coordinates.Select(static text => text.Replace(" mm", "")))} mm";
     }
 
     [Test]
@@ -135,6 +167,30 @@ internal sealed class PointPictureTests
             ConnectedDesktop.Settle();
 
             return window.FindVisible<PointDrawing>().Any();
+        }
+    }
+
+    [Test]
+    [Arguments("Views", "Origin")]
+    [Arguments("Walls", "Width")]
+    public async Task Show_CommonPointOrNumberOfSet_HasNoConverter(string category, string memberName, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var elements = desktop.Addin.Revit.Session.Document!.GetElements(category).GroupBy(element => element.FindValue(memberName)).First(static type => type.Count() > 1).Take(2).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. elements]);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForSetAsync(elements.Length, cancellationToken);
+
+        // Act
+        window.Comparison.SelectedRow = window.GetComparedRow(memberName);
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Facts.Keys).Contains("Value");
+            await Assert.That(window.DetailsTexts).DoesNotContain("Converter");
         }
     }
 

@@ -115,6 +115,39 @@ internal sealed class DetailsContentTests
     }
 
     [Test]
+    [Arguments(UnitSystem.Metric, null, "Length: 30480, -2952.75, 0 mm")]
+    [Arguments(UnitSystem.Metric, 1, "Length: 30480, -2952.8, 0 mm (30480, -2952.75, 0 mm)")]
+    [Arguments(UnitSystem.Imperial, 1, "Length: 100' - 0\", -9' - 8 1/4\", 0' - 0\"")]
+    public async Task Create_Point_ShowsItsLengthsBeforeResponse(UnitSystem unitSystem, int? decimalDigitCount, string length)
+    {
+        // Arrange
+        var subject = CreateSubject(CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Select(unitSystem, document: null)));
+
+        // Act
+        var content = DetailsContent.Create(subject, supplement: null, decimalDigitCount);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(subject.HasUnreadData).IsFalse();
+            await Assert.That(content.Conversions.Select(FormatRounded)).IsEquivalentTo([length]);
+            await Assert.That(GetFacts(content)).Contains(decimalDigitCount is null ? "Value: 100, -9.6875, 0" : "Value: 100, -9.7, 0");
+        }
+    }
+
+    [Test]
+    [Arguments(0.6, -0.8, 0)]
+    [Arguments(0, 0, 1)]
+    public async Task Create_Direction_HasNoLengths(double x, double y, double z)
+    {
+        // Act
+        var content = Create(CreateMember(CreateVector(x, y, z, ProjectUnits.Metric)));
+
+        // Assert
+        await Assert.That(content.Conversions).IsEmpty();
+    }
+
+    [Test]
     public async Task Create_NumberBeforeResponse_HasPlacesForItsMeanings()
     {
         // Act
@@ -213,7 +246,7 @@ internal sealed class DetailsContentTests
     public async Task Create_Point_HasRoundedCoordinatesInUnitsOfValue(VectorValue point, int? decimalDigitCount, string[] expectedCoordinates)
     {
         // Act
-        var content = DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = CreateMember(point), Declaration = CreateMember(point) }, DetailsSupplement.Empty, decimalDigitCount);
+        var content = DetailsContent.Create(CreateSubject(point), DetailsSupplement.Empty, decimalDigitCount);
 
         // Assert
         await Assert.That(((PointPicture)content.Picture!).Coordinates.Select(static coordinate => coordinate.Text)).IsEquivalentTo(expectedCoordinates, CollectionOrdering.Matching);
@@ -434,6 +467,11 @@ internal sealed class DetailsContentTests
         var member = CreateMember(new NumberValue { Value = number, Text = "" }) with { ReturnType = type };
 
         return new MemberSubject { ObjectId = "1", Member = member, Declaration = member };
+    }
+
+    private static MemberSubject CreateSubject(VectorValue vector)
+    {
+        return new MemberSubject { ObjectId = "1", Member = CreateMember(vector), Declaration = CreateMember(vector) };
     }
 
     private static VectorValue CreateVector(double x, double y, double z, ProjectUnits units)
