@@ -226,7 +226,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// </summary>
     /// <param name="item">The object.</param>
     /// <param name="name">The name of the member.</param>
-    /// <returns>The member that an empty filter selects, or another one. A member of a derived class and a method without parameters have priority.</returns>
+    /// <returns>The member that an empty filter selects, or another one. A member of a class before a parameter, a method without parameters, and a member of a derived class have priority.</returns>
     /// <exception cref="ContractException">The object has no such member.</exception>
     public ObjectMember FindMember(SampleObject item, string name)
     {
@@ -236,7 +236,8 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         return candidates
             .OrderBy(static member => !member.Matches(new MemberFilter()))
             .ThenBy(static member => member.State is MemberState.ArgumentsRequired)
-            .ThenBy(member => types.IndexOf(member.DeclaringType))
+            .ThenBy(static member => member.Parameter is not null)
+            .ThenByDescending(member => types.IndexOf(member.DeclaringType))
             .ThenBy(static member => member.Declaration.Parameters?.Count)
             .FirstOrDefault() ?? throw NotFound(name);
     }

@@ -49,7 +49,13 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
     /// <exception cref="ContractException">The object has no such member, or Revit rolled back the transaction.</exception>
     public InspectedMember Evaluate(OpenObject owner, EvaluateMemberRequest request)
     {
-        var overloads = members.GetMembers(owner.Item).Where(member => member.Parameter is null && member.Declaration.Name == request.MemberName).ToArray();
+        // A derived class has priority over its base classes
+        var overloads = members.GetMembers(owner.Item)
+            .Where(member => member.Parameter is null && member.Declaration.Name == request.MemberName)
+            .GroupBy(static member => member.DeclaringType)
+            .Reverse()
+            .SelectMany(static group => group)
+            .ToArray();
 
         if (overloads.Length == 0)
         {

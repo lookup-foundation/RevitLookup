@@ -119,7 +119,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
-    ///     The task result contains the members without values, first of the class of the object and then of its base classes.
+    ///     The task result contains the members without values, first of the base classes and then of the class of the object.
     /// </returns>
     public async Task<IReadOnlyList<InspectedMember>> GetMembersAsync(string objectId, CancellationToken cancellationToken)
     {

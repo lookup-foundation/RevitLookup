@@ -82,7 +82,7 @@ internal sealed class ObjectTableViewTests
         using (Assert.Multiple())
         {
             await Assert.That(members).All(member => member.Values.IsDifferent);
-            await Assert.That(members[0].Declaration.DeclaringType).IsEqualTo("Autodesk.Revit.DB.Wall");
+            await Assert.That(members[0].Declaration.DeclaringType).IsEqualTo("Autodesk.Revit.DB.Element");
             await Assert.That(members.Select(member => member.Name)).DoesNotContain("Name").Because("the first column contains the names of the objects");
             await Assert.That(window.ObjectTable.Columns.OfType<MemberColumn>().Select(column => column.Member)).IsEquivalentTo(members);
         }

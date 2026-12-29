@@ -95,7 +95,7 @@ internal sealed class DetailsFrameTests
         var objectReader = desktop.GetService<ObjectReader>();
         var firstObject = await objectReader.OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
         var nextObject = await objectReader.OpenAsync($"{GetCurtainWall(desktop).Id}", documentId: null, cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(10);
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(5);
         window.Inspector.Open([firstObject.ObjectId, nextObject.ObjectId]);
 
         // Act

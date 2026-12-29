@@ -50,18 +50,18 @@ internal sealed record EventMembers
     /// <summary>
     ///     Creates an <see cref="EventMembers" /> from the declarations of the arguments.
     /// </summary>
-    /// <param name="declarations">The members, first of the class and then of its base classes.</param>
+    /// <param name="declarations">The members, first of the base classes and then of the class.</param>
     /// <returns>The <see cref="EventMembers" />.</returns>
     public static EventMembers Create(IReadOnlyList<InspectedMember> declarations)
     {
         var revitMembers = declarations.Where(member => !member.DeclaringType.StartsWith("System.", StringComparison.Ordinal)).ToArray();
-        var baseClass = revitMembers.LastOrDefault()?.DeclaringType;
+        var baseClass = revitMembers.FirstOrDefault()?.DeclaringType;
         var members = revitMembers.Where(member => member.State is MemberState.Pending && !member.Has(MemberAttribute.Private) && !member.Has(MemberAttribute.Static) && member.DeclaringType != baseClass).ToArray();
 
         return new EventMembers
         {
             Members = members,
-            ClassName = revitMembers.FirstOrDefault()?.DeclaringType ?? string.Empty,
+            ClassName = revitMembers.LastOrDefault()?.DeclaringType ?? string.Empty,
             Paths = [.. members.Select(member => member.Path), .. revitMembers.Where(member => member.Name is CancellationMember).Select(member => member.Path)]
         };
     }

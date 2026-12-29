@@ -106,12 +106,12 @@ internal sealed class DetailsViewTests
         await Assert.That(texts.SkipWhile(text => text != "Exceptions")).IsEquivalentTo(
         [
             "Exceptions",
+            "GetExternalFileReference()",
+            "This Element does not represent an external file.",
             "GetBottomFaces()",
             "The host object is not a roof, a floor, or a ceiling.",
             "GetTopFaces()",
-            "The host object is not a roof, a floor, or a ceiling.",
-            "GetExternalFileReference()",
-            "This Element does not represent an external file."
+            "The host object is not a roof, a floor, or a ceiling."
         ], CollectionOrdering.Matching);
     }
 

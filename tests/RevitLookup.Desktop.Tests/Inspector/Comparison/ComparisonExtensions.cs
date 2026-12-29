@@ -107,12 +107,16 @@ internal static class ComparisonExtensions
         }
 
         /// <summary>
-        ///     Finds a card of the charts.
+        ///     Scrolls to a card of the charts and finds it.
         /// </summary>
         /// <param name="name">The title.</param>
         /// <returns>The card.</returns>
         public ChartCardView FindCard(string name)
         {
+            var lines = window.FindVisible<ItemsControl>().First(static control => control.Name is "Lines");
+            lines.ScrollIntoView(lines.Items.OfType<ChartLine>().First(line => line.Cards.Any(card => card.Name == name)));
+            ConnectedDesktop.Settle();
+
             return window.FindVisible<ChartCardView>().First(view => view.DataContext is ChartCard card && card.Name == name);
         }
 

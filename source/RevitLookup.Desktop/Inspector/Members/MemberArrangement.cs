@@ -29,7 +29,7 @@ internal sealed class MemberArrangement(MemberListOptions options, MemberKindFil
     /// <summary>
     ///     Arranges members into groups.
     /// </summary>
-    /// <param name="members">The members in the order of the classes, from the class of the object to its base classes.</param>
+    /// <param name="members">The members in the order of the classes, first of the base classes and then of the class of the object.</param>
     /// <typeparam name="TRow">The type of the rows with the members.</typeparam>
     /// <returns>The groups with their names and members.</returns>
     public IEnumerable<(string Name, IReadOnlyList<TRow> Members)> CreateGroups<TRow>(IReadOnlyList<TRow> members) where TRow : DeclaredRow
