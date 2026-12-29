@@ -120,6 +120,12 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private Task OpenSampleAsync()
+    {
+        return RunAsync(window => window.OpenAsync([_session.Addin.EntryPoints.GetFirstSample()]));
+    }
+
+    [RelayCommand]
     private async Task PickAsync()
     {
         var selection = _session.Addin.Selection;

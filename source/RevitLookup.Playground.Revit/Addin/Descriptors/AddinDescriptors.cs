@@ -17,6 +17,7 @@ using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.DB.ExternalService;
 using Autodesk.Revit.UI;
+using Autodesk.RevitSamples;
 using LookupEngine.Descriptors;
 using RevitLookup.Descriptors.Appearance;
 using RevitLookup.Descriptors.Commands;
@@ -34,6 +35,8 @@ using RevitLookup.Descriptors.Spaces;
 using RevitLookup.Descriptors.Storage;
 using RevitLookup.Descriptors.Views;
 using RevitLookup.Descriptors.Wpf;
+using RevitLookup.Playground.Revit.Samples;
+using MediaColor = System.Windows.Media.Color;
 using RibbonItem = Autodesk.Windows.RibbonItem;
 using RibbonPanel = Autodesk.Windows.RibbonPanel;
 using RibbonTab = Autodesk.Windows.RibbonTab;
@@ -97,5 +100,9 @@ internal static class AddinDescriptors
         .Add<Schema>(static schema => new SchemaDescriptor(schema))
         .Add<Field>(static field => new FieldDescriptor(field))
         .Add<ExternalService>(static service => new ExternalServiceDescriptor(service))
+        // Samples
+        .Add<MediaColor>(static color => new MediaColorDescriptor(color))
+        .Add<MethodSample>(static sample => new MethodSampleDescriptor(sample))
+        .Add<EnumerableSample>(static sample => new EnumerableSampleDescriptor(sample))
         .Build());
 }
