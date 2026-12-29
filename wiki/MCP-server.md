@@ -77,8 +77,8 @@ A client can also start the command `revitlookup`:
 
 In the preceding configuration, the command selects the version of the open Revit when the client starts the server.
 If several versions are open, it selects the latest one.
-The page **MCP Server** then shows the message **Configured, but the path of the server changed. Configure it again.**
-You can ignore this message.
+The page **MCP Server** shows the state **Configured** for this entry.
+It shows the same state for an entry with the full path of `revitlookup.exe`.
 
 ## See also
 

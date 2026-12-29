@@ -17,6 +17,8 @@ The following picture shows the elements with `brick` in their name:
 
 If the search finds one element, Enter opens it.
 To close the search and return to the tree, press Esc.
+The tree shows the same rows as before the search.
+If you opened a result, the tree shows the row of this element.
 
 The search ignores the case of the letters.
 A name matches if it contains the text.
