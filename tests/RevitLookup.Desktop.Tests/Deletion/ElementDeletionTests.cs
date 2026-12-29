@@ -18,12 +18,17 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Model.Elements;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Deletion;
@@ -97,6 +102,71 @@ internal sealed class ElementDeletionTests
     }
 
     [Test]
+    public async Task Delete_FoundElement_OpensNextMatch(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        await window.SearchAsync("Level", cancellationToken);
+        var row = window.FindRows().First(static row => row.Name == "Level 2");
+        var level = desktop.FindElement(row);
+        var nextRow = row.Parent!.Children[row.Index + 1];
+        var nextLevel = desktop.FindElement(nextRow);
+        await window.SelectAsync(row, cancellationToken);
+
+        // Act
+        window.Explorer.DeleteCommand.Execute(null);
+        await ConfirmAsync(window, cancellationToken);
+        await window.WaitAsync(() => window.SelectedElementIds.SequenceEqual([nextLevel.Id]) && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        var selectedMatches = window.Explorer.Tree.SelectedRows;
+        window.Explorer.CloseSearchCommand.Execute(null);
+        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows is [{ Parent.Name: "Levels" }], cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(selectedMatches).IsEquivalentTo([nextRow]);
+            await Assert.That(desktop.FindElement(window.Explorer.Tree.SelectedRows.Single())).IsEqualTo(nextLevel);
+            await Assert.That(window.Explorer.Tree.SelectedRows.Single().Parent!.Children.Select(static child => child.Description)).DoesNotContain(level.Description);
+            await Assert.That(window.Inspector.CurrentStep!.Failure).IsNull();
+        }
+    }
+
+    [Test]
+    public async Task CloseSearch_RunningDeletionOfFoundElement_ShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+        await window.SearchAsync("Level", cancellationToken);
+        var row = window.FindRows().First(static row => row.Name == "Level 2");
+        var level = desktop.FindElement(row);
+        await window.SelectAsync(row, cancellationToken);
+        window.Explorer.DeleteCommand.Execute(null);
+        await window.WaitAsync(() => window.FindVisible<ContentDialog>().Any(), cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = true;
+        await ConfirmAsync(window, cancellationToken);
+        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+
+        // Act
+        window.Explorer.CloseSearchCommand.Execute(null);
+        ConnectedDesktop.Settle();
+        desktop.Addin.Revit.IsDialogOpen = false;
+        await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(level.IsDeleted).IsTrue();
+            await Assert.That(window.Inspector.CurrentStep!.Failure!.Title).IsEqualTo("The object is deleted");
+            await Assert.That(window.Explorer.Tree.SelectedRows).IsEmpty().Because("the whole tree has no row at the place of the match");
+        }
+    }
+
+    [Test]
     public async Task Delete_OpenSetInList_OpensNextElement(CancellationToken cancellationToken)
     {
         // Arrange
@@ -119,6 +189,43 @@ internal sealed class ElementDeletionTests
             await Assert.That(window.Explorer.Tree.SelectedRows).IsEquivalentTo([nextRow]);
             await Assert.That(window.Inspector.ObjectIds).IsEquivalentTo(window.Explorer.ObjectIds);
             await Assert.That(window.Inspector.CurrentStep!.Failure).IsNull();
+        }
+    }
+
+    [Test]
+    public async Task PressDelete_SelectedRowsOfTable_ShowsDeletedRowsUntilUndo(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = desktop.Walls.Take(5).ToArray();
+        string?[] remainingIds = [$"{walls[0].Id}", $"{walls[2].Id}", $"{walls[4].Id}"];
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls);
+        await window.WaitForSetAsync(walls.Length, cancellationToken);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        ConnectedDesktop.Settle();
+        window.ShowColumn("Unconnected Height");
+        var cells = window.GetCells("Unconnected Height");
+        window.Click(cells[1]);
+        window.Click(cells[3], RawInputModifiers.Control);
+
+        // Act
+        window.Press(PhysicalKey.Delete);
+        var (title, _) = await ConfirmAsync(window, cancellationToken);
+        await window.WaitAsync(() => window.Comparison.UnreadableCount == 2, cancellationToken);
+        await window.WaitForSetAsync(walls.Length - 2, cancellationToken);
+        var deletedRows = window.Comparison.Rows.OfType<ItemRow>().Select(static row => row.Failure == InspectorFailure.ObjectDeleted).ToArray();
+        var selectedNames = window.Explorer.Tree.SelectedRows.Select(static row => row.Name).ToArray();
+        desktop.Addin.Revit.Undo();
+        await window.WaitForSetAsync(walls.Length, cancellationToken);
+        await window.WaitForSelectionAsync(walls.Length, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(title).IsEqualTo("Delete 2 elements?");
+            await Assert.That(deletedRows).IsEquivalentTo([false, true, false, true, false], CollectionOrdering.Matching);
+            await Assert.That(selectedNames).IsEquivalentTo(remainingIds).Because("the name of a wall without a mark is its ID");
+            await Assert.That(window.Comparison.UnreadableCount).IsEqualTo(0);
         }
     }
 

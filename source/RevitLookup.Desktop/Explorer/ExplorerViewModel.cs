@@ -65,7 +65,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     The search for the open objects after a deletion from this window. The task result contains the place of their row if Revit deleted all of them.
     /// </summary>
-    private Task<IReadOnlyList<RowPlace>>? _deletionCheck;
+    private Task<DeletedPlace?>? _deletionCheck;
 
     private IReadOnlyList<string> _documentIds;
 
@@ -113,9 +113,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private int _markedRowCount;
 
     /// <summary>
-    ///     The place whose row the tree selects when it has the content after a deletion, or an empty list.
+    ///     The place whose row the tree selects when it has the content after a deletion, or <see langword="null" />.
     /// </summary>
-    private IReadOnlyList<RowPlace> _nextPath = [];
+    private DeletedPlace? _nextPlace;
 
     /// <summary>
     ///     The objects on each step of the open path. The last step contains <see cref="ObjectIds" />.
@@ -403,6 +403,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private TreeGrouping? RowGrouping => _loadedText.Length > 0 ? null : _loadedGrouping;
 
     /// <summary>
+    ///     Gets a value indicating whether the tree has the grouping and the search of the place whose row it selects after a deletion.
+    /// </summary>
+    private bool HasNextPlace => _nextPlace is { } place && place.Grouping == _loadedGrouping && place.SearchText == _loadedText;
+
+    /// <summary>
     ///     Loads the page of a row that the control draws.
     /// </summary>
     /// <param name="row">The row.</param>
@@ -440,7 +445,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="deletion">The running deletion.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result is <see langword="true" /> if the tree opens the objects of another row together with its update; otherwise, <see langword="false" />.
+    ///     The task result is <see langword="true" /> if the next update of the tree replaces or refreshes the open objects; otherwise, <see langword="false" />.
     /// </returns>
     /// <remarks>If Revit rejects the deletion or no row marks the open objects, the selection is unchanged.</remarks>
     public async Task<bool> SelectNextRowAsync(Task deletion)
@@ -448,7 +453,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         var check = CheckDeletionAsync(deletion);
         _deletionCheck = check;
 
-        return (await check).Count > 0;
+        return await check is not null;
     }
 
     /// <summary>
@@ -1086,24 +1091,38 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
 
         var objectCancellation = _objectCancellation;
-        var deletedPath = await FindDeletedPathAsync();
+        var deletedPlace = await FindDeletedPlaceAsync();
 
-        if (deletedPath.Count == 0)
+        if (deletedPlace is null)
         {
             await CheckObjectsAsync();
         }
 
-        // A person waits for the rows of the last grouping or search
+        await WaitForRowsAsync();
+        Tree.Invalidate();
+        // A person can open other objects during the requests
+        _nextPlace = _objectCancellation == objectCancellation ? deletedPlace : null;
+        await LoadCommand.ExecuteAsync(TimeSpan.Zero);
+        await WaitForRowsAsync();
+        await RunAsync(LoadNextRowAsync, _objectCancellation.Token);
+
+        // Another grouping or search has no row at the place of the deleted one
+        if (_nextPlace is not null)
+        {
+            _nextPlace = null;
+            RefreshObjects();
+        }
+    }
+
+    /// <summary>
+    ///     Waits for the rows of the last grouping or search.
+    /// </summary>
+    private async Task WaitForRowsAsync()
+    {
         while (LoadCommand is { IsRunning: true, ExecutionTask: { } loading })
         {
             await loading;
         }
-
-        Tree.Invalidate();
-        // A person can open other objects during the requests
-        _nextPath = _objectCancellation == objectCancellation ? deletedPath : [];
-        await LoadCommand.ExecuteAsync(TimeSpan.Zero);
-        await RunAsync(LoadNextRowAsync, _objectCancellation.Token);
     }
 
     /// <summary>
@@ -1111,19 +1130,19 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result contains the place of the deleted row once for each deletion, or an empty list.
+    ///     The task result contains the place of the deleted row once for each deletion, or <see langword="null" />.
     /// </returns>
-    private async Task<IReadOnlyList<RowPlace>> FindDeletedPathAsync()
+    private async Task<DeletedPlace?> FindDeletedPlaceAsync()
     {
-        IReadOnlyList<RowPlace> path = [];
+        DeletedPlace? place = null;
 
         while (_deletionCheck is { } check)
         {
-            path = await check;
+            place = await check;
             _deletionCheck = _deletionCheck == check ? null : _deletionCheck;
         }
 
-        return path;
+        return place;
     }
 
     /// <summary>
@@ -1131,22 +1150,22 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result contains the place of the first selected row before the deletion, or an empty list if the tree doesn't select the next row.
+    ///     The task result contains the place of the first selected row before the deletion, or <see langword="null" /> if the tree doesn't select the next row.
     /// </returns>
-    private async Task<IReadOnlyList<RowPlace>> CheckDeletionAsync(Task deletion)
+    private async Task<DeletedPlace?> CheckDeletionAsync(Task deletion)
     {
-        var path = Tree.GetSelectedPath();
+        var place = new DeletedPlace(Tree.GetSelectedPath(), _loadedGrouping, _loadedText);
         var objectCancellation = _objectCancellation;
         var hasObjects = true;
 
         await Task.WhenAny(deletion);
 
-        if (deletion.IsCompletedSuccessfully && path.Count > 0 && _section is Section.Model && IsWindowVisible)
+        if (deletion.IsCompletedSuccessfully && place.Path.Count > 0 && _section is Section.Model && IsWindowVisible)
         {
             await RunAsync(async token => hasObjects = await HasOpenObjectsAsync(token), objectCancellation.Token);
         }
 
-        return hasObjects ? [] : path;
+        return hasObjects ? null : place;
     }
 
     private async Task<bool> HasOpenObjectsAsync(CancellationToken cancellationToken)
@@ -1174,7 +1193,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private async Task LoadNextRowAsync(CancellationToken cancellationToken)
     {
         // Only the loading of the first level replaces its rows, except in the pages of a search
-        while (_nextPath.Count > 0 && FindOutdatedRow() is { } row && (row.Parent != Tree.Root || _loadedText.Length > 0))
+        while (HasNextPlace && FindOutdatedRow() is { } row && (row.Parent != Tree.Root || _loadedText.Length > 0))
         {
             await LoadPageAsync(row, cancellationToken);
         }
@@ -1187,13 +1206,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     private void SelectNextRow()
     {
-        if (_nextPath.Count == 0 || FindOutdatedRow() is not null)
+        if (!HasNextPlace || FindOutdatedRow() is not null)
         {
             return;
         }
 
         // The tree marks the owner of an object without a row, and this owner can remain in the model
-        if (Tree.SelectedRows.Count == 0 && Tree.FindRow(_nextPath) is { } row)
+        if (Tree.SelectedRows.Count == 0 && Tree.FindRow(_nextPlace!.Path) is { } row)
         {
             Tree.Select([row]);
         }
@@ -1206,7 +1225,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     private ExplorerRow? FindOutdatedRow()
     {
-        return Tree.SelectedRows.Append(Tree.FindRow(_nextPath)).FirstOrDefault(static row => row is { IsLoaded: false } or { IsOutdated: true });
+        return Tree.SelectedRows.Append(Tree.FindRow(_nextPlace!.Path)).FirstOrDefault(static row => row is { IsLoaded: false } or { IsOutdated: true });
     }
 
     /// <summary>
@@ -1403,7 +1422,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _objectCancellation.Cancel();
         _objectCancellation = new CancellationTokenSource();
         _deletionCheck = null;
-        _nextPath = [];
+        _nextPlace = null;
         DiscardFoundRows();
         _objectChange = ChangeObjectsAsync(change, _objectCancellation.Token);
 
@@ -1544,7 +1563,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </remarks>
     private async Task SelectAppearedRowsAsync(bool shouldReveal, CancellationToken cancellationToken)
     {
-        if (_nextPath.Count > 0 || (!_hasMissingRows && Tree.SelectedRows.Count >= _markedRowCount))
+        if (HasNextPlace || (!_hasMissingRows && Tree.SelectedRows.Count >= _markedRowCount))
         {
             return;
         }
