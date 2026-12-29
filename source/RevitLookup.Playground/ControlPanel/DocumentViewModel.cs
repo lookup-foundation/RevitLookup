@@ -21,6 +21,7 @@ using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Events;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Units;
+using RevitLookup.Playground.Sessions;
 
 namespace RevitLookup.Playground.ControlPanel;
 
@@ -102,6 +103,13 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(SelectionText))]
     [NotifyCanExecuteChangedFor(nameof(DeleteSelectionCommand))]
     public partial IReadOnlyList<SampleElement> SelectedElements { get; private set; } = [];
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit can return deleted elements to the document.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UndoDeletionCommand))]
+    public partial bool CanUndoDeletion { get; private set; }
 
     /// <summary>
     ///     Gets the kind of the object that the window asks a person to pick, or <see langword="null" /> if no pick is active.
@@ -214,6 +222,12 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         Commit(() => EmulatedEditing.Delete(_addin.Revit, _addin.Selection.SelectedElements));
     }
 
+    [RelayCommand(CanExecute = nameof(CanUndoDeletion))]
+    private void UndoDeletion()
+    {
+        _addin.Revit.UndoDeletion();
+    }
+
     [RelayCommand(CanExecute = nameof(HasDoors))]
     private void RenumberDoors()
     {
@@ -293,6 +307,11 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         _synchronizationContext.Post(_ => Refresh(), state: null);
     }
 
+    private void OnRevitTransactionCommitted(object? sender, ModelTransaction transaction)
+    {
+        _synchronizationContext.Post(_ => Refresh(), state: null);
+    }
+
     private void OnSelectionChanged(object? sender, SelectionState state)
     {
         _synchronizationContext.Post(_ => Refresh(), state: null);
@@ -301,6 +320,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     private void Subscribe()
     {
         _addin.Revit.StateChanged += OnRevitChanged;
+        _addin.Revit.TransactionCommitted += OnRevitTransactionCommitted;
         _addin.Selection.Changed += OnSelectionChanged;
         _addin.Selection.PickChanged += OnRevitChanged;
     }
@@ -308,6 +328,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     private void Unsubscribe()
     {
         _addin.Revit.StateChanged -= OnRevitChanged;
+        _addin.Revit.TransactionCommitted -= OnRevitTransactionCommitted;
         _addin.Selection.Changed -= OnSelectionChanged;
         _addin.Selection.PickChanged -= OnRevitChanged;
     }
@@ -318,6 +339,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         IsNewProjectOpen = _addin.Revit.IsNewProjectOpen;
         HasDoors = _addin.Revit is { IsDocumentOpen: true, ModelSize: not ModelSize.Empty };
         SelectedElements = _addin.Selection.SelectedElements;
+        CanUndoDeletion = _addin.Revit.CanUndoDeletion;
         ActivePickKind = _addin.Selection.ActivePickKind;
     }
 }

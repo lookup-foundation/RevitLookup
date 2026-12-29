@@ -22,6 +22,8 @@ using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
+using StreamJsonRpc;
+using StreamJsonRpc.Protocol;
 
 namespace RevitLookup.Playground.Inspection;
 
@@ -54,6 +56,11 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     {
         return queue.RunAsync(() =>
         {
+            if (revit.ShouldFailReading && request.ObjectIds.Any(id => GetObject(id).Item is SampleElement))
+            {
+                throw CreateReadingException();
+            }
+
             return new DescribeObjectsResult
             {
                 Objects = request.ObjectIds is [var objectId]
@@ -236,6 +243,18 @@ internal sealed class EmulatedInspection(EmulatedRevit revit, RequestQueue queue
     private TimeSpan GetDuration(InspectedMember member)
     {
         return member.ComputationMilliseconds is not null ? revit.MemberDurations.GetValueOrDefault(member.Name) : TimeSpan.Zero;
+    }
+
+    // The client receives the same data for an exception that the add-in doesn't catch
+    private static LocalRpcException CreateReadingException()
+    {
+        const string message = "A managed exception was thrown by Revit or by one of its external applications.";
+
+        return new LocalRpcException(message)
+        {
+            ErrorCode = (int)JsonRpcErrorCode.InvocationError,
+            ErrorData = new CommonErrorData { TypeName = "Autodesk.Revit.Exceptions.InternalException", Message = message }
+        };
     }
 
     private OpenObject GetObject(string id)

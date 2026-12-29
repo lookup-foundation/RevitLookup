@@ -74,6 +74,12 @@
                         </ui:SettingsCard.HeaderIcon>
                         <Button Command="{Binding RenumberDoorsCommand}" Content="Run" />
                     </ui:SettingsCard>
+                    <ui:SettingsCard Header="Undo deletion" Description="Returns the deleted elements to the document.">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="ArrowUndo" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding UndoDeletionCommand}" Content="Undo" />
+                    </ui:SettingsCard>
                     <ui:SettingsCard Header="Save" Description="Saves the document.">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="Save" />

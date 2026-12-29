@@ -315,6 +315,26 @@ internal sealed class SampleDocument : SampleObject
         return deletedElements;
     }
 
+    /// <summary>
+    ///     Returns deleted elements to their places in the document.
+    /// </summary>
+    /// <param name="elements">The elements that <see cref="Delete" /> returned.</param>
+    public void Restore(IReadOnlyCollection<SampleElement> elements)
+    {
+        foreach (var element in elements)
+        {
+            element.IsDeleted = false;
+            _elementsById.Add(element.Id, element);
+            (element is SampleElementType ? _elementTypes : _elements)[element.Category.Name].Add(element);
+        }
+
+        foreach (var category in elements.Select(static element => element.Category.Name).Distinct())
+        {
+            _elements[category].Sort(static (first, second) => first.Id.CompareTo(second.Id));
+            _elementTypes[category].Sort(static (first, second) => first.Id.CompareTo(second.Id));
+        }
+    }
+
     /// <inheritdoc />
     protected override SampleValue? GetValue(string memberName)
     {

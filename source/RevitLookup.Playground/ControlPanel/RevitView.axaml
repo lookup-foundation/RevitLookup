@@ -120,6 +120,12 @@
                     </ui:SettingsCard.HeaderIcon>
                     <ToggleSwitch AutomationProperties.Name="Roll back changes" IsChecked="{Binding ShouldRejectTransactions}" />
                 </ui:SettingsCard>
+                <ui:SettingsCard Header="Element read error" Description="An opened element returns an exception.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="TextBulletListDismiss" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ToggleSwitch AutomationProperties.Name="Element read error" IsChecked="{Binding ShouldFailReading}" />
+                </ui:SettingsCard>
                 <ui:SettingsCard Header="Geometry display error" Description="Show in Revit returns an error.">
                     <ui:SettingsCard.HeaderIcon>
                         <ui:SymbolIcon Symbol="EyeOff" />

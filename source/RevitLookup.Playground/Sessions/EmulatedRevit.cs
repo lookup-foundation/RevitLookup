@@ -28,6 +28,7 @@ namespace RevitLookup.Playground.Sessions;
 /// <remarks>A developer and the requests of the clients use the instance at the same time.</remarks>
 internal sealed class EmulatedRevit
 {
+    private readonly List<IReadOnlyCollection<SampleElement>> _deletions = [];
     private readonly Lock _lock = new();
     private TaskCompletionSource _ready = CreateReadySource(isReady: true);
 
@@ -88,6 +89,11 @@ internal sealed class EmulatedRevit
     ///     Gets or sets a value indicating whether Revit rolls back each transaction.
     /// </summary>
     public bool ShouldRejectTransactions { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether Revit throws an exception when a client opens an element.
+    /// </summary>
+    public bool ShouldFailReading { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
@@ -195,6 +201,20 @@ internal sealed class EmulatedRevit
     public WaitReason? WaitReason => IsDialogOpen ? Contracts.Sessions.WaitReason.DialogOpen : IsCommandActive ? Contracts.Sessions.WaitReason.CommandActive : null;
 
     /// <summary>
+    ///     Gets a value indicating whether <see cref="UndoDeletion" /> returns elements to an open document.
+    /// </summary>
+    public bool CanUndoDeletion
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _deletions.Count > 0;
+            }
+        }
+    }
+
+    /// <summary>
     ///     Gets a task that completes when Revit processes the requests.
     /// </summary>
     public Task Ready
@@ -238,9 +258,38 @@ internal sealed class EmulatedRevit
             }
 
             var transaction = change();
+            if (transaction.DeletedElements.Count > 0)
+            {
+                _deletions.Add(transaction.DeletedElements);
+            }
+
             ReportChange(transaction);
 
             return transaction;
+        }
+    }
+
+    /// <summary>
+    ///     Undoes the last deletion as a person does with the command Undo.
+    /// </summary>
+    /// <remarks>The next call undoes the previous deletion.</remarks>
+    public void UndoDeletion()
+    {
+        lock (_lock)
+        {
+            if (_deletions is not [.., var elements])
+            {
+                return;
+            }
+
+            _deletions.RemoveAt(_deletions.Count - 1);
+
+            foreach (var group in elements.GroupBy(static element => element.Document))
+            {
+                group.Key.Restore([..group]);
+            }
+
+            ReportChange(new ModelTransaction { Name = "Delete Selection", RestoredElements = elements });
         }
     }
 
@@ -263,6 +312,7 @@ internal sealed class EmulatedRevit
             }
 
             (shouldBeOpen ? open : close).Invoke();
+            _deletions.RemoveAll(static elements => elements.Any(static element => element.Document.Host.IsClosed));
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
     }
