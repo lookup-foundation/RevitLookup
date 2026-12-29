@@ -36,7 +36,7 @@ internal static class GeometryRegistration
         /// <remarks>All windows show the same shapes and the same looks.</remarks>
         public IServiceCollection AddGeometry()
         {
-            services.AddSettingsFile("Geometry.json", SettingsJsonContext.Default.GeometrySettings);
+            services.AddSettingsFile(GeometrySettings.FileName, SettingsJsonContext.Default.GeometrySettings);
             services.AddSingleton<GeometryOptions>();
             services.AddSingleton<DrawnShapes>();
 

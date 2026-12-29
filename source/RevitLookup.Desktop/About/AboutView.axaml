@@ -3,19 +3,196 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:about="using:RevitLookup.Desktop.About"
+    xmlns:releases="using:RevitLookup.Desktop.About.Releases"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="about:AboutViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Button.link">
+            <Setter Property="Margin" Value="-12,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="ItemsControl.releases ContentPresenter:nth-child(n+2) > Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+
+        <!-- A heading belongs to the lines below it -->
+        <Style Selector="ItemsControl.blocks ContentPresenter:nth-child(n+2) > Grid.heading">
+            <Setter Property="Margin" Value="0,16,0,0" />
+        </Style>
+    </UserControl.Styles>
+
     <sections:SectionLayout Header="About">
         <sections:SectionLayout.Side>
-            <Panel />
+            <ScrollViewer>
+                <StackPanel Margin="16,32,16,16" Spacing="24">
+                    <StackPanel Spacing="12">
+                        <Image Width="96" Height="96" Source="/Assets/ProductIcon.png" />
+                        <StackPanel Spacing="4">
+                            <TextBlock Theme="{StaticResource TitleTextBlockStyle}" HorizontalAlignment="Center" Text="RevitLookup" />
+                            <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{Binding VersionText}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border
+                        x:Name="UpdateBox"
+                        Padding="16"
+                        Background="{DynamicResource SettingsGroupFillBrush}"
+                        CornerRadius="{DynamicResource OverlayCornerRadius}">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    x:Name="UpdateTitle"
+                                    Theme="{StaticResource BodyStrongTextBlockStyle}"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Text="{Binding Update.Title}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    x:Name="UpdateDescription"
+                                    Classes="secondary"
+                                    Theme="{StaticResource CaptionTextBlockStyle}"
+                                    IsVisible="{Binding Update.Description, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    Text="{Binding Update.Description}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ProgressBar
+                                AutomationProperties.Name="{Binding Update.Title}"
+                                IsIndeterminate="{Binding Update.IsIndeterminate}"
+                                IsVisible="{Binding Update.IsInProgress}"
+                                Maximum="1"
+                                Value="{Binding Update.Progress, Mode=OneWay}" />
+                            <Button
+                                x:Name="UpdateButton"
+                                Classes.accent="{Binding Update.IsOffer}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Command="{Binding Update.RunCommand}"
+                                Content="{Binding Update.ActionText}"
+                                IsVisible="{Binding Update.ActionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <HyperlinkButton
+                                x:Name="UpdateLink"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Content="{Binding Update.LinkText}"
+                                IsVisible="{Binding Update.LinkText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                NavigateUri="{Binding Update.Link}"
+                                ToolTip.Tip="{Binding Update.Link}" />
+                        </StackPanel>
+                    </Border>
+
+                    <ItemsControl x:Name="FactList" Background="Transparent" ItemsSource="{Binding Facts}">
+                        <ItemsControl.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Copy" Click="OnCopyClick">
+                                    <MenuItem.Icon>
+                                        <ui:SymbolIcon Symbol="Copy" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </ItemsControl.ContextMenu>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="about:AboutFact">
+                                <Grid ColumnDefinitions="96,*" MinHeight="32">
+                                    <TextBlock Classes="secondary" VerticalAlignment="Center" Text="{Binding Name}" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        Text="{Binding Value}"
+                                        TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding Links}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="about:AboutLink">
+                                    <Button
+                                        Classes="subtle link"
+                                        AutomationProperties.Name="{Binding Name}"
+                                        ToolTip.Tip="{Binding Address}"
+                                        Click="OnLinkClick">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <ui:SymbolIcon Symbol="{Binding Icon}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" />
+                                            <ui:SymbolIcon
+                                                Grid.Column="2"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                Symbol="Open" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button
+                            x:Name="SoftwareButton"
+                            Classes="subtle link"
+                            AutomationProperties.Name="Third-party software"
+                            Click="OnSoftwareClick">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <ui:SymbolIcon Symbol="Library" />
+                                <TextBlock Grid.Column="1" Text="Third-Party Software…" />
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
         </sections:SectionLayout.Side>
-        <ui:EmptyState Header="About" Description="This section is in development">
-            <ui:EmptyState.Icon>
-                <ui:SymbolIcon Symbol="Info" />
-            </ui:EmptyState.Icon>
-        </ui:EmptyState>
+        <sections:SectionLayout.Tools>
+            <TextBlock
+                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                Margin="4,0,0,0"
+                VerticalAlignment="Center"
+                Text="What's New" />
+        </sections:SectionLayout.Tools>
+        <ScrollViewer x:Name="NotesView">
+            <ItemsControl
+                x:Name="ReleaseList"
+                Classes="releases"
+                MaxWidth="864"
+                Margin="24,0"
+                ItemsSource="{Binding Releases}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="releases:Release">
+                        <Border Padding="0,24">
+                            <Grid ColumnDefinitions="136,*" ColumnSpacing="16">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Theme="{StaticResource BodyLargeStrongTextBlockStyle}" Text="{Binding Name}" />
+                                    <ui:Badge HorizontalAlignment="Left" Content="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                </StackPanel>
+                                <ItemsControl Classes="blocks" Grid.Column="1" ItemsSource="{Binding Blocks}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="8" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="releases:NoteBlock">
+                                            <Grid Classes.heading="{Binding IsHeading}" ColumnDefinitions="Auto,*">
+                                                <TextBlock
+                                                    Classes="secondary"
+                                                    Margin="0,0,12,0"
+                                                    IsVisible="{Binding IsBullet}"
+                                                    Text="•" />
+                                                <releases:NoteText Grid.Column="1" Block="{Binding}" TextWrapping="Wrap" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
     </sections:SectionLayout>
 
 </UserControl>

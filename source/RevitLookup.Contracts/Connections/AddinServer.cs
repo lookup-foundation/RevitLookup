@@ -76,6 +76,7 @@ public sealed class AddinServer : IDisposable
         AddContract(rpc, contracts.Events);
         AddContract(rpc, contracts.Tools);
         AddContract(rpc, contracts.Scripts);
+        AddContract(rpc, contracts.Updates);
 
         var server = new AddinServer(rpc, session);
         rpc.StartListening();

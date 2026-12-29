@@ -25,6 +25,12 @@ namespace Installer.Msi.Tests;
 internal static class TestPrograms
 {
     /// <summary>
+    ///     Gets the path to a file whose version is higher than the version of <see cref="NewerFile" />.
+    /// </summary>
+    /// <remarks>The version of the file is the version of .NET. A test can't start the file.</remarks>
+    public static string NewestFile => typeof(Enumerable).Assembly.Location;
+
+    /// <summary>
     ///     Gets the path to a file whose version is higher than the version of <see cref="OlderFile" />.
     /// </summary>
     /// <remarks>The version of the file is the version of Windows.</remarks>

@@ -36,6 +36,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
     private readonly RevitSession _session;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private readonly TimeProvider _timeProvider;
+    private IReadOnlyList<string> _documentIds;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ElementsViewModel" /> class.
@@ -54,9 +55,16 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
         _openObjects = openObjects;
         _timeProvider = timeProvider;
         _logger = logger;
+        _documentIds = GetDocumentIds();
 
         session.ModelChanged += OnSessionModelChanged;
+        session.StateChanged += OnSessionStateChanged;
     }
+
+    /// <summary>
+    ///     An event that is raised when a document opens or closes, because the known numbers are out of date.
+    /// </summary>
+    public event EventHandler? DocumentsChanged;
 
     /// <summary>
     ///     An event that is raised when Revit returned the elements that a person wants to see.
@@ -97,6 +105,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
     ///     Gets the message of the last failed request, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsVisible))]
     public partial string? ErrorMessage { get; private set; }
 
     /// <summary>
@@ -105,9 +114,9 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
     public bool HasElements => Count > 0;
 
     /// <summary>
-    ///     Gets a value indicating whether the window shows the command or its place.
+    ///     Gets a value indicating whether the window shows the command, its place, or the reason of a failure.
     /// </summary>
-    public bool IsVisible => HasElements || IsCounting;
+    public bool IsVisible => HasElements || IsCounting || ErrorMessage is not null;
 
     /// <summary>
     ///     Gets the name of the command with the number of the elements.
@@ -167,6 +176,7 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _session.ModelChanged -= OnSessionModelChanged;
+        _session.StateChanged -= OnSessionStateChanged;
         Show(null);
     }
 
@@ -265,9 +275,34 @@ internal sealed partial class ElementsViewModel : ObservableObject, IDisposable
     }
 
     // The visible number remains until a person refreshes the section or selects another identifier
+    private IReadOnlyList<string> GetDocumentIds()
+    {
+        return [.._session.State.Documents.Select(static document => document.Id)];
+    }
+
+    private void UpdateDocuments()
+    {
+        var documentIds = GetDocumentIds();
+        if (documentIds.SequenceEqual(_documentIds))
+        {
+            return;
+        }
+
+        _documentIds = documentIds;
+        _counts.Clear();
+        StopCounting();
+        Count = null;
+        DocumentsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
     {
         _synchronizationContext.Post(_ => _counts.Clear(), null);
+    }
+
+    private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
+    {
+        _synchronizationContext.Post(_ => UpdateDocuments(), null);
     }
 
     [LoggerMessage(LogLevel.Warning, "The search for the elements of an identifier failed")]

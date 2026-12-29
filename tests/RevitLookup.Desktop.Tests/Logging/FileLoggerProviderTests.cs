@@ -26,7 +26,7 @@ internal sealed class FileLoggerProviderTests : IDisposable
 
     public FileLoggerProviderTests()
     {
-        _folders = new ProductFolders { RoamingPath = _path, LocalPath = _path };
+        _folders = new ProductFolders { RoamingPath = _path, LocalPath = _path, WpfPath = _path };
     }
 
     [Test]

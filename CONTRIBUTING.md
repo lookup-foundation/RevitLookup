@@ -44,7 +44,7 @@ Neither requires Revit: the build downloads the Revit API from NuGet.
 
 - [.NET SDK](https://dotnet.microsoft.com/download) — the build and the tests. [global.json](global.json) selects the version.
 - [JetBrains Rider](https://www.jetbrains.com/rider/) or [Visual Studio](https://visualstudio.microsoft.com/) — editing and debugging.
-- [The tools of Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites) — only for [publishing the window and the command line](#native-aot) and for [creating the installers](#installers-and-the-autodesk-bundle).
+- [The tools of Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites) — only for [publishing the native executables](#native-aot) and for [creating the installers](#installers-and-the-autodesk-bundle).
 - A GitHub account — the [package source](#package-source).
 - Revit on Windows — only for [running the add-in](#running-the-add-in) and for the [tests in Revit](#tests-in-revit).
 
@@ -140,11 +140,13 @@ On your computer, these tests are skipped and the installed products don't chang
 ### Native AOT
 
 A Native AOT build reports the code that doesn't work without the JIT compiler.
-To publish the window and the command line:
+To publish the window, the command line, its launcher, and the updater:
 
 ```shell
 dotnet publish source/RevitLookup.Desktop -c Release
 dotnet publish source/RevitLookup.Cli -c Release
+dotnet publish source/RevitLookup.Launcher -c Release
+dotnet publish installer/Installer.Updater -c Release
 ```
 
 The `publish` folder of each project contains a native executable for your operating system.
@@ -177,6 +179,18 @@ Its window stores the files in the folder `RevitLookup.Playground`:
 To select another folder for the playground or for your build of the add-in, set its name in the `ProductFolder__Name` environment variable before the start.
 A released RevitLookup ignores this variable.
 
+At the first start for a version of Revit, the window reads the settings of RevitLookup with WPF windows, or it copies the settings of an earlier version.
+To check the transfer in the playground:
+
+1. Close the playground.
+2. Delete the folder `<version of Revit>` in the preceding folder of the settings.
+3. Copy the folder `<version of Revit>` from `%AppData%\RevitLookup` to `%AppData%\RevitLookup.Playground`.
+   On Linux, copy it to `~/.config/RevitLookup.Playground`.
+4. Start the playground, select this version of Revit, and open the window.
+
+The log of the window contains the path of the source.
+If you change the theme in the playground, the window follows Revit again.
+
 The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
 You can change the state of Revit while the window runs:
 
@@ -202,6 +216,11 @@ You can change the state of Revit while the window runs:
 | Revit    | Request timeout | Active command         | Blocks the requests of the window. A request fails after 30 seconds.                                                                                                                                                                                                       |
 | Revit    | Failures        | Roll back changes      | Rolls back each transaction.                                                                                                                                                                                                                                               |
 | Revit    | Failures        | Geometry display error | Reports a failure for each shape that the window draws in the views.                                                                                                                                                                                                       |
+| Revit    | Update          | New version            | Publishes a later version of RevitLookup. The section **About** offers it, and the icon of the section has a dot. The card shows the installed version.                                                                                                                    |
+| Revit    | Update          | Installation           | Selects the installation for the current user or for all users, or the bundle of the Autodesk App Store. **About** offers a bundle only the page of the release.                                                                                                           |
+| Revit    | Update          | Update delay           | Sets the time of the check, the download, and the installation, from 0 ms to 10 seconds.                                                                                                                                                                                   |
+| Revit    | Update          | Update error           | Fails the update with the selected error. **About** shows an error of the installation after **Restart Revit**. After the third failed installation, **About** shows only the link to the file.                                                                            |
+| Revit    | Update          | Restart Revit          | Starts Revit again. If a person selected **Install** in **About**, the update is installed before the start.                                                                                                                                                               |
 
 ### Running a command without Revit
 
@@ -236,6 +255,46 @@ The variable replaces this version.
 
 The playground and the add-in start `RevitLookup.Cli` as a background process.
 It contains the table of the open Revit processes and ends five minutes after the last connection.
+
+### Running the launcher without Revit
+
+The command `revitlookup` is a launcher.
+It selects the version of Revit and starts the command line of this version.
+In an installed RevitLookup, the launcher finds the versions in the registry.
+In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
+
+1. Start the `RevitLookup.Playground` project.
+2. Build the command line and the launcher:
+
+   ```shell
+   dotnet build source/RevitLookup.Cli
+   dotnet build source/RevitLookup.Launcher
+   ```
+
+3. Write the year and the path of the command line of each version to the variable.
+   In bash:
+
+   ```shell
+   cli="$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli"
+   export REVITLOOKUP_VERSIONS="2026=$cli:2027=$cli"
+   ```
+
+   In PowerShell:
+
+   ```powershell
+   $cli = "$PWD\source\RevitLookup.Cli\bin\Debug\net11.0\RevitLookup.Cli.exe"
+   $env:REVITLOOKUP_VERSIONS = "2026=$cli;2027=$cli"
+   ```
+
+4. Run a command:
+
+   ```shell
+   dotnet run --project source/RevitLookup.Launcher -- session list
+   dotnet run --project source/RevitLookup.Launcher -- find Brick --session 2027
+   ```
+
+The first command prints the open Revit of both versions.
+The second one starts only the command line of Revit 2027.
 
 ### Running a script without Revit
 
@@ -365,6 +424,7 @@ In the preceding code:
 `RevitLookup.Cli.Tests` runs the commands against the emulated Revit.
 A test of the MCP server calls its tools through a real client of the protocol in the same process.
 Several tests start the real executable as a command, as the background process, and as the MCP server.
+The tests of the launcher start it with several versions of the emulated Revit.
 
 `RevitLookup.Desktop.Tests` checks the window with an emulated Revit.
 Avalonia draws the window in memory, and these tests need no display.

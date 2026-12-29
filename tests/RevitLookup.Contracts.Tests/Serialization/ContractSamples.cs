@@ -27,6 +27,7 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Contracts.Updates;
 
 namespace RevitLookup.Contracts.Tests.Serialization;
 
@@ -162,6 +163,8 @@ internal static class ContractSamples
         yield return (new ListSessionsResult { Sessions = [Revit] }, $$"""{"sessions":[{{RevitJson}}]}""");
         yield return (new ConnectSessionRequest { ProcessId = 13924, PipeName = "RevitLookup.1" }, """{"processId":13924,"pipeName":"RevitLookup.1"}""");
         yield return (new ConnectClientRequest { PipeName = "RevitLookup.1" }, """{"pipeName":"RevitLookup.1"}""");
+
+        yield return (new UpdateState { Stage = UpdateStage.Failed, Release = new UpdateRelease { Name = "2027.1.0", Version = "2021.6.0", Notes = "- Faster search", PageUrl = "https://example.com/2027.1.0", DownloadUrl = "https://example.com/2021.6.0.msi", Size = 4096 }, DownloadedSize = 1024, Failure = new UpdateFailure { Step = UpdateStep.Installation, Cause = UpdateFailureCause.Installer, Code = 1603, CanRetry = false }, CheckedAt = new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero) }, """{"stage":"failed","release":{"name":"2027.1.0","version":"2021.6.0","notes":"- Faster search","pageUrl":"https://example.com/2027.1.0","downloadUrl":"https://example.com/2021.6.0.msi","size":4096},"downloadedSize":1024,"failure":{"step":"installation","cause":"installer","code":1603,"canRetry":false},"checkedAt":"2026-12-28T09:30:00+00:00"}""");
 
         yield return (new ProtocolMismatchError { ProtocolVersion = "1.0", ProductVersion = "2027.1.0" }, """{"protocolVersion":"1.0","productVersion":"2027.1.0"}""");
         yield return (new RequestTimeoutError { WaitReason = WaitReason.CommandActive }, """{"waitReason":"commandActive"}""");

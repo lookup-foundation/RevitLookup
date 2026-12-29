@@ -229,6 +229,29 @@ internal sealed class IdentifierElementsTests
         await Assert.That(window.Reference.Elements.ErrorMessage).IsNull();
     }
 
+    [Test]
+    public async Task Details_DocumentOpensAndCloses_FollowDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.IsDocumentOpen = false);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.OpenReferenceAsync(cancellationToken);
+        window.Reference.SelectedRow = window.GetIdentifier("BuiltInCategory.OST_Doors");
+
+        // Act
+        var before = FindButton(window);
+        desktop.Addin.Revit.IsDocumentOpen = true;
+        await window.WaitAsync(() => FindButton(window) is not null, cancellationToken);
+        var content = FindButton(window)!.Content;
+        var doorCount = desktop.Addin.Revit.Session.Document!.GetElements("Doors").Count;
+        desktop.Addin.Revit.IsDocumentOpen = false;
+        await window.WaitAsync(() => FindButton(window) is null, cancellationToken);
+
+        // Assert
+        await Assert.That(before).IsNull();
+        await Assert.That(content).IsEqualTo($"Show {doorCount:N0} Elements in the Model");
+    }
+
     private static Button? FindButton(MainWindow window)
     {
         return window.FindVisible<ElementsView>().SelectMany(static view => view.FindVisible<Button>()).SingleOrDefault();

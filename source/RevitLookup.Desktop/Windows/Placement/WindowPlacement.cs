@@ -20,6 +20,21 @@ namespace RevitLookup.Desktop.Windows.Placement;
 internal sealed record WindowPlacement
 {
     /// <summary>
+    ///     The name of the file with the last placement.
+    /// </summary>
+    public const string FileName = "Window.json";
+
+    /// <summary>
+    ///     The smallest width of the main window in device-independent pixels.
+    /// </summary>
+    public const double MinimumWidth = 800;
+
+    /// <summary>
+    ///     The smallest height of the main window in device-independent pixels.
+    /// </summary>
+    public const double MinimumHeight = 560;
+
+    /// <summary>
     ///     Gets or initializes the left edge in pixels of the desktop, or <see langword="null" /> for the center of a display.
     /// </summary>
     public int? X { get; init; }

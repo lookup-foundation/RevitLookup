@@ -54,7 +54,7 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
         private set;
     }
 
-    private string FilePath => Path.Combine(folders.RoamingPath, session.RevitVersion, "Settings", fileName);
+    private string FilePath => Path.Combine(ProductFolders.GetSettingsPath(folders.RoamingPath, session.RevitVersion), fileName);
 
     /// <summary>
     ///     Changes the settings and writes them to the file.
@@ -209,9 +209,7 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
 
     private JsonObject ParseFields()
     {
-        // The add-in and another window can replace the file during the read
-        using var stream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        var fields = JsonNode.Parse(stream, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false }) as JsonObject ?? throw new JsonException("The content must be a JSON object.");
+        var fields = JsonObjectFile.Read(FilePath);
         _ = fields.Deserialize(typeInfo);
 
         return fields;
@@ -219,24 +217,7 @@ internal sealed partial class SettingsFile<TSettings>(string fileName, JsonTypeI
 
     private void WriteFields(JsonObject fields)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-
-        // The move replaces the file in one step. The previous file remains if the process ends during the write.
-        var temporaryPath = $"{FilePath}.{Environment.ProcessId}.tmp";
-        try
-        {
-            using (var stream = File.Create(temporaryPath))
-            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
-            {
-                fields.WriteTo(writer);
-            }
-
-            File.Move(temporaryPath, FilePath, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(temporaryPath);
-        }
+        JsonObjectFile.Write(FilePath, fields, overwrite: true);
     }
 
     private JsonObject SerializeFields(TSettings settings)

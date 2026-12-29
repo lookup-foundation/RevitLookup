@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Updates;
 
 namespace RevitLookup.Cli.Background;
 
@@ -22,21 +23,27 @@ namespace RevitLookup.Cli.Background;
 ///     Processes the requests of one add-in or one command.
 /// </summary>
 /// <param name="table">The table of all connections.</param>
+/// <param name="updates">The update of RevitLookup, or <see langword="null" /> if the program is outside an installation.</param>
 /// <param name="connector">The connector of the add-in at the other end.</param>
 /// <remarks>The end of the connection disposes the instance.</remarks>
-internal sealed class TableConnection(SessionTable table, IClientConnector connector) : ISessionTable, IDisposable
+internal sealed class TableConnection(SessionTable table, IUpdates? updates, IClientConnector connector) : ISessionTable, IDisposable
 {
     private int? _processId;
 
     /// <inheritdoc />
-    public Task RegisterAsync(RegisterSessionRequest request, CancellationToken cancellationToken)
+    /// <remarks>The first registration of a Revit starts the search for an update.</remarks>
+    public async Task RegisterAsync(RegisterSessionRequest request, CancellationToken cancellationToken)
     {
         ThrowIfIncompatible(request.ProtocolVersion);
 
+        var isFirst = _processId is null;
         _processId = request.Session.ProcessId;
         table.Write(request.Session, connector);
 
-        return Task.CompletedTask;
+        if (isFirst && updates is not null)
+        {
+            await updates.CheckAsync(cancellationToken);
+        }
     }
 
     /// <inheritdoc />

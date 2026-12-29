@@ -15,8 +15,10 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Styling;
+using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
+using RevitLookup.Playground.Updates;
 
 namespace RevitLookup.Playground.ControlPanel;
 
@@ -65,5 +67,26 @@ internal static class ControlPanelConverters
         ThemeOption.Light => ThemeVariant.Light,
         ThemeOption.Dark => ThemeVariant.Dark,
         _ => ThemeVariant.Default
+    });
+
+    /// <summary>
+    ///     Converts an <see cref="InstallationKind" /> to the text of its option.
+    /// </summary>
+    public static readonly IValueConverter InstallationKindToText = new FuncValueConverter<InstallationKind, string>(static kind => kind switch
+    {
+        InstallationKind.SingleUser => "Current user",
+        InstallationKind.MultiUser => "All users",
+        _ => $"{kind}"
+    });
+
+    /// <summary>
+    ///     Converts an <see cref="UpdateErrorOption" /> to the text of its option.
+    /// </summary>
+    public static readonly IValueConverter UpdateErrorToText = new FuncValueConverter<UpdateErrorOption, string>(static error => error switch
+    {
+        UpdateErrorOption.DamagedFile => "Damaged file",
+        UpdateErrorOption.OtherPublisher => "Other publisher",
+        UpdateErrorOption.AdministratorRights => "Declined rights",
+        _ => $"{error}"
     });
 }

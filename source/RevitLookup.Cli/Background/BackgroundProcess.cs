@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Background;
+using RevitLookup.Contracts.Updates;
 
 namespace RevitLookup.Cli.Background;
 
@@ -32,11 +33,13 @@ internal static class BackgroundProcess
     ///     Connects the open Revit processes with the commands until five minutes after the last connection.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the Revit version.</param>
+    /// <param name="table">The table of the connections.</param>
+    /// <param name="updates">The update of RevitLookup, or <see langword="null" /> if the program is outside an installation.</param>
     /// <param name="timeProvider">The clock of the timeouts.</param>
     /// <param name="logger">The logger of the connections.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to close all connections and to end the work.</param>
     /// <remarks>If another process already does this work, the method ends without a connection. The method blocks its thread, because the thread owns the mutex of the process.</remarks>
-    public static void Run(string revitVersion, TimeProvider timeProvider, ILogger logger, CancellationToken cancellationToken)
+    public static void Run(string revitVersion, SessionTable table, UpdateService? updates, TimeProvider timeProvider, ILogger logger, CancellationToken cancellationToken)
     {
         var pipeName = BackgroundPipe.CreateName(revitVersion);
         using var instance = BackgroundInstance.Acquire(pipeName, PreviousProcessTimeout);
@@ -46,7 +49,7 @@ internal static class BackgroundProcess
             return;
         }
 
-        var server = new BackgroundServer(pipeName, timeProvider, logger);
+        var server = new BackgroundServer(pipeName, table, updates, timeProvider, logger);
 
         server.RunAsync(cancellationToken)
             .GetAwaiter()

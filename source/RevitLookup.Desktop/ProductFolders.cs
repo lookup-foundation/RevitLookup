@@ -32,12 +32,33 @@ internal sealed record ProductFolders
     public required string LocalPath { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the folder with the settings of RevitLookup with WPF windows, which the window process only reads.
+    /// </summary>
+    public required string WpfPath { get; init; }
+
+    /// <summary>
     ///     Creates the folders from the options of the product.
     /// </summary>
     /// <param name="options">The options with the name of the folder.</param>
     /// <returns>The <see cref="ProductFolders" />.</returns>
     public static ProductFolders Create(ProductFolderOptions options)
     {
-        return new ProductFolders { RoamingPath = options.RoamingDataPath, LocalPath = options.LocalDataPath };
+        return new ProductFolders
+        {
+            RoamingPath = options.RoamingDataPath,
+            LocalPath = options.LocalDataPath,
+            WpfPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), options.Name)
+        };
+    }
+
+    /// <summary>
+    ///     Gets the path of the settings of one version of Revit.
+    /// </summary>
+    /// <param name="rootPath"><see cref="RoamingPath" /> or <see cref="WpfPath" />.</param>
+    /// <param name="revitVersion">The year in the name of the version.</param>
+    /// <returns>The path of the folder.</returns>
+    public static string GetSettingsPath(string rootPath, string revitVersion)
+    {
+        return Path.Combine(rootPath, revitVersion, "Settings");
     }
 }

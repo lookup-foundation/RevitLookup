@@ -38,7 +38,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
 
     public ControlPanelThemeTests()
     {
-        _folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
+        _folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local"), WpfPath = Path.Combine(_path, "Wpf") };
         _session = new DesktopSession("RevitLookup.Desktop", "RevitLookup.Desktop.Tests", new WindowSettings(_folders.RoamingPath), TimeProvider.System, NullLoggerFactory.Instance);
     }
 
@@ -87,6 +87,28 @@ internal sealed class ControlPanelThemeTests : IDisposable
         await Assert.That(_session.Addin.Revit.Session.RevitVersion).IsEqualTo(2025);
         await Assert.That(nextWindow.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);
         await AssertWindowFollowsPanelAsync(nextWindow, panel, cancellationToken);
+    }
+
+    [Test]
+    public async Task Theme_FirstWindowOfLaterVersion_IgnoresOwnThemeOfEarlierWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var panel = new OpenPanel(_session);
+        panel.ViewModel.Revit.Version = 2025;
+        using (var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders))
+        {
+            desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { Theme = WindowTheme.Light, DecimalDigitCount = 3 });
+        }
+
+        // Act
+        panel.ViewModel.Revit.Version = 2027;
+        panel.ViewModel.Revit.Theme = ThemeOption.Dark;
+        using var nextDesktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
+        var nextWindow = await nextDesktop.RequestWindowAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(nextWindow.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);
+        await Assert.That(nextDesktop.GetService<SettingsFile<GeneralSettings>>().Current).IsEqualTo(new GeneralSettings { DecimalDigitCount = 3 });
     }
 
     [Test]

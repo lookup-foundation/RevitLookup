@@ -59,6 +59,16 @@ internal sealed class RevitSession
     public string RevitVersion => Revit.RevitVersion;
 
     /// <summary>
+    ///     Gets the file version of <c>Revit.exe</c>, or <see langword="null" /> if it is unknown.
+    /// </summary>
+    public string? RevitBuild => Revit.RevitBuild;
+
+    /// <summary>
+    ///     Gets the version of RevitLookup in Revit.
+    /// </summary>
+    public string ProductVersion => Revit.ProductVersion;
+
+    /// <summary>
     ///     Gets the documents and the theme of Revit.
     /// </summary>
     public SessionState State => _state ?? throw CreateNotConnectedException();

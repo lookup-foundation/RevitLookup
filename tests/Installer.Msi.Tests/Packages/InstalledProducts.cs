@@ -20,9 +20,16 @@ namespace Installer.Msi.Tests.Packages;
 /// <summary>
 ///     Represents the computer whose products a test changes with Windows Installer.
 /// </summary>
-/// <remarks>Disposing the object uninstalls the packages that the test didn't uninstall.</remarks>
+/// <remarks>Disposing the object ends the programs that it started and uninstalls the packages that the test didn't uninstall.</remarks>
 internal sealed class InstalledProducts : IAsyncDisposable
 {
+    /// <summary>
+    ///     The <see href="https://learn.microsoft.com/windows/win32/msi/error-codes">exit code</see> of a successful installation that requires a restart of Windows to delete a replaced file.
+    /// </summary>
+    public const int RestartRequired = 3010;
+
+    private const int Success = 0;
+
     /// <summary>
     ///     The <see href="https://learn.microsoft.com/windows/win32/msi/error-codes">exit code</see> of an installation that stopped with an error and changed nothing.
     /// </summary>
@@ -30,6 +37,7 @@ internal sealed class InstalledProducts : IAsyncDisposable
 
     private readonly InstallationMode _mode;
     private readonly List<string> _packages = [];
+    private readonly List<Process> _programs = [];
 
     private InstalledProducts(InstallationMode mode)
     {
@@ -117,6 +125,19 @@ internal sealed class InstalledProducts : IAsyncDisposable
     }
 
     /// <summary>
+    ///     Starts an installed program.
+    /// </summary>
+    /// <param name="path">The path to the program.</param>
+    /// <returns>The running process. The object ends and disposes it.</returns>
+    public Process StartProgram(string path)
+    {
+        var program = TestPrograms.Start(path);
+        _programs.Add(program);
+
+        return program;
+    }
+
+    /// <summary>
     ///     Installs a package and verifies the exit code of Windows Installer.
     /// </summary>
     /// <param name="package">The path to the package.</param>
@@ -125,13 +146,33 @@ internal sealed class InstalledProducts : IAsyncDisposable
     /// <param name="features">The identifiers of the features, or <see langword="null" /> to install the default features.</param>
     public async Task InstallAsync(string package, CancellationToken cancellationToken, string? replacedPackage = null, string? features = null)
     {
-        await RunAsync(["/i", package, .. features is null ? Array.Empty<string>() : [$"ADDLOCAL={features}"]], expectedExitCode: 0, cancellationToken);
+        await RunAsync(["/i", package, .. features is null ? Array.Empty<string>() : [$"ADDLOCAL={features}"]], [Success], cancellationToken);
 
         _packages.Add(package);
         if (replacedPackage is not null)
         {
             _packages.Remove(replacedPackage);
         }
+    }
+
+    /// <summary>
+    ///     Installs a package while a process runs an executable that the package replaces.
+    /// </summary>
+    /// <param name="package">The path to the package.</param>
+    /// <param name="replacedPackage">The path to the installed package that the new one replaces.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous installation.
+    ///     The task result contains the exit code of Windows Installer: 0 or <see cref="RestartRequired" />.
+    /// </returns>
+    public async Task<int> InstallOverRunningProgramAsync(string package, string replacedPackage, CancellationToken cancellationToken)
+    {
+        var (exitCode, _) = await RunAsync(["/i", package], [Success, RestartRequired], cancellationToken);
+
+        _packages.Add(package);
+        _packages.Remove(replacedPackage);
+
+        return exitCode;
     }
 
     /// <summary>
@@ -145,7 +186,8 @@ internal sealed class InstalledProducts : IAsyncDisposable
     /// </returns>
     public async Task<string> FailInstallationAsync(string package, CancellationToken cancellationToken)
     {
-        return await RunAsync(["/i", package], InstallFailure, cancellationToken);
+        var (_, log) = await RunAsync(["/i", package], [InstallFailure], cancellationToken);
+        return log;
     }
 
     /// <summary>
@@ -156,12 +198,19 @@ internal sealed class InstalledProducts : IAsyncDisposable
     public async Task UninstallAsync(string package, CancellationToken cancellationToken)
     {
         _packages.Remove(package);
-        await RunAsync(["/x", package], expectedExitCode: 0, cancellationToken);
+        await RunAsync(["/x", package], [Success], cancellationToken);
     }
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
+        foreach (var program in _programs)
+        {
+            program.Kill();
+            await program.WaitForExitAsync(CancellationToken.None);
+            program.Dispose();
+        }
+
         foreach (var package in _packages.ToArray())
         {
             await UninstallAsync(package, CancellationToken.None);
@@ -173,10 +222,10 @@ internal sealed class InstalledProducts : IAsyncDisposable
     /// </summary>
     /// <returns>
     ///     A task that represents the asynchronous operation of Windows Installer.
-    ///     The task result contains the installation log.
+    ///     The task result contains the exit code and the installation log.
     /// </returns>
     /// <exception cref="InvalidOperationException">Windows Installer returned another exit code. The message contains the installation log.</exception>
-    private static async Task<string> RunAsync(string[] arguments, int expectedExitCode, CancellationToken cancellationToken)
+    private static async Task<(int ExitCode, string Log)> RunAsync(string[] arguments, int[] expectedExitCodes, CancellationToken cancellationToken)
     {
         var logPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.log");
         using var process = Process.Start(Path.Combine(Environment.SystemDirectory, "msiexec.exe"), [.. arguments, "/quiet", "/norestart", "/L*v", logPath]);
@@ -185,8 +234,8 @@ internal sealed class InstalledProducts : IAsyncDisposable
         var log = await File.ReadAllTextAsync(logPath, cancellationToken);
         File.Delete(logPath);
 
-        return process.ExitCode == expectedExitCode
-            ? log
-            : throw new InvalidOperationException($"Windows Installer returned {process.ExitCode} for '{string.Join(' ', arguments)}'. The test expects {expectedExitCode}. {log}");
+        return expectedExitCodes.Contains(process.ExitCode)
+            ? (process.ExitCode, log)
+            : throw new InvalidOperationException($"Windows Installer returned {process.ExitCode} for '{string.Join(' ', arguments)}'. The test expects {string.Join(" or ", expectedExitCodes)}. {log}");
     }
 }

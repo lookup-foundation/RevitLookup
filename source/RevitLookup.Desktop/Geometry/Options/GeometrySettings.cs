@@ -20,6 +20,11 @@ namespace RevitLookup.Desktop.Geometry.Options;
 internal sealed record GeometrySettings
 {
     /// <summary>
+    ///     The name of the file with these settings.
+    /// </summary>
+    public const string FileName = "Geometry.json";
+
+    /// <summary>
     ///     Gets or initializes the look of a bounding box.
     /// </summary>
     public ShapeSettings BoundingBox { get; init; } = new();

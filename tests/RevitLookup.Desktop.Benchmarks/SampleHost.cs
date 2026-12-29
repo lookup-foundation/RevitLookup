@@ -39,7 +39,7 @@ internal static class SampleHost
     {
         var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance);
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(path, "Roaming"), LocalPath = Path.Combine(path, "Local") }));
+        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(path, "Roaming"), LocalPath = Path.Combine(path, "Local"), WpfPath = Path.Combine(path, "Wpf") }));
         builder.Services.Replace(ServiceDescriptor.Singleton(inspection));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
 

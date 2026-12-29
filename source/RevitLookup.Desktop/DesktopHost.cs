@@ -19,6 +19,7 @@ using Microsoft.Extensions.Options;
 using RevitLookup.Contracts;
 using RevitLookup.Contracts.Folders;
 using RevitLookup.Desktop.About;
+using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Explorer;
@@ -112,6 +113,7 @@ internal static class DesktopHost
         builder.Services.AddEvents();
         builder.Services.AddWorkspace();
         builder.Services.AddRevitIni();
+        builder.Services.AddUpdates();
 
         builder.Services.AddSection<ModelView, ModelViewModel>();
         builder.Services.AddSection<RevitView, RevitViewModel>();

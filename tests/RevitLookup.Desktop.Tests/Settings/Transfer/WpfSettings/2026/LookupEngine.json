@@ -1,0 +1,11 @@
+{
+  "IncludePrivate": true,
+  "IncludeFields": true,
+  "IncludeStatic": false,
+  "IncludeEvents": false,
+  "IncludeExtensions": false,
+  "IncludeUnsupported": true,
+  "IncludeRoot": true,
+  "ShowTimeColumn": true,
+  "ShowMemoryColumn": true
+}

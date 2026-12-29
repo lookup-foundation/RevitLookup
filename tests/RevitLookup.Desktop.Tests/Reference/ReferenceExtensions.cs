@@ -60,7 +60,6 @@ internal static class ReferenceExtensions
             window.Resize(1200, 800);
             window.Open(Section.Reference);
             await window.WaitAsync(() => window.Reference.Rows.Count > 0 && window.Reference.Rows.All(static row => row.IsRead), cancellationToken);
-            await window.WaitForElementsAsync(cancellationToken);
         }
 
         /// <summary>
@@ -70,7 +69,7 @@ internal static class ReferenceExtensions
         /// <returns>A task that represents the asynchronous operation.</returns>
         public Task WaitForElementsAsync(CancellationToken cancellationToken)
         {
-            return window.WaitAsync(() => !window.Reference.Elements.IsCounting && !window.Reference.Inspector.CanCancel, cancellationToken);
+            return window.WaitAsync(() => !window.Reference.Inspector.CanCancel && window.Reference is { Failure: not null } or { Elements: { Identifier: null } or { IsCounting: false, Count: not null } }, cancellationToken);
         }
 
         /// <summary>

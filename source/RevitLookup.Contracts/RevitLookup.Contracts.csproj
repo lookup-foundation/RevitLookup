@@ -33,6 +33,11 @@
         <Compile Remove="Folders\ProductFolderOptionsValidator.cs;Folders\ProductFolderRegistration.cs" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
     </ItemGroup>
 
+    <!-- The background process, the updater, and the playground find and install the updates. The add-in only passes the calls. -->
+    <ItemGroup>
+        <Compile Remove="Updates\UpdateService.cs;Updates\Installation\**;Updates\Releases\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))"/>
+    </ItemGroup>
+
     <!-- .NET Framework can't unload a script -->
     <ItemGroup>
         <Compile Remove="Scripts\Execution\Dump.cs"/>
@@ -46,7 +51,10 @@
         <InternalsVisibleTo Include="RevitLookup.Contracts.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Playground"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Cli"/>
         <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
+        <InternalsVisibleTo Include="Installer.Updater"/>
+        <InternalsVisibleTo Include="Installer.Updater.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Tests"/>
     </ItemGroup>
 
