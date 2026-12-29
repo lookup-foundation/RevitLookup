@@ -33,6 +33,7 @@ internal sealed class GetCommandTests
         // Act
         var result = await table.RunAsync(["get", "875267"], cancellationToken);
         var selectedResult = await table.RunAsync(["get", "875267.Width", "--session", "200"], cancellationToken);
+        var yearResult = await table.RunAsync(["get", "875267.Width", "--session", table.RevitVersion], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -43,6 +44,8 @@ internal sealed class GetCommandTests
             await Assert.That(result.Error).Contains($"{Environment.NewLine}200  ");
             await Assert.That(result.Error).EndsWith($"Several Revit sessions are open. Select one with '--session <id>'.{Environment.NewLine}");
             await Assert.That(selectedResult.ExitCode).IsEqualTo(0);
+            await Assert.That(yearResult.ExitCode).IsEqualTo(1);
+            await Assert.That(yearResult.Error).EndsWith($"Several sessions of Revit {table.RevitVersion} are open. Select one with '--session <id>'.{Environment.NewLine}");
         }
     }
 

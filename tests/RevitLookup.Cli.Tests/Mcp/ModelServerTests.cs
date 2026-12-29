@@ -404,9 +404,9 @@ internal sealed class ModelServerTests
         using (Assert.Multiple())
         {
             await Assert.That(sessions.IsError).IsFalse();
-            await Assert.That(sessions.Texts).IsEquivalentTo(["Revit 2027-closed is closed. Open Revit and repeat the command."]);
+            await Assert.That(sessions.Texts).IsEquivalentTo(["Revit is closed. Open Revit and repeat the command."]);
             await Assert.That(result.IsError).IsTrue();
-            await Assert.That(result.Texts).IsEquivalentTo(["Revit 2027-closed is closed. Open Revit and repeat the command."]);
+            await Assert.That(result.Texts).IsEquivalentTo(["Revit is closed. Open Revit and repeat the command."]);
         }
     }
 

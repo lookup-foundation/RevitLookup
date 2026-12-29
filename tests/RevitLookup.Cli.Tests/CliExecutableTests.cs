@@ -14,7 +14,6 @@
 
 using System.Diagnostics;
 using System.Text.Json;
-using RevitLookup.Cli.Sessions;
 using RevitLookup.Cli.Tests.Mcp;
 using RevitLookup.Contracts.Tests.Telemetry;
 
@@ -31,10 +30,10 @@ internal sealed class CliExecutableTests
         var brickWalls = revit.Walls.Where(static wall => wall.Name.Contains("Brick", StringComparison.Ordinal)).ToArray();
 
         // Act
-        var width = await CliExecutable.RunAsync(table.RevitVersion, ["get", "875267.Width"], cancellationToken);
-        var walls = await CliExecutable.RunAsync(table.RevitVersion, ["find", "Brick", "--category", "Walls", "--limit", "1", "--json", "Name"], cancellationToken);
-        var wrongCommand = await CliExecutable.RunAsync(table.RevitVersion, ["get"], cancellationToken);
-        var missingElement = await CliExecutable.RunAsync(table.RevitVersion, ["get", "1"], cancellationToken);
+        var width = await CliExecutable.RunAsync(["get", "875267.Width", "--session", table.RevitVersion], cancellationToken);
+        var walls = await CliExecutable.RunAsync(["find", "Brick", "--category", "Walls", "--limit", "1", "--json", "Name", "--session", table.RevitVersion], cancellationToken);
+        var wrongCommand = await CliExecutable.RunAsync(["get"], cancellationToken);
+        var missingElement = await CliExecutable.RunAsync(["get", "1", "--session", table.RevitVersion], cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -60,11 +59,11 @@ internal sealed class CliExecutableTests
         // Arrange
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await using var agent = await TestAgent.StartAsync(new Dictionary<string, string?> { [RevitVersions.Variable] = table.RevitVersion }, cancellationToken);
+        await using var agent = await TestAgent.StartAsync(cancellationToken);
 
         // Act
-        var change = await agent.CallForTextsAsync("set", """{ "ids": [875267], "parameters": { "Mark": "W-12" } }""", cancellationToken);
-        var mark = await agent.CallForTextsAsync("get", """{ "paths": ["875267.Parameters[\"Mark\"]"] }""", cancellationToken);
+        var change = await agent.CallForTextsAsync("set", $$"""{ "ids": [875267], "parameters": { "Mark": "W-12" }, "session": "{{table.RevitVersion}}" }""", cancellationToken);
+        var mark = await agent.CallForTextsAsync("get", $$"""{ "paths": ["875267.Parameters[\"Mark\"]"], "session": "{{table.RevitVersion}}" }""", cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -80,7 +79,6 @@ internal sealed class CliExecutableTests
         // Arrange
         var startInfo = new ProcessStartInfo(CliExecutable.Path, ["mcp"])
         {
-            Environment = { [RevitVersions.Variable] = "2027-closed" },
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true
@@ -94,7 +92,7 @@ internal sealed class CliExecutableTests
         await process.StandardInput.FlushAsync(cancellationToken);
         var initializeResponse = await output.ReadLineAsync(cancellationToken);
         await process.StandardInput.WriteLineAsync("""{ "jsonrpc": "2.0", "method": "notifications/initialized" }""".AsMemory(), cancellationToken);
-        await process.StandardInput.WriteLineAsync("""{ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "sessions" } }""".AsMemory(), cancellationToken);
+        await process.StandardInput.WriteLineAsync("""{ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "get" } }""".AsMemory(), cancellationToken);
         await process.StandardInput.FlushAsync(cancellationToken);
         var callResponse = await output.ReadLineAsync(cancellationToken);
         process.StandardInput.Close();

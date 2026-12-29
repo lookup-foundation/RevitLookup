@@ -58,7 +58,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
 
         if (ConvertPlainValue(rawValue, format.MaxTextLength) is { } plainValue)
         {
-            return plainValue;
+            return plainValue is VectorValue vector ? vector with { Quantities = model.ConvertCoordinates(rawValue, owner.Document, format.Units) } : plainValue;
         }
 
         var source = new InspectedSource<TDocument>(rawValue, owner.Document, $"{owner.Path}{step}")

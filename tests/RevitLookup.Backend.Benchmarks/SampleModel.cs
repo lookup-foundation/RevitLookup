@@ -214,6 +214,9 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public QuantityValue? ConvertQuantity(Descriptor? descriptor, SampleDocument? document, UnitSystem unitSystem) => null;
 
     /// <inheritdoc />
+    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, SampleDocument? document, UnitSystem unitSystem) => null;
+
+    /// <inheritdoc />
     public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem) => throw new NotSupportedException();
 
     /// <inheritdoc />

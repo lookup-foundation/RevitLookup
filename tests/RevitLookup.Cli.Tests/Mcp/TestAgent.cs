@@ -53,7 +53,7 @@ internal sealed class TestAgent : IAsyncDisposable
     /// <summary>
     ///     Connects to a server in the process of the test.
     /// </summary>
-    /// <param name="revitVersion">The version to which the server is limited.</param>
+    /// <param name="revitVersion">The version that the server finds.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous connect operation.
@@ -67,7 +67,7 @@ internal sealed class TestAgent : IAsyncDisposable
     /// <summary>
     ///     Connects to a server in the process of the test.
     /// </summary>
-    /// <param name="revitVersions">The versions to which the server is limited.</param>
+    /// <param name="revitVersions">The versions that the server finds.</param>
     /// <param name="timeProvider">The clock of the time limit for a background process.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
@@ -79,7 +79,7 @@ internal sealed class TestAgent : IAsyncDisposable
         var requests = new Pipe();
         var responses = new Pipe();
         var transport = new StreamServerTransport(requests.Reader.AsStream(), responses.Writer.AsStream());
-        var server = ModelServer.RunAsync(transport, new RevitConnector(revitVersions, timeProvider), CancellationToken.None);
+        var server = ModelServer.RunAsync(transport, new RevitConnector(() => revitVersions, timeProvider), CancellationToken.None);
         var client = await McpClient.CreateAsync(new StreamClientTransport(requests.Writer.AsStream(), responses.Reader.AsStream()), cancellationToken: cancellationToken);
 
         return new TestAgent(client, async () =>
@@ -90,22 +90,19 @@ internal sealed class TestAgent : IAsyncDisposable
     }
 
     /// <summary>
-    ///     Starts the executable and connects to its standard input and output.
+    ///     Starts the executable of the command line and connects to its standard input and output.
     /// </summary>
-    /// <param name="variables">The environment variables of the executable.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <param name="executablePath">The path of the executable, or <see langword="null" /> for the command line.</param>
     /// <returns>
     ///     A task that represents the asynchronous connect operation.
     ///     The task result contains the client.
     /// </returns>
-    public static async Task<TestAgent> StartAsync(Dictionary<string, string?> variables, CancellationToken cancellationToken, string? executablePath = null)
+    public static async Task<TestAgent> StartAsync(CancellationToken cancellationToken)
     {
         var transport = new StdioClientTransport(new StdioClientTransportOptions
         {
-            Command = executablePath ?? CliExecutable.Path,
-            Arguments = ["mcp"],
-            EnvironmentVariables = variables
+            Command = CliExecutable.Path,
+            Arguments = ["mcp"]
         });
 
         return new TestAgent(await McpClient.CreateAsync(transport, cancellationToken: cancellationToken), static () => Task.CompletedTask);

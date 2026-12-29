@@ -329,6 +329,12 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, Document? document, UnitSystem unitSystem)
+    {
+        return value is XYZ point ? units.CreateConverter(unitSystem, document).Convert(point) : null;
+    }
+
+    /// <inheritdoc />
     public ConvertNumberResult ConvertNumber(double value, Document? document, UnitSystem unitSystem)
     {
         var converter = units.CreateConverter(unitSystem, document);

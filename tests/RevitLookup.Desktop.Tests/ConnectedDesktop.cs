@@ -24,6 +24,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.Placement;
@@ -54,6 +55,7 @@ internal sealed class ConnectedDesktop : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
         builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
+        builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [TerminalPath])));
 
         if (isDirect)
         {
@@ -79,6 +81,11 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     Gets the folders with the settings of the AI clients of the test.
     /// </summary>
     public AiClientFolders ClientFolders { get; }
+
+    /// <summary>
+    ///     Gets the folder in which a new terminal of the test finds programs.
+    /// </summary>
+    public string TerminalPath => Path.Combine(_path, "Terminal");
 
     /// <summary>
     ///     Gets the fake main window of Revit.

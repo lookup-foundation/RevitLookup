@@ -25,12 +25,12 @@ internal enum AiClientState
     NotConfigured,
 
     /// <summary>
-    ///     The settings have an entry that starts the installed server or the command <c>revitlookup</c>.
+    ///     The settings have an entry that starts the command <c>revitlookup</c>, or the installed program if a new terminal doesn't find the command.
     /// </summary>
     Configured,
 
     /// <summary>
-    ///     The settings have an entry with another path or other arguments.
+    ///     The settings have an entry with another program or other arguments, for example with the program of one version of Revit.
     /// </summary>
     Outdated
 }

@@ -26,7 +26,7 @@ if (OperatingSystem.IsWindows())
 
 try
 {
-    return await CommandLine.RunAsync(args, new RevitConnector(RevitVersions.ReadLimit(), TimeProvider.System), Console.Out, Console.Error, CancellationToken.None);
+    return await CommandLine.RunAsync(args, new RevitConnector(RevitVersions.Find, TimeProvider.System), Console.Out, Console.Error, CancellationToken.None);
 }
 finally
 {

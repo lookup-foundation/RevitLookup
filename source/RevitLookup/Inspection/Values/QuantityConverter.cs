@@ -56,6 +56,25 @@ internal sealed class QuantityConverter(Units units, Dictionary<string, UnitForm
     }
 
     /// <summary>
+    ///     Converts the coordinates of a point.
+    /// </summary>
+    /// <param name="point">The point in feet.</param>
+    /// <returns>The three coordinates with their unit, or <see langword="null" /> for a unit vector and for a coordinate that isn't finite.</returns>
+    public IReadOnlyList<QuantityValue>? Convert(XYZ point)
+    {
+        double[] coordinates = [point.X, point.Y, point.Z];
+
+        if (point.IsUnitLength() || Array.Exists(coordinates, static coordinate => double.IsNaN(coordinate) || double.IsInfinity(coordinate)))
+        {
+            return null;
+        }
+
+        var options = units.GetFormatOptions(SpecTypeId.Length);
+
+        return Array.ConvertAll(coordinates, coordinate => Convert(coordinate, SpecTypeId.Length, options));
+    }
+
+    /// <summary>
     ///     Converts the distance between two coordinates.
     /// </summary>
     /// <param name="start">The first coordinate in feet.</param>

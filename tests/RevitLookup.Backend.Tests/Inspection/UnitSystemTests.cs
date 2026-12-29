@@ -139,6 +139,31 @@ internal sealed class UnitSystemTests : IDisposable
     }
 
     [Test]
+    [Arguments(UnitSystem.Project, new[] { "3048 mm", "-609.6 mm", "0 mm" })]
+    [Arguments(UnitSystem.Metric, new[] { "3048 mm", "-609.6 mm", "0 mm" })]
+    [Arguments(UnitSystem.Imperial, new[] { "10 ft", "-2 ft", "0 ft" })]
+    public async Task Read_Point_HasCoordinatesInUnitsOfTheRequest(UnitSystem units, string[] expectedCoordinates, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var box = await _client.OpenAsync("Box", cancellationToken);
+        var request = InspectionClient.CreateReadRequest([box.ObjectId], [nameof(SampleBox.Corner), nameof(SampleBox.Direction)]) with { Units = units };
+
+        // Act
+        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+
+        // Assert
+        var corner = (VectorValue)result.Objects[0].Members[0].Value!;
+        var direction = (VectorValue)result.Objects[0].Members[1].Value!;
+        using (Assert.Multiple())
+        {
+            await Assert.That(corner.Text).IsEqualTo("10, -2, 0");
+            await Assert.That(corner.Quantities!.Select(static coordinate => coordinate.Text)).IsEquivalentTo(expectedCoordinates, CollectionOrdering.Matching);
+            await Assert.That(corner.Quantities!.Select(static coordinate => coordinate.InternalValue)).IsEquivalentTo([10d, -2d, 0d], CollectionOrdering.Matching);
+            await Assert.That(direction.Quantities).IsNull();
+        }
+    }
+
+    [Test]
     public async Task Read_CollectionWithoutQuantities_HasNoList(CancellationToken cancellationToken)
     {
         // Arrange

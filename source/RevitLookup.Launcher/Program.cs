@@ -12,9 +12,48 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Launcher.Output;
+using System.Text;
 using RevitLookup.Launcher.Programs;
-using RevitLookup.Launcher.Routing;
 using RevitLookup.Launcher.Versions;
 
-return await new CommandRouter(InstalledVersions.Read(), new ProgramRunner(), new Terminal(), TimeProvider.System).RunAsync(args);
+var versions = InstalledVersions.Read();
+if (versions.Count == 0)
+{
+    WriteError("RevitLookup is not installed. Install it for your version of Revit: https://github.com/lookup-foundation/RevitLookup/releases");
+}
+
+foreach (var version in versions)
+{
+    try
+    {
+        return ProgramRunner.Run(version, args);
+    }
+    catch (ProgramException exception)
+    {
+        WriteError(exception.Message);
+    }
+}
+
+return 1;
+
+static void WriteError(string text)
+{
+    if (!OperatingSystem.IsWindows())
+    {
+        Console.Error.WriteLine(text);
+        return;
+    }
+
+    // The next program inherits the encoding of the console
+    var encoding = Console.OutputEncoding;
+    Console.OutputEncoding = Encoding.UTF8;
+
+    try
+    {
+        Console.Error.WriteLine(text);
+    }
+    finally
+    {
+        Console.OutputEncoding = encoding;
+    }
+}

@@ -29,7 +29,7 @@ The window and the command line are separate processes that exchange data with t
 * `RevitLookup.Desktop`, `RevitLookup.Cli`, and `RevitLookup.Launcher` compile with Native AOT and without warnings. Use a source generator in place of reflection.
 * Print the texts of the contracts in the command line. Never format a value of Revit in `RevitLookup.Cli`.
 * A command writes its data to the standard output and each message to the standard error. The exit code is 0 after a success, 1 after a failure, and 2 for a wrong command line.
-* The launcher starts the command lines of other releases. It exchanges with them only their commands, their exit codes, and the JSON of `session list`.
+* The launcher starts the command line of another release. It passes the arguments, the standard streams, and the exit code without a change and reads none of them.
 * Add a command or an option in the commit that implements its behavior.
 * Every type of the add-in and the descriptors compiles for every supported version of Revit.
 * `RevitDescriptors` and `IDescriptorMeasurer` are the only public types of `RevitLookup.Descriptors`. Every other type is internal.
@@ -99,7 +99,7 @@ Never change the following identifiers:
 * `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the folder of the settings and the logs, the environment of the build, the log for the dashboard of the playground, the registration of a Revit in the background process, the client of the releases of GitHub, the check, the download, and the wait of the update, and the load context of a script.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
-* `source/RevitLookup.Launcher` — the command `revitlookup`, one program for all installed versions, which selects the version of Revit and starts its command line.
+* `source/RevitLookup.Launcher` — the command `revitlookup`, one program for all installed versions, which starts the command line of the latest one.
 * `source/RevitLookup.Playground` — the Aspire host that starts the emulators and each installed Revit with the add-in, and shows their logs in one dashboard.
 * `source/RevitLookup.Playground.GitHub` — the HTTP server that replaces GitHub: the releases with their files, and the route that changes them.
 * `source/RevitLookup.Playground.Revit` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
@@ -114,7 +114,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Descriptors.Tests` — the descriptors, the values, the queue, and the contracts in a real Revit.
 * `tests/RevitLookup.Descriptors.Sample` — the add-in that the build pipeline compiles with the package of the descriptors. The project isn't in the solution.
 * `tests/RevitLookup.Contracts.Tests` — the names and the JSON of the contracts, the connection, and the real window process.
-* `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the selection of the version of Revit, and the real executables of the command line and the launcher.
+* `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the commands with several open versions of Revit, and the real executables of the command line and the launcher.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the geometry, the events, the profiler, the keys, the themes, the settings, and the place of the window.
 * `tests/RevitLookup.Playground.Tests` — the resources of the Aspire host, their environment, and the search for the installed versions of Revit.
 * `tests/RevitLookup.Playground.GitHub.Tests` — the routes of the emulated GitHub, its errors, and its settings.

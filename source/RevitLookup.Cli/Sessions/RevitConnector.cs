@@ -25,9 +25,9 @@ namespace RevitLookup.Cli.Sessions;
 /// <summary>
 ///     Finds the open Revit processes and connects a command to one of them.
 /// </summary>
-/// <param name="revitVersions">The years to which the program is limited, or <see langword="null" /> for each version with a background process.</param>
+/// <param name="findVersions">The function that returns the years of the versions with a background process, the latest one first.</param>
 /// <param name="timeProvider">The clock of the time limit for a background process.</param>
-internal sealed class RevitConnector(IReadOnlyList<string>? revitVersions, TimeProvider timeProvider)
+internal sealed class RevitConnector(Func<IReadOnlyList<string>> findVersions, TimeProvider timeProvider)
 {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
@@ -36,20 +36,33 @@ internal sealed class RevitConnector(IReadOnlyList<string>? revitVersions, TimeP
     /// <summary>
     ///     Gets the message for a command that requires an open Revit.
     /// </summary>
-    public string ClosedMessage => CreateClosedMessage(revitVersions is [var version] ? $"Revit {version}" : "Revit");
+    public static string ClosedMessage { get; } = CreateClosedMessage("Revit");
 
     /// <summary>
     ///     Reads the open Revit processes of each version in parallel.
     /// </summary>
+    /// <param name="selectedVersion">The year to which the request is limited, if this version has an open Revit. Another text has no effect.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous read operation.
     ///     The task result contains the open Revit processes, the latest version first.
     /// </returns>
     /// <remarks>The method starts no background process, because a version without one has no open Revit.</remarks>
-    public async Task<IReadOnlyList<VersionSessions>> GetSessionsAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<VersionSessions>> GetSessionsAsync(string? selectedVersion, CancellationToken cancellationToken)
     {
-        return await Task.WhenAll((revitVersions ?? RevitVersions.Find()).Select(version => GetSessionsAsync(version, cancellationToken)));
+        var versions = findVersions();
+
+        // A version that doesn't respond delays only the commands that require its list
+        if (selectedVersion is not null && versions.Contains(selectedVersion))
+        {
+            var result = await ReadSessionsAsync(selectedVersion, cancellationToken);
+            if (result.Sessions.Count > 0 || result.Failure is not null)
+            {
+                return [result];
+            }
+        }
+
+        return await Task.WhenAll(versions.Select(version => ReadSessionsAsync(version, cancellationToken)));
     }
 
     /// <summary>
@@ -124,7 +137,7 @@ internal sealed class RevitConnector(IReadOnlyList<string>? revitVersions, TimeP
         }
     }
 
-    private async Task<VersionSessions> GetSessionsAsync(string revitVersion, CancellationToken cancellationToken)
+    private async Task<VersionSessions> ReadSessionsAsync(string revitVersion, CancellationToken cancellationToken)
     {
         try
         {

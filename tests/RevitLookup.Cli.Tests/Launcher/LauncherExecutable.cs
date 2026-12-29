@@ -33,16 +33,16 @@ internal static class LauncherExecutable
     /// <summary>
     ///     Runs a command as a separate process.
     /// </summary>
-    /// <param name="versions">The names of the installed versions. Each version has the command line of the tests.</param>
+    /// <param name="programPaths">The registered programs, the one of the latest version first.</param>
     /// <param name="arguments">The arguments of the command line.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous command.
     ///     The task result contains the exit code and the output.
     /// </returns>
-    public static async Task<CommandResult> RunAsync(string[] versions, string[] arguments, CancellationToken cancellationToken)
+    public static async Task<CommandResult> RunAsync(string[] programPaths, string[] arguments, CancellationToken cancellationToken)
     {
-        var startInfo = CreateStartInfo(versions, arguments);
+        var startInfo = CreateStartInfo(programPaths, arguments);
         startInfo.StandardOutputEncoding = Encoding.UTF8;
         startInfo.StandardErrorEncoding = Encoding.UTF8;
         var result = await Process.RunAndCaptureTextAsync(startInfo, cancellationToken);
@@ -53,14 +53,14 @@ internal static class LauncherExecutable
     /// <summary>
     ///     Describes a process with redirected streams.
     /// </summary>
-    /// <param name="versions">The names of the installed versions. Each version has the command line of the tests.</param>
+    /// <param name="programPaths">The registered programs, the one of Revit 2027 first, then the one of Revit 2026.</param>
     /// <param name="arguments">The arguments of the command line.</param>
     /// <returns>The description of the process.</returns>
-    public static ProcessStartInfo CreateStartInfo(string[] versions, string[] arguments)
+    public static ProcessStartInfo CreateStartInfo(string[] programPaths, string[] arguments)
     {
         return new ProcessStartInfo(FilePath, arguments)
         {
-            Environment = { [InstalledVersions.Variable] = string.Join(Path.PathSeparator, versions.Select(static version => $"{version}={CliExecutable.Path}")) },
+            Environment = { [InstalledVersions.Variable] = string.Concat(programPaths.Select(static (path, index) => $"{2027 - index}={path}{Path.PathSeparator}").DefaultIfEmpty($"{Path.PathSeparator}")) },
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };

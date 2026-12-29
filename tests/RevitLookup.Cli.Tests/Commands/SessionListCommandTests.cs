@@ -13,6 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json;
+using RevitLookup.Cli.Tests.Background;
+using RevitLookup.Contracts.Background;
+using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Cli.Tests.Commands;
 
@@ -39,6 +42,68 @@ internal sealed class SessionListCommandTests
             await Assert.That(lines[0]).Matches("^ID +REVIT +DOCUMENTS$");
             await Assert.That(lines[1]).IsEqualTo($"100  {table.RevitVersion}  Snowdon Towers Sample Architectural.rvt");
             await Assert.That(lines[2]).IsEqualTo($"200  {table.RevitVersion}  Snowdon Towers Sample Architectural.rvt");
+        }
+    }
+
+    [Test]
+    public async Task SessionList_TwoVersions_ListsBoth(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var firstTable = new TestTable();
+        using var secondTable = new TestTable();
+        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
+        await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
+        string[] versions = [secondTable.RevitVersion, TestTable.CreateVersion(), firstTable.RevitVersion];
+
+        // Act
+        var table = await TestTable.RunAsync(versions, ["session", "list"], cancellationToken);
+        var json = await TestTable.RunAsync(versions, ["session", "list", "--json", "documents,id"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(table).IsEqualTo(new CommandResult(ExitCode: 0, $"""
+                ID   REVIT                             DOCUMENTS
+                200  {secondTable.RevitVersion}  Snowdon Towers Sample Architectural.rvt
+                100  {firstTable.RevitVersion}  Snowdon Towers Sample Architectural.rvt
+
+                """.ReplaceLineEndings(), Error: ""));
+            await Assert.That(json).IsEqualTo(new CommandResult(ExitCode: 0, """
+                [
+                    { "documents": ["Snowdon Towers Sample Architectural.rvt"], "id": 200 },
+                    { "documents": ["Snowdon Towers Sample Architectural.rvt"], "id": 100 }
+                ]
+
+                """.ReplaceLineEndings(), Error: ""));
+        }
+    }
+
+    [Test]
+    [Arguments("0.9", "2025.4.0", "2025.4.0")]
+    [Arguments("2.0", "2028.0.0", null)]
+    public async Task SessionList_VersionWithOtherProtocol_NamesOlderVersionAndListsOther(string protocolVersion, string productVersion, string? olderVersion, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var otherVersion = TestTable.CreateVersion();
+        await using var background = new TestBackground(otherVersion, new IncompatibleTable(protocolVersion, productVersion));
+        string[] versions = [otherVersion, table.RevitVersion];
+        var error = $"Revit {otherVersion}: RevitLookup {productVersion} and {ProductVersion.Current} use different versions of the protocol. Update RevitLookup {olderVersion ?? ProductVersion.Current} and restart Revit.{Environment.NewLine}";
+
+        // Act
+        var list = await TestTable.RunAsync(versions, ["session", "list", "--json", "id"], cancellationToken);
+        var width = await TestTable.RunAsync(versions, ["get", "875267.Width"], cancellationToken);
+        var selectedWidth = await TestTable.RunAsync(versions, ["get", "875267.Width", "--session", otherVersion], cancellationToken);
+        var onlyList = await TestTable.RunAsync([otherVersion], ["session", "list"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(list).IsEqualTo(new CommandResult(ExitCode: 0, string.Join(Environment.NewLine, "[", "    { \"id\": 100 }", "]", ""), error));
+            await Assert.That(width).IsEqualTo(new CommandResult(ExitCode: 0, $"{revit.GetWall(875267).Width}{Environment.NewLine}", error));
+            await Assert.That(selectedWidth).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", error));
+            await Assert.That(onlyList).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", error));
         }
     }
 
@@ -82,13 +147,37 @@ internal sealed class SessionListCommandTests
     }
 
     [Test]
-    public async Task SessionList_ClosedRevit_PrintsMessage(CancellationToken cancellationToken)
+    [Arguments("session list", "")]
+    [Arguments("session list --json=id", "[]\n")]
+    public async Task SessionList_ClosedRevit_PrintsMessage(string commandLine, string expectedOutput, CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync(["2027-closed"], ["session", "list"], cancellationToken);
+        var result = await TestTable.RunAsync(["2027-closed", "2026-closed"], commandLine.Split(' '), cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", $"Revit 2027-closed is closed. Open Revit and repeat the command.{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, expectedOutput.ReplaceLineEndings(), $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));
+    }
+
+    [Test]
+    public async Task SessionList_CanceledCommand_ReturnsOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var requested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var version = TestTable.CreateVersion();
+        await using var background = new TestBackground(version, new TestSessionTable(() =>
+        {
+            requested.TrySetResult();
+            return new TaskCompletionSource<ListSessionsResult>().Task;
+        }));
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        // Act
+        var command = TestTable.RunAsync([version, "2026-closed"], ["session", "list"], cancellation.Token);
+        await requested.Task.WaitAsync(cancellationToken);
+        await cancellation.CancelAsync();
+
+        // Assert
+        await Assert.That(await command).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", Error: ""));
     }
 
     [Test]

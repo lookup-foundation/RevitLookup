@@ -44,8 +44,7 @@ internal sealed class CommandLineTests
             VERSION OF REVIT
               '--session' selects a Revit by its year or its ID.
               Without it, a command uses the only open Revit.
-              If several versions of Revit are open, only 'mcp' starts and uses the latest one.
-              If Revit is closed, the latest installed version runs the command.
+              If several are open, a command lists them and requires '--session'.
 
             """.ReplaceLineEndings(), Error: ""));
     }
@@ -112,12 +111,79 @@ internal sealed class CommandLineTests
     }
 
     [Test]
+    public async Task Run_SessionOfVersion_SelectsRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var firstTable = new TestTable();
+        using var secondTable = new TestTable();
+        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
+        await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
+        string[] versions = [firstTable.RevitVersion, secondTable.RevitVersion];
+
+        // Act
+        await TestTable.RunAsync(versions, ["set", "875267", "--parameter", "Mark=First", "--session", "100"], cancellationToken);
+        await TestTable.RunAsync(versions, ["set", "875267", "--parameter", "Mark=Second", "-s", secondTable.RevitVersion], cancellationToken);
+        var firstMark = await TestTable.RunAsync(versions, ["get", "875267.Parameters['Mark']", $"--session={firstTable.RevitVersion}"], cancellationToken);
+        var secondMark = await TestTable.RunAsync(versions, ["get", "875267.Parameters['Mark']", "-s200"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(firstMark).IsEqualTo(new CommandResult(ExitCode: 0, $"First{Environment.NewLine}", Error: ""));
+            await Assert.That(secondMark).IsEqualTo(new CommandResult(ExitCode: 0, $"Second{Environment.NewLine}", Error: ""));
+        }
+    }
+
+    [Test]
+    [Arguments("find Brick", "Several Revit sessions are open.")]
+    [Arguments("get 875267", "Several Revit sessions are open.")]
+    [Arguments("set 875267 --parameter Mark=W-1", "Several Revit sessions are open.")]
+    [Arguments("find Brick --session 2024", "The session '2024' is closed.")]
+    public async Task Run_NoUniqueSession_ListsSessionsAndReturnsOne(string commandLine, string expectedCause, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var firstTable = new TestTable();
+        using var secondTable = new TestTable();
+        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
+        await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
+        string[] versions = [secondTable.RevitVersion, firstTable.RevitVersion];
+
+        // Act
+        var list = await TestTable.RunAsync(versions, ["session", "list"], cancellationToken);
+        var result = await TestTable.RunAsync(versions, commandLine.Split(' '), cancellationToken);
+
+        // Assert
+        await Assert.That(result.ExitCode).IsEqualTo(1);
+        await Assert.That(result.Output).IsEmpty();
+        await Assert.That(result.Error).StartsWith($"{list.Output}{Environment.NewLine}{expectedCause} Select ").And.EndsWith($" with '--session <id>'.{Environment.NewLine}");
+    }
+
+    [Test]
+    public async Task Run_YearWithoutOpenRevit_ListsOtherVersions(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        using var closedTable = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var revit = await closedTable.OpenRevitAsync(processId: 200, cancellationToken);
+        revit.Dispose();
+        await TestTable.WaitForSessionsAsync(closedTable.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
+
+        // Act
+        var result = await TestTable.RunAsync([closedTable.RevitVersion, table.RevitVersion], ["get", "875267", "--session", closedTable.RevitVersion], cancellationToken);
+
+        // Assert
+        await Assert.That(result.ExitCode).IsEqualTo(1);
+        await Assert.That(result.Error).Contains($"100  {table.RevitVersion}").And.Contains($"The session '{closedTable.RevitVersion}' is closed.");
+    }
+
+    [Test]
     public async Task Run_ClosedRevit_ReturnsOne(CancellationToken cancellationToken)
     {
         // Act
         var result = await TestTable.RunAsync(["2027-closed"], ["get", "850211"], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"Revit 2027-closed is closed. Open Revit and repeat the command.{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"Revit is closed. Open Revit and repeat the command.{Environment.NewLine}"));
     }
 }

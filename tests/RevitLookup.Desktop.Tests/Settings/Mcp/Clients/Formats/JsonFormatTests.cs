@@ -142,7 +142,7 @@ internal sealed class JsonFormatTests
                 "revitlookup": {
                   "command": "C:\\Old\\RevitLookup.Cli.exe", // the year 2026
                   "args": ["mcp"],
-                  "env": { "REVITLOOKUP_REVIT": "2026" },
+                  "env": { "ProductFolder__Name": "Test" },
                   "tools": ["find", "get"]
                 },
                 "files": {}

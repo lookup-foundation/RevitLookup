@@ -12,11 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using RevitLookup.Launcher.Programs;
-using RevitLookup.Launcher.Versions;
 using TUnit.Core.Enums;
 
 namespace RevitLookup.Cli.Tests.Launcher;
@@ -24,90 +23,90 @@ namespace RevitLookup.Cli.Tests.Launcher;
 internal sealed class LauncherExecutableTests
 {
     private const int InterruptSignal = 2;
+    private const int MissingFileError = 2;
     private const string InitializeMessage = """{ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": { "name": "test", "version": "1.0" } } }""";
 
+    private static readonly string MissingPath = Path.Combine(AppContext.BaseDirectory, "RevitLookup.Cli.missing");
+
     [Test]
-    public async Task Run_TwoOpenVersions_ListsAndSelectsBoth(CancellationToken cancellationToken)
+    [Arguments("--help")]
+    [Arguments("session", "list", "--json", "name")]
+    [Arguments("find", "Кирпич \"Ziegel\"", "--category", "C:\\folder with spaces\\")]
+    [Arguments("find", "", "\\\"", "a\\\\b", "%PATH%", "^&|<>", "*")]
+    [Arguments("get", "1")]
+    [Arguments("get", "875267.Width")]
+    public async Task Run_AnyCommand_HasResultOfLatestProgram(string[] arguments, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        string[] command = arguments[0] is "find" or "get" ? [..arguments, "--session", table.RevitVersion] : arguments;
+
+        // Act
+        var program = await CliExecutable.RunAsync(command, cancellationToken);
+        var launcher = await LauncherExecutable.RunAsync([CliExecutable.Path, MissingPath], command, cancellationToken);
+
+        // Assert
+        await Assert.That(launcher).IsEqualTo(program);
+    }
+
+    [Test]
+    public async Task Run_DamagedLatestVersion_PrintsCauseAndStartsNextVersion(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var program = await CliExecutable.RunAsync(["get"], cancellationToken);
+
+        // Act
+        var launcher = await LauncherExecutable.RunAsync([MissingPath, CliExecutable.Path], ["get"], cancellationToken);
+
+        // Assert
+        await Assert.That(program.ExitCode).IsEqualTo(2);
+        await Assert.That(launcher).IsEqualTo(program with { Error = $"{CreateDamagedMessage("2027")}{program.Error}" });
+    }
+
+    [Test]
+    public async Task Run_OnlyDamagedVersions_PrintsCausesAndReturnsOne(CancellationToken cancellationToken)
+    {
+        // Act
+        var result = await LauncherExecutable.RunAsync([MissingPath, MissingPath], ["session", "list"], cancellationToken);
+
+        // Assert
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"{CreateDamagedMessage("2027")}{CreateDamagedMessage("2026")}"));
+    }
+
+    [Test]
+    public async Task Run_NoInstalledVersion_PrintsNextStepAndReturnsOne(CancellationToken cancellationToken)
+    {
+        // Act
+        var result = await LauncherExecutable.RunAsync([], ["session", "list"], cancellationToken);
+
+        // Assert
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"RevitLookup is not installed. Install it for your version of Revit: https://github.com/lookup-foundation/RevitLookup/releases{Environment.NewLine}"));
+    }
+
+    [Test]
+    [NotInParallel]
+    public async Task Run_SessionList_ContainsOpenRevitOfEachVersion(CancellationToken cancellationToken)
     {
         // Arrange
         using var firstTable = new TestTable();
         using var secondTable = new TestTable();
         await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
         await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
-        string[] versions = [firstTable.RevitVersion, secondTable.RevitVersion, TestTable.CreateVersion()];
-        var expectedWidth = await CliExecutable.RunAsync(firstTable.RevitVersion, ["get", "875267.Width", "--session", "100"], cancellationToken);
 
         // Act
-        var list = await LauncherExecutable.RunAsync(versions, ["session", "list", "--json", "id,revitVersion"], cancellationToken);
-        var firstWidth = await LauncherExecutable.RunAsync(versions, ["get", "875267.Width", "--session", "100"], cancellationToken);
-        var secondWidth = await LauncherExecutable.RunAsync(versions, ["get", "875267.Width", "--session", secondTable.RevitVersion], cancellationToken);
-        var width = await LauncherExecutable.RunAsync(versions, ["get", "875267.Width"], cancellationToken);
+        var result = await LauncherExecutable.RunAsync([CliExecutable.Path], ["session", "list", "--json", "id,revitVersion"], cancellationToken);
 
         // Assert
-        using var document = JsonDocument.Parse(list.Output);
-        var sessions = document.RootElement.EnumerateArray().Select(static session => (session.GetProperty("id").GetInt32(), session.GetProperty("revitVersion").GetString()!));
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(sessions).IsEquivalentTo([(100, firstTable.RevitVersion), (200, secondTable.RevitVersion)]);
-            await Assert.That(expectedWidth.ExitCode).IsEqualTo(0);
-            await Assert.That(firstWidth).IsEqualTo(expectedWidth);
-            await Assert.That(secondWidth).IsEqualTo(expectedWidth);
-            await Assert.That(width.ExitCode).IsEqualTo(1);
-            await Assert.That(width.Error).Contains("Select one with '--session <id>'.");
-        }
-    }
-
-    [Test]
-    public async Task Run_UninstalledVersion_SelectsRemainingVersion(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var uninstalledVersion = TestTable.CreateVersion();
-
-        // Act
-        var before = await LauncherExecutable.RunAsync([table.RevitVersion, uninstalledVersion], ["get", "875267.Width"], cancellationToken);
-        var after = await LauncherExecutable.RunAsync([table.RevitVersion], ["get", "875267.Width"], cancellationToken);
-        var selected = await LauncherExecutable.RunAsync([table.RevitVersion], ["get", "875267.Width", "--session", uninstalledVersion], cancellationToken);
-
-        // Assert
-        await Assert.That(before.ExitCode).IsEqualTo(0);
-        await Assert.That(after).IsEqualTo(before);
-        await Assert.That(selected.ExitCode).IsEqualTo(1);
-        await Assert.That(selected.Error).Contains($"The session '{uninstalledVersion}' is not found.");
-    }
-
-    [Test]
-    [Arguments("session", "list")]
-    [Arguments("session", "list", "--json", "documents,id")]
-    [Arguments("session", "list", "--json", "name")]
-    [Arguments("find", "Кирпич \"Ziegel\"", "--category", "C:\\folder with spaces\\")]
-    [Arguments("find", "", "\\\"", "a\\\\b", "%PATH%", "^&|<>", "*")]
-    [Arguments("get", "1")]
-    public async Task Run_AnyCommand_HasResultOfProgram(string[] arguments, CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var table = new TestTable();
-        await table.OpenRevitAsync(processId: 100, cancellationToken);
-        await table.OpenRevitAsync(processId: 20000, cancellationToken);
-        string[] command = arguments[0] == "session" ? arguments : [..arguments, "--session", "100"];
-
-        // Act
-        var program = await CliExecutable.RunAsync(table.RevitVersion, command, cancellationToken);
-        var oneVersion = await LauncherExecutable.RunAsync([table.RevitVersion], command, cancellationToken);
-        var severalVersions = await LauncherExecutable.RunAsync([table.RevitVersion, TestTable.CreateVersion()], command, cancellationToken);
-
-        // Assert
-        await Assert.That(oneVersion).IsEqualTo(program);
-        await Assert.That(severalVersions).IsEqualTo(program);
+        await Assert.That(result.ExitCode).IsEqualTo(0);
+        await Assert.That(result.Output).Contains($$"""{ "id": 100, "revitVersion": "{{firstTable.RevitVersion}}" }""").And.Contains($$"""{ "id": 200, "revitVersion": "{{secondTable.RevitVersion}}" }""");
     }
 
     [Test]
     public async Task Run_Mcp_PassesOnlyMessagesOfProtocol(CancellationToken cancellationToken)
     {
         // Arrange
-        var startInfo = LauncherExecutable.CreateStartInfo([TestTable.CreateVersion(), TestTable.CreateVersion()], ["mcp"]);
+        var startInfo = LauncherExecutable.CreateStartInfo([CliExecutable.Path], ["mcp"]);
         startInfo.RedirectStandardInput = true;
         using var process = Process.Start(startInfo)!;
 
@@ -135,7 +134,7 @@ internal sealed class LauncherExecutableTests
     public async Task Run_KilledLauncher_EndsProgram(CancellationToken cancellationToken)
     {
         // Arrange
-        var startInfo = LauncherExecutable.CreateStartInfo([TestTable.CreateVersion()], ["mcp"]);
+        var startInfo = LauncherExecutable.CreateStartInfo([CliExecutable.Path], ["mcp"]);
         startInfo.RedirectStandardInput = true;
         using var process = Process.Start(startInfo)!;
         await process.StandardInput.WriteLineAsync(InitializeMessage.AsMemory(), cancellationToken);
@@ -154,11 +153,9 @@ internal sealed class LauncherExecutableTests
     public async Task Run_InterruptFromTerminal_WaitsForExitCodeOfProgram(CancellationToken cancellationToken)
     {
         // Arrange
-        var version = TestTable.CreateVersion();
-        var launcher = LauncherExecutable.CreateStartInfo([version], ["mcp"]);
-        var program = LauncherExecutable.CreateStartInfo([version], ["mcp"]);
+        var launcher = LauncherExecutable.CreateStartInfo([CliExecutable.Path], ["mcp"]);
+        var program = LauncherExecutable.CreateStartInfo([], ["mcp"]);
         program.FileName = CliExecutable.Path;
-        program.Environment[ProgramRunner.VersionVariable] = version;
 
         // Act
         var launcherResult = await InterruptAsync(launcher, cancellationToken);
@@ -168,20 +165,11 @@ internal sealed class LauncherExecutableTests
         await Assert.That(launcherResult).IsEqualTo(programResult);
     }
 
-    [Test]
-    public async Task Run_NoInstalledVersion_ReturnsFailure(CancellationToken cancellationToken)
+    private static string CreateDamagedMessage(string version)
     {
-        // Arrange
-        var startInfo = LauncherExecutable.CreateStartInfo([], ["session", "list"]);
-        startInfo.Environment[InstalledVersions.Variable] = Path.PathSeparator.ToString();
+        var cause = new Win32Exception(MissingFileError).Message.TrimEnd('.');
 
-        // Act
-        var result = await Process.RunAndCaptureTextAsync(startInfo, cancellationToken);
-
-        // Assert
-        await Assert.That(result.ExitStatus.ExitCode).IsEqualTo(1);
-        await Assert.That(result.StandardOutput).IsEmpty();
-        await Assert.That(result.StandardError).StartsWith("RevitLookup is not installed.");
+        return $"The program of RevitLookup for Revit {version} failed to start: {cause} ('{MissingPath}'). Repair or uninstall it in the installed apps of Windows.{Environment.NewLine}";
     }
 
     /// <summary>

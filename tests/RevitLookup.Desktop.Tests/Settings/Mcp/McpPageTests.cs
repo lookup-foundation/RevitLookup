@@ -25,6 +25,7 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Settings.Mcp;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
+using RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
 using RevitLookup.Desktop.Windows;
 using TUnit.Core.Executors;
 
@@ -53,7 +54,7 @@ internal sealed class McpPageTests
         await Assert.That(ReadStates(window)).IsEquivalentTo(
         [
             ("Codex", "Configured"),
-            ("Cursor", "Configured, but the path of the server changed. Configure it again."),
+            ("Cursor", "Configured with another command. Configure it again."),
             ("Junie", "Not configured")
         ]);
         await Assert.That(window.FindVisible<Button>().Where(static button => button.Content is "Restore Defaults")).IsEmpty();
@@ -101,7 +102,7 @@ internal sealed class McpPageTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var serverTools = ModelServer.CreateTools(new OpenModel(new RevitConnector(["2027"], TimeProvider.System), ModelServer.Style)).Select(static tool => tool.ProtocolTool);
+        var serverTools = ModelServer.CreateTools(new OpenModel(new RevitConnector(static () => [], TimeProvider.System), ModelServer.Style)).Select(static tool => tool.ProtocolTool);
 
         // Act
         var window = await OpenPageAsync(desktop, cancellationToken);
@@ -141,6 +142,35 @@ internal sealed class McpPageTests
 
         // Assert
         await Assert.That(ReadStates(window)).IsEquivalentTo([("Codex", "Not configured")]);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task CopyConfiguration_OtherClient_EqualsEntryOfClients(bool isInPath, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        Directory.CreateDirectory(desktop.ClientFolders.Cursor);
+        if (isInPath)
+        {
+            Directory.CreateDirectory(desktop.TerminalPath);
+            await File.WriteAllTextAsync(Path.Combine(desktop.TerminalPath, OperatingSystem.IsWindows() ? "revitlookup.exe" : "revitlookup"), string.Empty, cancellationToken);
+        }
+
+        var window = await OpenPageAsync(desktop, cancellationToken);
+
+        // Act
+        window.FindVisible<SplitButton>().Single().Command!.Execute(null);
+        window.FindVisible<Button>().Single(static button => button.Content is "Copy Configuration").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var format = new JsonFormat();
+        var copiedEntry = format.Read((await window.Clipboard!.TryGetTextAsync())!)!;
+        var writtenEntry = format.Read(await File.ReadAllTextAsync(Path.Combine(desktop.ClientFolders.Cursor, "mcp.json"), cancellationToken))!;
+        await Assert.That(copiedEntry.Command).IsEqualTo(isInPath ? "revitlookup" : ServerEntry.Installed.Command);
+        await Assert.That(copiedEntry.IsSameServer(writtenEntry)).IsTrue();
     }
 
     [Test]

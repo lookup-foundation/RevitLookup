@@ -88,7 +88,7 @@ internal sealed class SessionRegistrationTests
         // Arrange
         var revitVersion = TestTable.CreateVersion();
         var logger = new RecordingLogger();
-        await using var background = new TestBackground(revitVersion, new NewerTable());
+        await using var background = new TestBackground(revitVersion, new IncompatibleTable("2.0", "2028.0.0"));
 
         // Act
         using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, logger);

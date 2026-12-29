@@ -100,7 +100,7 @@ internal sealed class RunCommandTests
         using var script = new ScriptFile("Größe();", "Wände prüfen.cs");
 
         // Act
-        var result = await CliExecutable.RunAsync(table.RevitVersion, ["run", script.Path], cancellationToken);
+        var result = await CliExecutable.RunAsync(["run", script.Path, "--session", table.RevitVersion], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"{script.Path}(1,1): error CS0103: The name 'Größe' does not exist in the current context{Environment.NewLine}"));
@@ -306,7 +306,7 @@ internal sealed class RunCommandTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // Act
-        var command = CommandLine.RunAsync(["run", script.Path, "--commit"], new RevitConnector([table.RevitVersion], TimeProvider.System), output, error, cancellation.Token);
+        var command = CommandLine.RunAsync(["run", script.Path, "--commit"], new RevitConnector(() => [table.RevitVersion], TimeProvider.System), output, error, cancellation.Token);
         await output.Printed.WaitAsync(cancellationToken);
         await cancellation.CancelAsync();
         var exitCode = await command;
@@ -330,7 +330,7 @@ internal sealed class RunCommandTests
         using var script = new ScriptFile("""Console.WriteLine("Started");""");
 
         // Act
-        var result = await CliExecutable.RunAsync(table.RevitVersion, ["run", script.Path], cancellationToken, searchPath: "");
+        var result = await CliExecutable.RunAsync(["run", script.Path, "--session", table.RevitVersion], cancellationToken, searchPath: "");
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"A script requires the .NET SDK 10 or later. Install it with 'winget install Microsoft.DotNet.SDK.10'.{Environment.NewLine}"));

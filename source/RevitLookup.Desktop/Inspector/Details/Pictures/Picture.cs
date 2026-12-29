@@ -35,22 +35,24 @@ internal closed record Picture
     public const int MaxLineLength = 60;
 
     /// <summary>
-    ///     The difference between the length of a unit vector and one.
+    ///     The largest difference between two coordinates or two lengths that are equal.
     /// </summary>
     /// <remarks>The Revit API compares coordinates with the same tolerance.</remarks>
-    private const double UnitLengthTolerance = 1e-9;
+    protected const double CoordinateTolerance = 1e-9;
 
     /// <summary>
     ///     Creates a <see cref="Picture" /> from the value of a member.
     /// </summary>
     /// <param name="member">The member with its value.</param>
     /// <param name="fullText">The full text of the value, or <see langword="null" /> if the member contains it.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The <see cref="Picture" />, or <see langword="null" /> if a line of facts is sufficient for the value.</returns>
-    public static Picture? Create(InspectedMember member, string? fullText)
+    public static Picture? Create(InspectedMember member, string? fullText, int? decimalDigitCount)
     {
         return member.Value switch
         {
-            VectorValue vector when Math.Abs(Math.Sqrt(vector.X * vector.X + vector.Y * vector.Y + vector.Z * vector.Z) - 1) <= UnitLengthTolerance => new DirectionPicture { X = vector.X, Y = vector.Y, Z = vector.Z },
+            VectorValue vector when Math.Abs(Math.Sqrt(vector.X * vector.X + vector.Y * vector.Y + vector.Z * vector.Z) - 1) <= CoordinateTolerance => new DirectionPicture { X = vector.X, Y = vector.Y, Z = vector.Z },
+            VectorValue { Quantities: { } coordinates } => PointPicture.Create(coordinates, decimalDigitCount),
             ColorValue value when Color.TryParse(value.Hex, out var color) => new ColorPicture(color),
             { } value when member.Options is { Count: > 1 } options && OptionsPicture.Create(options, value) is { } picture => picture,
             TextValue text when text.IsLong => new TextPicture(fullText ?? (text.IsCut ? $"{text.Text}…" : text.Text)),
@@ -130,6 +132,52 @@ internal sealed record DirectionPicture : Picture
     /// </summary>
     public required double Z { get; init; }
 }
+
+/// <summary>
+///     Represents a point.
+/// </summary>
+internal sealed record PointPicture : Picture
+{
+    /// <summary>
+    ///     Gets the first coordinate.
+    /// </summary>
+    public required PointCoordinate X { get; init; }
+
+    /// <summary>
+    ///     Gets the second coordinate.
+    /// </summary>
+    public required PointCoordinate Y { get; init; }
+
+    /// <summary>
+    ///     Gets the third coordinate.
+    /// </summary>
+    public required PointCoordinate Z { get; init; }
+
+    /// <summary>
+    ///     Gets the three coordinates.
+    /// </summary>
+    public IReadOnlyList<PointCoordinate> Coordinates => [X, Y, Z];
+
+    /// <summary>
+    ///     Creates a <see cref="PointPicture" /> from the coordinates of a point.
+    /// </summary>
+    /// <param name="coordinates">The three coordinates.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The <see cref="PointPicture" />.</returns>
+    public static PointPicture Create(IReadOnlyList<QuantityValue> coordinates, int? decimalDigitCount)
+    {
+        return new PointPicture { X = CreateCoordinate(coordinates[0]), Y = CreateCoordinate(coordinates[1]), Z = CreateCoordinate(coordinates[2]) };
+
+        PointCoordinate CreateCoordinate(QuantityValue coordinate) => new(Math.Abs(coordinate.InternalValue) <= CoordinateTolerance ? 0 : coordinate.InternalValue, NumberText.Round(coordinate, coordinate.Text, decimalDigitCount));
+    }
+}
+
+/// <summary>
+///     Represents a coordinate of a point.
+/// </summary>
+/// <param name="Value">The number in the internal unit of Revit, or zero within the tolerance of the Revit API.</param>
+/// <param name="Text">The number with its unit in the selected units.</param>
+internal readonly record struct PointCoordinate(double Value, string Text);
 
 /// <summary>
 ///     Represents a color.

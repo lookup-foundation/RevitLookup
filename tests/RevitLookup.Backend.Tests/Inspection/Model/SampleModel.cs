@@ -374,7 +374,25 @@ internal sealed class SampleBox
     ///     Gets the edges from the shortest to the longest one.
     /// </summary>
     public IReadOnlyList<SampleEdge> Edges { get; } = [new(1), new(2), new(10)];
+
+    /// <summary>
+    ///     Gets the corner with the largest coordinates.
+    /// </summary>
+    public SamplePoint Corner { get; } = new(10, -2, 0);
+
+    /// <summary>
+    ///     Gets the direction of the longest edge.
+    /// </summary>
+    public SamplePoint Direction { get; } = new(1, 0, 0);
 }
+
+/// <summary>
+///     Represents a point or a direction.
+/// </summary>
+/// <param name="X">The first coordinate in the internal unit.</param>
+/// <param name="Y">The second coordinate in the internal unit.</param>
+/// <param name="Z">The third coordinate in the internal unit.</param>
+internal sealed record SamplePoint(double X, double Y, double Z);
 
 /// <summary>
 ///     Represents an edge, which its length describes.

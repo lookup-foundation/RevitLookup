@@ -22,7 +22,10 @@ namespace RevitLookup.Desktop.Inspector.Values;
 /// </summary>
 internal static class NumberText
 {
-    private const string Separator = ", ";
+    /// <summary>
+    ///     The text between two coordinates and between two items.
+    /// </summary>
+    public const string Separator = ", ";
 
     /// <summary>
     ///     Rounds the numbers in a text of a value.
@@ -73,6 +76,22 @@ internal static class NumberText
     public static string JoinItems(CollectionValue collection, int? digitCount)
     {
         return string.Join(Separator, collection.FirstItems.Select((text, index) => RoundEnd(collection.FirstQuantities?[index], text, digitCount)));
+    }
+
+    /// <summary>
+    ///     Joins the texts of quantities.
+    /// </summary>
+    /// <param name="quantities">The quantities.</param>
+    /// <param name="separator">The text between two quantities.</param>
+    /// <param name="digitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The rounded numbers with their common unit at the end, for example <c>6000 × 200 mm</c>, or the complete texts if a unit is a part of each number.</returns>
+    public static string JoinQuantities(IReadOnlyList<QuantityValue> quantities, string separator, int? digitCount)
+    {
+        var texts = quantities.Select(quantity => Round(quantity, quantity.Text, digitCount)).ToArray();
+
+        return quantities[0].FindUnit(texts[0]) is { } unit && texts.All(text => text.EndsWith(unit, StringComparison.Ordinal))
+            ? $"{string.Join(separator, texts.Select(text => text[..^unit.Length]))}{unit}"
+            : string.Join(separator, texts);
     }
 
     /// <summary>

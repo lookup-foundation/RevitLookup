@@ -77,7 +77,7 @@ internal static class SampleGeometry
     /// <returns>The point in feet.</returns>
     public static VectorValue CreatePoint(SpacePoint point)
     {
-        return Vector(Round(ToFeet(point.X)), Round(ToFeet(point.Y)), Round(ToFeet(point.Z)));
+        return Vector(ToFeet(Round(point.X)), ToFeet(Round(point.Y)), ToFeet(Round(point.Z)));
     }
 
     /// <summary>
@@ -420,6 +420,16 @@ internal static class SampleGeometry
         };
     }
 
+    /// <summary>
+    ///     Checks whether the length of a vector is 1.
+    /// </summary>
+    /// <param name="vector">The coordinates in feet.</param>
+    /// <returns><see langword="true" /> if the vector is a direction; <see langword="false" /> if it is a point.</returns>
+    public static bool IsDirection(VectorValue vector)
+    {
+        return Math.Abs(GetLength(vector) - 1) < DirectionTolerance;
+    }
+
     private static SampleValue? GetVectorValue(VectorValue point, string memberName)
     {
         var length = GetLength(point);
@@ -427,7 +437,7 @@ internal static class SampleGeometry
         return memberName switch
         {
             "GetLength" => Round(length),
-            "IsUnitLength" => Math.Abs(length - 1) < DirectionTolerance,
+            "IsUnitLength" => IsDirection(point),
             "IsZeroLength" => length < DirectionTolerance,
             "Negate" => Vector(0 - point.X, 0 - point.Y, 0 - point.Z),
             // Revit returns the vector itself if its length is zero
@@ -445,7 +455,7 @@ internal static class SampleGeometry
     // A vector of the length 1 is a direction, and Revit draws only points
     private static SampleShape? CreatePointShape(VectorValue point)
     {
-        return Math.Abs(GetLength(point) - 1) < DirectionTolerance ? null : new SampleShape(ShapeKind.Point, [new ShapePoint { XMillimeters = DisplayUnit.Millimeters.FromInternal(point.X), YMillimeters = DisplayUnit.Millimeters.FromInternal(point.Y), ZMillimeters = DisplayUnit.Millimeters.FromInternal(point.Z) }]);
+        return IsDirection(point) ? null : new SampleShape(ShapeKind.Point, [new ShapePoint { XMillimeters = DisplayUnit.Millimeters.FromInternal(point.X), YMillimeters = DisplayUnit.Millimeters.FromInternal(point.Y), ZMillimeters = DisplayUnit.Millimeters.FromInternal(point.Z) }]);
     }
 
     private static VectorValue CreatePoint(ShapePoint point)

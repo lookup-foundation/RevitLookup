@@ -35,7 +35,7 @@ internal sealed class CommandLinePageTests
     public async Task Commands_Page_EqualCommandsOfProgram()
     {
         // Arrange
-        var root = CliCommandLine.CreateRootCommand(new CliRevitConnector(["2027"], TimeProvider.System));
+        var root = CliCommandLine.CreateRootCommand(new CliRevitConnector(static () => [], TimeProvider.System));
         var commands = root.Subcommands
             .Where(static command => !command.Hidden)
             .SelectMany(static command => command.Subcommands.Count > 0 ? command.Subcommands.Select(subcommand => (Name: $"{command.Name} {subcommand.Name}", Command: subcommand)) : [(command.Name, command)])
