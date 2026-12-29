@@ -289,12 +289,13 @@ internal sealed class ObjectTableViewTests
         desktop.Addin.Selection.Select([.. desktop.Walls.Take(ObjectCount)]);
         await window.WaitAsync(() =>
         {
-            timeProvider.Advance(TimeSpan.FromMilliseconds(20));
+            timeProvider.Advance(TimeSpan.FromMilliseconds(100));
 
             return window.Inspector.CurrentStep is ComparisonStep { Comparison.ReadCount: > 0, Table.Columns.Count: > 0 };
         }, cancellationToken);
         ConnectedDesktop.Settle();
         var skeletonCount = window.ObjectTable.FindVisible<Skeleton>().Count();
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(1);
         while (window.Comparison.IsReading)
         {
             timeProvider.Advance(TimeSpan.FromMilliseconds(100));

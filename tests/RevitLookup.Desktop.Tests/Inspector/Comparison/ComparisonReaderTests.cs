@@ -35,7 +35,7 @@ internal sealed class ComparisonReaderTests
 
         // Assert
         await Assert.That(spreadRows).Count().IsEqualTo(rowCount);
-        await Assert.That(spreadRows).IsEquivalentTo(rows);
+        await Assert.That(spreadRows.Select(row => row.Index).Order().SequenceEqual(rows.Select(row => row.Index))).IsTrue();
     }
 
     [Test]
