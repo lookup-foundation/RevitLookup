@@ -202,6 +202,40 @@ internal sealed class PackageInstallationTests
     [Test]
     [Arguments(InstallationMode.SingleUser)]
     [Arguments(InstallationMode.MultiUser)]
+    public async Task Install_UpdateWhileOtherVersionRunsLauncher_ReplacesLauncherAndPreservesProcesses(InstallationMode mode, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var products = InstalledProducts.Create(mode);
+        var package2026 = (await _content.CreatePackagesAsync("2026.1.4", cancellationToken, launcher: TestPrograms.NewerFile))[mode];
+        var package2027 = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken, launcher: TestPrograms.NewerFile))[mode];
+        var update2026 = (await _content.CreatePackagesAsync("2026.1.5", cancellationToken, launcher: TestPrograms.NewestFile))[mode];
+        var version2026 = new InstalledVersion("2026", products.GetAddinPath(2026, "RevitLookup", "Cli", "RevitLookup.Cli.exe"));
+        var version2027 = new InstalledVersion("2027", products.GetAddinPath(2027, "RevitLookup", "Cli", "RevitLookup.Cli.exe"));
+
+        await products.InstallAsync(package2026, cancellationToken);
+        await products.InstallAsync(package2027, cancellationToken);
+        var launcher = products.StartProgram(products.LauncherPath);
+        var command2027 = products.StartProgram(products.GetAddinPath(2027, "RevitLookup", "Cli", "RevitLookup.Cli.exe"));
+
+        // Act
+        var exitCode = await products.InstallOverRunningProgramAsync(update2026, package2026, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(exitCode).IsEqualTo(InstalledProducts.RestartRequired);
+            await Assert.That(await File.ReadAllTextAsync(products.GetAddinPath(2026, "RevitLookup", "RevitLookup.dll"), cancellationToken)).IsEqualTo("2026.1.5");
+            await Assert.That(HasSameContent(products.LauncherPath, TestPrograms.NewestFile)).IsTrue();
+            await Assert.That(launcher.HasExited).IsFalse();
+            await Assert.That(command2027.HasExited).IsFalse();
+            await Assert.That(products.LauncherPathEntries).IsEqualTo(1);
+            await Assert.That(InstalledVersions.Read()).IsEquivalentTo([version2026, version2027]);
+        }
+    }
+
+    [Test]
+    [Arguments(InstallationMode.SingleUser)]
+    [Arguments(InstallationMode.MultiUser)]
     public async Task Install_UpdateWhileRevitUsesAddin_ChangesNothing(InstallationMode mode, CancellationToken cancellationToken)
     {
         // Arrange
