@@ -315,6 +315,7 @@ The `REVITLOOKUP_REVIT` variable limits it to one version, for example `2027`.
 
 The command `revitlookup` is a launcher.
 It selects the version of Revit and starts the command line of this version.
+For the command `mcp`, it starts the latest version, because the server shows the open Revit of each version.
 In an installed RevitLookup, the launcher finds the versions in the registry.
 In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
 

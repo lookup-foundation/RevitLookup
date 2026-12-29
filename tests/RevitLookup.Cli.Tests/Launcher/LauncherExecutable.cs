@@ -25,7 +25,10 @@ namespace RevitLookup.Cli.Tests.Launcher;
 /// </summary>
 internal static class LauncherExecutable
 {
-    private static readonly string FilePath = Find();
+    /// <summary>
+    ///     Gets the path of the executable in the configuration of the tests.
+    /// </summary>
+    public static string FilePath { get; } = Find();
 
     /// <summary>
     ///     Runs a command as a separate process.

@@ -20,7 +20,7 @@ namespace RevitLookup.Launcher.Routing;
 internal enum CommandKind
 {
     /// <summary>
-    ///     Selects the latest installed version, because the command requires no Revit.
+    ///     Selects the latest installed version, because the command requires no Revit or finds each open Revit itself.
     /// </summary>
     Other,
 
@@ -28,11 +28,6 @@ internal enum CommandKind
     ///     Selects the version of the open Revit. Several open versions are an error.
     /// </summary>
     Model,
-
-    /// <summary>
-    ///     Selects the version of the open Revit, and the latest one if several are open.
-    /// </summary>
-    Server,
 
     /// <summary>
     ///     Combines the lists of all installed versions.

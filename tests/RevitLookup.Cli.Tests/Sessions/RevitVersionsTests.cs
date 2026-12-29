@@ -13,7 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Cli.Sessions;
+using RevitLookup.Cli.Tests.Launcher;
+using RevitLookup.Cli.Tests.Mcp;
 using RevitLookup.Contracts.Pipes;
+using RevitLookup.Launcher.Versions;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Sessions;
@@ -50,5 +53,24 @@ internal sealed class RevitVersionsTests
 
         // Assert
         await Assert.That(versions).DoesNotContain(version);
+    }
+
+    [Test]
+    public async Task Mcp_LauncherWithTwoVersions_ListsBoth(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var firstTable = new TestTable();
+        using var secondTable = new TestTable();
+        await firstTable.OpenRevitAsync(processId: 100, cancellationToken);
+        await secondTable.OpenRevitAsync(processId: 200, cancellationToken);
+        var variables = new Dictionary<string, string?> { [InstalledVersions.Variable] = $"{firstTable.RevitVersion}={CliExecutable.Path}{Path.PathSeparator}{secondTable.RevitVersion}={CliExecutable.Path}" };
+        await using var agent = await TestAgent.StartAsync(variables, cancellationToken, LauncherExecutable.FilePath);
+
+        // Act
+        var sessions = await agent.CallForTextsAsync("sessions", "{}", cancellationToken);
+
+        // Assert
+        await Assert.That(sessions.IsError).IsFalse();
+        await Assert.That(sessions.Texts[0]).Contains($"100\t{firstTable.RevitVersion}\t").And.Contains($"200\t{secondTable.RevitVersion}\t");
     }
 }

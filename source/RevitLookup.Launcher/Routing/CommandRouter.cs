@@ -100,12 +100,12 @@ internal sealed class CommandRouter(IReadOnlyList<InstalledVersion> versions, IP
                 return Failure;
             case []:
                 return Run(lists.Select(static list => list.Version), arguments);
-            case [_, _, ..] when request.Kind is CommandKind.Model:
+            case [var version]:
+                return Run([version], arguments);
+            default:
                 WriteSessionTable(lists);
                 terminal.WriteMessage("Several Revit sessions are open. Select one with '--session <id>'.");
                 return Failure;
-            default:
-                return Run([openVersions[0]], arguments);
         }
     }
 
