@@ -6,8 +6,9 @@ If your problem isn't here, [report it](#report-a-problem).
 
 ### Waiting for Revit
 
-The message **Revit responds after the active tool or dialog closes.** appears while Revit can't read the model.
-Revit reads it only between its own commands.
+The message **Revit responds after the active tool or dialog closes.** appears while Revit is busy.
+Revit reads and changes the model only between its own commands.
+After one second, the message also contains the waiting time, for example `Waiting time: 5 seconds.`
 
 Close the dialog or finish the active command in Revit.
 The window then continues.
@@ -32,18 +33,51 @@ Assign another shortcut to **Inspect Selection** in the dialog **Keyboard Shortc
 ### The object is deleted
 
 The open object doesn't exist in the model.
-Undo the deletion in Revit, or select another object.
+To return it, undo the deletion in Revit: the window then shows the object again.
+You can also select another object.
+The same message for several objects is **The objects are deleted**.
+
+### The document is closed
+
+Revit closed the document of the open object.
+Open the document in Revit and select the object again.
+
+### The reading was canceled
+
+You pressed Esc or selected **Cancel** during the reading.
+Select **Try Again**.
+
+### The reading of the object failed
+
+Revit raised an exception in place of the members.
+The text below the message contains the type of the exception and its message.
+Select **Try Again**.
+If the message appears again, [report the problem](#report-a-problem) with this text.
 
 ### No members found
 
-The search or the panel **Filter** hides all members.
-Select **Show All**.
-Some members are hidden by default, for example the [non-public ones](Member-explorer#read-the-members).
+The search or the selected kind of members hides all rows.
+Select **Show All** to clear the search and to show **All members**.
 
-### A method shows an exception about a transaction
+If a member is still missing, open **Filter and sort**.
+By default, the panel **Filter** hides several members, for example the [non-public ones](Member-explorer#read-the-members).
+
+### Transaction required
 
 The method changes the model.
+Revit rejects a change outside a transaction.
 Select **Evaluate in a Transaction** in the menu, or press Alt+F8.
+
+### Request failed
+
+Revit rejected a command, for example the deletion of an element.
+The text below the message contains the reason.
+The model doesn't change.
+
+### A value has no pencil
+
+The parameter or the property is read-only, or its value has no text.
+The page [Member values](Member-values#values-that-you-cant-edit) lists these values.
 
 ### Drawing failed
 

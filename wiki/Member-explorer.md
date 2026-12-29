@@ -49,6 +49,9 @@ If you select several rows, the list compares them:
 
 The page [Compare objects](Compare-objects) describes the comparison.
 
+The tree shows each change of the model.
+For example, a wall that you draw in Revit appears in the tree.
+
 ### Follow the selection of Revit
 
 By default, the window opens the elements that you select in Revit.
@@ -83,7 +86,7 @@ The commands above the list limit its rows:
 By default, the panel **Filter** hides the fields, the non-public members, the methods with parameters, and the members of `System.Object`.
 
 To see a member at the top of the list for each object, select **Pin** at the end of its row.
-The page [Member values](Member-values) describes the values.
+The page [Member values](Member-values) describes the values, their edit, and the evaluation of a method.
 
 ## Read the details
 
@@ -97,6 +100,8 @@ The details of a member contain:
 - The value with all digits, and a quantity also in the internal units of Revit.
 - **Converter** for a number without a unit.
   It shows the number as a length, an area, a volume, and an angle.
+- **Previous value** after an [edit](Member-values#edit-a-value).
+- The fields for the [arguments of a method](Member-values#call-a-method-with-arguments) and the button **Evaluate**.
 - **Performance** with the time and the memory of the call.
 
 ## Open a value
@@ -118,17 +123,40 @@ You can close each window separately.
 
 The menu of a row in the tree and in the list contains the commands of the object:
 
-| Command                                | Shortcut | Effect                                                                                                             |
-|----------------------------------------|----------|--------------------------------------------------------------------------------------------------------------------|
-| **Select in Revit**                    | F6       | Selects the elements in Revit.                                                                                     |
-| **Show in Revit**                      | F7       | Selects the elements and zooms a view to them.                                                                     |
-| **External Documentation**             | F1       | Opens the page of the class or the member on [revitapidocs.com](https://www.revitapidocs.com) or Microsoft Learn. |
+| Command                    | Shortcut | Effect                                                                                                            |
+|----------------------------|----------|-------------------------------------------------------------------------------------------------------------------|
+| **Select in Revit**        | F6       | Selects the elements in Revit.                                                                                    |
+| **Show in Revit**          | F7       | Selects the elements and zooms a view to them.                                                                    |
+| **Delete**                 | Delete   | [Deletes the elements](#delete-an-element) from the model.                                                        |
+| **External Documentation** | F1       | Opens the page of the class or the member on [revitapidocs.com](https://www.revitapidocs.com) or Microsoft Learn. |
 
-The commands **Select in Revit** and **Show in Revit** also accept several objects.
-In Revit 2023 and later, they work for a face, an edge, and other geometry with a reference.
+The commands **Select in Revit**, **Show in Revit**, and **Delete** also accept several objects.
+In Revit 2023 and later, the first two work for a face, an edge, and other geometry with a reference.
+
+In the list, F6, F7, and Delete use the element in the value of the selected row.
+For example, F6 in the row `WallType` selects the wall type.
+If the value isn't an element, they use the open object.
+
+## Delete an element
+
+1. Select one or several elements in the tree.
+2. Press Delete, or select **Delete** in the menu.
+3. Select **Delete** in the dialog.
+
+Revit also deletes the elements that depend on them, for example the doors of a wall.
+To return all deleted elements, select **Undo** in Revit.
+If Revit rejects the deletion of one element, it deletes no element.
+The message **Request failed** then shows the reason.
+
+> [!IMPORTANT]
+> In the list, Delete can delete another element than the open one.
+> For example, it deletes the wall type in the row `WallType`.
+> Check the name in the dialog.
+
+The command isn't available for an element that Revit can't delete, for example an element of a linked model.
 
 ## See also
 
-* [Member values](Member-values) — the states of a value, the evaluation of a method, and the units.
+* [Member values](Member-values) — the edit of a value, the evaluation of a method, and the units.
 * [Visualization](Visualization) — the geometry of an object in the views of Revit.
 * [Keyboard shortcuts](Keyboard-shortcuts) — every shortcut of the window.

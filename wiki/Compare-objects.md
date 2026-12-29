@@ -85,6 +85,43 @@ For example, select the area to see which wall types cover the largest surface.
 A member without a chart has the same value in all objects or a separate value in most of them.
 The line **Same groups** below a chart lists the other members that divide the objects in the same way.
 
+## Edit a value of several objects
+
+The number of changed objects depends on the layout:
+
+| Layout    | Changed objects                                              |
+|-----------|--------------------------------------------------------------|
+| **List**  | All open objects, also the ones that the window hasn't read. |
+| **Table** | The objects in the selected rows.                            |
+
+The following steps write the same mark to ten doors:
+
+1. Click ten doors in the tree with Ctrl.
+2. Select the layout **List** and the row **Mark**.
+3. Press F2.
+   If the doors have different marks, the field is empty and shows `10 unique values`.
+4. Enter the mark and press Enter.
+
+All changes are in one transaction.
+If Revit rejects one value, no object changes.
+To write the previous value of each object again, select **Restore Value** in the menu.
+
+The objects must belong to the same document.
+The page [Member values](Member-values#edit-a-value) describes the texts that the field accepts.
+
+## Delete several elements
+
+1. Select the rows in the table.
+2. Press Delete, or select **Delete** in the menu.
+3. Check the number of the elements in the dialog and select **Delete**.
+
+> [!IMPORTANT]
+> In the layout **List**, Delete deletes all open elements if the value of the selected row isn't an element.
+
+If a command of Revit deletes an element of the set, its row in the table shows **Deleted**.
+After an undo in Revit, the row shows the element again.
+In a set with more than 100 objects, press F5 to see these changes.
+
 ## See also
 
 * [Member explorer](Member-explorer) — the tree and the commands for one object.

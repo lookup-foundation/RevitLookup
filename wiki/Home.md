@@ -20,11 +20,11 @@ To return to the wall, press Backspace.
 
 RevitLookup has three parts that read the same model:
 
-| Part                             | Use                                                                                |
-|----------------------------------|------------------------------------------------------------------------------------|
-| [The window](Member-explorer)    | Browse the model and the application, compare elements, and see the raised events. |
-| [The command line](Command-line) | Find, read, and change elements from a terminal.                                   |
-| [The MCP server](MCP-server)     | Give an AI client the same commands as tools.                                      |
+| Part                             | Use                                                                           |
+|----------------------------------|-------------------------------------------------------------------------------|
+| [The window](Member-explorer)    | Browse the model, change values, compare elements, and see the raised events. |
+| [The command line](Command-line) | Find, read, and change elements from a terminal.                              |
+| [The MCP server](MCP-server)     | Give an AI client the same commands as tools.                                 |
 
 The add-in runs inside Revit and reads the values.
 The window is a separate process and closes together with Revit.

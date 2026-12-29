@@ -15,7 +15,7 @@ A change takes effect immediately.
 | **Always on top**                                                  | On                                                   | Shows the window in front of Revit when you click in Revit.                                       |
 | **Remember the window size and position**                          | Off                                                  | Opens the window at its last position and with its last size.                                     |
 | **Button on the Modify tab**                                       | Off                                                  | Adds the button **Inspect Selection** to the tab **Modify** of Revit.                             |
-| **Unit system**                                                    | **Project units**                                    | Shows quantities in the units of the project, or in **Metric** or **Imperial** units.             |
+| **Unit system**                                                    | **Project units**                                    | Shows quantities in the units of the project, or in **Metric** or **Imperial** units. A number that you [enter](Member-values#edit-a-value) has the same unit. |
 | **Rounding**                                                       | **All**                                              | Shows all digits, or rounds a number to 2, 3, or 6 decimal places.                                |
 
 The rounding changes only the text in the window.

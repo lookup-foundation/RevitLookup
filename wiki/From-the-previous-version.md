@@ -68,12 +68,12 @@ The following tables list each tool of RevitLookup 2027.0.4 and earlier and its 
 | The menu **Show**: **Events**, **Extensions**            | The list **All members** above the members.                                                                   |
 | The columns **Time** and **Memory**                     | The tab [**Profiler**](Events-and-profiler#profiler).                                                         |
 | The state **Awaiting**                                  | [**Not evaluated**](Member-values#states-of-a-value).                                                          |
-| **Evaluate** (F8)                                       | **Evaluate** (Enter). F8 evaluates the member again.                                                          |
+| **Evaluate** (F8)                                       | **Evaluate** (Enter). F8 evaluates the member again. The window also [calls methods with arguments](Member-values#call-a-method-with-arguments). |
 | **Evaluate with transaction** (Alt+F8)                  | **Evaluate in a Transaction** (Alt+F8).                                                                       |
 | **Copy** (Ctrl+C): the name and the value               | **Copy** > **Name and Value** in the menu.                                                                    |
 | **Copy value** (Ctrl+Shift+C)                           | **Copy Value** (Ctrl+C).                                                                                      |
-| **Edit value** (F2) of a parameter                      | The command [`revitlookup set`](Command-line#change-parameters). The window only shows the values.            |
-| **Delete** of an element                                | **Select in Revit** (F6), and then the command **Delete** of Revit.                                           |
+| **Edit value** (F2) of a parameter                      | [**Edit**](Member-values#edit-a-value) (F2) in the row of the value. It also changes properties and [several objects](Compare-objects#edit-a-value-of-several-objects). |
+| **Delete** of an element                                | [**Delete**](Member-explorer#delete-an-element) with a confirmation.                                          |
 | **Select** (F6), **Show** (F7)                          | **Select in Revit** (F6), **Show in Revit** (F7).                                                             |
 | **Visualize** (F8)                                      | [**Show in Revit**](Visualization) below the picture in the details.                                         |
 | A shape disappears with the window of its visualization | The shape remains in Revit until you hide it.                                                                 |
