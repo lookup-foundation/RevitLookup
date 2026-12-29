@@ -13,8 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using BenchmarkDotNet.Attributes;
-using RevitLookup.Backend.Inspection.EntryPoints;
+using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Tree;
@@ -22,7 +23,7 @@ using RevitLookup.Playground.Revit.Tree;
 namespace RevitLookup.Desktop.Benchmarks;
 
 // BenchmarkDotNet v0.15.8, Linux CachyOS
-// AMD Ryzen 9 9950X3D 3.89GHz, 1 CPU, 32 logical and 16 physical cores
+// AMD Ryzen 9 9950X3D 5.29GHz, 1 CPU, 32 logical and 16 physical cores
 // .NET SDK 11.0.101
 //   [Host] : .NET 11.0.1 (11.0.1, 11.0.126.57004), X64 RyuJIT x86-64-v4
 //
@@ -30,10 +31,10 @@ namespace RevitLookup.Desktop.Benchmarks;
 //
 // | Method       | Mean          | Error       | StdDev      | Gen0      | Gen1      | Gen2     | Allocated   |
 // |------------- |--------------:|------------:|------------:|----------:|----------:|---------:|------------:|
-// | OpenDocument | 35,511.549 us | 707.2282 us | 968.0621 us | 1600.0000 | 1533.3333 | 600.0000 | 70237.97 KB |
-// | CreateTree   | 39,721.806 us | 167.6842 us | 140.0239 us | 1000.0000 |  615.3846 | 307.6923 | 53029.97 KB |
-// | ReadRows     |      1.751 us |   0.0023 us |   0.0021 us |    0.0629 |         - |        - |      3.1 KB |
-// | OpenElements |     28.712 us |   0.0481 us |   0.0450 us |    0.5859 |         - |        - |    28.87 KB |
+// | OpenDocument | 24,004.195 us | 468.7270 us | 795.9341 us | 1062.5000 | 1031.2500 | 531.2500 | 46222.14 KB |
+// | CreateTree   | 36,723.918 us | 458.3146 us | 428.7077 us | 1285.7143 |  928.5714 | 571.4286 |  53501.6 KB |
+// | ReadRows     |      3.803 us |   0.0547 us |   0.0512 us |    0.1106 |         - |        - |     5.45 KB |
+// | OpenElements |     32.056 us |   0.1612 us |   0.1508 us |    0.5469 |         - |        - |    27.62 KB |
 
 /// <summary>
 ///     Measures the time and the memory of the emulated Revit with the model of 300,000 elements.
@@ -47,6 +48,7 @@ public class LargeModelBenchmarks
     /// </summary>
     private const int ElementCount = 100;
 
+    private EmulatedAddin _addin = null!;
     private SampleSession _session = null!;
 
     /// <summary>
@@ -55,7 +57,18 @@ public class LargeModelBenchmarks
     [GlobalSetup]
     public void OpenModel()
     {
-        _session = new SampleSession(2027, ModelSize.Large) { HasSlowMembers = false };
+        _addin = new EmulatedAddin(2027, ModelSize.Large, TimeProvider.System, NullLogger.Instance);
+        _session = _addin.Revit.Session;
+        _session.HasSlowMembers = false;
+    }
+
+    /// <summary>
+    ///     Closes the emulated Revit.
+    /// </summary>
+    [GlobalCleanup]
+    public void Close()
+    {
+        _addin.Dispose();
     }
 
     /// <summary>
@@ -75,7 +88,7 @@ public class LargeModelBenchmarks
     [Benchmark]
     public int CreateTree()
     {
-        return new ModelTree(_session, new EntryPoint("Revit", "Revit"), TreeGrouping.Category).Documents.Count;
+        return _addin.Revit.Run(() => new ModelTree(_session, _addin.EntryPoints.Root, TreeGrouping.Category).Documents.Count);
     }
 
     /// <summary>
