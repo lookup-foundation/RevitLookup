@@ -90,6 +90,28 @@ internal sealed class ControlPanelThemeTests : IDisposable
     }
 
     [Test]
+    public async Task Theme_FirstWindowOfLaterVersion_IgnoresOwnThemeOfEarlierWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var panel = new OpenPanel(_session);
+        panel.ViewModel.Revit.Version = 2025;
+        using (var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders))
+        {
+            desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { Theme = WindowTheme.Light, DecimalDigitCount = 3 });
+        }
+
+        // Act
+        panel.ViewModel.Revit.Version = 2027;
+        panel.ViewModel.Revit.Theme = ThemeOption.Dark;
+        using var nextDesktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
+        var nextWindow = await nextDesktop.RequestWindowAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(nextWindow.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);
+        await Assert.That(nextDesktop.GetService<SettingsFile<GeneralSettings>>().Current).IsEqualTo(new GeneralSettings { DecimalDigitCount = 3 });
+    }
+
+    [Test]
     public async Task Theme_SystemThemeChanges_AppliesToWindow(CancellationToken cancellationToken)
     {
         // Arrange

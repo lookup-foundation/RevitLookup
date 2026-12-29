@@ -177,6 +177,18 @@ Its window stores the files in the folder `RevitLookup.Playground`:
 To select another folder for the playground or for your build of the add-in, set its name in the `ProductFolder__Name` environment variable before the start.
 A released RevitLookup ignores this variable.
 
+At the first start for a version of Revit, the window reads the settings of RevitLookup with WPF windows, or it copies the settings of an earlier version.
+To check the transfer in the playground:
+
+1. Close the playground.
+2. Delete the folder `<version of Revit>` in the preceding folder of the settings.
+3. Copy the folder `<version of Revit>` from `%AppData%\RevitLookup` to `%AppData%\RevitLookup.Playground`.
+   On Linux, copy it to `~/.config/RevitLookup.Playground`.
+4. Start the playground, select this version of Revit, and open the window.
+
+The log of the window contains the path of the source.
+If you change the theme in the playground, the window follows Revit again.
+
 The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
 You can change the state of Revit while the window runs:
 

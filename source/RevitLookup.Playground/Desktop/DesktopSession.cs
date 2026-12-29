@@ -109,7 +109,7 @@ internal sealed class DesktopSession : IDisposable
     /// <remarks>The change replaces the theme that a developer selected in the settings of the window.</remarks>
     public void ChangeTheme(ThemeOption theme)
     {
-        _windowSettings.FollowTheme(Addin.Revit.Session.RevitVersion);
+        _windowSettings.FollowTheme();
         Addin.Revit.ThemeOption = theme;
     }
 
@@ -193,8 +193,8 @@ internal sealed class DesktopSession : IDisposable
 
         AddinContracts CreateContracts()
         {
-            // A new process reads its settings after it receives the version of Revit
-            _windowSettings.FollowTheme(addin.Revit.Session.RevitVersion);
+            // A new process reads its settings after it receives the contracts
+            _windowSettings.FollowTheme();
 
             return addin.Contracts;
         }

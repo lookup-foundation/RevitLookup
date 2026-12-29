@@ -29,11 +29,25 @@ internal sealed class WindowSettings(string folderPath)
     /// <summary>
     ///     Replaces the theme that a developer selected in the window with the option that follows Revit.
     /// </summary>
-    /// <param name="revitVersion">The version of Revit, which has a separate file.</param>
-    /// <remarks>The window follows Revit without a file. It also replaces a damaged file with the defaults.</remarks>
-    public void FollowTheme(int revitVersion)
+    /// <remarks>
+    ///     The method changes the settings of each version of Revit, because the first start of a version copies the settings of an earlier one.
+    ///     The window follows Revit without a file. It also replaces a damaged file with the defaults.
+    /// </remarks>
+    public void FollowTheme()
     {
-        var path = Path.Combine(folderPath, $"{revitVersion}", "Settings", "General.json");
+        if (!Directory.Exists(folderPath))
+        {
+            return;
+        }
+
+        foreach (var versionPath in Directory.EnumerateDirectories(folderPath))
+        {
+            ReplaceTheme(Path.Combine(versionPath, "Settings", "General.json"));
+        }
+    }
+
+    private static void ReplaceTheme(string path)
+    {
         if (ReadFields(path) is not { } fields || JsonNode.DeepEquals(fields[ThemeField], ThemeOfRevit))
         {
             return;
