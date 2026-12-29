@@ -20,6 +20,11 @@ namespace RevitLookup.Desktop.Settings.CommandLine;
 /// <param name="readPaths">The function that reads the values of the variable <c>PATH</c>.</param>
 internal sealed class TerminalFolders(Func<IEnumerable<string?>> readPaths)
 {
+    /// <summary>
+    ///     The name of the program of RevitLookup in a terminal.
+    /// </summary>
+    public const string ProgramName = "revitlookup";
+
     private const string VariableName = "PATH";
 
     /// <summary>

@@ -15,6 +15,7 @@
 using System.Runtime.Versioning;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using TUnit.Core.Enums;
 
@@ -27,8 +28,10 @@ internal sealed class AiClientSettingsTests : IDisposable
 
     public AiClientSettingsTests()
     {
-        _settings = new AiClientSettings(AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local")), NullLogger<AiClientSettings>.Instance);
+        _settings = new AiClientSettings(AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local")), new TerminalFolders(() => [_path]), NullLogger<AiClientSettings>.Instance);
     }
+
+    private string ProgramPath => Path.Combine(_path, OperatingSystem.IsWindows() ? "revitlookup.exe" : "revitlookup");
 
     [Test]
     [Arguments("Claude Code", "Profile/.claude.json")]
@@ -91,6 +94,50 @@ internal sealed class AiClientSettingsTests : IDisposable
 
         // Assert
         await Assert.That(state).IsEqualTo(AiClientState.Outdated);
+    }
+
+    [Test]
+    [Arguments("revitlookup", true, AiClientState.Configured)]
+    [Arguments("revitlookup.exe", true, AiClientState.Configured)]
+    [Arguments("revitlookup", false, AiClientState.Outdated)]
+    public async Task Read_CommandName_DependsOnPath(string command, bool isInPath, AiClientState expectedState, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var client = _settings.Clients.Single(client => client.Name == "Cursor");
+        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write("", new ServerEntry(command, ["mcp"])), cancellationToken);
+        if (isInPath)
+        {
+            await File.WriteAllTextAsync(ProgramPath, string.Empty, cancellationToken);
+        }
+
+        // Act
+        var state = _settings.Read(client);
+
+        // Assert
+        await Assert.That(state).IsEqualTo(expectedState);
+    }
+
+    [Test]
+    [Arguments(true, "mcp", AiClientState.Configured)]
+    [Arguments(true, "find", AiClientState.Outdated)]
+    [Arguments(false, "mcp", AiClientState.Outdated)]
+    public async Task Read_CommandPath_DependsOnFileAndArguments(bool isInstalled, string argument, AiClientState expectedState, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var client = _settings.Clients.Single(client => client.Name == "Codex");
+        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllTextAsync(client.SettingsPath, client.Format.Write("", new ServerEntry(ProgramPath, [argument])), cancellationToken);
+        if (isInstalled)
+        {
+            await File.WriteAllTextAsync(ProgramPath, string.Empty, cancellationToken);
+        }
+
+        // Act
+        var state = _settings.Read(client);
+
+        // Assert
+        await Assert.That(state).IsEqualTo(expectedState);
     }
 
     [Test]
