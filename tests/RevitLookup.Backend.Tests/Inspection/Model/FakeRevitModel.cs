@@ -156,6 +156,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
+    public bool IsApplicationObject(object value)
+    {
+        return value is SampleRibbon;
+    }
+
+    /// <inheritdoc />
     public SampleDocument? FindEventDocument(EventArgs eventArgs)
     {
         return (eventArgs as SampleEventArgs)?.Document;

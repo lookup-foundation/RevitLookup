@@ -93,6 +93,47 @@ internal sealed class ObjectReleaseTests : IDisposable
     }
 
     [Test]
+    public async Task Read_ApplicationObjectAfterItsDocumentClosed_HasTheActiveDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var nextDocument = _client.Model.OpenDocument("d:2");
+        _client.Model.PathStarts["Ribbon"] = new SampleRibbon();
+        var ribbon = await _client.OpenAsync("Ribbon", cancellationToken);
+        var firstDocumentName = await ReadDocumentNameAsync(ribbon, cancellationToken);
+
+        // Act
+        _client.Model.CloseDocument(_client.Document);
+        var members = await _client.ReadAsync(ribbon.ObjectId, ["Tabs"], cancellationToken);
+        var nextDocumentName = await ReadDocumentNameAsync(ribbon, cancellationToken);
+        _client.Model.CloseDocument(nextDocument);
+        var lastDocumentName = await ReadDocumentNameAsync(ribbon, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(firstDocumentName).IsEqualTo("d:1");
+            await Assert.That(members.Select(static member => (member.Name, member.State))).IsEquivalentTo([("Tabs", MemberState.Evaluated)]);
+            await Assert.That(nextDocumentName).IsEqualTo("d:2");
+            await Assert.That(lastDocumentName).IsEqualTo("No document");
+        }
+    }
+
+    [Test]
+    public async Task Read_MemberOfApplicationObjectAfterItsDocumentClosed_FailsWithDocumentClosed(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Model.PathStarts["Ribbon"] = new SampleRibbon();
+        var tabs = await _client.OpenAsync("Ribbon.Tabs", cancellationToken);
+
+        // Act
+        _client.Model.CloseDocument(_client.Document);
+
+        // Assert
+        var exception = await Assert.That(async () => await _client.ReadAsync(tabs.ObjectId, null, cancellationToken)).Throws<ContractException>();
+        await Assert.That(exception!.Error).IsEqualTo(new DocumentClosedError());
+    }
+
+    [Test]
     public async Task Release_OpenObject_InvalidatesItsIdentifier(CancellationToken cancellationToken)
     {
         // Arrange
@@ -168,6 +209,16 @@ internal sealed class ObjectReleaseTests : IDisposable
 
             return new WeakReference(inspection);
         }
+    }
+
+    /// <summary>
+    ///     Reads the name of the document that a request with an open object receives.
+    /// </summary>
+    private async Task<string> ReadDocumentNameAsync(InspectedObject inspectedObject, CancellationToken cancellationToken)
+    {
+        var result = await _client.SendAsync(inspection => inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = inspectedObject.ObjectId, Value = 1 }, cancellationToken));
+
+        return result.Angle.Text;
     }
 
     /// <summary>

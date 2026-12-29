@@ -82,6 +82,13 @@ internal interface IRevitModel<TDocument> where TDocument : class
     TDocument? GetDocument(object value);
 
     /// <summary>
+    ///     Checks whether an object belongs to the application and to no document.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <returns><see langword="true" /> for the application, a part of the ribbon, or another object that exists without an open document; otherwise, <see langword="false" />.</returns>
+    bool IsApplicationObject(object value);
+
+    /// <summary>
     ///     Finds the document of an event.
     /// </summary>
     /// <param name="eventArgs">The arguments of the event.</param>

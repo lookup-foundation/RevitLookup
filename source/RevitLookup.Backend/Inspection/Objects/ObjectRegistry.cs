@@ -76,7 +76,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
     ///     Finds an open object in Revit.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
-    /// <returns>The object that Revit contains at this moment.</returns>
+    /// <returns>The object that Revit contains at this moment. An object without a document has the active one.</returns>
     /// <exception cref="ContractException">The identifier isn't valid, the model doesn't contain the element, or the document is closed.</exception>
     /// <remarks>Only the Revit thread calls the method.</remarks>
     public InspectedSource<TDocument> Resolve(string objectId)
@@ -99,13 +99,18 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
 
         model.EnsureExists(source);
 
-        if (source is { Document: null, Value: EventArgs eventArgs } && (model.FindEventDocument(eventArgs) ?? model.ActiveDocument) is { } document)
+        if (source is { Document: null, Value: EventArgs eventArgs } && model.FindEventDocument(eventArgs) is { } document)
         {
             source = source with { Document = document };
             Replace(objectId, openObject with { Source = source });
         }
 
-        return source.IsRedirectable ? Redirect(objectId, source) : source;
+        if (source.IsRedirectable)
+        {
+            source = Redirect(objectId, source);
+        }
+
+        return source.Document is null ? source with { Document = model.ActiveDocument } : source;
     }
 
     /// <summary>
@@ -219,7 +224,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
 
         var placedSource = source with
         {
-            Document = model.GetDocument(source.Value) ?? source.Document,
+            Document = model.GetDocument(source.Value) ?? (model.IsApplicationObject(source.Value) ? null : source.Document),
             Path = model.GetPathStart(source.Value) ?? source.Path
         };
 

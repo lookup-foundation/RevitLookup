@@ -117,6 +117,12 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
+    public bool IsApplicationObject(object value)
+    {
+        return ApplicationObjects.Contains(value);
+    }
+
+    /// <inheritdoc />
     public Document? FindEventDocument(EventArgs eventArgs)
     {
         var type = eventArgs.GetType();
