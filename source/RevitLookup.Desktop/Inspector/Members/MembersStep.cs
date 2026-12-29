@@ -149,10 +149,8 @@ internal sealed partial class MembersStep : InspectorStep
     /// <inheritdoc />
     public override bool CanCancel => HasUnreadMembers || _items.HasUnreadRows;
 
-    /// <summary>
-    ///     Gets a value indicating whether the list shows a previous quantity until the next reading.
-    /// </summary>
-    public bool HasOutdatedQuantities => ListedMembers.Any(static member => member.HasOutdatedQuantity);
+    /// <inheritdoc />
+    public override bool HasOutdatedQuantities => ListedMembers.Any(static member => member.HasOutdatedQuantity);
 
     /// <inheritdoc />
     protected override string? DocumentId => InspectedObject?.Element?.DocumentId ?? base.DocumentId;
@@ -277,11 +275,8 @@ internal sealed partial class MembersStep : InspectorStep
         base.ShowAll();
     }
 
-    /// <summary>
-    ///     Reads the quantities again after a change of the units.
-    /// </summary>
-    /// <remarks>The previous quantities remain visible until the responses. A closed step reads its quantities before it opens again.</remarks>
-    public void ReadQuantities()
+    /// <inheritdoc />
+    public override void ReadQuantities()
     {
         // The active requests return the previous units
         _memberReader.Stop();

@@ -79,4 +79,23 @@ internal sealed class NumberSummaryTests
         // Assert
         await Assert.That(text).IsEqualTo(expectedText);
     }
+
+    [Test]
+    [Arguments("12' - 0\"", 12, "13' - 3 5/32\"", 13.263020833333334, "Feet and fractional inches", "1,012' - 7 19/32\"")]
+    [Arguments("30°", 30, "45°", 45, "°", "1,013°")]
+    [Arguments("5 SF", 5, "7.5 SF", 7.5, "SF", "1,012.6 SF")]
+    [Arguments("1:2", 0.5, "1:4", 0.25, "Rise : run", "1,012.63 Rise : run")]
+    public async Task FormatResult_AnyUnit_HasNotationOfValues(string firstText, double firstNumber, string secondText, double secondNumber, string unit, string expectedText)
+    {
+        // Arrange
+        var summary = NumberSummary.Create(SampleSet.CreateValues(
+            new QuantityValue { Text = firstText, Value = firstNumber, Unit = unit, InternalValue = firstNumber },
+            new QuantityValue { Text = secondText, Value = secondNumber, Unit = unit, InternalValue = secondNumber }))!;
+
+        // Act
+        var text = summary.FormatResult(1012.6328125, digitCount: null);
+
+        // Assert
+        await Assert.That(text).IsEqualTo(expectedText);
+    }
 }

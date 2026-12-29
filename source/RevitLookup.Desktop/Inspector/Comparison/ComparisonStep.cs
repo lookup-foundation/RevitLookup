@@ -60,10 +60,10 @@ internal sealed partial class ComparisonStep : InspectorStep
     private readonly MemberListOptions _options;
     private readonly SettingsFile<PinnedMembers> _pinnedMembers;
     private readonly ComparisonReader _reader;
-    private readonly ItemsTarget _target;
     private readonly UpdateThrottle _updates;
     private CancellationTokenSource _commands = new();
     private TaskCompletionSource? _firstValues;
+    private bool _hasOutdatedQuantities;
     private bool _isObjectSearch;
     private bool _isReadingAll;
     private IReadOnlyList<ComparedRow> _members = [];
@@ -74,9 +74,14 @@ internal sealed partial class ComparisonStep : InspectorStep
     private SetOverview? _overview;
 
     /// <summary>
-    ///     The values before the last refresh, or <see langword="null" /> if Revit returned all current ones.
+    ///     The values that <see cref="Comparison" /> replaced, or <see langword="null" /> if Revit returned all current ones.
     /// </summary>
     private ObjectComparison? _previousComparison;
+
+    /// <summary>
+    ///     The objects whose values Revit reads without the scrolling of the table.
+    /// </summary>
+    private ItemRow[] _queue = [];
 
     private IReadOnlyList<string> _receivedIds = [];
     private ItemRow[] _rows = [];
@@ -95,7 +100,6 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="timeProvider">The clock of the delays.</param>
     public ComparisonStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, ComparisonOptions comparisonOptions, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects)
     {
-        _target = target;
         _objectReader = objectReader;
         _openObjects = openObjects;
         _comparisonOptions = comparisonOptions;
@@ -126,9 +130,10 @@ internal sealed partial class ComparisonStep : InspectorStep
     public event EventHandler<ParametersTarget>? ParametersFound;
 
     /// <summary>
-    ///     Gets the values of the objects.
+    ///     Gets the values that the window shows.
     /// </summary>
-    public ObjectComparison Comparison => _reader.Comparison;
+    /// <remarks>The next values replace them after the first response.</remarks>
+    public ObjectComparison Comparison { get; private set; } = new(0);
 
     /// <summary>
     ///     Gets the layout of the set.
@@ -192,6 +197,9 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     /// <inheritdoc />
     public override bool CanCancel => IsLoading || _reader.HasUnreadRows;
+
+    /// <inheritdoc />
+    public override bool HasOutdatedQuantities => _hasOutdatedQuantities;
 
     /// <inheritdoc />
     /// <remarks>The window waits for all values of a small set, because the first ones describe only a part of it.</remarks>
@@ -294,7 +302,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     public override void Cancel()
     {
-        _reader.SetQueue([]);
+        ReadQueue([.._queue.Where(static row => !row.IsUnread)]);
         _isReadingAll = false;
 
         // A person sees the values that arrived before the cancellation
@@ -322,8 +330,33 @@ internal sealed partial class ComparisonStep : InspectorStep
     public void ReadAll()
     {
         _isReadingAll = true;
-        _reader.SetQueue(CreateQueue());
+        ReadQueue(CreateQueue());
         UpdateStatus();
+    }
+
+    /// <inheritdoc />
+    public override void ReadQuantities()
+    {
+        RemoveTargetValues();
+
+        // A set without quantities has the same values in each unit
+        if (Failure is not null || !_reader.HasUnreadRows && !_reader.Comparison.HasQuantities)
+        {
+            return;
+        }
+
+        // A canceled reading remains canceled, and the table reads its visible objects without the queue
+        _reader.Stop();
+        ReadQueue([.._queue.Union(_rows.Where(static row => !row.IsUnread))]);
+        MarkValuesUnread();
+        _hasOutdatedQuantities = IsLoaded;
+
+        if (State is StepState.Open or StepState.Preparing)
+        {
+            _updates.Start();
+            ReadVisibleRows();
+            UpdateStatus();
+        }
     }
 
     /// <summary>
@@ -342,7 +375,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     public void OpenSelection(bool isNewWindow)
     {
         var rows = GetSelectedRows<ItemRow>();
-        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{rows.Count:N0} objects"), Comparison, isNewWindow);
+        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{rows.Count:N0} objects"), _reader.Comparison, isNewWindow);
     }
 
     /// <summary>
@@ -354,7 +387,9 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <remarks>After a refresh, an object has its previous values until Revit returns the current ones.</remarks>
     public ValueShare? FindValue(ItemRow row, ComparedRow member)
     {
-        return Comparison.Find(row.Index, member.Values.Key) ?? (_previousComparison is { } previousComparison && !Comparison.IsRead(row.Index) ? previousComparison.Find(row.Index, member.Values.Key) : null);
+        var comparison = Comparison.IsRead(row.Index) ? Comparison : _previousComparison;
+
+        return comparison?.Find(row.Index, member.Values.Key);
     }
 
     /// <summary>
@@ -393,12 +428,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="isNewWindow"><see langword="true" /> to open the objects in a new window; otherwise, <see langword="false" />.</param>
     public void Filter(ComparedRow member, ValueGroup values, bool isNewWindow)
     {
-        // The members show the previous values for some time after a refresh
-        var comparison = Comparison.Find(member.Values.Key) == member.Values ? Comparison : _previousComparison!;
-        var shareIndexes = values.ShareIndexes.ToHashSet();
-        var rows = _rows.Where(row => comparison.IsRead(row.Index) && shareIndexes.Contains(member.Values.GetShareIndex(row.Index))).ToArray();
-
-        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{member.Name}: {values.Text} ({rows.Length:N0})"), comparison, isNewWindow);
+        Filter(member, Comparison, values, isNewWindow);
     }
 
     /// <summary>
@@ -408,7 +438,11 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="value">The value.</param>
     public void FilterByValue(ComparedRow member, ValueShare value)
     {
-        Filter(member, new ValueGroup { Text = member.Distribution.FormatShare(value), ObjectCount = value.ObjectCount, ShareIndexes = [member.Values.Shares.Index().First(share => share.Item == value).Index] }, isNewWindow: false);
+        // The table shows the previous values of the objects that Revit hasn't read again
+        var comparison = Comparison.Find(member.Values.Key)!.Shares.Contains(value) ? Comparison : _previousComparison!;
+        var shareIndex = comparison.Find(member.Values.Key)!.Shares.Index().First(share => share.Item == value).Index;
+
+        Filter(member, comparison, new ValueGroup { Text = member.Distribution.FormatShare(value), ObjectCount = value.ObjectCount, ShareIndexes = [shareIndex] }, isNewWindow: false);
     }
 
     /// <summary>
@@ -489,7 +523,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     protected override async Task LoadAsync(CancellationToken cancellationToken)
     {
-        switch (_target)
+        switch (Target)
         {
             case CollectionTarget collection:
                 await LoadItemsAsync(collection, cancellationToken);
@@ -501,7 +535,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
         var firstValues = new TaskCompletionSource();
         _firstValues = firstValues;
-        _reader.SetQueue(CreateQueue());
+        ReadQueue(CreateQueue());
         ReadVisibleRows();
 
         if (!_reader.HasUnreadRows)
@@ -528,12 +562,26 @@ internal sealed partial class ComparisonStep : InspectorStep
     protected override void MarkUnread()
     {
         _updates.Start();
-        _previousComparison = Comparison;
+        RemoveTargetValues();
+        MarkValuesUnread();
+    }
+
+    private void MarkValuesUnread()
+    {
         _reader.Comparison = new ObjectComparison(_rows.Length);
 
         foreach (var row in _rows)
         {
             row.MarkUnread();
+        }
+    }
+
+    // The next window reads the current values
+    private void RemoveTargetValues()
+    {
+        if (Target is SelectionTarget { Comparison: not null } selection)
+        {
+            Target = selection with { Comparison = null };
         }
     }
 
@@ -556,27 +604,22 @@ internal sealed partial class ComparisonStep : InspectorStep
     private void ShowRows(IReadOnlyList<string> objectIds, ObjectComparison? comparison)
     {
         var previousRows = _rows.Length == objectIds.Count ? _rows : [];
-        if (previousRows.Length == 0)
-        {
-            _previousComparison = null;
-        }
-
         _rows = objectIds.Select((objectId, index) => new ItemRow(index, objectId, index < previousRows.Length ? previousRows[index].Content : null, Open)).ToArray();
         _reader.Comparison = comparison ?? new ObjectComparison(_rows.Length);
-        Table.Show(_rows);
 
         foreach (var row in _rows)
         {
-            if (Comparison.GetObject(row.Index) is { } inspectedObject)
+            if (_reader.Comparison.GetObject(row.Index) is { } inspectedObject)
             {
                 row.Show(inspectedObject);
             }
         }
+    }
 
-        if (SelectedRow is ItemRow selectedRow)
-        {
-            SelectedRow = selectedRow.Index < previousRows.Length ? _rows[selectedRow.Index] : null;
-        }
+    private void ReadQueue(ItemRow[] rows)
+    {
+        _queue = rows;
+        _reader.SetQueue(rows);
     }
 
     private ItemRow[] CreateQueue()
@@ -592,9 +635,18 @@ internal sealed partial class ComparisonStep : InspectorStep
         OpenTarget(_opener.CreateObject(row), isNewWindow);
     }
 
+    private void Filter(ComparedRow member, ObjectComparison comparison, ValueGroup values, bool isNewWindow)
+    {
+        var comparedMember = comparison.Find(member.Values.Key)!;
+        var shareIndexes = values.ShareIndexes.ToHashSet();
+        var rows = _rows.Where(row => comparison.IsRead(row.Index) && shareIndexes.Contains(comparedMember.GetShareIndex(row.Index))).ToArray();
+
+        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{member.Name}: {values.Text} ({rows.Length:N0})"), comparison, isNewWindow);
+    }
+
     private void OpenPart(IReadOnlyList<ItemRow> rows, string name, ObjectComparison comparison, bool isNewWindow)
     {
-        if (ComparisonOpener.CreatePart(rows, name, comparison) is { } part)
+        if (ComparisonOpener.CreatePart(rows, name, comparison == _reader.Comparison ? comparison : null) is { } part)
         {
             OpenTarget(part, isNewWindow);
         }
@@ -619,9 +671,15 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private void ShowValues()
     {
-        if (Comparison.ReadCount > 0 || !_reader.HasUnreadRows)
+        // After a cancellation without a response, the previous values remain
+        if (_reader.Comparison.ReadCount > 0 || !IsLoaded && !_reader.HasUnreadRows || _rows.All(static row => !row.IsUnread))
         {
+            ReplaceComparison();
             ShowMembers();
+        }
+
+        if (_reader.Comparison.ReadCount > 0 || !_reader.HasUnreadRows)
+        {
             CompleteLoading();
             _firstValues?.TrySetResult();
         }
@@ -637,6 +695,35 @@ internal sealed partial class ComparisonStep : InspectorStep
         UpdateStatus();
         _overview = null;
         OnPropertyChanged(nameof(Comparison));
+    }
+
+    private void ReplaceComparison()
+    {
+        if (Comparison == _reader.Comparison)
+        {
+            return;
+        }
+
+        var hasSameRows = Comparison.ObjectCount == _reader.Comparison.ObjectCount;
+
+        // The table shows neither two units together nor the value of an object that has another index now
+        if (_hasOutdatedQuantities || !hasSameRows)
+        {
+            _previousComparison = null;
+        }
+        else if (Comparison.ReadCount >= (_previousComparison?.ReadCount ?? 0))
+        {
+            _previousComparison = Comparison;
+        }
+
+        _hasOutdatedQuantities = false;
+        Comparison = _reader.Comparison;
+        Table.Show(_rows);
+
+        if (SelectedRow is ItemRow selectedRow)
+        {
+            SelectedRow = hasSameRows ? _rows[selectedRow.Index] : null;
+        }
     }
 
     private void ShowMembers()
@@ -676,7 +763,7 @@ internal sealed partial class ComparisonStep : InspectorStep
         _comparisonOptions.Layout = ComparisonLayout.Charts;
     }
 
-    private IReadOnlyList<ObjectGroup> Groups => (_target as SelectionTarget)?.Groups ?? [];
+    private IReadOnlyList<ObjectGroup> Groups => (Target as SelectionTarget)?.Groups ?? [];
 
     private bool IsInLayout(ComparedRow member)
     {

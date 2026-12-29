@@ -146,7 +146,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         var inspectedObjects = await objectReader.DescribeAsync(objectIds, cancellationToken);
         var results = await objectReader.CompareAsync(objectIds, cancellationToken);
 
-        for (var position = 0; position < rows.Count; position++)
+        for (var position = 0; position < rows.Count && comparison == Comparison; position++)
         {
             var members = results[position].Members;
             var hasUnreadMembers = members.Any(member => member.State is MemberState.Pending);
@@ -157,7 +157,13 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
                 continue;
             }
 
-            Show(comparison, rows[position], inspectedObjects[position], hasUnreadMembers ? await CompleteAsync(objectIds[position], members, cancellationToken) : members);
+            var completeMembers = hasUnreadMembers ? await CompleteAsync(objectIds[position], members, cancellationToken) : members;
+
+            // The units or the model changed after the request
+            if (comparison == Comparison)
+            {
+                Show(rows[position], inspectedObjects[position], completeMembers);
+            }
         }
     }
 
@@ -181,9 +187,9 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         }
     }
 
-    private static void Show(ObjectComparison comparison, ItemRow row, InspectedObject inspectedObject, IReadOnlyList<InspectedMember> members)
+    private void Show(ItemRow row, InspectedObject inspectedObject, IReadOnlyList<InspectedMember> members)
     {
-        comparison.Add(row.Index, inspectedObject, members);
+        Comparison.Add(row.Index, inspectedObject, members);
         row.Show(inspectedObject);
     }
 

@@ -730,7 +730,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             Navigated?.Invoke(this, EventArgs.Empty);
         }
 
-        if (CurrentStep is { HasContent: true } step && path is [.., var nextStep] && nextStep != step && (!nextStep.HasContent || nextStep is MembersStep { HasOutdatedQuantities: true }))
+        if (CurrentStep is { HasContent: true } step && path is [.., var nextStep] && nextStep != step && (!nextStep.HasContent || nextStep.HasOutdatedQuantities))
         {
             step.Stop(StepState.Replaced);
             _ = ReplaceAsync(step, nextStep, pause, start ?? new ReplacementStart(_timeProvider.GetTimestamp(), step.SearchText));
@@ -890,7 +890,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private void ReadQuantities()
     {
-        foreach (var step in Path.Union(RequestedPath).OfType<MembersStep>())
+        foreach (var step in Path.Union(RequestedPath))
         {
             step.ReadQuantities();
         }

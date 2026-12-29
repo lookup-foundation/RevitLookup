@@ -88,8 +88,8 @@ internal sealed class Distribution
         getWeight ??= index => _member.Shares[index].ObjectCount;
         var shares = _member.Shares.Index();
 
-        // The rounding changes only numbers, and the texts of the other values are already different
-        var groups = _decimalDigitCount is null || !_member.Shares.Any(share => share.HasDigits)
+        // Only a rounding results in equal texts, and Revit rounds the fractions of an inch
+        var groups = _decimalDigitCount is null && Numbers?.InchDenominator is null || !_member.Shares.Any(share => share.HasDigits)
             ? shares.OrderByDescending(item => getWeight(item.Index)).Take(maxCount).Select(item => CreateGroup(FormatShare(item.Item), [item]))
             : shares.GroupBy(item => FormatShare(item.Item)).Select(group => CreateGroup(group.Key, [..group])).OrderByDescending(group => group.ShareIndexes.Sum(getWeight)).Take(maxCount);
 

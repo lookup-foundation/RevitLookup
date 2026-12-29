@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Shares;
@@ -53,6 +54,17 @@ internal sealed record NumberSummary
     public string? Unit { get; init; }
 
     /// <summary>
+    ///     Gets the unit after a number with the space before it, or an empty text.
+    /// </summary>
+    /// <remarks>Some units have no space, for example a degree.</remarks>
+    public required string Suffix { get; init; }
+
+    /// <summary>
+    ///     Gets the denominator of the smallest fraction of an inch, or <see langword="null" /> if the texts of the numbers contain no feet and inches.
+    /// </summary>
+    public int? InchDenominator { get; init; }
+
+    /// <summary>
     ///     Gets the largest number of digits after the point that a number of an object has.
     /// </summary>
     public required int DigitCount { get; init; }
@@ -73,6 +85,8 @@ internal sealed record NumberSummary
     public static NumberSummary? Create(ComparedMember member)
     {
         string? unit = null;
+        string? suffix = null;
+        int? inchDenominator = null;
         var numberCount = 0;
         var objectCount = 0;
         var minimum = double.PositiveInfinity;
@@ -92,7 +106,17 @@ internal sealed record NumberSummary
                 return null;
             }
 
-            unit = share.Unit;
+            if (numberCount == 0)
+            {
+                unit = share.Unit;
+                suffix = share.Member.Value is QuantityValue quantity ? quantity.FindUnit(quantity.Text) : string.Empty;
+            }
+
+            if (suffix is null && FeetInchText.FindDenominator(share.Text!) is { } denominator)
+            {
+                inchDenominator = Math.Max(denominator, inchDenominator ?? 1);
+            }
+
             numberCount++;
             objectCount += share.ObjectCount;
             minimum = Math.Min(minimum, number);
@@ -101,7 +125,7 @@ internal sealed record NumberSummary
             digitCount = Math.Max(digitCount, GetDigitCount(number));
         }
 
-        return numberCount == 0 ? null : new NumberSummary { NumberCount = numberCount, ObjectCount = objectCount, Minimum = minimum, Maximum = maximum, Sum = sum, Unit = unit, DigitCount = digitCount };
+        return numberCount == 0 ? null : new NumberSummary { NumberCount = numberCount, ObjectCount = objectCount, Minimum = minimum, Maximum = maximum, Sum = sum, Unit = unit, Suffix = suffix ?? $" {unit}", InchDenominator = inchDenominator, DigitCount = digitCount };
     }
 
     /// <summary>
@@ -112,9 +136,14 @@ internal sealed record NumberSummary
     /// <returns>The text with separators of the thousands.</returns>
     public string FormatResult(double number, int? digitCount)
     {
+        if (InchDenominator is { } inchDenominator)
+        {
+            return FeetInchText.Format(number, inchDenominator);
+        }
+
         var text = NumberText.Format(number, digitCount ?? ResultDigitCount);
 
-        return AddUnit(decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var roundedNumber) ? roundedNumber.ToString("#,0.###############", CultureInfo.InvariantCulture) : text);
+        return decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var roundedNumber) ? $"{roundedNumber.ToString("#,0.###############", CultureInfo.InvariantCulture)}{Suffix}" : $"{text}{Suffix}";
     }
 
     /// <summary>
@@ -125,12 +154,7 @@ internal sealed record NumberSummary
     /// <returns>The text.</returns>
     public string Format(double number, int? digitCount)
     {
-        return AddUnit(NumberText.Format(number, digitCount));
-    }
-
-    private string AddUnit(string text)
-    {
-        return string.IsNullOrEmpty(Unit) ? text : $"{text} {Unit}";
+        return InchDenominator is { } inchDenominator ? FeetInchText.Format(number, inchDenominator) : $"{NumberText.Format(number, digitCount)}{Suffix}";
     }
 
     private static int GetDigitCount(double number)

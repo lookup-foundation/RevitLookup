@@ -175,6 +175,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public abstract bool CanCancel { get; }
 
     /// <summary>
+    ///     Gets a value indicating whether the step shows quantities in the previous units until the next reading.
+    /// </summary>
+    public virtual bool HasOutdatedQuantities => false;
+
+    /// <summary>
     ///     Gets the identifier of the document with the content, or <see langword="null" /> if the content belongs to the application.
     /// </summary>
     protected virtual string? DocumentId => Target.DocumentId;
@@ -295,6 +300,14 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public void MarkOutdated()
     {
         IsOutdated = IsLoaded;
+    }
+
+    /// <summary>
+    ///     Reads the quantities again after a change of the units.
+    /// </summary>
+    /// <remarks>The previous quantities remain visible until the responses. A closed step reads its quantities before it opens again.</remarks>
+    public virtual void ReadQuantities()
+    {
     }
 
     /// <summary>

@@ -198,7 +198,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
             var sums = GetGroupSums(groups, measure);
             var bars = groups.Select((group, index) => new ChartBar { Name = group.Name, Value = sums[index], Open = _ => step.OpenBranch(group) }).OrderByDescending(bar => bar.Value).ToArray();
 
-            return new ChartContent { Bars = bars[..ChartFactory.GetBarCount(bars.Length, barCount)], Maximum = sums.Sum(), Format = sum => measure.Format(sum, step.DecimalDigitCount) };
+            return new ChartContent { Bars = bars[..ChartFactory.GetBarCount(bars.Length, barCount)], Maximum = sums.Sum(), Format = measure.CreateFormat(step.DecimalDigitCount) };
         }
     }
 
@@ -242,7 +242,7 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
             {
                 Bars = [..parameters.Take(ChartFactory.GetBarCount(parameters.Length, barCount)).Select(item => new ChartBar { Name = item.Member.Name, Value = item.Values.ObjectCount, Open = isNewWindow => step.Filter(item.Member, item.Values, isNewWindow) })],
                 Maximum = step.Comparison.ReadCount,
-                Format = count => ChartMeasure.ObjectCount.Format(count, decimalDigitCount: null)
+                Format = ChartMeasure.ObjectCount.CreateFormat(decimalDigitCount: null)
             };
         }
     }

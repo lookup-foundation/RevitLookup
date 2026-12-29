@@ -52,9 +52,9 @@ internal sealed class ComparisonOpener(ItemsTarget set, ObjectReader objectReade
     /// </summary>
     /// <param name="rows">The objects.</param>
     /// <param name="name">The name of the step.</param>
-    /// <param name="comparison">The values of the set.</param>
+    /// <param name="comparison">The values of the set, or <see langword="null" /> if the next step reads them again.</param>
     /// <returns>The content of the step, or <see langword="null" /> if the part is empty.</returns>
-    public static InspectorTarget? CreatePart(IReadOnlyList<ItemRow> rows, string name, ObjectComparison comparison)
+    public static InspectorTarget? CreatePart(IReadOnlyList<ItemRow> rows, string name, ObjectComparison? comparison)
     {
         switch (rows)
         {
@@ -65,14 +65,14 @@ internal sealed class ComparisonOpener(ItemsTarget set, ObjectReader objectReade
         }
 
         // The objects of a part can have more common members than the whole set
-        var canReuse = !comparison.HasOtherMembers && rows.All(row => comparison.IsRead(row.Index));
+        var canReuse = comparison is { HasOtherMembers: false } && rows.All(row => comparison.IsRead(row.Index));
 
         return new SelectionTarget
         {
             SelectedIds = [..rows.Select(row => row.ObjectId)],
             Name = name,
             IsFiltered = true,
-            Comparison = canReuse ? comparison.CreateSubset([..rows.Select(row => row.Index)]) : null
+            Comparison = canReuse ? comparison!.CreateSubset([..rows.Select(row => row.Index)]) : null
         };
     }
 

@@ -71,13 +71,19 @@ internal sealed record ChartMeasure(ComparedMember? Member)
     }
 
     /// <summary>
-    ///     Creates the text of a sum.
+    ///     Creates the function that formats the sums of a chart.
     /// </summary>
-    /// <param name="sum">The sum.</param>
     /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
-    /// <returns>The text with the unit.</returns>
-    public string Format(double sum, int? decimalDigitCount)
+    /// <returns>The function that returns the text of a sum with the unit.</returns>
+    public Func<double, string> CreateFormat(int? decimalDigitCount)
     {
-        return Member is null ? sum.ToString("N0", CultureInfo.InvariantCulture) : NumberSummary.Create(Member)!.FormatResult(sum, decimalDigitCount);
+        if (Member is null)
+        {
+            return static count => count.ToString("N0", CultureInfo.InvariantCulture);
+        }
+
+        var numbers = NumberSummary.Create(Member)!;
+
+        return sum => numbers.FormatResult(sum, decimalDigitCount);
     }
 }

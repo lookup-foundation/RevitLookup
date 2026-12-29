@@ -188,6 +188,27 @@ internal sealed class ComparisonStepTests
     }
 
     [Test]
+    public async Task Cancel_RefreshWithoutResponse_ShowsPreviousValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(3)]);
+        await window.WaitForSetAsync(objectCount: 3, cancellationToken);
+        var rows = window.Comparison.Rows;
+        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(10);
+
+        // Act
+        window.Inspector.RefreshCommand.Execute(null);
+        window.Inspector.CancelCommand.Execute(null);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(window.Comparison.Rows).IsEquivalentTo(rows, CollectionOrdering.Matching);
+        await Assert.That(window.Comparison.Status).IsEqualTo("0 of 3 objects read");
+        await Assert.That(window.Comparison.CanReadAll).IsTrue();
+    }
+
+    [Test]
     public async Task Filter_ReadSet_OpensObjectsWithoutRequestOfValues(CancellationToken cancellationToken)
     {
         // Arrange

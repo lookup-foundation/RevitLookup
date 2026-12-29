@@ -54,6 +54,11 @@ internal sealed class ObjectComparison(int objectCount)
     public bool HasOtherMembers { get; private set; }
 
     /// <summary>
+    ///     Gets a value indicating whether an object has a number with a unit.
+    /// </summary>
+    public bool HasQuantities => _members.Exists(static member => member.Shares.Any(static share => share.Unit is not null));
+
+    /// <summary>
     ///     Gets the members that each read object has, in the order of the first object.
     /// </summary>
     /// <remarks>The <see href="https://help.autodesk.com/cloudhelp/2014/ENU/Revit/files/GUID-A764EA7A-FE26-469B-857C-F3A70812FC34.htm">Properties palette</see> of Revit also shows only the common properties of the selected elements.</remarks>

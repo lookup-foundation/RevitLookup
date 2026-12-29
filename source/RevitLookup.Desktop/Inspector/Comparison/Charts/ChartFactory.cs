@@ -123,7 +123,7 @@ internal static class ChartFactory
         {
             Bars = [..groups.Select(group => CreateBar(step, member, group, sums))],
             HasColumns = true,
-            Format = sum => measure.Format(sum, step.DecimalDigitCount)
+            Format = measure.CreateFormat(step.DecimalDigitCount)
         };
     }
 
@@ -136,7 +136,7 @@ internal static class ChartFactory
         {
             Bars = [..values.Select(group => CreateBar(step, member, group, sums))],
             Maximum = sums.Sum(),
-            Format = sum => measure.Format(sum, step.DecimalDigitCount)
+            Format = measure.CreateFormat(step.DecimalDigitCount)
         };
     }
 

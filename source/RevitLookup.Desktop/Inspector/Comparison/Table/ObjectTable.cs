@@ -65,8 +65,9 @@ internal sealed partial class ObjectTable(ComparisonStep step, ComparisonOptions
     /// <param name="rows">The objects in the order of the set.</param>
     public void Show(ItemRow[] rows)
     {
+        // The order of the previous values remains until the next call of SortAgain
+        _orderedRows = rows.Length == _rows.Length && _orderedRows is not null ? [.._orderedRows.Select(row => rows[row.Index])] : null;
         _rows = rows;
-        _orderedRows = null;
     }
 
     /// <summary>
