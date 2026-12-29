@@ -71,15 +71,16 @@ internal sealed class ReleaseNotesRenderController : IMarkdownRenderController
             heading.FontSize -= HeadingReduction;
         }
 
-        AlignListLines(result.Inlines, request.Context.FontSize);
-        AlignBaselines(result.Inlines, request.Context);
+        var metrics = new Typeface(request.Context.FontFamily).GlyphTypeface.Metrics;
+        AlignListLines(result.Inlines, request.Context.FontSize, lineHeight: (double)metrics.LineSpacing / metrics.DesignEmHeight * request.Context.FontSize);
+        AlignBaselines(result.Inlines, request.Context, metrics);
         ScrollTables(result.Inlines, request.Context.FontFamily);
 
         return result;
     }
 
     // The text has the marker in its padding, therefore each of its lines starts after the marker
-    private static void AlignListLines(InlineCollection inlines, double fontSize)
+    private static void AlignListLines(InlineCollection inlines, double fontSize, double lineHeight)
     {
         for (var index = 1; index < inlines.Count - 1; index++)
         {
@@ -95,7 +96,7 @@ internal sealed class ReleaseNotesRenderController : IMarkdownRenderController
             inlines.RemoveRange(index, 2);
 
             var indent = start.Depth * ListIndent * fontSize;
-            AlignMarker(marker, indent);
+            AlignMarker(marker, indent, lineHeight);
             if (content is SelectableTextBlock text)
             {
                 text.Padding = new Thickness(indent, 0, 0, 0);
@@ -114,7 +115,7 @@ internal sealed class ReleaseNotesRenderController : IMarkdownRenderController
     }
 
     // The marker and the text start at the same place, therefore the clipboard receives them as one line
-    private static void AlignMarker(Control marker, double indent)
+    private static void AlignMarker(Control marker, double indent, double lineHeight)
     {
         marker.HorizontalAlignment = HorizontalAlignment.Left;
         marker.VerticalAlignment = VerticalAlignment.Top;
@@ -126,6 +127,8 @@ internal sealed class ReleaseNotesRenderController : IMarkdownRenderController
                 text.TextAlignment = TextAlignment.Right;
                 break;
             case Panel { Children: [SelectableTextBlock hiddenText, CheckBox checkBox] }:
+                // The hidden symbol can have a higher font than the text
+                marker.Height = lineHeight;
                 hiddenText.Width = indent;
                 hiddenText.HorizontalAlignment = HorizontalAlignment.Left;
                 hiddenText.Padding = new Thickness(indent - CheckBoxWidth, 0, 0, 0);
@@ -136,10 +139,8 @@ internal sealed class ReleaseNotesRenderController : IMarkdownRenderController
     }
 
     // TODO: Remove the baselines when ProMarkdown sets them. Version 0.3.3 places the lower edge of each text on the baseline, and the line is higher than its text.
-    private static void AlignBaselines(InlineCollection inlines, MarkdownRenderContext context)
+    private static void AlignBaselines(InlineCollection inlines, MarkdownRenderContext context, FontMetrics metrics)
     {
-        var metrics = new Typeface(context.FontFamily).GlyphTypeface.Metrics;
-
         foreach (var line in inlines.OfType<InlineUIContainer>().Select(static container => container.Child!).Where(static child => child is SelectableTextBlock or Panel { Children: [_, SelectableTextBlock] }))
         {
             var fontSize = line is SelectableTextBlock text ? text.FontSize : context.FontSize;
