@@ -16,6 +16,7 @@ The window and the command line are separate processes that exchange data with t
 * Never open a transaction to read a member.
 * Never store a type or an object of a script after its run. A reference prevents the unload of the script.
 * Implement every contract between two processes in the add-in and in the emulator. Run the same tests against both.
+* The emulator compiles the files of `RevitLookup` and `RevitLookup.Descriptors` that read its sample classes: if a changed file doesn't compile, change the sample class and never exclude the file.
 * The emulator and the product send their requests to GitHub with the same class. Only the address differs, and a release ignores the variable with the address.
 * Develop the window against `RevitLookup.Playground.Revit`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
 * Each value of the emulated model comes from `SampleRandom`. The exceptions are facts of the project, for example its levels.
@@ -103,7 +104,7 @@ Never change the following identifiers:
 * `source/RevitLookup.Playground` — the Aspire host that starts the emulators and each installed Revit with the add-in, and shows their logs in one dashboard.
 * `source/RevitLookup.Playground.Gallery` — the gallery of LookupFoundation UI with the pages for the controls and the dialogs of the window, and the emulated Revit that starts for these pages.
 * `source/RevitLookup.Playground.GitHub` — the HTTP server that replaces GitHub: the releases with their files, and the route that changes them.
-* `source/RevitLookup.Playground.Revit` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
+* `source/RevitLookup.Playground.Revit` — the emulator of Revit: the sample classes in the namespaces of the Revit API, the generated model behind them, and the control panel that starts the window process.
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
 * `installer/Installer.Msi.Abstractions` — the manifest that the build pipeline writes and the installer project reads, and the names of the packages and of the custom actions.
 * `installer/Installer.Msi.CustomActions` — the library that Windows Installer calls to check the open Revit and to end the processes of the installed add-in.
@@ -120,7 +121,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Playground.Tests` — the resources of the Aspire host, their environment, and the search for the installed versions of Revit.
 * `tests/RevitLookup.Playground.Gallery.Tests` — the pages of the gallery in both themes, the cases that they show, and the temporary folders of their emulated Revit.
 * `tests/RevitLookup.Playground.GitHub.Tests` — the routes of the emulated GitHub, its errors, and its settings.
-* `tests/RevitLookup.Playground.Revit.Tests` — the generated model, the contracts of the emulator, and the control panel.
+* `tests/RevitLookup.Playground.Revit.Tests` — the sample classes, the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.
 * `tests/RevitLookup.Desktop.Benchmarks` — the time to draw a mesh in the details and the preview of a shape in the settings, the time between a response of Revit and the next frame of the profiler, the time to open the large model of the emulator, and the time and the memory of a set of 300,000 objects.
 * `tests/Build.Tests` — the versions, the manifests, and the release notes of the build pipeline, and the conditions that stop a release.

@@ -15,6 +15,7 @@
 using Autodesk.Revit.DB;
 using Avalonia;
 using Avalonia.Media.Imaging;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
@@ -317,7 +318,7 @@ internal sealed class EmulatedInspectionTests
     {
         // Arrange
         const int timeLimitMilliseconds = 100;
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken, clock: TimeProvider.System);
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken, clock: new DelayClock());
         connection.Addin.Revit.Session.MemberDurations = new[] { "Width", "Flipped", "Location" }.ToDictionary(static name => name, static _ => TimeSpan.FromMilliseconds(120));
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         var pendingNames = (await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken)).Members
@@ -335,7 +336,7 @@ internal sealed class EmulatedInspectionTests
         }
 
         // Assert
-        await Assert.That(requestCount).IsBetween(2, 5);
+        await Assert.That(requestCount).IsEqualTo(4).Because("each request ends after a slow member, and the last one reads the remaining members");
     }
 
     [Test]
@@ -1041,5 +1042,20 @@ internal sealed class EmulatedInspectionTests
     private static XYZ GetOrientation(SampleWall wall)
     {
         return ((Wall)wall.Object).Orientation;
+    }
+
+    /// <summary>
+    ///     Represents a clock that advances only by the delays, therefore the speed of the computer doesn't change the result.
+    /// </summary>
+    private sealed class DelayClock : FakeTimeProvider
+    {
+        /// <inheritdoc />
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = base.CreateTimer(callback, state, dueTime, period);
+            Advance(dueTime == Timeout.InfiniteTimeSpan ? TimeSpan.Zero : dueTime);
+
+            return timer;
+        }
     }
 }
