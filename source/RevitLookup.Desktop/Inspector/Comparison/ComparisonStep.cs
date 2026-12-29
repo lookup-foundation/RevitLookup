@@ -240,7 +240,7 @@ internal sealed partial class ComparisonStep : InspectorStep
             case ComparisonLayout.Charts:
                 Charts.ShowMeasures(arrangedMembers);
                 Charts.Update(arrangedMembers, Groups);
-                Show([..Charts.Cards.Where(card => card.Name.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase))]);
+                Show([..Charts.Cards.Where(card => SearchText.Length == 0 || card.IsFound(SearchText))]);
                 break;
             default:
                 Show([..CreateRows(groups)]);
@@ -973,17 +973,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private IEnumerable<InspectorRow> CreateRows(IEnumerable<(string Name, IReadOnlyList<ComparedRow> Members)> groups)
     {
-        return groups.Select(group => (group.Name, Members: SearchText.Length == 0 ? group.Members : [..group.Members.Where(IsFound)])).Where(group => group.Members.Count > 0).SelectMany(group => _groups.Create(group.Name, group.Members));
-    }
-
-    private bool IsFound(ComparedRow member)
-    {
-        return Contains(member.Name) || Contains(member.Declaration.Identifier) || member.Values.Shares.Any(share => Contains(share.Text));
-
-        bool Contains(string? text)
-        {
-            return text?.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase) is true;
-        }
+        return groups.Select(group => (group.Name, Members: SearchText.Length == 0 ? group.Members : [..group.Members.Where(member => member.IsFound(SearchText))])).Where(group => group.Members.Count > 0).SelectMany(group => _groups.Create(group.Name, group.Members));
     }
 
     private void UpdatePins()

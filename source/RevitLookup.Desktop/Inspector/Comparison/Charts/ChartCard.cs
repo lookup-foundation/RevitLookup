@@ -14,6 +14,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using RevitLookup.Desktop.Inspector.Members;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
 
@@ -39,6 +40,12 @@ internal sealed partial class ChartCard(ComparisonStep step, string name, Compar
     /// </summary>
     [ObservableProperty]
     public partial ChartSummary Summary { get; set; } = summary;
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> ValueTexts => Summary.Content is { HasColumns: true, HasColumnNames: false } ranges ? [ranges.StartText, ranges.EndText] : Summary.Content.Bars.Select(static string? (bar) => bar.Name);
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> HiddenTexts => [Member?.Declaration.Identifier];
 
     [RelayCommand]
     private void Select()

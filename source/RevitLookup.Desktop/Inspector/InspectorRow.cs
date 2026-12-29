@@ -36,4 +36,30 @@ internal abstract partial class InspectorRow : ObservableObject
     ///     Gets a value indicating whether the content of the row requires a request.
     /// </summary>
     public bool IsUnread { get; protected set; }
+
+    /// <summary>
+    ///     Gets the texts of the values that the row shows.
+    /// </summary>
+    protected virtual IEnumerable<string?> ValueTexts => [];
+
+    /// <summary>
+    ///     Gets the texts that the row doesn't show, for example an identifier or a number with all digits.
+    /// </summary>
+    protected virtual IEnumerable<string?> HiddenTexts => [];
+
+    /// <summary>
+    ///     Determines whether a search finds the row.
+    /// </summary>
+    /// <param name="searchText">The text of the search.</param>
+    /// <returns><see langword="true" /> if the name or a visible value contains the text, or the text is a complete hidden text; otherwise, <see langword="false" />.</returns>
+    /// <remarks>A person pastes an identifier as a whole. A part of a hidden text would find the row without a visible reason.</remarks>
+    public virtual bool IsFound(string searchText)
+    {
+        return Contains(Name) || ValueTexts.Any(Contains) || HiddenTexts.Contains(searchText, StringComparer.OrdinalIgnoreCase);
+
+        bool Contains(string? text)
+        {
+            return text?.Contains(searchText, StringComparison.CurrentCultureIgnoreCase) is true;
+        }
+    }
 }

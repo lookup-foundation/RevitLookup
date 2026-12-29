@@ -411,7 +411,7 @@ internal sealed partial class MembersStep : InspectorStep
             return;
         }
 
-        if (SearchText.Length > 0 && !IsFound(member))
+        if (SearchText.Length > 0 && !member.IsFound(SearchText))
         {
             SearchText = string.Empty;
         }
@@ -776,7 +776,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private IEnumerable<InspectorRow> CreateRows(IReadOnlyList<MemberRow> members)
     {
-        var foundMembers = SearchText.Length == 0 ? members : members.Where(IsFound).ToArray();
+        var foundMembers = SearchText.Length == 0 ? members : members.Where(member => member.IsFound(SearchText)).ToArray();
 
         return CreateGroups(foundMembers).SelectMany(group => _groups.Create(group.Name, group.Members));
     }
@@ -801,16 +801,6 @@ internal sealed partial class MembersStep : InspectorStep
     private IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateGroups(IReadOnlyList<MemberRow> members)
     {
         return new MemberArrangement(_options, SelectedKind, _pinnedMembers.Current).CreateGroups(members);
-    }
-
-    private bool IsFound(MemberRow member)
-    {
-        return Contains(member.Name) || Contains(member.Text) || Contains(member.Declaration.Identifier);
-
-        bool Contains(string? text)
-        {
-            return text?.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase) is true;
-        }
     }
 
     private void Release(string? objectId)

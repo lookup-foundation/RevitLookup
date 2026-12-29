@@ -179,7 +179,10 @@ internal sealed class DecimalDigitsTests
     }
 
     [Test]
-    public async Task Search_HiddenDigits_FindsMember(CancellationToken cancellationToken)
+    [Arguments(CompleteWidth, new[] { "Width" })]
+    [Arguments("0.41", new[] { "Width" })]
+    [Arguments("0.40682", new string[0])]
+    public async Task Search_RoundedNumber_FindsVisibleTextAndAllDigits(string searchText, string[] expectedNames, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -187,12 +190,11 @@ internal sealed class DecimalDigitsTests
         var window = await OpenWallAsync(desktop, cancellationToken);
 
         // Act
-        window.Inspector.CurrentStep!.SearchText = "0.40682";
-        await window.WaitAsync(() => window.Members.Count == 1, cancellationToken);
+        window.Inspector.CurrentStep!.SearchText = searchText;
+        ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.Members.Single().Name).IsEqualTo("Width");
-        await Assert.That(ReadRow(window, "Width")).IsEqualTo("0.41");
+        await Assert.That(window.Members.Select(static member => member.Name)).IsEquivalentTo(expectedNames);
     }
 
     [Test]

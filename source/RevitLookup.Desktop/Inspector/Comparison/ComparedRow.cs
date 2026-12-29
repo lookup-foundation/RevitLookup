@@ -22,6 +22,7 @@ using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;
 
@@ -119,6 +120,24 @@ internal sealed partial class ComparedRow : DeclaredRow
     ///     Gets the text with the number of the different values, or an empty text if the row shows <see cref="Shares" />.
     /// </summary>
     public string Summary => Values.IsDifferent && !HasShares ? Distribution.CountText : string.Empty;
+
+    /// <inheritdoc />
+    /// <remarks>The values of the group with the other ones aren't visible.</remarks>
+    protected override IEnumerable<string?> ValueTexts
+    {
+        get
+        {
+            if (!Values.IsDifferent)
+            {
+                return [ValueFormatter.FormatText(Values.Shares[0].Member, _step.DecimalDigitCount)];
+            }
+
+            return HasShares ? FrequentValues.Values.Select(static string? (value) => value.Text) : [Range];
+        }
+    }
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> HiddenTexts => [..base.HiddenTexts, Values.IsDifferent ? null : Values.Shares[0].CompleteText];
 
     /// <summary>
     ///     Gets the chart of the values, or <see langword="null" /> if the objects have one value or most of them have a separate value.
