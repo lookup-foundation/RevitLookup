@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections.ObjectModel;
+using System.Globalization;
 using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements.Members;
@@ -258,6 +259,16 @@ internal sealed class SampleDocument : SampleObject
     }
 
     /// <summary>
+    ///     Finds an element by the text of its ID or by its unique ID.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The element, or <see langword="null" /> if the document has none.</returns>
+    public SampleElement? FindElement(string text)
+    {
+        return long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var id) ? FindElement(id) : _elementsById.Values.FirstOrDefault(element => element.UniqueId == text);
+    }
+
+    /// <summary>
     ///     Returns the document of a link.
     /// </summary>
     /// <param name="link">The element of this document.</param>
@@ -325,13 +336,10 @@ internal sealed class SampleDocument : SampleObject
         {
             element.IsDeleted = false;
             _elementsById.Add(element.Id, element);
-            (element is SampleElementType ? _elementTypes : _elements)[element.Category.Name].Add(element);
-        }
 
-        foreach (var category in elements.Select(static element => element.Category.Name).Distinct())
-        {
-            _elements[category].Sort(static (first, second) => first.Id.CompareTo(second.Id));
-            _elementTypes[category].Sort(static (first, second) => first.Id.CompareTo(second.Id));
+            var categoryElements = (element is SampleElementType ? _elementTypes : _elements)[element.Category.Name];
+            var nextIndex = categoryElements.FindIndex(other => other.Index > element.Index);
+            categoryElements.Insert(nextIndex < 0 ? categoryElements.Count : nextIndex, element);
         }
     }
 

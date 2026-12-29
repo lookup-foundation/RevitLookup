@@ -88,11 +88,12 @@ internal sealed class EmulatedEventsTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var revit = connection.Addin.Revit;
-        var deletedCount = EmulatedEditing.Delete(revit, [revit.Session.Document!.GetElements("Walls")[0]]);
+        var wall = revit.Session.Document!.GetElements("Walls")[0];
+        var deletedCount = EmulatedEditing.Delete(revit, [wall]);
         var events = await SubscribeAsync(connection, [DocumentChanged], cancellationToken);
 
         // Act
-        revit.UndoDeletion();
+        revit.Undo();
         var recordedEvent = await events.ReadAsync(cancellationToken);
         var arguments = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [recordedEvent.ObjectId] }, cancellationToken);
         var members = await connection.ReadAsync(recordedEvent.ObjectId, cancellationToken, "GetAddedElementIds", "GetDeletedElementIds", "Operation");
@@ -100,7 +101,7 @@ internal sealed class EmulatedEventsTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(arguments.Objects.Single().Description).IsEqualTo($"Delete Selection: {deletedCount} added");
+            await Assert.That(arguments.Objects.Single().Description).IsEqualTo($"Delete {wall.Name}: {deletedCount} added");
             await Assert.That(((CollectionValue)members[0].Value!).ItemCount).IsEqualTo(deletedCount);
             await Assert.That(((CollectionValue)members[1].Value!).ItemCount).IsEqualTo(0);
             await Assert.That(members[2].Value!.Text).IsEqualTo("TransactionUndone");

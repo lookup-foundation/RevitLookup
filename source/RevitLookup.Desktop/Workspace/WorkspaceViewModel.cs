@@ -55,6 +55,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         explorer.PathOpened += OnExplorerPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
+        inspector.DeletionStarted += OnInspectorDeletionStarted;
         inspector.Refreshed += OnInspectorRefreshed;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
         inspector.BranchOpened += OnInspectorBranchOpened;
@@ -291,6 +292,25 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     private void OnInspectorNavigated(object? sender, EventArgs eventArgs)
     {
         Explorer.ShowCommand.Execute(Inspector.ObjectPath);
+    }
+
+    private void OnInspectorDeletionStarted(object? sender, Task deletion)
+    {
+        _ = ShowDeletionAsync(deletion);
+    }
+
+    /// <summary>
+    ///     Shows the next objects or the remaining ones after a deletion from the list.
+    /// </summary>
+    private async Task ShowDeletionAsync(Task deletion)
+    {
+        var hasNextRow = await Explorer.SelectNextRowAsync(deletion);
+
+        // The tree finds only a deletion of its selected objects. The items of a collection and a large set require a refresh
+        if (deletion.IsCompletedSuccessfully && !hasNextRow && (!Explorer.IsObservingObjects || Inspector.CurrentStep?.Target.ObjectIds.SequenceEqual(Explorer.ObjectIds) is not true))
+        {
+            Inspector.Refresh();
+        }
     }
 
     private void OnInspectorBranchOpened(object? sender, ObjectGroup group)

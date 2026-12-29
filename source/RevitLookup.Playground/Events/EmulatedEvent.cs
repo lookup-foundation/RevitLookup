@@ -88,18 +88,18 @@ internal sealed class EmulatedEvent(string name)
         {
             Description = transaction switch
             {
-                { DeletedElements.Count: > 0 and var count } => string.Create(CultureInfo.InvariantCulture, $"{transaction.Name}: {count:N0} deleted"),
-                { RestoredElements.Count: > 0 and var count } => string.Create(CultureInfo.InvariantCulture, $"{transaction.Name}: {count:N0} added"),
+                { DeletedElements.Count: > 0 and var deletedCount } => string.Create(CultureInfo.InvariantCulture, $"{transaction.Name}: {deletedCount:N0} deleted"),
+                { AddedElements.Count: > 0 and var addedCount } => string.Create(CultureInfo.InvariantCulture, $"{transaction.Name}: {addedCount:N0} added"),
                 _ => string.Create(CultureInfo.InvariantCulture, $"{transaction.Name}: {transaction.ModifiedElements.Count:N0} modified")
             },
             CalledFrom = transaction.CalledFrom,
             Values = memberName => memberName switch
             {
                 "GetTransactionNames" => transaction.Name,
-                "GetAddedElementIds" => Collection(transaction.RestoredElements),
+                "GetAddedElementIds" => Collection(transaction.AddedElements),
                 "GetModifiedElementIds" => Collection(transaction.ModifiedElements),
                 "GetDeletedElementIds" => Collection(transaction.DeletedElements.Select(static element => new SampleObject("Autodesk.Revit.DB.ElementId", element.Key)).ToArray()),
-                "Operation" => Enumeration(transaction.RestoredElements.Count > 0 ? "TransactionUndone" : "TransactionCommitted"),
+                "Operation" => Enumeration(transaction.IsUndone ? "TransactionUndone" : "TransactionCommitted"),
                 "GetDocument" => document is null ? NullObject : document,
                 _ => null
             }

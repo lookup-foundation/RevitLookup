@@ -12,9 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
+using RevitLookup.Desktop.Inspector.Comparison.Table;
+using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Members;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;
@@ -30,9 +36,11 @@ internal sealed partial class ComparedRow : DeclaredRow
     /// </summary>
     public const int VisibleShareCount = 4;
 
+
     private readonly ComparisonStep _step;
     private Distribution? _distribution;
     private FrequentValues? _frequentValues;
+    private Dictionary<int, string>? _originalTexts = [];
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ComparedRow" /> class.
@@ -60,9 +68,36 @@ internal sealed partial class ComparedRow : DeclaredRow
     public Distribution Distribution => _distribution ??= new Distribution(Values, _step.DecimalDigitCount);
 
     /// <summary>
-    ///     Gets the value of all objects, or <see langword="null" /> if they have different values.
+    ///     Gets the field that changes the values of the objects, or <see langword="null" />.
     /// </summary>
-    public MemberContent? CommonValue => Values.IsDifferent ? null : new MemberContent(Values.Shares[0].Member, OpenCommand, _step.DecimalDigitCount);
+    /// <remarks>The table shows the field in the cell of <see cref="ObjectTable.EditedRow" />.</remarks>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CommonValue), nameof(HasCommonValue), nameof(CanEdit))]
+    public partial ValueEditor? Editor { get; private set; }
+
+    /// <summary>
+    ///     Gets the value of all objects or the field that changes it, or <see langword="null" /> if the objects have different values.
+    /// </summary>
+    public MemberContent? CommonValue => HasCommonValue ? new MemberContent(Values.Shares[0].Member, OpenCommand, _step.DecimalDigitCount) { Editor = Editor } : null;
+
+    /// <summary>
+    ///     Gets a value indicating whether the row shows <see cref="CommonValue" /> in place of the different values.
+    /// </summary>
+    public bool HasCommonValue => !Values.IsDifferent || Editor is not null;
+
+    /// <inheritdoc />
+    /// <remarks>Revit rejects the change if the member is read-only for one of the objects.</remarks>
+    public override bool CanEdit => Editor is null && Values.Shares.Any(static share => share.Member.HasEditedText);
+
+    /// <inheritdoc />
+    /// <remarks>In the table, the command acts on the selected objects.</remarks>
+    public override bool CanRestore => _step.FindOriginalTexts(this).Count > 0;
+
+    /// <summary>
+    ///     Gets the texts that write the values before the first change in the window, with the index of each object.
+    /// </summary>
+    /// <value><see langword="null" /> if the window has only a part of a changed text.</value>
+    public IReadOnlyDictionary<int, string>? OriginalTexts => _originalTexts;
 
     /// <summary>
     ///     Gets a value indicating whether each object has another value.
@@ -129,6 +164,49 @@ internal sealed partial class ComparedRow : DeclaredRow
     }
 
     /// <summary>
+    ///     Shows the values after a change.
+    /// </summary>
+    /// <param name="values">The values of the objects.</param>
+    /// <param name="previousMembers">The member with its previous value for the index of each changed object.</param>
+    public void ShowChange(ComparedMember values, IReadOnlyDictionary<int, InspectedMember?> previousMembers)
+    {
+        foreach (var (objectIndex, member) in previousMembers)
+        {
+            if (member is not { EditedText: { } text, Value: not TextValue { IsCut: true } })
+            {
+                _originalTexts = null;
+                break;
+            }
+
+            _originalTexts?.TryAdd(objectIndex, text);
+        }
+
+        Show(values);
+    }
+
+    /// <summary>
+    ///     Shows the field in place of the values until a person completes the change.
+    /// </summary>
+    /// <param name="editor">The field.</param>
+    public void Show(ValueEditor editor)
+    {
+        Editor = editor;
+        editor.Closed += (_, _) => Editor = null;
+    }
+
+    /// <inheritdoc />
+    public override Task EditAsync()
+    {
+        return _step.EditAsync(this);
+    }
+
+    /// <inheritdoc />
+    public override Task RestoreAsync()
+    {
+        return _step.RestoreAsync(this);
+    }
+
+    /// <summary>
     ///     Shows the values again after a change of their number or of the settings.
     /// </summary>
     public void Update()
@@ -138,6 +216,8 @@ internal sealed partial class ComparedRow : DeclaredRow
         OnPropertyChanged(nameof(Values));
         OnPropertyChanged(nameof(Distribution));
         OnPropertyChanged(nameof(CommonValue));
+        OnPropertyChanged(nameof(HasCommonValue));
+        OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(Shares));
         OnPropertyChanged(nameof(Range));
         OnPropertyChanged(nameof(Summary));

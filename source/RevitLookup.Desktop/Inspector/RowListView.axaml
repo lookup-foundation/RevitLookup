@@ -50,6 +50,15 @@
                 </ContentControl>
                 <Button
                     Classes="subtle icon"
+                    AutomationProperties.Name="Edit"
+                    Command="{Binding $parent[inspector:RowListView].Inspector.EditValueCommand}"
+                    CommandParameter="{Binding}"
+                    IsVisible="{Binding CanEdit}"
+                    ToolTip.Tip="Edit (F2)">
+                    <ui:SymbolIcon Symbol="Edit" />
+                </Button>
+                <Button
+                    Classes="subtle icon"
                     AutomationProperties.Name="Pin"
                     Command="{Binding TogglePinCommand}"
                     ToolTip.Tip="Pin or unpin for each object">
@@ -64,7 +73,18 @@
 
     <UserControl.Styles>
         <Style Selector="ListBox.rows ListBoxItem">
+            <Setter Property="MinHeight" Value="32" />
             <Setter Property="Height" Value="32" />
+        </Style>
+        <!-- The field shows the reason of a rejected change under the text -->
+        <Style Selector="ListBox.rows ListBoxItem.edited">
+            <Setter Property="Height" Value="NaN" />
+        </Style>
+        <Style Selector="ListBox.rows ListBoxItem.edited ContentControl.value">
+            <Setter Property="ClipToBounds" Value="False" />
+        </Style>
+        <Style Selector="ListBox.rows ListBoxItem.edited ContentControl.actions">
+            <Setter Property="MaxHeight" Value="28" />
         </Style>
 
         <Style Selector="TextBlock.muted">
@@ -85,6 +105,13 @@
         <Style Selector="ListBoxItem:pointerover ContentControl.actions, ListBoxItem:selected ContentControl.actions">
             <Setter Property="ContentTemplate" Value="{StaticResource MemberActions}" />
         </Style>
+
+        <!-- In a wider list, the value has 58 pixels or more beside its previous value and two buttons, and the text "2750 mm" requires 58 pixels -->
+        <ContainerQuery Name="Rows" Query="max-width:478">
+            <Style Selector="ListBoxItem:pointerover ui|Badge.previous, ListBoxItem:selected ui|Badge.previous">
+                <Setter Property="MaxWidth" Value="0" />
+            </Style>
+        </ContainerQuery>
 
         <Style Selector="Button.name:pointerover TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
@@ -158,6 +185,7 @@
                 <Panel Grid.Column="2">
                     <ui:Skeleton Width="{Binding Name, Converter={x:Static values:ContentConverters.PendingWidth}}" IsVisible="{Binding IsPending}" />
                     <ContentControl
+                        Classes="value"
                         HorizontalContentAlignment="Stretch"
                         VerticalContentAlignment="Center"
                         Content="{Binding Content, Converter={x:Static values:ContentConverters.Member}}"
@@ -168,6 +196,7 @@
                     Margin="8,0,0,0"
                     Orientation="Horizontal">
                     <ui:Badge
+                        Classes="previous"
                         Padding="6,2"
                         VerticalAlignment="Center"
                         Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
@@ -198,12 +227,13 @@
                     TextTrimming="CharacterEllipsis"
                     ToolTip.Tip="{Binding Signature}" />
                 <ContentControl
+                    Classes="value"
                     Grid.Column="2"
                     HorizontalContentAlignment="Stretch"
                     VerticalContentAlignment="Center"
                     Content="{Binding CommonValue, Converter={x:Static values:ContentConverters.Member}}"
-                    IsVisible="{Binding !Values.IsDifferent}" />
-                <shares:SharesView Grid.Column="2" IsVisible="{Binding Values.IsDifferent}" />
+                    IsVisible="{Binding HasCommonValue}" />
+                <shares:SharesView Grid.Column="2" IsVisible="{Binding !HasCommonValue}" />
                 <ContentControl
                     Classes="actions"
                     Grid.Column="3"
@@ -265,6 +295,8 @@
             Classes="rows"
             Padding="8,4"
             AutomationProperties.Name="Members"
+            Container.Name="Rows"
+            Container.Sizing="Width"
             Focusable="True"
             SelectionMode="Multiple"
             ContextRequested="OnListContextRequested"

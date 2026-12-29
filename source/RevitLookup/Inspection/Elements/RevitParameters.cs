@@ -16,16 +16,21 @@ using System.Collections;
 using System.Globalization;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
 
 namespace RevitLookup.Inspection.Elements;
 
 /// <summary>
-///     Finds the parameters of elements and converts them to the contract.
+///     Finds the parameters of elements, converts them to the contract, and assigns their values.
 /// </summary>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
 internal static class RevitParameters
 {
+    // The names of SpecTypeId.Boolean.YesNo. The text of the value has the language of Revit.
+    private const string Yes = "Yes";
+    private const string No = "No";
+
     /// <summary>
     ///     Returns the parameters of an element.
     /// </summary>
@@ -174,6 +179,7 @@ internal static class RevitParameters
             DeclaringType = element.GetType().ToString(),
             ReturnType = GetValueType(parameter.StorageType).ToString(),
             CanWrite = !parameter.IsReadOnly,
+            Options = IsYesNo(definition) ? [Yes, No] : null,
             State = MemberState.Pending
         };
     }
@@ -195,12 +201,80 @@ internal static class RevitParameters
         {
             StorageType.String => parameter.AsString() ?? (object)CreateNull(NullShape.Text),
             StorageType.Double => converter.Convert(parameter.AsDouble(), parameter.Definition) ?? (object)parameter.AsDouble(),
-            // The text of a list or of a check box isn't a number
+            StorageType.Integer when IsYesNo(parameter.Definition) => CreateYesNo(parameter),
+            // The text of a list isn't a number
             StorageType.Integer when parameter.AsValueString() is { Length: > 0 } text && !double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) => new EnumValue { Name = text, Text = text },
             StorageType.Integer => parameter.AsInteger(),
             StorageType.ElementId => parameter.AsElementId(),
             _ => CreateNull(NullShape.Object)
         };
+    }
+
+    /// <summary>
+    ///     Assigns a new value to a parameter in the open transaction.
+    /// </summary>
+    /// <param name="parameter">The parameter of an element.</param>
+    /// <param name="text">The text of the value: a number in the units of the project, <c>Yes</c> or <c>No</c>, the ID of an element, or the text itself.</param>
+    /// <param name="reason">When this method returns, contains the message of Revit if the text isn't a number with a unit.</param>
+    /// <returns><see langword="true" /> if the parameter has the new value; otherwise, <see langword="false" />.</returns>
+    public static bool TryWrite(Parameter parameter, string text, out string? reason)
+    {
+        reason = null;
+
+        return parameter.StorageType switch
+        {
+            StorageType.String => parameter.Set(text),
+            StorageType.Double => TryWriteNumber(parameter, text, out reason),
+            StorageType.Integer when IsYesNo(parameter.Definition) && text is Yes or No => parameter.Set(text == Yes ? 1 : 0),
+            StorageType.Integer when int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) => parameter.Set(number),
+            StorageType.Integer => parameter.SetValueString(text),
+            StorageType.ElementId => long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) && value.ToElementId() is { } elementId && parameter.Set(elementId),
+            _ => false
+        };
+    }
+
+    private static bool TryWriteNumber(Parameter parameter, string text, out string? reason)
+    {
+        reason = null;
+
+        if (RevitValues.GetMeasurableSpec(parameter.Definition) is not { } specTypeId)
+        {
+            return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && parameter.Set(number);
+        }
+
+        var units = parameter.Element.Document.GetUnits();
+
+        // The values of the contract have a decimal point also in a project with a decimal comma
+        if (units.DecimalSymbol is DecimalSymbol.Comma && !text.Contains(','))
+        {
+            units.DigitGroupingSymbol = DigitGroupingSymbol.Comma;
+            units.DecimalSymbol = DecimalSymbol.Dot;
+        }
+
+        if (UnitFormatUtils.TryParse(units, specTypeId, text, out var value, out var message))
+        {
+            return parameter.Set(value);
+        }
+
+        reason = string.IsNullOrEmpty(message) ? null : message;
+
+        return false;
+    }
+
+    private static EnumValue CreateYesNo(Parameter parameter)
+    {
+        var name = parameter.AsInteger() == 0 ? No : Yes;
+
+        return new EnumValue { Name = name, Text = parameter.AsValueString() is { Length: > 0 } text ? text : name };
+    }
+
+    private static bool IsYesNo(Definition definition)
+    {
+#if REVIT2022_OR_GREATER
+        return definition.GetDataType() == SpecTypeId.Boolean.YesNo;
+#else
+        return definition.ParameterType is ParameterType.YesNo;
+#endif
     }
 
     private static IEnumerable<Parameter> GetItems(object collection)

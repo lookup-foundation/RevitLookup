@@ -27,6 +27,11 @@ internal sealed record ModelTransaction
     public required string Name { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the added elements.
+    /// </summary>
+    public IReadOnlyCollection<SampleElement> AddedElements { get; init; } = [];
+
+    /// <summary>
     ///     Gets or initializes the changed elements.
     /// </summary>
     public IReadOnlyCollection<SampleElement> ModifiedElements { get; init; } = [];
@@ -37,12 +42,17 @@ internal sealed record ModelTransaction
     public IReadOnlyCollection<SampleElement> DeletedElements { get; init; } = [];
 
     /// <summary>
-    ///     Gets or initializes the elements that Revit returned to the document after an undo.
-    /// </summary>
-    public IReadOnlyCollection<SampleElement> RestoredElements { get; init; } = [];
-
-    /// <summary>
     ///     Gets or initializes the method of the add-in that changed the document, or <see langword="null" /> for a command of Revit.
     /// </summary>
     public string? CalledFrom { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the function that restores the document, or <see langword="null" /> if a person can't undo the change.
+    /// </summary>
+    public Action? Undo { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether a person undid the change.
+    /// </summary>
+    public bool IsUndone { get; init; }
 }

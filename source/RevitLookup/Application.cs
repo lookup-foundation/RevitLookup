@@ -26,6 +26,7 @@ using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop;
+using RevitLookup.Editing;
 using RevitLookup.Events;
 using RevitLookup.Geometry;
 using RevitLookup.Geometry.Rendering;
@@ -134,6 +135,7 @@ public sealed class Application : ExternalApplication
                 Search = new RevitSearch<Document>(objects, elements),
                 Selection = new RevitSelection<Document>(objects, selection),
                 Geometry = geometry,
+                Editing = new RevitEditing<Document>(objects, TimeProvider.System),
                 Events = new RevitEvents<Document>(objects, _eventSenders, callFinder, TimeProvider.System),
                 Tools = tools,
                 Updates = updates,

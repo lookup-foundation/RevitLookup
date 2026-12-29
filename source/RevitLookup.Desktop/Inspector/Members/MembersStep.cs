@@ -16,11 +16,13 @@ using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Details;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Sessions;
@@ -55,6 +57,7 @@ internal sealed partial class MembersStep : InspectorStep
     private readonly UpdateThrottle _summaryUpdates;
     private readonly TimeProvider _timeProvider;
     private CancellationTokenSource _commands = new();
+    private bool _isDisposed;
     private bool _isPreparingHiddenRows;
     private IReadOnlyList<MemberRow> _members = [];
     private InspectedMember? _requestedMember;
@@ -425,25 +428,51 @@ internal sealed partial class MembersStep : InspectorStep
     }
 
     /// <summary>
-    ///     Evaluates a member without arguments.
+    ///     Moves the focus to the first argument of a member.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    public void RequestArguments(MemberRow member)
+    {
+        if (State is not StepState.Replaced)
+        {
+            SelectedRow = member;
+            RequestDetails();
+            member.Call!.RequestArguments();
+        }
+    }
+
+    /// <summary>
+    ///     Evaluates a member with the arguments of a person.
     /// </summary>
     /// <param name="member">The member.</param>
     /// <param name="isInTransaction"><see langword="true" /> to evaluate the member in a transaction; otherwise, <see langword="false" />.</param>
     /// <returns>A task that represents the asynchronous evaluation.</returns>
+    /// <remarks>Revit selects the overload by the arguments. The row of this overload shows the result.</remarks>
     public async Task EvaluateAsync(MemberRow member, bool isInTransaction)
     {
-        if (State is StepState.Replaced)
+        if (State is StepState.Replaced || member.IsPending)
         {
             return;
         }
+
+        string[] arguments = member.HasArguments ? [..member.Call!.Arguments.Select(argument => argument.Argument)] : [];
 
         var cancellationToken = _commands.Token;
         Release(member.ShowEvaluation());
 
         try
         {
-            Release(member.Show(await _objectReader.EvaluateAsync(_objectId, member.Member.Name, isInTransaction, cancellationToken)));
+            var evaluatedMember = await _objectReader.EvaluateAsync(_objectId, member.Member.Name, arguments, isInTransaction, cancellationToken);
+            var overload = evaluatedMember.Key == member.Key ? member : _members.FirstOrDefault(other => other.HasArguments && other.Key == evaluatedMember.Key) ?? member;
+
+            Release(overload.ShowEvaluated(evaluatedMember));
             UpdateSummary();
+
+            if (overload != member)
+            {
+                member.Skip();
+                ShowOverload(member, overload);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -454,6 +483,60 @@ internal sealed partial class MembersStep : InspectorStep
             member.Skip();
             Fail(exception);
         }
+    }
+
+    /// <summary>
+    ///     Shows the field that changes the value of a member.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>The field receives the complete text of the value.</remarks>
+    public async Task EditAsync(MemberRow member)
+    {
+        if (State is StepState.Replaced || !member.CanEdit)
+        {
+            return;
+        }
+
+        SelectedRow = member;
+        var cancellationToken = _commands.Token;
+
+        try
+        {
+            var text = member.HasCutText ? await member.ReadTextAsync(cancellationToken) : member.Member.EditedText;
+
+            if (member.CanEdit)
+            {
+                member.Show(CreateEditor(member.Member, text, member.Text, (newText, token) => WriteAsync(member, newText, text, token)));
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    /// <summary>
+    ///     Writes a new value of a member to the model.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <param name="text">The text of the new value.</param>
+    /// <param name="previousText">The text that writes the previous value again, or <see langword="null" /> if the value has no such text.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous writing.</returns>
+    /// <remarks>The opening of another object doesn't cancel the writing.</remarks>
+    public async Task WriteAsync(MemberRow member, string text, string? previousText, CancellationToken cancellationToken)
+    {
+        var change = new MemberChange { ObjectId = _objectId, MemberPath = member.Path, Value = member.Member.AddUnit(text, _generalSettings.Current.UnitSystem) };
+        var changedMember = (await _objectReader.WriteAsync([change], cancellationToken))[0].Members[0];
+
+        if (_isDisposed)
+        {
+            Release(changedMember.Value?.ObjectId);
+            return;
+        }
+
+        Release(member.ShowChange(changedMember, previousText));
+        UpdateSummary();
     }
 
     /// <summary>
@@ -469,6 +552,7 @@ internal sealed partial class MembersStep : InspectorStep
     public override void Dispose()
     {
         base.Dispose();
+        _isDisposed = true;
         _summaryUpdates.Stop();
         _commands.Cancel();
         _commands.Dispose();
@@ -634,6 +718,16 @@ internal sealed partial class MembersStep : InspectorStep
         CompleteLoading();
         Arrange();
         FindRequestedMember();
+    }
+
+    private void ShowOverload(MemberRow member, MemberRow overload)
+    {
+        overload.Call!.CopyFrom(member.Call!);
+
+        if (SelectedRow == member)
+        {
+            Find(overload);
+        }
     }
 
     private void FindRequestedMember()

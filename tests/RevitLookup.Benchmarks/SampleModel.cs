@@ -217,5 +217,16 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public bool IsTransactionRequired(Exception exception) => false;
 
     /// <inheritdoc />
-    public void RunInTransaction(SampleDocument document, string name, Func<bool> call) => call.Invoke();
+    public IReadOnlyList<string> RunInTransaction(SampleDocument document, string name, Func<bool> call)
+    {
+        call.Invoke();
+
+        return [];
+    }
+
+    /// <inheritdoc />
+    public bool TryWriteParameter(object parameter, string text, out string? reason) => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    public int DeleteElements(SampleDocument document, IReadOnlyCollection<long> elementIds) => throw new NotSupportedException();
 }

@@ -108,6 +108,19 @@ internal sealed class SampleParameter(SampleElement element, string name, string
     }
 
     /// <summary>
+    ///     Replaces the value.
+    /// </summary>
+    /// <param name="value">The new value.</param>
+    /// <returns>The function that restores the previous value.</returns>
+    public Action Write(SampleValue value)
+    {
+        var previousValue = Value;
+        Value = value;
+
+        return () => Value = previousValue;
+    }
+
+    /// <summary>
     ///     Converts the text of a person to a value of the parameter.
     /// </summary>
     /// <param name="text">The text in the units of the project.</param>
@@ -118,6 +131,7 @@ internal sealed class SampleParameter(SampleElement element, string name, string
         value = Value is SampleQuantity { Kind: var kind } ? element.Document.Units.TryParse(text, kind, out var quantity) ? quantity.Value : null
             : Options is not null ? Options.Contains(text) ? Enumeration(text) : null
             : storageType == "Autodesk.Revit.DB.ElementId" ? FindElement(text) is { } found ? found : null
+            : storageType is "System.Int32" or "System.Double" ? double.TryParse(text, storageType == "System.Int32" ? NumberStyles.Integer : NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null
             : text;
 
         return value is not null;

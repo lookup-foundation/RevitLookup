@@ -35,11 +35,8 @@ internal static class DoorRenumbering
 
     private static ModelTransaction Renumber(IReadOnlyList<SampleElement> doors)
     {
-        foreach (var (index, door) in doors.Index())
-        {
-            door.Parameters.First(static parameter => parameter.Name == "Mark").Value = $"{index + 101}";
-        }
+        var restorations = doors.Select(static (door, index) => door.Parameters.First(static parameter => parameter.Name == SampleParameter.MarkName).Write($"{index + 101}")).ToArray();
 
-        return new ModelTransaction { Name = "Renumber doors", ModifiedElements = doors, CalledFrom = "DoorTools.RenumberCommand.Execute" };
+        return new ModelTransaction { Name = "Renumber doors", ModifiedElements = doors, CalledFrom = "DoorTools.RenumberCommand.Execute", Undo = () => Array.ForEach(restorations, static restore => restore.Invoke()) };
     }
 }

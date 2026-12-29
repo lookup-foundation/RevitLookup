@@ -21,6 +21,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
+using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Menus;
@@ -55,12 +56,12 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
             row switch
             {
                 MemberRow member => CreateMemberItems(member),
-                ComparedRow { CanOpen: true } member => CreateOpenItems("Open Value", () => member.OpenCommand.Execute(null), member.OpenInNewWindow),
+                ComparedRow member => [..member.CanOpen ? CreateOpenItems("Open Value", () => member.OpenCommand.Execute(null), member.OpenInNewWindow) : [], ..CreateEditItems(member, member.CanEdit)],
                 _ when step is ComparisonStep { Layout: ComparisonLayout.Table } table => CreateTableItems(table, row as ItemRow),
                 ItemRow { CanOpen: true } item => CreateOpenItems("Open Value", () => item.OpenCommand.Execute(null), item.OpenInNewWindow),
                 _ => []
             },
-            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => inspector.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => inspector.SelectInRevitCommand.Execute(null), () => inspector.ShowInRevitCommand.Execute(null)),
+            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => inspector.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => inspector.SelectInRevitCommand.Execute(null), () => inspector.ShowInRevitCommand.Execute(null), () => inspector.DeleteCommand.Execute(null)),
             [
                 ..row is DeclaredRow pinnedMember ? [CommandMenu.CreateItem(pinnedMember.IsPinned ? "Unpin" : "Pin to Top", gesture: null, () => pinnedMember.TogglePinCommand.Execute(null), pinnedMember.IsPinned ? Symbol.PinOff : Symbol.Pin)] : Array.Empty<Control>(),
                 CommandMenu.CreateItem("Refresh", new KeyGesture(Key.F5), () => inspector.RefreshCommand.Execute(null), Symbol.ArrowClockwise)
@@ -90,6 +91,11 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
             items.AddRange(CreateOpenItems("Open Object", () => row.OpenCommand.Execute(null), row.OpenInNewWindow));
         }
 
+        if (Cell is not null)
+        {
+            items.AddRange(CreateEditItems(Cell.Member, value is { Member.HasEditedText: true }));
+        }
+
         if (value is not null && Cell!.Member.Values.IsDifferent)
         {
             items.Add(CommandMenu.CreateItem("Keep Only This Value", gesture: null, () => table.FilterByValue(Cell.Member, value)));
@@ -98,7 +104,7 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
         return items;
     }
 
-    private static IReadOnlyList<Control> CreateMemberItems(MemberRow member)
+    private IReadOnlyList<Control> CreateMemberItems(MemberRow member)
     {
         var items = new List<Control>();
 
@@ -114,7 +120,8 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
 
         if (member.CanRepeat)
         {
-            items.Add(CommandMenu.CreateItem(member.CanEvaluate ? "Evaluate" : "Evaluate Again", new KeyGesture(member.CanEvaluate ? Key.Enter : Key.F8), () => member.EvaluateCommand.Execute(null), Symbol.Play));
+            var isEvaluated = member is { CanEvaluate: false, RequiresArguments: false };
+            items.Add(CommandMenu.CreateItem(isEvaluated ? "Evaluate Again" : "Evaluate", new KeyGesture(isEvaluated ? Key.F8 : Key.Enter), () => member.EvaluateCommand.Execute(null), Symbol.Play));
         }
 
         if (member is { CanRepeat: true, Declaration.Kind: MemberKind.Method } or { CanRepeat: true, Member.State: MemberState.Failed })
@@ -122,7 +129,22 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
             items.Add(CommandMenu.CreateItem("Evaluate in a Transaction", new KeyGesture(Key.F8, KeyModifiers.Alt), member.EvaluateInTransaction));
         }
 
+        items.AddRange(CreateEditItems(member, member.CanEdit));
+
         return items;
+    }
+
+    private IEnumerable<Control> CreateEditItems(DeclaredRow member, bool canEdit)
+    {
+        if (canEdit)
+        {
+            yield return CommandMenu.CreateItem("Edit", new KeyGesture(Key.F2), () => inspector.EditValueCommand.Execute(member), Symbol.Edit);
+        }
+
+        if (member.CanRestore)
+        {
+            yield return CommandMenu.CreateItem("Restore Value", gesture: null, () => inspector.RestoreValueCommand.Execute(member));
+        }
     }
 
     private static IReadOnlyList<Control> CreateOpenItems(string header, Action open, Action openInNewWindow)

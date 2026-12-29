@@ -79,7 +79,7 @@ internal sealed class OpenedParametersTests
         EmulatedEditing.Delete(desktop.Addin.Revit, [desktop.Walls[0]]);
         step.Refresh();
         await window.WaitAsync(() => step.Failure is not null, cancellationToken);
-        desktop.Addin.Revit.UndoDeletion();
+        desktop.Addin.Revit.Undo();
         step.Refresh();
         await window.WaitAsync(() => step is { Failure: null, IsLoading: false }, cancellationToken);
 

@@ -105,11 +105,11 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     public partial IReadOnlyList<SampleElement> SelectedElements { get; private set; } = [];
 
     /// <summary>
-    ///     Gets a value indicating whether Revit can return deleted elements to the document.
+    ///     Gets a value indicating whether a person can undo the last change of the document.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(UndoDeletionCommand))]
-    public partial bool CanUndoDeletion { get; private set; }
+    [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
+    public partial bool CanUndo { get; private set; }
 
     /// <summary>
     ///     Gets the kind of the object that the window asks a person to pick, or <see langword="null" /> if no pick is active.
@@ -222,16 +222,16 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         Commit(() => EmulatedEditing.Delete(_addin.Revit, _addin.Selection.SelectedElements));
     }
 
-    [RelayCommand(CanExecute = nameof(CanUndoDeletion))]
-    private void UndoDeletion()
-    {
-        _addin.Revit.UndoDeletion();
-    }
-
     [RelayCommand(CanExecute = nameof(HasDoors))]
     private void RenumberDoors()
     {
         Commit(() => DoorRenumbering.Run(_addin.Revit));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo()
+    {
+        _addin.Revit.Undo();
     }
 
     [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
@@ -338,8 +338,8 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         IsDocumentOpen = _addin.Revit.IsDocumentOpen;
         IsNewProjectOpen = _addin.Revit.IsNewProjectOpen;
         HasDoors = _addin.Revit is { IsDocumentOpen: true, ModelSize: not ModelSize.Empty };
+        CanUndo = _addin.Revit.CanUndo;
         SelectedElements = _addin.Selection.SelectedElements;
-        CanUndoDeletion = _addin.Revit.CanUndoDeletion;
         ActivePickKind = _addin.Selection.ActivePickKind;
     }
 }

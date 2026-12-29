@@ -443,16 +443,16 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     {
         // Arrange
         var document = ViewModel.Document;
-        var canUndoBeforeDeletion = document.UndoDeletionCommand.CanExecute(null);
+        var canUndoBeforeDeletion = document.UndoCommand.CanExecute(null);
         document.SelectNextElementCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
         var elementId = document.SelectedElements.Single().Id;
         document.DeleteSelectionCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        var canUndoAfterDeletion = document.UndoDeletionCommand.CanExecute(null);
+        var canUndoAfterDeletion = document.UndoCommand.CanExecute(null);
 
         // Act
-        document.UndoDeletionCommand.Execute(null);
+        document.UndoCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
         // Assert
@@ -460,7 +460,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         {
             await Assert.That(canUndoBeforeDeletion).IsFalse();
             await Assert.That(canUndoAfterDeletion).IsTrue();
-            await Assert.That(document.UndoDeletionCommand.CanExecute(null)).IsFalse();
+            await Assert.That(document.UndoCommand.CanExecute(null)).IsFalse();
             await Assert.That(Session.Addin.Revit.Session.Document!.FindElement(elementId)).IsNotNull();
         }
     }

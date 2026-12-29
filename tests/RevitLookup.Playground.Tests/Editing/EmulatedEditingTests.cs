@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Playground.Editing;
+using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Editing;
@@ -134,7 +135,7 @@ internal sealed class EmulatedEditingTests
     }
 
     [Test]
-    public async Task UndoDeletion_DeletedWalls_ReturnsEachDeletionToItsPlace(CancellationToken cancellationToken)
+    public async Task Undo_DeletedWalls_ReturnsEachDeletionToItsPlace(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
@@ -144,11 +145,13 @@ internal sealed class EmulatedEditingTests
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
         EmulatedEditing.Delete(revit, [document.GetElements("Walls")[0]]);
+        var transactions = new List<ModelTransaction>();
+        revit.TransactionCommitted += (_, transaction) => transactions.Add(transaction);
 
         // Act
-        revit.UndoDeletion();
+        revit.Undo();
         var isRestoredAfterFirstUndo = document.FindElement(long.Parse(Wall, CultureInfo.InvariantCulture)) is not null;
-        revit.UndoDeletion();
+        revit.Undo();
         var description = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
 
         // Assert
@@ -157,25 +160,27 @@ internal sealed class EmulatedEditingTests
             await Assert.That(isRestoredAfterFirstUndo).IsFalse().Because("the first undo returns the wall of the last deletion");
             await Assert.That(document.Elements).IsEquivalentTo(elements, CollectionOrdering.Matching);
             await Assert.That(description.Objects.Single().Name).IsEqualTo(wall.Name);
-            await Assert.That(revit.CanUndoDeletion).IsFalse();
+            await Assert.That(transactions.Select(static transaction => transaction.IsUndone)).IsEquivalentTo([true, true]);
+            await Assert.That(transactions[1].Name).IsEqualTo($"Delete {wall.Name}");
+            await Assert.That(revit.CanUndo).IsFalse();
         }
     }
 
     [Test]
-    public async Task CanUndoDeletion_ClosedDocument_IsFalse(CancellationToken cancellationToken)
+    public async Task CanUndo_ClosedDocument_IsFalse(CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var revit = connection.Addin.Revit;
         EmulatedEditing.Delete(revit, [revit.Session.Document!.GetElements("Walls")[0]]);
-        var canUndoBeforeClosing = revit.CanUndoDeletion;
+        var canUndoBeforeClosing = revit.CanUndo;
 
         // Act
         revit.IsDocumentOpen = false;
 
         // Assert
         await Assert.That(canUndoBeforeClosing).IsTrue();
-        await Assert.That(revit.CanUndoDeletion).IsFalse();
+        await Assert.That(revit.CanUndo).IsFalse();
     }
 
     [Test]
@@ -206,5 +211,70 @@ internal sealed class EmulatedEditingTests
 
         // Assert
         await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(new TextValue { Text = new string('a', 80), Length = 2000 });
+    }
+
+    [Test]
+    [Arguments("3000", 3000)]
+    [Arguments("3000 mm", 3000)]
+    [Arguments("10'", 3048)]
+    public async Task Write_LengthWithUnit_ConvertsToUnitOfProject(string text, double expectedMillimeters, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var result = await WriteAsync(connection, wall.ObjectId, "Parameters[\"Unconnected Height\"]", text, cancellationToken);
+
+        // Assert
+        await Assert.That(((QuantityValue)result.Objects[0].Members[0].Value!).Value).IsEqualTo(expectedMillimeters).Within(0.001);
+    }
+
+    [Test]
+    public async Task Write_ObjectsOfTwoDocuments_ChangesNothing(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.IsNewProjectOpen = true;
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var element = connection.Addin.Revit.Session.NewProject!.Elements.First();
+        var otherElement = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = $"{element.Id}", DocumentId = element.Document.Id }, cancellationToken);
+        var request = new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Pinned", Value = "true" }, new MemberChange { ObjectId = otherElement.ObjectId, MemberPath = "Pinned", Value = "true" }], MaxItemCount = 3, MaxTextLength = 1000 };
+
+        // Act
+        var writeError = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.WriteAsync(request, cancellationToken));
+        var deletionError = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId, otherElement.ObjectId] }, cancellationToken));
+
+        // Assert
+        await Assert.That(((RevitRejectedError)writeError).Messages).IsEquivalentTo(["The objects belong to different documents. Change the objects of one document at a time."]);
+        await Assert.That(((RevitRejectedError)deletionError).Messages).IsEquivalentTo(((RevitRejectedError)writeError).Messages);
+        await Assert.That(connection.Addin.Revit.CanUndo).IsFalse();
+    }
+
+    [Test]
+    public async Task Undo_ChangedDoors_RestoresPreviousValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var doors = connection.Addin.Revit.Session.Document!.GetElements("Doors").Take(10).ToArray();
+        var objects = new List<string>();
+        foreach (var door in doors)
+        {
+            objects.Add((await connection.OpenAsync($"{door.Id}", cancellationToken)).ObjectId);
+        }
+
+        // Act
+        await connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [..objects.Select(static objectId => new MemberChange { ObjectId = objectId, MemberPath = "Parameters[\"Mark\"]", Value = "D" })], MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
+        var changedMarks = doors.Select(static door => door.Mark).Distinct().ToArray();
+        connection.Addin.Revit.Undo();
+
+        // Assert
+        await Assert.That(changedMarks.Single()).IsEqualTo("D");
+        await Assert.That(doors.Select(static door => door.Mark)).IsEquivalentTo(doors.Select(static door => door.OriginalMark), CollectionOrdering.Matching);
+    }
+
+    private static Task<WriteMembersResult> WriteAsync(EmulatedConnection connection, string objectId, string path, string value, CancellationToken cancellationToken)
+    {
+        return connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = objectId, MemberPath = path, Value = value }], MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
     }
 }

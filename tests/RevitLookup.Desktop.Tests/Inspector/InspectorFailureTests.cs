@@ -65,12 +65,12 @@ internal sealed class InspectorFailureTests
     public async Task TryAgain_DeletedElement_ShowsMembersAfterUndo(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var wall = desktop.Walls[0];
         var window = await OpenDeletedElementAsync(desktop, wall, cancellationToken);
 
         // Act
-        desktop.Addin.Revit.UndoDeletion();
+        desktop.Addin.Revit.Undo();
         ClickTryAgain(window);
         await window.WaitForMembersAsync(cancellationToken);
 
@@ -84,13 +84,11 @@ internal sealed class InspectorFailureTests
     public async Task RefreshTree_UndoneDeletion_ShowsMembersInList(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await OpenDeletedElementAsync(desktop, desktop.Walls[0], cancellationToken);
-        window.Explorer.RefreshCommand.Execute(null);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count == 0 && window.Explorer.Tree.SelectedRows.Count == 0, cancellationToken);
 
         // Act
-        desktop.Addin.Revit.UndoDeletion();
+        desktop.Addin.Revit.Undo();
         window.Explorer.RefreshCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is null && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
@@ -136,7 +134,7 @@ internal sealed class InspectorFailureTests
         var timeProvider = new FakeTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await OpenDeletedElementAsync(desktop, desktop.Walls[0], cancellationToken);
-        desktop.Addin.Revit.UndoDeletion();
+        desktop.Addin.Revit.Undo();
         desktop.Addin.Revit.IsDialogOpen = true;
 
         // Act
@@ -238,14 +236,17 @@ internal sealed class InspectorFailureTests
         }
     }
 
+    /// <summary>
+    ///     Opens an element and waits until the window shows its deletion.
+    /// </summary>
+    /// <remarks>With an unchanged clock, the window doesn't read the next change of the model itself.</remarks>
     private static async Task<MainWindow> OpenDeletedElementAsync(ConnectedDesktop desktop, SampleElement element, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, element);
         await window.WaitForMembersAsync(cancellationToken);
         EmulatedEditing.Delete(desktop.Addin.Revit, [element]);
-        await window.WaitAsync(() => window.Inspector.CurrentStep!.IsOutdated, cancellationToken);
-        window.Press(PhysicalKey.F5);
         await WaitForFailureAsync(window, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 0 && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
 
         return window;
     }

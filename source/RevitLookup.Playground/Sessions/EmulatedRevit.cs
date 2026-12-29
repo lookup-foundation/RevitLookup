@@ -28,8 +28,8 @@ namespace RevitLookup.Playground.Sessions;
 /// <remarks>A developer and the requests of the clients use the instance at the same time.</remarks>
 internal sealed class EmulatedRevit
 {
-    private readonly List<IReadOnlyCollection<SampleElement>> _deletions = [];
     private readonly Lock _lock = new();
+    private readonly List<ModelTransaction> _transactions = [];
     private TaskCompletionSource _ready = CreateReadySource(isReady: true);
 
     /// <summary>
@@ -201,23 +201,23 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
-    ///     Gets what blocks the requests, or <see langword="null" /> if Revit processes them.
+    ///     Gets a value indicating whether <see cref="Undo" /> restores the document.
     /// </summary>
-    public WaitReason? WaitReason => IsDialogOpen ? Contracts.Sessions.WaitReason.DialogOpen : IsCommandActive ? Contracts.Sessions.WaitReason.CommandActive : null;
-
-    /// <summary>
-    ///     Gets a value indicating whether <see cref="UndoDeletion" /> returns elements to an open document.
-    /// </summary>
-    public bool CanUndoDeletion
+    public bool CanUndo
     {
         get
         {
             lock (_lock)
             {
-                return _deletions.Count > 0;
+                return _transactions.Count > 0;
             }
         }
     }
+
+    /// <summary>
+    ///     Gets what blocks the requests, or <see langword="null" /> if Revit processes them.
+    /// </summary>
+    public WaitReason? WaitReason => IsDialogOpen ? Contracts.Sessions.WaitReason.DialogOpen : IsCommandActive ? Contracts.Sessions.WaitReason.CommandActive : null;
 
     /// <summary>
     ///     Gets a task that completes when Revit processes the requests.
@@ -263,9 +263,15 @@ internal sealed class EmulatedRevit
             }
 
             var transaction = change();
-            if (transaction.DeletedElements.Count > 0)
+
+            // The previous transactions restore only the document that they changed
+            if (transaction.Undo is null)
             {
-                _deletions.Add(transaction.DeletedElements);
+                _transactions.Clear();
+            }
+            else
+            {
+                _transactions.Add(transaction);
             }
 
             ReportChange(transaction);
@@ -275,26 +281,21 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
-    ///     Undoes the last deletion as a person does with the command Undo.
+    ///     Undoes the last transaction.
     /// </summary>
-    /// <remarks>The next call undoes the previous deletion.</remarks>
-    public void UndoDeletion()
+    /// <remarks>The method does nothing if a person can't undo the last change.</remarks>
+    public void Undo()
     {
         lock (_lock)
         {
-            if (_deletions is not [.., var elements])
+            if (_transactions is not [.., var transaction])
             {
                 return;
             }
 
-            _deletions.RemoveAt(_deletions.Count - 1);
-
-            foreach (var group in elements.GroupBy(static element => element.Document))
-            {
-                group.Key.Restore([..group]);
-            }
-
-            ReportChange(new ModelTransaction { Name = "Delete Selection", RestoredElements = elements });
+            _transactions.RemoveAt(_transactions.Count - 1);
+            transaction.Undo!.Invoke();
+            ReportChange(new ModelTransaction { Name = transaction.Name, AddedElements = transaction.DeletedElements, ModifiedElements = transaction.ModifiedElements, IsUndone = true });
         }
     }
 
@@ -317,7 +318,7 @@ internal sealed class EmulatedRevit
             }
 
             (shouldBeOpen ? open : close).Invoke();
-            _deletions.RemoveAll(static elements => elements.Any(static element => element.Document.Host.IsClosed));
+            _transactions.RemoveAll(static transaction => transaction.DeletedElements.Concat(transaction.ModifiedElements).Any(static element => element.Document.Host.IsClosed));
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
     }

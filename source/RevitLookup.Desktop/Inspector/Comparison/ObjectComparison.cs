@@ -146,6 +146,25 @@ internal sealed class ObjectComparison(int objectCount)
     }
 
     /// <summary>
+    ///     Replaces the values of a member that a person changed.
+    /// </summary>
+    /// <param name="key">The identifier of the member in the set.</param>
+    /// <param name="changedMembers">The member with its new value for the index of each changed object.</param>
+    /// <remarks>Revit returns the values of the unread objects later.</remarks>
+    public void Change(MemberKey key, IReadOnlyDictionary<int, InspectedMember> changedMembers)
+    {
+        if (Find(key) is not { } member)
+        {
+            return;
+        }
+
+        var changedMember = member.CreateChanged(Enumerable.Range(0, objectCount).Where(IsRead), changedMembers);
+        _members[_members.IndexOf(member)] = changedMember;
+        _membersByKey[key] = changedMember;
+        _lastMembers = [.._lastMembers.Select(lastMember => lastMember == member ? changedMember : lastMember)];
+    }
+
+    /// <summary>
     ///     Creates the comparison of a part of the objects.
     /// </summary>
     /// <param name="objectIndexes">The indexes of the read objects. The position in the list is the index of the object in the part.</param>

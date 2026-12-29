@@ -325,9 +325,21 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
-    public void RunInTransaction(Document document, string name, Func<bool> call)
+    public IReadOnlyList<string> RunInTransaction(Document document, string name, Func<bool> call)
     {
-        MemberTransaction.Run(document, name, call);
+        return MemberTransaction.Run(document, name, call);
+    }
+
+    /// <inheritdoc />
+    public bool TryWriteParameter(object parameter, string text, out string? reason)
+    {
+        return RevitParameters.TryWrite((Parameter)parameter, text, out reason);
+    }
+
+    /// <inheritdoc />
+    public int DeleteElements(Document document, IReadOnlyCollection<long> elementIds)
+    {
+        return document.Delete([..elementIds.Select(static elementId => elementId.ToElementId()).OfType<ElementId>()]).Count;
     }
 
     private string? GetLinkPath(Document document)

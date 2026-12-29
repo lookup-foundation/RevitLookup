@@ -51,7 +51,7 @@ internal sealed class ComparisonFailureTests
         window.Press(PhysicalKey.F5);
         await window.WaitForSetAsync(ObjectCount - 1, cancellationToken);
         var deletedRows = window.Comparison.Rows.OfType<ItemRow>().Select(static row => row.Failure == InspectorFailure.ObjectDeleted).ToArray();
-        desktop.Addin.Revit.UndoDeletion();
+        desktop.Addin.Revit.Undo();
         window.Explorer.RefreshCommand.Execute(null);
         await window.WaitForSetAsync(ObjectCount, cancellationToken);
 
@@ -78,7 +78,7 @@ internal sealed class ComparisonFailureTests
         // Act
         window.Press(PhysicalKey.F5);
         var message = await WaitForMessageAsync(window, cancellationToken);
-        desktop.Addin.Revit.UndoDeletion();
+        desktop.Addin.Revit.Undo();
         window.Explorer.RefreshCommand.Execute(null);
         await window.WaitAsync(() => window.Comparison.Failure is null, cancellationToken);
         await window.WaitForSetAsync(ObjectCount, cancellationToken);

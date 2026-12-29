@@ -17,6 +17,7 @@ using LookupEngine.Descriptors;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Editing;
 using RevitLookup.Inspection;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Tests.Inspection.Model;
@@ -42,6 +43,7 @@ internal sealed class InspectionClient : IDisposable
         _queue = new RevitQueue(RevitThread, TimeProvider);
         Objects = new OpenObjects<SampleDocument>(_queue, Model);
         Inspection = new RevitInspection<SampleDocument>(Objects, TimeProvider);
+        Editing = new RevitEditing<SampleDocument>(Objects, TimeProvider);
         Document = Model.OpenDocument("d:1");
     }
 
@@ -74,6 +76,11 @@ internal sealed class InspectionClient : IDisposable
     ///     Gets the tested inspection.
     /// </summary>
     public RevitInspection<SampleDocument> Inspection { get; }
+
+    /// <summary>
+    ///     Gets the tested changes of the model.
+    /// </summary>
+    public RevitEditing<SampleDocument> Editing { get; }
 
     /// <summary>
     ///     Sends a request and runs the portions of Revit until the response.

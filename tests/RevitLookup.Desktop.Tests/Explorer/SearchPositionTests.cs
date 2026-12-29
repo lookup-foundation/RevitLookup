@@ -19,6 +19,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -142,13 +143,13 @@ internal sealed class SearchPositionTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenScrolledTreeAsync(desktop, cancellationToken);
         var element = desktop.FindElement(window.Explorer.Tree.SelectedRows.Single());
-        desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = element.Document.Delete([element]) });
+        EmulatedEditing.Delete(desktop.Addin.Revit, [element]);
         window.Explorer.RefreshCommand.Execute(null);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 0, cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
         var offset = GetScroll(window).Offset;
         await window.SearchAsync("Glazed", cancellationToken);
-        desktop.Addin.Revit.UndoDeletion();
+        desktop.Addin.Revit.Undo();
         window.Explorer.RefreshCommand.Execute(null);
 
         // Act

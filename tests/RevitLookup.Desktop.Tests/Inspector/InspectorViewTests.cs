@@ -722,8 +722,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = document.Delete([wall]) });
-        await window.WaitAsync(() => window.Inspector.CurrentStep!.IsOutdated, cancellationToken);
+        document.Delete([wall]);
         window.Press(PhysicalKey.F5);
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null, cancellationToken);
 

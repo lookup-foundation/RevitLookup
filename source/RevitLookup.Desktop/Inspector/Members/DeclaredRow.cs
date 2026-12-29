@@ -64,6 +64,28 @@ internal abstract partial class DeclaredRow(InspectedMember declaration) : Inspe
     public string Path => Declaration.Path;
 
     /// <summary>
+    ///     Gets a value indicating whether a person can change the value in its row.
+    /// </summary>
+    public abstract bool CanEdit { get; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the window changed the value.
+    /// </summary>
+    public abstract bool CanRestore { get; }
+
+    /// <summary>
+    ///     Shows the field with the value.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public abstract Task EditAsync();
+
+    /// <summary>
+    ///     Writes the value that the member had before the first change in the window.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public abstract Task RestoreAsync();
+
+    /// <summary>
     ///     Pins or unpins the member for each object.
     /// </summary>
     [RelayCommand]

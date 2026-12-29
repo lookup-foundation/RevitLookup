@@ -74,7 +74,7 @@ internal sealed class MemberCountTests
         window.Press(PhysicalKey.F5);
         await WaitForMessageAsync(window, cancellationToken);
         var countDuringMessage = GetCountText(window);
-        desktop.Addin.Revit.UndoDeletion();
+        desktop.Addin.Revit.Undo();
         await TryAgainAsync(window, cancellationToken);
 
         // Assert

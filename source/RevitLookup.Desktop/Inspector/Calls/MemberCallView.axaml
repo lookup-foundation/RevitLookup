@@ -1,0 +1,41 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Calls.MemberCallView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:calls="using:RevitLookup.Desktop.Inspector.Calls"
+    x:DataType="calls:MemberCall">
+
+    <StackPanel Spacing="16">
+        <ItemsControl IsVisible="{Binding Arguments.Count}" ItemsSource="{Binding Arguments}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="16" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="calls:ArgumentInput">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                        <Panel>
+                            <TextBox
+                                AutomationProperties.Name="{Binding Name}"
+                                IsVisible="{Binding Options, Converter={x:Static ObjectConverters.IsNull}}"
+                                PlaceholderText="{Binding Placeholder}"
+                                Text="{Binding Text}" />
+                            <ComboBox
+                                HorizontalAlignment="Stretch"
+                                AutomationProperties.Name="{Binding Name}"
+                                IsVisible="{Binding Options, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                ItemsSource="{Binding Options}"
+                                PlaceholderText="{Binding Placeholder}"
+                                SelectedItem="{Binding Text}" />
+                        </Panel>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <CheckBox Content="Run in a transaction" IsChecked="{Binding IsInTransaction}" />
+        <Button Command="{Binding EvaluateCommand}" Content="Evaluate" />
+    </StackPanel>
+
+</UserControl>
