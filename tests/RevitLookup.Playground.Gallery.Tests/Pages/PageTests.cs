@@ -23,8 +23,9 @@ using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Gallery.Tests.Pages;
 
+[NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-public sealed class PageTests
+internal sealed class PageTests
 {
     [Test]
     [MatrixDataSource]

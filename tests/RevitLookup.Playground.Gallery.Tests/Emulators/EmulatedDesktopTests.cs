@@ -27,8 +27,9 @@ using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Gallery.Tests.Emulators;
 
+[NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-public sealed class EmulatedDesktopTests
+internal sealed class EmulatedDesktopTests
 {
     [Test]
     public async Task Services_Folders_AreInTemporaryFolder()

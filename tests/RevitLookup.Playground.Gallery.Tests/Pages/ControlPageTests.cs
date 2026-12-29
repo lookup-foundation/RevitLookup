@@ -34,8 +34,9 @@ using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Gallery.Tests.Pages;
 
+[NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-public sealed class ControlPageTests
+internal sealed class ControlPageTests
 {
     [Test]
     public async Task Members_Values_CoverTypesOfWindow()

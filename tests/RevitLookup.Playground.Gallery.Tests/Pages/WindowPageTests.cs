@@ -30,8 +30,9 @@ using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Gallery.Tests.Pages;
 
+[NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-public sealed class WindowPageTests
+internal sealed class WindowPageTests
 {
     [Test]
     public async Task HasSlowMembers_NewGallery_SlowsOnlyWindow()
