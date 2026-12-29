@@ -27,14 +27,13 @@ namespace RevitLookup.Desktop.Benchmarks;
 //   [Host] : .NET 11.0.1 (11.0.1, 11.0.126.57004), X64 RyuJIT x86-64-v4
 //
 // Job=InProcess  Toolchain=InProcessEmitToolchain
-// Other programs used the processor during the measurement
 //
-// | Method       | Mean          | Error       | StdDev        | Gen0      | Gen1      | Gen2     | Allocated   |
-// |------------- |--------------:|------------:|--------------:|----------:|----------:|---------:|------------:|
-// | OpenDocument | 41,234.902 us | 813.5564 us | 1,605.8811 us | 1538.4615 | 1461.5385 | 538.4615 | 70238.07 KB |
-// | CreateTree   | 46,949.775 us | 933.8479 us | 1,730.9471 us | 1000.0000 |  636.3636 | 363.6364 | 53031.09 KB |
-// | ReadRows     |      1.843 us |   0.0172 us |     0.0143 us |    0.0629 |         - |        - |      3.1 KB |
-// | OpenElements |     29.944 us |   0.2241 us |     0.1872 us |    0.5859 |         - |        - |    29.14 KB |
+// | Method       | Mean          | Error       | StdDev      | Gen0      | Gen1      | Gen2     | Allocated   |
+// |------------- |--------------:|------------:|------------:|----------:|----------:|---------:|------------:|
+// | OpenDocument | 35,511.549 us | 707.2282 us | 968.0621 us | 1600.0000 | 1533.3333 | 600.0000 | 70237.97 KB |
+// | CreateTree   | 39,721.806 us | 167.6842 us | 140.0239 us | 1000.0000 |  615.3846 | 307.6923 | 53029.97 KB |
+// | ReadRows     |      1.751 us |   0.0023 us |   0.0021 us |    0.0629 |         - |        - |      3.1 KB |
+// | OpenElements |     28.712 us |   0.0481 us |   0.0450 us |    0.5859 |         - |        - |    28.87 KB |
 
 /// <summary>
 ///     Measures the time and the memory of the emulated Revit with the model of 300,000 elements.
