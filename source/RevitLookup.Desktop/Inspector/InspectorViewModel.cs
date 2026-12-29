@@ -638,14 +638,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Deletes the elements in the selected rows after a confirmation. If the rows have no element, the command acts on the open objects.
+    ///     Deletes the elements in the selected rows after a confirmation.
     /// </summary>
     [RelayCommand]
     private Task DeleteAsync()
     {
         return RunAsync(async () =>
         {
-            if (await _deletion.StartAsync(await DescribeSourcesAsync(static inspectedObject => inspectedObject.Element is not null), CancellationToken.None) is { } deletion)
+            if (await _deletion.StartAsync(await DescribeRowsAsync(), CancellationToken.None) is { } deletion)
             {
                 DeletionStarted?.Invoke(this, deletion);
                 await deletion;
@@ -654,33 +654,24 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Sends the elements and the geometry in the selected rows to Revit. If Revit can't select a value of the rows, the command acts on the open objects.
+    ///     Sends the elements and the geometry in the selected rows to Revit.
     /// </summary>
     private Task SendSelectionAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send)
     {
         return RunAsync(async () =>
         {
-            if (await DescribeSourcesAsync(static inspectedObject => inspectedObject.IsSelectable) is { Count: > 0 } objects)
+            string[] objectIds = [..(await DescribeRowsAsync()).Where(static inspectedObject => inspectedObject.IsSelectable).Select(static inspectedObject => inspectedObject.ObjectId)];
+
+            if (objectIds.Length > 0)
             {
-                string[] objectIds = [..objects.Select(static inspectedObject => inspectedObject.ObjectId)];
                 await _session.RequestSelectionAsync(() => send(objectIds, CancellationToken.None));
             }
         });
     }
 
-    /// <summary>
-    ///     Reads the objects that a command of Revit accepts, first in the selected rows and then among the open objects.
-    /// </summary>
-    private async Task<IReadOnlyList<InspectedObject>> DescribeSourcesAsync(Func<InspectedObject, bool> isAccepted)
+    private async Task<IReadOnlyList<InspectedObject>> DescribeRowsAsync()
     {
-        InspectedObject[] objects = RequestedPath is [.., var step] ? [..(await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None)).Where(isAccepted)] : [];
-
-        if (objects.Length == 0 && ObjectIds.Count > 0)
-        {
-            objects = [..(RequestedPath is [.., ComparisonStep set] ? await set.DescribeObjectsAsync(CancellationToken.None) : await _objectReader.DescribeAsync(ObjectIds, CancellationToken.None)).Where(isAccepted)];
-        }
-
-        return objects;
+        return RequestedPath is [.., var step] ? await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None) : [];
     }
 
     private async Task RunAsync(Func<Task> operation)

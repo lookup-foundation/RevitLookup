@@ -20,6 +20,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
@@ -167,7 +168,7 @@ internal sealed class ElementDeletionTests
     }
 
     [Test]
-    public async Task Delete_OpenSetInList_OpensNextElement(CancellationToken cancellationToken)
+    public async Task Delete_SelectedElements_OpensNextElement(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -178,7 +179,7 @@ internal sealed class ElementDeletionTests
         var nextRow = remainingRows[Math.Min(row.Index, remainingRows.Length - 1)];
 
         // Act
-        window.Inspector.DeleteCommand.Execute(null);
+        window.Explorer.DeleteCommand.Execute(null);
         var (title, _) = await ConfirmAsync(window, cancellationToken);
         await window.WaitForSelectionAsync(selectedRowCount: 1, cancellationToken);
 
@@ -240,6 +241,10 @@ internal sealed class ElementDeletionTests
         var nextBranch = branch.Parent!.Children[branch.Index + 1];
         await window.SelectAsync(branch, cancellationToken);
         await window.WaitAsync(() => window.Explorer.Branch is not null && window.Inspector.ObjectIds.SequenceEqual(window.Explorer.ObjectIds), cancellationToken);
+        await window.WaitForSetAsync(window.Explorer.ObjectIds.Count, cancellationToken);
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        ConnectedDesktop.Settle();
+        window.FindVisible<ObjectTableView>().Single().Objects.SelectAll();
 
         // Act
         window.Inspector.DeleteCommand.Execute(null);
@@ -300,6 +305,44 @@ internal sealed class ElementDeletionTests
             await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { wall.Id });
             await Assert.That(window.Members).IsEquivalentTo(members).Because("the list shows the values in the same rows");
         }
+    }
+
+    [Test]
+    [Arguments(1)]
+    [Arguments(3)]
+    public async Task PressDelete_PlainValueInList_DoesNothing(int wallCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [..desktop.Walls.Take(wallCount)]);
+        await window.WaitForSelectionAsync(wallCount, cancellationToken);
+        window.Select("Width");
+
+        // Act
+        window.Press(PhysicalKey.Delete);
+        await window.Inspector.DeleteCommand.ExecutionTask!.WaitAsync(cancellationToken);
+        await window.OpenMenuAsync(window.FindListRow("Width"), cancellationToken);
+
+        // Assert
+        await Assert.That(window.MenuTexts).DoesNotContain("Delete (Delete)");
+        await Assert.That(window.FindVisible<ContentDialog>()).IsEmpty();
+    }
+
+    [Test]
+    public async Task PressDelete_ElementInList_AsksAboutThisElement(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("WallType");
+
+        // Act
+        window.Press(PhysicalKey.Delete);
+        var (title, _) = await ConfirmAsync(window, cancellationToken);
+
+        // Assert
+        await Assert.That(title).StartsWith("Delete WallType");
     }
 
     [Test]

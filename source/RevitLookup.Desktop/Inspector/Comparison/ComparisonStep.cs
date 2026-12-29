@@ -590,19 +590,6 @@ internal sealed partial class ComparisonStep : InspectorStep
         return rows is [{ CanOpen: true } row] ? await _objectReader.DescribeAsync([row.ObjectId], cancellationToken) : await _reader.DescribeAsync(rows, includesUnread, cancellationToken);
     }
 
-    /// <summary>
-    ///     Reads the descriptions of all objects of the set, on which the commands of Revit act without selected rows.
-    /// </summary>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous reading.
-    ///     The task result contains the objects.
-    /// </returns>
-    public Task<IReadOnlyList<InspectedObject>> DescribeObjectsAsync(CancellationToken cancellationToken)
-    {
-        return _reader.DescribeAsync(_rows, includesUnread: true, cancellationToken);
-    }
-
     /// <inheritdoc />
     public override void Dispose()
     {
