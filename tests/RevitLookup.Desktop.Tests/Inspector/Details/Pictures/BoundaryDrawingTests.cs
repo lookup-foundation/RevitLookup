@@ -17,6 +17,7 @@ using Avalonia.Media;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Playground.Model.Units;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details.Pictures;
@@ -65,7 +66,7 @@ internal sealed class BoundaryDrawingTests
 
         return new BoundaryDrawing
         {
-            Picture = BoundaryPicture.Create(new RoomBoundaryPreview { Loops = [new BoundaryLoop { Segments = segments }] })
+            Picture = BoundaryPicture.Create(new RoomBoundaryPreview { Loops = [new BoundaryLoop { Segments = segments }], Area = ProjectUnits.Metric.Convert(SampleQuantity.FromSquareMeters(1)) })
         };
     }
 }

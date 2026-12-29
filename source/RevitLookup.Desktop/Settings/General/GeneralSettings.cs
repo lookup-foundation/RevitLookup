@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Appearance;
 
 namespace RevitLookup.Desktop.Settings.General;
@@ -51,6 +52,12 @@ internal sealed record GeneralSettings
     /// </summary>
     /// <remarks>The add-in reads the value from the file and changes the tab.</remarks>
     public bool HasModifyTabButton { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the units of the lengths, the areas, the volumes, and the angles.
+    /// </summary>
+    /// <remarks>The property returns <see cref="UnitSystem.Project" /> for the name of an unknown system in the file.</remarks>
+    public UnitSystem UnitSystem { get; init => field = value is UnitSystem.UnknownFutureValue ? UnitSystem.Project : value; }
 
     /// <summary>
     ///     Gets or initializes the number of digits after the point, or <see langword="null" /> for all digits.

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Events;
@@ -41,6 +42,21 @@ internal sealed partial class EventRow : InspectorRow
         Members = arguments.Members;
         IsUnread = HasMembers;
     }
+
+    /// <summary>
+    ///     Gets the comparer of the times.
+    /// </summary>
+    public static IComparer TimeComparer { get; } = Comparer<EventRow>.Create(static (left, right) => left.Event.RaisedAt.CompareTo(right.Event.RaisedAt));
+
+    /// <summary>
+    ///     Gets the comparer of the names. The newest of the events with the same name is the first one.
+    /// </summary>
+    public static IComparer NameComparer { get; } = CreateComparer(static row => row.Name);
+
+    /// <summary>
+    ///     Gets the comparer of the callers. The newest of the events with the same caller is the first one.
+    /// </summary>
+    public static IComparer CallerComparer { get; } = CreateComparer(static row => row.Caller);
 
     /// <inheritdoc />
     public override string Name => _name.Name;
@@ -118,9 +134,9 @@ internal sealed partial class EventRow : InspectorRow
     public string Caller => Event.CalledFrom ?? "Revit";
 
     /// <summary>
-    ///     Gets the class of the arguments, the class that raised the event, and the result of the operation.
+    ///     Gets the name, the class of the arguments, the class that raised the event, and the result of the operation.
     /// </summary>
-    public string Description => $"{Arguments.ClassName}, raised by {_name.Sender}{(IsCanceled ? ", canceled" : HasFailed ? ", failed" : string.Empty)}";
+    public string Description => $"{Name}: {Arguments.ClassName}, raised by {_name.Sender}{(IsCanceled ? ", canceled" : HasFailed ? ", failed" : string.Empty)}";
 
     /// <summary>
     ///     Gets the arguments that open as an object.
@@ -189,6 +205,11 @@ internal sealed partial class EventRow : InspectorRow
         IsUnread = false;
 
         return [Event.ObjectId, .. Members.Select(member => member.Value?.ObjectId).OfType<string>()];
+    }
+
+    private static Comparer<EventRow> CreateComparer(Func<EventRow, string> select)
+    {
+        return Comparer<EventRow>.Create((left, right) => StringComparer.OrdinalIgnoreCase.Compare(select(left), select(right)) is var result and not 0 ? result : right.Event.RaisedAt.CompareTo(left.Event.RaisedAt));
     }
 
     // The text of a single item replaces the number of the items

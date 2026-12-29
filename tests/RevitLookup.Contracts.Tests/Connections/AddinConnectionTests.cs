@@ -209,6 +209,24 @@ internal sealed class AddinConnectionTests
     }
 
     [Test]
+    public async Task UnitsChanged_RaisedInAddin_IsRaisedInClient(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var session = new FakeSession();
+        using var connection = Connect(new AddinContracts { Session = session });
+
+        var received = new TaskCompletionSource<OpenDocument>(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.Client.Session.UnitsChanged += (_, document) => received.TrySetResult(document);
+
+        // Act
+        session.ChangeUnits(new OpenDocument { Id = "d:1", Name = "Tower.rvt" });
+
+        // Assert
+        var document = await received.Task.WaitAsync(cancellationToken);
+        await Assert.That(document.Id).IsEqualTo("d:1");
+    }
+
+    [Test]
     public async Task WindowRequested_RaisedInAddin_IsRaisedInClient(CancellationToken cancellationToken)
     {
         // Arrange

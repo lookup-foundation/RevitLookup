@@ -19,6 +19,7 @@ using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements.Members;
 using RevitLookup.Playground.Model.Geometry;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements;
@@ -148,12 +149,12 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     public virtual SampleElement? ElementType => category.TypeNames.Count == 0 ? null : document.FindElementType(category, category.GetTypeIndex(index));
 
     /// <inheritdoc />
-    public override ObjectPreview? CreatePreview()
+    public override ObjectPreview? CreatePreview(ProjectUnits units)
     {
         return category.Name switch
         {
             "Materials" => new ColorPreview { Color = MaterialColor },
-            "Sheets" => SheetLayout.CreatePreview(this),
+            "Sheets" => SheetLayout.CreatePreview(this, units),
             _ => null
         };
     }

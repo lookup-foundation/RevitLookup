@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.RevitApi;
 using static RevitLookup.Playground.Model.SampleValues;
 
@@ -104,6 +105,19 @@ internal sealed class SampleSession
     ///     Gets the open documents in the order of their opening.
     /// </summary>
     public IReadOnlyList<SampleDocument> Documents => _documents;
+
+    /// <summary>
+    ///     Gets or sets the units of the documents.
+    /// </summary>
+    public ProjectUnits Units
+    {
+        get;
+        set
+        {
+            field = value;
+            _documents.ForEach(document => document.Units = value);
+        }
+    } = ProjectUnits.Metric;
 
     /// <summary>
     ///     Gets the tabs of the ribbon.
@@ -197,7 +211,7 @@ internal sealed class SampleSession
 
     private SampleDocument Open(string name, ModelSize modelSize)
     {
-        var document = new SampleDocument($"d:{++_documentCount}", name, modelSize, Application);
+        var document = new SampleDocument($"d:{++_documentCount}", name, modelSize, Application) { Units = Units };
         _documents.Add(document);
 
         return document;

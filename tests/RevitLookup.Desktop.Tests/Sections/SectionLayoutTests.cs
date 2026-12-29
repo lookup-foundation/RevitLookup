@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using RevitLookup.Desktop.Sections;
@@ -164,6 +165,39 @@ internal sealed class SectionLayoutTests
         // Assert
         await Assert.That(changedWidth).IsLessThan(width);
         await Assert.That(window.FindIslands()[0].Width).IsEqualTo(changedWidth);
+    }
+
+    [Test]
+    [Arguments(0, false)]
+    [Arguments(0, true)]
+    [Arguments(1, false)]
+    [Arguments(1, true)]
+    public async Task Splitter_LongestWayInEachDirection_PreservesMinimumOfEachIsland(int splitterIndex, bool hasKeyboard, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1200, height: 800);
+        var splitter = window.Layout.FindVisible<GridSplitter>().Where(splitter => splitter.ResizeDirection is GridResizeDirection.Columns).OrderBy(splitter => window.GetPlace(splitter).X).ElementAt(splitterIndex);
+
+        // Act
+        window.MoveSplitter(splitter, new Vector(-1200, 0), hasKeyboard);
+        var islandsAtLeft = window.FindIslands();
+        window.MoveSplitter(splitter, new Vector(1200, 0), hasKeyboard);
+        var islandsAtRight = window.FindIslands();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(islandsAtLeft[splitterIndex].Width).IsLessThan(islandsAtRight[splitterIndex].Width);
+
+            foreach (var islands in new[] { islandsAtLeft, islandsAtRight })
+            {
+                await Assert.That(islands).Count().IsEqualTo(3);
+                await Assert.That(islands.Select(island => island.Width)).All(width => width >= 170);
+                await Assert.That(islands[^1].Right).IsEqualTo(1200 - 4);
+            }
+        }
     }
 
     [Test]

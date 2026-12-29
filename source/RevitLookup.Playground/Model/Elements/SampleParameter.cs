@@ -16,6 +16,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Model.Elements.Members;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements;
@@ -29,11 +30,6 @@ namespace RevitLookup.Playground.Model.Elements;
 /// <param name="storageType">The full name of the type that stores the value.</param>
 internal sealed class SampleParameter(SampleElement element, string name, string? builtInParameter, string storageType) : SampleObject("Autodesk.Revit.DB.Parameter", name)
 {
-    /// <summary>
-    ///     The smallest difference that the text of a quantity shows.
-    /// </summary>
-    public const double QuantityAccuracy = 0.01;
-
     /// <summary>
     ///     The name of the parameter with the mark of an element.
     /// </summary>
@@ -65,11 +61,6 @@ internal sealed class SampleParameter(SampleElement element, string name, string
     public string Group { get; init; } = builtInParameter is null ? ParameterGroup.Structural : ParameterGroup.Find(builtInParameter);
 
     /// <summary>
-    ///     Gets or initializes the unit, or <see langword="null" /> if the value isn't a quantity.
-    /// </summary>
-    public ParameterUnit? Unit { get; init; }
-
-    /// <summary>
     ///     Gets or initializes the names that the parameter accepts, or <see langword="null" /> if it accepts any text or number.
     /// </summary>
     public string[]? Options { get; init; }
@@ -88,12 +79,13 @@ internal sealed class SampleParameter(SampleElement element, string name, string
     public override string? Description => ValueText;
 
     /// <summary>
-    ///     Gets the text of the value, or <see langword="null" /> if the parameter has no value.
+    ///     Gets the text of the value in the units of the project, or <see langword="null" /> if the parameter has no value.
     /// </summary>
     public string? ValueText => Value switch
     {
         string text => text,
         SampleObject item => item.Name,
+        SampleQuantity quantity => element.Document.Units.Convert(quantity).Text,
         InspectedValue and NullValue => null,
         InspectedValue value => value.Text,
         _ => null
@@ -116,17 +108,6 @@ internal sealed class SampleParameter(SampleElement element, string name, string
     }
 
     /// <summary>
-    ///     Creates a quantity in the units of the project.
-    /// </summary>
-    /// <param name="value">The number.</param>
-    /// <param name="unit">The unit of the number.</param>
-    /// <returns>The value.</returns>
-    public static QuantityValue CreateQuantity(double value, ParameterUnit unit)
-    {
-        return new QuantityValue { Value = value, Unit = unit.Symbol, InternalValue = value / unit.InternalUnitSize, Text = string.Create(CultureInfo.InvariantCulture, $"{value:0.##} {unit.Symbol}") };
-    }
-
-    /// <summary>
     ///     Converts the text of a person to a value of the parameter.
     /// </summary>
     /// <param name="text">The text in the units of the project.</param>
@@ -134,7 +115,7 @@ internal sealed class SampleParameter(SampleElement element, string name, string
     /// <returns><see langword="true" /> if the parameter accepts the text; otherwise, <see langword="false" />.</returns>
     public bool TryParse(string text, [NotNullWhen(true)] out SampleValue? value)
     {
-        value = Unit is { } unit ? ParseQuantity(text, unit)
+        value = Value is SampleQuantity { Kind: var kind } ? element.Document.Units.TryParse(text, kind, out var quantity) ? quantity.Value : null
             : Options is not null ? Options.Contains(text) ? Enumeration(text) : null
             : storageType == "Autodesk.Revit.DB.ElementId" ? FindElement(text) is { } found ? found : null
             : text;
@@ -163,11 +144,11 @@ internal sealed class SampleParameter(SampleElement element, string name, string
             }),
             "AsValueString" => ValueText is { } text ? text : NullText,
             "AsString" => storageType == "System.String" && ValueText is { } text ? text : NullText,
-            "AsDouble" => Value is InspectedValue and QuantityValue quantity ? quantity.InternalValue : 0,
+            "AsDouble" => Value is SampleQuantity quantity ? quantity.InternalValue : 0,
             "AsInteger" => Options is not null && ValueText is { } option ? Options.IndexOf(option) : 0,
             "AsElementId" => Value is SampleElement value ? value : InvalidElementId,
             "GUID" => builtInParameter is null ? $"{Guid}" : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "This parameter is not a shared parameter."),
-            "GetUnitTypeId" => Unit is { } unit ? ForgeTypeId(unit.ForgeTypeId, unit.Label) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The parameter does not have a value with units."),
+            "GetUnitTypeId" => Value is SampleQuantity { Kind: var kind } && element.Document.Units.GetUnit(kind) is var unit ? ForgeTypeId(unit.TypeId, unit.Label) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The parameter does not have a value with units."),
             _ => DefinitionValues.FindParameterValue(this, memberName)
         };
     }
@@ -181,13 +162,6 @@ internal sealed class SampleParameter(SampleElement element, string name, string
             "Visible" or "VariesAcrossGroups" => true,
             _ => DefinitionValues.Find(this, memberName)
         };
-    }
-
-    private static SampleValue? ParseQuantity(string text, ParameterUnit unit)
-    {
-        var number = text.EndsWith(unit.Symbol, StringComparison.Ordinal) ? text[..^unit.Symbol.Length] : text;
-
-        return double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? CreateQuantity(value, unit) : default(SampleValue?);
     }
 
     private SampleElement? FindElement(string text)

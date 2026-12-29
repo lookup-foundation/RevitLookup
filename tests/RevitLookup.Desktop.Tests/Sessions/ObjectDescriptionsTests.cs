@@ -55,6 +55,9 @@ internal sealed class ObjectDescriptionsTests
 
         // Act
         await descriptions.ReadAsync([wall.ObjectId], cancellationToken);
+
+        // A fast response continues the test in the turn of the first call
+        await Task.Yield();
         await descriptions.ReadAsync([wall.ObjectId], cancellationToken);
 
         // Assert

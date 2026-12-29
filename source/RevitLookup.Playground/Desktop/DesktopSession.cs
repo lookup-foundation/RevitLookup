@@ -82,7 +82,7 @@ internal sealed class DesktopSession : IDisposable
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <param name="modelSize">The size of the document.</param>
-    /// <remarks>The next Revit has the delay, the times of the members, the theme, and the rejection of the transactions of the previous one.</remarks>
+    /// <remarks>The next Revit has the delay, the times of the members, the theme, the units, and the rejection of the transactions of the previous one.</remarks>
     public void Restart(int revitVersion, ModelSize modelSize)
     {
         _launcher.Dispose();
@@ -94,6 +94,7 @@ internal sealed class DesktopSession : IDisposable
         Addin.Revit.MemberDurations = previousRevit.MemberDurations;
         Addin.Revit.ThemeOption = previousRevit.ThemeOption;
         Addin.Revit.SystemTheme = previousRevit.SystemTheme;
+        Addin.Revit.Units = previousRevit.Units;
         Addin.Revit.ShouldRejectTransactions = previousRevit.ShouldRejectTransactions;
         Addin.Revit.ShouldFailDrawing = previousRevit.ShouldFailDrawing;
         _launcher = CreateLauncher();

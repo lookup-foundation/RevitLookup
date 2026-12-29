@@ -51,7 +51,8 @@ internal sealed class LayersDrawing : PictureDrawing
             return;
         }
 
-        var area = GetArea(Bounds.Size);
+        var labels = CreateLabels(Bounds.Size);
+        var area = GetArea(Bounds.Size).WithHeight(Math.Max(labels.Min(label => label.Position.Y) - LabelPadding - TopPadding, 0));
         var totalWidth = layers.Sum(layer => layer.Width);
         var widths = layers.Select(layer => totalWidth > 0 ? Math.Max(layer.Width / totalWidth * area.Width, MinLayerWidth) : MinLayerWidth).ToArray();
         var scale = area.Width / widths.Sum();
@@ -63,7 +64,7 @@ internal sealed class LayersDrawing : PictureDrawing
             left += width * scale;
         }
 
-        foreach (var label in CreateLabels(Bounds.Size))
+        foreach (var label in labels)
         {
             context.DrawText(label.Text, label.Position);
         }
@@ -92,20 +93,24 @@ internal sealed class LayersDrawing : PictureDrawing
         var labels = area.Inflate(new Thickness(Math.Clamp(missingWidth / 2, 0, HorizontalPadding - LabelPadding), 0));
         var totalLeft = labels.X + exterior.Width + LabelSpacing;
         var totalRight = labels.Right - interior.Width - LabelSpacing;
+        var outerTop = top;
 
-        // A thickness with all digits is longer than the space between the outer labels
+        // A thickness that is longer than the space between the outer labels has its own line below them
         if (total.Width > totalRight - totalLeft + LayoutTolerance)
         {
-            total.MaxTextWidth = Math.Max(totalRight - totalLeft, 1);
+            outerTop -= LabelHeight;
+            totalLeft = labels.X;
+            totalRight = labels.Right;
+            total.MaxTextWidth = Math.Max(labels.Width, 1);
             total.MaxLineCount = 1;
             total.Trimming = TextTrimming.CharacterEllipsis;
         }
 
         return
         [
-            new DrawingLabel(exterior, new Point(labels.X, top)),
+            new DrawingLabel(exterior, new Point(labels.X, outerTop)),
             new DrawingLabel(total, new Point(Math.Max(Math.Min(area.Center.X - total.Width / 2, totalRight - total.Width), totalLeft), top)),
-            new DrawingLabel(interior, new Point(labels.Right - interior.Width, top))
+            new DrawingLabel(interior, new Point(labels.Right - interior.Width, outerTop))
         ];
     }
 

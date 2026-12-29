@@ -13,7 +13,6 @@
             Margin="4,8,0,0"
             AutoGenerateColumns="False"
             AutomationProperties.Name="Profiler"
-            CanUserSortColumns="False"
             GridLinesVisibility="None"
             HorizontalScrollBarVisibility="Disabled"
             IsReadOnly="True"
@@ -22,9 +21,15 @@
             RowHeight="32"
             SelectedItem="{Binding SelectedMember}"
             SelectionMode="Single"
+            Sorting="OnTableSorting"
             Tapped="OnTableTapped">
             <DataGrid.Columns>
-                <DataGridTemplateColumn Width="280" Header="Member">
+                <!-- The table is 606 wide in the smallest window with the open menu. The width is the rest beside the other columns, and it fits 90 percent of the names of a wall. -->
+                <DataGridTemplateColumn
+                    Width="233"
+                    CanUserSort="True"
+                    Header="Member"
+                    Tag="{x:Static profiler:ProfilerColumn.Member}">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate x:DataType="profiler:ProfiledMember">
                             <TextBlock
@@ -35,7 +40,13 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Width="*" Header="% of total time">
+                <!-- The smallest width fits the header with the icon of the sorting -->
+                <DataGridTemplateColumn
+                    Width="*"
+                    MinWidth="134"
+                    CanUserSort="True"
+                    Header="% of total time"
+                    Tag="{x:Static profiler:ProfilerColumn.TotalTimeFraction}">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate x:DataType="profiler:ProfiledMember">
                             <Grid
@@ -60,16 +71,19 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
+                <!-- The width fits "12,345.67 ms" -->
                 <DataGridTextColumn
-                    Width="128"
+                    Width="106"
                     x:DataType="profiler:ProfiledMember"
                     Binding="{Binding TimeText}"
-                    Header="Time" />
+                    Header="Time"
+                    Tag="{x:Static profiler:ProfilerColumn.Time}" />
                 <DataGridTextColumn
                     Width="SizeToHeader"
                     x:DataType="profiler:ProfiledMember"
                     Binding="{Binding MemoryText}"
-                    Header="Allocated size" />
+                    Header="Allocated size"
+                    Tag="{x:Static profiler:ProfilerColumn.AllocatedSize}" />
             </DataGrid.Columns>
         </DataGrid>
 

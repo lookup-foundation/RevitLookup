@@ -20,6 +20,7 @@ using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Identifiers;
 using RevitLookup.Inspection.Objects;
+using RevitLookup.Inspection.Values;
 using RevitLookup.Search;
 using RevitLookup.Selection;
 using RevitLookup.Sessions;
@@ -81,9 +82,10 @@ internal abstract class ContractsTest : RevitApiUiTest
         var revitThread = new RevitThread(UiApplication.MainWindowHandle);
         _queue = new RevitQueue(revitThread, TimeProvider.System);
 
-        var session = new RevitSession(application, _queue);
+        var units = new RevitUnits();
+        var session = new RevitSession(application, _queue, units);
         var entryPoints = new RevitEntryPoints(new RunningRevit(application));
-        var model = new RevitModel(session, entryPoints, new RevitIdentifiers());
+        var model = new RevitModel(session, entryPoints, new RevitIdentifiers(), units);
         var elements = new RevitElements(application.ControlledApplication, session);
         var objects = new OpenObjects<Document>(_queue, model);
 
@@ -115,7 +117,7 @@ internal abstract class ContractsTest : RevitApiUiTest
 
     private void SaveProject()
     {
-        var document = UiApplication.Application.NewProjectDocument(UnitSystem.Metric);
+        var document = UiApplication.Application.NewProjectDocument(Autodesk.Revit.DB.UnitSystem.Metric);
 
         using (var transaction = new Transaction(document, "Prepare the model"))
         {

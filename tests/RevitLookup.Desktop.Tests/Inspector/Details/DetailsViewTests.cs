@@ -35,6 +35,7 @@ using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -327,7 +328,7 @@ internal sealed class DetailsViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var layers = ((CompoundStructurePreview)GetWall(desktop).CreatePreview()!).Layers;
+        var layers = ((CompoundStructurePreview)GetWall(desktop).CreatePreview(ProjectUnits.Metric)!).Layers;
 
         // Act
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
@@ -346,16 +347,18 @@ internal sealed class DetailsViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var room = GetDocument(desktop).GetElements("Rooms")[0];
+        var preview = (RoomBoundaryPreview)room.CreatePreview(ProjectUnits.Metric)!;
 
         // Act
-        var window = await OpenAsync(desktop, GetDocument(desktop).GetElements("Rooms")[0], cancellationToken);
+        var window = await OpenAsync(desktop, room, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(window.Details.FindVisible<BoundaryDrawing>().Single().Picture).IsTypeOf<BoundaryPicture>();
-            await Assert.That(window.Facts["Area"]).IsEqualTo("12.71 m²");
-            await Assert.That(window.Facts["Segments"]).IsEqualTo("4");
+            await Assert.That(window.Facts["Area"]).IsEqualTo(preview.Area.Text);
+            await Assert.That(window.Facts["Segments"]).IsEqualTo($"{preview.Loops[0].Segments.Count}");
         }
     }
 
@@ -366,7 +369,7 @@ internal sealed class DetailsViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
 
         var sheet = GetDocument(desktop).GetElements("Sheets")[0];
-        var preview = (SheetPreview)sheet.CreatePreview()!;
+        var preview = (SheetPreview)sheet.CreatePreview(ProjectUnits.Metric)!;
 
         // Act
         var window = await OpenAsync(desktop, sheet, cancellationToken);
@@ -386,7 +389,7 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var material = GetDocument(desktop).GetElements("Materials")[0];
-        var color = (ColorPreview)material.CreatePreview()!;
+        var color = (ColorPreview)material.CreatePreview(ProjectUnits.Metric)!;
 
         // Act
         var window = await OpenAsync(desktop, material, cancellationToken);
@@ -424,7 +427,7 @@ internal sealed class DetailsViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var layer = ((CompoundStructurePreview)GetWall(desktop).CreatePreview()!).Layers[0];
+        var layer = ((CompoundStructurePreview)GetWall(desktop).CreatePreview(ProjectUnits.Metric)!).Layers[0];
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
 
         // Act

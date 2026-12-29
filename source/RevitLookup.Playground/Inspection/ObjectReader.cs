@@ -24,6 +24,7 @@ using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Model.Session;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
 
 namespace RevitLookup.Playground.Inspection;
@@ -162,9 +163,9 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// </summary>
     /// <param name="openObject">The object at the start of the path.</param>
     /// <param name="path">The path from the object to the member.</param>
-    /// <param name="limits">The limits of the value.</param>
+    /// <param name="format">The limits and the units of the value.</param>
     /// <returns>The member. If a part of the path has no member, the state of the result is <see cref="MemberState.Failed" />, and its name is the path.</returns>
-    public InspectedMember Read(OpenObject openObject, string path, ReadLimits limits)
+    public InspectedMember Read(OpenObject openObject, string path, ValueFormat format)
     {
         return Resolve(openObject, path, () =>
         {
@@ -175,7 +176,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
 
             var (owner, member) = Find(openObject, path);
 
-            return Read(owner, member, limits);
+            return Read(owner, member, format);
         });
     }
 
@@ -195,11 +196,11 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// </summary>
     /// <param name="owner">The object with the member.</param>
     /// <param name="member">The member.</param>
-    /// <param name="limits">The limits of the value.</param>
+    /// <param name="format">The limits and the units of the value.</param>
     /// <returns>The member. If the state requires a separate call, the member has no value.</returns>
-    public InspectedMember Read(OpenObject owner, ObjectMember member, ReadLimits limits)
+    public InspectedMember Read(OpenObject owner, ObjectMember member, ValueFormat format)
     {
-        return member.State is MemberState.Pending ? CreateResult(owner, member, GetValue(owner, member), limits) : member.Description;
+        return member.State is MemberState.Pending ? CreateResult(owner, member, GetValue(owner, member), format) : member.Description;
     }
 
     /// <summary>
@@ -208,16 +209,16 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
     /// <param name="owner">The object with the member.</param>
     /// <param name="member">The member.</param>
     /// <param name="value">The result of the call.</param>
-    /// <param name="limits">The limits of the value.</param>
+    /// <param name="format">The limits and the units of the value.</param>
     /// <returns>The member with its value or its exception.</returns>
-    public InspectedMember CreateResult(OpenObject owner, ObjectMember member, SampleValue value, ReadLimits limits)
+    public InspectedMember CreateResult(OpenObject owner, ObjectMember member, SampleValue value, ValueFormat format)
     {
         var cost = MemberCost.Get(member.Declaration.Name);
         var result = member.Description with { ComputationMilliseconds = cost.Milliseconds, AllocatedBytes = cost.AllocatedBytes };
 
         return value is SampleFailure failure
             ? result with { State = MemberState.Failed, Exception = new MemberException { Type = failure.Type, Message = failure.Message } }
-            : result with { State = MemberState.Evaluated, Value = Convert(value, owner, member, limits) };
+            : result with { State = MemberState.Evaluated, Value = Convert(value, owner, member, format) };
     }
 
     /// <summary>
@@ -372,13 +373,14 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
         return member.Parameter?.Value ?? owner.Item.FindValue(member.Declaration.Name) ?? defaultValues.Create(owner.Item, member.Declaration);
     }
 
-    private InspectedValue Convert(SampleValue value, OpenObject owner, ObjectMember member, ReadLimits limits)
+    private InspectedValue Convert(SampleValue value, OpenObject owner, ObjectMember member, ValueFormat format)
     {
         return value switch
         {
-            string text => text.Length > limits.MaxTextLength ? new TextValue { Text = text[..limits.MaxTextLength], Length = text.Length } : new TextValue { Text = text },
+            string text => text.Length > format.MaxTextLength ? new TextValue { Text = text[..format.MaxTextLength], Length = text.Length } : new TextValue { Text = text },
             bool flag => new BooleanValue { Value = flag, Text = flag ? "true" : "false" },
             double number => SampleValues.Number(number),
+            SampleQuantity quantity => ProjectUnits.Select(format.Units, owner.Document ?? session.Document).Convert(quantity),
             InspectedValue result => result,
             SampleImage image => new ImageValue { ObjectId = objects.Open(image, GetPath(owner, member), owner).Id, WidthPixels = image.Width, HeightPixels = image.Height, Text = image.Name },
             SampleObject item => CreateValue(objects.Open(item, GetPath(owner, member), owner)),
@@ -386,7 +388,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             {
                 ObjectId = OpenCollection(owner, member, collection).Id,
                 ItemCount = collection.ItemCount,
-                FirstItems = collection.GetItems().Take(limits.MaxItemCount).Select(static item => item.Text).ToArray(),
+                FirstItems = collection.GetItems().Take(format.MaxItemCount).Select(static item => item.Text).ToArray(),
                 Text = collection.Text
             },
             SampleFailure failure => throw new InvalidOperationException(failure.Message)

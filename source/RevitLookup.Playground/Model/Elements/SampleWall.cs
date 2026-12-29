@@ -18,6 +18,7 @@ using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements.Members;
 using RevitLookup.Playground.Model.Geometry;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements;
@@ -170,9 +171,9 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
     private double SeamMeters => BaseMeters + CreateRandom(nameof(SeamMeters)).Length(0.9, 1.5);
 
     /// <inheritdoc />
-    public override ObjectPreview? CreatePreview()
+    public override ObjectPreview? CreatePreview(ProjectUnits units)
     {
-        return PreviewKind is Contracts.Inspection.Previews.PreviewKind.CompoundStructure ? WallStructure.CreatePreview(Document, Name) : null;
+        return PreviewKind is Contracts.Inspection.Previews.PreviewKind.CompoundStructure ? WallStructure.CreatePreview(Document, Name, units) : null;
     }
 
     /// <summary>

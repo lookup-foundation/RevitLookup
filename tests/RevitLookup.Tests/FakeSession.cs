@@ -29,6 +29,13 @@ internal sealed class FakeSession : ISession
     }
 
     /// <inheritdoc />
+    public event EventHandler<OpenDocument>? UnitsChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
     public event EventHandler<WindowRequest>? WindowRequested
     {
         add { }

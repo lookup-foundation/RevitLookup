@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements.Members;
 using RevitLookup.Playground.Model.Geometry;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements;
@@ -51,8 +52,9 @@ internal static class WallStructure
     /// </summary>
     /// <param name="document">The document with the materials.</param>
     /// <param name="typeName">The name of the type.</param>
+    /// <param name="units">The units of the quantities.</param>
     /// <returns>The data of the drawing.</returns>
-    public static CompoundStructurePreview CreatePreview(SampleDocument document, string typeName)
+    public static CompoundStructurePreview CreatePreview(SampleDocument document, string typeName, ProjectUnits units)
     {
         return new CompoundStructurePreview
         {
@@ -62,8 +64,10 @@ internal static class WallStructure
                 Material = layer.Material,
                 MaterialElement = FindMaterial(document, layer) is { } material ? new ElementReference { DocumentId = document.Id, ElementId = material.Id } : null,
                 Color = layer.Color,
-                WidthMillimeters = layer.WidthMillimeters
-            }).ToArray()
+                WidthMillimeters = layer.WidthMillimeters,
+                Width = units.Convert(SampleQuantity.FromMillimeters(layer.WidthMillimeters))
+            }).ToArray(),
+            Width = units.Convert(SampleQuantity.FromMillimeters(GetWidth(typeName)))
         };
     }
 

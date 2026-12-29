@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.RevitApi;
 
 namespace RevitLookup.Playground.Model;
@@ -67,7 +68,7 @@ internal sealed class SampleImage : SampleObject
     public override PreviewKind? PreviewKind => Contracts.Inspection.Previews.PreviewKind.Image;
 
     /// <inheritdoc />
-    public override ObjectPreview CreatePreview()
+    public override ObjectPreview CreatePreview(ProjectUnits units)
     {
         return CreatePreview(Width, Height);
     }

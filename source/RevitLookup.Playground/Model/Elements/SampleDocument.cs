@@ -17,6 +17,7 @@ using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Constructions;
 using RevitLookup.Playground.Model.Elements.Members;
 using RevitLookup.Playground.Model.Geometry;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements;
@@ -106,6 +107,16 @@ internal sealed class SampleDocument : SampleObject
     ///     Gets the link in <see cref="Host" /> that contains this document, or <see langword="null" /> if a person opened the document.
     /// </summary>
     public SampleElement? HostLink => Link?.Document.HostLink ?? Link;
+
+    /// <summary>
+    ///     Gets or sets the units of the project.
+    /// </summary>
+    /// <remarks>A linked document has the units of the document that a person opened.</remarks>
+    public ProjectUnits Units
+    {
+        get => Link?.Document.Units ?? field;
+        set;
+    } = ProjectUnits.Metric;
 
     /// <summary>
     ///     Gets or sets a value indicating whether Revit closed the document.
@@ -314,7 +325,7 @@ internal sealed class SampleDocument : SampleObject
             "Application" => _application,
             "ActiveView" => ActiveView,
             "ProjectInformation" => ProjectInformation.Create(this),
-            "DisplayUnitSystem" => Enumeration("METRIC"),
+            "DisplayUnitSystem" => Enumeration(Units.DisplayUnitSystem),
             "CreationGUID" => StableHash.CreateGuid(Name),
             "IsValidObject" => true,
             "IsLinked" => Link is not null,

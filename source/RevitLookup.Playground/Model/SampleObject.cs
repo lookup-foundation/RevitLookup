@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Geometry;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.RevitApi;
 
 namespace RevitLookup.Playground.Model;
@@ -96,8 +97,9 @@ internal class SampleObject(string type, string name)
     /// <summary>
     ///     Creates the data of a drawing that isn't the shape of the object.
     /// </summary>
+    /// <param name="units">The units of the quantities.</param>
     /// <returns>The data, or <see langword="null" /> if the object has no other drawing.</returns>
-    public virtual ObjectPreview? CreatePreview()
+    public virtual ObjectPreview? CreatePreview(ProjectUnits units)
     {
         return null;
     }

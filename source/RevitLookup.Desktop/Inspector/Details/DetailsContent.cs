@@ -75,7 +75,7 @@ internal sealed record DetailsContent
     public IReadOnlyList<Fact> Facts { get; init; } = [];
 
     /// <summary>
-    ///     Gets the number as a length, an area, a volume, and an angle in metric units and degrees.
+    ///     Gets the number as a length, an area, a volume, and an angle in the selected units.
     /// </summary>
     public IReadOnlyList<Fact> Conversions { get; init; } = [];
 
@@ -111,7 +111,7 @@ internal sealed record DetailsContent
             Explanation = ValueFormatter.Explain(subject.Member),
             Picture = CreatePicture(subject.Member, supplement, decimalDigitCount),
             Facts = MemberFacts.Create(subject, supplement, decimalDigitCount).ToArray(),
-            Conversions = MemberFacts.CreateConversions(subject.Member, decimalDigitCount).ToArray(),
+            Conversions = MemberFacts.CreateConversions(subject, supplement, decimalDigitCount).ToArray(),
             Performance = MemberFacts.CreatePerformance(subject.Member).ToArray()
         };
     }

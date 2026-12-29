@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Building;
 using RevitLookup.Playground.Model.Elements;
@@ -247,7 +248,7 @@ internal sealed class BuildingLayoutTests
     public async Task CreatePreview_Room_HasAreaOfParameter()
     {
         // Act
-        var rooms = _document.GetElements("Rooms").OfType<SampleRoom>().Select(static room => (Drawing: GetArea((RoomBoundaryPreview)room.CreatePreview()), room.Solid.Section.Area));
+        var rooms = _document.GetElements("Rooms").OfType<SampleRoom>().Select(static room => (Drawing: GetArea((RoomBoundaryPreview)room.CreatePreview(ProjectUnits.Metric)), room.Solid.Section.Area));
 
         // Assert
         await Assert.That(rooms.Where(static room => Math.Abs(room.Drawing - room.Area) > Tolerance)).IsEmpty();

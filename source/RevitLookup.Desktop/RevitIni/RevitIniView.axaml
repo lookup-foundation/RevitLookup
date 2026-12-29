@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.RevitIni.RevitIniView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:revitIni="using:RevitLookup.Desktop.RevitIni"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -28,8 +29,7 @@
                     VerticalAlignment="Center"
                     Text="{Binding FilePath}"
                     TextTrimming="PathSegmentEllipsis"
-                    ToolTip.Tip="{Binding FilePath}"
-                    ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                    appearance:TrimmedText.HasToolTip="True" />
                 <Button x:Name="NewEntryButton" Grid.Column="1" Click="OnNewEntryClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ui:SymbolIcon Symbol="Add" />
@@ -99,7 +99,8 @@
                 <TextBox
                     x:Name="SearchBox"
                     Classes="clearButton"
-                    PlaceholderText="Search by name or value"
+                    AutomationProperties.Name="Search entries"
+                    PlaceholderText="Name or value"
                     Text="{Binding SearchText}">
                     <TextBox.InnerLeftContent>
                         <ui:SymbolIcon Symbol="Search" />
@@ -153,6 +154,7 @@
                     AutoGenerateColumns="False"
                     CanUserAddRows="False"
                     CanUserDeleteRows="False"
+                    CanUserResizeColumns="True"
                     GridLinesVisibility="None"
                     IsVisible="{Binding ReadError, Converter={x:Static ObjectConverters.IsNull}}"
                     ItemsSource="{Binding Rows}"
@@ -173,8 +175,10 @@
                         </ContextMenu>
                     </DataGrid.ContextMenu>
                     <DataGrid.Columns>
+                        <!-- The width fits the header with the icon of the sorting -->
                         <DataGridTemplateColumn
-                            Width="Auto"
+                            Width="95"
+                            MinWidth="95"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.EnabledComparer}"
                             Header="Enabled"
@@ -193,10 +197,10 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The minimum width fits 90 percent of the section names in Revit 2023-2027 -->
+                        <!-- The width fits 90 percent of the section names in Revit 2023-2027, and the smallest one fits 75 percent of the names in the file of the emulator -->
                         <DataGridTemplateColumn
-                            Width="*"
-                            MinWidth="150"
+                            Width="150"
+                            MinWidth="101"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.SectionComparer}"
                             Header="Section"
@@ -207,15 +211,14 @@
                                         Classes.secondary="{Binding !State.IsEnabled}"
                                         Theme="{StaticResource DataGridCellTextBlockTheme}"
                                         Text="{Binding State.Key.Section}"
-                                        ToolTip.Tip="{Binding State.Key.Section}"
-                                        ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                                        appearance:TrimmedText.HasToolTip="True" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- The minimum width fits 75 percent of the entry names in the file of the emulator -->
+                        <!-- The width fits 90 percent of the entry names in the file of the emulator, and the smallest one fits 75 percent -->
                         <DataGridTemplateColumn
-                            Width="2*"
-                            MinWidth="164"
+                            Width="183"
+                            MinWidth="168"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.NameComparer}"
                             Header="Name"
@@ -226,13 +229,14 @@
                                         Classes.secondary="{Binding !State.IsEnabled}"
                                         Theme="{StaticResource DataGridCellTextBlockTheme}"
                                         Text="{Binding State.Key.Name}"
-                                        ToolTip.Tip="{Binding State.Key.Name}"
-                                        ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                                        appearance:TrimmedText.HasToolTip="True" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <!-- The smallest width fits the header with the icon of the sorting -->
                         <DataGridTemplateColumn
-                            Width="3*"
+                            Width="*"
+                            MinWidth="80"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.ValueComparer}"
                             Header="Value">
@@ -243,8 +247,7 @@
                                             Classes.secondary="{Binding !State.IsEnabled}"
                                             Theme="{StaticResource DataGridCellTextBlockTheme}"
                                             Text="{Binding State.Value}"
-                                            ToolTip.Tip="{Binding State.Value}"
-                                            ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                                            appearance:TrimmedText.HasToolTip="True" />
                                         <ui:Badge
                                             HorizontalAlignment="Right"
                                             Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
@@ -253,8 +256,7 @@
                                             <TextBlock
                                                 Text="{Binding State.Note}"
                                                 TextTrimming="CharacterEllipsis"
-                                                ToolTip.Tip="{Binding State.Note}"
-                                                ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                                                appearance:TrimmedText.HasToolTip="True" />
                                         </ui:Badge>
                                     </UniformGrid>
                                 </DataTemplate>
@@ -265,8 +267,10 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
+                        <!-- The width fits 75 percent of the default values in the file of the emulator, and the smallest one fits the header. A path is longer than the column. -->
                         <DataGridTemplateColumn
-                            Width="2*"
+                            Width="115"
+                            MinWidth="90"
                             CanUserSort="True"
                             CustomSortComparer="{x:Static revitIni:EntryRow.DefaultValueComparer}"
                             Header="Default"
@@ -277,14 +281,14 @@
                                         Classes="secondary"
                                         Theme="{StaticResource DataGridCellTextBlockTheme}"
                                         Text="{Binding State.DefaultValue}"
-                                        ToolTip.Tip="{Binding State.DefaultValue}"
-                                        ToolTip.ToolTipOpening="OnTextToolTipOpening" />
+                                        appearance:TrimmedText.HasToolTip="True" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <!-- The width fits both buttons before they appear under the pointer -->
                         <DataGridTemplateColumn
                             Width="76"
+                            MinWidth="76"
                             CanUserResize="False"
                             CanUserSort="False"
                             IsReadOnly="True">

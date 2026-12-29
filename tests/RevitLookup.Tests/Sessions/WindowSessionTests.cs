@@ -28,12 +28,13 @@ internal sealed class WindowSessionTests : IDisposable
     private readonly InspectionClient _addin = new();
     private readonly AddinClient _client;
     private readonly AddinServer _server;
+    private readonly FakeSession _revitSession = new();
     private readonly WindowSession<SampleDocument> _session;
 
     public WindowSessionTests()
     {
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
-        _session = new WindowSession<SampleDocument>(new FakeSession(), _addin.Objects);
+        _session = new WindowSession<SampleDocument>(_revitSession, _addin.Objects);
         _server = AddinServer.Open(addinStream, new AddinContracts { Session = _session, Inspection = _addin.Inspection }, NullLogger.Instance);
         _client = AddinClient.Open(clientStream, NullLogger.Instance);
     }
@@ -61,5 +62,21 @@ internal sealed class WindowSessionTests : IDisposable
         // Assert
         var description = await _addin.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = windowRequest.ObjectIds }, cancellationToken));
         await Assert.That(description.Objects.Single().Name).IsEqualTo("Partition");
+    }
+
+    [Test]
+    public async Task UnitsChanged_RaisedByRevit_IsRaisedInWindow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var document = new OpenDocument { Id = "d:1", Name = "House" };
+        var completion = new TaskCompletionSource<OpenDocument>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _client.Session.UnitsChanged += (_, changedDocument) => completion.TrySetResult(changedDocument);
+
+        // Act
+        _revitSession.ChangeUnits(document);
+        var changedDocument = await completion.Task.WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(changedDocument).IsEqualTo(document);
     }
 }

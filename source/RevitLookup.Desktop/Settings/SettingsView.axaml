@@ -68,7 +68,7 @@
         <sections:SectionLayout.Tools>
             <Grid ColumnDefinitions="*,Auto">
                 <ui:BreadcrumbBar
-                    Margin="4,0,0,0"
+                    Margin="12,0,0,0"
                     VerticalAlignment="Center"
                     AutomationProperties.Name="Path"
                     ItemsSource="{Binding Path}"

@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -36,6 +37,11 @@ internal sealed record DetailsSupplement
     ///     Gets the data of the picture, or <see langword="null" /> if the object has none.
     /// </summary>
     public ObjectPreview? Preview { get; init; }
+
+    /// <summary>
+    ///     Gets the number of the member as a length, an area, a volume, and an angle, or <see langword="null" /> for another value.
+    /// </summary>
+    public ConvertNumberResult? Conversions { get; init; }
 
     /// <summary>
     ///     Gets the full text of the value, or <see langword="null" /> if the list contains it.

@@ -17,7 +17,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
@@ -26,6 +25,7 @@ using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -104,7 +104,7 @@ internal sealed class DecimalDigitsTests
         SetDigitCount(desktop, 1);
 
         // Assert
-        var volume = (QuantityValue)SampleParameter.Find(desktop.Walls[0].Parameters, "HOST_VOLUME_COMPUTED")!.Value.Value!;
+        var volume = ProjectUnits.Metric.Convert((SampleQuantity)SampleParameter.Find(desktop.Walls[0].Parameters, "HOST_VOLUME_COMPUTED")!.Value.Value!);
 
         await Assert.That(window.Facts["Value"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{volume.Value:0.#} m³"));
         await Assert.That(window.Facts["Internal units"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{volume.InternalValue:0.#}"));

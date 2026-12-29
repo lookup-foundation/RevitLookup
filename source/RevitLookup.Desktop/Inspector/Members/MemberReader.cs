@@ -96,11 +96,19 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
     /// <inheritdoc />
     /// <remarks>
     ///     Each row has a separate request, because Revit returns all values of a request together.
+    ///     Only the previous quantities have a common request, because they change together with the units.
     ///     If Revit responds slowly, one request reads several fast rows.
     ///     It also reads the ones of the queue if their values can arrive within <see cref="InspectorViewModel.ReplacementDelay" />.
     /// </remarks>
     protected override IEnumerable<MemberRow[]> SplitVisibleRows(MemberRow[] rows, IEnumerable<MemberRow> queue)
     {
+        if (rows.Any(HasOutdatedQuantity))
+        {
+            var quantities = rows.Concat(queue).Where(HasOutdatedQuantity).ToArray();
+
+            return [quantities, .. SplitVisibleRows([.. rows.Except(quantities)], queue.Except(quantities))];
+        }
+
         var hiddenRows = MinRequestCount * memberTimes.ResponseTime < InspectorViewModel.ReplacementDelay ? queue.Where(IsFast) : [];
         var fastRows = Sort(rows.Where(IsFast)).Concat(hiddenRows).ToArray();
         var portions = fastRows.Chunk(GetPortionSize(fastRows.Length)).TakeWhile(portion => portion.Any(rows.Contains));
@@ -122,6 +130,11 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
         var portion = waitingRows.TakeWhile(row => !IsSlow(row)).Take(Math.Max(VisibleRows.Count, 1)).ToArray();
 
         return portion.Length > 0 ? portion : waitingRows.Take(1).ToArray();
+    }
+
+    private bool HasOutdatedQuantity(MemberRow row)
+    {
+        return row.HasOutdatedQuantity && !IsSlow(row);
     }
 
     /// <summary>

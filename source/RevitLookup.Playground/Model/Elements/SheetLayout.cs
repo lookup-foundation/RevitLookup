@@ -15,6 +15,7 @@
 using Bogus;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Elements.Members;
+using RevitLookup.Playground.Model.Units;
 
 namespace RevitLookup.Playground.Model.Elements;
 
@@ -118,8 +119,9 @@ internal static class SheetLayout
     ///     Creates the drawing of a sheet.
     /// </summary>
     /// <param name="sheet">The sheet.</param>
+    /// <param name="units">The units of the quantities.</param>
     /// <returns>The data of the drawing.</returns>
-    public static SheetPreview CreatePreview(SampleElement sheet)
+    public static SheetPreview CreatePreview(SampleElement sheet, ProjectUnits units)
     {
         var random = CreateRandom(sheet);
         var (width, height) = random.ArrayElement(Formats);
@@ -141,6 +143,8 @@ internal static class SheetLayout
         {
             WidthMillimeters = width,
             HeightMillimeters = height,
+            Width = units.Convert(SampleQuantity.FromMillimeters(width)),
+            Height = units.Convert(SampleQuantity.FromMillimeters(height)),
             Viewports = viewports.Zip(views, static (viewport, view) => viewport with { Name = view.Name }).ToArray()
         };
     }
