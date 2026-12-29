@@ -18,6 +18,7 @@ using RevitLookup.Contracts;
 using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Contracts.Updates.Releases;
 
 namespace RevitLookup.Cli.Updates;
 
@@ -51,7 +52,7 @@ internal static class BackgroundUpdates
         return new UpdateService(
             product,
             store,
-            GitHubReleases.Create(),
+            GitHubReleases.Create(GitHubOptions.FromEnvironment(BuildEnvironment.Name).Address),
             new AuthenticodeSignature(Environment.ProcessPath!, logger),
             new RevitProcesses(revitVersion, getConnectedProcessIds),
             new UpdaterLauncher(revitVersion, installedUpdaterFolder, Path.Combine(store.Folder, UpdaterFolderName), Process.Start),

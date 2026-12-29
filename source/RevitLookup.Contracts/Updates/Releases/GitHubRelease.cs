@@ -13,9 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
-using RevitLookup.Contracts.Updates.Releases;
 
-namespace RevitLookup.Cli.Updates;
+namespace RevitLookup.Contracts.Updates.Releases;
 
 /// <summary>
 ///     Represents a release in a response of GitHub.
