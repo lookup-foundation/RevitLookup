@@ -1,0 +1,53 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.LayersPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
+    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
+    xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
+    x:DataType="viewModels:LayersPageViewModel"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16">
+            <controls:ControlExample
+                Header="Layers"
+                Description="A compound structure shows its cross section and a row for each layer. Select a row to open its material."
+                XamlCode="{Binding Xaml}">
+                <Panel Width="{x:Static viewModels:LayersPageViewModel.MaximumWidth}">
+                    <Panel Width="{Binding Width}">
+                        <pictures:LayersView DataContext="{Binding Picture}" MaterialCommand="{Binding $parent[UserControl].((viewModels:LayersPageViewModel)DataContext).OpenCommand}" />
+                    </Panel>
+                </Panel>
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <Label Content="Construction" Target="ConstructionBox" />
+                            <ComboBox
+                                x:Name="ConstructionBox"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding Constructions}"
+                                SelectedItem="{Binding Construction}" />
+                        </StackPanel>
+                        <controls:OptionSlider
+                            Header="Width"
+                            Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
+                            Maximum="{x:Static viewModels:LayersPageViewModel.MaximumWidth}"
+                            SmallChange="2"
+                            TickFrequency="27"
+                            Value="{Binding Width}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+                <controls:ControlExample.Output>
+                    <TextBlock Text="{Binding OpenMaterial, StringFormat='Material: {0}', TargetNullValue='Material: select a layer'}" TextWrapping="Wrap" />
+                </controls:ControlExample.Output>
+            </controls:ControlExample>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

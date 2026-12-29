@@ -1,0 +1,55 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.FactsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
+    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
+    xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
+    x:DataType="viewModels:FactsPageViewModel"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16">
+            <controls:ControlExample
+                Header="Facts"
+                Description="The name of a fact is beside its value. Below a width of 208, the value is under the name."
+                XamlCode="{Binding Xaml}">
+                <ScrollViewer Height="320">
+                    <details:FactsView
+                        Width="{Binding Width}"
+                        HorizontalAlignment="Left"
+                        Facts="{Binding Facts}" />
+                </ScrollViewer>
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <controls:OptionSlider
+                            Header="Width"
+                            Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
+                            Maximum="{Binding MaximumWidth}"
+                            SmallChange="4"
+                            TickFrequency="24"
+                            Value="{Binding Width}" />
+                        <controls:OptionSlider
+                            Header="Rows"
+                            Minimum="0"
+                            Maximum="{Binding MaximumRowCount}"
+                            TickFrequency="4"
+                            Value="{Binding RowCount}" />
+                        <CheckBox Content="Long names and values" IsChecked="{Binding HasLongTexts}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+            <controls:ControlExample
+                Header="Pending facts"
+                Description="A bar is in the place of a value that Revit is still reading.">
+                <details:FactsView Width="294" Facts="{Binding PendingFacts}" />
+            </controls:ControlExample>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

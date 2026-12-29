@@ -1,0 +1,85 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.ChartCardPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
+    xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
+    xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
+    x:DataType="viewModels:ChartCardPageViewModel"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16">
+            <controls:ControlExample
+                Header="Chart card"
+                Description="A card shows how many elements have each value of a member. A member with many numbers has ranges, their average, and their sum."
+                XamlCode="{Binding CardXaml}">
+                <Panel Width="{Binding Width}">
+                    <charts:ChartCardView DataContext="{Binding Card}" />
+                </Panel>
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <Label Content="Category" Target="CategoryBox" />
+                            <ComboBox
+                                x:Name="CategoryBox"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding Categories}"
+                                SelectedItem="{Binding Category}" />
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <Label Content="Card" Target="CardBox" />
+                            <ComboBox
+                                x:Name="CardBox"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding Cards}"
+                                SelectedItem="{Binding Card}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="charts:ChartCard">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <controls:OptionSlider
+                            Header="Width"
+                            Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
+                            Maximum="{x:Static viewModels:ExampleWidth.Available}"
+                            SmallChange="4"
+                            TickFrequency="53"
+                            Value="{Binding Width}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+            <controls:ControlExample
+                Header="Distribution chart"
+                Description="The header of a column in the table shows a small chart of the same values."
+                XamlCode="{Binding ChartXaml}"
+                IsVisible="{Binding HeaderChart, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Panel Height="{x:Static viewModels:ChartCardPageViewModel.MaximumColumnHeight}">
+                    <charts:DistributionChart
+                        Width="{Binding Width}"
+                        VerticalAlignment="Bottom"
+                        ColumnHeight="{Binding ColumnHeight}"
+                        Content="{Binding HeaderChart}" />
+                </Panel>
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <controls:OptionSlider
+                            Header="ColumnHeight"
+                            Minimum="{x:Static viewModels:ChartCardPageViewModel.MinimumColumnHeight}"
+                            Maximum="{x:Static viewModels:ChartCardPageViewModel.MaximumColumnHeight}"
+                            TickFrequency="17"
+                            Value="{Binding ColumnHeight}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

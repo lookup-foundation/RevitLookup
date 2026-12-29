@@ -55,6 +55,8 @@
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Gallery"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Gallery.Tests"/>
     </ItemGroup>
 
 </Project>

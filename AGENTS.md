@@ -8,7 +8,7 @@ The window and the command line are separate processes that exchange data with t
 
 * Only `RevitLookup` and `RevitLookup.Descriptors` reference `RevitAPI.dll`. Only `RevitLookup` references `RevitAPIUI.dll`.
 * No project references WPF. The exception is `RevitLookup`, for the images of the ribbon and the descriptors of its types.
-* `RevitLookup` references `RevitLookup.Backend`, `RevitLookup.Descriptors`, and `RevitLookup.Contracts`. `RevitLookup.Backend`, `RevitLookup.Desktop`, `RevitLookup.Cli`, `RevitLookup.Playground`, and `RevitLookup.Playground.GitHub` reference only `RevitLookup.Contracts`. `RevitLookup.Playground.Revit` also references `RevitLookup.Playground.GitHub`. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
+* `RevitLookup` references `RevitLookup.Backend`, `RevitLookup.Descriptors`, and `RevitLookup.Contracts`. `RevitLookup.Backend`, `RevitLookup.Desktop`, `RevitLookup.Cli`, `RevitLookup.Playground`, and `RevitLookup.Playground.GitHub` reference only `RevitLookup.Contracts`. `RevitLookup.Playground.Revit` also references `RevitLookup.Playground.GitHub`. `RevitLookup.Playground.Gallery` references `RevitLookup.Desktop`, `RevitLookup.Playground.Revit`, `RevitLookup.Playground.GitHub`, and `RevitLookup.Contracts`. The descriptors, the contracts, and `RevitLookup.Launcher` reference no project of the solution.
 * Add a case to `RevitLookup.Architecture.Tests` in the commit that adds a project to `source`.
 * Write the logic behind the contracts in `RevitLookup.Backend`. A call of the Revit API is a method of an interface in this library, and `RevitLookup` implements the interface.
 * Every object of the Revit API remains in the Revit process. The other processes receive names, texts, numbers, and the identifiers of open objects.
@@ -101,6 +101,7 @@ Never change the following identifiers:
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Launcher` — the command `revitlookup`, one program for all installed versions, which starts the command line of the latest one.
 * `source/RevitLookup.Playground` — the Aspire host that starts the emulators and each installed Revit with the add-in, and shows their logs in one dashboard.
+* `source/RevitLookup.Playground.Gallery` — the gallery of LookupFoundation UI with the pages for the controls and the dialogs of the window, and the emulated Revit that starts for these pages.
 * `source/RevitLookup.Playground.GitHub` — the HTTP server that replaces GitHub: the releases with their files, and the route that changes them.
 * `source/RevitLookup.Playground.Revit` — the emulator of the add-in with a generated model, and the control panel that starts the window process.
 * `installer/Installer.Msi` — the features, the folders, and the dialogs of the MSI packages.
@@ -117,6 +118,7 @@ Never change the following identifiers:
 * `tests/RevitLookup.Cli.Tests` — the commands and the background process against the emulator, the commands with several open versions of Revit, and the real executables of the command line and the launcher.
 * `tests/RevitLookup.Desktop.Tests` — the window without a display: the sections, the members of an object, the geometry, the events, the profiler, the keys, the themes, the settings, and the place of the window.
 * `tests/RevitLookup.Playground.Tests` — the resources of the Aspire host, their environment, and the search for the installed versions of Revit.
+* `tests/RevitLookup.Playground.Gallery.Tests` — the pages of the gallery in both themes, the cases that they show, and the temporary folders of their emulated Revit.
 * `tests/RevitLookup.Playground.GitHub.Tests` — the routes of the emulated GitHub, its errors, and its settings.
 * `tests/RevitLookup.Playground.Revit.Tests` — the generated model, the contracts of the emulator, and the control panel.
 * `tests/RevitLookup.Contracts.Benchmarks` — the speed of the contracts.

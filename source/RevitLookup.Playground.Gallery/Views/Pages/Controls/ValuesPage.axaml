@@ -1,0 +1,56 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.ValuesPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
+    xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
+    xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
+    xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
+    x:DataType="viewModels:ValuesPageViewModel"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16">
+            <controls:ControlExample
+                Header="Values of a row"
+                Description="A list of the window has a template for a Boolean value, for an identifier with a label, for a missing value, and for the size of an image. The page ValueTemplates shows the other values."
+                XamlCode="{Binding Xaml}">
+                <ItemsControl ItemsSource="{Binding Members}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="members:MemberContent">
+                            <StackPanel Margin="0,4" Orientation="Horizontal" Spacing="16">
+                                <TextBlock
+                                    Width="160"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Member.Name}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <ContentControl
+                                    Width="{Binding $parent[UserControl].((viewModels:ValuesPageViewModel)DataContext).Width}"
+                                    VerticalAlignment="Center"
+                                    HorizontalContentAlignment="Stretch"
+                                    Content="{Binding Converter={x:Static values:ContentConverters.Member}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <controls:OptionSlider
+                            Header="Width"
+                            Minimum="{x:Static viewModels:ValuesPageViewModel.MinimumWidth}"
+                            Maximum="{x:Static viewModels:ValuesPageViewModel.MaximumWidth}"
+                            SmallChange="2"
+                            TickFrequency="43"
+                            Value="{Binding Width}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

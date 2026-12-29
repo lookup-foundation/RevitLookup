@@ -58,6 +58,8 @@
         <InternalsVisibleTo Include="RevitLookup.Contracts.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Playground"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Gallery"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Gallery.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.GitHub"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.GitHub.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
