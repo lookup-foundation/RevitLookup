@@ -59,7 +59,6 @@ internal sealed class CommandRouterTests
     [Arguments("get")]
     [Arguments("set")]
     [Arguments("run")]
-    [Arguments("mcp")]
     public async Task Run_OneOpenVersion_SelectsIt(string command)
     {
         // Arrange
@@ -74,18 +73,16 @@ internal sealed class CommandRouterTests
     }
 
     [Test]
-    [Arguments("find")]
-    [Arguments("mcp")]
-    public async Task Run_ClosedRevit_SelectsLatestVersion(string command)
+    public async Task Run_ClosedRevit_SelectsLatestVersion()
     {
         // Arrange
         _programs.Install("2024").Install("2027").Install("2025");
 
         // Act
-        await RunAsync(command);
+        await RunAsync("find");
 
         // Assert
-        await Assert.That(_programs.Commands).IsEquivalentTo([$"2027: {command}"]);
+        await Assert.That(_programs.Commands).IsEquivalentTo(["2027: find"]);
     }
 
     [Test]
@@ -109,20 +106,6 @@ internal sealed class CommandRouterTests
             Several Revit sessions are open. Select one with '--session <id>'.
 
             """.ReplaceLineEndings());
-    }
-
-    [Test]
-    public async Task Run_McpWithSeveralOpenVersions_SelectsLatestOpenVersion()
-    {
-        // Arrange
-        _programs.Install("2024", 100).Install("2025", 200).Install("2027");
-
-        // Act
-        await RunAsync("mcp");
-
-        // Assert
-        await Assert.That(_programs.Commands).IsEquivalentTo(["2025: mcp"]);
-        await Assert.That(_terminal.Data).IsEmpty();
     }
 
     [Test]
@@ -170,6 +153,7 @@ internal sealed class CommandRouterTests
     [Arguments("session")]
     [Arguments("session list --json")]
     [Arguments("unknown")]
+    [Arguments("mcp")]
     public async Task Run_CommandWithoutRevit_SelectsLatestVersionWithoutRequests(string command)
     {
         // Arrange

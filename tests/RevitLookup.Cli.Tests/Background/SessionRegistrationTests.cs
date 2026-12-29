@@ -18,8 +18,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
 using RevitLookup.Contracts.Background;
-using RevitLookup.Contracts.Errors;
-using RevitLookup.Contracts.Pipes;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Cli.Tests.Background;
@@ -90,13 +88,10 @@ internal sealed class SessionRegistrationTests
         // Arrange
         var revitVersion = TestTable.CreateVersion();
         var logger = new RecordingLogger();
-        using var instance = BackgroundInstance.Acquire(BackgroundPipe.CreateName(revitVersion), TimeSpan.Zero);
-        await using var pipe = PipeServer.Create(BackgroundPipe.CreateName(revitVersion));
-        using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, logger);
+        await using var background = new TestBackground(revitVersion, new NewerTable());
 
         // Act
-        await pipe.WaitForConnectionAsync(cancellationToken);
-        using var server = TableServer.Open(pipe, static _ => new NewerTable(), updates: null, NullLogger.Instance);
+        using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, _timeProvider, logger);
         await revit.Completion.WaitAsync(cancellationToken);
 
         // Assert
@@ -117,29 +112,5 @@ internal sealed class SessionRegistrationTests
 
         // The clock of the test moves faster than a process ends, and three failed connections to it stop the restarts
         await process.WaitForExitAsync(cancellationToken);
-    }
-
-    /// <summary>
-    ///     Represents the table of a background process with the next major version of the protocol.
-    /// </summary>
-    private sealed class NewerTable : ISessionTable
-    {
-        /// <inheritdoc />
-        public Task RegisterAsync(RegisterSessionRequest request, CancellationToken cancellationToken)
-        {
-            throw new ContractException(new ProtocolMismatchError { ProtocolVersion = "2.0", ProductVersion = "2028.0.0" });
-        }
-
-        /// <inheritdoc />
-        public Task<ListSessionsResult> ListAsync(ListSessionsRequest request, CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-
-        /// <inheritdoc />
-        public Task ConnectAsync(ConnectSessionRequest request, CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
     }
 }

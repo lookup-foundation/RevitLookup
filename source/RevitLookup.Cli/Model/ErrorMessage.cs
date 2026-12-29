@@ -35,6 +35,7 @@ internal static class ErrorMessage
             RemoteInvocationException { DeserializedErrorData: NotFoundError missing } => $"'{missing.MissingPart}' is not found. List the elements with {style.Find} and the members of an element with {style.Get}.",
             RemoteInvocationException { DeserializedErrorData: DocumentClosedError } => "The document is closed. Open it in Revit and repeat the command.",
             RemoteInvocationException { DeserializedErrorData: ObjectDeletedError } => $"The element is deleted. Find the current elements with {style.Find}.",
+            RemoteInvocationException { DeserializedErrorData: ProtocolMismatchError mismatch } => $"The add-in {mismatch.ProductVersion} uses version {mismatch.ProtocolVersion} of the protocol. Update RevitLookup for each version of Revit and restart Revit.",
             RemoteMethodNotFoundException => "The add-in in this Revit has no such command. Update RevitLookup and restart Revit.",
             ConnectionLostException or IOException or ObjectDisposedException => "Revit closed the connection. Open Revit and repeat the command.",
             _ => exception.Message

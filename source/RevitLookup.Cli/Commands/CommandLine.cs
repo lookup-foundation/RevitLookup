@@ -56,7 +56,7 @@ internal static class CommandLine
     ///     Runs a command.
     /// </summary>
     /// <param name="args">The arguments of the program.</param>
-    /// <param name="revitVersion">The year in the name of the Revit version, or <see langword="null" /> if the program has no add-in.</param>
+    /// <param name="connector">The connector to the open Revit processes.</param>
     /// <param name="output">The writer of the data.</param>
     /// <param name="error">The writer of the messages.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
@@ -64,10 +64,10 @@ internal static class CommandLine
     ///     A task that represents the asynchronous command.
     ///     The task result is the exit code of the program.
     /// </returns>
-    public static async Task<int> RunAsync(string[] args, string? revitVersion, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string[] args, RevitConnector connector, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         // A value can begin with the character @, which starts the name of a response file by default
-        var parseResult = CreateRootCommand(new RevitConnector(revitVersion)).Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
+        var parseResult = CreateRootCommand(connector).Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
 
         if (parseResult.Action is not HelpAction && GetErrors(parseResult) is { Length: > 0 } parseErrors)
         {

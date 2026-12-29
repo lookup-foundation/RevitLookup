@@ -30,7 +30,7 @@ internal sealed class ModelServerTests
     public async Task ListTools_ConnectedClient_DeclaresToolThatChangesModel(CancellationToken cancellationToken)
     {
         // Arrange
-        await using var agent = await TestAgent.ConnectAsync(revitVersion: null, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync("2027-closed", cancellationToken);
 
         // Act
         var tools = await agent.Client.ListToolsAsync(cancellationToken: cancellationToken);

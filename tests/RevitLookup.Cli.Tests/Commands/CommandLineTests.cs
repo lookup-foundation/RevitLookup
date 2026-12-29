@@ -20,7 +20,7 @@ internal sealed class CommandLineTests
     public async Task Run_WithoutCommand_PrintsHelp(CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync(revitVersion: null, [], cancellationToken);
+        var result = await TestTable.RunAsync(["2027-closed"], [], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, """
@@ -59,7 +59,7 @@ internal sealed class CommandLineTests
     public async Task Run_Help_PrintsUsage(string command, string expectedUsage, CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync(revitVersion: null, [command, "--help"], cancellationToken);
+        var result = await TestTable.RunAsync(["2027-closed"], [command, "--help"], cancellationToken);
 
         // Assert
         await Assert.That(result.ExitCode).IsEqualTo(0);
@@ -83,7 +83,7 @@ internal sealed class CommandLineTests
     public async Task Run_WrongCommand_ReturnsTwo(string commandLine, string expectedError, CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync("2027-closed", commandLine.Split(' '), cancellationToken);
+        var result = await TestTable.RunAsync(["2027-closed"], commandLine.Split(' '), cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -115,20 +115,9 @@ internal sealed class CommandLineTests
     public async Task Run_ClosedRevit_ReturnsOne(CancellationToken cancellationToken)
     {
         // Act
-        var result = await TestTable.RunAsync("2027-closed", ["get", "850211"], cancellationToken);
+        var result = await TestTable.RunAsync(["2027-closed"], ["get", "850211"], cancellationToken);
 
         // Assert
         await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"Revit 2027-closed is closed. Open Revit and repeat the command.{Environment.NewLine}"));
-    }
-
-    [Test]
-    public async Task Run_MissingAddin_ReturnsOne(CancellationToken cancellationToken)
-    {
-        // Act
-        var result = await TestTable.RunAsync(revitVersion: null, ["session", "list"], cancellationToken);
-
-        // Assert
-        await Assert.That(result.ExitCode).IsEqualTo(1);
-        await Assert.That(result.Error).StartsWith("The folder of this program has no add-in.");
     }
 }

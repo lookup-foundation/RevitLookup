@@ -26,7 +26,7 @@ namespace RevitLookup.Launcher.Programs;
 internal sealed class ProgramRunner : IProgramRunner
 {
     /// <summary>
-    ///     The environment variable with which the command line replaces the version of its add-in.
+    ///     The environment variable that limits the command line to one version of Revit.
     /// </summary>
     public const string VersionVariable = "REVITLOOKUP_REVIT";
 
@@ -86,10 +86,14 @@ internal sealed class ProgramRunner : IProgramRunner
             throw ProgramException.CreateDamaged(version, $"has no full path ('{version.ProgramPath}')");
         }
 
-        return new ProcessStartInfo(version.ProgramPath, arguments)
+        var startInfo = new ProcessStartInfo(version.ProgramPath, arguments);
+        if (arguments is not ["mcp"])
         {
-            Environment = { [VersionVariable] = version.Name }
-        };
+            // The MCP server finds the open Revit of each version
+            startInfo.Environment[VersionVariable] = version.Name;
+        }
+
+        return startInfo;
     }
 
     private static Process Start(InstalledVersion version, ProcessStartInfo startInfo)
