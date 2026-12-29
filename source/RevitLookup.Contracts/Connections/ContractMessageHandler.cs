@@ -22,7 +22,7 @@ namespace RevitLookup.Contracts.Connections;
 /// </summary>
 /// <param name="stream">The stream to the other process, which the handler disposes.</param>
 /// <param name="formatter">The formatter of the messages.</param>
-internal sealed class ContractMessageHandler(Stream stream, IJsonRpcMessageFormatter formatter) : HeaderDelimitedMessageHandler(PipeWriter.Create(stream, new StreamPipeWriterOptions(leaveOpen: false)), PipeReader.Create(stream, new StreamPipeReaderOptions(leaveOpen: true)), formatter)
+internal sealed class ContractMessageHandler(Stream stream, IJsonRpcMessageFormatter formatter) : HeaderDelimitedMessageHandler(PipeWriter.Create(stream, new StreamPipeWriterOptions(leaveOpen: false)), PipeReader.Create(stream, new StreamPipeReaderOptions(UnsharedMemoryPool.Instance, leaveOpen: true)), formatter)
 {
     /// <inheritdoc />
     protected override void DisposeWriter()
