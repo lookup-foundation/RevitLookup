@@ -66,6 +66,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         objectReader.IsWaitingChanged += OnIsWaitingChanged;
         elements.IsWaitingChanged += OnIsWaitingChanged;
         elements.PropertyChanged += OnElementsPropertyChanged;
+        elements.DocumentsChanged += OnElementsDocumentsChanged;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
         inspector.Details.PropertyChanged += OnDetailsPropertyChanged;
@@ -451,6 +452,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
                 _step?.PropertyChanged -= OnStepPropertyChanged;
                 _step = Inspector.CurrentStep;
                 _step?.PropertyChanged += OnStepPropertyChanged;
+                StartCounting();
                 break;
         }
     }
@@ -482,6 +484,11 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         {
             OnPropertyChanged(nameof(HasElementsOfObject));
         }
+    }
+
+    private void OnElementsDocumentsChanged(object? sender, EventArgs eventArgs)
+    {
+        StartCounting();
     }
 
     private void OnInspectorNewWindowRequested(object? sender, IReadOnlyList<InspectorTarget> path)
