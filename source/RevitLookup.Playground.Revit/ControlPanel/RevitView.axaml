@@ -84,7 +84,7 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Slow members" Description="Reads the geometry and other slow members as long as Revit does.">
+                <ui:SettingsCard Header="Slow members" Description="The geometry and ten other members take the same time as in Revit.">
                     <ui:SettingsCard.HeaderIcon>
                         <ui:SymbolIcon Symbol="Timer" />
                     </ui:SettingsCard.HeaderIcon>
