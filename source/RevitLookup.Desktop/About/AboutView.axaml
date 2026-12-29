@@ -229,35 +229,46 @@
                     </ItemsControl>
 
                     <!-- The places and the heights are those of a release -->
-                    <DockPanel
+                    <ItemsControl
                         x:Name="ReleaseSkeleton"
+                        Height="{Binding #NotesView.Viewport.Height}"
                         VerticalAlignment="Top"
-                        IsVisible="{Binding IsLoading}">
-                        <releases:StickyDecorator>
-                            <StackPanel VerticalAlignment="Top">
-                                <ui:Skeleton Width="64" Height="{StaticResource TitleTextBlockLineHeight}" HorizontalAlignment="Left" />
-                                <ui:Skeleton Width="112" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </releases:StickyDecorator>
-                        <StackPanel Classes="notes" Spacing="8">
-                            <ui:Skeleton
-                                Width="240"
-                                Height="24"
-                                Margin="0,0,0,8"
-                                HorizontalAlignment="Left" />
-                            <ui:Skeleton />
-                            <ui:Skeleton />
-                            <ui:Skeleton Width="320" HorizontalAlignment="Left" />
-                            <ui:Skeleton
-                                Width="160"
-                                Height="24"
-                                Margin="0,16,0,8"
-                                HorizontalAlignment="Left" />
-                            <ui:Skeleton Width="400" HorizontalAlignment="Left" />
-                            <ui:Skeleton Width="288" HorizontalAlignment="Left" />
-                            <ui:Skeleton Width="352" HorizontalAlignment="Left" />
-                        </StackPanel>
-                    </DockPanel>
+                        ClipToBounds="True"
+                        IsHitTestVisible="False"
+                        IsVisible="{Binding IsLoading}"
+                        SizeChanged="OnReleaseSkeletonSizeChanged">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <DockPanel>
+                                    <releases:StickyDecorator>
+                                        <StackPanel VerticalAlignment="Top">
+                                            <ui:Skeleton Width="64" Height="{StaticResource TitleTextBlockLineHeight}" HorizontalAlignment="Left" />
+                                            <ui:Skeleton Width="112" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </releases:StickyDecorator>
+                                    <StackPanel Classes="notes" Spacing="8">
+                                        <ui:Skeleton
+                                            Width="240"
+                                            Height="24"
+                                            Margin="0,0,0,8"
+                                            HorizontalAlignment="Left" />
+                                        <ui:Skeleton />
+                                        <ui:Skeleton />
+                                        <ui:Skeleton Width="320" HorizontalAlignment="Left" />
+                                        <ui:Skeleton
+                                            Width="160"
+                                            Height="24"
+                                            Margin="0,16,0,8"
+                                            HorizontalAlignment="Left" />
+                                        <ui:Skeleton Width="400" HorizontalAlignment="Left" />
+                                        <ui:Skeleton Width="288" HorizontalAlignment="Left" />
+                                        <ui:Skeleton Width="352" HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                        <x:Int32>0</x:Int32>
+                    </ItemsControl>
                 </Panel>
             </ScrollViewer>
             <ui:EmptyState
