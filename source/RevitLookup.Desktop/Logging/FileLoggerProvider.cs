@@ -38,6 +38,7 @@ internal sealed class FileLoggerProvider : ILoggerProvider
     private readonly string _processName;
     private readonly TimeProvider _timeProvider;
     private int _fileIndex;
+    private bool _isDisposed;
     private StreamWriter? _writer;
 
     /// <summary>
@@ -63,6 +64,7 @@ internal sealed class FileLoggerProvider : ILoggerProvider
     {
         lock (_lock)
         {
+            _isDisposed = true;
             _writer?.Dispose();
             _writer = null;
         }
@@ -72,6 +74,12 @@ internal sealed class FileLoggerProvider : ILoggerProvider
     {
         lock (_lock)
         {
+            // A connection writes its last record from another thread
+            if (_isDisposed)
+            {
+                return;
+            }
+
             try
             {
                 var writer = OpenFile();
