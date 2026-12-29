@@ -47,9 +47,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         ModelSize = _revit.ModelSize;
         Refresh();
 
-        // The nearest step to the time of the member in MemberCost
-        GeometryDuration = TimeSpan.FromMilliseconds(10);
-
         _revit.StateChanged += OnRevitStateChanged;
     }
 
@@ -101,10 +98,16 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public partial TimeSpan Delay { get; set; }
 
     /// <summary>
-    ///     Gets or sets the time in which Revit reads the geometry of an element.
+    ///     Gets or sets the additional time in which Revit reads the geometry of an element.
     /// </summary>
     [ObservableProperty]
     public partial TimeSpan GeometryDuration { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the slow members of an element take the time that a person measured in Revit.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasSlowMembers { get; set; }
 
     /// <summary>
     ///     Gets or sets the theme in the options of Revit.
@@ -201,7 +204,12 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
 
     partial void OnGeometryDurationChanged(TimeSpan value)
     {
-        _revit.MemberDurations = new Dictionary<string, TimeSpan> { [GeometryMember] = value };
+        _revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { [GeometryMember] = value };
+    }
+
+    partial void OnHasSlowMembersChanged(bool value)
+    {
+        _revit.Session.HasSlowMembers = value;
     }
 
     partial void OnThemeChanged(ThemeOption value)
@@ -221,12 +229,12 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
 
     partial void OnShouldRejectTransactionsChanged(bool value)
     {
-        _revit.ShouldRejectTransactions = value;
+        _revit.Session.ShouldRejectTransactions = value;
     }
 
     partial void OnShouldFailReadingChanged(bool value)
     {
-        _revit.ShouldFailReading = value;
+        _revit.Session.ShouldFailReading = value;
     }
 
     partial void OnShouldFailDrawingChanged(bool value)
@@ -253,12 +261,13 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         Delay = _revit.Delay;
-        GeometryDuration = _revit.MemberDurations.GetValueOrDefault(GeometryMember);
+        GeometryDuration = _revit.Session.MemberDurations.GetValueOrDefault(GeometryMember);
+        HasSlowMembers = _revit.Session.HasSlowMembers;
         Theme = _revit.ThemeOption;
         IsDialogOpen = _revit.IsDialogOpen;
         IsCommandActive = _revit.IsCommandActive;
-        ShouldRejectTransactions = _revit.ShouldRejectTransactions;
-        ShouldFailReading = _revit.ShouldFailReading;
+        ShouldRejectTransactions = _revit.Session.ShouldRejectTransactions;
+        ShouldFailReading = _revit.Session.ShouldFailReading;
         ShouldFailDrawing = _revit.ShouldFailDrawing;
     }
 }

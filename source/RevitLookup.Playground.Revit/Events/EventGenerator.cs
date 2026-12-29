@@ -12,12 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Playground.Revit.Model;
+using System.Reflection;
+using Autodesk.Revit.DB.Events;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.RevitApi;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Sessions;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Events;
 
@@ -25,10 +24,10 @@ namespace RevitLookup.Playground.Revit.Events;
 ///     Creates random events with plausible arguments.
 /// </summary>
 /// <param name="revit">The Revit with the document.</param>
-/// <param name="argumentTypes">The full names of the events with the full names of their arguments.</param>
+/// <param name="argumentTypes">The full names of the events with the classes of their arguments.</param>
 /// <param name="seed">The seed of the random numbers. The same seed gives the same events for the same document.</param>
 /// <remarks>The elements and the views come from the open document. Each event and each value of an enumeration has the same probability.</remarks>
-internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<string, string> argumentTypes, int seed)
+internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<string, Type> argumentTypes, int seed)
 {
     /// <summary>
     ///     The largest number of the elements in one collection.
@@ -37,15 +36,11 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
     private const int MaxElementCount = 24;
 
     private const int ProgressUpperRange = 100;
-    private const string DocumentType = "Autodesk.Revit.DB.Document";
-    private const string ElementIdType = "Autodesk.Revit.DB.ElementId";
-    private const string ProgressStageType = "Autodesk.Revit.DB.Events.ProgressStage";
-    private const string StatusType = "Autodesk.Revit.DB.Events.RevitAPIEventStatus";
 
     private static readonly string?[] Callers = [null, "DoorTools.RenumberCommand.Execute", "SheetTools.ExportCommand.Execute"];
     private static readonly string[] Dialogs = ["TaskDialog_Save_File", "TaskDialog_Unresolved_References", "Dialog_Revit_DocWarnDialog"];
     private static readonly string[] Families = ["Single Flush", "Task Chair", "Downlight"];
-    private static readonly string[] FileFormats = ["DWG", "DXF", "DGN", "DWFX", "IFC"];
+    private static readonly ImportExportFileFormat[] FileFormats = [ImportExportFileFormat.DWG, ImportExportFileFormat.DXF, ImportExportFileFormat.DGN, ImportExportFileFormat.DWFX, ImportExportFileFormat.IFC];
     private static readonly string[] ModelCategories = ["Walls", "Doors", "Furniture", "Rooms"];
     private static readonly string[] Operations = ["Opening", "Regenerating", "Saving"];
     private static readonly string[] Projects = ["Snowdon Towers Sample Architectural.rvt", "Snowdon Towers Sample Structural.rvt", "Snowdon Towers Sample HVAC.rvt"];
@@ -54,16 +49,16 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
     /// <summary>
     ///     The members that return elements only after one status of the action.
     /// </summary>
-    private static readonly Dictionary<string, string> ResultStatuses = new()
+    private static readonly Dictionary<string, RevitAPIEventStatus> ResultStatuses = new()
     {
-        ["GetFailedViewElementIds"] = "Failed",
-        ["GetPrintedViewElementIds"] = "Succeeded",
-        ["ImportedInstanceId"] = "Succeeded",
-        ["NewElementTypeId"] = "Succeeded",
-        ["NewFamilyId"] = "Succeeded"
+        ["GetFailedViewElementIds"] = RevitAPIEventStatus.Failed,
+        ["GetPrintedViewElementIds"] = RevitAPIEventStatus.Succeeded,
+        ["ImportedInstanceId"] = RevitAPIEventStatus.Succeeded,
+        ["NewElementTypeId"] = RevitAPIEventStatus.Succeeded,
+        ["NewFamilyId"] = RevitAPIEventStatus.Succeeded
     };
 
-    private readonly EventDeclaration[] _declarations = argumentTypes.Select(pair => EventDeclaration.Create(pair.Key, revit.Catalog.GetHierarchy(pair.Value).ToArray())).ToArray();
+    private readonly EventDeclaration[] _declarations = argumentTypes.Select(pair => EventDeclaration.Create(pair.Key, pair.Value)).ToArray();
     private readonly Random _random = new(seed);
 
     /// <summary>
@@ -91,36 +86,41 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
 
         var family = Select(Families);
         var fileFormat = Select(FileFormats);
-        var stage = Select(revit.Catalog.GetEnumerationNames(ProgressStageType)!);
-        var status = Select(revit.Catalog.GetEnumerationNames(StatusType)!);
-        var values = declaration.Members.ToDictionary(static member => member.Name, member => CreateValue(member));
+        var stage = Select(Enum.GetValues<ProgressStage>());
+        var status = Select(Enum.GetValues<RevitAPIEventStatus>());
+        var values = declaration.Members.ToDictionary(static member => member.Name, member => CreateValue(member.Name, member.Type));
 
         return new EmulatedEvent(declaration.Name) { CalledFrom = Select(Callers), Values = memberName => values.GetValueOrDefault(memberName) };
 
-        SampleValue? CreateValue(ApiMember member)
+        object? CreateValue(string memberName, Type type)
         {
-            return member switch
+            return memberName switch
             {
-                _ when ResultStatuses.TryGetValue(member.Name, out var resultStatus) && resultStatus != status => member.ReturnType == ElementIdType ? InvalidElementId : EmptyCollection,
-                { Name: "Cancellable" } => declaration.IsCancellable,
-                { Name: "IsCancelled" } => declaration.IsCancellable && NextBoolean(),
-                { Name: "IsValidObject" } => true,
-                { Name: "FamilyName" } => family,
-                { Name: "FamilyPath" } => File($@"C:\Families\{family}.rfa"),
-                { Name: "Format" } => Enumeration(fileFormat),
-                { Name: "Path" } => File($@"C:\Projects\Export\{SelectName(GetElements("View", document)) ?? "Level 1"}.{fileFormat.ToLowerInvariant()}"),
-                { Name: "Position" } => CreatePosition(stage),
-                { ReturnType: ProgressStageType } => Enumeration(stage),
-                { ReturnType: StatusType } => Enumeration(status),
-                { ReturnType: "System.Boolean" } => NextBoolean(),
-                { ReturnType: "System.Int32" } => CreateNumber(member.Name, document),
-                { ReturnType: "System.String" } => CreateText(member.Name, document),
-                { ReturnType: DocumentType } => document is null ? NullObject : document,
-                { ReturnType: ElementIdType or "Autodesk.Revit.DB.View" } => GetElements(member.Name, document) is { Count: > 0 } elements ? Select(elements) : InvalidElementId,
-                _ when member.ReturnType!.EndsWith($"[{ElementIdType}]", StringComparison.Ordinal) => Collection(SelectElements(GetElements(member.Name, document))),
-                _ when revit.Catalog.GetEnumerationNames(member.ReturnType!) is { } enumerationNames => Enumeration(Select(enumerationNames)),
+                _ when ResultStatuses.TryGetValue(memberName, out var resultStatus) && resultStatus != status => null,
+                "Cancellable" => declaration.IsCancellable,
+                "IsCancelled" => declaration.IsCancellable && NextBoolean(),
+                "FamilyName" => family,
+                "FamilyPath" => $@"C:\Families\{family}.rfa",
+                "Format" => fileFormat,
+                "Path" => $@"C:\Projects\Export\{SelectName(GetElements("View", document)) ?? "Level 1"}.{fileFormat.ToString().ToLowerInvariant()}",
+                "Position" => CreatePosition(stage),
+                _ when type == typeof(ProgressStage) => stage,
+                _ when type == typeof(RevitAPIEventStatus) => status,
+                _ when type == typeof(bool) => NextBoolean(),
+                _ when type == typeof(int) => CreateNumber(memberName, document),
+                _ when type == typeof(string) => CreateText(memberName, document),
+                _ when type == typeof(Document) => document?.Object,
+                _ when type == typeof(ElementId) => SelectElement().ObjectId,
+                _ when type == typeof(View) => SelectElement()?.Object,
+                _ when type.IsAssignableTo(typeof(IEnumerable<ElementId>)) => SelectElements(GetElements(memberName, document)).Select(static element => element.ObjectId),
+                _ when type.IsEnum => Select(Enum.GetValuesAsUnderlyingType(type).Cast<int>().Select(value => Enum.ToObject(type, value)).ToArray()),
                 _ => null
             };
+
+            SampleElement? SelectElement()
+            {
+                return GetElements(memberName, document) is { Count: > 0 } elements ? Select(elements) : null;
+            }
         }
     }
 
@@ -134,17 +134,17 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
         };
     }
 
-    private int CreatePosition(string stage)
+    private int CreatePosition(ProgressStage stage)
     {
         return stage switch
         {
-            "Started" => 0,
-            "Finished" => ProgressUpperRange,
+            ProgressStage.Started => 0,
+            ProgressStage.Finished => ProgressUpperRange,
             _ => _random.Next(ProgressUpperRange + 1)
         };
     }
 
-    private SampleValue? CreateNumber(string memberName, SampleDocument? document)
+    private int CreateNumber(string memberName, SampleDocument? document)
     {
         var viewCount = GetElements("View", document).Count;
 
@@ -155,11 +155,11 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
             "UpperRange" => ProgressUpperRange,
             "Index" => _random.Next(viewCount),
             "TotalViews" => viewCount,
-            _ => default(SampleValue?)
+            _ => 0
         };
     }
 
-    private SampleValue? CreateText(string memberName, SampleDocument? document)
+    private string? CreateText(string memberName, SampleDocument? document)
     {
         return memberName switch
         {
@@ -167,11 +167,11 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
             "Comments" => Select(Transactions),
             "DialogId" => Select(Dialogs),
             "Formula" => "Width / 2",
-            "LinkedResourcePathName" or "OriginalPath" or "PathName" => File($@"C:\Projects\{Select(Projects)}"),
-            "Location" => File($@"\\Server\Projects\{Select(Projects)}"),
+            "LinkedResourcePathName" or "OriginalPath" or "PathName" => $@"C:\Projects\{Select(Projects)}",
+            "Location" => $@"\\Server\Projects\{Select(Projects)}",
             "NewName" => $"{SelectName(GetElements("ElementType", document)) ?? "Single Flush"} 2",
-            "Template" => File(@"C:\ProgramData\Autodesk\Templates\Default.rte"),
-            _ => default(SampleValue?)
+            "Template" => @"C:\ProgramData\Autodesk\Templates\Default.rte",
+            _ => null
         };
     }
 
@@ -216,17 +216,19 @@ internal sealed class EventGenerator(EmulatedRevit revit, IReadOnlyDictionary<st
     /// <summary>
     ///     Represents an event with the members of its arguments.
     /// </summary>
-    private sealed record EventDeclaration(string Name, IReadOnlyList<ApiMember> Members, bool HasDocument, bool IsCancellable)
+    private sealed record EventDeclaration(string Name, IReadOnlyList<(string Name, Type Type)> Members, bool HasDocument, bool IsCancellable)
     {
-        public static EventDeclaration Create(string name, IReadOnlyList<ApiType> hierarchy)
+        public static EventDeclaration Create(string name, Type argumentsType)
         {
-            var members = hierarchy
-                .SelectMany(static type => type.Members)
-                .Where(static member => member is { Kind: MemberKind.Property or MemberKind.Method, IsPrivate: false, IsStatic: false, Parameters: null, ReturnType: not "System.Void" })
-                .DistinctBy(static member => member.Name)
-                .ToArray();
+            (string Name, Type Type)[] members =
+            [
+                .. argumentsType.GetProperties().Select(static property => (property.Name, property.PropertyType)),
+                .. argumentsType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                    .Where(static method => !method.IsSpecialName && method.DeclaringType != typeof(object) && method.ReturnType != typeof(void))
+                    .Select(static method => (method.Name, method.ReturnType))
+            ];
 
-            return new EventDeclaration(name, members, members.Any(static member => member.ReturnType == DocumentType), EmulatedEvent.IsCancellable(name));
+            return new EventDeclaration(name, members, members.Any(static member => member.Type == typeof(Document)), EmulatedEvent.IsCancellable(name));
         }
     }
 }

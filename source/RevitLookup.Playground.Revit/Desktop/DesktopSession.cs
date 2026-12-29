@@ -16,9 +16,7 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates.Releases;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
 using RevitLookup.Playground.Revit.Updates;
@@ -101,12 +99,13 @@ internal sealed class DesktopSession : IDisposable
         Updates.Restart(revitVersion);
         Addin = CreateAddin(revitVersion, modelSize);
         Addin.Revit.Delay = previousRevit.Delay;
-        Addin.Revit.MemberDurations = previousRevit.MemberDurations;
+        Addin.Revit.Session.HasSlowMembers = previousRevit.Session.HasSlowMembers;
+        Addin.Revit.Session.MemberDurations = previousRevit.Session.MemberDurations;
         Addin.Revit.ThemeOption = previousRevit.ThemeOption;
         Addin.Revit.SystemTheme = previousRevit.SystemTheme;
         Addin.Revit.Units = previousRevit.Units;
-        Addin.Revit.ShouldRejectTransactions = previousRevit.ShouldRejectTransactions;
-        Addin.Revit.ShouldFailReading = previousRevit.ShouldFailReading;
+        Addin.Revit.Session.ShouldRejectTransactions = previousRevit.Session.ShouldRejectTransactions;
+        Addin.Revit.Session.ShouldFailReading = previousRevit.Session.ShouldFailReading;
         Addin.Revit.ShouldFailDrawing = previousRevit.ShouldFailDrawing;
         _launcher = CreateLauncher();
 
@@ -127,15 +126,15 @@ internal sealed class DesktopSession : IDisposable
     /// <summary>
     ///     Opens objects in the window as a command on the ribbon does.
     /// </summary>
-    /// <param name="items">The objects, or an empty collection for the last content of the window.</param>
+    /// <param name="values">The objects, or an empty collection for the last content of the window.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous open operation.
     ///     The task result is <see langword="true" /> if the window process received the request; otherwise, <see langword="false" />.
     /// </returns>
-    public Task<bool> OpenWindowAsync(IReadOnlyCollection<SampleObject> items, CancellationToken cancellationToken)
+    public Task<bool> OpenWindowAsync(IReadOnlyCollection<object> values, CancellationToken cancellationToken)
     {
-        return RequestWindowAsync(addin => addin.Session.RequestWindow(items), cancellationToken);
+        return RequestWindowAsync(addin => addin.Session.RequestWindow(values), cancellationToken);
     }
 
     /// <summary>
@@ -154,7 +153,7 @@ internal sealed class DesktopSession : IDisposable
         {
             if (addin.Selection.Pick(kind) is { } pickedObject)
             {
-                addin.Session.RequestWindow(pickedObject);
+                addin.Session.RequestWindow([pickedObject]);
             }
         }, cancellationToken);
     }

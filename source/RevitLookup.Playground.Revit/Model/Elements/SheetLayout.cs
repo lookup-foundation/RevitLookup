@@ -13,9 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Bogus;
-using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Revit.Model.Elements.Members;
-using RevitLookup.Playground.Revit.Model.Units;
+using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
@@ -116,12 +115,11 @@ internal static class SheetLayout
     }
 
     /// <summary>
-    ///     Creates the drawing of a sheet.
+    ///     Returns the places of the views on a sheet.
     /// </summary>
     /// <param name="sheet">The sheet.</param>
-    /// <param name="units">The units of the quantities.</param>
-    /// <returns>The data of the drawing.</returns>
-    public static SheetPreview CreatePreview(SampleElement sheet, ProjectUnits units)
+    /// <returns>The viewports.</returns>
+    public static IReadOnlyList<ProjectElement> GetViewports(SampleElement sheet)
     {
         var random = CreateRandom(sheet);
         var (width, height) = random.ArrayElement(Formats);
@@ -132,21 +130,14 @@ internal static class SheetLayout
         var firstWidth = views.Count == 1 ? areaWidth : Math.Round(areaWidth * random.Double(0.5, 0.7));
         var secondHeight = views.Count == MaximumViewCount ? Math.Round(areaHeight * random.Double(0.4, 0.6)) : areaHeight;
 
-        SheetViewport[] viewports =
+        (double X, double Y, double Width, double Height)[] places =
         [
-            new() { Name = string.Empty, XMillimeters = FilingMargin, YMillimeters = Margin, WidthMillimeters = firstWidth, HeightMillimeters = areaHeight },
-            new() { Name = string.Empty, XMillimeters = FilingMargin + firstWidth + Margin, YMillimeters = Margin, WidthMillimeters = areaWidth - firstWidth - Margin, HeightMillimeters = secondHeight },
-            new() { Name = string.Empty, XMillimeters = FilingMargin + firstWidth + Margin, YMillimeters = 2 * Margin + secondHeight, WidthMillimeters = areaWidth - firstWidth - Margin, HeightMillimeters = areaHeight - secondHeight - Margin }
+            (FilingMargin, Margin, firstWidth, areaHeight),
+            (FilingMargin + firstWidth + Margin, Margin, areaWidth - firstWidth - Margin, secondHeight),
+            (FilingMargin + firstWidth + Margin, 2 * Margin + secondHeight, areaWidth - firstWidth - Margin, areaHeight - secondHeight - Margin)
         ];
 
-        return new SheetPreview
-        {
-            WidthMillimeters = width,
-            HeightMillimeters = height,
-            Width = units.Convert(SampleQuantity.FromMillimeters(width)),
-            Height = units.Convert(SampleQuantity.FromMillimeters(height)),
-            Viewports = viewports.Zip(views, static (viewport, view) => viewport with { Name = view.Name }).ToArray()
-        };
+        return [.. views.Zip(places, (view, place) => new SheetPlace(sheet, view, place.X, place.Y, place.Width, place.Height)).Select(ProjectElement.GetViewport)];
     }
 
     private static Randomizer CreateRandom(SampleElement sheet)
@@ -175,5 +166,28 @@ internal static class SheetLayout
         }
 
         return ranges;
+    }
+}
+
+/// <summary>
+///     Represents the place of a view on a sheet.
+/// </summary>
+/// <param name="Sheet">The sheet.</param>
+/// <param name="View">The view.</param>
+/// <param name="X">The distance from the left side of the sheet in millimeters.</param>
+/// <param name="Y">The distance from the bottom of the sheet in millimeters.</param>
+/// <param name="Width">The width in millimeters.</param>
+/// <param name="Height">The height in millimeters.</param>
+internal sealed record SheetPlace(SampleElement Sheet, SampleElement View, double X, double Y, double Width, double Height)
+{
+    /// <summary>
+    ///     Creates the limits of the place.
+    /// </summary>
+    /// <returns>The limits in feet.</returns>
+    public Outline CreateOutline()
+    {
+        return new Outline(CreatePoint(X, Y), CreatePoint(X + Width, Y + Height));
+
+        static XYZ CreatePoint(double x, double y) => SampleGeometry.CreatePoint(new SpacePoint(x / 1000, y / 1000, 0));
     }
 }

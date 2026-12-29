@@ -12,11 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Geometry.Shapes;
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Geometry;
-using RevitLookup.Playground.Revit.Inspection;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.Geometry;
@@ -26,8 +27,8 @@ namespace RevitLookup.Playground.Revit.Geometry;
 /// </summary>
 internal sealed class EmulatedGeometry : IGeometry
 {
-    private readonly OpenObjects _objects;
-    private readonly RequestQueue _queue;
+    private readonly OpenObjects<Document> _objects;
+    private readonly RevitQueue _queue;
     private readonly EmulatedRevit _revit;
     private readonly List<EmulatedShape> _shapes = [];
     private int _lastShapeNumber;
@@ -38,14 +39,15 @@ internal sealed class EmulatedGeometry : IGeometry
     /// <param name="revit">The Revit with the document.</param>
     /// <param name="queue">The queue of the requests.</param>
     /// <param name="objects">The open objects.</param>
-    public EmulatedGeometry(EmulatedRevit revit, RequestQueue queue, OpenObjects objects)
+    /// <param name="session">The session of the window.</param>
+    public EmulatedGeometry(EmulatedRevit revit, RevitQueue queue, OpenObjects<Document> objects, EmulatedSession session)
     {
         _revit = revit;
         _queue = queue;
         _objects = objects;
 
         revit.StateChanged += (_, _) => OnRevitStateChanged();
-        objects.Cleared += (_, _) => _shapes.Clear();
+        session.Initialized += (_, _) => _shapes.Clear();
     }
 
     /// <inheritdoc />
@@ -65,24 +67,18 @@ internal sealed class EmulatedGeometry : IGeometry
     /// <inheritdoc />
     public Task HideAsync(HideShapesRequest request, CancellationToken cancellationToken)
     {
-        return _queue.RunAsync(() => Remove(shape => request.ShapeIds.Contains(shape.Id)), cancellationToken);
+        return _queue.RunAsync(() =>
+        {
+            Remove(shape => request.ShapeIds.Contains(shape.Id));
+
+            return request;
+        }, cancellationToken);
     }
 
     private DrawShapeResult Draw(DrawShapeRequest request)
     {
         // The identifier of a shape is valid after the release of the object
-        var shape = _shapes.Find(shape => shape.Object.Id == request.ObjectId);
-        if (shape is null)
-        {
-            var openObject = _objects.Get(request.ObjectId);
-            if (openObject.Item.Shape is not { } sampleShape || _revit.Session.Document is null)
-            {
-                throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
-            }
-
-            shape = _shapes.Find(shape => shape.Object.IsSame(openObject)) ?? new EmulatedShape($"s:{++_lastShapeNumber}", openObject, sampleShape, _revit.Session.Document, request.Style);
-        }
-
+        var shape = _shapes.Find(shape => shape.ObjectId == request.ObjectId) ?? OpenShape(request);
         var isVisible = _shapes.Contains(shape) && shape.ErrorMessage is null;
         shape.Style = request.Style;
         if (!isVisible)
@@ -91,6 +87,18 @@ internal sealed class EmulatedGeometry : IGeometry
         }
 
         return new DrawShapeResult { ShapeId = shape.Id };
+    }
+
+    private EmulatedShape OpenShape(DrawShapeRequest request)
+    {
+        var source = _objects.Registry.Resolve(request.ObjectId);
+
+        if (_revit.Session.Document is not { } viewDocument || _objects.Model.ReadShape(_objects.Composer.ReadObject(source.Value, source.Document).Descriptor, source.Value) is not { } model)
+        {
+            throw new ContractException(new NotFoundError { MissingPart = request.ObjectId });
+        }
+
+        return _shapes.Find(shape => shape.Source.Path == source.Path && shape.Source.Document == source.Document) ?? new EmulatedShape($"s:{++_lastShapeNumber}", request.ObjectId, source, _objects.Describe(request.ObjectId, source).Name, model, viewDocument) { Style = request.Style };
     }
 
     private void Show(EmulatedShape shape)
@@ -126,15 +134,13 @@ internal sealed class EmulatedGeometry : IGeometry
         RaiseChanged();
     }
 
-    private int Remove(Predicate<EmulatedShape> match)
+    private void Remove(Predicate<EmulatedShape> match)
     {
         var count = _shapes.RemoveAll(match);
         if (count > 0)
         {
             RaiseChanged();
         }
-
-        return count;
     }
 
     private void RaiseChanged()
@@ -144,27 +150,31 @@ internal sealed class EmulatedGeometry : IGeometry
             Shapes = _shapes.ConvertAll(static shape => new DrawnShape
             {
                 ShapeId = shape.Id,
-                ObjectId = shape.Object.Id,
-                ShapeKind = shape.Shape.Kind,
-                DocumentId = shape.Object.Document?.Id ?? shape.ViewDocument.Id,
-                Path = shape.Object.Path,
-                Name = shape.Object.Item.Title,
+                ObjectId = shape.ObjectId,
+                ShapeKind = shape.Model.Kind,
+                DocumentId = shape.Source.Document?.m_proxy.Id ?? shape.ViewDocument.Id,
+                Path = shape.Source.Path,
+                Name = shape.Name,
                 ErrorMessage = shape.ErrorMessage
             })
         });
     }
 
-    private sealed class EmulatedShape(string id, OpenObject openObject, SampleShape shape, SampleDocument viewDocument, ShapeStyle style)
+    private sealed class EmulatedShape(string id, string objectId, InspectedSource<Document> source, string name, ShapeModel model, SampleDocument viewDocument)
     {
         public string Id => id;
 
-        public OpenObject Object => openObject;
+        public string ObjectId => objectId;
 
-        public SampleShape Shape => shape;
+        public InspectedSource<Document> Source => source;
+
+        public string Name => name;
+
+        public ShapeModel Model => model;
 
         public SampleDocument ViewDocument => viewDocument;
 
-        public ShapeStyle Style { get; set; } = style;
+        public required ShapeStyle Style { get; set; }
 
         public string? ErrorMessage { get; set; }
     }

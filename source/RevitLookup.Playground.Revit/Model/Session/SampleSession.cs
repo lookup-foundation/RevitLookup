@@ -12,54 +12,95 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Inspection.Members;
+using System.Collections.ObjectModel;
+using Autodesk.Revit.Exceptions;
+using Autodesk.Revit.UI;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
-using RevitLookup.Playground.Revit.RevitApi;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
+using Application = Autodesk.Revit.ApplicationServices.Application;
 
 namespace RevitLookup.Playground.Revit.Model.Session;
 
 /// <summary>
-///     Represents a running Revit and the objects that its API starts from.
+///     Represents the application with its documents.
 /// </summary>
 internal sealed class SampleSession
 {
-    private const string SessionType = "RevitLookup.Inspection.EntryPoints.RunningRevit";
-    private const int MainWindowHandle = 1_312_466;
+    /// <summary>
+    ///     The handle of the window of the emulated Revit, which no window of the computer has.
+    /// </summary>
+    public const int MainWindowHandle = 1_312_466;
+
     private const string FileName = "Snowdon Towers Sample Architectural.rvt";
+
+    /// <summary>
+    ///     The measured times of the slow members of a wall and a category in a project with 5,000 elements.
+    /// </summary>
+    private static readonly Dictionary<string, double> SlowMembers = new()
+    {
+        ["BoundingBox"] = 2.21,
+        ["FindInserts"] = 1.47,
+        ["Geometry"] = 21.4,
+        ["GetDependentElements"] = 5.9,
+        ["GetElements"] = 68.3,
+        ["GetEntity"] = 0.61,
+        ["GetJoinedElements"] = 0.84,
+        ["GetMaterialArea"] = 1.1,
+        ["GetValidTypes"] = 3.1,
+        ["Location"] = 0.31,
+        ["Parameters"] = 0.42
+    };
+
+    /// <summary>
+    ///     The numbers of the calls with different arguments that return one member.
+    /// </summary>
+    private static readonly Dictionary<string, int> CallCounts = new() { ["BoundingBox"] = 2, ["Geometry"] = 10 };
+
+    /// <summary>
+    ///     The shortest time that a timer measures. The default resolution of a timer in Windows is 15.6 ms.
+    /// </summary>
+    private static readonly TimeSpan TimerResolution = TimeSpan.FromMilliseconds(16);
 
     private readonly List<SampleDocument> _documents = [];
     private readonly ModelSize _modelSize;
     private int _documentCount;
+    private long _waitEnd;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="SampleSession" /> class.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <param name="modelSize">The size of the document.</param>
-    /// <param name="catalog">The Revit API of the version.</param>
-    public SampleSession(int revitVersion, ModelSize modelSize, ApiCatalog catalog)
+    public SampleSession(int revitVersion, ModelSize modelSize)
     {
         RevitVersion = revitVersion;
         _modelSize = modelSize;
 
-        Application = new SampleObject("Autodesk.Revit.ApplicationServices.Application", "Application") { Key = "Application", Values = GetApplicationValue };
-        UiApplication = new SampleObject("Autodesk.Revit.UI.UIApplication", "UIApplication") { Key = "UIApplication", Values = GetUiApplicationValue };
-        UiControlledApplication = new SampleObject("Autodesk.Revit.UI.UIControlledApplication", "UIControlledApplication") { Key = "UIControlledApplication", Values = GetControlledApplicationValue };
-        ComponentManager = new SampleObject("Autodesk.Windows.ComponentManager", "ComponentManager") { Key = "Ribbon", Alias = "ComponentManager", Values = GetComponentManagerValue };
-        Ribbon = SampleRibbon.Create();
-        Commands = SampleCommands.Create(catalog);
-        PerformanceAdviser = new SampleObject("Autodesk.Revit.DB.PerformanceAdviser", "PerformanceAdviser") { Key = "PerformanceAdviser", Alias = "PerformanceAdviser", Values = GetPerformanceAdviserValue };
-        PerformanceRules = SamplePerformanceRules.Create();
-        Updaters = SampleRegistries.CreateUpdaters();
-        Schemas = SampleRegistries.CreateSchemas(() => Document);
-        ExternalServices = SampleRegistries.CreateExternalServices();
-        Identifiers = new SampleIdentifiers(catalog);
-        Root = CreateRoot();
+        Application = new Application(this);
+        UiApplication = new UIApplication(this);
 
         OpenDocument();
     }
+
+    /// <summary>
+    ///     An event that is raised when a document commits a transaction.
+    /// </summary>
+    public event EventHandler<ModelTransaction>? TransactionCommitted;
+
+    /// <summary>
+    ///     Occurs after a document closes.
+    /// </summary>
+    public event EventHandler? DocumentClosed;
+
+    /// <summary>
+    ///     Occurs after an add-in selects objects.
+    /// </summary>
+    public event EventHandler<IReadOnlyList<Reference>>? ReferencesSelected;
+
+    /// <summary>
+    ///     Occurs after an add-in starts a command.
+    /// </summary>
+    public event EventHandler? CommandPosted;
 
     /// <summary>
     ///     Gets the year in the name of the version.
@@ -67,42 +108,27 @@ internal sealed class SampleSession
     public int RevitVersion { get; }
 
     /// <summary>
-    ///     Gets the object with the starting points of the API.
+    ///     Gets the application of the database.
     /// </summary>
-    public SampleObject Root { get; }
+    public Application Application { get; }
 
     /// <summary>
-    ///     Gets the application without its user interface.
+    ///     Gets the application of the user interface.
     /// </summary>
-    public SampleObject Application { get; }
+    public UIApplication UiApplication { get; }
 
     /// <summary>
-    ///     Gets the application with its user interface.
-    /// </summary>
-    public SampleObject UiApplication { get; }
-
-    /// <summary>
-    ///     Gets the application that Revit passes to an add-in at the start.
-    /// </summary>
-    public SampleObject UiControlledApplication { get; }
-
-    /// <summary>
-    ///     Gets the object that contains the ribbon.
-    /// </summary>
-    public SampleObject ComponentManager { get; }
-
-    /// <summary>
-    ///     Gets the active document, or <see langword="null" /> if no document is open.
+    ///     Gets the active document, or <see langword="null" /> if a person closed it.
     /// </summary>
     public SampleDocument? Document { get; private set; }
 
     /// <summary>
-    ///     Gets the new project that is open together with the document, or <see langword="null" /> if it isn't open.
+    ///     Gets the new project that is open together with <see cref="Document" />, or <see langword="null" /> if a person closed it.
     /// </summary>
     public SampleDocument? NewProject { get; private set; }
 
     /// <summary>
-    ///     Gets the open documents in the order of their opening.
+    ///     Gets the open documents without the documents of the links.
     /// </summary>
     public IReadOnlyList<SampleDocument> Documents => _documents;
 
@@ -120,49 +146,74 @@ internal sealed class SampleSession
     } = ProjectUnits.Metric;
 
     /// <summary>
-    ///     Gets the tabs of the ribbon.
+    ///     Gets or sets a value indicating whether the slow members take the same time as in Revit.
     /// </summary>
-    public IReadOnlyList<SampleObject> Ribbon { get; }
+    public bool HasSlowMembers { get; set; } = true;
 
     /// <summary>
-    ///     Gets the commands of Revit.
+    ///     Gets or initializes the clock that measures the times of the members.
     /// </summary>
-    public IReadOnlyList<SampleObject> Commands { get; }
+    public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
 
     /// <summary>
-    ///     Gets the object that checks the model for slow parts.
+    ///     Gets a value indicating whether a member waits for the clock.
     /// </summary>
-    public SampleObject PerformanceAdviser { get; }
+    public bool IsWaiting => TimeProvider.GetTimestamp() < Volatile.Read(ref _waitEnd);
 
     /// <summary>
-    ///     Gets the rules of the performance adviser.
+    ///     Gets or sets the additional times of the members by their names.
     /// </summary>
-    public IReadOnlyList<SampleObject> PerformanceRules { get; }
+    public IReadOnlyDictionary<string, TimeSpan> MemberDurations { get; set; } = ReadOnlyDictionary<string, TimeSpan>.Empty;
 
     /// <summary>
-    ///     Gets the registered updaters.
+    ///     Gets or sets a value indicating whether Revit rolls back each transaction.
     /// </summary>
-    public IReadOnlyList<SampleObject> Updaters { get; }
+    public bool ShouldRejectTransactions { get; set; }
 
     /// <summary>
-    ///     Gets the schemas of Extensible Storage.
+    ///     Gets or sets a value indicating whether Revit throws an exception when a client opens an element.
     /// </summary>
-    public IReadOnlyList<SampleObject> Schemas { get; }
+    public bool ShouldFailReading { get; set; }
 
     /// <summary>
-    ///     Gets the external services.
+    ///     Gets or sets the elements whose opening throws an exception.
     /// </summary>
-    public IReadOnlyList<SampleObject> ExternalServices { get; }
+    public IReadOnlyCollection<SampleElement> UnreadableElements { get; set; } = [];
 
     /// <summary>
-    ///     Gets the identifiers of the Revit API.
+    ///     Gets or sets the color behind the model in the views, for example <c>#FFFFFF</c>.
     /// </summary>
-    public SampleIdentifiers Identifiers { get; }
+    public string BackgroundColor { get; set; } = "#FFFFFF";
 
     /// <summary>
-    ///     Gets the objects that open by their key without a document.
+    ///     Checks that Revit reads an element.
     /// </summary>
-    public IEnumerable<SampleObject> Roots => [Root, Application, UiApplication, UiControlledApplication, ComponentManager, .. Ribbon.SelectMany(SampleRibbon.GetComponents), .. Commands, PerformanceAdviser, .. PerformanceRules, .. Updaters, .. Schemas, .. ExternalServices];
+    /// <param name="element">The element.</param>
+    /// <exception cref="InternalException">A person selected the failure of the reading.</exception>
+    public void EnsureReadable(SampleElement element)
+    {
+        if (ShouldFailReading || UnreadableElements.Contains(element))
+        {
+            throw new InternalException("A managed exception was thrown by Revit or by one of its external applications.");
+        }
+    }
+
+    /// <summary>
+    ///     Selects objects.
+    /// </summary>
+    /// <param name="references">The references to the objects.</param>
+    public void Select(IReadOnlyList<Reference> references)
+    {
+        ReferencesSelected?.Invoke(this, references);
+    }
+
+    /// <summary>
+    ///     Starts a command.
+    /// </summary>
+    public void PostCommand()
+    {
+        CommandPosted?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>
     ///     Opens the document.
@@ -182,9 +233,8 @@ internal sealed class SampleSession
     }
 
     /// <summary>
-    ///     Opens a new project with two levels. The active document remains the same.
+    ///     Opens a new project without elements.
     /// </summary>
-    /// <remarks>Revit gives each project without a file the next number.</remarks>
     public void OpenNewProject()
     {
         NewProject = Open(_modelSize is ModelSize.Empty ? "Project2" : "Project1", ModelSize.Empty);
@@ -209,9 +259,52 @@ internal sealed class SampleSession
         return _documents.Select(document => document.FindDocument(id)).FirstOrDefault(static document => document is not null);
     }
 
+    /// <summary>
+    ///     Reports a transaction that a document committed.
+    /// </summary>
+    /// <param name="transaction">The description of the change.</param>
+    public void Commit(ModelTransaction transaction)
+    {
+        TransactionCommitted?.Invoke(this, transaction);
+    }
+
+    /// <summary>
+    ///     Blocks the thread of Revit during the time that a member needs.
+    /// </summary>
+    /// <param name="memberName">The name of the member.</param>
+    public void Wait(string memberName)
+    {
+        var slowTime = HasSlowMembers ? TimeSpan.FromMilliseconds(SlowMembers.GetValueOrDefault(memberName)) : TimeSpan.Zero;
+        var duration = slowTime + MemberDurations.GetValueOrDefault(memberName);
+
+        if (duration == TimeSpan.Zero)
+        {
+            return;
+        }
+
+        duration /= CallCounts.GetValueOrDefault(memberName, 1);
+        if (duration > TimerResolution)
+        {
+            var waitEnd = TimeProvider.GetTimestamp() + (long)(duration.TotalSeconds * TimeProvider.TimestampFrequency);
+            var delayTask = Task.Delay(duration, TimeProvider);
+            Volatile.Write(ref _waitEnd, waitEnd);
+            delayTask.Wait();
+
+            return;
+        }
+
+        var startTime = TimeProvider.GetTimestamp();
+        var spinWait = new SpinWait();
+
+        while (TimeProvider.GetElapsedTime(startTime) < duration)
+        {
+            spinWait.SpinOnce(sleep1Threshold: -1);
+        }
+    }
+
     private SampleDocument Open(string name, ModelSize modelSize)
     {
-        var document = new SampleDocument($"d:{++_documentCount}", name, modelSize, Application) { Units = Units };
+        var document = new SampleDocument($"d:{++_documentCount}", name, modelSize, this) { Units = Units };
         _documents.Add(document);
 
         return document;
@@ -223,154 +316,7 @@ internal sealed class SampleSession
         {
             document.IsClosed = true;
             _documents.Remove(document);
+            DocumentClosed?.Invoke(this, EventArgs.Empty);
         }
-    }
-
-    /// <summary>
-    ///     Returns the active document as a value.
-    /// </summary>
-    /// <returns>The document, or the absent object.</returns>
-    private SampleValue? GetDocument()
-    {
-        return Document is { } document ? document : NullObject;
-    }
-
-    private SampleObject CreateRoot()
-    {
-        return new SampleObject(SessionType, $"Autodesk Revit {RevitVersion}")
-        {
-            Key = "Revit",
-            Definition = new ApiType
-            {
-                Name = SessionType,
-                Members =
-                [
-                    CreateProperty("Application", "Autodesk.Revit.ApplicationServices.Application"),
-                    CreateProperty("UIApplication", "Autodesk.Revit.UI.UIApplication"),
-                    CreateProperty("UIControlledApplication", "Autodesk.Revit.UI.UIControlledApplication"),
-                    CreateProperty("ActiveDocument", "Autodesk.Revit.DB.Document"),
-                    CreateProperty("Ribbon", "Autodesk.Windows.RibbonTabCollection"),
-                    CreateProperty("Commands", "System.Collections.Generic.IReadOnlyList`1[Autodesk.Revit.UI.RevitCommandId]"),
-                    CreateProperty("PerformanceAdviser", "Autodesk.Revit.DB.PerformanceAdviser"),
-                    CreateProperty("Updaters", "System.Collections.Generic.IList`1[Autodesk.Revit.DB.UpdaterInfo]"),
-                    CreateProperty("Schemas", "System.Collections.Generic.IList`1[Autodesk.Revit.DB.ExtensibleStorage.Schema]"),
-                    CreateProperty("ExternalServices", "System.Collections.Generic.IList`1[Autodesk.Revit.DB.ExternalService.ExternalService]")
-                ]
-            },
-            Values = memberName => memberName switch
-            {
-                "Application" => Application,
-                "UIApplication" => UiApplication,
-                "UIControlledApplication" => UiControlledApplication,
-                "ActiveDocument" => GetDocument(),
-                "Ribbon" => Collection(Ribbon) with { Unit = "tabs" },
-                "Commands" => Collection(Commands),
-                "PerformanceAdviser" => PerformanceAdviser,
-                "Updaters" => Collection(Updaters),
-                "Schemas" => Collection(Schemas),
-                "ExternalServices" => Collection(ExternalServices),
-                _ => null
-            }
-        };
-
-        static ApiMember CreateProperty(string name, string returnType)
-        {
-            return new ApiMember { Kind = MemberKind.Property, Name = name, ReturnType = returnType };
-        }
-    }
-
-    private SampleValue? GetApplicationValue(string memberName)
-    {
-        return memberName switch
-        {
-            "VersionName" => $"Autodesk Revit {RevitVersion}",
-            "VersionNumber" => $"{RevitVersion}",
-            "Language" => Enumeration("English_USA"),
-            "Product" => Enumeration("Revit"),
-            "Username" => "architect",
-            "IsValidObject" => true,
-            "Documents" => Collection([.._documents]),
-            "ShortCurveTolerance" => 0.00256026455729167,
-            "VertexTolerance" => 0.0005233832795,
-            "AngleTolerance" => 0.00174532925199433,
-            "BackgroundColor" => Color("#FFFFFF"),
-            "AllUsersAddinsLocation" => File($@"C:\ProgramData\Autodesk\Revit\Addins\{RevitVersion}"),
-            "CurrentUserAddinsLocation" => File($@"C:\Users\architect\AppData\Roaming\Autodesk\Revit\Addins\{RevitVersion}"),
-            "DefaultProjectTemplate" => File($@"C:\ProgramData\Autodesk\RVT {RevitVersion}\Templates\English\Default-Multi-discipline.rte"),
-            "RecordingJournalFilename" => File($@"C:\Users\architect\AppData\Local\Autodesk\Revit\Autodesk Revit {RevitVersion}\Journals\journal.0187.txt"),
-            "CurrentUsersDataFolderPath" => File($@"C:\Users\architect\AppData\Roaming\Autodesk\Revit\Autodesk Revit {RevitVersion}"),
-            "FamilyTemplatePath" => File($@"C:\ProgramData\Autodesk\RVT {RevitVersion}\Family Templates\English"),
-            "SharedParametersFilename" => "",
-            _ => ApplicationValues.Find(RevitVersion, memberName)
-        };
-    }
-
-    private SampleValue? GetUiApplicationValue(string memberName)
-    {
-        return memberName switch
-        {
-            "Application" => Application,
-            "ActiveUIDocument" => Document is null ? NullObject : new SampleObject("Autodesk.Revit.UI.UIDocument", "UIDocument") { Values = GetUiDocumentValue },
-            "ActiveAddInId" => NullObject,
-            "MainWindowHandle" => MainWindowHandle,
-            "IsValidObject" => true,
-            _ => ApplicationValues.FindUserInterfaceValue(memberName)
-        };
-    }
-
-    private SampleValue? GetUiDocumentValue(string memberName)
-    {
-        return memberName switch
-        {
-            "Document" => GetDocument(),
-            "Application" => UiApplication,
-            "ActiveView" or "ActiveGraphicalView" => Document?.ActiveView is { } view ? view : NullObject,
-            "GetOpenUIViews" => Collection([.. Document?.GetElements("Views").Take(3).Select(static view => new SampleObject("Autodesk.Revit.UI.UIView", view.Name)) ?? []]),
-            "Selection" => new SampleObject("Autodesk.Revit.UI.Selection.Selection", "Selection"),
-            "IsValidObject" => true,
-            _ => null
-        };
-    }
-
-    private SampleValue? GetControlledApplicationValue(string memberName)
-    {
-        return memberName switch
-        {
-            "MainWindowHandle" => MainWindowHandle,
-            "IsLateAddinLoading" or "IsViewerModeActive" => false,
-            "getUIApplication" or "m_uiapplication" => UiApplication,
-            _ => ApplicationValues.FindUserInterfaceValue(memberName)
-        };
-    }
-
-    private SampleValue? GetComponentManagerValue(string memberName)
-    {
-        return memberName switch
-        {
-            "Ribbon" => new SampleObject("Autodesk.Windows.RibbonControl", "RibbonControl") { Values = GetRibbonValue },
-            "ApplicationWindow" => MainWindowHandle,
-            _ => null
-        };
-    }
-
-    private SampleValue? GetRibbonValue(string memberName)
-    {
-        return memberName switch
-        {
-            "Tabs" => Collection(Ribbon) with { Unit = "tabs" },
-            "ActiveTab" => Ribbon[0],
-            "IsVisible" or "IsEnabled" => true,
-            _ => SampleRibbon.FindControlValue(memberName)
-        };
-    }
-
-    private SampleValue? GetPerformanceAdviserValue(string memberName)
-    {
-        return memberName switch
-        {
-            "GetNumberOfRules" => PerformanceRules.Count,
-            "GetAllRuleIds" => Collection(PerformanceRules),
-            _ => null
-        };
     }
 }

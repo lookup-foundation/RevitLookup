@@ -12,9 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Playground.Revit.Inspection;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Revit.Sessions;
@@ -24,7 +23,7 @@ namespace RevitLookup.Playground.Revit.Sessions;
 /// </summary>
 internal sealed class EmulatedSession : ISession
 {
-    private readonly OpenObjects _objects;
+    private readonly OpenObjects<Document> _objects;
     private readonly string _productVersion;
     private readonly EmulatedRevit _revit;
 
@@ -34,7 +33,7 @@ internal sealed class EmulatedSession : ISession
     /// <param name="revit">The Revit with the state.</param>
     /// <param name="objects">The open objects.</param>
     /// <param name="productVersion">The version of the installed RevitLookup.</param>
-    public EmulatedSession(EmulatedRevit revit, OpenObjects objects, string productVersion)
+    public EmulatedSession(EmulatedRevit revit, OpenObjects<Document> objects, string productVersion)
     {
         _productVersion = productVersion;
         _revit = revit;
@@ -53,11 +52,16 @@ internal sealed class EmulatedSession : ISession
     /// <inheritdoc />
     public event EventHandler<WindowRequest>? WindowRequested;
 
+    /// <summary>
+    ///     An event that is raised when a client connects.
+    /// </summary>
+    public event EventHandler? Initialized;
+
     /// <inheritdoc />
-    /// <remarks>The identifiers and the subscriptions of the previous connection aren't valid after the call.</remarks>
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
-        _objects.Clear();
+        _objects.Registry.Clear();
+        Initialized?.Invoke(this, EventArgs.Empty);
 
         var state = _revit.Run(CreateState);
 
@@ -83,20 +87,22 @@ internal sealed class EmulatedSession : ISession
     /// <summary>
     ///     Requests the window as a command on the ribbon does.
     /// </summary>
-    /// <param name="items">The objects that the window opens.</param>
-    public void RequestWindow(IEnumerable<SampleObject> items)
+    /// <param name="values">The elements and the documents that the window opens.</param>
+    public void RequestWindow(IEnumerable<object> values)
     {
-        var objectIds = _revit.Run(() => items.Select(item => _objects.Open(item).Id).ToArray());
-        WindowRequested?.Invoke(this, new WindowRequest { ObjectIds = objectIds });
+        var model = _objects.Model;
+
+        RequestWindow(_revit.Run(() => values.Select(value => new InspectedSource<Document>(value, model.GetDocument(value), model.GetPathStart(value) ?? string.Empty)).ToArray()));
     }
 
     /// <summary>
-    ///     Requests the window for an object that a person picked.
+    ///     Requests the window for the objects with their paths.
     /// </summary>
-    /// <param name="pickedObject">The open object.</param>
-    public void RequestWindow(OpenObject pickedObject)
+    /// <param name="sources">The objects that the window opens.</param>
+    public void RequestWindow(IReadOnlyCollection<InspectedSource<Document>> sources)
     {
-        WindowRequested?.Invoke(this, new WindowRequest { ObjectIds = [pickedObject.Id] });
+        var objectIds = _revit.Run(() => sources.Select(_objects.Registry.Add).ToArray());
+        WindowRequested?.Invoke(this, new WindowRequest { ObjectIds = objectIds });
     }
 
     /// <summary>

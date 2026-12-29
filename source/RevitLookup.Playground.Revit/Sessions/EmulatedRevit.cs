@@ -12,13 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections.ObjectModel;
-using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
-using RevitLookup.Playground.Revit.RevitApi;
 
 namespace RevitLookup.Playground.Revit.Sessions;
 
@@ -37,11 +34,13 @@ internal sealed class EmulatedRevit
     /// </summary>
     /// <param name="version">The year in the name of the version.</param>
     /// <param name="modelSize">The size of the document.</param>
-    public EmulatedRevit(int version, ModelSize modelSize)
+    /// <param name="timeProvider">The clock that measures the times of the members.</param>
+    public EmulatedRevit(int version, ModelSize modelSize, TimeProvider timeProvider)
     {
         ModelSize = modelSize;
-        Catalog = new ApiCatalog(version);
-        Session = new SampleSession(version, modelSize, Catalog);
+        Session = new SampleSession(version, modelSize) { TimeProvider = timeProvider };
+        Session.TransactionCommitted += OnSessionTransactionCommitted;
+        Session.CommandPosted += (_, _) => IsCommandActive = true;
     }
 
     /// <summary>
@@ -65,11 +64,6 @@ internal sealed class EmulatedRevit
     public ModelSize ModelSize { get; }
 
     /// <summary>
-    ///     Gets the Revit API of the version.
-    /// </summary>
-    public ApiCatalog Catalog { get; }
-
-    /// <summary>
     ///     Gets the application and its document.
     /// </summary>
     public SampleSession Session { get; }
@@ -78,27 +72,6 @@ internal sealed class EmulatedRevit
     ///     Gets or sets the time before Revit processes a request.
     /// </summary>
     public TimeSpan Delay { get; set; }
-
-    /// <summary>
-    ///     Gets or sets the times of slow members by their names.
-    /// </summary>
-    /// <remarks>Revit processes no other request while it reads a member.</remarks>
-    public IReadOnlyDictionary<string, TimeSpan> MemberDurations { get; set; } = ReadOnlyDictionary<string, TimeSpan>.Empty;
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether Revit rolls back each transaction.
-    /// </summary>
-    public bool ShouldRejectTransactions { get; set; }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether Revit throws an exception when a client opens an element.
-    /// </summary>
-    public bool ShouldFailReading { get; set; }
-
-    /// <summary>
-    ///     Gets or sets the elements whose opening throws an exception.
-    /// </summary>
-    public IReadOnlyCollection<SampleElement> UnreadableElements { get; set; } = [];
 
     /// <summary>
     ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
@@ -234,6 +207,26 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
+    ///     Runs an action if no dialog and no command blocks Revit.
+    /// </summary>
+    /// <param name="action">The action that uses the document.</param>
+    /// <returns><see langword="true" /> if the action ended; otherwise, <see langword="false" />.</returns>
+    public bool TryRun(Action action)
+    {
+        return Run(() =>
+        {
+            if (WaitReason is not null)
+            {
+                return false;
+            }
+
+            action.Invoke();
+
+            return true;
+        });
+    }
+
+    /// <summary>
     ///     Reads or changes the document while no other thread uses it.
     /// </summary>
     /// <typeparam name="TResult">The type of the result.</typeparam>
@@ -243,40 +236,17 @@ internal sealed class EmulatedRevit
     {
         lock (_lock)
         {
-            return function();
-        }
-    }
+            var previousSession = RevitContext.Session;
+            RevitContext.Session = Session;
 
-    /// <summary>
-    ///     Changes the document in a transaction.
-    /// </summary>
-    /// <param name="change">The function that changes the document and describes the change.</param>
-    /// <returns>The committed transaction.</returns>
-    /// <exception cref="ContractException">Revit rolls back the transactions.</exception>
-    public ModelTransaction Commit(Func<ModelTransaction> change)
-    {
-        lock (_lock)
-        {
-            if (ShouldRejectTransactions)
+            try
             {
-                throw new ContractException(new RevitRejectedError { Messages = ["Can't keep elements joined."] });
+                return function();
             }
-
-            var transaction = change();
-
-            // The previous transactions restore only the document that they changed
-            if (transaction.Undo is null)
+            finally
             {
-                _transactions.Clear();
+                RevitContext.Session = previousSession;
             }
-            else
-            {
-                _transactions.Add(transaction);
-            }
-
-            ReportChange(transaction);
-
-            return transaction;
         }
     }
 
@@ -299,11 +269,16 @@ internal sealed class EmulatedRevit
         }
     }
 
-    /// <summary>
-    ///     Reports a change of the document that Revit doesn't reject, for example an undone transaction.
-    /// </summary>
-    /// <param name="transaction">The description of the change.</param>
-    public void ReportChange(ModelTransaction transaction)
+    private void OnSessionTransactionCommitted(object? sender, ModelTransaction transaction)
+    {
+        lock (_lock)
+        {
+            _transactions.Add(transaction);
+            ReportChange(transaction);
+        }
+    }
+
+    private void ReportChange(ModelTransaction transaction)
     {
         TransactionCommitted?.Invoke(this, transaction);
     }

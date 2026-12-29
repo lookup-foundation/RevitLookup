@@ -12,9 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Bogus;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Geometry;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
@@ -25,7 +25,7 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="category">The category of the floors.</param>
 /// <param name="index">The index of the floor.</param>
 /// <param name="id">The ID of the floor.</param>
-internal sealed class SampleFloor(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id, category.ElementClass)
+internal sealed class SampleFloor(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
 {
     /// <summary>
     ///     Gets the solid of the floor.
@@ -37,16 +37,22 @@ internal sealed class SampleFloor(SampleDocument document, SampleCategory catego
     /// </summary>
     public double ThicknessMillimeters => FloorLayout.GetThickness(Name) * 1000;
 
-    /// <inheritdoc />
-    protected override SampleValue? GetValue(string memberName)
+    /// <summary>
+    ///     Gets the direction of the span in the plan in radians.
+    /// </summary>
+    public double SpanDirection
     {
-        return memberName switch
+        get
         {
-            "FloorType" => ElementType is { } elementType ? elementType : NullObject,
-            "GetTopFaces" => Collection([SampleGeometry.CreateFace(this, Solid.EndFace)]),
-            "GetBottomFaces" => Collection([SampleGeometry.CreateFace(this, Solid.StartFace)]),
-            "GetSideFaces" => new SampleFailure("Autodesk.Revit.Exceptions.ArgumentException", "The host object is not a wall."),
-            _ => base.GetValue(memberName)
-        };
+            var random = CreateRandom("SpanDirectionAngle");
+
+            return SampleGeometry.Round(random.ArrayElement([PlanMotion.QuarterTurn, BuildingPart.Wing.Motion.Angle]).OrDefault(random.Faker, 0.5f));
+        }
+    }
+
+    /// <inheritdoc />
+    protected override Element CreateObject()
+    {
+        return new Floor(this);
     }
 }

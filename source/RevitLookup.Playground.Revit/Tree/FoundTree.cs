@@ -12,8 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Search;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Revit.Tree;
@@ -33,7 +34,7 @@ internal sealed class FoundTree
     /// <param name="text">The text that a person entered.</param>
     /// <param name="tree">The rows with the categories and the objects of Revit.</param>
     /// <param name="findByPath">The function that finds the object at a path.</param>
-    public FoundTree(string text, ModelTree tree, Func<string, SampleObject?> findByPath)
+    public FoundTree(string text, ModelTree tree, Func<string, InspectedSource<Document>?> findByPath)
     {
         var id = IdStart + Uri.EscapeDataString(text);
         var search = SearchText.Parse(text);
@@ -63,9 +64,9 @@ internal sealed class FoundTree
             rows.Add(Add(new TreeBranch($"{id}/revit", tree.Revit.Name, revitObjects) { Item = tree.Revit.Item }));
         }
 
-        if (rows.Count == 0 && findByPath.Invoke(text) is { } item)
+        if (rows.Count == 0 && findByPath.Invoke(text) is { } source)
         {
-            rows.Add(item);
+            rows.Add(source);
         }
 
         Root = new TreeBranch(id, string.Empty, rows);
@@ -134,17 +135,18 @@ internal sealed class FoundTree
         return child switch
         {
             TreeBranch branch => IsMatch(branch, search) ? branch.Children.SelectMany(nestedChild => FindRevitObjects(nestedChild, search)).Prepend(branch) : branch.Children.SelectMany(nestedChild => FindRevitObjects(nestedChild, search)),
-            SampleObject item => IsMatch(item, search) ? [item] : []
+            EntryPoint entryPoint => IsMatch(entryPoint, search) ? [entryPoint] : [],
+            _ => []
         };
     }
 
     private static bool IsMatch(TreeBranch branch, SearchText search)
     {
-        return search.MatchesGroup(branch.Name) || (branch.Item is { } item && IsMatch(item, search));
+        return search.MatchesGroup(branch.Name) || (branch.Item is EntryPoint entryPoint && IsMatch(entryPoint, search));
     }
 
-    private static bool IsMatch(SampleObject item, SearchText search)
+    private static bool IsMatch(EntryPoint entryPoint, SearchText search)
     {
-        return search.MatchesName(item.Title) || (item.Alias is { } alias && search.MatchesName(alias));
+        return search.MatchesName(entryPoint.Name) || (entryPoint.Alias is { } alias && search.MatchesName(alias));
     }
 }

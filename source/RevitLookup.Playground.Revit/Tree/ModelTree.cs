@@ -12,9 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
+using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Playground.Revit.Inspection;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 
@@ -31,13 +32,14 @@ internal sealed class ModelTree
     ///     Initializes a new instance of the <see cref="ModelTree" /> class.
     /// </summary>
     /// <param name="session">The session with the documents.</param>
+    /// <param name="root">The running Revit with the objects that the Revit API starts from.</param>
     /// <param name="grouping">The property that groups the elements.</param>
-    public ModelTree(SampleSession session, TreeGrouping grouping)
+    public ModelTree(SampleSession session, EntryPoint root, TreeGrouping grouping)
     {
         var id = $"r:{grouping}";
 
         Documents = [..session.Documents.Select(document => CreateDocumentBranch(id, document, grouping))];
-        Revit = CreateRevitBranch(id, session);
+        Revit = CreateBranch(id, root);
         Root = new TreeBranch(id, string.Empty, [..Documents.Select(TreeChild (document) => document.Branch), Revit]);
     }
 
@@ -71,10 +73,10 @@ internal sealed class ModelTree
     /// </summary>
     /// <param name="openObjects">The objects. A missing object is <see langword="null" />.</param>
     /// <returns>The rows from the first level, or an empty list if the tree contains neither.</returns>
-    public IReadOnlyList<ObjectBranch> FindBranches(IReadOnlyList<OpenObject?> openObjects)
+    public IReadOnlyList<ObjectBranch> FindBranches(IReadOnlyList<InspectedSource<Document>?> openObjects)
     {
         var owners = openObjects.Select(FindOwner).ToArray();
-        var rows = owners.OfType<SampleObject>().Distinct().ToDictionary(static owner => owner, static _ => (IReadOnlyList<BranchRow>)[]);
+        var rows = owners.OfType<object>().Distinct().ToDictionary(static owner => owner, static _ => (IReadOnlyList<BranchRow>)[]);
         AddRows(Root, [], rows, static branch => branch.Item);
 
         // In a grouping by category or level, an element type has no row, and the group with its elements replaces it
@@ -86,30 +88,35 @@ internal sealed class ModelTree
         return [..owners.Select(owner => new ObjectBranch { Rows = owner is null ? [] : rows[owner] })];
     }
 
-    private SampleObject? FindOwner(OpenObject? openObject)
+    private object? FindOwner(InspectedSource<Document>? source)
     {
-        if (openObject is null or { IsFromEvent: true })
+        if (source is null)
         {
             return null;
         }
 
-        return openObject.Document?.HostLink ?? openObject.Element ?? openObject.Document ?? GetObjects(Revit)
-            .Where(item => item.Key is { } key && openObject.Path.StartsWith(key, StringComparison.Ordinal) && (openObject.Path.Length == key.Length || openObject.Path[key.Length] is '.' or '['))
-            .MaxBy(static item => item.Key!.Length);
+        var pathStart = source.Path.Split('.', '[')[0];
+        var document = source.Document?.m_proxy.Host;
+
+        return document is not null && pathStart == nameof(Document) ? document
+            : long.TryParse(pathStart, CultureInfo.InvariantCulture, out var elementId) ? document?.FindElement(elementId) is var element and not ProjectElement ? element : document
+            : GetObjects(Revit).OfType<EntryPoint>().Where(entryPoint => entryPoint.Contains(source.Path)).MaxBy(static entryPoint => entryPoint.Path.Length);
     }
 
     /// <summary>
     ///     Adds the first place of each object below a branch.
     /// </summary>
     /// <remarks>The elements of the active view have their places in the groups.</remarks>
-    private static void AddRows(TreeBranch parent, IReadOnlyList<BranchRow> parentRows, Dictionary<SampleObject, IReadOnlyList<BranchRow>> rows, Func<TreeBranch, SampleObject?> getObject)
+    private static void AddRows(TreeBranch parent, IReadOnlyList<BranchRow> parentRows, Dictionary<object, IReadOnlyList<BranchRow>> rows, Func<TreeBranch, object?> getObject)
     {
         foreach (var (index, child) in parent.Children.Index())
         {
             var item = child switch
             {
                 TreeBranch childBranch => getObject.Invoke(childBranch),
-                SampleObject childItem => childItem
+                SampleElement element => element,
+                EntryPoint entryPoint => entryPoint,
+                InspectedSource<Document> => null
             };
 
             if (item is not null && rows.TryGetValue(item, out var itemRows) && itemRows.Count == 0)
@@ -126,13 +133,9 @@ internal sealed class ModelTree
         }
     }
 
-    private static IEnumerable<SampleObject> GetObjects(TreeChild child)
+    private static IEnumerable<object> GetObjects(TreeBranch branch)
     {
-        return child switch
-        {
-            TreeBranch branch => [..branch.Item is { } item ? [item] : (IEnumerable<SampleObject>)[], ..branch.Children.SelectMany(GetObjects)],
-            SampleObject item => [item]
-        };
+        return [.. branch.Item is { } item ? [item] : (IEnumerable<object>)[], .. branch.Children.SelectMany(static child => child is TreeBranch nestedBranch ? GetObjects(nestedBranch) : [child.Value!])];
     }
 
     private (SampleDocument Document, TreeBranch Branch) CreateDocumentBranch(string parentId, SampleDocument document, TreeGrouping grouping)
@@ -170,7 +173,7 @@ internal sealed class ModelTree
             [
                 ..document.Elements
                     .Concat(document.ElementTypes)
-                    .GroupBy(static element => element.Type[(element.Type.LastIndexOf('.') + 1)..])
+                    .GroupBy(static element => element.Object.GetType().Name)
                     .OrderBy(static elementClass => elementClass.Key, StringComparer.OrdinalIgnoreCase)
                     .Select(elementClass => CreateGroup(parentId, elementClass.Key, [..elementClass]))
             ],
@@ -222,47 +225,16 @@ internal sealed class ModelTree
         return Add(new TreeBranch($"{parentId}/{name}", name, [..elements.Select(TreeChild (element) => element)]) { Description = TreeBranch.FormatCount(elements.Count), ElementType = elements[0].ElementType });
     }
 
-    private TreeBranch CreateRevitBranch(string parentId, SampleSession session)
+    private TreeBranch CreateBranch(string parentId, EntryPoint entryPoint)
     {
-        var id = $"{parentId}/{session.Root.Name}";
+        var id = $"{parentId}/{entryPoint.Path}";
+        TreeChild[] children = [.. entryPoint.GetChildren!.Invoke().Select(TreeChild (child) => child.GetChildren is null ? child : CreateBranch(id, child))];
 
-        return Add(new TreeBranch(id, session.Root.Name,
-        [
-            session.Application,
-            session.UiApplication,
-            session.UiControlledApplication,
-            CreateBranch(id, "UI components", session.ComponentManager, "tab", [..session.Ribbon.Select(CreateTab)]),
-            CreateBranch(id, "Commands", session.Commands),
-            CreateBranch(id, "Performance adviser", session.PerformanceAdviser, "rule", [..session.PerformanceRules.Select(TreeChild (rule) => rule)]),
-            CreateBranch(id, "Updaters", session.Updaters),
-            CreateBranch(id, "Schemas", session.Schemas),
-            CreateBranch(id, "External services", session.ExternalServices)
-        ]) { Item = session.Root });
-
-        TreeChild CreateTab(SampleObject tab)
+        return Add(new TreeBranch(id, entryPoint.Name, children)
         {
-            return CreateComponent(tab, "panel", [..SampleRibbon.GetChildren(tab).Select(CreatePanel)]);
-        }
-
-        TreeChild CreatePanel(SampleObject panel)
-        {
-            return CreateComponent(panel, "button", [..SampleRibbon.GetChildren(panel).Select(TreeChild (button) => button)]);
-        }
-
-        TreeBranch CreateComponent(SampleObject component, string childLabel, IReadOnlyList<TreeChild> children)
-        {
-            return Add(new TreeBranch($"{id}/{component.Key}", component.Name, children) { Description = TreeBranch.FormatCount(children.Count, childLabel), Item = component });
-        }
-    }
-
-    private TreeBranch CreateBranch(string parentId, string name, IReadOnlyList<SampleObject> items)
-    {
-        return Add(new TreeBranch($"{parentId}/{name}", name, [..items.Select(TreeChild (item) => item)]) { Description = TreeBranch.FormatCount(items.Count) });
-    }
-
-    private TreeBranch CreateBranch(string parentId, string name, SampleObject item, string childLabel, IReadOnlyList<TreeChild> children)
-    {
-        return Add(new TreeBranch($"{parentId}/{name}", name, children) { Description = TreeBranch.FormatCount(children.Count, childLabel), Item = item });
+            Description = parentId.Contains('/') ? TreeBranch.FormatCount(children.Length, entryPoint.ChildLabel) : null,
+            Item = entryPoint.Value is null ? null : entryPoint
+        });
     }
 
     private TreeBranch Add(TreeBranch branch)

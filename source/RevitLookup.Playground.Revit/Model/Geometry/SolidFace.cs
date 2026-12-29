@@ -50,11 +50,6 @@ internal sealed record SolidFace
     public required IReadOnlyList<SpacePoint> Triangles { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the three points of each triangle in the mesh of the face.
-    /// </summary>
-    public required IReadOnlyList<SpacePoint> MeshTriangles { get; init; }
-
-    /// <summary>
     ///     Gets or initializes the circle of a cylindrical face, or <see langword="null" /> for a flat face.
     /// </summary>
     public SpaceCircle? Circle { get; init; }

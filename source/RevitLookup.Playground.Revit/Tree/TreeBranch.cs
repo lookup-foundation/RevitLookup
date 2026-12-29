@@ -13,8 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Tree;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Revit.Tree;
@@ -48,9 +49,9 @@ internal sealed class TreeBranch(string id, string name, IReadOnlyList<TreeChild
     public string? Description { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the object that the row opens, or <see langword="null" /> if the row only groups other rows.
+    ///     Gets or initializes the document, the element, or the entry point that the row opens, or <see langword="null" /> if the row only groups other rows.
     /// </summary>
-    public SampleObject? Item { get; init; }
+    public object? Item { get; init; }
 
     /// <summary>
     ///     Gets or initializes the type of the elements in the branch, or <see langword="null" /> if the branch doesn't group elements by their type.
@@ -61,13 +62,15 @@ internal sealed class TreeBranch(string id, string name, IReadOnlyList<TreeChild
     ///     Returns the objects of the branch and of the branches that only group other rows.
     /// </summary>
     /// <returns>The objects in the order of the rows.</returns>
-    public IEnumerable<SampleObject> GetObjects()
+    public IEnumerable<object> GetObjects()
     {
         return children.SelectMany(static child => child switch
         {
             TreeBranch { Item: { } branchItem } => [branchItem],
             TreeBranch branch => branch.GetObjects(),
-            SampleObject item => [item]
+            SampleElement element => [element],
+            EntryPoint entryPoint => [entryPoint],
+            InspectedSource<Document> source => [source]
         });
     }
 
@@ -96,7 +99,9 @@ internal sealed class TreeBranch(string id, string name, IReadOnlyList<TreeChild
         return child switch
         {
             TreeBranch branch => branch.Id,
-            SampleObject item => $"{Id}/{item.Key}"
+            SampleElement element => $"{Id}/{element.Id}",
+            EntryPoint entryPoint => $"{Id}/{entryPoint.Path}",
+            InspectedSource<Document> source => $"{Id}/{source.Path}"
         };
     }
 

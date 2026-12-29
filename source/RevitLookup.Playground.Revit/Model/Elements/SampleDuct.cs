@@ -12,9 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB.Mechanical;
+using Bogus;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Geometry;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
@@ -25,7 +26,7 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="category">The category of the ducts.</param>
 /// <param name="index">The index of the duct.</param>
 /// <param name="id">The ID of the duct.</param>
-internal sealed class SampleDuct(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id, category.ElementClass)
+internal sealed class SampleDuct(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
 {
     /// <summary>
     ///     Gets a value indicating whether the section of the duct is a circle.
@@ -47,22 +48,20 @@ internal sealed class SampleDuct(SampleDocument document, SampleCategory categor
     /// </summary>
     public double Height => Geometry!.Box.Size.Z;
 
-    /// <inheritdoc />
-    protected override SampleValue? GetValue(string memberName)
+    /// <summary>
+    ///     Finds the system of the duct.
+    /// </summary>
+    /// <returns>The system, or <see langword="null" /> if the duct has no connection.</returns>
+    public ProjectElement? FindSystem()
     {
-        return memberName switch
-        {
-            "DuctType" => ElementType is { } elementType ? elementType : NullObject,
-            "ReferenceLevel" => FindLevel() is { } level ? level : NullObject,
-            "Diameter" => IsRound ? SampleGeometry.ToFeet(Width) : CreateShapeFailure("round"),
-            "Width" => IsRound ? CreateShapeFailure("rectangular") : SampleGeometry.ToFeet(Width),
-            "Height" => IsRound ? CreateShapeFailure("rectangular") : SampleGeometry.ToFeet(Height),
-            _ => base.GetValue(memberName)
-        };
+        var random = CreateRandom("MEPSystem");
+
+        return ProjectElement.GetSystem(Document, random.Int(0, ProjectElement.SystemCount - 1)).OrNull(random.Faker, 0.12f);
     }
 
-    private static SampleFailure CreateShapeFailure(string shape)
+    /// <inheritdoc />
+    protected override Element CreateObject()
     {
-        return new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", $"The MEP curve's shape is not {shape}.");
+        return new Duct(this);
     }
 }

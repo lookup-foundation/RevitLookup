@@ -12,72 +12,21 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model.Session;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
+using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace RevitLookup.Playground.Revit.Model.Elements.Members;
 
 /// <summary>
-///     Creates the values of the members that each element has.
+///     Selects the relations of the elements.
 /// </summary>
 internal static class ElementValues
 {
-    private const string StructuralLink = "Snowdon Towers Sample Structural.rvt";
-
     /// <summary>
-    ///     Finds the value of a member.
+    ///     Determines whether a person fixed the place of an element.
     /// </summary>
-    /// <param name="element">The element or the type.</param>
-    /// <param name="memberName">The name of the member.</param>
-    /// <returns>The value, or <see langword="null" /> if no rule describes the member.</returns>
-    public static SampleValue? Find(SampleElement element, string memberName)
-    {
-        return FindClassValue(element, memberName) ?? PhaseValues.Find(element, memberName) ?? FindCommonValue(element, memberName);
-    }
-
-    private static SampleValue? FindClassValue(SampleElement element, string memberName)
-    {
-        return element switch
-        {
-            SampleElementType => null,
-            SampleFamilyInstance instance => FamilyInstanceValues.Find(instance, memberName),
-            SampleFloor floor => FloorValues.Find(floor, memberName),
-            SampleDuct duct => DuctValues.Find(duct, memberName),
-            { Category.Name: "Views" or "Sheets" or "Schedules" } => ViewValues.Find(element, memberName),
-            { Category.Name: "Levels" or "Grids" } => DatumValues.Find(element, memberName),
-            { Category.Name: "Materials" } => MaterialValues.Find(element, memberName),
-            _ => null
-        };
-    }
-
-    private static SampleValue? FindCommonValue(SampleElement element, string memberName)
-    {
-        var category = element.Category;
-
-        return memberName switch
-        {
-            "Pinned" => IsPinned(element),
-            "DesignOption" => Object(IdentityValues.FindDesignOption(element)),
-            "GroupId" => ElementId(IdentityValues.FindGroup(element)),
-            "AssemblyInstanceId" => ElementId(IdentityValues.FindAssembly(element)),
-            // Only an annotation or a detail belongs to one view
-            "OwnerViewId" => InvalidElementId,
-            "ViewSpecific" or "IsTransient" or "IsExternalFileReference" or "RefersToExternalResourceReferences" or "IsMonitoringLocalElement" => false,
-            "CanBeLocked" => category.HasLevel || category.Name is "Grids" or "Levels",
-            "CanBeMirrored" => element is not SampleElementType && (category.HasLevel || category.Name == "Grids") && category.Name is not ("Curtain Panels" or "Rooms"),
-            "CanHaveTypeAssigned" => element.ElementType is not null,
-            "GetValidTypes" => element.ElementType is null ? EmptyCollection : Collection(element.Document.GetElementTypes(category.Name)),
-            "IsMonitoringLinkElement" => FindMonitoredLink(element) is not null,
-            "GetMonitoredLinkElementIds" => FindMonitoredLink(element) is { } link ? Collection([link]) : EmptyCollection,
-            "GetJoinedElements" => Collection(FindJoinedElements(element)),
-            "GetEntitySchemaGuids" => Collection([.. SchemaEntities.GetSchemas(element).Select(static schema => new SampleObject("System.Guid", schema.Guid) { Description = schema.Name })]),
-            "GetEntity" => SchemaEntities.GetSchemas(element) is { Count: > 0 } schemas ? Variants("Autodesk.Revit.DB.ExtensibleStorage.Entity", [.. schemas.Select(static schema => (schema.Name, $"{schema.FieldCount} fields"))]) : NullObject,
-            "Location" or "BoundingBox" or "Geometry" => NullObject,
-            _ => default(SampleValue?)
-        };
-    }
-
-    private static bool IsPinned(SampleElement element)
+    /// <param name="element">The element.</param>
+    /// <returns><see langword="true" /> if the element doesn't move; otherwise, <see langword="false" />.</returns>
+    public static bool IsPinned(SampleElement element)
     {
         var share = element.Category.Name switch
         {
@@ -92,19 +41,11 @@ internal static class ElementValues
     }
 
     /// <summary>
-    ///     Finds the link whose element the element follows. The architects copy the grids and the levels of the structural model.
+    ///     Selects the elements whose geometry is joined with an element.
     /// </summary>
-    private static SampleElement? FindMonitoredLink(SampleElement element)
-    {
-        return element.Category.Name is "Grids" or "Levels" && element.CreateRandom("IsMonitoringLinkElement").Bool(0.6f)
-            ? element.Document.GetElements("RVT Links").FirstOrDefault(static link => link.Name == StructuralLink)
-            : null;
-    }
-
-    /// <summary>
-    ///     Finds the walls and the floors whose geometry a person joined. The relation is mutual.
-    /// </summary>
-    private static IReadOnlyList<SampleElement> FindJoinedElements(SampleElement element)
+    /// <param name="element">The element.</param>
+    /// <returns>The floors of a wall or the walls of a floor.</returns>
+    public static IReadOnlyList<SampleElement> FindJoinedElements(SampleElement element)
     {
         return element switch
         {
@@ -112,6 +53,20 @@ internal static class ElementValues
             SampleFloor floor => [.. element.Document.GetElements("Walls").OfType<SampleWall>().Where(wall => IsJoined(wall, floor))],
             _ => []
         };
+    }
+
+    /// <summary>
+    ///     Selects the walls at one end of an element.
+    /// </summary>
+    /// <param name="element">The element with an axis.</param>
+    /// <param name="end">The number of the end, 0 or 1.</param>
+    /// <returns>The walls of the same level.</returns>
+    public static IReadOnlyList<SampleElement> FindJoinedWalls(SampleElement element, int end)
+    {
+        var axis = element.Geometry!.Axis!;
+        var point = ElementBox.Create([end == 0 ? axis.Start : axis.End]);
+
+        return [.. element.Document.GetElements("Walls").Where(wall => wall != element && wall.Level == element.Level && wall.Geometry!.Box.Intersects(point))];
     }
 
     private static bool IsJoined(SampleWall wall, SampleFloor floor)

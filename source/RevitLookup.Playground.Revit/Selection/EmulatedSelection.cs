@@ -12,9 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
-using RevitLookup.Playground.Revit.Inspection;
+using RevitLookup.Contracts.Sessions;
+using RevitLookup.Descriptors.Geometry;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
 
@@ -25,12 +28,11 @@ namespace RevitLookup.Playground.Revit.Selection;
 /// </summary>
 internal sealed class EmulatedSelection : ISelection
 {
-    private readonly OpenObjects _objects;
-    private readonly RequestQueue _queue;
-    private readonly ObjectReader _reader;
+    private readonly OpenObjects<Document> _objects;
+    private readonly RevitQueue _queue;
     private readonly EmulatedRevit _revit;
     private PendingPick? _pick;
-    private IReadOnlyList<OpenObject> _selectedObjects = [];
+    private IReadOnlyList<SelectedObject> _selectedObjects = [];
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="EmulatedSelection" /> class.
@@ -38,17 +40,17 @@ internal sealed class EmulatedSelection : ISelection
     /// <param name="revit">The Revit with the document.</param>
     /// <param name="queue">The queue of the requests.</param>
     /// <param name="objects">The open objects.</param>
-    /// <param name="reader">The reader of the objects.</param>
-    public EmulatedSelection(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, ObjectReader reader)
+    /// <param name="session">The session of the window.</param>
+    public EmulatedSelection(EmulatedRevit revit, RevitQueue queue, OpenObjects<Document> objects, EmulatedSession session)
     {
         _revit = revit;
         _queue = queue;
         _objects = objects;
-        _reader = reader;
 
         revit.StateChanged += OnRevitStateChanged;
         revit.TransactionCommitted += (_, _) => RemoveMissingObjects();
-        objects.Cleared += OnObjectsCleared;
+        revit.Session.ReferencesSelected += (_, references) => Select([.. references.Select(CreateSource)]);
+        session.Initialized += OnSessionInitialized;
     }
 
     /// <inheritdoc />
@@ -67,17 +69,16 @@ internal sealed class EmulatedSelection : ISelection
     /// <summary>
     ///     Gets the selected elements.
     /// </summary>
-    public IReadOnlyList<SampleElement> SelectedElements => _selectedObjects.Select(static selectedObject => selectedObject.Item).OfType<SampleElement>().ToArray();
+    public IReadOnlyList<SampleElement> SelectedElements => _selectedObjects.Select(static selectedObject => selectedObject.Source.Value).OfType<Element>().Select(static element => element.m_proxy).ToArray();
 
     /// <inheritdoc />
     public Task SelectAsync(SelectObjectsRequest request, CancellationToken cancellationToken)
     {
         return _queue.RunAsync(() =>
         {
-            var selectedObjects = request.ObjectIds.Select(id => _objects.Open(GetSelectableObject(id))).ToArray();
-            SelectObjects(selectedObjects);
+            Select([.. request.ObjectIds.Select(GetSelectableObject)]);
 
-            return selectedObjects.Length;
+            return request;
         }, cancellationToken);
     }
 
@@ -98,7 +99,7 @@ internal sealed class EmulatedSelection : ISelection
             var pickedObject = await pick.Completion.Task;
             cancellationToken.ThrowIfCancellationRequested();
 
-            return new PickObjectResult { ObjectId = pickedObject?.Id };
+            return new PickObjectResult { ObjectId = pickedObject is null ? null : _objects.Registry.Add(pickedObject) };
         }
     }
 
@@ -110,10 +111,9 @@ internal sealed class EmulatedSelection : ISelection
     {
         _revit.Run(() =>
         {
-            var selectedObjects = elements.Select(_objects.Open).ToArray();
-            SelectObjects(selectedObjects);
+            Select([.. elements.Select(CreateSource)]);
 
-            return selectedObjects.Length;
+            return true;
         });
     }
 
@@ -122,7 +122,7 @@ internal sealed class EmulatedSelection : ISelection
     /// </summary>
     /// <param name="kind">The kind of the object.</param>
     /// <returns>The first object of the kind, or <see langword="null" /> if the document has none.</returns>
-    public OpenObject? Pick(PickKind kind)
+    public InspectedSource<Document>? Pick(PickKind kind)
     {
         return _revit.Run(() => CreatePickedObject(kind));
     }
@@ -149,14 +149,12 @@ internal sealed class EmulatedSelection : ISelection
         RemoveMissingObjects();
     }
 
-    private void OnObjectsCleared(object? sender, EventArgs eventArgs)
+    private void OnSessionInitialized(object? sender, EventArgs eventArgs)
     {
         if (_pick is { } pick)
         {
             EndPick(pick, pickedObject: null);
         }
-
-        _selectedObjects = SelectedElements.Select(_objects.Open).ToArray();
     }
 
     private PendingPick StartPick(PickKind kind)
@@ -166,7 +164,7 @@ internal sealed class EmulatedSelection : ISelection
             throw new ContractException(new DocumentClosedError());
         }
 
-        var pick = new PendingPick(kind, new TaskCompletionSource<OpenObject?>(TaskCreationOptions.RunContinuationsAsynchronously));
+        var pick = new PendingPick(kind, new TaskCompletionSource<InspectedSource<Document>?>(TaskCreationOptions.RunContinuationsAsynchronously));
         _pick = pick;
         _revit.IsCommandActive = true;
         PickChanged?.Invoke(this, EventArgs.Empty);
@@ -174,7 +172,7 @@ internal sealed class EmulatedSelection : ISelection
         return pick;
     }
 
-    private void EndPick(PendingPick pick, OpenObject? pickedObject)
+    private void EndPick(PendingPick pick, InspectedSource<Document>? pickedObject)
     {
         if (Interlocked.CompareExchange(ref _pick, null, pick) == pick)
         {
@@ -187,7 +185,7 @@ internal sealed class EmulatedSelection : ISelection
     /// <summary>
     ///     Opens the first object of a kind.
     /// </summary>
-    private OpenObject? CreatePickedObject(PickKind kind)
+    private InspectedSource<Document>? CreatePickedObject(PickKind kind)
     {
         if (_revit.Session.Document is not { } document || document.GetElements("Walls") is not [var wall, ..])
         {
@@ -196,39 +194,70 @@ internal sealed class EmulatedSelection : ISelection
 
         return kind switch
         {
-            PickKind.Face => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Faces[0]", document),
-            PickKind.Edge => _reader.Open($"{wall.Id}.Geometry[0].GetEnumerator()[0].Edges[0]", document),
-            PickKind.Point => _reader.Open($"{wall.Id}.Location.Curve.GetEndPoint()[0]", document),
-            PickKind.SubElement => _objects.Open(document.GetOpenings(wall).FirstOrDefault() ?? wall),
-            PickKind.LinkedElement => document.GetElements("RVT Links") is [var link, ..] ? _objects.Open(document.GetLinkedDocument(link).Walls[0]) : null,
+            PickKind.Face => Find($"{wall.Id}.Geometry[0][0].Faces[0]"),
+            PickKind.Edge => Find($"{wall.Id}.Geometry[0][0].Edges[0]"),
+            PickKind.Point => Find($"{wall.Id}.Location.Curve.GetEndPoint()[0]"),
+            PickKind.SubElement => CreateSource(document.GetOpenings(wall).FirstOrDefault() ?? wall),
+            PickKind.LinkedElement => document.GetElements("RVT Links") is [var link, ..] ? CreateSource(document.GetLinkedDocument(link).Walls[0]) : null,
             _ => null
         };
-    }
 
-    private OpenObject GetSelectableObject(string id)
-    {
-        var openObject = _objects.Get(id);
-
-        return openObject.Item is SampleElement || _reader.CanSelectGeometry(openObject) ? openObject : throw new ContractException(new NotFoundError { MissingPart = id });
-    }
-
-    /// <summary>
-    ///     Replaces the selection.
-    /// </summary>
-    /// <param name="selectedObjects">The elements and the geometry.</param>
-    public void SelectObjects(IReadOnlyList<OpenObject> selectedObjects)
-    {
-        if (_selectedObjects.Count != selectedObjects.Count || !_selectedObjects.Zip(selectedObjects).All(static pair => pair.First.IsSame(pair.Second)))
+        InspectedSource<Document>? Find(string path)
         {
-            _selectedObjects = selectedObjects;
-            Changed?.Invoke(this, new SelectionState { ObjectIds = selectedObjects.Select(static selectedObject => selectedObject.Id).ToArray() });
+            return _objects.Find(path, document.Id).Last();
+        }
+    }
+
+    private InspectedSource<Document> CreateSource(SampleElement element)
+    {
+        return _objects.CreateSource(element.Object, element.Document.Object);
+    }
+
+    private InspectedSource<Document> CreateSource(Reference reference)
+    {
+        var source = CreateSource(reference.m_proxy.Element);
+
+        return reference.m_proxy.Geometry is { } geometry ? new InspectedSource<Document>(geometry, source.Document, $"{source.Path}.{nameof(Element.GetGeometryObjectFromReference)}()") : source;
+    }
+
+    private InspectedSource<Document> GetSelectableObject(string id)
+    {
+        var source = _objects.Registry.Resolve(id);
+        var canSelectGeometry = EmulatedSession.GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.GeometrySelection);
+
+        return source.Value is Element || (canSelectGeometry && GeometryReferences.Find(source.Value).Count > 0) ? source : throw new ContractException(new NotFoundError { MissingPart = id });
+    }
+
+    private void Select(IReadOnlyList<InspectedSource<Document>> sources)
+    {
+        if (!sources.Select(GetKey).SequenceEqual(_selectedObjects.Select(static selectedObject => selectedObject.Key)))
+        {
+            ReplaceSelection([.. sources.Select(source => new SelectedObject(_objects.Registry.Add(source), GetKey(source), source))]);
         }
     }
 
     private void RemoveMissingObjects()
     {
-        SelectObjects(_selectedObjects.Where(static selectedObject => selectedObject.Exists).ToArray());
+        var existingObjects = _selectedObjects.Where(selectedObject => selectedObject.Source.Document is { IsValidObject: true } && _objects.Model.IsValid(selectedObject.Source.Value)).ToArray();
+
+        if (existingObjects.Length < _selectedObjects.Count)
+        {
+            ReplaceSelection(existingObjects);
+        }
     }
 
-    private sealed record PendingPick(PickKind Kind, TaskCompletionSource<OpenObject?> Completion);
+    private void ReplaceSelection(IReadOnlyList<SelectedObject> selectedObjects)
+    {
+        _selectedObjects = selectedObjects;
+        Changed?.Invoke(this, new SelectionState { ObjectIds = selectedObjects.Select(static selectedObject => selectedObject.Id).ToArray() });
+    }
+
+    private string GetKey(InspectedSource<Document> source)
+    {
+        return _objects.Model.GetIdentity(source.Value, source.Document) ?? $"{source.Document?.m_proxy.Id}/{source.Path}";
+    }
+
+    private sealed record PendingPick(PickKind Kind, TaskCompletionSource<InspectedSource<Document>?> Completion);
+
+    private sealed record SelectedObject(string Id, string Key, InspectedSource<Document> Source);
 }

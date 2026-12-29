@@ -13,11 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections.Frozen;
-using System.Globalization;
-using RevitLookup.Playground.Revit.Model;
+using Autodesk.Revit.DB.Events;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Sessions;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
+using RevitLookup.Playground.Revit.Model.Session;
 
 namespace RevitLookup.Playground.Revit.Events;
 
@@ -54,12 +52,7 @@ internal sealed class EmulatedEvent(string name)
     /// <summary>
     ///     Gets or initializes the function that returns the value of a member, or <see langword="null" /> for a member without a specific value.
     /// </summary>
-    public Func<string, SampleValue?> Values { get; init; } = static _ => null;
-
-    /// <summary>
-    ///     Gets or initializes the text that describes the arguments, or <see langword="null" />.
-    /// </summary>
-    public string? Description { get; init; }
+    public Func<string, object?> Values { get; init; } = static _ => null;
 
     /// <summary>
     ///     Gets or initializes the method of the add-in that caused the event, or <see langword="null" /> for Revit.
@@ -86,21 +79,15 @@ internal sealed class EmulatedEvent(string name)
     {
         return new EmulatedEvent(DocumentChanged)
         {
-            Description = transaction switch
-            {
-                { DeletedElements.Count: > 0 and var deletedCount } => string.Create(CultureInfo.InvariantCulture, $"{transaction.Name}: {deletedCount:N0} deleted"),
-                { AddedElements.Count: > 0 and var addedCount } => string.Create(CultureInfo.InvariantCulture, $"{transaction.Name}: {addedCount:N0} added"),
-                _ => string.Create(CultureInfo.InvariantCulture, $"{transaction.Name}: {transaction.ModifiedElements.Count:N0} modified")
-            },
             CalledFrom = transaction.CalledFrom,
             Values = memberName => memberName switch
             {
-                "GetTransactionNames" => transaction.Name,
-                "GetAddedElementIds" => Collection(transaction.AddedElements),
-                "GetModifiedElementIds" => Collection(transaction.ModifiedElements),
-                "GetDeletedElementIds" => Collection(transaction.DeletedElements.Select(static element => new SampleObject("Autodesk.Revit.DB.ElementId", element.Key)).ToArray()),
-                "Operation" => Enumeration(transaction.IsUndone ? "TransactionUndone" : "TransactionCommitted"),
-                "GetDocument" => document is null ? NullObject : document,
+                "GetTransactionNames" => new[] { transaction.Name },
+                "GetAddedElementIds" => transaction.AddedElements.Select(static element => element.ObjectId),
+                "GetModifiedElementIds" => transaction.ModifiedElements.Select(static element => element.ObjectId),
+                "GetDeletedElementIds" => transaction.DeletedElements.Select(static element => element.ObjectId),
+                "Operation" => transaction.IsUndone ? UndoOperation.TransactionUndone : UndoOperation.TransactionCommitted,
+                "GetDocument" => document?.Object,
                 _ => null
             }
         };

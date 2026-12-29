@@ -20,8 +20,8 @@ using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Events;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
-using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
@@ -219,13 +219,13 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanDeleteSelection))]
     private void DeleteSelection()
     {
-        Commit(() => EmulatedEditing.Delete(_addin.Revit, _addin.Selection.SelectedElements));
+        Commit(() => ModelCommands.Delete(_addin.Revit, _addin.Selection.SelectedElements));
     }
 
     [RelayCommand(CanExecute = nameof(HasDoors))]
     private void RenumberDoors()
     {
-        Commit(() => DoorRenumbering.Run(_addin.Revit));
+        Commit(() => ModelCommands.RenumberDoors(_addin.Revit));
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]

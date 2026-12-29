@@ -12,12 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB.Mechanical;
 using Bogus;
-using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Revit.Model.Building;
-using RevitLookup.Playground.Revit.Model.Elements.Members;
-using RevitLookup.Playground.Revit.Model.Units;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
@@ -29,19 +26,13 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="index">The index of the type in the category.</param>
 /// <param name="id">The ID of the type.</param>
 /// <param name="name">The name of the type.</param>
-internal sealed class SampleElementType(SampleDocument document, SampleCategory category, int index, long id, string name) : SampleElement(document, category, index, id, category.TypeClass, name)
+internal sealed class SampleElementType(SampleDocument document, SampleCategory category, int index, long id, string name) : SampleElement(document, category, index, id, name)
 {
-    /// <inheritdoc />
-    public override string Title => Name;
-
-    /// <inheritdoc />
-    public override PreviewKind? PreviewKind => WallStructure.GetLayers(Name).Count > 0 ? Contracts.Inspection.Previews.PreviewKind.CompoundStructure : null;
-
     /// <inheritdoc />
     public override LevelLayout? Level => null;
 
     /// <inheritdoc />
-    public override SampleElement? ElementType => null;
+    protected override SampleElement? OriginalType => null;
 
     /// <inheritdoc />
     public override string? OriginalMark => null;
@@ -53,31 +44,21 @@ internal sealed class SampleElementType(SampleDocument document, SampleCategory 
     }
 
     /// <inheritdoc />
-    public override ObjectPreview? CreatePreview(ProjectUnits units)
-    {
-        return PreviewKind is null ? null : WallStructure.CreatePreview(Document, Name, units);
-    }
-
-    /// <inheritdoc />
     public override IEnumerable<SampleElement> GetDependents()
     {
         return Document.GetElements(Category.Name).Where(element => Category.GetTypeIndex(element.Index) == Index);
     }
 
     /// <inheritdoc />
-    protected override SampleValue? GetValue(string memberName)
+    protected override Element CreateObject()
     {
-        var layers = WallStructure.GetLayers(Name);
-
-        return memberName switch
+        return Category.Identifier switch
         {
-            "FamilyName" => FamilyNames.Get(Category, Name),
-            "Width" when Category.Name == "Walls" => SampleQuantity.FromMillimeters(WallStructure.GetWidth(Name)).InternalValue,
-            "GetCompoundStructure" => layers.Count > 0 ? WallStructure.CreateObject(Document, Name) : NullObject,
-            "GetSimilarTypes" => Collection(Document.GetElementTypes(Category.Name)),
-            "GetDependentElements" => Collection([this]),
-            "GetPreviewImage" => Image("System.Drawing.Bitmap", 128, 128),
-            _ => ElementTypeValues.Find(this, memberName) ?? base.GetValue(memberName)
+            BuiltInCategory.OST_Walls => new WallType(this),
+            BuiltInCategory.OST_Floors => new FloorType(this),
+            BuiltInCategory.OST_DuctCurves => new DuctType(this),
+            BuiltInCategory.OST_CurtainWallPanels => new PanelType(this),
+            _ => new FamilySymbol(this)
         };
     }
 }

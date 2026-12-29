@@ -18,7 +18,6 @@ using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Revit.Desktop;
-using RevitLookup.Playground.Revit.Model;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
@@ -104,19 +103,19 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task OpenSelectionAsync(CancellationToken cancellationToken)
     {
-        return _session.Addin.Selection.SelectedElements is { Count: > 0 } selectedElements ? OpenAsync(selectedElements, cancellationToken) : OpenActiveViewAsync(cancellationToken);
+        return _session.Addin.Selection.SelectedElements is { Count: > 0 } selectedElements ? OpenAsync([.. selectedElements.Select(static element => element.Object)], cancellationToken) : OpenActiveViewAsync(cancellationToken);
     }
 
     [RelayCommand]
     private Task OpenActiveViewAsync(CancellationToken cancellationToken)
     {
-        return OpenAsync(_session.Addin.Revit.Session.Document is { } document ? [document.ActiveView] : [], cancellationToken);
+        return OpenAsync(_session.Addin.Revit.Session.Document is { } document ? [document.ActiveView.Object] : [], cancellationToken);
     }
 
     [RelayCommand]
     private Task OpenDocumentAsync(CancellationToken cancellationToken)
     {
-        return OpenAsync(_session.Addin.Revit.Session.Document is { } document ? [document] : [], cancellationToken);
+        return OpenAsync(_session.Addin.Revit.Session.Document is { } document ? [document.Object] : [], cancellationToken);
     }
 
     [RelayCommand]
@@ -132,9 +131,9 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
         ProcessId = null;
     }
 
-    private Task OpenAsync(IReadOnlyCollection<SampleObject> items, CancellationToken cancellationToken)
+    private Task OpenAsync(IReadOnlyCollection<object> values, CancellationToken cancellationToken)
     {
-        return RunAsync(_session.OpenWindowAsync(items, cancellationToken));
+        return RunAsync(_session.OpenWindowAsync(values, cancellationToken));
     }
 
     private async Task RunAsync(Task<bool> command)

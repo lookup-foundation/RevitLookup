@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Bogus;
 using RevitLookup.Playground.Revit.Model.Constructions;
 
 namespace RevitLookup.Playground.Revit.Model.Elements.Members;
@@ -22,6 +21,8 @@ namespace RevitLookup.Playground.Revit.Model.Elements.Members;
 /// </summary>
 internal static class MaterialSelection
 {
+    private const string InteriorFace = "Interior";
+
     private static readonly Dictionary<string, string[]> Materials = new()
     {
         ["Casework"] = ["Oak, White", "Walnut", "Maple", "Birch", "High-Pressure Laminate, Graphite"],
@@ -86,6 +87,17 @@ internal static class MaterialSelection
         return typeName.StartsWith("Concrete", StringComparison.Ordinal) ? BuildingMaterials.CastConcrete
             : typeName.StartsWith("HSS", StringComparison.Ordinal) ? "Steel, ASTM A500"
             : "Steel, ASTM A992";
+    }
+
+    /// <summary>
+    ///     Finds the material of a face.
+    /// </summary>
+    /// <param name="element">The element with the face.</param>
+    /// <param name="faceName">The name of the face.</param>
+    /// <returns>The material of the first or the last layer, or <see langword="null" /> if the element has no materials.</returns>
+    public static SampleElement? FindMaterial(SampleElement element, string faceName)
+    {
+        return GetNames(element) is { Count: > 0 } names ? element.Document.FindMaterial(faceName == InteriorFace ? names[^1] : names[0]) : null;
     }
 
     private static IReadOnlyList<string> GetPanelMaterials(string typeName)

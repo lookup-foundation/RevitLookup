@@ -28,4 +28,9 @@ internal sealed record StorageSchema(string Name, string Vendor, int FieldCount,
     ///     Gets the GUID of the schema.
     /// </summary>
     public string Guid { get; } = StableHash.CreateGuid(Name);
+
+    /// <summary>
+    ///     Gets a value indicating whether an application of Autodesk stores the data.
+    /// </summary>
+    public bool IsAutodesk => Vendor == "ADSK";
 }

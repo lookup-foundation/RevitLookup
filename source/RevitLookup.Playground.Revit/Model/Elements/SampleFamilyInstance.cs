@@ -13,8 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Playground.Revit.Model.Building;
-using RevitLookup.Playground.Revit.Model.Geometry;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
@@ -25,7 +23,7 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="category">The category of the instance.</param>
 /// <param name="index">The index of the instance in the category.</param>
 /// <param name="id">The ID of the instance.</param>
-internal sealed class SampleFamilyInstance(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id, category.ElementClass)
+internal sealed class SampleFamilyInstance(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
 {
     /// <summary>
     ///     Gets a value indicating whether the instance cuts an opening in a wall.
@@ -36,6 +34,28 @@ internal sealed class SampleFamilyInstance(SampleDocument document, SampleCatego
     ///     Gets a value indicating whether the instance is a panel of a curtain wall.
     /// </summary>
     public bool IsPanel => Category.Name == "Curtain Panels";
+
+    /// <summary>
+    ///     Gets a value indicating whether the instance is a column or a beam.
+    /// </summary>
+    public bool IsStructural => Category.Name.StartsWith("Structural", StringComparison.Ordinal);
+
+    /// <summary>
+    ///     Gets a value indicating whether the handle of a door or a window is on the other side.
+    /// </summary>
+    public bool IsHandFlipped => Read(IsOpening && CreateRandom("HandFlipped").Bool(0.4f));
+
+    /// <summary>
+    ///     Gets a value indicating whether a door or a window opens to the other side.
+    /// </summary>
+    public bool IsFacingFlipped => Read(IsOpening && CreateRandom("FacingFlipped").Bool(0.25f));
+
+    /// <summary>
+    ///     Gets the angle in the plan in radians.
+    /// </summary>
+    public double Angle => IsTurned ? (Geometry!.Angle + Math.PI) % Math.Tau : Geometry!.Angle;
+
+    private bool IsTurned => Read(original: false);
 
     /// <inheritdoc />
     public override LevelLayout? Level => IsPanel ? CurtainPanelLayout.GetWall(this).Level : base.Level;
@@ -56,29 +76,38 @@ internal sealed class SampleFamilyInstance(SampleDocument document, SampleCatego
         return IsPanel ? CurtainPanelLayout.GetWall(this) : Document.Openings.FindPart(this)?.Wall;
     }
 
-    /// <inheritdoc />
-    protected override SampleValue? GetValue(string memberName)
+    /// <summary>
+    ///     Exchanges the sides of the instance.
+    /// </summary>
+    /// <param name="memberName">The name of the member that returns the side.</param>
+    /// <returns><see langword="true" />, or <see langword="false" /> if the family has no other side.</returns>
+    public bool Flip(string memberName)
     {
-        return memberName switch
+        if (IsOpening)
         {
-            "Symbol" => ElementType is { } elementType ? elementType : NullObject,
-            "Host" => FindHost() is { } host ? host : NullObject,
-            "HostParameter" => FindHost()?.Geometry!.Axis is { } axis && !IsPanel ? SampleGeometry.ToFeet(axis.GetDistance(Geometry!.Position!.Value)) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The family instance has no host."),
-            "HandFlipped" => IsOpening && CreateRandom(memberName).Bool(0.4f),
-            "FacingFlipped" => IsOpening && CreateRandom(memberName).Bool(0.25f),
-            "CanFlipHand" or "CanFlipFacing" => IsOpening,
-            "StructuralType" => Enumeration(Category.Name switch
-            {
-                "Structural Columns" => "Column",
-                "Structural Framing" => "Beam",
-                _ => "NonStructural"
-            }),
-            "StructuralUsage" when Category.Name != "Structural Framing" => Enumeration(Category.Name switch
-            {
-                "Structural Columns" => "Column",
-                _ => "Undefined"
-            }),
-            _ => base.GetValue(memberName)
-        };
+            Set(memberName == nameof(IsHandFlipped) ? !IsHandFlipped : !IsFacingFlipped, memberName);
+        }
+
+        return IsOpening;
+    }
+
+    /// <summary>
+    ///     Turns the instance by 180 degrees.
+    /// </summary>
+    /// <returns><see langword="true" />, or <see langword="false" /> if the host defines the direction of the instance.</returns>
+    public bool Turn()
+    {
+        if (!IsOpening && !IsPanel)
+        {
+            Set(!IsTurned, nameof(IsTurned));
+        }
+
+        return !IsOpening && !IsPanel;
+    }
+
+    /// <inheritdoc />
+    protected override Element CreateObject()
+    {
+        return IsPanel ? new Panel(this) : new FamilyInstance(this);
     }
 }

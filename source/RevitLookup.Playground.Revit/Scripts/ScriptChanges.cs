@@ -15,7 +15,8 @@
 using System.Globalization;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Scripts;
-using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Inspection.Elements;
+using RevitLookup.Inspection.Members;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
 
@@ -31,7 +32,7 @@ internal sealed class ScriptChanges(EmulatedRevit revit, SampleDocument? documen
 {
     private const string TransactionName = "Edit parameters";
 
-    private readonly Stack<(SampleElement Element, SampleParameter Parameter, SampleValue PreviousValue)> _changes = [];
+    private int _changeCount;
 
     /// <summary>
     ///     Finds an element of the document.
@@ -39,9 +40,9 @@ internal sealed class ScriptChanges(EmulatedRevit revit, SampleDocument? documen
     /// <param name="elementId">The ID of the element.</param>
     /// <returns>The element.</returns>
     /// <exception cref="ArgumentException">The document has no element with the ID.</exception>
-    public SampleElement FindElement(long elementId)
+    public Element FindElement(long elementId)
     {
-        return document?.FindElement(elementId) ?? throw new ArgumentException($"The document has no element '{elementId.ToString(CultureInfo.InvariantCulture)}'.");
+        return document?.FindElement(elementId)?.Object ?? throw new ArgumentException($"The document has no element '{elementId.ToString(CultureInfo.InvariantCulture)}'.");
     }
 
     /// <summary>
@@ -49,9 +50,9 @@ internal sealed class ScriptChanges(EmulatedRevit revit, SampleDocument? documen
     /// </summary>
     /// <param name="category">The name of the category.</param>
     /// <returns>The elements in the order of the document.</returns>
-    public IReadOnlyList<SampleElement> GetElements(string category)
+    public IReadOnlyList<Element> GetElements(string category)
     {
-        return document is null ? [] : [..document.GetElements(category)];
+        return document is null ? [] : [.. document.GetElements(category).Select(static element => element.Object)];
     }
 
     /// <summary>
@@ -65,22 +66,12 @@ internal sealed class ScriptChanges(EmulatedRevit revit, SampleDocument? documen
     public bool SetParameter(long elementId, string name, string text)
     {
         var element = FindElement(elementId);
-        var parameter = SampleParameter.Find(element.Parameters, name) ?? throw new ArgumentException($"The element has no parameter '{name}'.");
-
-        if (parameter.IsReadOnly || !parameter.TryParse(text, out var value))
-        {
-            throw new ArgumentException($"The parameter '{name}' doesn't accept the value '{text}'.");
-        }
+        var parameter = RevitParameters.Find(element, name) ?? throw new ArgumentException($"The element has no parameter '{name}'.");
 
         try
         {
-            revit.Commit(() =>
-            {
-                _changes.Push((element, parameter, parameter.Value));
-                parameter.Value = value.Value;
-
-                return new ModelTransaction { Name = TransactionName, ModifiedElements = [element] };
-            });
+            MemberTransaction.Run(element.Document, TransactionName, () => !parameter.IsReadOnly && RevitParameters.TryWrite(parameter, text, out _) ? true : throw new ArgumentException($"The parameter '{name}' doesn't accept the value '{text}'."));
+            _changeCount++;
 
             return true;
         }
@@ -98,20 +89,13 @@ internal sealed class ScriptChanges(EmulatedRevit revit, SampleDocument? documen
     /// <returns><see langword="true" /> if the script changed the document; otherwise, <see langword="false" />.</returns>
     public bool RollBack()
     {
-        if (_changes.Count == 0)
+        var hasChanges = _changeCount > 0;
+
+        for (; _changeCount > 0; _changeCount--)
         {
-            return false;
+            revit.Undo();
         }
 
-        var elements = _changes.Select(static change => change.Element).Distinct().ToArray();
-
-        foreach (var (_, parameter, previousValue) in _changes)
-        {
-            parameter.Value = previousValue;
-        }
-
-        revit.ReportChange(new ModelTransaction { Name = TransactionName, ModifiedElements = elements });
-
-        return true;
+        return hasChanges;
     }
 }

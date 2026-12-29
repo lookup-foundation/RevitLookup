@@ -13,13 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Bogus;
-using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Constructions;
-using RevitLookup.Playground.Revit.Model.Elements.Members;
 using RevitLookup.Playground.Revit.Model.Geometry;
-using RevitLookup.Playground.Revit.Model.Units;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
@@ -30,14 +26,12 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="category">The category of the walls.</param>
 /// <param name="index">The index of the wall.</param>
 /// <param name="id">The ID of the wall.</param>
-internal sealed class SampleWall(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id, category.ElementClass)
+internal sealed class SampleWall(SampleDocument document, SampleCategory category, int index, long id) : SampleElement(document, category, index, id)
 {
     /// <summary>
     ///     The share of the walls whose sides a person exchanged.
     /// </summary>
     private const float FlippedShare = 0.15f;
-
-    private static readonly string[] StructuralUsages = ["NonBearing", "Bearing", "Shear", "Combined"];
 
     /// <inheritdoc />
     /// <remarks>The panels of a curtain wall read the level of their wall.</remarks>
@@ -160,21 +154,12 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
     /// </summary>
     public double WidthMillimeters => WallStructure.GetWidth(Name);
 
-    /// <inheritdoc />
-    public override PreviewKind? PreviewKind => WallStructure.GetLayers(Name).Count > 0 ? Contracts.Inspection.Previews.PreviewKind.CompoundStructure : base.PreviewKind;
-
     private bool IsLowerMember => WallConstructions.FindStackedOwner(Index) == Index - 1;
 
     /// <summary>
     ///     Gets the height of the seam between the members of a stacked wall above the ground.
     /// </summary>
     private double SeamMeters => BaseMeters + CreateRandom(nameof(SeamMeters)).Length(0.9, 1.5);
-
-    /// <inheritdoc />
-    public override ObjectPreview? CreatePreview(ProjectUnits units)
-    {
-        return PreviewKind is Contracts.Inspection.Previews.PreviewKind.CompoundStructure ? WallStructure.CreatePreview(Document, Name, units) : null;
-    }
 
     /// <summary>
     ///     Finds the element of the level that limits the wall at the top.
@@ -192,76 +177,38 @@ internal sealed class SampleWall(SampleDocument document, SampleCategory categor
     }
 
     /// <inheritdoc />
-    protected override SampleValue? GetValue(string memberName)
+    protected override Element CreateObject()
     {
-        return memberName switch
-        {
-            "WallType" => ElementType is { } elementType ? elementType : NullObject,
-            "Width" => SampleQuantity.FromMillimeters(WidthMillimeters).InternalValue,
-            "Orientation" => SampleGeometry.CreateDirection(Orientation),
-            "Flipped" => IsOriginallyFlipped,
-            "StructuralUsage" => Enumeration(StructuralUsages[StructuralUsage]),
-            "CrossSection" => Enumeration(SlantAngle == 0 ? "Vertical" : "SingleSlanted"),
-            "CurtainGrid" => Construction.Kind is ConstructionKind.Curtain ? CurtainGridValues.Create(this) : NullObject,
-            "IsStackedWall" => Construction.Kind is ConstructionKind.Stacked,
-            "IsStackedWallMember" => StackedOwner is not null,
-            "StackedWallOwnerId" => StackedOwner is { } owner ? owner : InvalidElementId,
-            "GetStackedWallMemberIds" => Collection(StackedMembers),
-            "CanHaveProfileSketch" => CanHaveProfile,
-            "SketchId" => CreateSketch(),
-            "IsWallCrossSectionValid" => Variants("System.Boolean", ("SingleSlanted", FormatFlag(CanBeSlanted)), ("Vertical", "true"), ("Tapered", FormatFlag(CanBeSlanted && Construction.Layers.Count > 1))),
-            "IsJoinAllowedAtEnd" => Variants("System.Boolean", ("Start", FormatFlag(IsJoinAllowed("Start"))), ("End", FormatFlag(IsJoinAllowed("End")))),
-            "Location" => SampleGeometry.CreateLocation(this, Geometry!, CreateRandom("JoinType").WeightedRandom(["Abut", "Miter", "SquareOff"], [0.7f, 0.2f, 0.1f])),
-            "FindInserts" => Collection(Document.GetOpenings(this).ToArray()),
-            "GetHostWallId" => InvalidElementId,
-            "GetValidWrappingLocationIndices" => Collection(Construction.Layers.Index().Where(static layer => layer.Item.WidthMillimeters > 0).Select(static layer => new SampleObject("System.Int32", $"{layer.Index}")).ToArray()),
-            "GetSideFaces" => CreateSideFaces(),
-            "GetBottomFaces" or "GetTopFaces" => new SampleFailure("Autodesk.Revit.Exceptions.ArgumentException", "The host object is not a roof, a floor, or a ceiling."),
-            _ => base.GetValue(memberName)
-        };
-    }
-
-    /// <summary>
-    ///     Gets the direction from the interior side to the exterior side. The exterior side is at the left of the location line if the wall isn't flipped.
-    /// </summary>
-    private SpacePoint Orientation
-    {
-        get
-        {
-            var axis = Geometry!.Axis!;
-            var direction = (axis.End - axis.Start).Normalize();
-            var exterior = new SpacePoint(0, 0, 1).Cross(direction);
-
-            return FindValue("Flipped") is true ? exterior * -1 : exterior;
-        }
+        return new Wall(this);
     }
 
     private bool CanHaveProfile => !IsArc && StackedOwner is null && Construction.Kind is not ConstructionKind.Stacked;
 
-    private bool CanBeSlanted => !IsArc && Construction.Kind is ConstructionKind.Basic && StackedOwner is null;
+    /// <summary>
+    ///     Gets a value indicating whether the wall can have an inclined section.
+    /// </summary>
+    public bool CanBeSlanted => !IsArc && Construction.Kind is ConstructionKind.Basic && StackedOwner is null;
 
-    private bool IsJoinAllowed(string end)
+    /// <summary>
+    ///     Finds the sketch of the profile.
+    /// </summary>
+    /// <returns>The sketch, or <see langword="null" /> if the wall is a rectangle.</returns>
+    public ProjectElement? FindSketch()
     {
-        return CreateRandom($"IsJoinAllowedAtEnd/{end}").Bool(0.93f);
+        return CanHaveProfile && CreateRandom("SketchId").Bool(0.12f) ? ProjectElement.GetSketch(this) : null;
     }
 
     /// <summary>
-    ///     Creates the sketch of an edited profile. The other walls have none.
+    ///     Calculates the direction of the exterior side.
     /// </summary>
-    private SampleValue CreateSketch()
+    /// <param name="isFlipped">A value indicating whether a person exchanged the sides.</param>
+    /// <returns>The direction.</returns>
+    public SpacePoint GetOrientation(bool isFlipped)
     {
-        return CanHaveProfile && CreateRandom("SketchId").Bool(0.12f) ? ProjectElement.CreateSketch(this) : InvalidElementId;
-    }
+        var axis = Geometry!.Axis!;
+        var direction = (axis.End - axis.Start).Normalize();
+        var exterior = new SpacePoint(0, 0, 1).Cross(direction);
 
-    private static string FormatFlag(bool flag)
-    {
-        return flag ? "true" : "false";
-    }
-
-    private SampleCollection CreateSideFaces()
-    {
-        var faces = Geometry!.Solid!.SideFaces;
-
-        return new SampleCollection(2, () => [SampleGeometry.CreateFace(this, faces[0]), SampleGeometry.CreateFace(this, faces[2])]) { Unit = "variants" };
+        return isFlipped ? exterior * -1 : exterior;
     }
 }

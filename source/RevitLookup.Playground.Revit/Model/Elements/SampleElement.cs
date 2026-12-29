@@ -12,15 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Runtime.CompilerServices;
 using Bogus;
-using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Revit.Model.Building;
-using RevitLookup.Playground.Revit.Model.Constructions;
 using RevitLookup.Playground.Revit.Model.Elements.Members;
 using RevitLookup.Playground.Revit.Model.Geometry;
-using RevitLookup.Playground.Revit.Model.Units;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
@@ -31,16 +27,16 @@ namespace RevitLookup.Playground.Revit.Model.Elements;
 /// <param name="category">The category of the element.</param>
 /// <param name="index">The index of the element in the category.</param>
 /// <param name="id">The ID of the element.</param>
-/// <param name="type">The full name of the class.</param>
 /// <param name="name">The name of the element, or <see langword="null" /> for the name that the category defines.</param>
-internal class SampleElement(SampleDocument document, SampleCategory category, int index, long id, string type, string? name = null) : SampleObject(type, name ?? category.CreateName?.Invoke(index) ?? category.TypeNames[category.GetTypeIndex(index)])
+internal class SampleElement(SampleDocument document, SampleCategory category, int index, long id, string? name = null)
 {
-    /// <summary>
-    ///     The identifier of the command that deletes the element.
-    /// </summary>
-    public const string DeleteActionId = "delete";
+    private Dictionary<string, object?>? _writtenValues;
 
-    private IReadOnlyList<SampleParameter>? _parameters;
+    /// <summary>
+    ///     Gets the object of the Revit API.
+    /// </summary>
+    /// <remarks>The first read creates the object.</remarks>
+    public Element Object => field ??= CreateObject();
 
     /// <summary>
     ///     Gets the document that contains the element.
@@ -63,6 +59,11 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     public long Id => id;
 
     /// <summary>
+    ///     Gets the name before the first change.
+    /// </summary>
+    public string Name { get; } = name ?? category.CreateName?.Invoke(index) ?? category.TypeNames[category.GetTypeIndex(index)];
+
+    /// <summary>
     ///     Gets the GUID with the ID of the element, which doesn't change in the copies of the model.
     /// </summary>
     public string UniqueId => $"{StableHash.CreateGuid($"{id}")}-{id:x8}";
@@ -82,27 +83,27 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// </summary>
     public bool IsDeleted { get; set; }
 
-    /// <inheritdoc />
-    public override string Key => document.Link is null ? $"{id}" : $"{document.Key}.{id}";
+    /// <summary>
+    ///     Gets the name after the changes, which is the name of the type for an element without its own name.
+    /// </summary>
+    public string DisplayName => Read(ElementType?.DisplayName ?? Name, nameof(Name));
 
-    /// <inheritdoc />
-    public override string Identity => $"{document.Id}/{id}";
-
-    /// <inheritdoc />
+    /// <summary>
+    ///     Gets the name that Revit shows.
+    /// </summary>
     /// <value>The type and the name of a view, or the name of another element.</value>
-    public override string Title => category.Name switch
+    public string Title => category.Identifier switch
     {
-        "Views" => $"Floor Plan: {Name}",
-        "Schedules" => $"Schedule: {Name}",
-        "Sheets" => $"Sheet: {Name}",
-        _ => Name
+        BuiltInCategory.OST_Views => $"Floor Plan: {DisplayName}",
+        BuiltInCategory.OST_Schedules => $"Schedule: {DisplayName}",
+        BuiltInCategory.OST_Sheets => $"Sheet: {DisplayName}",
+        _ => DisplayName
     };
 
-    /// <inheritdoc />
-    public override string Text => $"{Title}, ID{id}";
-
-    /// <inheritdoc />
-    public override string Description => $"{id}";
+    /// <summary>
+    ///     Gets the text next to the name in the tree.
+    /// </summary>
+    public virtual string Description => $"{id}";
 
     /// <summary>
     ///     Gets the geometry, or <see langword="null" /> if the element has none.
@@ -110,36 +111,20 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <remarks>The first read creates the geometry.</remarks>
     public ElementGeometry? Geometry => field ??= BuildingLayout.CreateGeometry(this);
 
-    /// <inheritdoc />
-    /// <remarks>The shape of an element is the box around it.</remarks>
-    public override SampleShape? Shape => Geometry is { } geometry ? SampleShape.Create(geometry.Box) : null;
-
-    /// <inheritdoc />
-    public override IReadOnlyList<ObjectAction> Actions => [new ObjectAction { Id = DeleteActionId, Name = "Delete", Shortcut = "Delete", CanExecute = CanBeDeleted, ChangesModel = true }];
-
     /// <summary>
     ///     Gets a value indicating whether Revit permits the deletion of the element.
     /// </summary>
     public bool CanBeDeleted => this != document.ActiveView && document.Link is null;
 
-    /// <inheritdoc />
-    public override PreviewKind? PreviewKind => category.Name switch
-    {
-        "Materials" => Contracts.Inspection.Previews.PreviewKind.Color,
-        "Sheets" => Contracts.Inspection.Previews.PreviewKind.Sheet,
-        _ => BuildingLayout.HasGeometry(this) ? Contracts.Inspection.Previews.PreviewKind.Shape : null
-    };
-
     /// <summary>
     ///     Gets the parameters in the order of their groups and their names.
     /// </summary>
-    public IReadOnlyList<SampleParameter> Parameters => _parameters ??= ElementParameters.Create(this);
+    public IReadOnlyList<SampleParameter> Parameters => field ??= ElementParameters.Create(this);
 
     /// <summary>
     ///     Gets the mark, or <see langword="null" /> if the element has none.
     /// </summary>
-    /// <remarks>Before the first read of the parameters, the mark is <see cref="OriginalMark" />. A row of the tree creates no parameters.</remarks>
-    public string? Mark => _parameters is null ? OriginalMark : _parameters.FirstOrDefault(static parameter => parameter.Name == SampleParameter.MarkName)?.ValueText;
+    public string? Mark => Read(OriginalMark, SampleParameter.MarkKey);
 
     /// <summary>
     ///     Gets the mark before the first change, or <see langword="null" /> if the element has none.
@@ -149,18 +134,12 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <summary>
     ///     Gets the type of the element, or <see langword="null" /> if the element has none.
     /// </summary>
-    public virtual SampleElement? ElementType => category.TypeNames.Count == 0 ? null : document.FindElementType(category, category.GetTypeIndex(index));
+    public SampleElement? ElementType => Read(OriginalType, nameof(ElementType));
 
-    /// <inheritdoc />
-    public override ObjectPreview? CreatePreview(ProjectUnits units)
-    {
-        return category.Name switch
-        {
-            "Materials" => new ColorPreview { Color = MaterialColor },
-            "Sheets" => SheetLayout.CreatePreview(this, units),
-            _ => null
-        };
-    }
+    /// <summary>
+    ///     Gets the type before the first change, or <see langword="null" /> if the element has none.
+    /// </summary>
+    protected virtual SampleElement? OriginalType => category.TypeNames.Count == 0 ? null : document.FindElementType(category, category.GetTypeIndex(index));
 
     /// <summary>
     ///     Selects the elements that the document deletes together with this one.
@@ -190,54 +169,6 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
         return Level is null ? null : document.GetElements("Levels").FirstOrDefault(level => level.Name == Level.Name);
     }
 
-    /// <inheritdoc />
-    protected override SampleValue? GetValue(string memberName)
-    {
-        return memberName switch
-        {
-            "Id" => new SampleObject("Autodesk.Revit.DB.ElementId", $"{id}") { Values = GetIdentifierValue },
-            "Name" => Name,
-            "UniqueId" => UniqueId,
-            "VersionGuid" or "ExportId" => StableHash.CreateGuid($"{id}:{memberName}"),
-            "Category" => category.CreateObject(document),
-            "Document" => document,
-            "LevelId" => FindLevel() is { } level ? level : InvalidElementId,
-            "GetTypeId" => ElementType is { } elementType ? elementType : InvalidElementId,
-            "WorksetId" => new SampleObject("Autodesk.Revit.DB.WorksetId", "0") { Identity = $"{document.Id}/0" },
-            SampleDocument.LinkMember when category.Name == "RVT Links" => document.GetLinkedDocument(this),
-            "IsValidObject" or "IsModifiable" or "IsCategorySupportedByElementIntersectsFilter" or "IsSupportedByElementIntersectsFilter" => true,
-            "CanBeDeleted" => CanBeDeleted,
-            "CanBeHidden" => Variants("System.Boolean", ("Level 1", "true"), ("Level 2", "true")),
-            "IsHidden" => Variants("System.Boolean", ("Level 1", "false"), ("Level 2", "false")),
-            "Parameters" or "ParametersMap" => Collection(Parameters),
-            "GetOrderedParameters" => Collection(Parameters.Where(static parameter => !parameter.IsReadOnly).ToArray()),
-            "EvaluateAllParameterValues" => new SampleCollection(Parameters.Count, () => Parameters.Select(static parameter => new SampleObject("Autodesk.Revit.DB.EvaluatedParameter", parameter.Name) { Description = parameter.Description, Values = parameter.FindValue })),
-            "GetDependentElements" => Collection(GetDependents().Prepend(this).ToArray()),
-            "GetMaterialIds" => Variants("System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId]", ("Paint materials", "0 items"), ("Geometry and compound structure materials", $"{GetMaterials().Count} items")),
-            "GetAllPlacedViews" when category.Name == "Sheets" => Collection(SheetLayout.GetViews(this)),
-            "GetAllViewports" when category.Name == "Sheets" => Collection(SheetLayout.GetViews(this).Select(static view => new SampleObject("Autodesk.Revit.DB.Viewport", view.Name)).ToArray()),
-            "GetMaterialArea" or "GetMaterialVolume" => Collection(GetMaterials()),
-            "GetExternalFileReference" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "This Element does not represent an external file."),
-            "GetCheckoutStatus" => Enumeration("NotOwned"),
-            "GetModelUpdatesStatus" => Enumeration("CurrentWithCentral"),
-            "Color" when category.Name == "Materials" => Color(MaterialColor),
-            "Elevation" or "ProjectElevation" when category.Name == "Levels" => SampleGeometry.ToFeet(BuildingLayout.Levels[index].ElevationMeters),
-            "SheetNumber" => SheetLayout.GetNumber(index),
-            "Title" => Title,
-            "ViewType" => Enumeration(category.Name switch
-            {
-                "Views" => "FloorPlan",
-                "Schedules" => "Schedule",
-                _ => "DrawingSheet"
-            }),
-            "Location" => Geometry is { } geometry ? SampleGeometry.CreateLocation(this, geometry) : default(SampleValue?),
-            "BoundingBox" => Geometry is { } geometry ? new SampleCollection(2, () => [SampleGeometry.CreateBox("Model", geometry.Box), SampleGeometry.CreateBox("Active view", geometry.Box)]) { Unit = "variants" } : default(SampleValue?),
-            "Geometry" => Geometry?.Solid is { } solid ? SampleGeometry.CreateGeometry(this, solid) : default(SampleValue?),
-            "Curve" or "IsCurved" when category.Name == "Grids" && Geometry?.Axis is { } axis => memberName == "Curve" ? SampleGeometry.CreateCurve(axis) : axis.Circle is not null,
-            _ => ElementValues.Find(this, memberName)
-        };
-    }
-
     /// <summary>
     ///     Selects the materials of the element.
     /// </summary>
@@ -247,14 +178,87 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
         return [.. MaterialSelection.GetNames(this).Select(document.FindMaterial).OfType<SampleElement>()];
     }
 
-    private string MaterialColor => BuildingMaterials.All[index].Color;
-
-    private SampleValue? GetIdentifierValue(string memberName)
+    /// <summary>
+    ///     Reads a value of the element that a person can change.
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="original">The value before the first change.</param>
+    /// <param name="memberName">The name of the member.</param>
+    /// <returns>The last written value, or <paramref name="original" />.</returns>
+    public T Read<T>(T original, [CallerMemberName] string memberName = "")
     {
-        return memberName switch
+        return _writtenValues is not null && _writtenValues.TryGetValue(memberName, out var value) ? (T)value! : original;
+    }
+
+    /// <summary>
+    ///     Reads a value during the time that Revit needs for the member.
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="original">The value before the first change.</param>
+    /// <param name="memberName">The name of the member.</param>
+    /// <returns>The last written value, or <paramref name="original" />.</returns>
+    public T Get<T>(T original, [CallerMemberName] string memberName = "")
+    {
+        document.Session.Wait(memberName);
+
+        return Read(original, memberName);
+    }
+
+    /// <summary>
+    ///     Calculates a value during the time that Revit needs for the member.
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="calculate">The function that returns the value.</param>
+    /// <param name="memberName">The name of the member.</param>
+    /// <returns>The value.</returns>
+    public T Wait<T>(Func<T> calculate, [CallerMemberName] string memberName = "")
+    {
+        document.Session.Wait(memberName);
+
+        return calculate.Invoke();
+    }
+
+    /// <summary>
+    ///     Writes a value in the open transaction of the document.
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="value">The value.</param>
+    /// <param name="memberName">The name of the member.</param>
+    public void Set<T>(T value, [CallerMemberName] string memberName = "")
+    {
+        var writtenValues = _writtenValues ??= [];
+        var hasPreviousValue = writtenValues.TryGetValue(memberName, out var previousValue);
+
+        document.GetChanges().Modify(this, memberName, () =>
         {
-            "Value" or "IntegerValue" => id,
-            _ => null
+            if (hasPreviousValue)
+            {
+                writtenValues[memberName] = previousValue;
+            }
+            else
+            {
+                writtenValues.Remove(memberName);
+            }
+        });
+        writtenValues[memberName] = value;
+    }
+
+    /// <summary>
+    ///     Creates the object of the Revit API.
+    /// </summary>
+    /// <returns>The object.</returns>
+    protected virtual Element CreateObject()
+    {
+        return category.Identifier switch
+        {
+            BuiltInCategory.OST_Grids => new Grid(this),
+            BuiltInCategory.OST_Levels => new Level(this),
+            BuiltInCategory.OST_Materials => new Material(this),
+            BuiltInCategory.OST_RvtLinks => new RevitLinkInstance(this),
+            BuiltInCategory.OST_Schedules => new ViewSchedule(this),
+            BuiltInCategory.OST_Sheets => new ViewSheet(this),
+            BuiltInCategory.OST_Views => new ViewPlan(this),
+            _ => new Element(this)
         };
     }
 }
