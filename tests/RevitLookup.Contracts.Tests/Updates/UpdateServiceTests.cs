@@ -392,6 +392,33 @@ internal sealed class UpdateServiceTests
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Start_EarlierVersionInstalledByHandAfterUpdate_OffersUpdateAgain(bool isUpdateStarted, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var update = new TestUpdate();
+        await StartInstallationAsync(update, cancellationToken);
+        update.Store.WriteResult(new InstallationResult { ExitCode = 0 });
+        if (isUpdateStarted)
+        {
+            update.InstalledVersion = new ReleaseVersion(2027, 1, 0, IsPreview: false);
+            await update.RestartAsync();
+            await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Latest, cancellationToken);
+        }
+
+        // Act
+        update.InstalledVersion = new ReleaseVersion(2027, 0, 4, IsPreview: false);
+        await update.RestartAsync();
+        var state = await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
+
+        // Assert
+        await Assert.That(state.Release!.Version).IsEqualTo("2027.1.0");
+        await Assert.That(state.Failure).IsNull();
+        await Assert.That(update.Store.ReadRecord().FailureCount).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Start_PostponedInstallation_ContinuesWaitWithoutFailure(CancellationToken cancellationToken)
     {
         // Arrange
