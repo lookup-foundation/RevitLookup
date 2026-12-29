@@ -210,7 +210,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             Summary = Model.GetSummary(decomposedObject.Descriptor),
             Type = type.Type.ToString(),
             BaseTypes = [..type.GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
-            ItemCount = CountItems(objectId, source, decomposedObject.Descriptor),
+            ItemCount = CountItems(source, decomposedObject.Descriptor),
             PreviewKind = Model.GetPreviewKind(decomposedObject.Descriptor),
             Actions = []
         };
@@ -230,11 +230,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         };
     }
 
-    /// <summary>
-    ///     Counts the items of a collection.
-    /// </summary>
-    /// <remarks>A collection that Revit enumerates only once has its items in the registry after the count.</remarks>
-    private int? CountItems(string objectId, InspectedSource<TDocument> source, Descriptor? descriptor)
+    private static int? CountItems(InspectedSource<TDocument> source, Descriptor? descriptor)
     {
         if (source.Items is not null || descriptor is not IDescriptorEnumerator)
         {
@@ -243,15 +239,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
         try
         {
-            if (source.Value is ICollection collection)
-            {
-                return collection.Count;
-            }
-
-            var items = ValueConverter<TDocument>.GetItems(descriptor).ToList();
-            Registry.SetItems(objectId, items);
-
-            return items.Count;
+            return source.Value is ICollection collection ? collection.Count : ValueConverter<TDocument>.GetItems(descriptor).Count();
         }
         catch (Exception)
         {

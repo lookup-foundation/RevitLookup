@@ -126,8 +126,10 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
     private IEnumerable<InspectedObject?> Open(OpenObjectRequest request, ObjectBatch<TDocument> batch)
     {
-        foreach (var source in _objects.Find(request.Path, request.DocumentId))
+        foreach (var foundSource in _objects.Find(request.Path, request.DocumentId))
         {
+            // The first request of the items returns the ones that the description counts
+            var source = foundSource is null ? null : _objects.Converter.StoreItems(foundSource);
             yield return source is null ? null : DescribeSelectedObject(batch.Add(source), source, request.Units);
         }
     }
@@ -154,6 +156,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
         // A change of the model between two portions invalidates an open enumerator
         var items = _objects.Converter.GetItems(source).ToList();
+        _objects.Registry.ReleaseItems(request.ObjectId);
         var objectIds = new List<string>(items.Count);
 
         for (var i = 0; i < items.Count; i++)

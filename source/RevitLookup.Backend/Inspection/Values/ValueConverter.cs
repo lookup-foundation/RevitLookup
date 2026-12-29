@@ -115,6 +115,24 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     }
 
     /// <summary>
+    ///     Stores the items of a collection that calculates them during each enumeration.
+    /// </summary>
+    /// <param name="source">The object.</param>
+    /// <returns>The object with its items, or the same object if it isn't such a collection or its enumeration fails.</returns>
+    /// <remarks>The request of the items returns the exception of the enumeration.</remarks>
+    public InspectedSource<TDocument> StoreItems(InspectedSource<TDocument> source)
+    {
+        try
+        {
+            return composer.ReadObject(source.Value, source.Document).Descriptor is IDescriptorEnumerator enumerator ? StoreItems(source, enumerator) : source;
+        }
+        catch (Exception)
+        {
+            return source;
+        }
+    }
+
+    /// <summary>
     ///     Reads the items of a collection.
     /// </summary>
     /// <param name="descriptor">The descriptor of the collection, or <see langword="null" /> if the object has none.</param>
@@ -145,21 +163,17 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
 
     private CollectionValue ConvertCollection(IDescriptorEnumerator enumerator, InspectedSource<TDocument> source, ValueFormat format, ObjectBatch<TDocument> batch)
     {
-        int itemCount;
         var firstItems = new List<string>();
         var firstQuantities = new List<QuantityValue?>();
+        source = StoreItems(source, enumerator);
+        var itemCount = source.Items?.Count ?? ((ICollection)source.Value).Count;
 
-        if (source.Value is ICollection collection)
+        // The name of an item can change the collection, so its enumeration ends before them
+        foreach (var item in (source.Items ?? EnumerateItems(enumerator)).Take(format.MaxItemCount).ToList())
         {
-            itemCount = collection.Count;
-            AddFirstItems(EnumerateItems(enumerator));
-        }
-        else
-        {
-            var items = EnumerateItems(enumerator).ToList();
-            itemCount = items.Count;
-            source = source with { Items = items };
-            AddFirstItems(items);
+            var (text, quantity) = ReadItem(item, source.Document, format);
+            firstItems.Add(text);
+            firstQuantities.Add(quantity);
         }
 
         return new CollectionValue
@@ -170,17 +184,11 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             FirstQuantities = firstQuantities.Exists(static quantity => quantity is not null) ? firstQuantities : null,
             Text = itemCount == 1 ? "1 item" : $"{ValueText.Format(itemCount)} items"
         };
+    }
 
-        void AddFirstItems(IEnumerable<object?> items)
-        {
-            // The name of an item can change the collection, so its enumeration ends before them
-            foreach (var item in items.Take(format.MaxItemCount).ToList())
-            {
-                var (text, quantity) = ReadItem(item, source.Document, format);
-                firstItems.Add(text);
-                firstQuantities.Add(quantity);
-            }
-        }
+    private static InspectedSource<TDocument> StoreItems(InspectedSource<TDocument> source, IDescriptorEnumerator enumerator)
+    {
+        return source.Value is ICollection ? source : source with { Items = EnumerateItems(enumerator).ToList() };
     }
 
     private (string Text, QuantityValue? Quantity) ReadItem(object? item, TDocument? document, ValueFormat format)

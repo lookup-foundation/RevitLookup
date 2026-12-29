@@ -222,6 +222,40 @@ internal sealed class OpenObjectTests : IDisposable
     }
 
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task GetItems_RefreshedCollection_ReturnsCurrentItems(bool isRead, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var partCount = 2;
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleLayer>(_ => new ConfiguredDescriptor(configuration => configuration.Extension("Parts").Register(() => Enumerable.Range(0, int.MaxValue).TakeWhile(index => index < partCount).Select(static index => $"Part {index}"))))
+            .Build());
+
+        client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.5) } });
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+        var partsId = isRead
+            ? ((CollectionValue)(await client.ReadAsync(layer.ObjectId, ["Parts"], cancellationToken))[0].Value!).ObjectId
+            : (await client.OpenAsync("7.Layers[0].Parts", cancellationToken)).ObjectId;
+
+        var previousItems = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = partsId }, cancellationToken));
+        await client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [partsId] }, cancellationToken));
+
+        // Act
+        partCount = 5;
+        var items = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = partsId }, cancellationToken));
+        var description = await client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [partsId] }, cancellationToken));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(previousItems.ObjectIds).Count().IsEqualTo(2);
+            await Assert.That(items.ObjectIds).Count().IsEqualTo(5);
+            await Assert.That(description.Objects[0].ItemCount).IsEqualTo(5);
+        }
+    }
+
+    [Test]
     public async Task GetItems_DeletedItem_ReturnsTheRemainingItems(CancellationToken cancellationToken)
     {
         // Arrange

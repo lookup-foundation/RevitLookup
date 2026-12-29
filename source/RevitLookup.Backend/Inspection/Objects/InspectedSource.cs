@@ -29,7 +29,7 @@ internal sealed record InspectedSource<TDocument>(object Value, TDocument? Docum
     public string? Description { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the items of a collection that can be enumerated only once, or <see langword="null" /> for another object.
+    ///     Gets or initializes the items of a collection that calculates them during each enumeration, or <see langword="null" /> if no request stored them.
     /// </summary>
     public IReadOnlyList<object?>? Items { get; init; }
 

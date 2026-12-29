@@ -125,13 +125,13 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
     }
 
     /// <summary>
-    ///     Stores the items of a collection that Revit enumerates only once.
+    ///     Releases the stored items of a collection.
     /// </summary>
     /// <param name="objectId">The identifier of the collection.</param>
-    /// <param name="items">The items.</param>
-    public void SetItems(string objectId, IReadOnlyList<object?> items)
+    /// <remarks>The next request reads the items that Revit contains at that moment.</remarks>
+    public void ReleaseItems(string objectId)
     {
-        Update(objectId, openObject => openObject with { Source = openObject.Source with { Items = items } });
+        Update(objectId, static openObject => openObject with { Source = openObject.Source with { Items = null } });
     }
 
     /// <summary>
