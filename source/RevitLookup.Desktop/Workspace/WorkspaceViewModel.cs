@@ -15,6 +15,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Paths;
@@ -55,6 +56,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         inspector.Navigated += OnInspectorNavigated;
         inspector.Refreshed += OnInspectorRefreshed;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
+        inspector.BranchOpened += OnInspectorBranchOpened;
         bottomPanel.PropertyChanged += OnBottomPanelPropertyChanged;
     }
 
@@ -85,7 +87,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     /// <remarks>During a pick, the requests of the list wait for the person, and the tree shows the pick.</remarks>
     public bool IsWaiting => Explorer.IsWaiting || (Inspector.IsWaiting && Explorer.ActivePick is null);
 
-    private bool HasMissingObjects => Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count;
+    private bool HasMissingObjects => Explorer.Branch is null && Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count;
 
     private bool HasFailedReading => Inspector.CurrentStep is { IsLoading: false, Failure: { } failure } && failure != InspectorFailure.Canceled;
 
@@ -209,7 +211,16 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     // A refresh of the tree and an object that the list opened don't replace the path
     private void OpenSelectedObjects()
     {
-        if (!Explorer.ObjectIds.SequenceEqual(Inspector.ObjectIds))
+        if (Explorer.ObjectIds.SequenceEqual(Inspector.ObjectIds))
+        {
+            return;
+        }
+
+        if (Explorer.Branch is { } branch)
+        {
+            Inspector.Open(branch.ObjectIds, branch.Name, branch.Groups);
+        }
+        else
         {
             Inspector.Open(Explorer.ObjectIds);
         }
@@ -260,6 +271,11 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     private void OnInspectorNavigated(object? sender, EventArgs eventArgs)
     {
         Explorer.ShowCommand.Execute(Inspector.ObjectPath);
+    }
+
+    private void OnInspectorBranchOpened(object? sender, ObjectGroup group)
+    {
+        Explorer.OpenGroupCommand.Execute(group);
     }
 
     private void OnInspectorNewWindowRequested(object? sender, IReadOnlyList<InspectorTarget> path)

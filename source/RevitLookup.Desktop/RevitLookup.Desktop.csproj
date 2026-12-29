@@ -33,6 +33,7 @@
         <PackageReference Include="CommunityToolkit.Mvvm"/>
         <PackageReference Include="Humanizer.Core"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia"/>
+        <PackageReference Include="LookupFoundation.UI.Avalonia.Charts"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.ColorPicker"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.DataGrid"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.Inspection"/>

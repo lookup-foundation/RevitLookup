@@ -18,11 +18,13 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.RevitIni;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Tests.Reference;
 using RevitLookup.Desktop.Windows;
@@ -51,6 +53,13 @@ internal sealed class WindowResizeTests
         MembersWithDetails,
         MembersWithMenu,
         ParametersWithPin,
+        ComparisonList,
+        ComparisonListWithDetails,
+        ComparisonListWithMenu,
+        ComparisonTable,
+        ComparisonTableWithDetails,
+        ComparisonCharts,
+        ComparisonChartsWithDetails,
         Revit,
         MembersInReference,
         Reference,
@@ -68,6 +77,13 @@ internal sealed class WindowResizeTests
     [Arguments(WindowContent.MembersWithDetails)]
     [Arguments(WindowContent.MembersWithMenu)]
     [Arguments(WindowContent.ParametersWithPin)]
+    [Arguments(WindowContent.ComparisonList)]
+    [Arguments(WindowContent.ComparisonListWithDetails)]
+    [Arguments(WindowContent.ComparisonListWithMenu)]
+    [Arguments(WindowContent.ComparisonTable)]
+    [Arguments(WindowContent.ComparisonTableWithDetails)]
+    [Arguments(WindowContent.ComparisonCharts)]
+    [Arguments(WindowContent.ComparisonChartsWithDetails)]
     [Arguments(WindowContent.Revit)]
     [Arguments(WindowContent.MembersInReference)]
     [Arguments(WindowContent.Reference)]
@@ -116,6 +132,11 @@ internal sealed class WindowResizeTests
     [Arguments(WindowContent.MembersWithDetails, 958)]
     [Arguments(WindowContent.MembersWithMenu, 1236)]
     [Arguments(WindowContent.ParametersWithPin, 1100)]
+    [Arguments(WindowContent.ComparisonList, 1100)]
+    [Arguments(WindowContent.ComparisonListWithDetails, 958)]
+    [Arguments(WindowContent.ComparisonTable, 1100)]
+    [Arguments(WindowContent.ComparisonTableWithDetails, 958)]
+    [Arguments(WindowContent.ComparisonCharts, 1100)]
     [Arguments(WindowContent.Revit, 1100)]
     [Arguments(WindowContent.MembersInReference, 1100)]
     [Arguments(WindowContent.Reference, 1100)]
@@ -129,6 +150,9 @@ internal sealed class WindowResizeTests
         var places = ReadPlaces(window);
         var movements = new List<string>();
 
+        // A line of cards rounds the place and the width of its last card separately
+        var maxMovement = content is WindowContent.ComparisonCharts ? 2 : 1;
+
         // Act
         for (var width = MinWidth + 1; width <= MaxWidth; width++)
         {
@@ -138,7 +162,7 @@ internal sealed class WindowResizeTests
             // At this width, the details appear beside the content, or the values of the open details move beside their names
             if (width != breakpoint)
             {
-                movements.AddRange(nextPlaces.Where(place => places.TryGetValue(place.Key, out var start) && place.Value - start is < -Tolerance or > 1 + Tolerance).Select(place => $"{place.Key.Text} at {width}: {places[place.Key]} to {place.Value}"));
+                movements.AddRange(nextPlaces.Where(place => places.TryGetValue(place.Key, out var start) && (place.Value - start < -Tolerance || place.Value - start > maxMovement + Tolerance)).Select(place => $"{place.Key.Text} at {width}: {places[place.Key]} to {place.Value}"));
             }
 
             places = nextPlaces;
@@ -175,7 +199,13 @@ internal sealed class WindowResizeTests
     private async Task<MainWindow> RequestWindowAsync(ConnectedDesktop desktop, WindowContent content, CancellationToken cancellationToken)
     {
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(1);
-        var preparation = PrepareAsync(desktop, content, cancellationToken);
+        var preparation = content switch
+        {
+            WindowContent.ComparisonList or WindowContent.ComparisonListWithDetails or WindowContent.ComparisonListWithMenu => PrepareComparisonAsync(desktop, ComparisonLayout.List, content, cancellationToken),
+            WindowContent.ComparisonTable or WindowContent.ComparisonTableWithDetails => PrepareComparisonAsync(desktop, ComparisonLayout.Table, content, cancellationToken),
+            WindowContent.ComparisonCharts or WindowContent.ComparisonChartsWithDetails => PrepareComparisonAsync(desktop, ComparisonLayout.Charts, content, cancellationToken),
+            _ => PrepareAsync(desktop, content, cancellationToken)
+        };
         await ConnectedDesktop.WaitAsync(() =>
         {
             _timeProvider.Advance(desktop.Addin.Revit.Delay);
@@ -259,6 +289,31 @@ internal sealed class WindowResizeTests
         await window.WaitForDetailsAsync(cancellationToken);
     }
 
+    private static async Task<MainWindow> PrepareComparisonAsync(ConnectedDesktop desktop, ComparisonLayout layout, WindowContent content, CancellationToken cancellationToken)
+    {
+        const int objectCount = 20;
+
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(objectCount)]);
+        await window.WaitForSetAsync(objectCount, cancellationToken);
+        window.Inspector.Comparison.Layout = layout;
+        ConnectedDesktop.Settle();
+
+        switch (content)
+        {
+            case WindowContent.ComparisonListWithMenu:
+                await window.OpenMenuAsync(cancellationToken);
+                break;
+            case WindowContent.ComparisonListWithDetails or WindowContent.ComparisonTableWithDetails or WindowContent.ComparisonChartsWithDetails:
+                window.Resize(MinWidth, MinHeight);
+                window.Press(PhysicalKey.F4);
+                break;
+        }
+
+        window.Resize(MinWidth, MinHeight);
+
+        return window;
+    }
+
     private static async Task<RevitIniViewModel> OpenRevitIniAsync(MainWindow window, CancellationToken cancellationToken)
     {
         window.Open(Section.RevitIni);
@@ -313,7 +368,7 @@ internal sealed class WindowResizeTests
 
     private static IEnumerable<TextBlock> FindTexts(MainWindow window)
     {
-        return window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.Text) && IsInsideViewport(text, window));
+        return window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.Text) && text.Bounds.Width > 0 && IsInsideViewport(text, window));
     }
 
     // A list also creates rows outside its visible part, and their number depends on the previous size

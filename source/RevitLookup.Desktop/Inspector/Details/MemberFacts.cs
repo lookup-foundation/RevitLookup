@@ -17,6 +17,8 @@ using Avalonia.Media;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Comparison.Shares;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
 using ColorValue = RevitLookup.Contracts.Inspection.Values.ColorValue;
@@ -49,6 +51,37 @@ internal static class MemberFacts
             .. CreateResult(member, supplement, decimalDigitCount),
             .. CreatePreviousValue(member, subject.PreviousText, decimalDigitCount),
             .. CreateDeclaration(member)
+        ];
+    }
+
+    /// <summary>
+    ///     Creates the facts about a set.
+    /// </summary>
+    /// <param name="set">The description of the set.</param>
+    /// <returns>The members that the charts don't show.</returns>
+    public static IEnumerable<Fact> Create(SetOverview set)
+    {
+        return
+        [
+            .. set.CommonMemberCount > 0 ? [CreateNumber("One value", $"{set.CommonMemberCount:N0} members")] : Array.Empty<Fact>(),
+            .. CreateText("Unique values", string.Join(", ", set.UniqueMembers))
+        ];
+    }
+
+    /// <summary>
+    ///     Creates the facts about the values of a member of a set.
+    /// </summary>
+    /// <param name="subject">The member.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The common value or the summary of the different ones, and the declaration of the member.</returns>
+    public static IEnumerable<Fact> Create(ComparedMemberSubject subject, int? decimalDigitCount)
+    {
+        var values = subject.Row.Values;
+
+        return
+        [
+            .. values.IsDifferent ? CreateSummary(subject.Distribution, decimalDigitCount) : CreateResult(values.Shares[0].Member, DetailsSupplement.Empty, decimalDigitCount),
+            .. CreateDeclaration(values.Declaration)
         ];
     }
 
@@ -122,6 +155,21 @@ internal static class MemberFacts
     public static Fact CreateRounded(string name, string completeText, string text)
     {
         return new Fact { Name = name, Text = text, CompleteText = text == completeText ? null : completeText };
+    }
+
+    private static IEnumerable<Fact> CreateSummary(Distribution distribution, int? decimalDigitCount)
+    {
+        yield return CreateNumber("Values", $"{distribution.ValueCount:N0}");
+
+        if (distribution.Numbers is not { NumberCount: > 1 } numbers)
+        {
+            yield break;
+        }
+
+        yield return CreateRounded("Minimum", numbers.Format(numbers.Minimum, digitCount: null), numbers.Format(numbers.Minimum, decimalDigitCount));
+        yield return CreateRounded("Maximum", numbers.Format(numbers.Maximum, digitCount: null), numbers.Format(numbers.Maximum, decimalDigitCount));
+        yield return CreateRounded("Average", numbers.Format(numbers.Average, digitCount: null), numbers.FormatResult(numbers.Average, decimalDigitCount));
+        yield return CreateRounded("Sum", numbers.Format(numbers.Sum, digitCount: null), numbers.FormatResult(numbers.Sum, decimalDigitCount));
     }
 
     private static IEnumerable<Fact> CreateResult(InspectedMember member, DetailsSupplement? supplement, int? decimalDigitCount)

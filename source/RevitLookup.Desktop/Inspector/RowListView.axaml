@@ -2,9 +2,11 @@
     x:Class="RevitLookup.Desktop.Inspector.RowListView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:items="using:RevitLookup.Desktop.Inspector.Items"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
+    xmlns:shares="using:RevitLookup.Desktop.Inspector.Comparison.Shares"
     xmlns:ui="https://github.com/lookup-foundation"
     xmlns:values="using:RevitLookup.Desktop.Inspector.Values"
     x:DataType="inspector:InspectorStep">
@@ -28,17 +30,24 @@
             </Setter>
         </ControlTheme>
 
-        <DataTemplate x:Key="NoActions" x:DataType="members:MemberRow" />
-        <DataTemplate x:Key="MemberActions" x:DataType="members:MemberRow">
+        <DataTemplate x:Key="NoActions" x:DataType="members:DeclaredRow" />
+        <DataTemplate x:Key="MemberActions" x:DataType="members:DeclaredRow">
             <StackPanel Orientation="Horizontal">
-                <Button
-                    Classes="subtle icon"
-                    AutomationProperties.Name="Evaluate"
-                    Command="{Binding EvaluateCommand}"
-                    IsVisible="{Binding CanEvaluate}"
-                    ToolTip.Tip="Evaluate (Enter)">
-                    <ui:SymbolIcon Symbol="Play" />
-                </Button>
+                <ContentControl Content="{Binding}">
+                    <ContentControl.DataTemplates>
+                        <DataTemplate DataType="members:MemberRow">
+                            <Button
+                                Classes="subtle icon"
+                                AutomationProperties.Name="Evaluate"
+                                Command="{Binding EvaluateCommand}"
+                                IsVisible="{Binding CanEvaluate}"
+                                ToolTip.Tip="Evaluate (Enter)">
+                                <ui:SymbolIcon Symbol="Play" />
+                            </Button>
+                        </DataTemplate>
+                        <DataTemplate DataType="members:DeclaredRow" />
+                    </ContentControl.DataTemplates>
+                </ContentControl>
                 <Button
                     Classes="subtle icon"
                     AutomationProperties.Name="Pin"
@@ -167,6 +176,39 @@
                         IsVisible="{Binding PreviousText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <ContentControl Classes="actions" Content="{Binding}" />
                 </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate DataType="comparison:ComparedRow">
+            <Grid
+                Margin="24,0,8,0"
+                ColumnDefinitions="Auto,Auto,*,Auto"
+                Background="Transparent">
+                <ui:SymbolIcon
+                    Classes="muted"
+                    Margin="0,0,8,0"
+                    Symbol="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberSymbol}}"
+                    ToolTip.Tip="{Binding Declaration, Converter={x:Static members:MemberIcons.MemberName}}" />
+                <TextBlock
+                    Grid.Column="1"
+                    Width="{Binding $parent[inspector:RowListView].NameWidth}"
+                    Margin="0,0,16,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding Name}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTip.Tip="{Binding Signature}" />
+                <ContentControl
+                    Grid.Column="2"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Center"
+                    Content="{Binding CommonValue, Converter={x:Static values:ContentConverters.Member}}"
+                    IsVisible="{Binding !Values.IsDifferent}" />
+                <shares:SharesView Grid.Column="2" IsVisible="{Binding Values.IsDifferent}" />
+                <ContentControl
+                    Classes="actions"
+                    Grid.Column="3"
+                    Margin="8,0,0,0"
+                    Content="{Binding}" />
             </Grid>
         </DataTemplate>
 

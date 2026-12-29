@@ -28,8 +28,9 @@ internal sealed record PinnedMembers
     ///     Finds the pinned members of an object.
     /// </summary>
     /// <param name="members">The members of the object.</param>
+    /// <typeparam name="TRow">The type of the rows with the members.</typeparam>
     /// <returns>The pinned members in the order in which a person pinned them.</returns>
-    public IEnumerable<MemberRow> Find(IReadOnlyList<MemberRow> members)
+    public IEnumerable<TRow> Find<TRow>(IReadOnlyList<TRow> members) where TRow : DeclaredRow
     {
         return Members.SelectMany(key => members.Where(member => IsMatch(key, member))).Distinct();
     }
@@ -39,7 +40,7 @@ internal sealed record PinnedMembers
     /// </summary>
     /// <param name="member">The member.</param>
     /// <returns>The <see cref="PinnedMembers" /> with the change.</returns>
-    public PinnedMembers Toggle(MemberRow member)
+    public PinnedMembers Toggle(DeclaredRow member)
     {
         var otherMembers = Members.Where(key => !IsMatch(key, member)).ToArray();
 
@@ -47,7 +48,7 @@ internal sealed record PinnedMembers
     }
 
     // Elements of different classes have the same parameter. The file can contain its name instead of its path
-    private static bool IsMatch(MemberKey key, MemberRow member)
+    private static bool IsMatch(MemberKey key, DeclaredRow member)
     {
         return key == member.Key || member.IsParameter && key.Kind == member.Key.Kind && (key.Title == member.Key.Title || key.Title == member.Declaration.Name);
     }

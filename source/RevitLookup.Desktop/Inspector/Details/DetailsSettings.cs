@@ -24,4 +24,9 @@ internal sealed record DetailsSettings
     /// </summary>
     /// <value>Defaults to <see langword="true" />.</value>
     public bool IsVisible { get; init; } = true;
+
+    /// <summary>
+    ///     Gets a value indicating whether the pane is visible next to a table or charts.
+    /// </summary>
+    public bool IsVisibleForWideContent { get; init; }
 }

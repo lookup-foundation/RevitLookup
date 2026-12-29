@@ -2,7 +2,9 @@
     x:Class="RevitLookup.Desktop.Inspector.InspectorView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
+    xmlns:table="using:RevitLookup.Desktop.Inspector.Comparison.Table"
     xmlns:ui="https://github.com/lookup-foundation"
     xmlns:windows="using:RevitLookup.Desktop.Windows"
     x:Name="View"
@@ -42,8 +44,18 @@
         <inspector:RowListView
             x:Name="RowList"
             Grid.Row="2"
-            DataContext="{Binding CurrentStep}"
+            DataContext="{Binding ListStep}"
             HasIcons="{Binding $parent[inspector:InspectorView].((inspector:InspectorViewModel)DataContext).HasMembers}"
+            Inspector="{Binding $parent[inspector:InspectorView].((inspector:InspectorViewModel)DataContext)}"
+            IsVisible="{Binding Failure, Converter={x:Static ObjectConverters.IsNull}, FallbackValue=False}" />
+        <table:ObjectTableView
+            Grid.Row="2"
+            DataContext="{Binding TableStep}"
+            Inspector="{Binding $parent[inspector:InspectorView].((inspector:InspectorViewModel)DataContext)}"
+            IsVisible="{Binding Failure, Converter={x:Static ObjectConverters.IsNull}, FallbackValue=False}" />
+        <charts:ChartsView
+            Grid.Row="2"
+            DataContext="{Binding ChartsStep}"
             Inspector="{Binding $parent[inspector:InspectorView].((inspector:InspectorViewModel)DataContext)}"
             IsVisible="{Binding Failure, Converter={x:Static ObjectConverters.IsNull}, FallbackValue=False}" />
         <ui:EmptyState

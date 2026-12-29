@@ -68,6 +68,14 @@ internal sealed class EmulatedTree : ITree
     }
 
     /// <inheritdoc />
+    public Task<GetObjectsResult> GetObjectsAsync(GetObjectsRequest request, CancellationToken cancellationToken)
+    {
+        return _queue.RunAsync(() => FindBranch(request.RowId) is { Item: null } branch
+            ? new GetObjectsResult { ObjectIds = [..branch.GetObjects().Select(item => _objects.Open(item).Id)], Groups = [..branch.GetGroups()] }
+            : throw new ContractException(new NotFoundError { MissingPart = request.RowId }), cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<GetBranchesResult> GetBranchesAsync(GetBranchesRequest request, CancellationToken cancellationToken)
     {
         return _queue.RunAsync(() => new GetBranchesResult { Branches = GetTree(request.Grouping).FindBranches([..request.ObjectIds.Select(FindObject)]) }, cancellationToken);

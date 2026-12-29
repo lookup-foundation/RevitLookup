@@ -1,0 +1,97 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Comparison.Charts.ChartsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
+    xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:Name="View"
+    x:DataType="comparison:ComparisonStep">
+
+    <UserControl.Styles>
+        <Style Selector="Border.card">
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <DockPanel IsVisible="{Binding Rows.Count}">
+            <StackPanel
+                DockPanel.Dock="Top"
+                Margin="16,12,16,0"
+                IsVisible="{Binding Charts.HasMeasures}"
+                Orientation="Horizontal"
+                Spacing="8">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="Bars show" />
+                <ComboBox
+                    AutomationProperties.Name="Bars show"
+                    ItemsSource="{Binding Charts.Measures}"
+                    SelectedItem="{Binding Charts.SelectedMeasure}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="charts:ChartMeasure">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <ScrollViewer x:Name="Scroll">
+                <ItemsControl x:Name="Lines" Margin="16,12,16,4">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="charts:ChartLine">
+                            <ItemsControl Margin="0,0,0,12" ItemsSource="{Binding Cards}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid
+                                            ColumnSpacing="12"
+                                            Columns="{Binding ColumnCount}"
+                                            Rows="1" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="charts:ChartCard">
+                                        <Border Classes="card">
+                                            <charts:ChartCardView />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+        <UniformGrid
+            Margin="16,12"
+            VerticalAlignment="Top"
+            ColumnSpacing="12"
+            Columns="{Binding #View.ColumnCount}"
+            IsVisible="{Binding IsPending}"
+            RowSpacing="12">
+            <Border Classes="card" Height="248">
+                <StackPanel Spacing="12">
+                    <ui:Skeleton Width="96" />
+                    <ui:Skeleton Height="160" />
+                </StackPanel>
+            </Border>
+            <Border Classes="card" Height="248">
+                <StackPanel Spacing="12">
+                    <ui:Skeleton Width="128" />
+                    <ui:Skeleton Height="160" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+    </Panel>
+
+</UserControl>

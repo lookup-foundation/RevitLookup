@@ -114,16 +114,6 @@ internal sealed class ItemList : IDisposable
     }
 
     /// <summary>
-    ///     Shows objects with known identifiers.
-    /// </summary>
-    /// <param name="itemIds">The identifiers.</param>
-    /// <remarks>Revit returns other identifiers for the same objects after each request. If the number of the objects is the same, the rows show the previous texts until Revit returns the current ones.</remarks>
-    public void Show(IReadOnlyList<string> itemIds)
-    {
-        Show(CreateRows(itemIds));
-    }
-
-    /// <summary>
     ///     Finds the current row of an object after the last change of <see cref="Rows" />.
     /// </summary>
     /// <param name="previousRow">The row before the change.</param>

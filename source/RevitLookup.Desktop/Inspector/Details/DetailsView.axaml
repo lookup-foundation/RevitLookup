@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:appearance="using:RevitLookup.Desktop.Appearance"
+    xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
     xmlns:contracts="using:RevitLookup.Contracts.Inspection"
     xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
@@ -133,6 +134,12 @@
                 </ItemsControl>
             </StackPanel>
         </DataTemplate>
+        <DataTemplate DataType="pictures:DistributionPicture">
+            <charts:DistributionChart
+                Classes="inset"
+                ColumnHeight="160"
+                Content="{Binding Chart}" />
+        </DataTemplate>
         <DataTemplate DataType="pictures:TextPicture">
             <Border Classes="picture inset" MaxHeight="320">
                 <ScrollViewer>
@@ -253,6 +260,26 @@
                     Text="Exceptions" />
                 <ItemsControl ItemsSource="{Binding Failures}" />
             </StackPanel>
+            <ItemsControl
+                Classes="inset"
+                IsVisible="{Binding Content.Charts.Count}"
+                ItemsSource="{Binding Content.Charts}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="16" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="charts:ChartCard">
+                        <charts:ChartCardView />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button
+                Classes="inset"
+                Command="{Binding Content.ShowChartsCommand}"
+                Content="Show All Charts"
+                IsVisible="{Binding Content.ShowChartsCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </StackPanel>
     </ScrollViewer>
 

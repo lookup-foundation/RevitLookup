@@ -19,9 +19,11 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Reference;
 using RevitLookup.Desktop.Windows;
 using TUnit.Core.Executors;
@@ -34,6 +36,7 @@ internal sealed class SearchStripTests
 {
     private const double NarrowWidth = 800;
     private const double Height = 560;
+    private const double MinToolWidth = 32;
 
     [Test]
     [Arguments(200, true)]
@@ -206,6 +209,36 @@ internal sealed class SearchStripTests
 
         await Assert.That(window.GetPlace(filterButton).Right).IsLessThanOrEqualTo(window.GetPlace(detailsButton).X);
         await Assert.That(filterButton.Bounds.Width).IsEqualTo(filterButton.DesiredSize.Width);
+    }
+
+    [Test]
+    [Arguments(800, ComparisonLayout.List)]
+    [Arguments(900, ComparisonLayout.List)]
+    [Arguments(1000, ComparisonLayout.List)]
+    [Arguments(800, ComparisonLayout.Table)]
+    [Arguments(900, ComparisonLayout.Table)]
+    [Arguments(1000, ComparisonLayout.Table)]
+    public async Task EndTools_ComparisonWithDetails_AreCompletelyVisible(double width, ComparisonLayout layout, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(20)]);
+        await window.WaitForSetAsync(objectCount: 20, cancellationToken);
+        window.Inspector.Comparison.Layout = layout;
+
+        // Act
+        window.Resize(width, Height);
+        window.Press(PhysicalKey.F4);
+
+        // Assert
+        var tools = new[] { "List", "Table", "Charts", "Filter and sort", "Details" }.Select(name => window.FindVisible<ContentControl>().First(tool => AutomationProperties.GetName(tool) == name)).ToArray();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Layout.IsDetailsVisible).IsTrue();
+            await Assert.That(tools).All(tool => window.GetPlace(tool).Right <= width && tool.Bounds.Width >= MinToolWidth);
+            await Assert.That(tools.Zip(tools.Skip(1))).All(pair => window.GetPlace(pair.First).Right <= window.GetPlace(pair.Second).X);
+        }
     }
 
     // With the open menu of the sections, the header is too narrow for the text box

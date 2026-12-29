@@ -32,24 +32,47 @@
             </TextBox>
         </sections:SearchStrip.SearchBox>
         <sections:SearchStrip.EndTools>
-            <Button
-                Classes="subtle icon"
-                AutomationProperties.Name="Filter and sort"
-                IsVisible="{Binding HasMembers}"
-                ToolTip.Tip="Filter and sort">
-                <Panel>
-                    <ui:SymbolIcon IsVisible="{Binding !Options.IsChanged}" Symbol="Filter" />
-                    <ui:SymbolIcon
-                        Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                        IsVisible="{Binding Options.IsChanged}"
-                        Symbol="Filter" />
-                </Panel>
-                <Button.Flyout>
-                    <Flyout Placement="BottomEdgeAlignedRight">
-                        <members:MemberFilterView />
-                    </Flyout>
-                </Button.Flyout>
-            </Button>
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <ui:Segmented
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Layout"
+                    IsVisible="{Binding HasLayouts}"
+                    SelectedIndex="{Binding Comparison.LayoutIndex}">
+                    <ui:SegmentedItem AutomationProperties.Name="List" ToolTip.Tip="List">
+                        <ui:SegmentedItem.Icon>
+                            <ui:SymbolIcon Symbol="TextAlignLeft" />
+                        </ui:SegmentedItem.Icon>
+                    </ui:SegmentedItem>
+                    <ui:SegmentedItem AutomationProperties.Name="Table" ToolTip.Tip="Table">
+                        <ui:SegmentedItem.Icon>
+                            <ui:SymbolIcon Symbol="Table" />
+                        </ui:SegmentedItem.Icon>
+                    </ui:SegmentedItem>
+                    <ui:SegmentedItem AutomationProperties.Name="Charts" ToolTip.Tip="Charts">
+                        <ui:SegmentedItem.Icon>
+                            <ui:SymbolIcon Symbol="DataHistogram" />
+                        </ui:SegmentedItem.Icon>
+                    </ui:SegmentedItem>
+                </ui:Segmented>
+                <Button
+                    Classes="subtle icon"
+                    AutomationProperties.Name="Filter and sort"
+                    IsVisible="{Binding HasMembers}"
+                    ToolTip.Tip="Filter and sort">
+                    <Panel>
+                        <ui:SymbolIcon IsVisible="{Binding !IsFilterChanged}" Symbol="Filter" />
+                        <ui:SymbolIcon
+                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                            IsVisible="{Binding IsFilterChanged}"
+                            Symbol="Filter" />
+                    </Panel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <members:MemberFilterView />
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
         </sections:SearchStrip.EndTools>
         <Panel>
             <ComboBox

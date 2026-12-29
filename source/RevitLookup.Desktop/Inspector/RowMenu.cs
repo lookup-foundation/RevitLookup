@@ -12,12 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Menus;
@@ -34,6 +37,11 @@ namespace RevitLookup.Desktop.Inspector;
 internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, Action<CopyFormat> copy, Action<Uri> openPage)
 {
     /// <summary>
+    ///     Gets the value under the pointer, or <see langword="null" /> outside the values of a table.
+    /// </summary>
+    public ValueCell? Cell { get; init; }
+
+    /// <summary>
     ///     Creates the groups of the commands.
     /// </summary>
     /// <param name="objects">The objects in the selected rows.</param>
@@ -47,17 +55,47 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
             row switch
             {
                 MemberRow member => CreateMemberItems(member),
+                ComparedRow { CanOpen: true } member => CreateOpenItems("Open Value", () => member.OpenCommand.Execute(null), member.OpenInNewWindow),
+                _ when step is ComparisonStep { Layout: ComparisonLayout.Table } table => CreateTableItems(table, row as ItemRow),
                 ItemRow { CanOpen: true } item => CreateOpenItems("Open Value", () => item.OpenCommand.Execute(null), item.OpenInNewWindow),
                 _ => []
             },
             CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => inspector.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => inspector.SelectInRevitCommand.Execute(null), () => inspector.ShowInRevitCommand.Execute(null)),
             [
-                ..row is MemberRow pinnedMember ? [CommandMenu.CreateItem(pinnedMember.IsPinned ? "Unpin" : "Pin to Top", gesture: null, () => pinnedMember.TogglePinCommand.Execute(null), pinnedMember.IsPinned ? Symbol.PinOff : Symbol.Pin)] : Array.Empty<Control>(),
+                ..row is DeclaredRow pinnedMember ? [CommandMenu.CreateItem(pinnedMember.IsPinned ? "Unpin" : "Pin to Top", gesture: null, () => pinnedMember.TogglePinCommand.Execute(null), pinnedMember.IsPinned ? Symbol.PinOff : Symbol.Pin)] : Array.Empty<Control>(),
                 CommandMenu.CreateItem("Refresh", new KeyGesture(Key.F5), () => inspector.RefreshCommand.Execute(null), Symbol.ArrowClockwise)
             ],
             CommandMenu.CreateCopyItems(step.GetCopyOptions(objects), copy),
             CommandMenu.CreateDocumentationItems(row is null ? null : inspector.FindDocumentation(), openPage)
         ];
+    }
+
+    private IReadOnlyList<Control> CreateTableItems(ComparisonStep table, ItemRow? row)
+    {
+        var items = new List<Control>();
+        var value = Cell?.Value;
+
+        if (row is null)
+        {
+            items.Add(CommandMenu.CreateItem(string.Create(CultureInfo.InvariantCulture, $"Compare {table.SelectedRows.Count:N0} Objects"), gesture: null, () => table.OpenSelection(isNewWindow: false)));
+            items.Add(CommandMenu.CreateItem("Open in New Window", gesture: null, () => table.OpenSelection(isNewWindow: true), Symbol.WindowNew));
+        }
+        else if (value is { CanOpen: true })
+        {
+            items.AddRange(CreateOpenItems("Open Value", () => table.OpenValue(row, Cell!.Member, isNewWindow: false), () => table.OpenValue(row, Cell!.Member, isNewWindow: true)));
+            items.Insert(0, CommandMenu.CreateItem("Open Object", gesture: null, () => row.OpenCommand.Execute(null)));
+        }
+        else if (row.CanOpen)
+        {
+            items.AddRange(CreateOpenItems("Open Object", () => row.OpenCommand.Execute(null), row.OpenInNewWindow));
+        }
+
+        if (value is not null && Cell!.Member.Values.IsDifferent)
+        {
+            items.Add(CommandMenu.CreateItem("Keep Only This Value", gesture: null, () => table.FilterByValue(Cell.Member, value)));
+        }
+
+        return items;
     }
 
     private static IReadOnlyList<Control> CreateMemberItems(MemberRow member)

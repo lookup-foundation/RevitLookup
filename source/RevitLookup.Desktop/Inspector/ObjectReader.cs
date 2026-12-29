@@ -208,6 +208,36 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
     }
 
     /// <summary>
+    ///     Reads the members of several objects for a comparison of their values.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the members of each object. The members of the last objects have no values if Revit reads the first ones longer than <see cref="PortionTime" />.
+    /// </returns>
+    /// <remarks>The window releases the objects of the values at once, because a comparison contains only their texts.</remarks>
+    public Task<IReadOnlyList<InspectedMembers>> CompareAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    {
+        return CompareAsync(objectIds, memberPaths: null, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Reads the remaining members of an object for a comparison of their values.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="memberPaths">The paths of the members.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the members in the order of <paramref name="memberPaths" />.
+    /// </returns>
+    public async Task<IReadOnlyList<InspectedMember>> CompareAsync(string objectId, IReadOnlyList<string> memberPaths, CancellationToken cancellationToken)
+    {
+        return (await CompareAsync([objectId], memberPaths, cancellationToken))[0].Members;
+    }
+
+    /// <summary>
     ///     Reads a member with the full text of its value.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
@@ -329,6 +359,25 @@ internal sealed class ObjectReader(IInspection inspection, ITools tools, ISelect
         Receive(member.Value?.ObjectId is { } valueId ? [valueId] : [], cancellationToken);
 
         return member;
+    }
+
+    private async Task<IReadOnlyList<InspectedMembers>> CompareAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken)
+    {
+        var request = new ReadMembersRequest
+        {
+            ObjectIds = objectIds,
+            MemberPaths = memberPaths,
+            MaxItemCount = 0,
+            MaxTextLength = MaxTextLength,
+            TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds,
+            Units = generalSettings.Current.UnitSystem
+        };
+        var result = await requests.SendAsync(token => inspection.ReadAsync(request, token), cancellationToken);
+        var valueIds = result.Objects.SelectMany(item => item.Members).Select(member => member.Value?.ObjectId).OfType<string>().ToArray();
+        Receive(valueIds, cancellationToken);
+        openObjects.Release(valueIds);
+
+        return result.Objects;
     }
 
     private async Task<IReadOnlyList<InspectedMember>> ReadAsync(string objectId, IReadOnlyList<string>? memberPaths, int maxTextLength, CancellationToken cancellationToken)

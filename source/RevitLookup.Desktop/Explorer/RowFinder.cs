@@ -48,6 +48,11 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
     private bool _isLimited;
 
     /// <summary>
+    ///     Gets or sets the last branch whose objects the tree opened, or <see langword="null" />.
+    /// </summary>
+    public ExplorerBranch? Branch { get; set; }
+
+    /// <summary>
     ///     Finds the rows of the last step on a path that has a row.
     /// </summary>
     /// <param name="path">The identifiers of the objects on each step.</param>
@@ -70,6 +75,17 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
         {
             var objectIds = path[index];
             var foundRows = new FoundRows { ObjectIds = objectIds, Rows = [], Pages = pages, Grouping = grouping };
+
+            if (Branch is { } branch && branch.ObjectIds == objectIds)
+            {
+                foundRows = await FindBranchAsync(foundRows, branch, cancellationToken);
+
+                // The tree marks the rows of a large set only through its branch
+                if (foundRows.Rows.Count > 0 || objectIds.Count > ObjectLimit)
+                {
+                    return foundRows;
+                }
+            }
 
             if (objectIds.All(_rowIds.ContainsKey) && SelectLoadedRows(foundRows, tree.LoadedRows.Select(row => row.Content!)) is { Rows.Count: > 0 } loadedRows && (_isLimited || !loadedRows.HasMissingRows))
             {
@@ -130,6 +146,25 @@ internal sealed class RowFinder(ExplorerTree tree, ExplorerReader reader, RevitS
             {
                 row.Object = elements[rowId] with { ObjectId = rowObjectId };
             }
+        }
+    }
+
+    private async Task<FoundRows> FindBranchAsync(FoundRows foundRows, ExplorerBranch branch, CancellationToken cancellationToken)
+    {
+        // Revit returns the rows above an object, and the branch is one of them
+        if (foundRows.Grouping is { } grouping && !GetLoadedIds().Contains(branch.RowIds[0]) && branch.ObjectIds is [var objectId, ..])
+        {
+            await ReadBranchesAsync(foundRows with { ObjectIds = [objectId] }, grouping, cancellationToken);
+        }
+
+        var loadedIds = GetLoadedIds();
+        FoundRow[] rows = [..branch.RowIds.Where(loadedIds.Contains).Select(rowId => new FoundRow(rowId, Object: null))];
+
+        return foundRows with { Rows = rows, HasMissingRows = rows.Length < branch.RowIds.Count };
+
+        HashSet<string> GetLoadedIds()
+        {
+            return [..foundRows.Pages.Rows.Concat(tree.LoadedRows.Select(row => row.Content!)).Select(row => row.RowId)];
         }
     }
 

@@ -18,9 +18,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Documentation;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
@@ -94,12 +96,13 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
+    /// <param name="comparisonSettings">The settings with the layout of the next window.</param>
     /// <param name="generalSettings">The settings with the units and the number of digits.</param>
     /// <param name="memberTimes">The expected times of the members.</param>
     /// <param name="details">The description of the selected member or the open object.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _openObjects = openObjects;
@@ -110,6 +113,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _timeProvider = timeProvider;
         _logger = logger;
         Details = details;
+        Comparison = new ComparisonOptions(comparisonSettings);
         _unitSystem = generalSettings.Current.UnitSystem;
 
         session.ModelChanged += OnSessionModelChanged;
@@ -118,12 +122,18 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         Options.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
         generalSettings.Changed += OnGeneralSettingsChanged;
+        Comparison.PropertyChanged += OnComparisonPropertyChanged;
     }
 
     /// <summary>
     ///     An event that is raised when a person opens a value in a new window.
     /// </summary>
     public event EventHandler<IReadOnlyList<InspectorTarget>>? NewWindowRequested;
+
+    /// <summary>
+    ///     An event that is raised when a person selects a branch of the tree in a chart.
+    /// </summary>
+    public event EventHandler<ObjectGroup>? BranchOpened;
 
     /// <summary>
     ///     An event that is raised when a person opens a value or returns to a step of the path.
@@ -141,6 +151,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public MemberListOptions Options { get; } = new();
 
     /// <summary>
+    ///     Gets the layout and the filter of the sets of objects.
+    /// </summary>
+    public ComparisonOptions Comparison { get; }
+
+    /// <summary>
     ///     Gets the description of the selected member or the open object.
     /// </summary>
     public DetailsViewModel Details { get; }
@@ -149,7 +164,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Gets the path from the first object to the visible one.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CurrentStep), nameof(HasPath), nameof(HasMembers), nameof(HasKinds))]
+    [NotifyPropertyChangedFor(nameof(CurrentStep), nameof(HasPath), nameof(HasMembers), nameof(HasKinds), nameof(HasLayouts), nameof(ListStep), nameof(TableStep), nameof(ChartsStep), nameof(CanHideCommonValues), nameof(IsFilterChanged))]
     public partial IReadOnlyList<InspectorStep> Path { get; private set; } = [];
 
     /// <summary>
@@ -175,7 +190,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Gets the identifiers of the objects on each step of <see cref="RequestedPath" />.
     /// </summary>
     /// <remarks>The property excludes the collections, because they contain other objects.</remarks>
-    public IReadOnlyList<IReadOnlyList<string>> ObjectPath => [..RequestedPath.Select(step => step.Target).Where(target => target is not (CollectionTarget or ParametersTarget)).Select(target => target.ObjectIds)];
+    public IReadOnlyList<IReadOnlyList<string>> ObjectPath => [..RequestedPath.Select(step => step.Target).Where(IsInTree).Select(target => target.ObjectIds)];
 
     /// <summary>
     ///     Gets a value indicating whether the window shows the previous path in place of <see cref="RequestedPath" />.
@@ -226,12 +241,42 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the list contains members of an object or parameters.
     /// </summary>
-    public bool HasMembers => CurrentStep is null or MembersStep;
+    public bool HasMembers => CurrentStep is null or MembersStep or ComparisonStep;
 
     /// <summary>
     ///     Gets a value indicating whether a person selects the kind of the members in the list.
     /// </summary>
-    public bool HasKinds => CurrentStep is null or MembersStep { HasKinds: true };
+    public bool HasKinds => CurrentStep is null or MembersStep { HasKinds: true } or ComparisonStep;
+
+    /// <summary>
+    ///     Gets the content of the list, or <see langword="null" /> if another layout shows the set.
+    /// </summary>
+    public InspectorStep? ListStep => CurrentStep is ComparisonStep && Comparison.Layout is not ComparisonLayout.List ? null : CurrentStep;
+
+    /// <summary>
+    ///     Gets the content of the table, or <see langword="null" /> in another layout.
+    /// </summary>
+    public ComparisonStep? TableStep => Comparison.Layout is ComparisonLayout.Table ? CurrentStep as ComparisonStep : null;
+
+    /// <summary>
+    ///     Gets the content of the charts, or <see langword="null" /> in another layout.
+    /// </summary>
+    public ComparisonStep? ChartsStep => Comparison.Layout is ComparisonLayout.Charts ? CurrentStep as ComparisonStep : null;
+
+    /// <summary>
+    ///     Gets a value indicating whether a person selects the layout of the list.
+    /// </summary>
+    public bool HasLayouts => CurrentStep is ComparisonStep or ItemsStep;
+
+    /// <summary>
+    ///     Gets a value indicating whether a person can remove the members whose value is the same for all objects.
+    /// </summary>
+    public bool CanHideCommonValues => CurrentStep is ComparisonStep && Comparison.CanHideCommonValues;
+
+    /// <summary>
+    ///     Gets a value indicating whether the filter of the list differs from the default one.
+    /// </summary>
+    public bool IsFilterChanged => Options.IsChanged || CurrentStep is ComparisonStep && Comparison.IsChanged;
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.
@@ -253,12 +298,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     ///     Opens objects in place of the current ones.
     /// </summary>
     /// <param name="objectIds">The identifiers of the objects. A single object opens with its members, and an empty list closes the current objects.</param>
+    /// <param name="branchName">The name of the branch with the objects, or <see langword="null" /> if a person selected them one by one.</param>
+    /// <param name="groups">The branches that contain the first objects, or <see langword="null" />.</param>
     /// <remarks>
     ///     The next object opens with the search text of the last members.
     ///     If the objects are still visible, their path remains open.
     ///     After <see cref="Pause" />, the previous object is visible until the call of <see cref="Resume" />, but at most during <see cref="ReplacementDelay" />.
     /// </remarks>
-    public void Open(IReadOnlyList<string> objectIds)
+    public void Open(IReadOnlyList<string> objectIds, string? branchName = null, IReadOnlyList<ObjectGroup>? groups = null)
     {
         if (IsReplacing && objectIds.SequenceEqual(GetObjectIds(Path)))
         {
@@ -266,19 +313,19 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (Path.OfType<MembersStep>().LastOrDefault(step => step.HasKinds) is { } membersStep)
+        if (Path.LastOrDefault(HasMemberSearch) is { } previousStep)
         {
-            _searchText = membersStep.SearchText;
+            _searchText = previousStep.SearchText;
         }
 
         IReadOnlyList<InspectorStep> path = objectIds switch
         {
             [] => [],
             [var objectId] => [CreateStep(new ObjectTarget { ObjectId = objectId })],
-            _ => [CreateStep(new SelectionTarget { SelectedIds = objectIds, Name = string.Create(CultureInfo.InvariantCulture, $"{objectIds.Count:N0} objects") })]
+            _ => [CreateStep(new SelectionTarget { SelectedIds = objectIds, Name = branchName is null ? string.Create(CultureInfo.InvariantCulture, $"{objectIds.Count:N0} objects") : string.Create(CultureInfo.InvariantCulture, $"{branchName} ({objectIds.Count:N0})"), Groups = groups ?? [] })]
         };
 
-        if (path is [MembersStep nextStep])
+        if (path is [var nextStep] && HasMemberSearch(nextStep))
         {
             nextStep.SearchText = _searchText;
         }
@@ -379,9 +426,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return RequestedPath.LastOrDefault() switch
         {
-            { SelectedRow: MemberRow row } => DocumentationPage.Find(row.Declaration, _session.RevitVersion),
+            { SelectedRow: DeclaredRow row } => DocumentationPage.Find(row.Declaration, _session.RevitVersion),
             { SelectedRow: ItemRow row } => row.Item is { } item ? DocumentationPage.Find(item.Type, _session.RevitVersion) : null,
             MembersStep { InspectedObject: { } inspectedObject } => DocumentationPage.Find(inspectedObject.Type, _session.RevitVersion),
+            ComparisonStep { Overview.Type: { } type } => DocumentationPage.Find(type, _session.RevitVersion),
             _ => null
         };
     }
@@ -456,6 +504,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Cancels the reading of the open object.
     /// </summary>
+    [RelayCommand]
     public void Cancel()
     {
         RequestedPath.LastOrDefault()?.Cancel();
@@ -469,6 +518,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public void CopyFrom(InspectorViewModel source, IReadOnlyList<InspectorTarget> path)
     {
         Options.CopyFrom(source.Options);
+        Comparison.CopyFrom(source.Comparison);
         Show(path.Select(CreateStep).ToArray());
     }
 
@@ -506,6 +556,19 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private void ShowAll()
     {
         CurrentStep?.ShowAll();
+    }
+
+    [RelayCommand]
+    private void ResetFilter()
+    {
+        Options.ResetCommand.Execute(null);
+        Comparison.Reset();
+    }
+
+    [RelayCommand]
+    private void ReadAll()
+    {
+        (CurrentStep as ComparisonStep)?.ReadAll();
     }
 
     [RelayCommand]
@@ -551,7 +614,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             var objectIds = RequestedPath is [.., var step] ? GetSelectableIds(await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None)) : [];
             if (objectIds.Count == 0 && ObjectIds.Count > 0)
             {
-                objectIds = GetSelectableIds(await _objectReader.DescribeAsync(ObjectIds, CancellationToken.None));
+                objectIds = GetSelectableIds(RequestedPath is [.., ComparisonStep set] ? await set.DescribeObjectsAsync(CancellationToken.None) : await _objectReader.DescribeAsync(ObjectIds, CancellationToken.None));
             }
 
             if (objectIds.Count > 0)
@@ -587,7 +650,19 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private static IReadOnlyList<string> GetObjectIds(IReadOnlyList<InspectorStep> path)
     {
-        return path.Select(step => step.Target).LastOrDefault(target => target is not (CollectionTarget or ParametersTarget))?.ObjectIds ?? [];
+        return path.Select(step => step.Target).LastOrDefault(IsInTree)?.ObjectIds ?? [];
+    }
+
+    // The tree shows the objects, but neither the value of a member nor a part of a set
+    private static bool IsInTree(InspectorTarget target)
+    {
+        return target is not (CollectionTarget or ParametersTarget or SelectionTarget { IsFiltered: true });
+    }
+
+    // The table searches objects
+    private bool HasMemberSearch(InspectorStep step)
+    {
+        return step is MembersStep { HasKinds: true } || step is ComparisonStep && Comparison.Layout is not ComparisonLayout.Table;
     }
 
     private InspectorStep CreateStep(InspectorTarget target)
@@ -595,14 +670,24 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         return target switch
         {
             MembersTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
-            ItemsTarget items => CreateItemsStep(items)
+            CollectionTarget collection when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(collection),
+            ItemsTarget set => CreateComparisonStep(set)
         };
     }
 
-    private ItemsStep CreateItemsStep(ItemsTarget target)
+    private ItemsStep CreateItemsStep(CollectionTarget target)
     {
         var step = new ItemsStep(target, _objectReader, _openObjects, _session, _timeProvider);
         step.ParametersFound += OnItemsStepParametersFound;
+
+        return step;
+    }
+
+    private ComparisonStep CreateComparisonStep(ItemsTarget target)
+    {
+        var step = new ComparisonStep(target, _objectReader, _openObjects, Comparison, Options, _pinnedMembers, _generalSettings, _session, _timeProvider);
+        step.ParametersFound += OnItemsStepParametersFound;
+        step.BranchOpened += OnComparisonStepBranchOpened;
 
         return step;
     }
@@ -617,7 +702,13 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// </summary>
     private void Navigate(IReadOnlyList<InspectorStep> path)
     {
-        Show(path, Task.CompletedTask, isNavigation: true);
+        Show([..path.SkipLast(1), ApplyLayout(path[^1])], Task.CompletedTask, isNavigation: true);
+    }
+
+    // The list of a collection shows its items, and the other layouts compare them
+    private InspectorStep ApplyLayout(InspectorStep step)
+    {
+        return step is ItemsStep && Comparison.Layout is not ComparisonLayout.List || step is ComparisonStep { Target: CollectionTarget } && Comparison.Layout is ComparisonLayout.List ? CreateStep(step.Target) : step;
     }
 
     /// <summary>
@@ -645,7 +736,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             Navigated?.Invoke(this, EventArgs.Empty);
         }
 
-        if (CurrentStep is { HasContent: true } step && path is [.., var nextStep] && nextStep != step && (!nextStep.HasContent || nextStep is MembersStep { HasOutdatedQuantities: true }))
+        if (CurrentStep is { HasContent: true } step && path is [.., var nextStep] && nextStep != step && (!nextStep.HasContent || nextStep.HasOutdatedQuantities))
         {
             step.Stop(StepState.Replaced);
             _ = ReplaceAsync(step, nextStep, pause, start ?? new ReplacementStart(_timeProvider.GetTimestamp(), step.SearchText));
@@ -748,20 +839,35 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         if (eventArgs.IsNewWindow)
         {
-            NewWindowRequested?.Invoke(this, [.. Path.Select(step => step.Target), eventArgs.Target]);
+            NewWindowRequested?.Invoke(this, [.. Path.Select(step => step.Target), .. eventArgs.Targets]);
         }
         else
         {
-            Navigate([.. RequestedPath, CreateStep(eventArgs.Target)]);
+            Navigate([.. RequestedPath, .. eventArgs.Targets.Select(CreateStep)]);
         }
     }
 
     private void OnItemsStepParametersFound(object? sender, ParametersTarget target)
     {
         var parameters = CreateStep(target);
-        parameters.SearchText = ((ItemsStep)sender!).SearchText;
+        parameters.SearchText = ((InspectorStep)sender!).SearchText;
 
         Show(RequestedPath.Select(step => step == sender ? parameters : step).ToArray(), Task.CompletedTask, start: _replacementStart);
+    }
+
+    private void OnComparisonStepBranchOpened(object? sender, ObjectGroup group)
+    {
+        BranchOpened?.Invoke(this, group);
+    }
+
+    partial void OnPathChanged(IReadOnlyList<InspectorStep> value)
+    {
+        UpdateDetailsWidth();
+    }
+
+    private void UpdateDetailsWidth()
+    {
+        Details.HasWideContent = TableStep is not null || ChartsStep is not null;
     }
 
     private void OnSessionModelChanged(object? sender, EventArgs eventArgs)
@@ -790,7 +896,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private void ReadQuantities()
     {
-        foreach (var step in Path.Union(RequestedPath).OfType<MembersStep>())
+        foreach (var step in Path.Union(RequestedPath))
         {
             step.ReadQuantities();
         }
@@ -805,7 +911,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
 
     private void OnOptionsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is not nameof(MemberListOptions.IsChanged))
+        if (eventArgs.PropertyName is nameof(MemberListOptions.IsChanged))
+        {
+            OnPropertyChanged(nameof(IsFilterChanged));
+        }
+        else
         {
             CurrentStep?.Arrange();
         }
@@ -819,11 +929,52 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private void OnGeneralSettingsChanged(object? sender, EventArgs eventArgs)
     {
         (CurrentStep as MembersStep)?.UpdateNumbers();
+        (CurrentStep as ComparisonStep)?.UpdateNumbers();
 
         if (_generalSettings.Current.UnitSystem != _unitSystem)
         {
             _unitSystem = _generalSettings.Current.UnitSystem;
             ReadQuantities();
+        }
+    }
+
+    private void OnComparisonPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        switch (eventArgs.PropertyName)
+        {
+            case nameof(ComparisonOptions.Layout):
+                OnPropertyChanged(nameof(ListStep));
+                OnPropertyChanged(nameof(TableStep));
+                OnPropertyChanged(nameof(ChartsStep));
+                UpdateDetailsWidth();
+                ChangeLayout();
+                break;
+            case nameof(ComparisonOptions.HasCommonValues) or nameof(ComparisonOptions.Columns):
+                CurrentStep?.Arrange();
+                break;
+            case nameof(ComparisonOptions.CanHideCommonValues):
+                OnPropertyChanged(nameof(CanHideCommonValues));
+                break;
+            case nameof(ComparisonOptions.IsChanged):
+                OnPropertyChanged(nameof(IsFilterChanged));
+                break;
+        }
+    }
+
+    private void ChangeLayout()
+    {
+        if (RequestedPath is not [.., var step])
+        {
+            return;
+        }
+
+        if (ApplyLayout(step) is var nextStep && nextStep != step)
+        {
+            Show([..RequestedPath.SkipLast(1), nextStep]);
+        }
+        else
+        {
+            (step as ComparisonStep)?.ChangeLayout();
         }
     }
 

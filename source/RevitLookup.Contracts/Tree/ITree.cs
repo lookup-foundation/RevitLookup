@@ -49,6 +49,19 @@ public partial interface ITree
     Task<TreeRows> GetChildrenAsync(GetChildrenRequest request, CancellationToken cancellationToken);
 
     /// <summary>
+    ///     Reads the objects of a branch and of all branches below it.
+    /// </summary>
+    /// <remarks>A row with an object opens this object.</remarks>
+    /// <param name="request">The branch.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains all objects of the branch.
+    /// </returns>
+    [JsonRpcMethod("tree/getObjects")]
+    Task<GetObjectsResult> GetObjectsAsync(GetObjectsRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Finds the places of objects in the tree.
     /// </summary>
     /// <param name="request">The objects and the grouping of the elements.</param>

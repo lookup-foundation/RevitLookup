@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Details.Pictures;
@@ -202,3 +203,9 @@ internal sealed record ImagePicture(Bitmap Bitmap) : Picture
         return new ImagePicture(new Bitmap(content));
     }
 }
+
+/// <summary>
+///     Represents the values of a member of a set.
+/// </summary>
+/// <param name="Chart">The chart.</param>
+internal sealed record DistributionPicture(ChartContent Chart) : Picture;

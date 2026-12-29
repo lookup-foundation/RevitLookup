@@ -93,6 +93,74 @@ internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescript
     }
 
     /// <summary>
+    ///     Reads the objects of branches.
+    /// </summary>
+    /// <param name="rows">The rows of the branches. A row with an object represents only this object.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result contains the objects of all rows. The caller releases them from <see cref="OpenObjects" />.
+    /// </returns>
+    public async Task<ExplorerBranch> ReadBranchAsync(IReadOnlyList<TreeRow> rows, CancellationToken cancellationToken)
+    {
+        var objectIds = new List<string>();
+        var groups = new List<ObjectGroup>();
+
+        try
+        {
+            // The set starts with the objects of the groups
+            foreach (var row in rows.OrderBy(row => row.ObjectId is not null))
+            {
+                var result = await ReadObjectsAsync(row, cancellationToken);
+                objectIds.AddRange(result.ObjectIds);
+
+                if (rows.Count == 1)
+                {
+                    groups.AddRange(result.Groups);
+                }
+                else if (row.ObjectId is null)
+                {
+                    groups.Add(new ObjectGroup { RowId = row.RowId, Name = row.Name, ObjectCount = result.ObjectIds.Count });
+                }
+            }
+        }
+        catch
+        {
+            openObjects.Release(objectIds);
+            throw;
+        }
+
+        return new ExplorerBranch { RowIds = [..rows.Select(row => row.RowId)], Name = rows is [var singleRow] ? singleRow.Name : null, ObjectIds = objectIds, Groups = groups };
+    }
+
+    private async Task<GetObjectsResult> ReadObjectsAsync(TreeRow row, CancellationToken cancellationToken)
+    {
+        var result = new GetObjectsResult { ObjectIds = row.ObjectId is { } objectId ? [objectId] : [], Groups = [] };
+
+        if (row.ObjectId is null)
+        {
+            try
+            {
+                result = await requests.SendAsync(token => tree.GetObjectsAsync(new GetObjectsRequest { RowId = row.RowId }, token), cancellationToken);
+            }
+            catch (RemoteRpcException exception) when (IsMissing(exception))
+            {
+                return result;
+            }
+        }
+
+        openObjects.Add(result.ObjectIds);
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            openObjects.Release(result.ObjectIds);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return result;
+    }
+
+    /// <summary>
     ///     Finds the places of objects in the tree.
     /// </summary>
     /// <param name="objectIds">The identifiers of the objects.</param>

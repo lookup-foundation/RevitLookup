@@ -21,6 +21,8 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sections;
@@ -29,7 +31,9 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Menus;
+using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Workspace;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
@@ -50,12 +54,10 @@ internal sealed class CopyTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var walls = desktop.Walls.Take(50).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, [..walls]);
-        await window.WaitAsync(() => window.VisibleRows.Count > 0, cancellationToken);
-        window.RowList.Focus();
-        window.Press(PhysicalKey.A, RawInputModifiers.Control);
+        await SelectAllObjectsAsync(window, cancellationToken);
 
         // Act
-        await window.OpenMenuAsync(window.FindListRow(window.VisibleRows[0].Name), cancellationToken);
+        await window.OpenMenuAsync(window.ObjectTable.FindVisible<ComparedCell>().First(), cancellationToken);
         window.ClickMenu("Copy");
         var text = await window.CopyAsync(() => window.ClickMenu("IDs"), cancellationToken);
 
@@ -71,9 +73,7 @@ internal sealed class CopyTests
 
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, [..desktop.Addin.Revit.Session.Document!.Elements.Take(rowCount)]);
-        await window.WaitAsync(() => window.VisibleRows.Count > 0, cancellationToken);
-        window.RowList.Focus();
-        window.Press(PhysicalKey.A, RawInputModifiers.Control);
+        await SelectAllObjectsAsync(window, cancellationToken);
 
         // Act
         var frameCount = 0;
@@ -532,10 +532,8 @@ internal sealed class CopyTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, [..desktop.Walls.Take(20)]);
-        await window.WaitAsync(() => window.VisibleRows.Count > 0, cancellationToken);
+        await SelectAllObjectsAsync(window, cancellationToken);
         var workspace = (WorkspaceViewModel)window.ViewModel.GetSection(window.ViewModel.Section);
-        window.RowList.Focus();
-        window.Press(PhysicalKey.A, RawInputModifiers.Control);
 
         // Act
         var canceledBefore = workspace.TryCancel(SectionPart.Content);
@@ -550,6 +548,14 @@ internal sealed class CopyTests
             await Assert.That(await copying).IsNull();
             await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsNull();
         }
+    }
+
+    private static async Task SelectAllObjectsAsync(MainWindow window, CancellationToken cancellationToken)
+    {
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        await window.WaitAsync(() => window.Inspector.CurrentStep is ComparisonStep { Rows.Count: > 0, Table.Columns.Count: > 0 }, cancellationToken);
+        window.ObjectTable.Focus();
+        window.Press(PhysicalKey.A, RawInputModifiers.Control);
     }
 
     private static double GetWidth(SampleElement wall)

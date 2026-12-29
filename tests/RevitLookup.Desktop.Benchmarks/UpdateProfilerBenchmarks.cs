@@ -17,18 +17,12 @@ using Avalonia.Headless;
 using Avalonia.Threading;
 using BenchmarkDotNet.Attributes;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Contracts.Folders;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Tests;
-using RevitLookup.Playground;
-using RevitLookup.Playground.Model.Elements;
 
 namespace RevitLookup.Desktop.Benchmarks;
 
@@ -78,7 +72,7 @@ public class UpdateProfilerBenchmarks
         _session.Dispatch(async () =>
         {
             _inspection = new SampleInspection(MemberCount);
-            _host = CreateHost();
+            _host = SampleHost.Create(_path, _inspection, _timeProvider);
             await _host.StartAsync();
 
             var inspector = _host.Services.GetRequiredService<InspectorViewModel>();
@@ -138,16 +132,5 @@ public class UpdateProfilerBenchmarks
     {
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-    }
-
-    private IHost CreateHost()
-    {
-        var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance);
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local"), WpfPath = Path.Combine(_path, "Wpf") }));
-        builder.Services.Replace(ServiceDescriptor.Singleton<IInspection>(_inspection));
-        builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_timeProvider));
-
-        return builder.Build();
     }
 }

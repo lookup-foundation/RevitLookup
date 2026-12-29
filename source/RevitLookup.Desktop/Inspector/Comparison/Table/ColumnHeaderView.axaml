@@ -1,0 +1,26 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Comparison.Table.ColumnHeaderView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
+    xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
+    x:DataType="comparison:ComparedRow">
+
+    <StackPanel Margin="0,8" Spacing="4">
+        <TextBlock
+            Text="{Binding Name}"
+            TextTrimming="CharacterEllipsis"
+            ToolTip.Tip="{Binding Signature}" />
+        <charts:DistributionChart
+            ColumnHeight="24"
+            Content="{Binding HeaderChart}"
+            IsVisible="{Binding HeaderChart, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock
+            Theme="{StaticResource CaptionTextBlockStyle}"
+            Height="24"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            IsVisible="{Binding HeaderText, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Text="{Binding HeaderText}" />
+    </StackPanel>
+
+</UserControl>

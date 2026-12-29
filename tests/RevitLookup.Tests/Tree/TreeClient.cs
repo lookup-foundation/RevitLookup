@@ -166,6 +166,20 @@ internal sealed class TreeClient : IDisposable
     }
 
     /// <summary>
+    ///     Reads the objects of a branch.
+    /// </summary>
+    /// <param name="rowId">The identifier of the branch.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the objects and the branches below the requested one.
+    /// </returns>
+    public Task<GetObjectsResult> GetObjectsAsync(string rowId, CancellationToken cancellationToken)
+    {
+        return Connection.CompleteAsync(Tree.GetObjectsAsync(new GetObjectsRequest { RowId = rowId }, cancellationToken));
+    }
+
+    /// <summary>
     ///     Finds a text.
     /// </summary>
     /// <param name="text">The text.</param>

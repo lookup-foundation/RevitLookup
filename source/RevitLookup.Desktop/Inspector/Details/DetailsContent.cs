@@ -13,10 +13,13 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
@@ -85,6 +88,16 @@ internal sealed record DetailsContent
     public IReadOnlyList<Fact> Performance { get; init; } = [];
 
     /// <summary>
+    ///     Gets the charts of a set.
+    /// </summary>
+    public IReadOnlyList<ChartCard> Charts { get; init; } = [];
+
+    /// <summary>
+    ///     Gets the command that shows all charts of a set, or <see langword="null" />.
+    /// </summary>
+    public IRelayCommand? ShowChartsCommand { get; init; }
+
+    /// <summary>
     ///     Creates a <see cref="DetailsContent" /> for a subject.
     /// </summary>
     /// <param name="subject">The subject.</param>
@@ -98,7 +111,8 @@ internal sealed record DetailsContent
             MemberSubject member => Create(member, supplement, decimalDigitCount),
             ObjectSubject item => Create(supplement?.Object ?? item.Object, supplement, decimalDigitCount),
             CollectionSubject collection => Create(collection.Target, supplement, decimalDigitCount),
-            SelectionSubject selection => new DetailsContent { Title = selection.Target.Name }
+            SetSubject set => Create(set.Overview),
+            ComparedMemberSubject member => Create(member, decimalDigitCount)
         };
     }
 
@@ -135,6 +149,32 @@ internal sealed record DetailsContent
         return supplement?.Object is { } collection
             ? Create(collection, supplement, decimalDigitCount) with { Title = target.Name }
             : new DetailsContent { Title = target.Name };
+    }
+
+    private static DetailsContent Create(SetOverview set)
+    {
+        return new DetailsContent
+        {
+            Title = set.Name,
+            Subtitle = set.Type is null ? string.Empty : TypeName.Format(set.Type),
+            Summary = string.IsNullOrWhiteSpace(set.Summary) ? null : set.Summary,
+            Facts = MemberFacts.Create(set).ToArray(),
+            Charts = set.Charts,
+            ShowChartsCommand = set.ShowChartsCommand
+        };
+    }
+
+    private static DetailsContent Create(ComparedMemberSubject subject, int? decimalDigitCount)
+    {
+        var values = subject.Row.Values;
+
+        return new DetailsContent
+        {
+            Title = subject.Row.Name,
+            Subtitle = subject.Row.Signature,
+            Picture = values.IsDifferent ? subject.Row.Chart is { } chart ? new DistributionPicture(chart) : null : Picture.Create(values.Shares[0].Member, fullText: null),
+            Facts = MemberFacts.Create(subject, decimalDigitCount).ToArray()
+        };
     }
 
     private static Picture? CreatePicture(InspectedMember member, DetailsSupplement? supplement, int? decimalDigitCount)

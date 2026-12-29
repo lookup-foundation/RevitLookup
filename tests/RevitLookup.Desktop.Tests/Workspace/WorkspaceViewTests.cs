@@ -22,12 +22,12 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Sessions;
@@ -57,7 +57,7 @@ internal sealed class WorkspaceViewTests
     }
 
     [Test]
-    public async Task Select_SeveralRows_ShowsListOfObjects(CancellationToken cancellationToken)
+    public async Task Select_SeveralRows_ComparesObjects(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -67,7 +67,7 @@ internal sealed class WorkspaceViewTests
         // Act
         window.Click(rows[0]);
         window.Click(rows[2], RawInputModifiers.Shift);
-        await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep { Rows: { Count: 3 } items } && items.OfType<ItemRow>().All(item => !item.IsUnread), cancellationToken);
+        await window.WaitForSetAsync(objectCount: 3, cancellationToken);
 
         // Assert
         await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo("3 objects");
@@ -75,19 +75,22 @@ internal sealed class WorkspaceViewTests
     }
 
     [Test]
-    public async Task Select_Group_ShowsEmptyState(CancellationToken cancellationToken)
+    public async Task Select_Group_ComparesItsObjects(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!.GetElements("Casework")[0]);
+        var casework = desktop.Addin.Revit.Session.Document!.GetElements("Casework");
+        var siblings = casework.Where(element => element.Name == casework[0].Name).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, casework[0]);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 1, cancellationToken);
 
         // Act
         window.Click(window.Explorer.Tree.SelectedRows[0].Parent!);
+        await window.WaitForSetAsync(siblings.Length, cancellationToken);
 
         // Assert
-        await Assert.That(window.Inspector.CurrentStep).IsNull();
-        await Assert.That(window.FindVisible<EmptyState>().Select(state => state.Header)).IsEquivalentTo(new object?[] { "Select an object" });
+        await Assert.That(window.Inspector.Path.Single().Target.Name).IsEqualTo($"{casework[0].Name} ({siblings.Length})");
+        await Assert.That(Enumerable.Range(0, siblings.Length).Select(index => window.Comparison.Comparison.GetObject(index)!.Element!.ElementId)).IsEquivalentTo(siblings.Select(element => element.Id));
     }
 
     [Test]
@@ -397,18 +400,28 @@ internal sealed class WorkspaceViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var rows = await ExpandLevelsAsync(window, cancellationToken);
         window.Explorer.Tree.Toggle(window.FindRow("Levels"));
-        await RefreshTreeAsync(window, cancellationToken);
+        await RefreshLevelsAsync();
         var count = openObjects.Count;
 
         // Act
         for (var refresh = 0; refresh < 3; refresh++)
         {
-            await RefreshTreeAsync(window, cancellationToken);
+            await RefreshLevelsAsync();
         }
 
         // Assert
         await Assert.That(rows).All(row => row.IsLoaded);
         await Assert.That(openObjects.Count).IsEqualTo(count);
+
+        // The selected branch is open, and the refresh also reads its objects again
+        async Task RefreshLevelsAsync()
+        {
+            await window.WaitForSetAsync(rows.Length, cancellationToken);
+            var objectIds = window.Inspector.ObjectIds;
+            await RefreshTreeAsync(window, cancellationToken);
+            await window.WaitAsync(() => window.Inspector.ObjectIds != objectIds, cancellationToken);
+            await window.WaitForSetAsync(rows.Length, cancellationToken);
+        }
     }
 
     private static async Task RefreshTreeAsync(MainWindow window, CancellationToken cancellationToken)

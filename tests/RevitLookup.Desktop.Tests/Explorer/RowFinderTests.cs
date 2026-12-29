@@ -20,8 +20,9 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Model;
@@ -667,10 +668,10 @@ internal sealed class RowFinderTests
         SampleElement[] elements = [..desktop.Walls.Take(3)];
         var window = await desktop.RequestWindowAsync(cancellationToken, elements);
         await window.WaitForSelectionAsync(elements.Length, cancellationToken);
-        await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep { Rows: { Count: 3 } items } && items.OfType<ItemRow>().All(item => !item.IsUnread), cancellationToken);
-        var step = window.Inspector.CurrentStep!;
-        step.SelectedRow = step.Rows[1];
-        window.RowList.Focus();
+        window.Inspector.Comparison.Layout = ComparisonLayout.Table;
+        await window.WaitForSetAsync(elements.Length, cancellationToken);
+        window.Comparison.SelectedRow = window.Comparison.Rows[1];
+        window.ObjectTable.Focus();
         window.Press(PhysicalKey.Enter);
         await window.WaitForObjectAsync(cancellationToken);
         var rowsOfElement = window.Explorer.Tree.SelectedRows;
@@ -687,14 +688,14 @@ internal sealed class RowFinderTests
     }
 
     [Test]
-    public async Task Follow_ElementsWithoutDescriptions_MarksRowsTogetherWithList(CancellationToken cancellationToken)
+    public async Task Follow_ElementsWithoutDescriptions_MarksRowsTogetherWithSet(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var panels = desktop.Addin.Revit.Session.Document!.GetElements("Curtain Panels").Take(3 * ExplorerReader.PageSize).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForObjectAsync(cancellationToken);
-        var states = new List<(bool IsList, int SelectedRowCount)> { GetState() };
+        var states = new List<(bool IsSet, int SelectedRowCount)> { GetState() };
 
         // Act
         desktop.Addin.Selection.Select(panels);
@@ -710,7 +711,7 @@ internal sealed class RowFinderTests
 
         (bool, int) GetState()
         {
-            return (window.Inspector.CurrentStep is ItemsStep, window.Explorer.Tree.SelectedRows.Count);
+            return (window.Inspector.CurrentStep is ComparisonStep, window.Explorer.Tree.SelectedRows.Count);
         }
     }
 

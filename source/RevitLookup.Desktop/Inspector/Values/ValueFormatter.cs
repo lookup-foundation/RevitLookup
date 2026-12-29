@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Media;
+using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
@@ -31,6 +32,7 @@ namespace RevitLookup.Desktop.Inspector.Values;
 /// <remarks>The conversion depends only on the kind of a value and never on a type of the Revit API.</remarks>
 internal static class ValueFormatter
 {
+    private static readonly RelayCommand DisabledCommand = new(static () => { }, static () => false);
     private static readonly StateValue Pending = new(string.Empty);
     private static readonly StateValue Deferred = new("Not evaluated", "The call can change the model or take a long time. Revit rejects a change outside a transaction.");
     private static readonly StateValue ArgumentsRequired = new("Not evaluated", "The method requires the values of its parameters.");
@@ -56,6 +58,21 @@ internal static class ValueFormatter
             MemberState.Disabled => Disabled,
             MemberState.Failed when member.Exception is not null => new ErrorValue(TypeName.Shorten(member.Exception.Type), member.Exception.Message),
             _ => Unknown
+        };
+    }
+
+    /// <summary>
+    ///     Creates the text of a member for a place where the value isn't a link.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The text of the value, the type of the exception, or the state.</returns>
+    public static string FormatText(InspectedMember member, int? decimalDigitCount)
+    {
+        return Format(new MemberContent(member, DisabledCommand, decimalDigitCount)) switch
+        {
+            ErrorValue error => error.Type,
+            var value => value.Text
         };
     }
 

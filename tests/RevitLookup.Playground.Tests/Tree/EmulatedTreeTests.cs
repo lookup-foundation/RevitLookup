@@ -246,6 +246,65 @@ internal sealed class EmulatedTreeTests
     }
 
     [Test]
+    public async Task GetObjects_Category_ReturnsElementsOfEachType(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var groups = await connection.GetGroupsAsync(cancellationToken);
+        var walls = groups.Single(static row => row.Name == "Walls");
+        var types = await connection.GetChildrenAsync(walls, cancellationToken);
+        var firstWalls = await connection.GetChildrenAsync(types[0], cancellationToken);
+
+        // Act
+        var result = await connection.Client.Tree.GetObjectsAsync(new GetObjectsRequest { RowId = walls.RowId }, cancellationToken);
+        var firstWall = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [result.ObjectIds[0], firstWalls[0].ObjectId!] }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.ObjectIds.Distinct()).Count().IsEqualTo(412);
+            await Assert.That(result.Groups.Select(static group => group.RowId)).IsEquivalentTo(types.Select(static type => type.RowId), CollectionOrdering.Matching);
+            await Assert.That(result.Groups.Sum(static group => group.ObjectCount)).IsEqualTo(412);
+            await Assert.That(firstWall.Objects[0].Path).IsEqualTo(firstWall.Objects[1].Path);
+        }
+    }
+
+    [Test]
+    [Arguments("Schemas")]
+    [Arguments("Updaters")]
+    public async Task GetObjects_GroupOfRevit_ReturnsEachRow(string name, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var rows = await connection.GetChildrenAsync("Autodesk Revit 2027", cancellationToken);
+        var branch = rows.Single(row => row.Name == name);
+
+        // Act
+        var result = await connection.Client.Tree.GetObjectsAsync(new GetObjectsRequest { RowId = branch.RowId }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.ObjectIds).Count().IsEqualTo(branch.ChildCount);
+            await Assert.That(result.Groups).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task GetObjects_RowWithObject_IsNotFound(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var roots = await connection.Client.Tree.GetRootsAsync(new GetRootsRequest { Grouping = TreeGrouping.Category }, cancellationToken);
+
+        // Act
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Tree.GetObjectsAsync(new GetObjectsRequest { RowId = roots.Rows[0].RowId }, cancellationToken));
+
+        // Assert
+        await Assert.That(error).IsTypeOf<NotFoundError>();
+    }
+
+    [Test]
     [Arguments(TreeGrouping.Category, "875211", "Walls")]
     [Arguments(TreeGrouping.Level, "875211", "Walls")]
     [Arguments(TreeGrouping.Class, "875211", "Wall")]

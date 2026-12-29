@@ -15,6 +15,7 @@
 using System.Text.Json.Serialization;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings.General;
@@ -28,6 +29,7 @@ namespace RevitLookup.Desktop.Settings;
 /// </summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(BottomPanelSettings))]
+[JsonSerializable(typeof(ComparisonSettings))]
 [JsonSerializable(typeof(DetailsSettings))]
 [JsonSerializable(typeof(EventSettings))]
 [JsonSerializable(typeof(GeneralSettings))]

@@ -36,6 +36,7 @@
 
     <Application.Styles>
         <StyleInclude Source="avares://LookupFoundation.UI.Avalonia/Styles/Styles.axaml" />
+        <StyleInclude Source="avares://LookupFoundation.UI.Avalonia.Charts/Styles/Styles.axaml" />
         <StyleInclude Source="avares://LookupFoundation.UI.Avalonia.ColorPicker/Styles/Styles.axaml" />
         <StyleInclude Source="avares://LookupFoundation.UI.Avalonia.DataGrid/Styles/Styles.axaml" />
         <StyleInclude Source="avares://LookupFoundation.UI.Avalonia.TreeDataGrid/Styles/Styles.axaml" />

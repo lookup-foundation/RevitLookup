@@ -61,9 +61,9 @@ internal sealed partial class MemberKindFilter(MemberKind? kind, string name) : 
     /// </summary>
     /// <param name="member">The member.</param>
     /// <returns><see langword="true" /> if the member has the kind; otherwise, <see langword="false" />.</returns>
-    /// <remarks>The members of all kinds include only the pinned parameters, because the class of the object declares no parameter.</remarks>
-    public bool Contains(MemberRow member)
+    /// <remarks>If the filter has no kind, <see cref="DeclaredRow.IsInAllMembers" /> selects the members.</remarks>
+    public bool Contains(DeclaredRow member)
     {
-        return Kind is null ? member.IsPinned || !member.IsParameter : member.Key.Kind == Kind;
+        return Kind is null ? member.IsInAllMembers : member.Key.Kind == Kind;
     }
 }

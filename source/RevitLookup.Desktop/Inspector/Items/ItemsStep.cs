@@ -20,7 +20,7 @@ using RevitLookup.Desktop.Sessions;
 namespace RevitLookup.Desktop.Inspector.Items;
 
 /// <summary>
-///     Represents the items of a collection or several selected objects.
+///     Represents the items of a collection.
 /// </summary>
 /// <remarks>The list contains a row for each item, and Revit describes only the visible items. The search reads all of them.</remarks>
 internal sealed class ItemsStep : InspectorStep
@@ -28,17 +28,17 @@ internal sealed class ItemsStep : InspectorStep
     private readonly ItemList _items;
     private readonly ObjectReader _objectReader;
     private readonly RevitSession _session;
-    private readonly ItemsTarget _target;
+    private readonly CollectionTarget _target;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ItemsStep" /> class.
     /// </summary>
-    /// <param name="target">The collection or the selected objects.</param>
+    /// <param name="target">The collection.</param>
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the open documents.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
-    public ItemsStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
+    public ItemsStep(CollectionTarget target, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
     {
         _target = target;
         _objectReader = objectReader;
@@ -68,9 +68,6 @@ internal sealed class ItemsStep : InspectorStep
 
     /// <inheritdoc />
     protected override bool HasUnreadVisibleRows => _items.HasUnreadVisibleRows;
-
-    // The objects that a person selected don't have a common path
-    private bool HasPath => _target is CollectionTarget && Target.HasPath;
 
     /// <summary>
     ///     Formats a number of items.
@@ -140,21 +137,12 @@ internal sealed class ItemsStep : InspectorStep
     /// <inheritdoc />
     protected override async Task LoadAsync(CancellationToken cancellationToken)
     {
-        switch (_target)
+        await _items.LoadAsync(_target.ObjectId, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
+
+        if (!IsLoaded && _target.Element is not null && _target.CreateParameters(await _objectReader.GetParametersAsync(_target.ObjectId, cancellationToken)) is { } target)
         {
-            case CollectionTarget collection:
-                await _items.LoadAsync(collection.ObjectId, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
-
-                if (!IsLoaded && collection.Element is not null && collection.CreateParameters(await _objectReader.GetParametersAsync(collection.ObjectId, cancellationToken)) is { } target)
-                {
-                    ParametersFound?.Invoke(this, target);
-                    return;
-                }
-
-                break;
-            case SelectionTarget selection:
-                _items.Show(selection.SelectedIds);
-                break;
+            ParametersFound?.Invoke(this, target);
+            return;
         }
 
         CompleteLoading();
@@ -184,12 +172,12 @@ internal sealed class ItemsStep : InspectorStep
     private void Open(ItemRow item, bool isNewWindow)
     {
         SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = Target.Code?.CreateItem(item.Index, collection: null), HasPath = HasPath }, isNewWindow);
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = Target.Code?.CreateItem(item.Index, collection: null), HasPath = Target.HasPath }, isNewWindow);
     }
 
     private IReadOnlyList<CopiedObject> CreateCopiedItems()
     {
-        return ItemList.CreateCopiedObjects(GetSelectedRows<ItemRow>(), _session, DocumentId, HasPath, Target.Code, collection: null);
+        return ItemList.CreateCopiedObjects(GetSelectedRows<ItemRow>(), _session, DocumentId, Target.HasPath, Target.Code, collection: null);
     }
 
     private void UpdateStatus()

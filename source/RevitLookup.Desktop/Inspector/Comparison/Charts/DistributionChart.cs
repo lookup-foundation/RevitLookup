@@ -1,0 +1,95 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using LookupFoundation.UI.Avalonia.Controls;
+using ProCharts;
+using ProCharts.Avalonia;
+
+namespace RevitLookup.Desktop.Inspector.Comparison.Charts;
+
+/// <summary>
+///     Represents a <see cref="ProChartView" /> whose columns and bars open their objects.
+/// </summary>
+internal sealed partial class DistributionChart : Decorator
+{
+    private readonly ProChartView _chart = new() { IsItemClickEnabled = true };
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="DistributionChart" /> class.
+    /// </summary>
+    public DistributionChart()
+    {
+        Child = _chart;
+        _chart.ItemClicked += OnChartItemClicked;
+    }
+
+    /// <summary>
+    ///     Gets or sets the data of the chart.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial ChartContent? Content { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the height of the columns with their texts.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial double ColumnHeight { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == ContentProperty || change.Property == ColumnHeightProperty)
+        {
+            Update();
+        }
+    }
+
+    private void Update()
+    {
+        var previousModel = _chart.ChartModel;
+        _chart.Height = Content is { HasColumns: true } ? ColumnHeight : double.NaN;
+        _chart.StartText = Content?.StartText;
+        _chart.EndText = Content?.EndText;
+        _chart.ChartModel = Content is null ? null : CreateModel(Content);
+        previousModel?.Dispose();
+    }
+
+    private static ChartModel CreateModel(ChartContent content)
+    {
+        var source = new StreamingChartDataSource(content.Bars.Count, kind: content.HasColumns ? ChartSeriesKind.Column : ChartSeriesKind.Bar);
+        source.AppendRange([..content.Bars.Select((bar, index) => new ChartSample(index, bar.Value, bar.Name))]);
+
+        var model = new ChartModel { DataSource = source };
+        model.Legend.IsVisible = false;
+        model.CategoryAxis.IsVisible = !content.HasColumns || content.HasColumnNames;
+        model.ValueAxis.IsVisible = false;
+        model.ValueAxis.Maximum = content.Maximum;
+        model.ValueAxis.LabelFormatter = content.Format;
+
+        return model;
+    }
+
+    private void OnChartItemClicked(object? sender, ChartItemClickedEventArgs eventArgs)
+    {
+        if (Content is { } content && eventArgs.Hit.PointIndex < content.Bars.Count && content.Bars[eventArgs.Hit.PointIndex].Value > 0)
+        {
+            content.Bars[eventArgs.Hit.PointIndex].Open(eventArgs.KeyModifiers is KeyModifiers.Control);
+        }
+    }
+}

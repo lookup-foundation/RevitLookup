@@ -38,8 +38,8 @@ internal sealed partial class MembersStep : InspectorStep
 
     private static readonly MemberKindFilter ParameterFilter = new(MemberKind.Parameter, "Parameters");
 
-    private readonly HashSet<string> _collapsedGroups = [];
     private readonly SettingsFile<GeneralSettings> _generalSettings;
+    private readonly RowGroups _groups;
     private readonly ItemList _items;
     private readonly ILogger _logger;
     private readonly MemberReader _memberReader;
@@ -81,6 +81,7 @@ internal sealed partial class MembersStep : InspectorStep
         _pinnedMembers = pinnedMembers;
         _session = session;
         _generalSettings = generalSettings;
+        _groups = new RowGroups(this);
         _memberTimes = memberTimes;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -151,10 +152,8 @@ internal sealed partial class MembersStep : InspectorStep
     /// <inheritdoc />
     public override bool CanCancel => HasUnreadMembers || _items.HasUnreadRows;
 
-    /// <summary>
-    ///     Gets a value indicating whether the list shows a previous quantity until the next reading.
-    /// </summary>
-    public bool HasOutdatedQuantities => ListedMembers.Any(static member => member.HasOutdatedQuantity);
+    /// <inheritdoc />
+    public override bool HasOutdatedQuantities => ListedMembers.Any(static member => member.HasOutdatedQuantity);
 
     /// <inheritdoc />
     protected override string? DocumentId => InspectedObject?.Element?.DocumentId ?? base.DocumentId;
@@ -278,11 +277,8 @@ internal sealed partial class MembersStep : InspectorStep
         base.ShowAll();
     }
 
-    /// <summary>
-    ///     Reads the quantities again after a change of the units.
-    /// </summary>
-    /// <remarks>The previous quantities remain visible until the responses. A closed step reads its quantities before it opens again.</remarks>
-    public void ReadQuantities()
+    /// <inheritdoc />
+    public override void ReadQuantities()
     {
         // The active requests return the previous units
         _memberReader.Stop();
@@ -429,7 +425,7 @@ internal sealed partial class MembersStep : InspectorStep
             _options.Include(member);
         }
 
-        _collapsedGroups.Remove(CreateGroups([member]).Single().Name);
+        _groups.Expand(CreateGroups([member]).Single().Name);
 
         Arrange();
         ShowRow(member);
@@ -668,14 +664,14 @@ internal sealed partial class MembersStep : InspectorStep
     {
         var items = HasItemRows ? _items.Find(SearchText) : [];
 
-        return items.Count == 0 ? [] : CreateGroupRows(ItemsGroupName, items);
+        return items.Count == 0 ? [] : _groups.Create(ItemsGroupName, items);
     }
 
     private IEnumerable<InspectorRow> CreateRows(IReadOnlyList<MemberRow> members)
     {
         var foundMembers = SearchText.Length == 0 ? members : members.Where(IsFound).ToArray();
 
-        return CreateGroups(foundMembers).SelectMany(group => CreateGroupRows(group.Name, group.Members));
+        return CreateGroups(foundMembers).SelectMany(group => _groups.Create(group.Name, group.Members));
     }
 
     private void UpdatePins()
@@ -695,13 +691,6 @@ internal sealed partial class MembersStep : InspectorStep
         }
     }
 
-    private IEnumerable<InspectorRow> CreateGroupRows(string name, IReadOnlyList<InspectorRow> rows)
-    {
-        var isExpanded = SearchText.Length > 0 || !_collapsedGroups.Contains(name);
-
-        return [new GroupRow(name, rows.Count, isExpanded, ToggleGroup), .. isExpanded ? rows : []];
-    }
-
     private IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateGroups(IReadOnlyList<MemberRow> members)
     {
         return new MemberArrangement(_options, SelectedKind, _pinnedMembers.Current).CreateGroups(members);
@@ -715,16 +704,6 @@ internal sealed partial class MembersStep : InspectorStep
         {
             return text?.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase) is true;
         }
-    }
-
-    private void ToggleGroup(GroupRow group)
-    {
-        if (!_collapsedGroups.Remove(group.Name))
-        {
-            _collapsedGroups.Add(group.Name);
-        }
-
-        Arrange();
     }
 
     private void Release(string? objectId)

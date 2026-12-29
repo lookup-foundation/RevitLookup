@@ -16,7 +16,9 @@ using System.Globalization;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
 
 namespace RevitLookup.Desktop.Inspector;
@@ -155,7 +157,7 @@ internal sealed record CollectionTarget : ItemsTarget
 }
 
 /// <summary>
-///     Represents several objects that a person selected.
+///     Represents several objects that a person selected in the tree or by a value.
 /// </summary>
 internal sealed record SelectionTarget : ItemsTarget
 {
@@ -163,4 +165,19 @@ internal sealed record SelectionTarget : ItemsTarget
     ///     Gets the identifiers of the selected objects.
     /// </summary>
     public required IReadOnlyList<string> SelectedIds { get; init; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the objects are the part of the previous step that has one value.
+    /// </summary>
+    public bool IsFiltered { get; init; }
+
+    /// <summary>
+    ///     Gets the values that Revit returned for the previous step, or <see langword="null" /> if the step reads them.
+    /// </summary>
+    public ObjectComparison? Comparison { get; init; }
+
+    /// <summary>
+    ///     Gets the branches of the tree that contain the first objects, in the order of the objects.
+    /// </summary>
+    public IReadOnlyList<ObjectGroup> Groups { get; init; } = [];
 }

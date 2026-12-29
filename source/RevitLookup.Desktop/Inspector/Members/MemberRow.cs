@@ -24,7 +24,7 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// <summary>
 ///     Represents a member of an object with its value.
 /// </summary>
-internal sealed partial class MemberRow : InspectorRow
+internal sealed partial class MemberRow : DeclaredRow
 {
     private readonly MembersStep _step;
     private Task<string?>? _completeText;
@@ -35,28 +35,12 @@ internal sealed partial class MemberRow : InspectorRow
     /// </summary>
     /// <param name="step">The step with the object.</param>
     /// <param name="declaration">The member without a value.</param>
-    public MemberRow(MembersStep step, InspectedMember declaration)
+    public MemberRow(MembersStep step, InspectedMember declaration) : base(declaration)
     {
         _step = step;
-        Declaration = declaration;
-        Key = declaration.Key;
-        Name = declaration.DisplayName;
         Member = declaration;
         IsUnread = declaration.State is MemberState.Pending;
     }
-
-    /// <inheritdoc />
-    public override string Name { get; }
-
-    /// <summary>
-    ///     Gets the identifier of the member among the members of all types.
-    /// </summary>
-    public MemberKey Key { get; }
-
-    /// <summary>
-    ///     Gets the member without a value.
-    /// </summary>
-    public InspectedMember Declaration { get; }
 
     /// <summary>
     ///     Gets the member with its last value.
@@ -79,12 +63,6 @@ internal sealed partial class MemberRow : InspectorRow
     public string? RoundedPreviousText => PreviousText is { } previousText && Member.Value is { } value ? NumberText.RoundPrevious(value, previousText, _step.DecimalDigitCount) : PreviousText;
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the member is first in the list of each object.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool IsPinned { get; set; }
-
-    /// <summary>
     ///     Gets the member and the command that opens its value.
     /// </summary>
     public MemberContent Content => new(Member, OpenCommand, _step.DecimalDigitCount);
@@ -99,10 +77,9 @@ internal sealed partial class MemberRow : InspectorRow
     /// </summary>
     public bool CanOpen => Member.Value is ObjectValue or ImageValue or CollectionValue { ItemCount: > 0 } || HasValueWithPath;
 
-    /// <summary>
-    ///     Gets a value indicating whether the member is a parameter of the element, which opens as an object with its own members.
-    /// </summary>
-    public bool IsParameter => Declaration.Kind is MemberKind.Parameter;
+    /// <inheritdoc />
+    /// <remarks>The property <c>Parameters</c> of an element opens its parameters. The list contains only the pinned ones.</remarks>
+    public override bool IsInAllMembers => IsPinned || !IsParameter;
 
     /// <summary>
     ///     Gets a value indicating whether the member waits for a person.
@@ -113,16 +90,6 @@ internal sealed partial class MemberRow : InspectorRow
     ///     Gets a value indicating whether Revit can evaluate the member without arguments.
     /// </summary>
     public bool CanRepeat => Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
-
-    /// <summary>
-    ///     Gets the declaration in the notation of C#.
-    /// </summary>
-    public string Signature => Declaration.Signature;
-
-    /// <summary>
-    ///     Gets the path from the object to the member.
-    /// </summary>
-    public string Path => Declaration.Path;
 
     /// <summary>
     ///     Gets a value indicating whether the value is an object that has no identifier and opens by its path.
@@ -311,8 +278,8 @@ internal sealed partial class MemberRow : InspectorRow
         _step.Open(this, isNewWindow: false);
     }
 
-    [RelayCommand]
-    private void TogglePin()
+    /// <inheritdoc />
+    protected override void TogglePin()
     {
         _step.TogglePin(this);
     }

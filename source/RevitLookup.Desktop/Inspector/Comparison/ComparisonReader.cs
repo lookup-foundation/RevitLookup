@@ -1,0 +1,205 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
+using StreamJsonRpc;
+
+namespace RevitLookup.Desktop.Inspector.Comparison;
+
+/// <summary>
+///     Reads the descriptions and the values of the objects of a set.
+/// </summary>
+/// <param name="objectReader">The reader of the objects.</param>
+/// <param name="timeProvider">The clock of the requests.</param>
+internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider timeProvider) : RowReader<ItemRow>
+{
+    private int _portionSize = 1;
+
+    /// <summary>
+    ///     Gets or sets the comparison that receives the values.
+    /// </summary>
+    public required ObjectComparison Comparison { get; set; }
+
+    /// <summary>
+    ///     Orders objects by their distance in the set.
+    /// </summary>
+    /// <param name="rows">The objects in the order of the set.</param>
+    /// <returns>The same objects. The first of them represent the whole set, because their distances are almost equal.</returns>
+    /// <remarks>
+    ///     The objects of one type often follow each other, and the first shares would describe only this type.
+    ///     The <see href="https://en.wikipedia.org/wiki/Low-discrepancy_sequence#Additive_recurrence">additive recurrence</see> with the golden ratio distributes the objects.
+    /// </remarks>
+    public static IEnumerable<ItemRow> Spread(IReadOnlyList<ItemRow> rows)
+    {
+        var step = Math.Max((int)(rows.Count * (double.Sqrt(5) - 1) / 2), 1);
+        while (GetGreatestCommonDivisor(step, rows.Count) > 1)
+        {
+            step++;
+        }
+
+        for (long position = 0; position < rows.Count; position++)
+        {
+            yield return rows[(int)(position * step % rows.Count)];
+        }
+    }
+
+    /// <summary>
+    ///     Reads the rows that have no values.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous reading.</returns>
+    public async Task ReadUnreadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    {
+        var unreadRows = rows.Where(row => row.IsUnread).ToArray();
+
+        while (unreadRows.Length > 0)
+        {
+            await ReadAsync(SelectNextRows(unreadRows), cancellationToken);
+            unreadRows = [..unreadRows.Where(row => row.IsUnread)];
+        }
+    }
+
+    /// <summary>
+    ///     Reads the descriptions of objects without their values.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="includesUnread"><see langword="true" /> to read each object; <see langword="false" /> to use the objects that Revit already returned.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the objects without the deleted ones.
+    /// </returns>
+    public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<ItemRow> rows, bool includesUnread, CancellationToken cancellationToken)
+    {
+        // The reading of the values continues independently, and it requires the state of the rows
+        var unreadRows = includesUnread ? rows.Where(row => row.Item is null).Select(row => new ItemRow(row.Index, row.ObjectId, content: null, static (_, _) => { })).ToArray() : [];
+        await new ItemReader(objectReader, timeProvider).ReadUnreadAsync(unreadRows, cancellationToken);
+        var descriptions = unreadRows.Where(row => row.Item is not null).ToDictionary(row => row.Index, row => row.Item!);
+
+        return [..rows.Select(row => row.Item ?? descriptions.GetValueOrDefault(row.Index)).OfType<InspectedObject>()];
+    }
+
+    /// <inheritdoc />
+    protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    {
+        var startTimestamp = timeProvider.GetTimestamp();
+        await ReadExistingAsync(rows, cancellationToken);
+
+        // The response contains only the objects that fit into the time limit, and the names of the other ones are useless
+        var readCount = rows.Count(row => !row.IsUnread);
+        _portionSize = readCount < rows.Count || timeProvider.GetElapsedTime(startTimestamp) > ObjectReader.PortionTime ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _portionSize);
+    }
+
+    /// <inheritdoc />
+    protected override IEnumerable<ItemRow[]> SplitVisibleRows(ItemRow[] rows, IEnumerable<ItemRow> queue)
+    {
+        return rows.Length > 0 ? [rows] : [];
+    }
+
+    /// <inheritdoc />
+    protected override ItemRow[] SelectNextRows(IEnumerable<ItemRow> rows)
+    {
+        return rows.Take(_portionSize).ToArray();
+    }
+
+    // Revit rejects the whole request if one object is deleted
+    private async Task ReadExistingAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ReadValuesAsync(rows, cancellationToken);
+        }
+        catch (RemoteRpcException exception) when (exception.DeserializedErrorData is ObjectDeletedError or NotFoundError)
+        {
+            if (rows.Count == 1)
+            {
+                rows[0].ShowDeleted();
+                return;
+            }
+
+            var middle = rows.Count / 2;
+            await ReadExistingAsync(rows.Take(middle).ToArray(), cancellationToken);
+            await ReadExistingAsync(rows.Skip(middle).ToArray(), cancellationToken);
+        }
+    }
+
+    private async Task ReadValuesAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    {
+        var comparison = Comparison;
+        var objectIds = rows.Select(row => row.ObjectId).ToArray();
+        var inspectedObjects = await objectReader.DescribeAsync(objectIds, cancellationToken);
+        var results = await objectReader.CompareAsync(objectIds, cancellationToken);
+
+        for (var position = 0; position < rows.Count && comparison == Comparison; position++)
+        {
+            var members = results[position].Members;
+            var hasUnreadMembers = members.Any(member => member.State is MemberState.Pending);
+
+            // The next request reads an object without values together with the following ones
+            if (hasUnreadMembers && position > 0 && members.All(member => member.State is not (MemberState.Evaluated or MemberState.Failed)))
+            {
+                continue;
+            }
+
+            var completeMembers = hasUnreadMembers ? await CompleteAsync(objectIds[position], members, cancellationToken) : members;
+
+            // The units or the model changed after the request
+            if (comparison == Comparison)
+            {
+                Show(rows[position], inspectedObjects[position], completeMembers);
+            }
+        }
+    }
+
+    private async Task<IReadOnlyList<InspectedMember>> CompleteAsync(string objectId, IReadOnlyList<InspectedMember> members, CancellationToken cancellationToken)
+    {
+        var completeMembers = members.ToArray();
+
+        while (true)
+        {
+            var positions = Enumerable.Range(0, completeMembers.Length).Where(position => completeMembers[position].State is MemberState.Pending).ToArray();
+            if (positions.Length == 0)
+            {
+                return completeMembers;
+            }
+
+            var portion = await objectReader.CompareAsync(objectId, positions.Select(position => completeMembers[position].Path).ToArray(), cancellationToken);
+            foreach (var (position, member) in positions.Zip(portion))
+            {
+                completeMembers[position] = member;
+            }
+        }
+    }
+
+    private void Show(ItemRow row, InspectedObject inspectedObject, IReadOnlyList<InspectedMember> members)
+    {
+        Comparison.Add(row.Index, inspectedObject, members);
+        row.Show(inspectedObject);
+    }
+
+    private static int GetGreatestCommonDivisor(int first, int second)
+    {
+        while (second != 0)
+        {
+            (first, second) = (second, first % second);
+        }
+
+        return first;
+    }
+}

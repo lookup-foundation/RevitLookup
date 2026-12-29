@@ -458,7 +458,7 @@ To measure the speed of the contracts:
 dotnet run --project tests/RevitLookup.Contracts.Benchmarks -c Release -- --filter "*"
 ```
 
-To measure the time to draw a mesh and to update the profiler in the window:
+To measure the time to draw a mesh, to update the profiler, and to compare 300,000 objects in the window:
 
 ```shell
 dotnet run --project tests/RevitLookup.Desktop.Benchmarks -c Release -- --filter "*"

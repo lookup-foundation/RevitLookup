@@ -1,0 +1,188 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Desktop.Inspector.Members;
+
+namespace RevitLookup.Desktop.Inspector.Comparison.Shares;
+
+/// <summary>
+///     Contains the values of one member of several objects.
+/// </summary>
+/// <remarks>Equal values occupy the memory only once.</remarks>
+internal sealed class ComparedMember
+{
+    private readonly int _maxObjectCount;
+    private readonly Dictionary<ValueKey, int> _shareIndexes = [];
+    private readonly List<ValueShare> _shares = [];
+    private int _lastObjectIndex = -1;
+
+    /// <summary>
+    ///     The index of the value of each object, or <see langword="null" /> while all objects have the same value.
+    /// </summary>
+    private int[]? _objectShares;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="ComparedMember" /> class.
+    /// </summary>
+    /// <param name="declaration">The member without a value.</param>
+    /// <param name="maxObjectCount">The number of the objects in the set.</param>
+    public ComparedMember(InspectedMember declaration, int maxObjectCount)
+    {
+        _maxObjectCount = maxObjectCount;
+        Declaration = declaration;
+        Key = CreateKey(declaration);
+    }
+
+    /// <summary>
+    ///     Gets the member without a value.
+    /// </summary>
+    public InspectedMember Declaration { get; }
+
+    /// <summary>
+    ///     Gets the identifier of the member among the members of the set.
+    /// </summary>
+    public MemberKey Key { get; }
+
+    /// <summary>
+    ///     Gets the number of the objects with the member.
+    /// </summary>
+    public int ObjectCount { get; private set; }
+
+    /// <summary>
+    ///     Gets the different values in the order in which Revit returned them.
+    /// </summary>
+    public IReadOnlyList<ValueShare> Shares => _shares;
+
+    /// <summary>
+    ///     Gets a value indicating whether the objects have different values.
+    /// </summary>
+    public bool IsDifferent => _shares.Count > 1;
+
+    /// <summary>
+    ///     Creates the identifier of a member among the members of a set.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>The identifier. Elements of different classes have the same parameter, therefore the identifier of a parameter has no class.</returns>
+    public static MemberKey CreateKey(InspectedMember member)
+    {
+        return member.Kind is MemberKind.Parameter ? member.Key with { DeclaringType = string.Empty } : member.Key;
+    }
+
+    /// <summary>
+    ///     Determines whether a member of the next object has the same identifier.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns><see langword="true" /> if the member certainly has the same identifier; <see langword="false" /> if only <see cref="CreateKey" /> determines it.</returns>
+    /// <remarks>The members of the objects of one class have the same order, and the comparison of the names creates no text.</remarks>
+    public bool IsSame(InspectedMember member)
+    {
+        return member.Kind == Declaration.Kind
+               && member.Parameters is null or { Count: 0 }
+               && Declaration.Parameters is null or { Count: 0 }
+               && member.Name == Declaration.Name
+               && member.BuiltInParameter == Declaration.BuiltInParameter
+               && member.Guid == Declaration.Guid
+               && (member.Kind is MemberKind.Parameter || member.DeclaringType == Declaration.DeclaringType);
+    }
+
+    /// <summary>
+    ///     Adds the value of an object.
+    /// </summary>
+    /// <param name="objectIndex">The index of the object in the set.</param>
+    /// <param name="member">The member with its value, its exception, or its state.</param>
+    /// <remarks>If an object has several members with one name, the first of them has the value.</remarks>
+    public void Add(int objectIndex, InspectedMember member)
+    {
+        if (_lastObjectIndex == objectIndex)
+        {
+            return;
+        }
+
+        var key = ValueKey.Create(member);
+        if (!_shareIndexes.TryGetValue(key, out var shareIndex))
+        {
+            // Each response contains other instances of the same names
+            shareIndex = AddShare(key, new ValueShare(Declaration with { State = member.State, Value = member.Value, Exception = member.Exception }));
+        }
+
+        Add(objectIndex, shareIndex);
+    }
+
+    /// <summary>
+    ///     Finds the value of an object.
+    /// </summary>
+    /// <param name="objectIndex">The index of an object that has the member.</param>
+    /// <returns>The index of the value in <see cref="Shares" />.</returns>
+    public int GetShareIndex(int objectIndex)
+    {
+        return _objectShares?[objectIndex] ?? 0;
+    }
+
+    /// <summary>
+    ///     Creates the values of a part of the objects.
+    /// </summary>
+    /// <param name="objectIndexes">The indexes of the objects. The position in the list is the index of the object in the part.</param>
+    /// <returns>A <see cref="ComparedMember" /> with the values of these objects.</returns>
+    public ComparedMember CreateSubset(IReadOnlyList<int> objectIndexes)
+    {
+        var subset = new ComparedMember(Declaration, objectIndexes.Count);
+        if (_objectShares is not { } objectShares)
+        {
+            subset.AddShare(_shareIndexes.Keys.Single(), new ValueShare(_shares[0].Member));
+            subset._shares[0].Add(objectIndexes.Count);
+            subset.ObjectCount = objectIndexes.Count;
+
+            return subset;
+        }
+
+        var keys = new ValueKey[_shares.Count];
+        foreach (var (key, shareIndex) in _shareIndexes)
+        {
+            keys[shareIndex] = key;
+        }
+
+        var subsetShares = new int?[_shares.Count];
+        for (var position = 0; position < objectIndexes.Count; position++)
+        {
+            var shareIndex = objectShares[objectIndexes[position]];
+            subset.Add(position, subsetShares[shareIndex] ??= subset.AddShare(keys[shareIndex], new ValueShare(_shares[shareIndex].Member)));
+        }
+
+        return subset;
+    }
+
+    private int AddShare(ValueKey key, ValueShare share)
+    {
+        var shareIndex = _shares.Count;
+        _shares.Add(share);
+        _shareIndexes.Add(key, shareIndex);
+
+        // The array contains zeros, and the objects before this one have the first value
+        if (shareIndex == 1)
+        {
+            _objectShares = new int[_maxObjectCount];
+        }
+
+        return shareIndex;
+    }
+
+    private void Add(int objectIndex, int shareIndex)
+    {
+        _shares[shareIndex].Add(1);
+        _objectShares?[objectIndex] = shareIndex;
+        _lastObjectIndex = objectIndex;
+        ObjectCount++;
+    }
+}

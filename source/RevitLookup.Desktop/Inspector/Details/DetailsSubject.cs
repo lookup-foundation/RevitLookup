@@ -16,6 +16,8 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Comparison.Shares;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -38,7 +40,7 @@ internal closed record DetailsSubject
         MemberSubject member => member.ValueId is not null || member.ConvertibleNumber is not null || member.HasCutText,
         ObjectSubject item => item.IsListItem || item.Object.PreviewKind is not (null or PreviewKind.UnknownFutureValue),
         CollectionSubject => true,
-        SelectionSubject => false
+        SetSubject or ComparedMemberSubject => false
     };
 }
 
@@ -106,7 +108,14 @@ internal sealed record ObjectSubject : DetailsSubject
 internal sealed record CollectionSubject(InspectorTarget Target) : DetailsSubject;
 
 /// <summary>
-///     Represents several objects that a person selected.
+///     Represents a set of objects with their values.
 /// </summary>
-/// <param name="Target">The objects.</param>
-internal sealed record SelectionSubject(SelectionTarget Target) : DetailsSubject;
+/// <param name="Overview">The description of the set.</param>
+internal sealed record SetSubject(SetOverview Overview) : DetailsSubject;
+
+/// <summary>
+///     Represents a member of a set.
+/// </summary>
+/// <param name="Row">The member.</param>
+/// <param name="Distribution">The values of the objects. A reading replaces them.</param>
+internal sealed record ComparedMemberSubject(ComparedRow Row, Distribution Distribution) : DetailsSubject;

@@ -25,6 +25,8 @@ using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Comparison.Shares;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
@@ -346,9 +348,18 @@ internal sealed partial class RowListView : UserControl
 
     private void OnButtonClick(object? sender, RoutedEventArgs eventArgs)
     {
-        if (_isNewWindowClick && eventArgs.Source is Button { Command: not null } button && (button.DataContext is LinkValue || button.DataContext is ItemRow))
+        if (_isNewWindowClick && eventArgs.Source is Button { Command: not null } button)
         {
-            eventArgs.Handled = OpenInNewWindow(FindRow(button));
+            switch (button.DataContext)
+            {
+                case LinkValue or ItemRow:
+                    eventArgs.Handled = OpenInNewWindow(FindRow(button));
+                    break;
+                case ShareSegment share when FindRow(button) is ComparedRow member:
+                    member.FilterInNewWindow(share.Values);
+                    eventArgs.Handled = true;
+                    break;
+            }
         }
 
         _isNewWindowClick = false;
@@ -457,6 +468,9 @@ internal sealed partial class RowListView : UserControl
             case MemberRow { IsParameter: true } parameter:
                 parameter.OpenParameter(isNewWindow: false);
                 return true;
+            case ComparedRow { CanOpen: true } member:
+                member.OpenCommand.Execute(null);
+                return true;
             case ItemRow { CanOpen: true } item:
                 item.OpenCommand.Execute(null);
                 return true;
@@ -474,6 +488,9 @@ internal sealed partial class RowListView : UserControl
                 return true;
             case MemberRow { IsParameter: true } parameter:
                 parameter.OpenParameter(isNewWindow: true);
+                return true;
+            case ComparedRow { CanOpen: true } member:
+                member.OpenInNewWindow();
                 return true;
             case ItemRow { CanOpen: true } item:
                 item.OpenInNewWindow();

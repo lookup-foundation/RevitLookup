@@ -180,6 +180,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public abstract bool CanCancel { get; }
 
     /// <summary>
+    ///     Gets a value indicating whether the step shows quantities in the previous units until the next reading.
+    /// </summary>
+    public virtual bool HasOutdatedQuantities => false;
+
+    /// <summary>
     ///     Gets the identifier of the document with the content, or <see langword="null" /> if the content belongs to the application.
     /// </summary>
     protected virtual string? DocumentId => Target.DocumentId;
@@ -306,6 +311,14 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Reads the quantities again after a change of the units.
+    /// </summary>
+    /// <remarks>The previous quantities remain visible until the responses. A closed step reads its quantities before it opens again.</remarks>
+    public virtual void ReadQuantities()
+    {
+    }
+
+    /// <summary>
     ///     Reads the rows that became visible.
     /// </summary>
     /// <param name="range">The indexes of the rows.</param>
@@ -340,10 +353,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <param name="isNewWindow"><see langword="true" /> to open the value in a new window; otherwise, <see langword="false" />.</param>
     public void OpenTarget(InspectorTarget target, bool isNewWindow)
     {
-        if (State is not StepState.Replaced)
-        {
-            TargetOpened?.Invoke(this, new TargetOpenedEventArgs(target with { DocumentId = target.DocumentId ?? DocumentId }, isNewWindow));
-        }
+        OpenTargets([target], isNewWindow);
     }
 
     /// <summary>
@@ -441,6 +451,19 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Marks the content of the rows as unread.
     /// </summary>
     protected abstract void MarkUnread();
+
+    /// <summary>
+    ///     Opens the value of an object together with the object.
+    /// </summary>
+    /// <param name="targets">The next steps of the breadcrumbs.</param>
+    /// <param name="isNewWindow"><see langword="true" /> to open the value in a new window; otherwise, <see langword="false" />.</param>
+    protected void OpenTargets(IReadOnlyList<InspectorTarget> targets, bool isNewWindow)
+    {
+        if (State is not StepState.Replaced)
+        {
+            TargetOpened?.Invoke(this, new TargetOpenedEventArgs([..targets.Select(target => target with { DocumentId = target.DocumentId ?? DocumentId })], isNewWindow));
+        }
+    }
 
     /// <summary>
     ///     Selects a row and scrolls the list to it.
