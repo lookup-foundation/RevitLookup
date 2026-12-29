@@ -16,19 +16,16 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using Avalonia.Platform;
-using LiveMarkdown.Avalonia;
 
 namespace RevitLookup.Desktop.Tests.About.Releases;
 
 /// <summary>
 ///     Represents a local server with one picture.
 /// </summary>
-/// <remarks>The window loads pictures from the network until the disposal.</remarks>
 internal sealed class PictureServer : IDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, port: 0);
     private readonly MemoryStream _picture = new();
-    private readonly TimeSpan? _requestTimeout = HttpAsyncImageLoaderHandler.Shared.RequestTimeout;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="PictureServer" /> class.
@@ -40,7 +37,6 @@ internal sealed class PictureServer : IDisposable
 
         _listener.Start();
         Address = $"http://{_listener.LocalEndpoint}/picture.png";
-        HttpAsyncImageLoaderHandler.Shared.RequestTimeout = null;
         _ = Task.Run(AcceptAsync);
     }
 
@@ -52,7 +48,6 @@ internal sealed class PictureServer : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        HttpAsyncImageLoaderHandler.Shared.RequestTimeout = _requestTimeout;
         _listener.Dispose();
     }
 

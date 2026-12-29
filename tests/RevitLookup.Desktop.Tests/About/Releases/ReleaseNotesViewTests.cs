@@ -13,12 +13,17 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
-using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using LiveMarkdown.Avalonia;
+using ProMarkdown.Controls;
+using ProMarkdown.Services;
 using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Playground.Revit.Updates;
 using TUnit.Assertions.Enums;
@@ -30,28 +35,23 @@ namespace RevitLookup.Desktop.Tests.About.Releases;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class ReleaseNotesViewTests
 {
-    private static readonly Uri StylesAddress = new("avares://RevitLookup.Desktop/About/Releases/ReleaseNotesStyles.axaml");
-
     [Test]
-    public async Task Text_EmulatedNotes_ShowsEachElement(CancellationToken cancellationToken)
+    public async Task Notes_EmulatedNotes_ShowsEachElement(CancellationToken cancellationToken)
     {
         // Act
-        using var notes = await OpenNotes.ShowAsync(EmulatedNotes.Create("1.1.0"), cancellationToken);
-        await WaitAsync(() => Find<MarkdownImage>(notes.View).All(static image => image.LoadState is AsyncImageLoadState.Loaded or AsyncImageLoadState.Failed), cancellationToken);
+        using var notes = new OpenNotes(EmulatedNotes.Create("1.1.0"));
+        await notes.WaitAsync(() => !notes.Text.IsRendering, cancellationToken);
 
         // Assert
+        var texts = notes.ReadTexts();
         using (Assert.Multiple())
         {
-            await Assert.That(Find<MarkdownHeading>(notes.View).Select(static heading => heading.Level)).IsEquivalentTo([1, 2, 3, 4, 5, 6], CollectionOrdering.Matching);
-            await Assert.That(Find<MarkdownListMarker>(notes.View).Max(static marker => marker.Level)).IsEqualTo(2);
-            await Assert.That(Find<MarkdownListMarker>(notes.View).Count(static marker => marker.IsOrdered)).IsEqualTo(5);
-            await Assert.That(Find<CheckBox>(notes.View).Select(static checkBox => checkBox.IsChecked)).IsEquivalentTo(new bool?[] { true, false }, CollectionOrdering.Matching);
-            await Assert.That(Find<MarkdownTableCell>(notes.View)).Count().IsEqualTo(12);
-            await Assert.That(Find<MarkdownQuote>(notes.View)).Count().IsEqualTo(2);
-            await Assert.That(Find<MarkdownAlert>(notes.View).SelectMany(Find<TextBlock>).First().Text).IsEqualTo("Warning");
-            await Assert.That(Find<CodeBlock>(notes.View).Select(static block => $"{block.Language}")).IsEquivalentTo(["csharp"]);
-            await Assert.That(Find<MarkdownImage>(notes.View).Select(static image => image.LoadState)).IsEquivalentTo([AsyncImageLoadState.Loaded, AsyncImageLoadState.Failed, AsyncImageLoadState.Loaded], CollectionOrdering.Matching).Because("the tests have no network");
-            await Assert.That(Find<MarkdownThematicBreak>(notes.View)).HasSingleItem();
+            await Assert.That(notes.Find<TextBlock>().Where(static text => text.FontWeight is FontWeight.SemiBold && text.FontSize > 13).Select(static text => text.FontSize)).IsEquivalentTo([22.0, 20, 18, 16, 15, 14], CollectionOrdering.Matching);
+            await Assert.That(texts.Count(static text => text.TrimStart().StartsWith('•'))).IsEqualTo(7);
+            await Assert.That(notes.Find<CheckBox>().Select(static checkBox => checkBox.IsChecked)).IsEquivalentTo(new bool?[] { true, false }, CollectionOrdering.Matching);
+            await Assert.That(texts).Contains("Warning").And.Contains("C#");
+            await Assert.That(notes.Find<Image>()).Count().IsEqualTo(2).Because("the tests have no network for the third picture");
+            await Assert.That(texts.Where(static text => text.Contains('<', StringComparison.Ordinal))).IsEmpty();
         }
     }
 
@@ -60,13 +60,29 @@ internal sealed class ReleaseNotesViewTests
     [Arguments("First<br/>Second")]
     [Arguments("First</br>Second")]
     [Arguments("First\nSecond")]
-    public async Task Text_LineBreak_HasTwoLines(string text, CancellationToken cancellationToken)
+    [Arguments("| First<br>Second |\n|---|")]
+    public async Task Notes_LineBreak_HasTwoLines(string text)
     {
         // Act
-        using var notes = await OpenNotes.ShowAsync(text, cancellationToken);
+        using var notes = new OpenNotes(text);
 
         // Assert
-        await Assert.That(Find<MarkdownTextBlock>(notes.View).Single().TextLayout.TextLines).Count().IsEqualTo(2);
+        var lines = notes.Find<SelectableTextBlock>().Where(static line => line.Inlines is { Count: > 0 }).ToArray();
+        await Assert.That(lines.Select(OpenNotes.ReadText)).IsEquivalentTo(["First", "Second"], CollectionOrdering.Matching);
+        await Assert.That(notes.GetPlace(lines[1]).Top).IsGreaterThan(notes.GetPlace(lines[0]).Top);
+    }
+
+    [Test]
+    [Arguments("First<br>Second")]
+    [Arguments("<img src=\"https://example.com/picture.png\">")]
+    [Arguments("https://github.com/lookup-foundation/RevitLookup/issues/12")]
+    public async Task Notes_Code_PreservesText(string code)
+    {
+        // Act
+        using var notes = new OpenNotes($"`{code}`\n\n```\n{code}\n```");
+
+        // Assert
+        await Assert.That(notes.ReadTexts().Count(text => text == code)).IsEqualTo(2);
     }
 
     [Test]
@@ -74,78 +90,79 @@ internal sealed class ReleaseNotesViewTests
     [Arguments("https://github.com/lookup-foundation/RevitLookup/pull/12", "#12")]
     [Arguments("[Name](https://github.com/lookup-foundation/RevitLookup/issues/12)", "Name")]
     [Arguments("https://github.com/lookup-foundation/RevitLookup", "https://github.com/lookup-foundation/RevitLookup")]
-    public async Task Text_Link_HasTextOfGitHub(string text, string expectedText, CancellationToken cancellationToken)
+    public async Task Notes_Link_HasTextOfGitHub(string text, string expectedText)
     {
+        // Arrange
+        using var notes = new OpenNotes(text);
+
         // Act
-        using var notes = await OpenNotes.ShowAsync(text, cancellationToken);
-        notes.View.SelectAll();
-        notes.View.Copy();
-        Dispatcher.UIThread.RunJobs();
+        await notes.CopyAsync();
+        var place = notes.GetPlace(notes.Find<SelectableTextBlock>().Last());
+        notes.Window.MouseMove(new Point(place.Left + 4, place.Center.Y));
 
         // Assert
         await Assert.That(await notes.Window.Clipboard!.TryGetTextAsync()).IsEqualTo(expectedText);
+        await Assert.That($"{notes.Text.Cursor}").IsEqualTo(nameof(StandardCursorType.Hand)).Because("the control opens the link under the pointer");
     }
 
     [Test]
     [Arguments("![Picture]({0})")]
     [Arguments("<img width=\"96\" alt=\"Picture\" src=\"{0}\" />")]
-    public async Task Text_PictureFromNetwork_ShowsIt(string format, CancellationToken cancellationToken)
+    [Arguments("- Text<br/>\n  <img width=\"96\" alt=\"Picture\" src=\"{0}\" />")]
+    public async Task Notes_PictureFromNetwork_ShowsIt(string format, CancellationToken cancellationToken)
     {
         // Arrange
         using var server = new PictureServer();
 
         // Act
-        using var notes = await OpenNotes.ShowAsync(string.Format(CultureInfo.InvariantCulture, format, server.Address), cancellationToken);
-        await WaitAsync(() => Find<MarkdownImage>(notes.View).Single().LoadState is AsyncImageLoadState.Loaded, cancellationToken);
-        Dispatcher.UIThread.RunJobs();
+        using var notes = new OpenNotes(string.Format(CultureInfo.InvariantCulture, format, server.Address), MarkdownImageOptions.Default);
+        await notes.WaitAsync(() => notes.Find<Image>().Any(), cancellationToken);
 
         // Assert
-        await Assert.That(Find<Image>(notes.View).Single().Bounds.Width).IsGreaterThan(0);
+        await Assert.That(notes.Find<Image>().Single().Bounds.Width).IsGreaterThan(0);
+        await Assert.That(notes.ReadTexts()).Contains("Picture");
     }
 
     [Test]
     [Arguments("![Description of the picture](https://example.com/picture.png)")]
     [Arguments("<img width=\"96\" alt=\"Description of the picture\" src=\"https://example.com/picture.png\" />")]
     [Arguments("<img src=\"https://example.com/picture.png\" alt=\"Description of the picture\">")]
-    public async Task Text_UnavailablePicture_ShowsItsDescription(string text, CancellationToken cancellationToken)
+    public async Task Notes_UnavailablePicture_ShowsDescriptionAndAddress(string text, CancellationToken cancellationToken)
     {
         // Act
-        using var notes = await OpenNotes.ShowAsync(text, cancellationToken);
-        await WaitAsync(() => Find<MarkdownImage>(notes.View).Single().LoadState is AsyncImageLoadState.Failed, cancellationToken);
-        Dispatcher.UIThread.RunJobs();
+        using var notes = new OpenNotes(text);
+        await notes.WaitAsync(() => !notes.Text.IsRendering, cancellationToken);
 
         // Assert
-        await Assert.That(Find<MarkdownImage>(notes.View).SelectMany(Find<TextBlock>).Select(static textBlock => $"{textBlock.Text}")).IsEquivalentTo(["Description of the picture"]);
+        await Assert.That(notes.ReadTexts()).Contains("Description of the picture").And.Contains("https://example.com/picture.png");
+        await Assert.That(notes.Find<Image>()).IsEmpty();
     }
 
     [Test]
-    public async Task Copy_SelectedNotes_PutsTextOnClipboard(CancellationToken cancellationToken)
+    public async Task Notes_Heading_HasFontOfWindow()
     {
-        // Arrange
-        using var notes = await OpenNotes.ShowAsync("**First** paragraph\n\nSecond paragraph", cancellationToken);
-
         // Act
-        notes.View.SelectAll();
-        notes.View.Copy();
-        Dispatcher.UIThread.RunJobs();
+        using var notes = new OpenNotes("# Heading\n\nText");
 
         // Assert
-        var text = await notes.Window.Clipboard!.TryGetTextAsync();
-        await Assert.That(text).Contains("First paragraph").And.Contains("Second paragraph");
+        var fonts = notes.Find<SelectableTextBlock>().Select(static text => text.FontFamily).ToArray();
+        await Assert.That(fonts).Count().IsEqualTo(2);
+        await Assert.That(fonts.Distinct()).IsEquivalentTo([notes.Window.FontFamily]);
     }
 
-    private static async Task WaitAsync(Func<bool> condition, CancellationToken cancellationToken)
+    [Test]
+    public async Task Copy_SelectedNotes_PutsTextOnClipboard()
     {
-        while (!condition())
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
-            Dispatcher.UIThread.RunJobs();
-        }
-    }
+        // Arrange
+        using var notes = new OpenNotes("**First** paragraph\n\nSecond paragraph");
+        var canCopyWithoutSelection = notes.Text.CopySelectionCommand.CanExecute(parameter: null);
 
-    private static IEnumerable<TControl> Find<TControl>(Control control) where TControl : Control
-    {
-        return control.GetVisualDescendants().OfType<TControl>();
+        // Act
+        await notes.CopyAsync();
+
+        // Assert
+        await Assert.That(canCopyWithoutSelection).IsFalse();
+        await Assert.That(await notes.Window.Clipboard!.TryGetTextAsync()).Contains("First paragraph").And.Contains("Second paragraph");
     }
 
     /// <summary>
@@ -153,28 +170,77 @@ internal sealed class ReleaseNotesViewTests
     /// </summary>
     private sealed class OpenNotes : IDisposable
     {
-        private OpenNotes(string text)
+        private readonly ReleaseNotesView _view;
+
+        public OpenNotes(string text, MarkdownImageOptions? imageOptions = null)
         {
-            View = new ReleaseNotesView { Text = text };
-            Window = new Window { Styles = { new StyleInclude(StylesAddress) { Source = StylesAddress } }, Content = View };
+            _view = new ReleaseNotesView { DataContext = new Release("1.0.0", text) };
+            if (imageOptions is not null)
+            {
+                Text.ImageOptions = imageOptions;
+            }
+
+            Window = new Window { FontFamily = new FontFamily("fonts:Inter#Inter"), Content = new ScrollViewer { Content = _view }, Width = 800, Height = 600 };
             Window.Show();
+            Dispatcher.UIThread.RunJobs();
         }
 
-        public ReleaseNotesView View { get; }
+        public MarkdownTextBlock Text => _view.FindControl<MarkdownTextBlock>("NotesText")!;
 
         public Window Window { get; }
 
-        public static async Task<OpenNotes> ShowAsync(string text, CancellationToken cancellationToken)
+        public static string ReadText(TextBlock block)
         {
-            var notes = new OpenNotes(text);
-            await WaitAsync(() => Find<MarkdownTextBlock>(notes.View).Any(), cancellationToken);
+            return block.Inlines is { Count: > 0 } inlines ? string.Concat(inlines.Select(ReadInline)) : $"{block.Text}";
+        }
 
-            return notes;
+        public IEnumerable<TControl> Find<TControl>() where TControl : Control
+        {
+            return Text.GetVisualDescendants().OfType<TControl>();
+        }
+
+        public IReadOnlyList<string> ReadTexts()
+        {
+            return [.. Find<TextBlock>().Select(ReadText).Where(static text => text.Length > 0)];
+        }
+
+        public Rect GetPlace(Visual visual)
+        {
+            return new Rect(visual.Bounds.Size).TransformToAABB(visual.TransformToVisual(Window)!.Value);
+        }
+
+        public async Task CopyAsync()
+        {
+            Text.SelectAllCommand.Execute(parameter: null);
+            Text.CopySelectionCommand.Execute(parameter: null);
+            await Task.Yield();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        public async Task WaitAsync(Func<bool> condition, CancellationToken cancellationToken)
+        {
+            while (!condition())
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Dispatcher.UIThread.RunJobs();
         }
 
         public void Dispose()
         {
             Window.Close();
+        }
+
+        private static string ReadInline(Inline inline)
+        {
+            return inline switch
+            {
+                Run run => $"{run.Text}",
+                Span span => string.Concat(span.Inlines.Select(ReadInline)),
+                _ => string.Empty
+            };
         }
     }
 }

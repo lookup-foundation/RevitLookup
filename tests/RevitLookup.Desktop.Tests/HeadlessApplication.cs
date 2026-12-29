@@ -15,7 +15,9 @@
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Platform;
-using LiveMarkdown.Avalonia;
+using Avalonia.Styling;
+using ProMarkdown.Controls;
+using ProMarkdown.Services;
 
 namespace RevitLookup.Desktop.Tests;
 
@@ -31,15 +33,18 @@ internal static class HeadlessApplication
     [UsedImplicitly(Reason = "The headless session calls the method")]
     public static AppBuilder BuildAvaloniaApp()
     {
-        // The changelog contains pictures from the network, and no test depends on it
-        HttpAsyncImageLoaderHandler.Shared.RequestTimeout = TimeSpan.FromTicks(1);
-
         // Skia draws in this format, and any other one adds a conversion of each pixel to each frame
         var options = new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false, FrameBufferFormat = PixelFormat.Bgra8888 };
 
         return AppBuilder.Configure<App>()
             .UseSkia()
             .WithInterFont()
-            .UseHeadless(options);
+            .UseHeadless(options)
+
+            // The changelog contains pictures from the network, and no test depends on it
+            .AfterSetup(static builder => builder.Instance!.Styles.Add(new Style(static selector => selector.OfType<MarkdownTextBlock>())
+            {
+                Setters = { new Setter(MarkdownTextBlock.ImageOptionsProperty, MarkdownImageOptions.BlockRemote) }
+            }));
     }
 }

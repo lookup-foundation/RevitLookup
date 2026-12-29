@@ -9,8 +9,6 @@
     x:DataType="about:AboutViewModel">
 
     <UserControl.Styles>
-        <StyleInclude Source="/About/Releases/ReleaseNotesStyles.axaml" />
-
         <Style Selector="TextBlock.secondary">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
@@ -18,10 +16,6 @@
             <Setter Property="Margin" Value="-12,0" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        </Style>
-        <Style Selector="ItemsControl.releases ContentPresenter:nth-child(n+2) > Border">
-            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="0,1,0,0" />
         </Style>
     </UserControl.Styles>
 
@@ -163,26 +157,31 @@
         <ScrollViewer x:Name="NotesView">
             <ItemsControl
                 x:Name="ReleaseList"
-                Classes="releases"
                 MaxWidth="864"
-                Margin="24,0"
+                Margin="24"
                 ItemsSource="{Binding Releases}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="releases:Release">
-                        <Border Padding="0,24">
-                            <Grid ColumnDefinitions="136,*" ColumnSpacing="16">
-                                <StackPanel Spacing="8">
-                                    <TextBlock Theme="{StaticResource BodyLargeStrongTextBlockStyle}" Text="{Binding Name}" />
-                                    <ui:Badge HorizontalAlignment="Left" Content="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Expander HorizontalAlignment="Stretch" Content="{Binding}">
+                            <Expander.Header>
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" Text="{Binding Name}" />
+                                    <ui:Badge VerticalAlignment="Center" Content="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                 </StackPanel>
-                                <releases:ReleaseNotesView Grid.Column="1" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding Notes}" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Classes="secondary"
-                                    IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNullOrEmpty}}"
-                                    Text="No release notes" />
-                            </Grid>
-                        </Border>
+                            </Expander.Header>
+
+                            <!-- The template creates the text at the first expansion -->
+                            <Expander.ContentTemplate>
+                                <DataTemplate x:DataType="releases:Release">
+                                    <releases:ReleaseNotesView />
+                                </DataTemplate>
+                            </Expander.ContentTemplate>
+                        </Expander>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

@@ -19,10 +19,14 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Logging.Abstractions;
+using ProMarkdown.Controls;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Releases;
+using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit;
@@ -157,8 +161,68 @@ internal sealed class AboutViewTests : IDisposable
             await Assert.That(releasesBefore).IsEquivalentTo(["1.0.0 Installed", "0.9.0 "], CollectionOrdering.Matching);
             await Assert.That(FindReleases(window)).IsEquivalentTo(["1.1.0 Available", "1.0.0 Installed", "0.9.0 "], CollectionOrdering.Matching);
             await Assert.That(FindStatuses(window)).IsEquivalentTo(["Available", "Installed"], CollectionOrdering.Matching);
-            await Assert.That(window.FindVisible<ReleaseNotesView>().Select(static view => $"{view.Text}")).IsEquivalentTo([EmulatedNotes.Create("1.1.0"), EmulatedNotes.CreateShort("1.0.0")], CollectionOrdering.Matching);
-            await Assert.That(window.FindVisible<TextBlock>().Count(static textBlock => textBlock.Text is "No release notes")).IsEqualTo(1);
+        }
+    }
+
+    [Test]
+    public async Task Releases_ExpandedRelease_CreatesOnlyItsText(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await OfferUpdateAsync(cancellationToken);
+        using var desktop = await StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        await WaitForStageAsync(window, UpdateStage.Available, cancellationToken);
+        var expanders = Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<Expander>().ToArray();
+        var textsBefore = FindNotes(window);
+
+        // Act
+        Expand(expanders[1], isExpanded: true);
+        var texts = FindNotes(window);
+        Expand(expanders[1], isExpanded: false);
+        Expand(expanders[1], isExpanded: true);
+        var textsAfterSecondExpansion = FindNotes(window);
+        Expand(expanders[2], isExpanded: true);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(expanders).Count().IsEqualTo(3);
+            await Assert.That(textsBefore).IsEmpty().Because("the text of each release takes time");
+            await Assert.That(texts.Single().Markdown).IsEqualTo(EmulatedNotes.CreateShort("1.0.0"));
+            await Assert.That(textsAfterSecondExpansion.SequenceEqual(texts)).IsTrue();
+            await Assert.That(window.FindVisible<TextBlock>().Count(static text => text.Text is "No release notes")).IsEqualTo(1);
+        }
+    }
+
+    [Test]
+    [Arguments(WindowTheme.Light, 1200)]
+    [Arguments(WindowTheme.Dark, 1200)]
+    [Arguments(WindowTheme.Light, 800)]
+    public async Task Releases_EachElement_IsReadable(WindowTheme theme, double width, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await OfferUpdateAsync(cancellationToken);
+        using var desktop = await StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = theme });
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        window.Resize(width, height: 3000);
+        await WaitForStageAsync(window, UpdateStage.Available, cancellationToken);
+
+        // Act
+        Expand(Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<Expander>().First(), isExpanded: true);
+        await window.WaitAsync(() => FindNotes(window).All(static text => !text.IsRendering), cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var notes = FindNotes(window).Single();
+        var place = window.GetPlace(notes);
+
+        // The transparent character behind a check box is the text for the clipboard
+        var texts = TextContrast.Measure(window).Where(static text => text.Text.Trim() is not ("☑" or "☐"));
+        using (Assert.Multiple())
+        {
+            await Assert.That(texts.Where(static text => text.Ratio < (text.IsIcon ? 3 : 4.5))).IsEmpty();
+            await Assert.That(notes.GetVisualDescendants().OfType<Control>().Where(static control => control.IsEffectivelyVisible).Where(control => window.GetPlace(control).Right > place.Right + 1)).IsEmpty();
         }
     }
 
@@ -293,6 +357,17 @@ internal sealed class AboutViewTests : IDisposable
     private static IReadOnlyList<string> FindReleases(MainWindow window)
     {
         return [.. Find<ItemsControl>(window, "ReleaseList").Items.OfType<Release>().Select(static release => $"{release.Name} {release.Status}")];
+    }
+
+    private static IReadOnlyList<MarkdownTextBlock> FindNotes(MainWindow window)
+    {
+        return [.. window.GetVisualDescendants().OfType<MarkdownTextBlock>()];
+    }
+
+    private static void Expand(Expander expander, bool isExpanded)
+    {
+        expander.IsExpanded = isExpanded;
+        ConnectedDesktop.Settle();
     }
 
     private static IReadOnlyList<string> FindStatuses(MainWindow window)

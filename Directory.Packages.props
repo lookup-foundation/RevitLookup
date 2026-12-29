@@ -57,7 +57,6 @@
         <PackageVersion Include="Tomlyn" Version="2.11.6"/>
 
         <!-- User interface -->
-        <PackageVersion Include="LiveMarkdown.Avalonia" Version="3.2.0"/>
         <PackageVersion Include="LookupFoundation.UI.Avalonia" Version="0.1.1-preview.6"/>
         <PackageVersion Include="LookupFoundation.UI.Avalonia.Charts" Version="0.1.1-preview.6"/>
         <PackageVersion Include="LookupFoundation.UI.Avalonia.ColorPicker" Version="0.1.1-preview.6"/>
@@ -69,6 +68,7 @@
         <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
         <PackageVersion Include="Humanizer.Core" Version="3.0.10"/>
         <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.371"/>
+        <PackageVersion Include="ProMarkdown" Version="0.3.3"/>
 
         <!-- Hosting -->
         <PackageVersion Include="Microsoft.Bcl.TimeProvider" Version="11.0.1"/>

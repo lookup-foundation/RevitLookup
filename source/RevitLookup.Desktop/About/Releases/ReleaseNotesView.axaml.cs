@@ -12,28 +12,27 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia.Controls.Documents;
-using LiveMarkdown.Avalonia;
-using Markdig.Syntax.Inlines;
-using Inline = Avalonia.Controls.Documents.Inline;
+using Avalonia;
+using Avalonia.Controls;
 
 namespace RevitLookup.Desktop.About.Releases;
 
 /// <summary>
-///     Shows the tag <c>br</c> as a line break and hides every other tag.
+///     Shows the notes of a release.
 /// </summary>
-internal sealed class LineBreakTagNode : InlineNode<HtmlInline>
+internal sealed partial class ReleaseNotesView : UserControl
 {
-    private readonly Run _run = new();
-
-    /// <inheritdoc />
-    public override Inline Inline => _run;
-
-    /// <inheritdoc />
-    protected override bool UpdateCore(DocumentNode documentNode, HtmlInline tag, in ObservableStringBuilderChangedEventArgs change, CancellationToken cancellationToken)
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="ReleaseNotesView" /> class.
+    /// </summary>
+    public ReleaseNotesView()
     {
-        _run.Text = tag.Tag.Trim('<', '>', '/', ' ').Equals("br", StringComparison.OrdinalIgnoreCase) ? "\n" : string.Empty;
+        InitializeComponent();
+    }
 
-        return true;
+    // The control draws the complete text again after a change of its font, colors, or parent, therefore it receives the text last
+    private void OnTextAttached(object? sender, VisualTreeAttachmentEventArgs eventArgs)
+    {
+        NotesText.Markdown = ((Release)DataContext!).Notes;
     }
 }
