@@ -16,6 +16,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using RevitLookup.Cli.Sessions;
 using RevitLookup.Cli.Tests.Mcp;
+using RevitLookup.Contracts.Tests.Telemetry;
 
 namespace RevitLookup.Cli.Tests;
 
@@ -111,6 +112,29 @@ internal sealed class CliExecutableTests
             await Assert.That(rest).IsEmpty();
             await Assert.That(await process.StandardError.ReadToEndAsync(cancellationToken)).IsEmpty();
             await Assert.That(process.ExitCode).IsEqualTo(0);
+        }
+    }
+
+    [Test]
+    public async Task Background_ResourceOfPlayground_SendsLogUnderNameOfResource(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var telemetry = new TelemetryEndpoint();
+        var revitVersion = TestTable.CreateVersion();
+        var startInfo = new ProcessStartInfo(CliExecutable.Path, ["background", revitVersion]);
+        telemetry.AddTo(startInfo.Environment, "revit-addin-2027");
+
+        // Act
+        using var process = Process.Start(startInfo)!;
+        var records = await telemetry.ReceiveAsync(cancellationToken);
+        process.Kill();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(records.Path).IsEqualTo("/v1/logs");
+            await Assert.That(records.Body).Contains("revit-addin-2027-cli");
+            await Assert.That(records.Body).Contains($"The background process of Revit {revitVersion} is started");
         }
     }
 }

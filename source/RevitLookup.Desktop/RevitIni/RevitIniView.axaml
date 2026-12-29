@@ -169,8 +169,8 @@
                             <Separator />
                             <MenuItem Header="Edit…" Click="OnEditClick" />
                             <MenuItem Header="Revert to Default" IsEnabled="{Binding SelectedRow.State.CanRevertToDefault, FallbackValue=False}" Click="OnRevertSelectedClick" />
-                            <MenuItem Header="Enable" IsVisible="{Binding !SelectedRow.State.IsEnabled}" Click="OnEnableSelectedClick" />
-                            <MenuItem Header="Disable" IsVisible="{Binding SelectedRow.State.IsEnabled}" Click="OnDisableSelectedClick" />
+                            <MenuItem Header="Enable" IsEnabled="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}" IsVisible="{Binding !SelectedRow.State.IsEnabled}" Click="OnEnableSelectedClick" />
+                            <MenuItem Header="Disable" IsVisible="{Binding SelectedRow.State.IsEnabled, FallbackValue=False}" Click="OnDisableSelectedClick" />
                             <MenuItem Header="Delete" IsEnabled="{Binding SelectedRow.State.IsInFile, FallbackValue=False}" Click="OnDeleteSelectedClick" />
                         </ContextMenu>
                     </DataGrid.ContextMenu>

@@ -83,6 +83,16 @@ internal static class ComparisonExtensions
         }
 
         /// <summary>
+        ///     Finds a member of the open set in the list.
+        /// </summary>
+        /// <param name="name">The name of the member.</param>
+        /// <returns>The row.</returns>
+        public ComparedRow GetComparedRow(string name)
+        {
+            return window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == name);
+        }
+
+        /// <summary>
         ///     Shows a column of the table and finds its header.
         /// </summary>
         /// <param name="name">The name of the member.</param>
@@ -104,6 +114,22 @@ internal static class ComparisonExtensions
         public IReadOnlyList<ComparedCell> GetCells(string name)
         {
             return [.. window.ObjectTable.FindVisible<ComparedCell>().Where(cell => cell.Member?.Name == name).OrderBy(cell => window.GetPlace(cell).Y)];
+        }
+
+        /// <summary>
+        ///     Moves the pointer over a cell of the column that the table added last.
+        /// </summary>
+        /// <returns>The cell.</returns>
+        public ComparedCell MoveToLastColumn()
+        {
+            var column = (MemberColumn)window.ObjectTable.Columns[^1];
+            window.ObjectTable.ScrollIntoView(item: null, column);
+            ConnectedDesktop.Settle();
+            var cell = window.ObjectTable.FindVisible<ComparedCell>().Where(cell => cell.Member == column.Member).OrderBy(cell => window.GetPlace(cell).Y).ElementAt(1);
+            window.MouseMove(window.GetPlace(cell).Center);
+            ConnectedDesktop.Settle();
+
+            return cell;
         }
 
         /// <summary>

@@ -13,9 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.CommandLine;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Updates;
+using RevitLookup.Contracts.Telemetry;
 
 namespace RevitLookup.Cli.Commands;
 
@@ -37,7 +38,8 @@ internal sealed class BackgroundCommand : Command
         SetAction(parseResult =>
         {
             // TODO: Write the log of the background process to a file
-            var logger = NullLogger.Instance;
+            using var loggerFactory = TelemetryLoggerFactory.Create("cli");
+            var logger = loggerFactory.CreateLogger(typeof(BackgroundProcess));
             var version = parseResult.GetRequiredValue(revitVersion);
             var table = new SessionTable();
             var updates = BackgroundUpdates.Create(version, () => table.GetSessions().Select(static session => session.ProcessId), logger);

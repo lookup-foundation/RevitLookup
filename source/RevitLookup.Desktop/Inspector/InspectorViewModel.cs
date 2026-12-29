@@ -260,7 +260,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether a person selects the kind of the members in the list.
     /// </summary>
-    public bool HasKinds => CurrentStep is null or MembersStep { HasKinds: true } or ComparisonStep;
+    public bool HasKinds => CurrentStep is null or MembersStep { HasKinds: true } or ComparisonStep { HasKinds: true };
 
     /// <summary>
     ///     Gets the content of the list, or <see langword="null" /> if another layout shows the set.
@@ -701,13 +701,13 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     // The tree shows the objects, but neither the value of a member nor a part of a set
     private static bool IsInTree(InspectorTarget target)
     {
-        return target is not (CollectionTarget or ParametersTarget or SelectionTarget { IsFiltered: true });
+        return target is not (CollectionTarget or ParametersTarget or ValuesTarget or SelectionTarget { IsFiltered: true });
     }
 
     // The table searches objects
     private bool HasMemberSearch(InspectorStep step)
     {
-        return step is MembersStep { HasKinds: true } || step is ComparisonStep && Comparison.Layout is not ComparisonLayout.Table;
+        return step is MembersStep { HasKinds: true } || step is ComparisonStep { HasKinds: true } && Comparison.Layout is not ComparisonLayout.Table;
     }
 
     private InspectorStep CreateStep(InspectorTarget target)
@@ -715,7 +715,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         InspectorStep step = target switch
         {
             MembersTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
-            CollectionTarget collection when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(collection),
+            ItemsTarget { HasObjectList: true } objects when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(objects),
             ItemsTarget set => CreateComparisonStep(set)
         };
         step.ChangeRejected += OnStepChangeRejected;
@@ -723,7 +723,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         return step;
     }
 
-    private ItemsStep CreateItemsStep(CollectionTarget target)
+    private ItemsStep CreateItemsStep(ItemsTarget target)
     {
         var step = new ItemsStep(target, _objectReader, _openObjects, _session, _timeProvider);
         step.ParametersFound += OnItemsStepParametersFound;
@@ -756,7 +756,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     // The list of a collection shows its items, and the other layouts compare them
     private InspectorStep ApplyLayout(InspectorStep step)
     {
-        return step is ItemsStep && Comparison.Layout is not ComparisonLayout.List || step is ComparisonStep { Target: CollectionTarget } && Comparison.Layout is ComparisonLayout.List ? CreateStep(step.Target) : step;
+        return step is ItemsStep && Comparison.Layout is not ComparisonLayout.List || step is ComparisonStep { Target: ItemsTarget { HasObjectList: true } } && Comparison.Layout is ComparisonLayout.List ? CreateStep(step.Target) : step;
     }
 
     /// <summary>

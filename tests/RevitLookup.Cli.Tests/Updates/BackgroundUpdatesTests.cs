@@ -22,6 +22,6 @@ internal sealed class BackgroundUpdatesTests
     [Test]
     public async Task Create_OutputOfBuild_ReturnsNull()
     {
-        await Assert.That(BackgroundUpdates.Create("2027", static () => [], NullLogger.Instance)).IsNull().Because("a test and the playground start the output of the build");
+        await Assert.That(BackgroundUpdates.Create("2027", static () => [], NullLogger.Instance)).IsNull().Because("a test and the emulator start the output of the build");
     }
 }

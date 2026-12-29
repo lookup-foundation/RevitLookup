@@ -21,9 +21,9 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.ControlPanel;
-using RevitLookup.Playground.Desktop;
-using RevitLookup.Playground.Sessions;
+using RevitLookup.Playground.Revit.ControlPanel;
+using RevitLookup.Playground.Revit.Desktop;
+using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Appearance;
@@ -190,7 +190,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     {
         public OpenPanel(DesktopSession session)
         {
-            ViewModel = new ControlPanelViewModel(new CommandsViewModel(session), new DocumentViewModel(session), new RevitViewModel(session));
+            ViewModel = new ControlPanelViewModel(new CommandsViewModel(session), new DocumentViewModel(session), new RevitViewModel(session), new GitHubViewModel(session));
             Window = new ControlPanelWindow(ViewModel);
             Window.Show();
         }
@@ -205,6 +205,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
             ViewModel.Commands.Dispose();
             ViewModel.Document.Dispose();
             ViewModel.Revit.Dispose();
+            ViewModel.GitHub.Dispose();
             ViewModel.Dispose();
         }
     }

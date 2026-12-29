@@ -21,9 +21,9 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Editing;
-using RevitLookup.Playground.Model;
-using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -52,7 +52,7 @@ internal sealed class OpenedParametersTests
             await Assert.That(window.Members).Count().IsEqualTo(expectedCount);
             await Assert.That(window.GetMember("Unconnected Height").Text).IsEqualTo(GetHeight(desktop.Walls[0]).ValueText);
             await Assert.That(window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().First().Name).IsEqualTo("Constraints");
-            await Assert.That(window.Inspector.CurrentStep!.CountText).IsEqualTo($"{expectedCount} items");
+            await Assert.That(window.Inspector.CurrentStep!.CountText).IsEqualTo($"{expectedCount} parameters");
             await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", $"{member} ({expectedCount})"], CollectionOrdering.Matching);
             await Assert.That(window.FindVisible<ComboBox>()).IsEmpty().Because("the list has members of one kind");
         }
@@ -84,8 +84,8 @@ internal sealed class OpenedParametersTests
         await window.WaitAsync(() => step is { Failure: null, IsLoading: false }, cancellationToken);
 
         // Assert
-        await Assert.That(countTexts.Distinct()).IsEquivalentTo(["", "17 items"], CollectionOrdering.Matching);
-        await Assert.That(step.CountText).IsEqualTo("17 items");
+        await Assert.That(countTexts.Distinct()).IsEquivalentTo(["", "17 parameters"], CollectionOrdering.Matching);
+        await Assert.That(step.CountText).IsEqualTo("17 parameters");
     }
 
     [Test]
@@ -157,7 +157,7 @@ internal sealed class OpenedParametersTests
 
     [Test]
     [Arguments("unconnected")]
-    [Arguments("wall_user_height")]
+    [Arguments("wall_user_height_param")]
     public async Task SearchText_NameOrIdentifier_FindsParameter(string searchText, CancellationToken cancellationToken)
     {
         // Arrange

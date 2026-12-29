@@ -29,8 +29,8 @@ using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Model.Elements;
-using RevitLookup.Playground.Sessions;
+using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Workspace;

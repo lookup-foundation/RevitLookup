@@ -26,8 +26,8 @@ using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Editing;
-using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Revit.Editing;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -160,7 +160,7 @@ internal sealed class ComparisonFailureTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Comparison.Failure).IsNull();
-            await Assert.That(window.Comparison.Status).IsEmpty().Because("Revit read each object");
+            await Assert.That(window.Comparison.Status).IsEqualTo($"1 of {ObjectCount} objects not read");
             await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();
         }
     }

@@ -22,6 +22,7 @@ using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;
 
@@ -35,7 +36,6 @@ internal sealed partial class ComparedRow : DeclaredRow
     ///     The maximum number of the most frequent values that a row shows.
     /// </summary>
     public const int VisibleShareCount = 4;
-
 
     private readonly ComparisonStep _step;
     private Distribution? _distribution;
@@ -120,6 +120,24 @@ internal sealed partial class ComparedRow : DeclaredRow
     /// </summary>
     public string Summary => Values.IsDifferent && !HasShares ? Distribution.CountText : string.Empty;
 
+    /// <inheritdoc />
+    /// <remarks>The values of the group with the other ones aren't visible.</remarks>
+    protected override IEnumerable<string?> ValueTexts
+    {
+        get
+        {
+            if (!Values.IsDifferent)
+            {
+                return [ValueFormatter.FormatText(Values.Shares[0].Member, _step.DecimalDigitCount)];
+            }
+
+            return HasShares ? FrequentValues.Values.Select(static string? (value) => value.Text) : [Range];
+        }
+    }
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> HiddenTexts => [..base.HiddenTexts, Values.IsDifferent ? null : Values.Shares[0].CompleteText];
+
     /// <summary>
     ///     Gets the chart of the values, or <see langword="null" /> if the objects have one value or most of them have a separate value.
     /// </summary>
@@ -145,9 +163,9 @@ internal sealed partial class ComparedRow : DeclaredRow
     }
 
     /// <summary>
-    ///     Gets a value indicating whether all objects have the same value, which opens as an object or a collection.
+    ///     Gets a value indicating whether the values open as an object, a collection, or a set.
     /// </summary>
-    public bool CanOpen => !Values.IsDifferent && Values.Shares[0].CanOpen;
+    public bool CanOpen => Values.HasObjects || Values.Shares is [{ CanOpen: true }];
 
     private FrequentValues FrequentValues => _frequentValues ??= Distribution.GetFrequentValues(VisibleShareCount);
 
@@ -240,7 +258,7 @@ internal sealed partial class ComparedRow : DeclaredRow
     /// </summary>
     public void OpenInNewWindow()
     {
-        _step.OpenCommonValue(this, isNewWindow: true);
+        _step.OpenValues(this, isNewWindow: true);
     }
 
     /// <summary>
@@ -271,7 +289,7 @@ internal sealed partial class ComparedRow : DeclaredRow
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private void Open()
     {
-        _step.OpenCommonValue(this, isNewWindow: false);
+        _step.OpenValues(this, isNewWindow: false);
     }
 
     private ShareSegment[] CreateShares()

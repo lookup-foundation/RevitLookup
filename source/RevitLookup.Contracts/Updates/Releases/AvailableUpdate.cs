@@ -15,27 +15,22 @@
 namespace RevitLookup.Contracts.Updates.Releases;
 
 /// <summary>
-///     Represents the latest release for one version of Revit.
+///     Represents the releases that <see cref="ReleaseSelection" /> found for an installation.
 /// </summary>
 internal sealed record AvailableUpdate
 {
     /// <summary>
-    ///     Gets or initializes the description of the release.
+    ///     Gets or initializes the releases from the latest one.
     /// </summary>
-    public required UpdateRelease Release { get; init; }
+    public required IReadOnlyList<UpdateRelease> Releases { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the installer, or <see langword="null" /> for a bundle.
+    ///     Gets or initializes the version in the installer of the latest release.
+    /// </summary>
+    public required ReleaseVersion Version { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the installer of the latest release, or <see langword="null" /> for a bundle.
     /// </summary>
     public PublishedFile? File { get; init; }
-
-    /// <summary>
-    ///     Determines whether the release is later than a version.
-    /// </summary>
-    /// <param name="version">The version.</param>
-    /// <returns><see langword="true" /> if the release is later; otherwise, <see langword="false" />.</returns>
-    public bool IsLaterThan(ReleaseVersion version)
-    {
-        return ReleaseVersion.TryParse(Release.Version, out var releaseVersion) && releaseVersion.CompareTo(version) > 0;
-    }
 }

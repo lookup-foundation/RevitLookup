@@ -134,6 +134,12 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <remarks>A path contains only the members that Revit reads itself.</remarks>
     public bool HasValueWithPath => Declaration.State is MemberState.Pending && Member.Value is ColorValue or VectorValue or ForgeTypeIdValue;
 
+    /// <inheritdoc />
+    protected override IEnumerable<string?> ValueTexts => [ValueFormatter.FormatText(Member, _step.DecimalDigitCount)];
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> HiddenTexts => [..base.HiddenTexts, Member.Value?.CompleteText];
+
     /// <summary>
     ///     Gets the text of the value or the type of the exception, or <see langword="null" /> if the member has neither.
     /// </summary>

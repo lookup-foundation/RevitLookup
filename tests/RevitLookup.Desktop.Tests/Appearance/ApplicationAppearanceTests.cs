@@ -21,7 +21,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Sessions;
+using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Appearance;

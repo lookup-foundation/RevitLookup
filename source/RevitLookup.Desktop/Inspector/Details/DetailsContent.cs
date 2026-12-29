@@ -148,7 +148,7 @@ internal sealed record DetailsContent
     {
         return supplement?.Object is { } collection
             ? Create(collection, supplement, decimalDigitCount) with { Title = target.Name }
-            : new DetailsContent { Title = target.Name };
+            : new DetailsContent { Title = target.Name, Subtitle = (target as ItemsTarget)?.Signature ?? string.Empty };
     }
 
     private static DetailsContent Create(SetOverview set)
@@ -156,7 +156,7 @@ internal sealed record DetailsContent
         return new DetailsContent
         {
             Title = set.Name,
-            Subtitle = set.Type is null ? string.Empty : TypeName.Format(set.Type),
+            Subtitle = set.Signature ?? (set.Type is null ? string.Empty : TypeName.Format(set.Type)),
             Summary = string.IsNullOrWhiteSpace(set.Summary) ? null : set.Summary,
             Facts = MemberFacts.Create(set).ToArray(),
             Charts = set.Charts,

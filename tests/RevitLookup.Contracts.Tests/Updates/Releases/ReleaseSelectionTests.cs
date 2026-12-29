@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Contracts.Updates.Releases;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Contracts.Tests.Updates.Releases;
 
@@ -67,9 +68,9 @@ internal sealed class ReleaseSelectionTests
         using (Assert.Multiple())
         {
             await Assert.That(update!.File).IsNull();
-            await Assert.That(update.Release.DownloadUrl).IsNull();
-            await Assert.That(update.Release.Version).IsEqualTo("2021.5.4");
-            await Assert.That(update.Release.PageUrl).IsEqualTo(PreviousRelease.PageUrl);
+            await Assert.That(update.Releases[0].DownloadUrl).IsNull();
+            await Assert.That(update.Releases[0].Version).IsEqualTo("2021.5.4");
+            await Assert.That(update.Releases[0].PageUrl).IsEqualTo(PreviousRelease.PageUrl);
         }
     }
 
@@ -87,7 +88,80 @@ internal sealed class ReleaseSelectionTests
         var update = await ReleaseSelection.FindLatestAsync(_source, CreateProduct(2027, InstallationKind.SingleUser), cancellationToken);
 
         // Assert
-        await Assert.That(update!.Release.Version).IsEqualTo("2027.1.0");
+        await Assert.That(update!.Releases.Single().Version).IsEqualTo("2027.1.0");
+    }
+
+    [Test]
+    public async Task FindLatest_SkippedReleases_ReturnsReleasesFromLatestOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var releaseForLaterRevit = FakeReleaseSource.CreateRelease("2027.2.0", "RevitLookup-2027.2.0-SingleUser.msi");
+        var releaseWithoutInstaller = FakeReleaseSource.CreateRelease("2027.0.5", "RevitLookup-2027.0.5-SingleUser.msi");
+        var latestRelease = FakeReleaseSource.CreateRelease("2027.1.0", "RevitLookup-2021.6.0-SingleUser.msi", "RevitLookup-2027.1.0-SingleUser.msi");
+        _source.Pages = [[releaseForLaterRevit, latestRelease, releaseWithoutInstaller, PreviousRelease]];
+
+        // Act
+        var update = await ReleaseSelection.FindLatestAsync(_source, CreateProduct(2021, InstallationKind.SingleUser), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(update!.Releases.Select(static release => (release.Name, release.Version))).IsEquivalentTo([("2027.1.0", "2021.6.0"), ("2027.0.5", null), ("2027.0.4", "2021.5.4")], CollectionOrdering.Matching);
+            await Assert.That(update.Releases.Select(static release => release.Notes)).IsEquivalentTo(["The notes of 2027.1.0", "The notes of 2027.0.5", "The notes of 2027.0.4"], CollectionOrdering.Matching);
+            await Assert.That(update.Releases.Count(static release => release.DownloadUrl is not null)).IsEqualTo(1).Because("RevitLookup installs only the latest release");
+        }
+    }
+
+    [Test]
+    [Arguments("2026.1.4", "2027.0.4 2027.0.3")]
+    [Arguments("2026.0.1", "2027.0.4 2027.0.3 2026.0.1 2026.0.0")]
+    [Arguments("2026.0.9", "2027.0.4 2027.0.3")]
+    public async Task FindLatest_InstalledRelease_LimitsYears(string installedVersion, string expectedNames, CancellationToken cancellationToken)
+    {
+        // Arrange
+        ReleaseVersion.TryParse(installedVersion, out var version);
+        _source.Pages =
+        [
+            [
+                FakeReleaseSource.CreateRelease("2027.0.4", "RevitLookup-2026.1.4-SingleUser.msi"),
+                FakeReleaseSource.CreateRelease("2027.0.3", "RevitLookup-2026.1.3-SingleUser.msi"),
+                FakeReleaseSource.CreateRelease("2026.0.1", "RevitLookup-2026.0.1-SingleUser.msi"),
+                FakeReleaseSource.CreateRelease("2026.0.0", "RevitLookup-2026.0.0-SingleUser.msi"),
+                FakeReleaseSource.CreateRelease("2022.0.4.1", "RevitLookup-2022.0.4.1-SingleUser.msi")
+            ]
+        ];
+
+        // Act
+        var update = await ReleaseSelection.FindLatestAsync(_source, new InstalledProduct(version, InstallationKind.SingleUser), cancellationToken);
+
+        // Assert
+        await Assert.That(string.Join(' ', update!.Releases.Select(static release => release.Name))).IsEqualTo(expectedNames);
+    }
+
+    [Test]
+    public async Task FindLatest_LaterReleaseOfPreviousYear_ReturnsItBeforeInstalledOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _source.Pages = [[FakeReleaseSource.CreateRelease("2026.2.0", "RevitLookup-2026.2.0-SingleUser.msi"), FakeReleaseSource.CreateRelease("2027.0.4", "RevitLookup-2026.1.4-SingleUser.msi")]];
+
+        // Act
+        var update = await ReleaseSelection.FindLatestAsync(_source, new InstalledProduct(new ReleaseVersion(2026, 1, 4, IsPreview: false), InstallationKind.SingleUser), cancellationToken);
+
+        // Assert
+        await Assert.That(update!.Releases.Select(static release => release.Name)).IsEquivalentTo(["2026.2.0", "2027.0.4"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task FindLatest_NamesWithoutYear_ReturnsEachRelease(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _source.Pages = [[FakeReleaseSource.CreateRelease("1.1.0", "RevitLookup-1.1.0-SingleUser.msi"), FakeReleaseSource.CreateRelease("0.9.0", "RevitLookup-0.9.0-SingleUser.msi")]];
+
+        // Act
+        var update = await ReleaseSelection.FindLatestAsync(_source, new InstalledProduct(new ReleaseVersion(1, 0, 0, IsPreview: false), InstallationKind.SingleUser), cancellationToken);
+
+        // Assert
+        await Assert.That(update!.Releases.Select(static release => (release.Name, release.Version))).IsEquivalentTo([("1.1.0", "1.1.0"), ("0.9.0", null)], CollectionOrdering.Matching);
     }
 
     [Test]

@@ -153,7 +153,8 @@
                         Grid.Column="2"
                         Margin="8,0,0,0"
                         VerticalAlignment="Center"
-                        Text="{Binding Count}" />
+                        Text="{Binding CountText}"
+                        TextTrimming="CharacterEllipsis" />
                 </Grid>
             </Button>
         </DataTemplate>

@@ -25,9 +25,9 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Model;
-using RevitLookup.Playground.Model.Elements;
-using RevitLookup.Playground.Model.Units;
+using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

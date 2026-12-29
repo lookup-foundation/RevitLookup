@@ -18,7 +18,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Editing;
+using RevitLookup.Playground.Revit.Editing;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Members;

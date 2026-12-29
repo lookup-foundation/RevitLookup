@@ -18,8 +18,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Playground;
-using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Revit;
+using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Desktop.Benchmarks;
 

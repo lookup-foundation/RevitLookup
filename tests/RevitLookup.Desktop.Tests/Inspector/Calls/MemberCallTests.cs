@@ -23,7 +23,7 @@ using RevitLookup.Desktop.Inspector.Calls;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Revit.Model;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Calls;

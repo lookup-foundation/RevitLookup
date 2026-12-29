@@ -416,6 +416,26 @@ internal sealed class RevitIniViewTests
     }
 
     [Test]
+    public async Task Menu_WithoutSelectedRow_HasOneDisabledCommandOfState(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        var selectedRow = GetViewModel(window).SelectedRow;
+
+        // Act
+        var point = window.GetPlace(window.FindVisible<DataGridColumnHeader>().First()).Center;
+        window.MouseDown(point, MouseButton.Right);
+        window.MouseUp(point, MouseButton.Right);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var items = window.FindVisible<MenuItem>().Where(static item => item.Header is "Enable" or "Disable").Select(static item => (item.Header, item.IsEffectivelyEnabled));
+        await Assert.That(selectedRow).IsNull();
+        await Assert.That(items).IsEquivalentTo([((object?)"Enable", false)]);
+    }
+
+    [Test]
     public async Task Menu_SelectedRows_CopiesLines(CancellationToken cancellationToken)
     {
         // Arrange

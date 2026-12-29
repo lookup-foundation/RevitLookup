@@ -63,7 +63,7 @@ internal sealed partial class ObjectTableView : UserControl
         DataTemplates.AddRange(new ContentTemplates());
 
         // The step sorts the numbers by their values, and the table only shows the order
-        _columns = new MemberColumns(Objects);
+        _columns = new MemberColumns(Objects, _rows);
         _columns.NameColumn.CustomSortComparer = System.Collections.Comparer.Default;
         Objects.ItemsSource = _rows;
         Objects.SortingAdapterFactory = new StepSortingAdapter.Factory();
@@ -163,10 +163,12 @@ internal sealed partial class ObjectTableView : UserControl
         }
     }
 
-    private void ShowColumns()
+    private bool ShowColumns()
     {
-        _columns.Show(_step!);
+        var hasNewRows = _columns.Show(_step!);
         UpdateCells();
+
+        return hasNewRows;
     }
 
     private void UpdateCells()
@@ -225,7 +227,13 @@ internal sealed partial class ObjectTableView : UserControl
         switch (eventArgs.PropertyName)
         {
             case nameof(ObjectTable.Columns):
-                ShowColumns();
+                var offset = _nextOffset ?? Objects.VerticalOffset;
+                if (ShowColumns())
+                {
+                    ShowRows();
+                    _nextOffset = offset;
+                }
+
                 break;
             case nameof(ObjectTable.EditedRow):
                 UpdateCells();
@@ -275,7 +283,7 @@ internal sealed partial class ObjectTableView : UserControl
 
     private void OnObjectsSelectionChanged(object? sender, SelectionChangedEventArgs eventArgs)
     {
-        if (_isUpdating || _step is null)
+        if (_isUpdating || _columns.IsUpdating || _step is null)
         {
             return;
         }

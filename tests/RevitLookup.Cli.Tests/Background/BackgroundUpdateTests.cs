@@ -17,7 +17,7 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
-using RevitLookup.Playground.Updates;
+using RevitLookup.Playground.Revit.Updates;
 
 namespace RevitLookup.Cli.Tests.Background;
 
@@ -38,7 +38,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         var state = await WaitForStageAsync(revit.Registration.Updates, UpdateStage.Available, cancellationToken);
 
         // Assert
-        await Assert.That(state.Release!.Version).IsEqualTo("2027.1.0");
+        await Assert.That(state.Release!.Version).IsEqualTo("1.1.0");
     }
 
     [Test]
@@ -72,7 +72,7 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(secondState.Release!.Version).IsEqualTo("2027.1.0");
+            await Assert.That(secondState.Release!.Version).IsEqualTo("1.1.0");
             await Assert.That(isRunningDuringWait).IsTrue().Because("the background process waits for the end of Revit without a window");
             await Assert.That(startCountDuringWait).IsEqualTo(0);
             await Assert.That(_startCount).IsEqualTo(1);
@@ -122,9 +122,9 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
 
     private UpdateService CreateService()
     {
-        var releases = new EmulatedReleases(revitVersion: 2027, TimeProvider.System) { HasNewVersion = true };
+        var releases = new EmulatedReleases(TimeProvider.System) { HasNewVersion = true };
 
-        return new UpdateService(new InstalledProduct(releases.FirstVersion, InstallationKind.SingleUser), new UpdateStore(_folder.FullName, NullLogger.Instance), releases, this, this, this, TimeProvider.System, NullLogger.Instance);
+        return new UpdateService(new InstalledProduct(EmulatedReleases.FirstVersion, InstallationKind.SingleUser), new UpdateStore(_folder.FullName, NullLogger.Instance), releases, this, this, this, TimeProvider.System, NullLogger.Instance);
     }
 
     private static async Task<UpdateState> WaitForStageAsync(IUpdates updates, UpdateStage stage, CancellationToken cancellationToken, DateTimeOffset? checkedAfter = null)

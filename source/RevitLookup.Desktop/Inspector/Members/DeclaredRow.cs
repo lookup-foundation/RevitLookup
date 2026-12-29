@@ -69,6 +69,12 @@ internal abstract partial class DeclaredRow(InspectedMember declaration) : Inspe
     /// </summary>
     public string Path => Declaration.Path;
 
+    /// <inheritdoc />
+    public override RowNoun Noun => IsParameter ? RowNoun.Parameter : RowNoun.Member;
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> HiddenTexts => [Declaration.Identifier];
+
     /// <summary>
     ///     Gets a value indicating whether a person can change the value in its row.
     /// </summary>

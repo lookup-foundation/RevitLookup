@@ -20,7 +20,7 @@ using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Revit.Model;
 
 namespace RevitLookup.Desktop.Tests.Geometry;
 

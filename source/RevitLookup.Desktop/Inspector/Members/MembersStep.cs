@@ -39,8 +39,6 @@ internal sealed partial class MembersStep : InspectorStep
 {
     private const string ItemsGroupName = "Items";
 
-    private static readonly MemberKindFilter ParameterFilter = new(MemberKind.Parameter, "Parameters");
-
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly RowGroups _groups;
     private readonly ItemList _items;
@@ -151,7 +149,7 @@ internal sealed partial class MembersStep : InspectorStep
     public override bool CanShowAll => base.CanShowAll || HasKinds && _options.SelectedKind != _options.Kinds[0];
 
     /// <inheritdoc />
-    public override string CountText => _parameters is not null && HasList ? ItemsStep.FormatCount(_members.Count) : string.Empty;
+    public override string CountText => _parameters is not null && HasList ? RowNoun.Parameter.Format(_members.Count) : string.Empty;
 
     /// <inheritdoc />
     public override bool CanCancel => HasUnreadMembers || _items.HasUnreadRows;
@@ -167,7 +165,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private bool HasUnreadMembers => IsLoading || _memberReader.HasUnreadRows || _memberReader.HasUnreadVisibleRows;
 
-    private MemberKindFilter SelectedKind => HasKinds ? _options.SelectedKind : ParameterFilter;
+    private MemberKindFilter SelectedKind => HasKinds ? _options.SelectedKind : MemberKindFilter.OnlyParameters;
 
     private IEnumerable<MemberRow> ListedMembers => HasKinds ? _members.Where(_options.Kinds[0].Contains) : _members;
 
@@ -411,7 +409,7 @@ internal sealed partial class MembersStep : InspectorStep
             return;
         }
 
-        if (SearchText.Length > 0 && !IsFound(member))
+        if (SearchText.Length > 0 && !member.IsFound(SearchText))
         {
             SearchText = string.Empty;
         }
@@ -651,7 +649,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         try
         {
-            await _items.LoadAsync(_objectId, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
+            await _items.LoadAsync(await _objectReader.GetItemsAsync(_objectId, cancellationToken), SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
         }
         catch (RemoteRpcException exception)
         {
@@ -776,7 +774,7 @@ internal sealed partial class MembersStep : InspectorStep
 
     private IEnumerable<InspectorRow> CreateRows(IReadOnlyList<MemberRow> members)
     {
-        var foundMembers = SearchText.Length == 0 ? members : members.Where(IsFound).ToArray();
+        var foundMembers = SearchText.Length == 0 ? members : members.Where(member => member.IsFound(SearchText)).ToArray();
 
         return CreateGroups(foundMembers).SelectMany(group => _groups.Create(group.Name, group.Members));
     }
@@ -801,16 +799,6 @@ internal sealed partial class MembersStep : InspectorStep
     private IEnumerable<(string Name, IReadOnlyList<MemberRow> Members)> CreateGroups(IReadOnlyList<MemberRow> members)
     {
         return new MemberArrangement(_options, SelectedKind, _pinnedMembers.Current).CreateGroups(members);
-    }
-
-    private bool IsFound(MemberRow member)
-    {
-        return Contains(member.Name) || Contains(member.Text) || Contains(member.Declaration.Identifier);
-
-        bool Contains(string? text)
-        {
-            return text?.Contains(SearchText, StringComparison.CurrentCultureIgnoreCase) is true;
-        }
     }
 
     private void Release(string? objectId)

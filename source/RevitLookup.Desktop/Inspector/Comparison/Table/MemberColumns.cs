@@ -25,7 +25,8 @@ namespace RevitLookup.Desktop.Inspector.Comparison.Table;
 ///     Shows the members of a set as columns of a <see cref="DataGrid" /> and determines their widths.
 /// </summary>
 /// <param name="table">The table. Its first column contains the names of the objects.</param>
-internal sealed class MemberColumns(DataGrid table)
+/// <param name="objectRows">The rows of the table.</param>
+internal sealed class MemberColumns(DataGrid table, ObjectRows objectRows)
 {
     /// <summary>
     ///     The smallest width of a column.
@@ -67,7 +68,7 @@ internal sealed class MemberColumns(DataGrid table)
     public DataGridColumn NameColumn => table.Columns[0];
 
     /// <summary>
-    ///     Gets a value indicating whether <see cref="Show" /> moves the columns at the moment.
+    ///     Gets a value indicating whether <see cref="Show" /> changes the columns at the moment.
     /// </summary>
     public bool IsUpdating { get; private set; }
 
@@ -75,14 +76,25 @@ internal sealed class MemberColumns(DataGrid table)
     ///     Shows the columns of a set.
     /// </summary>
     /// <param name="step">The step with the set.</param>
-    /// <remarks>A column of the previous set with the same member remains in the table with its width.</remarks>
-    public void Show(ComparisonStep step)
+    /// <returns><see langword="true" /> if the table created its rows again; otherwise, <see langword="false" />.</returns>
+    /// <remarks>
+    ///     A column of the previous set with the same member remains in the table with its width.
+    ///     If the table removes a column, it creates its rows again and loses the selection and the scroll position.
+    /// </remarks>
+    public bool Show(ComparisonStep step)
     {
         var members = step.Table.Columns;
         var keys = members.Select(member => member.Values.Key).ToHashSet();
+        var removedColumns = _columns.Where(column => !keys.Contains(column.Key)).ToArray();
 
         IsUpdating = true;
-        foreach (var (key, column) in _columns.Where(column => !keys.Contains(column.Key)).ToArray())
+        if (removedColumns.Length > 0)
+        {
+            // When the table clears a row, it finds the cell under the pointer by the index of its column
+            objectRows.Reset();
+        }
+
+        foreach (var (key, column) in removedColumns)
         {
             if (column.IsResized)
             {
@@ -113,6 +125,8 @@ internal sealed class MemberColumns(DataGrid table)
         }
 
         IsUpdating = false;
+
+        return removedColumns.Length > 0;
     }
 
     /// <summary>

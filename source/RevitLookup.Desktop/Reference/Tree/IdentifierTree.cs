@@ -141,6 +141,16 @@ internal sealed class IdentifierTree : IDisposable
     }
 
     /// <summary>
+    ///     Finds the place of a row among the rows of the expanded classes.
+    /// </summary>
+    /// <param name="node">The row.</param>
+    /// <returns>The place, or <see langword="null" /> if the class above the row is collapsed.</returns>
+    public int? FindPlace(IdentifierNode node)
+    {
+        return Source.Rows.ModelIndexToRowIndex(GetPath(node)) is var place and >= 0 ? place : null;
+    }
+
+    /// <summary>
     ///     Expands the class above a row.
     /// </summary>
     /// <param name="node">The row.</param>

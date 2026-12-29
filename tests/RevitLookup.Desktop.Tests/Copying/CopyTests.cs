@@ -35,9 +35,9 @@ using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Workspace;
-using RevitLookup.Playground.Model;
-using RevitLookup.Playground.Model.Elements;
-using RevitLookup.Playground.Model.Units;
+using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 

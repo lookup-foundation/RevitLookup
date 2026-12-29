@@ -202,6 +202,17 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
+    public string? GetIdentity(object value, SampleDocument? document)
+    {
+        return value switch
+        {
+            SampleDocument openDocument => GetDocumentId(openDocument),
+            SampleElement element => $"{GetDocumentId(element.Document)}/{element.Id.ToString(CultureInfo.InvariantCulture)}",
+            _ => null
+        };
+    }
+
+    /// <inheritdoc />
     public string GetElementName(object element)
     {
         return element is SampleView view ? $"Floor Plan: {view.Name}" : ((SampleElement)element).Name;

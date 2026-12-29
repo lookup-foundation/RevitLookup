@@ -86,7 +86,8 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         return new ObjectValue
         {
             ObjectId = batch.Add(source),
-            Text = ValueText.Limit(value.Name, format.MaxTextLength)
+            Text = ValueText.Limit(value.Name, format.MaxTextLength),
+            Identity = model.GetIdentity(rawValue, owner.Document)
         };
     }
 

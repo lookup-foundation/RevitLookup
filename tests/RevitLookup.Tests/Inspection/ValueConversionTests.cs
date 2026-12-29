@@ -124,6 +124,38 @@ internal sealed class ValueConversionTests
     }
 
     [Test]
+    public async Task Read_SameElementTwice_HasTheSameIdentity(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wallType = new SampleWallType { Id = 8 };
+        using var client = CreateClient(wallType);
+        client.Document.Add(wallType);
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+
+        // Act
+        var first = (ObjectValue)(await client.ReadAsync(layer.ObjectId, ["Value"], cancellationToken))[0].Value!;
+        var second = (ObjectValue)(await client.ReadAsync(layer.ObjectId, ["Value"], cancellationToken))[0].Value!;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(second.ObjectId).IsNotEqualTo(first.ObjectId);
+            await Assert.That(first.Identity).IsEqualTo($"{client.Document.Id}/8");
+            await Assert.That(second.Identity).IsEqualTo(first.Identity);
+        }
+    }
+
+    [Test]
+    public async Task Read_ObjectWithoutIdentifier_HasNoIdentity(CancellationToken cancellationToken)
+    {
+        // Act
+        var member = await ReadExtensionAsync(new SampleLayer("Brick", 0.4), cancellationToken);
+
+        // Assert
+        await Assert.That(((ObjectValue)member.Value!).Identity).IsNull();
+    }
+
+    [Test]
     public async Task Read_NullText_HasTheShapeOfText(CancellationToken cancellationToken)
     {
         // Arrange

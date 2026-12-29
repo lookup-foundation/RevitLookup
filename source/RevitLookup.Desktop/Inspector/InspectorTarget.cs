@@ -59,7 +59,8 @@ internal closed record InspectorTarget
     {
         MembersTarget item => [item.ObjectId],
         CollectionTarget collection => [collection.ObjectId],
-        SelectionTarget selection => selection.SelectedIds
+        SelectionTarget selection => selection.SelectedIds,
+        ValuesTarget values => values.OwnerIds
     };
 
     /// <summary>
@@ -128,7 +129,18 @@ internal sealed record ParametersTarget : MembersTarget
 /// <summary>
 ///     Represents a list of objects.
 /// </summary>
-internal closed record ItemsTarget : InspectorTarget;
+internal closed record ItemsTarget : InspectorTarget
+{
+    /// <summary>
+    ///     Gets a value indicating whether the list shows the objects in place of their members.
+    /// </summary>
+    public bool HasObjectList => this is CollectionTarget or ValuesTarget { HasItems: true };
+
+    /// <summary>
+    ///     Gets the declaration of the member that a person opened for each object of a set, or <see langword="null" />.
+    /// </summary>
+    public string? Signature { get; init; }
+}
 
 /// <summary>
 ///     Represents a collection with its items.
@@ -177,7 +189,48 @@ internal sealed record SelectionTarget : ItemsTarget
     public ObjectComparison? Comparison { get; init; }
 
     /// <summary>
+    ///     Gets the parameters that the step compares, or <see langword="null" /> if it compares all members.
+    /// </summary>
+    public IReadOnlySet<MemberKey>? Parameters { get; init; }
+
+    /// <summary>
     ///     Gets the branches of the tree that contain the first objects, in the order of the objects.
     /// </summary>
     public IReadOnlyList<ObjectGroup> Groups { get; init; } = [];
+}
+
+/// <summary>
+///     Represents the objects that a member returns for the objects of a set.
+/// </summary>
+internal sealed record ValuesTarget : ItemsTarget
+{
+    /// <summary>
+    ///     Gets the identifiers of the objects of the set.
+    /// </summary>
+    public required IReadOnlyList<string> OwnerIds { get; init; }
+
+    /// <summary>
+    ///     Gets the name of the member.
+    /// </summary>
+    public required string MemberName { get; init; }
+
+    /// <summary>
+    ///     Gets the path from an object of the set to the member.
+    /// </summary>
+    public required string MemberPath { get; init; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the member returns collections, and the step contains their items.
+    /// </summary>
+    public required bool HasItems { get; init; }
+
+    /// <summary>
+    ///     Adds the number of the objects to the name.
+    /// </summary>
+    /// <param name="objectCount">The number of the objects.</param>
+    /// <returns>The content of the step with the new name.</returns>
+    public ValuesTarget CreateCounted(int objectCount)
+    {
+        return this with { Name = string.Create(CultureInfo.InvariantCulture, $"{MemberName} ({objectCount:N0})") };
+    }
 }

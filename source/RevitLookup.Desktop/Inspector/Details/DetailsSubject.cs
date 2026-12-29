@@ -39,7 +39,7 @@ internal closed record DetailsSubject
     {
         MemberSubject member => member.ValueId is not null || member.ConvertibleNumber is not null || member.HasCutText,
         ObjectSubject item => item.IsListItem || item.Object.PreviewKind is not (null or PreviewKind.UnknownFutureValue),
-        CollectionSubject => true,
+        CollectionSubject collection => collection.Target is not ValuesTarget,
         SetSubject or ComparedMemberSubject => false
     };
 }

@@ -59,6 +59,12 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
     }
 
     /// <inheritdoc />
+    public void FocusTree()
+    {
+        Tree.FocusRow(_viewModel?.Tree is { SelectedNode: { } node } tree ? tree.FindPlace(node) : null);
+    }
+
+    /// <inheritdoc />
     protected override void OnDataContextChanged(EventArgs eventArgs)
     {
         base.OnDataContextChanged(eventArgs);
@@ -95,7 +101,7 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
 
     private async void OnTreeContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
     {
-        if (eventArgs.Source is Control source && Tree.TryGetRowModel<IdentifierNode>(source, out _) && _viewModel?.Tree.SelectedNode is { } node)
+        if (eventArgs.Source is Control source && (source == Tree || Tree.TryGetRowModel<IdentifierNode>(source, out _)) && _viewModel?.Tree.SelectedNode is { } node)
         {
             eventArgs.Handled = true;
             await CommandMenu.ShowAsync(Tree, eventArgs, CommandMenu.NoObjects, _ => CreateMenuGroups(node));

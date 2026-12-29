@@ -18,6 +18,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using RevitLookup.Contracts;
 using RevitLookup.Contracts.Folders;
+using RevitLookup.Contracts.Telemetry;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
@@ -96,6 +97,7 @@ internal static class DesktopHost
         if (!builder.Environment.IsProduction())
         {
             builder.Configuration.AddEnvironmentVariables();
+            builder.Logging.AddTelemetry("desktop");
         }
 
         builder.Services.AddProductFolder(builder.Configuration);

@@ -20,7 +20,7 @@ using Avalonia.Input;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Desktop.Tests.Explorer;
 

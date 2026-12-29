@@ -63,7 +63,7 @@ internal static class MemberFacts
     {
         return
         [
-            .. set.CommonMemberCount > 0 ? [CreateNumber("One value", $"{set.CommonMemberCount:N0} members")] : Array.Empty<Fact>(),
+            .. CreateText("One value", set.CommonMembers),
             .. CreateText("Unique values", string.Join(", ", set.UniqueMembers))
         ];
     }

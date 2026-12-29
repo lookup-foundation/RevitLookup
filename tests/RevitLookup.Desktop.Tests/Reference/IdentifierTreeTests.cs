@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -89,6 +90,64 @@ internal sealed class IdentifierTreeTests
             await Assert.That(nodes.Select(static node => node.Name)).Contains("BuiltInParameter").And.Contains("BuiltInCategory").And.DoesNotContain("UnitTypeId");
             await Assert.That(nodes.SelectMany(static node => node.Identifiers)).All(static row => $"{row.Name} {row.Label} {row.Value}".Contains("walls", StringComparison.OrdinalIgnoreCase));
             await Assert.That(window.TableNames.Count).IsEqualTo(unitCount).Because("the search in the tree preserves the table");
+        }
+    }
+
+    [Test]
+    [Arguments("walls")]
+    [Arguments("Unknown name")]
+    [Arguments("")]
+    public async Task PressEscape_SelectedNode_MovesFocusToTree(string text, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.OpenReferenceAsync(cancellationToken);
+        window.ClickNode("SpecTypeId");
+        var nodes = window.Reference.Tree.Tree.Nodes;
+        window.Press(PhysicalKey.K, RawInputModifiers.Control);
+        window.KeyTextInput(text);
+        ConnectedDesktop.Settle();
+
+        // Act
+        window.Press(PhysicalKey.Escape);
+        ConnectedDesktop.Settle();
+        var isTreeFocused = window.FindVisible<TreeDataGrid>().Single().IsKeyboardFocusWithin;
+        window.Press(PhysicalKey.ArrowDown);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isTreeFocused).IsTrue();
+            await Assert.That(window.Reference.Tree.Tree.SelectedNode).IsEqualTo(nodes[nodes.Index().Single(static node => node.Item.Name == "SpecTypeId").Index + 1]);
+        }
+    }
+
+    [Test]
+    public async Task PressEscape_EmptySearchAboveScrolledTree_PreservesPosition(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.OpenReferenceAsync(cancellationToken);
+        window.ClickNode("BuiltInParameter");
+        window.Press(PhysicalKey.ArrowRight);
+        ConnectedDesktop.Settle();
+        var tree = window.FindVisible<TreeDataGrid>().Single();
+        tree.Scroll!.Offset = new Vector(0, 2_000);
+        ConnectedDesktop.Settle();
+        window.Press(PhysicalKey.K, RawInputModifiers.Control);
+
+        // Act
+        window.Press(PhysicalKey.Escape);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(tree.Scroll.Offset).IsEqualTo(new Vector(0, 2_000));
+            await Assert.That(tree.IsKeyboardFocusWithin).IsTrue();
         }
     }
 

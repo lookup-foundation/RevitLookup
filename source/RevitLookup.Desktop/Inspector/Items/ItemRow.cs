@@ -104,12 +104,9 @@ internal sealed partial class ItemRow : InspectorRow
         Show(new ItemContent { Name = Name, Failure = failure });
     }
 
-    /// <summary>
-    ///     Determines whether the name or the description contains a text.
-    /// </summary>
-    /// <param name="searchText">The text.</param>
-    /// <returns><see langword="true" /> if Revit returned the object with the text; otherwise, <see langword="false" />.</returns>
-    public bool Contains(string searchText)
+    /// <inheritdoc />
+    /// <remarks>A search doesn't find an object that Revit hasn't returned.</remarks>
+    public override bool IsFound(string searchText)
     {
         return Content is { } content && (content.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase) || content.Description?.Contains(searchText, StringComparison.CurrentCultureIgnoreCase) is true);
     }

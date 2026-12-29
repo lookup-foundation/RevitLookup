@@ -40,6 +40,7 @@
         <PackageReference Include="LookupFoundation.UI.Avalonia.TreeDataGrid"/>
         <PackageReference Include="Microsoft.Extensions.Hosting"/>
         <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all"/>
+        <PackageReference Include="ProMarkdown"/>
         <PackageReference Include="Tomlyn"/>
     </ItemGroup>
 

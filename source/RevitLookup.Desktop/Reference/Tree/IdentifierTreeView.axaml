@@ -34,6 +34,8 @@
             x:Name="Tree"
             Margin="4,4,0,0"
             AutomationProperties.Name="Tree"
+            Focusable="True"
+            IsTabStop="False"
             IsVisible="{Binding !HasNoMatches}"
             Model="{Binding Tree.Source}"
             ShowColumnHeaders="False"

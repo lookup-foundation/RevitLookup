@@ -16,6 +16,7 @@ BenchmarkDotNet.Artifacts/
 
 #User-specific files
 *.user
+aspire.config.json
 
 #AI folders
 .claude/*

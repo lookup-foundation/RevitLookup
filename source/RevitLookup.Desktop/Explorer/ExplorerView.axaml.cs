@@ -78,6 +78,12 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     }
 
     /// <inheritdoc />
+    public void FocusTree()
+    {
+        Tree.FocusRow(FindSelectedPlace());
+    }
+
+    /// <inheritdoc />
     protected override void OnDataContextChanged(EventArgs eventArgs)
     {
         base.OnDataContextChanged(eventArgs);
@@ -163,6 +169,12 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         Tree.UpdateLayout();
         scrollViewer.Offset = new Vector(0, tree.SuspendedOffset.Value);
         tree.SuspendedOffset = null;
+
+        // A search without matches hides the tree, and an invisible control can't receive the focus from the search box
+        if (_window?.FocusManager?.GetFocusedElement() is null)
+        {
+            FocusTree();
+        }
     }
 
     private void OnTreeLevelReplacing(object? sender, EventArgs eventArgs)
@@ -182,10 +194,13 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
 
         if (_viewModel is { } viewModel && (Tree.IsKeyboardFocusWithin || _window?.FocusManager?.GetFocusedElement() is null))
         {
-            var selectedPlace = viewModel.Tree.SelectedRows is [var selectedRow, ..] ? viewModel.Tree.FindPlace(selectedRow) : null;
-            var place = viewModel.Tree.FindPlace(focusedRow.Row) ?? selectedPlace ?? Math.Min(focusedRow.Place, viewModel.Tree.Source.Rows.Count - 1);
-            Tree.TryGetCell(columnIndex: 0, place)?.Focus(NavigationMethod.Directional);
+            Tree.FocusRow(viewModel.Tree.FindPlace(focusedRow.Row) ?? FindSelectedPlace() ?? Math.Min(focusedRow.Place, viewModel.Tree.Source.Rows.Count - 1));
         }
+    }
+
+    private int? FindSelectedPlace()
+    {
+        return _viewModel?.Tree is { SelectedRows: [var selectedRow, ..] } tree ? tree.FindPlace(selectedRow) : null;
     }
 
     private void OnTreeRowPrepared(object? sender, TreeDataGridRowEventArgs eventArgs)
@@ -249,7 +264,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
 
     private async void OnTreeContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
     {
-        if (_viewModel is not { Tree.SelectedRows.Count: > 0 } viewModel || eventArgs.Source is not Control source || !Tree.TryGetRowModel<ExplorerRow>(source, out _))
+        if (_viewModel is not { Tree.SelectedRows.Count: > 0 } viewModel || eventArgs.Source is not Control source || source != Tree && !Tree.TryGetRowModel<ExplorerRow>(source, out _))
         {
             return;
         }

@@ -115,12 +115,12 @@ internal sealed class UpdateViewModelTests : IDisposable
         await _monitor.RunAsync(cancellationToken);
 
         // Act
-        _updates.Report(new UpdateState { Stage = UpdateStage.Available, Release = Release with { DownloadUrl = null } });
+        _updates.Report(new UpdateState { Stage = UpdateStage.Available, Releases = [Release with { DownloadUrl = null }] });
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         var bundleLink = (_viewModel.ActionText, _viewModel.LinkText, _viewModel.Link);
         _updates.Report(CreateFailedInstallation(canRetry: false));
         var failureLink = (_viewModel.ActionText, _viewModel.LinkText, _viewModel.Link);
-        _updates.Report(new UpdateState { Stage = UpdateStage.Available, Release = Release });
+        _updates.Report(new UpdateState { Stage = UpdateStage.Available, Releases = [Release] });
 
         // Assert
         using (Assert.Multiple())
@@ -177,7 +177,7 @@ internal sealed class UpdateViewModelTests : IDisposable
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Checking });
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay - TimeSpan.FromMilliseconds(1));
-        _updates.Report(new UpdateState { Stage = UpdateStage.Available, Release = Release });
+        _updates.Report(new UpdateState { Stage = UpdateStage.Available, Releases = [Release] });
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
 
         // Assert
@@ -212,11 +212,11 @@ internal sealed class UpdateViewModelTests : IDisposable
     {
         // Arrange
         await _monitor.RunAsync(cancellationToken);
-        _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Release = Release, DownloadedSize = 0 });
+        _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedSize = 0 });
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
 
         // Act
-        _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Release = Release, DownloadedSize = Release.Size / 2 });
+        _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedSize = Release.Size / 2 });
 
         // Assert
         using (Assert.Multiple())
@@ -233,12 +233,12 @@ internal sealed class UpdateViewModelTests : IDisposable
     {
         // Arrange
         await _monitor.RunAsync(cancellationToken);
-        _updates.Report(new UpdateState { Stage = UpdateStage.Available, Release = Release });
+        _updates.Report(new UpdateState { Stage = UpdateStage.Available, Releases = [Release] });
 
         // Act
         _updates.Report(new UpdateState { Stage = UpdateStage.Checking });
         var releaseDuringCheck = _monitor.OfferedRelease;
-        _updates.Report(new UpdateState { Stage = UpdateStage.Latest, Release = Release });
+        _updates.Report(new UpdateState { Stage = UpdateStage.Latest, Releases = [Release] });
 
         // Assert
         await Assert.That(releaseDuringCheck).IsEqualTo(Release);
@@ -251,13 +251,13 @@ internal sealed class UpdateViewModelTests : IDisposable
 
         yield return () => (new UpdateState { Stage = UpdateStage.Checking, CheckedAt = new DateTimeOffset(2027, 3, 12, 9, 5, 0, TimeSpan.Zero) }, "Checking for updates", null, "Check for Updates");
         yield return () => (new UpdateState { Stage = UpdateStage.Latest, CheckedAt = checkedAt }, "This is the latest version", "Last check: today, 09:12", "Check for Updates");
-        yield return () => (new UpdateState { Stage = UpdateStage.Latest, Release = Release, CheckedAt = checkedAt }, "Version 2027.1.0 is installed", "Restart Revit to use it", "Check for Updates");
-        yield return () => (new UpdateState { Stage = UpdateStage.Latest, Release = Release with { Version = "2027.0.4" }, CheckedAt = checkedAt }, "This is the latest version", "Last check: today, 09:12", "Check for Updates");
-        yield return () => (new UpdateState { Stage = UpdateStage.Available, Release = Release, CheckedAt = checkedAt }, "Version 2027.1.0 is available", "Last check: today, 09:12", "Download");
-        yield return () => (new UpdateState { Stage = UpdateStage.Downloading, Release = Release, DownloadedSize = 0 }, "Downloading version 2027.1.0", "0.0 MB of 5.0 MB", "Cancel");
-        yield return () => (new UpdateState { Stage = UpdateStage.Ready, Release = Release }, "Version 2027.1.0 is ready to install", "The installation starts after the last Revit 2027 closes", "Install");
-        yield return () => (new UpdateState { Stage = UpdateStage.Waiting, Release = Release }, "Version 2027.1.0 installs when Revit closes", "Close each open Revit 2027 to start the installation", "Cancel");
-        yield return () => (new UpdateState { Stage = UpdateStage.Installing, Release = Release }, "Installing version 2027.1.0", "Restart Revit after the installation", null);
+        yield return () => (new UpdateState { Stage = UpdateStage.Latest, Releases = [Release], CheckedAt = checkedAt }, "Version 2027.1.0 is installed", "Restart Revit to use it", "Check for Updates");
+        yield return () => (new UpdateState { Stage = UpdateStage.Latest, Releases = [Release with { Version = "2027.0.4" }], CheckedAt = checkedAt }, "This is the latest version", "Last check: today, 09:12", "Check for Updates");
+        yield return () => (new UpdateState { Stage = UpdateStage.Available, Releases = [Release], CheckedAt = checkedAt }, "Version 2027.1.0 is available", "Last check: today, 09:12", "Download");
+        yield return () => (new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedSize = 0 }, "Downloading version 2027.1.0", "0.0 MB of 5.0 MB", "Cancel");
+        yield return () => (new UpdateState { Stage = UpdateStage.Ready, Releases = [Release] }, "Version 2027.1.0 is ready to install", "The installation starts after the last Revit 2027 closes", "Install");
+        yield return () => (new UpdateState { Stage = UpdateStage.Waiting, Releases = [Release] }, "Version 2027.1.0 installs when Revit closes", "Close each open Revit 2027 to start the installation", "Cancel");
+        yield return () => (new UpdateState { Stage = UpdateStage.Installing, Releases = [Release] }, "Installing version 2027.1.0", "Restart Revit after the installation", null);
         yield return () => (new UpdateState { Stage = UpdateStage.Installing }, "Installing the update", "Restart Revit after the installation", null);
         yield return () => (CreateFailedInstallation(canRetry: true), "Failed to install version 2027.1.0", "Windows Installer returned error 1603. Try again.", "Try Again");
         yield return () => (CreateFailedInstallation(canRetry: false), "Failed to install version 2027.1.0", "The installation failed three times. Download the file and install it yourself.", null);
@@ -280,10 +280,10 @@ internal sealed class UpdateViewModelTests : IDisposable
     public static IEnumerable<Func<(UpdateState State, string Command)>> GetCommands()
     {
         yield return static () => (new UpdateState { Stage = UpdateStage.Latest }, "Check");
-        yield return static () => (new UpdateState { Stage = UpdateStage.Available, Release = Release }, "Download");
-        yield return static () => (new UpdateState { Stage = UpdateStage.Downloading, Release = Release }, "Cancel");
-        yield return static () => (new UpdateState { Stage = UpdateStage.Ready, Release = Release }, "Install");
-        yield return static () => (new UpdateState { Stage = UpdateStage.Waiting, Release = Release }, "Cancel");
+        yield return static () => (new UpdateState { Stage = UpdateStage.Available, Releases = [Release] }, "Download");
+        yield return static () => (new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release] }, "Cancel");
+        yield return static () => (new UpdateState { Stage = UpdateStage.Ready, Releases = [Release] }, "Install");
+        yield return static () => (new UpdateState { Stage = UpdateStage.Waiting, Releases = [Release] }, "Cancel");
         yield return static () => (CreateFailure(UpdateStep.Check), "Check");
         yield return static () => (CreateFailure(UpdateStep.Download), "Download");
         yield return static () => (CreateFailedInstallation(canRetry: true), "Install");
@@ -297,12 +297,12 @@ internal sealed class UpdateViewModelTests : IDisposable
 
     private static UpdateState CreateFailure(UpdateStep step)
     {
-        return new UpdateState { Stage = UpdateStage.Failed, Release = Release, Failure = new UpdateFailure { Step = step, Cause = UpdateFailureCause.Connection, CanRetry = true } };
+        return new UpdateState { Stage = UpdateStage.Failed, Releases = [Release], Failure = new UpdateFailure { Step = step, Cause = UpdateFailureCause.Connection, CanRetry = true } };
     }
 
     private static UpdateState CreateFailedInstallation(bool canRetry)
     {
-        return new UpdateState { Stage = UpdateStage.Failed, Release = Release, Failure = new UpdateFailure { Step = UpdateStep.Installation, Cause = UpdateFailureCause.Installer, Code = 1603, CanRetry = canRetry } };
+        return new UpdateState { Stage = UpdateStage.Failed, Releases = [Release], Failure = new UpdateFailure { Step = UpdateStep.Installation, Cause = UpdateFailureCause.Installer, Code = 1603, CanRetry = canRetry } };
     }
 
     private List<UpdateStage> RecordStages()
@@ -317,17 +317,5 @@ internal sealed class UpdateViewModelTests : IDisposable
         };
 
         return stages;
-    }
-
-    /// <summary>
-    ///     Runs a posted call on the thread of the caller.
-    /// </summary>
-    private sealed class ImmediateSynchronizationContext : SynchronizationContext
-    {
-        /// <inheritdoc />
-        public override void Post(SendOrPostCallback d, object? state)
-        {
-            d(state);
-        }
     }
 }
