@@ -22,6 +22,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector.Calls;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
@@ -109,6 +110,12 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     /// </summary>
     [ObservableProperty]
     public partial object? Picture { get; private set; }
+
+    /// <summary>
+    ///     Gets the arguments and the transaction of the selected member, or <see langword="null" /> if Revit reads the member itself.
+    /// </summary>
+    [ObservableProperty]
+    public partial MemberCall? Call { get; private set; }
 
     /// <summary>
     ///     Gets the shapes in the views of Revit.
@@ -395,7 +402,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         {
             (_, { Failure: not null }) => null,
             (ComparedRow comparedMember, _) => new ComparedMemberSubject(comparedMember, comparedMember.Distribution),
-            (MemberRow member, MembersStep { Target: MembersTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, PreviousText = member.PreviousText, HasCutText = member.HasCutText },
+            (MemberRow member, MembersStep { Target: MembersTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, IsTransactionRequired = member.IsTransactionRequired, PreviousText = member.PreviousText, HasCutText = member.HasCutText },
             (ItemRow { Item: { } item }, _) => new ObjectSubject { Object = item, IsListItem = true },
             (null, MembersStep { InspectedObject: { } inspectedObject }) => new ObjectSubject { Object = inspectedObject },
             (null, ComparisonStep set) => new SetSubject(set.Overview),
@@ -414,6 +421,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         {
             _visibleDescription = _nextDescription;
             Source = _nextDescription is { Subject: not null } ? _nextDescription.Source : null;
+            Call = (Source as MemberRow)?.Call;
             ActionFailure = null;
             Failures = GetFailures(Source);
             ShowContent();

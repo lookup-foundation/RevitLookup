@@ -433,25 +433,51 @@ internal sealed partial class MembersStep : InspectorStep
     }
 
     /// <summary>
-    ///     Evaluates a member without arguments.
+    ///     Moves the focus to the first argument of a member.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    public void RequestArguments(MemberRow member)
+    {
+        if (State is not StepState.Replaced)
+        {
+            SelectedRow = member;
+            RequestDetails();
+            member.Call!.RequestArguments();
+        }
+    }
+
+    /// <summary>
+    ///     Evaluates a member with the arguments of a person.
     /// </summary>
     /// <param name="member">The member.</param>
     /// <param name="isInTransaction"><see langword="true" /> to evaluate the member in a transaction; otherwise, <see langword="false" />.</param>
     /// <returns>A task that represents the asynchronous evaluation.</returns>
+    /// <remarks>Revit selects the overload by the arguments. The row of this overload shows the result.</remarks>
     public async Task EvaluateAsync(MemberRow member, bool isInTransaction)
     {
-        if (State is StepState.Replaced)
+        if (State is StepState.Replaced || member.IsPending)
         {
             return;
         }
+
+        string[] arguments = member.HasArguments ? [..member.Call!.Arguments.Select(argument => argument.Argument)] : [];
 
         var cancellationToken = _commands.Token;
         Release(member.ShowEvaluation());
 
         try
         {
-            Release(member.Show(await _objectReader.EvaluateAsync(_objectId, member.Member.Name, isInTransaction, cancellationToken)));
+            var evaluatedMember = await _objectReader.EvaluateAsync(_objectId, member.Member.Name, arguments, isInTransaction, cancellationToken);
+            var overload = evaluatedMember.Key == member.Key ? member : _members.FirstOrDefault(other => other.HasArguments && other.Key == evaluatedMember.Key) ?? member;
+
+            Release(overload.ShowEvaluated(evaluatedMember));
             UpdateSummary();
+
+            if (overload != member)
+            {
+                member.Skip();
+                ShowOverload(member, overload);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -677,6 +703,16 @@ internal sealed partial class MembersStep : InspectorStep
         CompleteLoading();
         Arrange();
         FindRequestedMember();
+    }
+
+    private void ShowOverload(MemberRow member, MemberRow overload)
+    {
+        overload.Call!.CopyFrom(member.Call!);
+
+        if (SelectedRow == member)
+        {
+            Find(overload);
+        }
     }
 
     private void FindRequestedMember()

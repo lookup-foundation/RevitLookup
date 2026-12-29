@@ -66,6 +66,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public event EventHandler<InspectorRow>? RowRequested;
 
     /// <summary>
+    ///     An event that is raised when a person continues in the pane at the right of the list.
+    /// </summary>
+    public event EventHandler? DetailsRequested;
+
+    /// <summary>
     ///     An event that is raised when Revit rejects a change and the step has no place for the reason.
     /// </summary>
     /// <remarks>The argument is the reason, or <see langword="null" /> after a person changes the text again.</remarks>
@@ -399,6 +404,14 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         SelectedRows = rows;
         SelectedRow = mainRow is GroupRow ? rows.FirstOrDefault(row => row is not GroupRow, mainRow) : mainRow;
+    }
+
+    /// <summary>
+    ///     Shows the pane at the right of the list.
+    /// </summary>
+    public void RequestDetails()
+    {
+        DetailsRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

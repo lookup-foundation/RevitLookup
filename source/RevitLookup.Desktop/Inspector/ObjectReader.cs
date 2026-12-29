@@ -334,10 +334,11 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     }
 
     /// <summary>
-    ///     Evaluates a member without arguments.
+    ///     Evaluates a member.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
     /// <param name="memberName">The name of the member.</param>
+    /// <param name="arguments">The texts of the arguments in the order of the parameters.</param>
     /// <param name="isInTransaction"><see langword="true" /> to evaluate the member in a transaction; otherwise, <see langword="false" />.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
@@ -345,13 +346,13 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     ///     The task result contains the member with its value or its exception.
     /// </returns>
     /// <remarks>The result contains the complete text, because another request for the text repeats the call.</remarks>
-    public async Task<InspectedMember> EvaluateAsync(string objectId, string memberName, bool isInTransaction, CancellationToken cancellationToken)
+    public async Task<InspectedMember> EvaluateAsync(string objectId, string memberName, IReadOnlyList<string> arguments, bool isInTransaction, CancellationToken cancellationToken)
     {
         var request = new EvaluateMemberRequest
         {
             ObjectId = objectId,
             MemberName = memberName,
-            Arguments = [],
+            Arguments = arguments,
             IsInTransaction = isInTransaction,
             MaxItemCount = MaxItemCount,
             MaxTextLength = int.MaxValue,

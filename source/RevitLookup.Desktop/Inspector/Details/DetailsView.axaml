@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:appearance="using:RevitLookup.Desktop.Appearance"
+    xmlns:calls="using:RevitLookup.Desktop.Inspector.Calls"
     xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
     xmlns:contracts="using:RevitLookup.Contracts.Inspection"
     xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
@@ -44,6 +45,10 @@
                         TextWrapping="Wrap" />
                 </StackPanel>
             </Button>
+        </DataTemplate>
+
+        <DataTemplate DataType="calls:MemberCall">
+            <calls:MemberCallView />
         </DataTemplate>
 
         <DataTemplate DataType="contracts:ObjectAction">
@@ -203,6 +208,12 @@
                 IsVisible="{Binding Content.Summary, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Text="{Binding Content.Summary}"
                 TextWrapping="Wrap" />
+            <!-- The fields precede the texts that change after the evaluation -->
+            <ContentControl
+                Classes="inset"
+                HorizontalContentAlignment="Stretch"
+                Content="{Binding Call}"
+                IsVisible="{Binding Call, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <TextBlock
                 Classes="muted inset"
                 IsVisible="{Binding Content.Explanation, Converter={x:Static ObjectConverters.IsNotNull}}"

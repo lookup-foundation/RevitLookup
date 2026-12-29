@@ -35,6 +35,7 @@ internal static class ValueFormatter
     private static readonly RelayCommand DisabledCommand = new(static () => { }, static () => false);
     private static readonly StateValue Pending = new(string.Empty);
     private static readonly StateValue Deferred = new("Not evaluated", "The call can change the model or take a long time. Revit rejects a change outside a transaction.");
+    private static readonly StateValue TransactionRequired = new("Transaction required", "The call changes the model. Evaluate it in a transaction.");
     private static readonly StateValue ArgumentsRequired = new("Not evaluated", "The method requires the values of its parameters.");
     private static readonly StateValue Disabled = new("Disabled", "The call breaks the object or Revit.");
     private static readonly StateValue Void = new("No return value", "The method returned nothing.");
@@ -53,7 +54,7 @@ internal static class ValueFormatter
         {
             MemberState.Pending => Pending,
             MemberState.Evaluated when member.Value is not null => Format(member.Value, content),
-            MemberState.Deferred => Deferred,
+            MemberState.Deferred => content.IsTransactionRequired ? TransactionRequired : Deferred,
             MemberState.ArgumentsRequired => ArgumentsRequired,
             MemberState.Disabled => Disabled,
             MemberState.Failed when member.Exception is not null => new ErrorValue(TypeName.Shorten(member.Exception.Type), member.Exception.Message),
@@ -80,15 +81,16 @@ internal static class ValueFormatter
     ///     Explains why a member has no value.
     /// </summary>
     /// <param name="member">The member.</param>
+    /// <param name="isTransactionRequired"><see langword="true" /> if Revit rejected the last evaluation outside a transaction; otherwise, <see langword="false" />.</param>
     /// <returns>The explanation, or <see langword="null" /> if the member has a value or an exception.</returns>
-    public static string? Explain(InspectedMember member)
+    public static string? Explain(InspectedMember member, bool isTransactionRequired)
     {
         var state = member.State switch
         {
             MemberState.Pending or MemberState.Failed => null,
             MemberState.Evaluated when member.Value is VoidValue => Void,
             MemberState.Evaluated when member.Value is not (null or UnknownValue) => null,
-            MemberState.Deferred => Deferred,
+            MemberState.Deferred => isTransactionRequired ? TransactionRequired : Deferred,
             MemberState.ArgumentsRequired => ArgumentsRequired,
             MemberState.Disabled => Disabled,
             _ => Unknown

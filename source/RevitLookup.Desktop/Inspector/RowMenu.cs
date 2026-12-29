@@ -120,7 +120,8 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
 
         if (member.CanRepeat)
         {
-            items.Add(CommandMenu.CreateItem(member.CanEvaluate ? "Evaluate" : "Evaluate Again", new KeyGesture(member.CanEvaluate ? Key.Enter : Key.F8), () => member.EvaluateCommand.Execute(null), Symbol.Play));
+            var isEvaluated = member is { CanEvaluate: false, RequiresArguments: false };
+            items.Add(CommandMenu.CreateItem(isEvaluated ? "Evaluate Again" : "Evaluate", new KeyGesture(isEvaluated ? Key.F8 : Key.Enter), () => member.EvaluateCommand.Execute(null), Symbol.Play));
         }
 
         if (member is { CanRepeat: true, Declaration.Kind: MemberKind.Method } or { CanRepeat: true, Member.State: MemberState.Failed })

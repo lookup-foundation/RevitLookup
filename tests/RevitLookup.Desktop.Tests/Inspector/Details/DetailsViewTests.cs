@@ -225,7 +225,7 @@ internal sealed class DetailsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.DetailsTexts[2]).IsEqualTo("The call can change the model or take a long time. Revit rejects a change outside a transaction.");
+            await Assert.That(window.DetailsTexts).Contains("The call can change the model or take a long time. Revit rejects a change outside a transaction.");
             await Assert.That(window.Facts.Keys).IsEquivalentTo(["Declared in"]);
         }
     }

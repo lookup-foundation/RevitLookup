@@ -30,4 +30,9 @@ internal sealed record MemberContent(InspectedMember Member, ICommand OpenComman
     ///     Gets the field that replaces the value during a change, or <see langword="null" />.
     /// </summary>
     public ValueEditor? Editor { get; init; }
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit rejected the last evaluation outside a transaction.
+    /// </summary>
+    public bool IsTransactionRequired { get; init; }
 }

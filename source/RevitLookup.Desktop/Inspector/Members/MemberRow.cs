@@ -16,6 +16,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Calls;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Values;
@@ -74,7 +75,7 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <summary>
     ///     Gets the member and the command that opens its value.
     /// </summary>
-    public MemberContent Content => new(Member, OpenCommand, _step.DecimalDigitCount) { Editor = Editor };
+    public MemberContent Content => new(Member, OpenCommand, _step.DecimalDigitCount) { Editor = Editor, IsTransactionRequired = IsTransactionRequired };
 
     /// <summary>
     ///     Gets a value indicating whether Revit hasn't returned the value.
@@ -102,9 +103,30 @@ internal sealed partial class MemberRow : DeclaredRow
     public bool CanEvaluate => Member.State is MemberState.Deferred;
 
     /// <summary>
-    ///     Gets a value indicating whether Revit can evaluate the member without arguments.
+    ///     Gets a value indicating whether Revit rejected the last evaluation outside a transaction.
     /// </summary>
-    public bool CanRepeat => Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
+    public bool IsTransactionRequired { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether a person assigns the arguments of the member.
+    /// </summary>
+    /// <remarks>A property without a getter has the state <see cref="MemberState.ArgumentsRequired" /> and no parameters.</remarks>
+    public bool HasArguments => Declaration is { State: MemberState.ArgumentsRequired, HasParameters: true };
+
+    /// <summary>
+    ///     Gets a value indicating whether the member waits for its first arguments.
+    /// </summary>
+    public bool RequiresArguments => HasArguments && Member.State is MemberState.ArgumentsRequired;
+
+    /// <summary>
+    ///     Gets a value indicating whether a person can evaluate the member at any time.
+    /// </summary>
+    public bool CanRepeat => RequiresArguments || Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
+
+    /// <summary>
+    ///     Gets the arguments and the transaction of the evaluation, or <see langword="null" /> if Revit reads the member itself.
+    /// </summary>
+    public MemberCall? Call => HasArguments || Declaration.State is MemberState.Deferred || CanEvaluate ? field ??= new MemberCall(_step, this) : null;
 
     /// <summary>
     ///     Gets a value indicating whether the value is an object that has no identifier and opens by its path.
@@ -153,7 +175,19 @@ internal sealed partial class MemberRow : DeclaredRow
     }
 
     /// <summary>
-    ///     Shows the member after a reading or an evaluation.
+    ///     Shows the member after an evaluation.
+    /// </summary>
+    /// <param name="member">The member with its value, its exception, or the state <see cref="MemberState.Deferred" /> if Revit requires a transaction.</param>
+    /// <returns>The identifier of the replaced value, or <see langword="null" />.</returns>
+    public string? ShowEvaluated(InspectedMember member)
+    {
+        IsTransactionRequired = member.State is MemberState.Deferred;
+
+        return Show(member);
+    }
+
+    /// <summary>
+    ///     Shows the member after a reading.
     /// </summary>
     /// <param name="member">The member with its value or its exception.</param>
     /// <returns>The identifier of the replaced value, or <see langword="null" />.</returns>
@@ -225,6 +259,7 @@ internal sealed partial class MemberRow : DeclaredRow
         }
 
         var removedId = Member.Value?.ObjectId;
+        IsTransactionRequired = false;
         Member = Declaration;
         PreviousText = null;
         _lastText = null;
@@ -241,7 +276,7 @@ internal sealed partial class MemberRow : DeclaredRow
 
         if (IsPending)
         {
-            Member = Declaration with { State = MemberState.Deferred };
+            Member = HasArguments ? Declaration : Declaration with { State = MemberState.Deferred };
         }
     }
 
@@ -252,6 +287,7 @@ internal sealed partial class MemberRow : DeclaredRow
     public string? ShowEvaluation()
     {
         var removedId = Member.Value?.ObjectId;
+        IsTransactionRequired = false;
         Member = Declaration with { State = MemberState.Pending };
 
         return removedId;
@@ -308,18 +344,41 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <summary>
     ///     Evaluates the member in a transaction.
     /// </summary>
+    /// <remarks>If the member waits for its first arguments, the fields appear with the selected transaction.</remarks>
     public void EvaluateInTransaction()
     {
-        _ = _step.EvaluateAsync(this, isInTransaction: true);
+        if (RequiresArguments)
+        {
+            Call!.IsInTransaction = true;
+        }
+
+        Evaluate(isInTransaction: true);
     }
 
     /// <summary>
     ///     Evaluates the member.
     /// </summary>
+    /// <remarks>The transaction depends on <see cref="MemberCall.IsInTransaction" />.</remarks>
     [RelayCommand(CanExecute = nameof(CanRepeat))]
     private void Evaluate()
     {
-        _ = _step.EvaluateAsync(this, isInTransaction: false);
+        Evaluate(Call is { IsInTransaction: true });
+    }
+
+    private void Evaluate(bool isInTransaction)
+    {
+        if (RequiresArguments)
+        {
+            _step.RequestArguments(this);
+        }
+        else if (Call is null || Call.Validate())
+        {
+            _ = _step.EvaluateAsync(this, isInTransaction);
+        }
+        else
+        {
+            _step.RequestDetails();
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanOpen))]

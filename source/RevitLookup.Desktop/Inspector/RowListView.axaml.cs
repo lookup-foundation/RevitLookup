@@ -32,6 +32,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Values;
 using RevitLookup.Desktop.Menus;
+using RevitLookup.Desktop.Sections;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -140,6 +141,7 @@ internal sealed partial class RowListView : UserControl
             _step.ScrollOffset = List.Scroll?.Offset.Y ?? 0;
             _step.PropertyChanged -= OnStepPropertyChanged;
             _step.RowRequested -= OnStepRowRequested;
+            _step.DetailsRequested -= OnStepDetailsRequested;
         }
 
         _step = DataContext as InspectorStep;
@@ -154,6 +156,7 @@ internal sealed partial class RowListView : UserControl
 
         _step.PropertyChanged += OnStepPropertyChanged;
         _step.RowRequested += OnStepRowRequested;
+        _step.DetailsRequested += OnStepDetailsRequested;
         UpdateLongestName();
         ScrollTo(_step.ScrollOffset);
     }
@@ -323,6 +326,11 @@ internal sealed partial class RowListView : UserControl
         List.ScrollIntoView(row);
         List.UpdateLayout();
         List.ContainerFromItem(row)?.Focus();
+    }
+
+    private void OnStepDetailsRequested(object? sender, EventArgs eventArgs)
+    {
+        this.FindAncestorOfType<SectionLayout>()?.ShowDetails();
     }
 
     private void OnListSelectionChanged(object? sender, SelectionChangedEventArgs eventArgs)
@@ -523,7 +531,7 @@ internal sealed partial class RowListView : UserControl
 
     private static bool Evaluate(InspectorRow? row)
     {
-        return row is MemberRow { CanEvaluate: true } && Repeat(row);
+        return row is MemberRow { CanEvaluate: true } or MemberRow { RequiresArguments: true } && Repeat(row);
     }
 
     private static bool Repeat(InspectorRow? row)

@@ -65,6 +65,11 @@ internal sealed record MemberSubject : DetailsSubject
     public required InspectedMember Declaration { get; init; }
 
     /// <summary>
+    ///     Gets a value indicating whether Revit rejected the last evaluation outside a transaction.
+    /// </summary>
+    public bool IsTransactionRequired { get; init; }
+
+    /// <summary>
     ///     Gets the value before the last reading if it was different, or <see langword="null" />.
     /// </summary>
     public string? PreviousText { get; init; }
