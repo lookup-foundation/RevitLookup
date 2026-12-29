@@ -68,10 +68,31 @@ internal sealed class WindowPlacerTests
     }
 
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task PlaceBeside_ResizedWindow_UsesItsSizeByChoice(bool isWindowSizeRemembered, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { IsWindowSizeRemembered = isWindowSizeRemembered });
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Position = new PixelPoint(100, 50);
+        window.Resize(width: 1000, height: 700);
+
+        // Act
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+
+        // Assert
+        await Assert.That(desktop.Windows[1].ClientSize).IsEqualTo(isWindowSizeRemembered ? new Size(1000, 700) : new Size(1400, 860));
+        await Assert.That(desktop.Windows[1].Position).IsEqualTo(new PixelPoint(132, 82));
+    }
+
+    [Test]
     public async Task PlaceBeside_WindowAtEdge_FitsIntoDisplay(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { IsWindowSizeRemembered = true });
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var display = window.Screens.Primary!.WorkingArea;
         window.Resize(width: 1000, height: 700);
@@ -86,10 +107,13 @@ internal sealed class WindowPlacerTests
     }
 
     [Test]
-    public async Task PlaceBeside_MaximizedWindow_OpensMaximizedWindow(CancellationToken cancellationToken)
+    [Arguments(true, WindowState.Maximized)]
+    [Arguments(false, WindowState.Normal)]
+    public async Task PlaceBeside_MaximizedWindow_OpensMaximizedWindowByChoice(bool isWindowSizeRemembered, WindowState expectedState, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { IsWindowSizeRemembered = isWindowSizeRemembered });
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.WindowState = WindowState.Maximized;
 
@@ -97,7 +121,7 @@ internal sealed class WindowPlacerTests
         window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
 
         // Assert
-        await Assert.That(desktop.Windows[1].WindowState).IsEqualTo(WindowState.Maximized);
+        await Assert.That(desktop.Windows[1].WindowState).IsEqualTo(expectedState);
     }
 
     [Test]
