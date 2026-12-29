@@ -69,7 +69,7 @@ internal sealed class SessionRegistrationTests
             return logger.Levels.Contains(LogLevel.Error);
         }, cancellationToken);
 
-        var process = new Thread(() => BackgroundProcess.Run(revitVersion, TimeProvider.System, NullLogger.Instance, stop.Token));
+        var process = new Thread(() => BackgroundProcess.Run(revitVersion, new SessionTable(), updates: null, TimeProvider.System, NullLogger.Instance, stop.Token));
         process.Start();
         await TestTable.WaitForSessionsAsync(revitVersion, sessions =>
         {
@@ -96,7 +96,7 @@ internal sealed class SessionRegistrationTests
 
         // Act
         await pipe.WaitForConnectionAsync(cancellationToken);
-        using var server = TableServer.Open(pipe, static _ => new NewerTable(), NullLogger.Instance);
+        using var server = TableServer.Open(pipe, static _ => new NewerTable(), updates: null, NullLogger.Instance);
         await revit.Completion.WaitAsync(cancellationToken);
 
         // Assert

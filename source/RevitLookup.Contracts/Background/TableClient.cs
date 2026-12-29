@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Connections;
+using RevitLookup.Contracts.Updates;
 using StreamJsonRpc;
 
 namespace RevitLookup.Contracts.Background;
@@ -31,6 +32,7 @@ public sealed class TableClient : IDisposable
     {
         _rpc = rpc;
         Sessions = rpc.Attach<ISessionTable>();
+        Updates = rpc.Attach<IUpdates>();
         Completion = completion;
     }
 
@@ -38,6 +40,11 @@ public sealed class TableClient : IDisposable
     ///     Gets the table of the open Revit processes.
     /// </summary>
     public ISessionTable Sessions { get; }
+
+    /// <summary>
+    ///     Gets the update of RevitLookup.
+    /// </summary>
+    public IUpdates Updates { get; }
 
     /// <summary>
     ///     Gets the task that completes when either process closes the connection or the connection fails.

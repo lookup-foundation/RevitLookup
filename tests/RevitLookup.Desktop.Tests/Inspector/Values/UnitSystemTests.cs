@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -25,6 +26,7 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
+using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -35,8 +37,6 @@ namespace RevitLookup.Desktop.Tests.Inspector.Values;
 internal sealed class UnitSystemTests
 {
     private const string Height = "Unconnected Height";
-    private const string MetricHeight = "3100 mm";
-    private const string ImperialHeight = "10' - 2 1/16\"";
 
     private const string MetricUnit = " (mm|m²|m³)";
     private const string ImperialUnit = "' - | SF| CF";
@@ -68,8 +68,8 @@ internal sealed class UnitSystemTests
         }
 
         // Assert
-        await Assert.That(textsBefore).IsEquivalentTo([(MetricHeight, MetricHeight, "10.170603674540683"), (MetricHeight, MetricHeight, "10.170603674540683")]);
-        await Assert.That(desktop.Windows.Select(ReadHeight)).IsEquivalentTo([(ImperialHeight, ImperialHeight, "10.170603674540683"), (ImperialHeight, ImperialHeight, "10.170603674540683")]);
+        await Assert.That(textsBefore).IsEquivalentTo(Enumerable.Repeat(FormatHeight(desktop, UnitSystem.Metric), 2));
+        await Assert.That(desktop.Windows.Select(ReadHeight)).IsEquivalentTo(Enumerable.Repeat(FormatHeight(desktop, UnitSystem.Imperial), 2));
     }
 
     [Test]
@@ -93,7 +93,7 @@ internal sealed class UnitSystemTests
         {
             await Assert.That(recorder.Frames).Count().IsEqualTo(2);
             await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
-            await Assert.That(recorder.Frames[^1].Content.List).Contains(ImperialHeight).And.DoesNotContain(" mm").And.DoesNotContain(" m²");
+            await Assert.That(recorder.Frames[^1].Content.List).Contains(FormatHeight(desktop, UnitSystem.Imperial).Row).And.DoesNotContain(" mm").And.DoesNotContain(" m²");
             await Assert.That(window.Members.Select(static member => member.PreviousText)).ContainsOnly(static text => text is null);
         }
     }
@@ -155,7 +155,7 @@ internal sealed class UnitSystemTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        await Assert.That((textBefore, window.GetMember(Height).Text)).IsEqualTo((MetricHeight, ImperialHeight));
+        await Assert.That((textBefore, window.GetMember(Height).Text)).IsEqualTo((FormatHeight(desktop, UnitSystem.Metric).Row, FormatHeight(desktop, UnitSystem.Imperial).Row));
     }
 
     [Test]
@@ -174,13 +174,13 @@ internal sealed class UnitSystemTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        await Assert.That((window.Inspector.Path.Count, textBefore, window.GetMember(Height).Text)).IsEqualTo((1, MetricHeight, ImperialHeight));
+        await Assert.That((window.Inspector.Path.Count, textBefore, window.GetMember(Height).Text)).IsEqualTo((1, FormatHeight(desktop, UnitSystem.Metric).Row, FormatHeight(desktop, UnitSystem.Imperial).Row));
     }
 
     [Test]
-    [Arguments(UnitSystem.Project, ImperialHeight)]
-    [Arguments(UnitSystem.Metric, MetricHeight)]
-    public async Task UnitsOfProject_Change_AppliesOnlyToProjectUnits(UnitSystem unitSystem, string expectedText, CancellationToken cancellationToken)
+    [Arguments(UnitSystem.Project, UnitSystem.Imperial)]
+    [Arguments(UnitSystem.Metric, UnitSystem.Metric)]
+    public async Task UnitsOfProject_Change_AppliesOnlyToProjectUnits(UnitSystem unitSystem, UnitSystem expectedUnits, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -195,7 +195,7 @@ internal sealed class UnitSystemTests
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
-        await Assert.That(ReadHeight(window)).IsEqualTo((expectedText, expectedText, "10.170603674540683"));
+        await Assert.That(ReadHeight(window)).IsEqualTo(FormatHeight(desktop, expectedUnits));
     }
 
     [Test]
@@ -221,7 +221,7 @@ internal sealed class UnitSystemTests
         {
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.StepCount)).IsEquivalentTo([3, 2], CollectionOrdering.Matching);
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.List)).ContainsOnly(static list => !list.Contains(" mm"));
-            await Assert.That(recorder.Frames[^1].Content.List).Contains(ImperialHeight);
+            await Assert.That(recorder.Frames[^1].Content.List).Contains(FormatHeight(desktop, UnitSystem.Imperial).Row);
             await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
         }
     }
@@ -243,20 +243,22 @@ internal sealed class UnitSystemTests
         await window.ShowMemberAsync("Width", cancellationToken);
 
         // Assert
+        var width = (double)desktop.Walls[0].FindValue("Width")!.Value.Value!;
+
         using (Assert.Multiple())
         {
-            await Assert.That(height).IsEqualTo(ImperialHeight);
+            await Assert.That(height).IsEqualTo(FormatHeight(desktop, UnitSystem.Imperial).Row);
             await Assert.That(area).Matches(@"^\d+\.\d{2} SF$");
-            await Assert.That(window.Facts["Length"]).IsEqualTo("0' - 4 7/8\"");
-            await Assert.That(window.Facts["Area"]).IsEqualTo("0.41 SF");
-            await Assert.That(window.Facts["Angle"]).IsEqualTo("23.31°");
+            await Assert.That(window.Facts["Length"]).IsEqualTo(ProjectUnits.Imperial.Convert(new SampleQuantity(width, QuantityKind.Length)).Text);
+            await Assert.That(window.Facts["Area"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{width:0.##} SF"));
+            await Assert.That(window.Facts["Angle"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{double.RadiansToDegrees(width):0.##}°"));
         }
     }
 
     [Test]
-    [Arguments(UnitSystem.Imperial, ImperialHeight)]
-    [Arguments(UnitSystem.Metric, MetricHeight)]
-    public async Task Copy_Quantity_TakesShownUnits(UnitSystem unitSystem, string expectedText, CancellationToken cancellationToken)
+    [Arguments(UnitSystem.Imperial)]
+    [Arguments(UnitSystem.Metric)]
+    public async Task Copy_Quantity_TakesShownUnits(UnitSystem unitSystem, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -267,7 +269,7 @@ internal sealed class UnitSystemTests
         var text = await window.Inspector.CreateCopyTextAsync(format: null);
 
         // Assert
-        await Assert.That(text).IsEqualTo(expectedText);
+        await Assert.That(text).IsEqualTo(FormatHeight(desktop, unitSystem).Row);
     }
 
     private static async Task<string> OpenAsync(ConnectedDesktop desktop, string memberPath, CancellationToken cancellationToken)
@@ -312,6 +314,14 @@ internal sealed class UnitSystemTests
     private static void SelectUnits(ConnectedDesktop desktop, UnitSystem unitSystem)
     {
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { UnitSystem = unitSystem });
+    }
+
+    private static (string Row, string Value, string InternalValue) FormatHeight(ConnectedDesktop desktop, UnitSystem unitSystem)
+    {
+        var height = (SampleQuantity)SampleParameter.Find(desktop.Walls[0].Parameters, Height)!.Value.Value!;
+        var text = ProjectUnits.Select(unitSystem, document: null).Convert(height).Text;
+
+        return (text, text, height.InternalValue.ToString(CultureInfo.InvariantCulture));
     }
 
     private static (string Row, string Value, string InternalValue) ReadHeight(MainWindow window)

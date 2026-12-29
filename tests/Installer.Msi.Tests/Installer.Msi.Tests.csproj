@@ -17,6 +17,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\installer\Installer.Msi\Installer.Msi.csproj"/>
+        <ProjectReference Include="..\..\source\RevitLookup.Launcher\RevitLookup.Launcher.csproj"/>
     </ItemGroup>
 
 </Project>

@@ -54,13 +54,15 @@ internal static class StructureLayout
     /// <returns>The geometry.</returns>
     public static ElementGeometry CreateColumn(SampleElement column, Randomizer random)
     {
-        var motion = new PlanMotion(random.Int(0, 1), BuildingLayout.Bay * (column.Index % 8), BuildingLayout.Bay * (column.Index / 8 % 5));
+        var part = BuildingPart.Select(random);
+        var (lineCount, rowCount) = (GetBayCount(part.Width) + 1, GetBayCount(part.Depth) + 1);
+        var motion = new PlanMotion(random.Int(0, 1) * PlanMotion.QuarterTurn, BuildingLayout.Bay * (column.Index % lineCount), BuildingLayout.Bay * (column.Index / lineCount % rowCount)).Then(part.Motion);
         var frame = SolidFrame.CreateHorizontal(column.Level!.ElevationMeters);
 
         return ElementGeometry.Create(new SampleSolid(CreateSection(column.Name).Move(motion), frame, BuildingLayout.StoreyHeight)) with
         {
             Position = frame.Place(new PlanPoint(motion.X, motion.Y)),
-            QuarterTurns = motion.QuarterTurns
+            Angle = motion.Angle
         };
     }
 
@@ -72,23 +74,31 @@ internal static class StructureLayout
     /// <returns>The geometry.</returns>
     public static ElementGeometry CreateBeam(SampleElement beam, Randomizer random)
     {
-        var isAlongBuilding = beam.Index % 2 == 0;
-        var bayCount = isAlongBuilding ? 7 : 4;
-        var bay = isAlongBuilding ? beam.Index / 2 % bayCount : beam.Index / 16 % bayCount;
-        var line = isAlongBuilding ? beam.Index / 14 % 5 : beam.Index / 2 % 8;
+        var part = BuildingPart.Select(random);
+        var isAlongPart = random.Bool();
+        var bayCount = GetBayCount(isAlongPart ? part.Width : part.Depth);
+        var bay = random.Int(0, bayCount - 1);
+        var line = random.Int(0, GetBayCount(isAlongPart ? part.Depth : part.Width));
         var length = BuildingLayout.Bay * random.Int(1, Math.Min(2, bayCount - bay));
 
         var section = CreateSection(beam.Name);
         var top = beam.Level!.ElevationMeters + BuildingLayout.StoreyHeight - SlabThickness;
-        var start = isAlongBuilding ? new SpacePoint(BuildingLayout.Bay * bay, BuildingLayout.Bay * line, top) : new SpacePoint(BuildingLayout.Bay * line, BuildingLayout.Bay * bay, top);
-        var frame = SolidFrame.CreateVertical(start, isAlongBuilding);
+        var corner = part.Motion.Apply(isAlongPart ? new PlanPoint(BuildingLayout.Bay * bay, BuildingLayout.Bay * line) : new PlanPoint(BuildingLayout.Bay * line, BuildingLayout.Bay * bay));
+        var start = new SpacePoint(corner.X, corner.Y, top);
+        var angle = part.Motion.Angle + (isAlongPart ? 0 : PlanMotion.QuarterTurn);
+        var frame = SolidFrame.CreateVertical(start, angle);
         var height = section.Outline.Max(static curve => curve.Start.Y);
 
         return ElementGeometry.Create(new SampleSolid(section.Move(new PlanMotion(0, 0, -height)), frame, length)) with
         {
             Axis = SpaceCurve.CreateLine(start, start + frame.Direction * length, length),
-            QuarterTurns = isAlongBuilding ? 0 : 1
+            Angle = angle
         };
+    }
+
+    private static int GetBayCount(double length)
+    {
+        return (int)(length / BuildingLayout.Bay);
     }
 
     private static PlanRegion CreateCenteredRectangle(double width, double height)

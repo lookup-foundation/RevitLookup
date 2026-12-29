@@ -16,6 +16,7 @@ using System.IO.Pipes;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Pipes;
+using RevitLookup.Contracts.Updates;
 
 namespace RevitLookup.Cli.Background;
 
@@ -23,24 +24,30 @@ namespace RevitLookup.Cli.Background;
 ///     Accepts the add-ins and the commands on the pipe of the background process.
 /// </summary>
 /// <param name="pipeName">The name of the pipe.</param>
+/// <param name="table">The table of the connections.</param>
+/// <param name="updates">The update of RevitLookup, or <see langword="null" /> if the program is outside an installation.</param>
 /// <param name="timeProvider">The clock of the timeouts.</param>
 /// <param name="logger">The logger of the connections.</param>
-internal sealed partial class BackgroundServer(string pipeName, TimeProvider timeProvider, ILogger logger)
+internal sealed partial class BackgroundServer(string pipeName, SessionTable table, UpdateService? updates, TimeProvider timeProvider, ILogger logger)
 {
     private static readonly TimeSpan AcceptRetryDelay = TimeSpan.FromSeconds(1);
 
-    private readonly SessionTable _table = new();
     private NamedPipeServerStream? _nextPipe;
 
     /// <summary>
-    ///     Accepts connections until five minutes after the last one.
+    ///     Accepts connections until five minutes after the last one or until the start of the updater.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to close all connections and to stop the server.</param>
     /// <returns>A task that represents the asynchronous work of the server.</returns>
+    /// <remarks>A download and the wait for the end of Revit count as a connection.</remarks>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         using var idleTimer = new IdleTimer(timeProvider);
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, idleTimer.Elapsed);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, idleTimer.Elapsed, updates?.InstallationStarted ?? CancellationToken.None);
+
+        var isUpdateActive = false;
+        updates?.StateChanged += OnUpdatesStateChanged;
+        updates?.Start();
 
         try
         {
@@ -63,7 +70,34 @@ internal sealed partial class BackgroundServer(string pipeName, TimeProvider tim
         }
         finally
         {
+            updates?.StateChanged -= OnUpdatesStateChanged;
             _nextPipe?.Dispose();
+
+            if (updates is not null)
+            {
+                await updates.StopAsync();
+            }
+        }
+
+        return;
+
+        void OnUpdatesStateChanged(object? sender, UpdateState eventArgs)
+        {
+            var isActive = eventArgs.Stage is UpdateStage.Downloading or UpdateStage.Waiting or UpdateStage.Installing;
+            if (isActive == isUpdateActive)
+            {
+                return;
+            }
+
+            isUpdateActive = isActive;
+            if (isActive)
+            {
+                idleTimer.AddConnection();
+            }
+            else
+            {
+                idleTimer.RemoveConnection();
+            }
         }
     }
 
@@ -93,7 +127,7 @@ internal sealed partial class BackgroundServer(string pipeName, TimeProvider tim
 
         try
         {
-            using var connection = TableServer.Open(pipe, connector => new TableConnection(_table, connector), logger);
+            using var connection = TableServer.Open(pipe, connector => new TableConnection(table, updates, connector), updates, logger);
             await using var stop = stoppingToken.Register(connection.Dispose);
             await connection.Completion;
         }

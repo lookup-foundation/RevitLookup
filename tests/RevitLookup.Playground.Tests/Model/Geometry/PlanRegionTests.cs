@@ -65,7 +65,7 @@ internal sealed class PlanRegionTests
         ]);
 
         // Act
-        var movedRegion = region.Move(new PlanMotion(quarterTurns, X: 7, Y: -5));
+        var movedRegion = region.Move(new PlanMotion(quarterTurns * PlanMotion.QuarterTurn, X: 7, Y: -5));
 
         // Assert
         using (Assert.Multiple())

@@ -12,9 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Bogus;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Building;
-using RevitLookup.Playground.Model.Geometry;
+using RevitLookup.Playground.Model.Elements.Members;
 using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
@@ -43,6 +44,15 @@ internal sealed class SampleElementType(SampleDocument document, SampleCategory 
     public override SampleElement? ElementType => null;
 
     /// <inheritdoc />
+    public override string? OriginalMark => null;
+
+    /// <inheritdoc />
+    public override Randomizer CreateRandom(string memberName)
+    {
+        return SampleRandom.Create($"{Category.Name}/type {Index}/{memberName}");
+    }
+
+    /// <inheritdoc />
     public override ObjectPreview? CreatePreview(ProjectUnits units)
     {
         return PreviewKind is null ? null : WallStructure.CreatePreview(Document, Name, units);
@@ -61,21 +71,13 @@ internal sealed class SampleElementType(SampleDocument document, SampleCategory 
 
         return memberName switch
         {
-            "FamilyName" => Category.Name == "Walls" ? WallStructure.GetFamilyName(Name) : Name.Split(' ')[0],
-            "Kind" => Enumeration(layers.Count > 0 ? "Basic" : "Curtain"),
-            "Function" => Enumeration(Name.Split(' ')[0] switch
-            {
-                "Interior" => "Interior",
-                "Foundation" => "Foundation",
-                "Retaining" => "Retaining",
-                _ => "Exterior"
-            }),
-            "Width" when Category.Name == "Walls" => WallStructure.GetWidth(Name) / SampleGeometry.MillimetersInFoot,
+            "FamilyName" => FamilyNames.Get(Category, Name),
+            "Width" when Category.Name == "Walls" => SampleQuantity.FromMillimeters(WallStructure.GetWidth(Name)).InternalValue,
             "GetCompoundStructure" => layers.Count > 0 ? WallStructure.CreateObject(Document, Name) : NullObject,
             "GetSimilarTypes" => Collection(Document.GetElementTypes(Category.Name)),
             "GetDependentElements" => Collection([this]),
             "GetPreviewImage" => Image("System.Drawing.Bitmap", 128, 128),
-            _ => base.GetValue(memberName)
+            _ => ElementTypeValues.Find(this, memberName) ?? base.GetValue(memberName)
         };
     }
 }

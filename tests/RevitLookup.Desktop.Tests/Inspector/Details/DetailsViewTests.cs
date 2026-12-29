@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -33,6 +34,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Session;
 using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
@@ -345,16 +347,18 @@ internal sealed class DetailsViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var room = GetDocument(desktop).GetElements("Rooms")[0];
+        var preview = (RoomBoundaryPreview)room.CreatePreview(ProjectUnits.Metric)!;
 
         // Act
-        var window = await OpenAsync(desktop, GetDocument(desktop).GetElements("Rooms")[0], cancellationToken);
+        var window = await OpenAsync(desktop, room, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(window.Details.FindVisible<BoundaryDrawing>().Single().Picture).IsTypeOf<BoundaryPicture>();
-            await Assert.That(window.Facts["Area"]).IsEqualTo("12.71 m²");
-            await Assert.That(window.Facts["Segments"]).IsEqualTo("4");
+            await Assert.That(window.Facts["Area"]).IsEqualTo(preview.Area.Text);
+            await Assert.That(window.Facts["Segments"]).IsEqualTo($"{preview.Loops[0].Segments.Count}");
         }
     }
 
@@ -364,15 +368,18 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
 
+        var sheet = GetDocument(desktop).GetElements("Sheets")[0];
+        var preview = (SheetPreview)sheet.CreatePreview(ProjectUnits.Metric)!;
+
         // Act
-        var window = await OpenAsync(desktop, GetDocument(desktop).GetElements("Sheets")[0], cancellationToken);
+        var window = await OpenAsync(desktop, sheet, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(window.Details.FindVisible<SheetDrawing>().Single().Picture).IsTypeOf<SheetPicture>();
-            await Assert.That(window.Facts["Size"]).IsEqualTo("841 × 594 mm");
-            await Assert.That(window.Facts["Views"]).IsEqualTo("3");
+            await Assert.That(window.Facts["Size"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{preview.WidthMillimeters} × {preview.HeightMillimeters} mm"));
+            await Assert.That(window.Facts["Views"]).IsEqualTo($"{preview.Viewports.Count}");
         }
     }
 
@@ -734,15 +741,16 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var rule = desktop.Addin.Revit.Session.PerformanceRules.Single(rule => rule.Name == "Overlapping walls");
+        var elementCount = SamplePerformanceRules.Check(rule.Name, GetDocument(desktop).GetElements).Count;
         var window = await OpenAsync(desktop, rule, cancellationToken);
 
         // Act
         window.Click(window.Details.FindVisible<Button>().Single(button => button.Content is "Check the Model"));
-        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 6, cancellationToken);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == elementCount, cancellationToken);
 
         // Assert
-        await Assert.That(window.Inspector.Path.Select(openStep => openStep.Target.Name)).IsEquivalentTo(["Overlapping walls", "Check the Model (6)"], CollectionOrdering.Matching);
-        await Assert.That(window.DetailsTexts).IsEquivalentTo(["Check the Model (6)"]);
+        await Assert.That(window.Inspector.Path.Select(openStep => openStep.Target.Name)).IsEquivalentTo(["Overlapping walls", $"Check the Model ({elementCount})"], CollectionOrdering.Matching);
+        await Assert.That(window.DetailsTexts).IsEquivalentTo([$"Check the Model ({elementCount})"]);
     }
 
     [Test]

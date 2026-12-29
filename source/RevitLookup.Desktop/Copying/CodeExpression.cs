@@ -56,6 +56,11 @@ internal sealed record CodeExpression
     public string Type { get; }
 
     /// <summary>
+    ///     Gets the collection whose enumerator the expression returns, or <see langword="null" /> if the expression returns another value.
+    /// </summary>
+    private CodeExpression? EnumeratedCollection { get; init; }
+
+    /// <summary>
     ///     Creates the expression that finds an object without another one.
     /// </summary>
     /// <param name="inspectedObject">The object.</param>
@@ -107,7 +112,7 @@ internal sealed record CodeExpression
 
         var target = isHidden ? owner?.Cast(member.DeclaringType) : owner?.Convert(ownerObject, member.DeclaringType);
 
-        return target is null ? null : new CodeExpression($"{target.Text}.{call}", member.ReturnType);
+        return target is null ? null : new CodeExpression($"{target.Text}.{call}", member.ReturnType) { EnumeratedCollection = member.IsEnumerator ? target : null };
     }
 
     /// <summary>
@@ -118,6 +123,12 @@ internal sealed record CodeExpression
     /// <returns>The expression, or <see langword="null" /> if the compiler doesn't know that the type is a collection.</returns>
     public CodeExpression? CreateItem(int index, InspectedObject? collection)
     {
+        // LINQ accepts only the collection, and its enumerator returns the same items
+        if (EnumeratedCollection is not null)
+        {
+            return EnumeratedCollection.CreateItem(index, collection: null);
+        }
+
         var position = index.ToString(CultureInfo.InvariantCulture);
 
         if (Type.EndsWith("[]", StringComparison.Ordinal))

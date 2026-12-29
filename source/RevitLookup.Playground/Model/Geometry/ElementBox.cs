@@ -32,6 +32,18 @@ internal readonly record struct ElementBox(SpacePoint Minimum, SpacePoint Maximu
     public SpacePoint Center => (Minimum + Maximum) * 0.5;
 
     /// <summary>
+    ///     Determines whether the box has a common point with another one.
+    /// </summary>
+    /// <param name="other">The other box.</param>
+    /// <returns><see langword="true" /> if the boxes touch or overlap; otherwise, <see langword="false" />.</returns>
+    public bool Intersects(ElementBox other)
+    {
+        return Minimum.X <= other.Maximum.X && other.Minimum.X <= Maximum.X
+            && Minimum.Y <= other.Maximum.Y && other.Minimum.Y <= Maximum.Y
+            && Minimum.Z <= other.Maximum.Z && other.Minimum.Z <= Maximum.Z;
+    }
+
+    /// <summary>
     ///     Creates the box around points.
     /// </summary>
     /// <param name="points">The points.</param>

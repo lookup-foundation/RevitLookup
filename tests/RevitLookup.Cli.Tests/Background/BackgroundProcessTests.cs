@@ -52,7 +52,7 @@ internal sealed class BackgroundProcessTests
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         using var stop = new CancellationTokenSource();
-        var secondProcess = new Thread(() => BackgroundProcess.Run(table.RevitVersion, TimeProvider.System, NullLogger.Instance, stop.Token)) { IsBackground = true };
+        var secondProcess = new Thread(() => BackgroundProcess.Run(table.RevitVersion, new SessionTable(), updates: null, TimeProvider.System, NullLogger.Instance, stop.Token)) { IsBackground = true };
 
         // Act
         secondProcess.Start();

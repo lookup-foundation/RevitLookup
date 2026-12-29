@@ -12,9 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Bogus;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Building;
+using RevitLookup.Playground.Model.Constructions;
+using RevitLookup.Playground.Model.Elements.Members;
 using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
@@ -38,8 +41,6 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     public const string DeleteActionId = "delete";
 
     private IReadOnlyList<SampleParameter>? _parameters;
-
-    private static readonly string[] MaterialColors = ["#AA5C46", "#979792", "#E4E2DC", "#7E8A94", "#ECC878", "#96C3D2", "#B2B0AA", "#C4A070"];
 
     /// <summary>
     ///     Gets the document that contains the element.
@@ -140,12 +141,12 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     /// <summary>
     ///     Gets the mark before the first change, or <see langword="null" /> if the element has none.
     /// </summary>
-    public virtual string? OriginalMark => null;
+    public virtual string? OriginalMark => IdentityValues.CreateMark(this);
 
     /// <summary>
     ///     Gets the type of the element, or <see langword="null" /> if the element has none.
     /// </summary>
-    public virtual SampleElement? ElementType => document.GetElementTypes(category.Name).FirstOrDefault(elementType => elementType.Index == category.GetTypeIndex(index));
+    public virtual SampleElement? ElementType => category.TypeNames.Count == 0 ? null : document.FindElementType(category, category.GetTypeIndex(index));
 
     /// <inheritdoc />
     public override ObjectPreview? CreatePreview(ProjectUnits units)
@@ -165,6 +166,16 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     public virtual IEnumerable<SampleElement> GetDependents()
     {
         return [];
+    }
+
+    /// <summary>
+    ///     Creates the generator of a member.
+    /// </summary>
+    /// <param name="memberName">The name of the member.</param>
+    /// <returns>The generator. The values don't depend on the order in which a client reads the members and the elements.</returns>
+    public virtual Randomizer CreateRandom(string memberName)
+    {
+        return SampleRandom.Create($"{category.Name}/{index}/{memberName}");
     }
 
     /// <summary>
@@ -188,21 +199,16 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
             "Category" => category.CreateObject(document),
             "Document" => document,
             "LevelId" => FindLevel() is { } level ? level : InvalidElementId,
-            "CreatedPhaseId" when category.HasLevel => new SampleObject("Autodesk.Revit.DB.Phase", "New Construction"),
             "GetTypeId" => ElementType is { } elementType ? elementType : InvalidElementId,
             "WorksetId" => new SampleObject("Autodesk.Revit.DB.WorksetId", "0"),
             SampleDocument.LinkMember when category.Name == "RVT Links" => document.GetLinkedDocument(this),
-            "Pinned" => category.Name is "Grids" or "Levels" or "RVT Links",
-            "IsValidObject" or "IsModifiable" or "ArePhasesModifiable" or "IsCategorySupportedByElementIntersectsFilter" or "IsSupportedByElementIntersectsFilter" => true,
+            "IsValidObject" or "IsModifiable" or "IsCategorySupportedByElementIntersectsFilter" or "IsSupportedByElementIntersectsFilter" => true,
             "CanBeDeleted" => CanBeDeleted,
-            "GetPhaseStatus" => Variants("Autodesk.Revit.DB.ElementOnPhaseStatus", ("Existing", "Future"), ("New Construction", "New")),
             "CanBeHidden" => Variants("System.Boolean", ("Level 1", "true"), ("Level 2", "true")),
             "IsHidden" => Variants("System.Boolean", ("Level 1", "false"), ("Level 2", "false")),
-            "IsPhaseCreatedValid" or "IsCreatedPhaseOrderValid" => Variants("System.Boolean", ("Existing", "true"), ("New Construction", "true")),
-            "IsPhaseDemolishedValid" or "IsDemolishedPhaseOrderValid" => Variants("System.Boolean", ("Existing", "false"), ("New Construction", "false")),
             "Parameters" or "ParametersMap" => Collection(Parameters),
             "GetOrderedParameters" => Collection(Parameters.Where(static parameter => !parameter.IsReadOnly).ToArray()),
-            "EvaluateAllParameterValues" => new SampleCollection(Parameters.Count, () => Parameters.Select(static parameter => new SampleObject("Autodesk.Revit.DB.EvaluatedParameter", parameter.Name) { Description = parameter.Description })),
+            "EvaluateAllParameterValues" => new SampleCollection(Parameters.Count, () => Parameters.Select(static parameter => new SampleObject("Autodesk.Revit.DB.EvaluatedParameter", parameter.Name) { Description = parameter.Description, Values = parameter.FindValue })),
             "GetDependentElements" => Collection(GetDependents().Prepend(this).ToArray()),
             "GetMaterialIds" => Variants("System.Collections.Generic.ICollection`1[Autodesk.Revit.DB.ElementId]", ("Paint materials", "0 items"), ("Geometry and compound structure materials", $"{GetMaterials().Count} items")),
             "GetAllPlacedViews" when category.Name == "Sheets" => Collection(SheetLayout.GetViews(this)),
@@ -212,23 +218,20 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
             "GetCheckoutStatus" => Enumeration("NotOwned"),
             "GetModelUpdatesStatus" => Enumeration("CurrentWithCentral"),
             "Color" when category.Name == "Materials" => Color(MaterialColor),
-            "Transparency" when category.Name == "Materials" => Name.StartsWith("Glass", StringComparison.Ordinal) ? 75 : 0,
-            "MaterialClass" => Name.Split(',', ' ')[0],
             "Elevation" or "ProjectElevation" when category.Name == "Levels" => SampleGeometry.ToFeet(BuildingLayout.Levels[index].ElevationMeters),
-            "SheetNumber" => $"A{100 + index}",
+            "SheetNumber" => SheetLayout.GetNumber(index),
             "Title" => Title,
-            "Scale" => 100,
             "ViewType" => Enumeration(category.Name switch
             {
                 "Views" => "FloorPlan",
                 "Schedules" => "Schedule",
                 _ => "DrawingSheet"
             }),
-            "Location" => Geometry is { } geometry ? SampleGeometry.CreateLocation(geometry) : default(SampleValue?),
+            "Location" => Geometry is { } geometry ? SampleGeometry.CreateLocation(this, geometry) : default(SampleValue?),
             "BoundingBox" => Geometry is { } geometry ? new SampleCollection(2, () => [SampleGeometry.CreateBox("Model", geometry.Box), SampleGeometry.CreateBox("Active view", geometry.Box)]) { Unit = "variants" } : default(SampleValue?),
-            "Geometry" => Geometry?.Solid is { } solid ? SampleGeometry.CreateGeometry(solid) : default(SampleValue?),
+            "Geometry" => Geometry?.Solid is { } solid ? SampleGeometry.CreateGeometry(this, solid) : default(SampleValue?),
             "Curve" or "IsCurved" when category.Name == "Grids" && Geometry?.Axis is { } axis => memberName == "Curve" ? SampleGeometry.CreateCurve(axis) : axis.Circle is not null,
-            _ => null
+            _ => ElementValues.Find(this, memberName)
         };
     }
 
@@ -236,12 +239,12 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     ///     Selects the materials of the element.
     /// </summary>
     /// <returns>The materials.</returns>
-    protected virtual IReadOnlyCollection<SampleElement> GetMaterials()
+    public IReadOnlyCollection<SampleElement> GetMaterials()
     {
-        return [];
+        return [.. MaterialSelection.GetNames(this).Select(document.FindMaterial).OfType<SampleElement>()];
     }
 
-    private string MaterialColor => MaterialColors[index % MaterialColors.Length];
+    private string MaterialColor => BuildingMaterials.All[index].Color;
 
     private SampleValue? GetIdentifierValue(string memberName)
     {

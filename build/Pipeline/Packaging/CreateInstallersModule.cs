@@ -40,7 +40,7 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
         foreach (var publishedAddin in addinsResult.Value)
         {
             var addin = publishedAddin.Addin;
-            var manifest = CreateManifest(addin, installerOptions.Value.UpgradeCodes[addin.Configuration], publishedAddin.Directory.Name, executablesResult.Value.CustomActionsLibrary.Path, outputFolder.Path);
+            var manifest = CreateManifest(addin, installerOptions.Value.UpgradeCodes[addin.Configuration], publishedAddin.Directory.Name, executablesResult.Value, outputFolder.Path);
             var manifestFile = publishedAddin.Directory.Parent!.GetFile(ManifestFileName);
             await manifestFile.WriteAsync(JsonSerializer.Serialize(manifest, InstallerJsonContext.Default.InstallerManifest), cancellationToken);
 
@@ -68,9 +68,9 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
     /// <param name="addin">The version of the add-in.</param>
     /// <param name="upgradeCode">The upgrade code of the version of Revit.</param>
     /// <param name="contentPath">The path to the published add-in relative to the directory of the manifest.</param>
-    /// <param name="customActionsLibrary">The absolute path to the library of the custom actions.</param>
+    /// <param name="executables">The output directories of the launcher and of the custom actions.</param>
     /// <param name="outputDirectory">The absolute path to the output directory of the packages.</param>
-    internal static InstallerManifest CreateManifest(AddinVersion addin, Guid upgradeCode, string contentPath, string customActionsLibrary, string outputDirectory)
+    internal static InstallerManifest CreateManifest(AddinVersion addin, Guid upgradeCode, string contentPath, PublishNativeExecutablesResult executables, string outputDirectory)
     {
         return new InstallerManifest
         {
@@ -78,7 +78,7 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
             Version = addin.Version,
             UpgradeCode = upgradeCode,
             OutputDirectory = outputDirectory,
-            CustomActionsLibrary = customActionsLibrary,
+            CustomActionsLibrary = executables.CustomActionsLibrary.Path,
             Files =
             [
                 new InstallerManifest.FileSet
@@ -87,6 +87,12 @@ public sealed class CreateInstallersModule(IOptions<BuildOptions> buildOptions, 
                     BasePath = contentPath,
                     Include = ["**"],
                     Exclude = ["**/*.addin", "**/*.pdb"]
+                },
+                new InstallerManifest.FileSet
+                {
+                    Role = FileSetRoles.Launcher,
+                    BasePath = executables.Launcher.Path,
+                    Include = ["revitlookup.exe"]
                 },
                 new InstallerManifest.FileSet
                 {

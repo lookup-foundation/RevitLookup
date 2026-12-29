@@ -25,6 +25,7 @@ namespace RevitLookup.Playground.Sessions;
 internal sealed class EmulatedSession : ISession
 {
     private readonly OpenObjects _objects;
+    private readonly string _productVersion;
     private readonly EmulatedRevit _revit;
 
     /// <summary>
@@ -32,8 +33,10 @@ internal sealed class EmulatedSession : ISession
     /// </summary>
     /// <param name="revit">The Revit with the state.</param>
     /// <param name="objects">The open objects.</param>
-    public EmulatedSession(EmulatedRevit revit, OpenObjects objects)
+    /// <param name="productVersion">The version of the installed RevitLookup.</param>
+    public EmulatedSession(EmulatedRevit revit, OpenObjects objects, string productVersion)
     {
+        _productVersion = productVersion;
         _revit = revit;
         _objects = objects;
 
@@ -61,8 +64,9 @@ internal sealed class EmulatedSession : ISession
         return Task.FromResult(new InitializeResult
         {
             ProtocolVersion = ProtocolVersion.Current,
-            ProductVersion = ProductVersion.Current,
+            ProductVersion = _productVersion,
             RevitVersion = $"{_revit.Session.RevitVersion}",
+            RevitBuild = $"{_revit.Session.RevitVersion % 100}.4.0.32",
             Language = "en-US",
             Capabilities = GetCapabilities(_revit.Session.RevitVersion),
             Documents = state.Documents,

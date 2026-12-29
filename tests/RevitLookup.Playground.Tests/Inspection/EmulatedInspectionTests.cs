@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -33,14 +34,11 @@ internal sealed class EmulatedInspectionTests
     private const string Room = "675211";
 
     [Test]
-    [Arguments(Wall, "Autodesk.Revit.DB.Wall", "Interior - Partition")]
-    [Arguments($"{Wall}.WallType", "Autodesk.Revit.DB.WallType", "Interior - Partition")]
     [Arguments($"{Wall}.WallType.GetCompoundStructure()", "Autodesk.Revit.DB.CompoundStructure", "CompoundStructure")]
     [Arguments($"{Wall}.Parameters[\"Length\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
     [Arguments($"{Wall}.Parameters[\"CURVE_ELEM_LENGTH\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Length")]
     [Arguments($"{Wall}.Parameters[\"Studs at 16\\\"\"].Definition", "Autodesk.Revit.DB.InternalDefinition", "Studs at 16\"")]
     [Arguments("575211.Color", "Autodesk.Revit.DB.Color", "#AA5C46")]
-    [Arguments($"{Wall}.Orientation", "Autodesk.Revit.DB.XYZ", "0, -1, 0")]
     [Arguments($"{Wall}.Parameters[\"Length\"].GetUnitTypeId()", "Autodesk.Revit.DB.ForgeTypeId", "Millimeters")]
     [Arguments($"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[2]", "Autodesk.Revit.DB.PlanarFace", "Interior")]
     [Arguments($"{Room}.Level", "Autodesk.Revit.DB.Level", "Level 1")]
@@ -62,6 +60,27 @@ internal sealed class EmulatedInspectionTests
             await Assert.That(openObject.Type).IsEqualTo(expectedType);
             await Assert.That(openObject.Name).IsEqualTo(expectedName);
             await Assert.That(sameObject.Type).IsEqualTo(expectedType);
+        }
+    }
+
+    [Test]
+    public async Task Open_PathOfWall_ReturnsValuesOfModel(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = connection.Addin.Revit.Session.Document!.Walls[0];
+
+        // Act
+        var openWall = await connection.OpenAsync(Wall, cancellationToken);
+        var wallType = await connection.OpenAsync($"{Wall}.WallType", cancellationToken);
+        var orientation = await connection.OpenAsync($"{Wall}.Orientation", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((openWall.Type, openWall.Name)).IsEqualTo(("Autodesk.Revit.DB.Wall", wall.Name));
+            await Assert.That((wallType.Type, wallType.Name)).IsEqualTo(("Autodesk.Revit.DB.WallType", wall.Name));
+            await Assert.That((orientation.Type, orientation.Name)).IsEqualTo(("Autodesk.Revit.DB.XYZ", GetOrientation(wall).Text));
         }
     }
 
@@ -285,6 +304,7 @@ internal sealed class EmulatedInspectionTests
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         var door = await connection.OpenAsync(Door, cancellationToken);
+        var typeName = connection.Addin.Revit.Session.Document!.Walls[0].Name;
 
         // Act
         var result = await connection.Client.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId, door.ObjectId], MemberPaths = ["Id", "WallType.Name"], MaxItemCount = 0, MaxTextLength = 8, TimeLimitMilliseconds = 1000 }, cancellationToken);
@@ -294,7 +314,7 @@ internal sealed class EmulatedInspectionTests
         {
             await Assert.That(result.Objects.Select(static members => members.ObjectId)).IsEquivalentTo([wall.ObjectId, door.ObjectId]);
             await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(Wall);
-            await Assert.That(result.Objects[0].Members[1].Value).IsEqualTo(new TextValue { Text = "Interior", Length = 20 });
+            await Assert.That(result.Objects[0].Members[1].Value).IsEqualTo(new TextValue { Text = typeName[..8], Length = typeName.Length });
             await Assert.That(result.Objects[1].Members[1].State).IsEqualTo(MemberState.Failed);
         }
     }
@@ -358,6 +378,9 @@ internal sealed class EmulatedInspectionTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var sample = connection.Addin.Revit.Session.Document!.Walls[0];
+        var isFlipped = sample.FindValue("Flipped")?.Value is true;
+        var orientation = GetOrientation(sample);
 
         // Act
         var deferredMember = await connection.Client.Inspection.EvaluateAsync(new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "Flip", Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
@@ -370,8 +393,10 @@ internal sealed class EmulatedInspectionTests
         {
             await Assert.That(deferredMember.State).IsEqualTo(MemberState.Deferred);
             await Assert.That(evaluatedMember.Value).IsTypeOf<VoidValue>();
-            await Assert.That(valuesBefore.Select(static member => member.Value!.Text)).IsEquivalentTo(["true", "0, -1, 0"]);
-            await Assert.That(valuesAfter.Select(static member => member.Value!.Text)).IsEquivalentTo(["false", "0, 1, 0"]);
+            await Assert.That((valuesBefore[0].Value as BooleanValue)?.Value).IsEqualTo(isFlipped);
+            await Assert.That((valuesAfter[0].Value as BooleanValue)?.Value).IsEqualTo(!isFlipped);
+            await Assert.That(valuesBefore[1].Value as VectorValue).IsEqualTo(orientation);
+            await Assert.That(valuesAfter[1].Value as VectorValue).IsEqualTo(SampleValues.Vector(0 - orientation.X, 0 - orientation.Y, orientation.Z));
         }
     }
 
@@ -413,6 +438,7 @@ internal sealed class EmulatedInspectionTests
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
         var parameters = result.Members.Where(static member => member is { Kind: MemberKind.Parameter, Name: "Fire Compartment" }).ToArray();
+        var expectedTexts = connection.Addin.Revit.Session.Document!.Walls[0].Parameters.Where(static parameter => parameter.Name == "Fire Compartment").Select(static parameter => parameter.ValueText!);
 
         // Act
         var members = await connection.ReadAsync(wall.ObjectId, cancellationToken, [.. parameters.Select(InspectionPath.CreateMemberPath)]);
@@ -422,7 +448,7 @@ internal sealed class EmulatedInspectionTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(members.Select(static member => member.Value!.Text)).IsEquivalentTo(["FC-01", "North wing"], CollectionOrdering.Matching);
+            await Assert.That(members.Select(static member => member.Value!.Text)).IsEquivalentTo(expectedTexts, CollectionOrdering.Matching);
             await Assert.That(guid[0].Value!.Text).IsEqualTo(parameters[1].Guid!.Value.ToString());
         }
     }
@@ -558,6 +584,7 @@ internal sealed class EmulatedInspectionTests
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         var collection = await connection.OpenAsync($"{Wall}.{member}", cancellationToken);
+        var height = connection.Addin.Revit.Session.Document!.Walls[0].Parameters.Single(static parameter => parameter.BuiltInParameter == "WALL_USER_HEIGHT_PARAM");
 
         // Act
         var pathsOfWall = await GetParameterPathsAsync(wall.ObjectId);
@@ -569,7 +596,7 @@ internal sealed class EmulatedInspectionTests
         {
             await Assert.That(pathsOfCollection).Count().IsEqualTo(expectedCount);
             await Assert.That(pathsOfCollection).IsEquivalentTo(pathsOfWall.Intersect(pathsOfCollection), CollectionOrdering.Matching);
-            await Assert.That((values[0].Name, values[0].Value?.Text)).IsEqualTo(("Unconnected Height", "3100 mm"));
+            await Assert.That((values[0].Name, values[0].Value?.Text)).IsEqualTo((height.Name, height.ValueText));
         }
 
         async Task<string[]> GetParameterPathsAsync(string objectId)
@@ -685,7 +712,7 @@ internal sealed class EmulatedInspectionTests
         {
             await Assert.That((sheet.PreviewKind, material.PreviewKind)).IsEqualTo((PreviewKind.Sheet, PreviewKind.Color));
             await Assert.That((sheetPreview.WidthMillimeters, sheetPreview.HeightMillimeters)).IsEqualTo((841, 594));
-            await Assert.That(sheetPreview.Viewports).Count().IsEqualTo(3);
+            await Assert.That(sheetPreview.Viewports).IsNotEmpty();
             await Assert.That(sheetPreview.Viewports.Select(static viewport => viewport.Name)).IsEquivalentTo(viewports.FirstItems);
             await Assert.That(materialPreview.Color).IsEqualTo("#AA5C46");
         }
@@ -778,5 +805,10 @@ internal sealed class EmulatedInspectionTests
 
         // Assert
         await Assert.That(error).IsEqualTo(new DocumentClosedError());
+    }
+
+    private static VectorValue GetOrientation(SampleWall wall)
+    {
+        return (VectorValue)wall.FindValue("Orientation")!.Value.Value!;
     }
 }

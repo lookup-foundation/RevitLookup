@@ -60,72 +60,107 @@
             <Setter Property="AutomationProperties.Name" Value="Section names" />
             <Setter Property="ToolTip.Tip" Value="Hide the names of the sections" />
         </Style>
+        <Style Selector="ui|NavigationMenu ui|InfoBadge">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <!-- The badge is above the icon -->
+        <Style Selector="ui|NavigationMenu ListBoxItem ContentControl">
+            <Setter Property="ClipToBounds" Value="False" />
+        </Style>
+        <!-- About is the last section -->
+        <Style Selector="ui|NavigationMenu.update ListBox#PART_FooterItemsList ListBoxItem:nth-last-child(1)">
+            <Setter Property="ToolTip.Tip" Value="{Binding #Drawer.((windows:MainViewModel)DataContext).UpdateTip}" />
+        </Style>
+        <Style Selector="ui|NavigationMenu.update ListBox#PART_FooterItemsList ListBoxItem:nth-last-child(1) ui|InfoBadge">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
     </Window.Styles>
 
-    <DrawerPage
-        x:Name="Drawer"
-        Background="Transparent"
-        BorderThickness="0"
-        CompactDrawerLength="{StaticResource WindowBarSize}"
-        DrawerLayoutBehavior="CompactInline"
-        DrawerLength="184">
-        <DrawerPage.DrawerIcon>
-            <ui:SymbolIcon Symbol="Navigation" />
-        </DrawerPage.DrawerIcon>
-        <DrawerPage.Drawer>
-            <ui:NavigationMenu x:Name="SectionMenu" Margin="0,0,0,2">
-                <ui:NavigationMenu.Resources>
-                    <!-- An item has a margin of 2 above and below its fill, and the fill is as high as the button above the menu -->
-                    <x:Double x:Key="NavigationMenuItemMinHeight">44</x:Double>
-                    <Thickness x:Key="NavigationMenuItemsPadding">0</Thickness>
-                </ui:NavigationMenu.Resources>
-                <ui:NavigationMenu.ItemsSource>
-                    <collections:AvaloniaList x:TypeArguments="ui:NavigationItem">
-                        <ui:NavigationItem
-                            Header="Model"
-                            Icon="{x:Static ui:Symbol.TextBulletListTree}"
-                            PageType="model:ModelView"
-                            Parameter="{x:Static sections:Section.Model}" />
-                        <ui:NavigationItem
-                            Header="Revit"
-                            Icon="{x:Static ui:Symbol.AppGeneric}"
-                            PageType="revit:RevitView"
-                            Parameter="{x:Static sections:Section.Revit}" />
-                        <ui:NavigationItem
-                            Header="Reference"
-                            Icon="{x:Static ui:Symbol.Library}"
-                            PageType="reference:ReferenceView"
-                            Parameter="{x:Static sections:Section.Reference}" />
-                        <ui:NavigationItem
-                            Header="Modules"
-                            Icon="{x:Static ui:Symbol.PuzzlePiece}"
-                            PageType="modules:ModulesView"
-                            Parameter="{x:Static sections:Section.Modules}" />
-                        <ui:NavigationItem
-                            Header="Revit.ini"
-                            Icon="{x:Static ui:Symbol.DocumentSettings}"
-                            PageType="revitIni:RevitIniView"
-                            Parameter="{x:Static sections:Section.RevitIni}" />
-                    </collections:AvaloniaList>
-                </ui:NavigationMenu.ItemsSource>
-                <ui:NavigationMenu.FooterItemsSource>
-                    <collections:AvaloniaList x:TypeArguments="ui:NavigationItem">
-                        <ui:NavigationItem
-                            Header="Settings"
-                            Icon="{x:Static ui:Symbol.Settings}"
-                            PageType="settings:SettingsView"
-                            Parameter="{x:Static sections:Section.Settings}" />
-                        <ui:NavigationItem
-                            Header="About"
-                            Icon="{x:Static ui:Symbol.Info}"
-                            PageType="about:AboutView"
-                            Parameter="{x:Static sections:Section.About}" />
-                    </collections:AvaloniaList>
-                </ui:NavigationMenu.FooterItemsSource>
-            </ui:NavigationMenu>
-        </DrawerPage.Drawer>
+    <Panel>
+        <DrawerPage
+            x:Name="Drawer"
+            Background="Transparent"
+            BorderThickness="0"
+            CompactDrawerLength="{StaticResource WindowBarSize}"
+            DrawerLayoutBehavior="CompactInline"
+            DrawerLength="184">
+            <DrawerPage.DrawerIcon>
+                <ui:SymbolIcon Symbol="Navigation" />
+            </DrawerPage.DrawerIcon>
+            <DrawerPage.Drawer>
+                <ui:NavigationMenu
+                    x:Name="SectionMenu"
+                    Classes.update="{Binding HasUpdate}"
+                    Margin="0,0,0,2">
+                    <ui:NavigationMenu.Resources>
+                        <!-- An item has a margin of 2 above and below its fill, and the fill is as high as the button above the menu -->
+                        <x:Double x:Key="NavigationMenuItemMinHeight">44</x:Double>
+                        <Thickness x:Key="NavigationMenuItemsPadding">0</Thickness>
+                    </ui:NavigationMenu.Resources>
+                    <ui:NavigationMenu.IconTemplate>
+                        <DataTemplate x:DataType="ui:Symbol">
+                            <Panel>
+                                <ui:SymbolIcon Symbol="{Binding}" />
+                                <ui:InfoBadge
+                                    Width="8"
+                                    Height="8"
+                                    Margin="0,-4,-4,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top" />
+                            </Panel>
+                        </DataTemplate>
+                    </ui:NavigationMenu.IconTemplate>
+                    <ui:NavigationMenu.ItemsSource>
+                        <collections:AvaloniaList x:TypeArguments="ui:NavigationItem">
+                            <ui:NavigationItem
+                                Header="Model"
+                                Icon="{x:Static ui:Symbol.TextBulletListTree}"
+                                PageType="model:ModelView"
+                                Parameter="{x:Static sections:Section.Model}" />
+                            <ui:NavigationItem
+                                Header="Revit"
+                                Icon="{x:Static ui:Symbol.AppGeneric}"
+                                PageType="revit:RevitView"
+                                Parameter="{x:Static sections:Section.Revit}" />
+                            <ui:NavigationItem
+                                Header="Reference"
+                                Icon="{x:Static ui:Symbol.Library}"
+                                PageType="reference:ReferenceView"
+                                Parameter="{x:Static sections:Section.Reference}" />
+                            <ui:NavigationItem
+                                Header="Modules"
+                                Icon="{x:Static ui:Symbol.PuzzlePiece}"
+                                PageType="modules:ModulesView"
+                                Parameter="{x:Static sections:Section.Modules}" />
+                            <ui:NavigationItem
+                                Header="Revit.ini"
+                                Icon="{x:Static ui:Symbol.DocumentSettings}"
+                                PageType="revitIni:RevitIniView"
+                                Parameter="{x:Static sections:Section.RevitIni}" />
+                        </collections:AvaloniaList>
+                    </ui:NavigationMenu.ItemsSource>
+                    <ui:NavigationMenu.FooterItemsSource>
+                        <collections:AvaloniaList x:TypeArguments="ui:NavigationItem">
+                            <ui:NavigationItem
+                                Header="Settings"
+                                Icon="{x:Static ui:Symbol.Settings}"
+                                PageType="settings:SettingsView"
+                                Parameter="{x:Static sections:Section.Settings}" />
+                            <ui:NavigationItem
+                                Header="About"
+                                Icon="{x:Static ui:Symbol.Info}"
+                                PageType="about:AboutView"
+                                Parameter="{x:Static sections:Section.About}" />
+                        </collections:AvaloniaList>
+                    </ui:NavigationMenu.FooterItemsSource>
+                </ui:NavigationMenu>
+            </DrawerPage.Drawer>
 
-        <Panel x:Name="SectionHost" Margin="0,0,4,0" />
-    </DrawerPage>
+            <Panel x:Name="SectionHost" Margin="0,0,4,0" />
+        </DrawerPage>
+
+        <!-- A dialog covers the whole window -->
+        <ContentPresenter x:Name="DialogHost" />
+    </Panel>
 
 </Window>

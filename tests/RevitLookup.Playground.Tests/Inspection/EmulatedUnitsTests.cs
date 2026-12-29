@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -19,6 +20,7 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Playground.Model.Elements;
 using RevitLookup.Playground.Model.Units;
 using TUnit.Assertions.Enums;
 
@@ -30,11 +32,11 @@ internal sealed class EmulatedUnitsTests
     private const string Height = "Parameters[\"Unconnected Height\"]";
 
     [Test]
-    [Arguments(false, UnitSystem.Project, "3100 mm")]
-    [Arguments(true, UnitSystem.Project, "10' - 2 1/16\"")]
-    [Arguments(true, UnitSystem.Metric, "3100 mm")]
-    [Arguments(false, UnitSystem.Imperial, "10' - 2 1/16\"")]
-    public async Task Read_Parameter_HasRequestedUnits(bool isImperialProject, UnitSystem units, string expectedText, CancellationToken cancellationToken)
+    [Arguments(false, UnitSystem.Project, UnitSystem.Metric)]
+    [Arguments(true, UnitSystem.Project, UnitSystem.Imperial)]
+    [Arguments(true, UnitSystem.Metric, UnitSystem.Metric)]
+    [Arguments(false, UnitSystem.Imperial, UnitSystem.Imperial)]
+    public async Task Read_Parameter_HasRequestedUnits(bool isImperialProject, UnitSystem units, UnitSystem expectedUnits, CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
@@ -46,7 +48,7 @@ internal sealed class EmulatedUnitsTests
         var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
 
         // Assert
-        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(expectedText);
+        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(ProjectUnits.Select(expectedUnits, document: null).Convert(GetHeight(connection)).Text);
     }
 
     [Test]
@@ -65,8 +67,58 @@ internal sealed class EmulatedUnitsTests
         var conversions = await connection.Client.Inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = collection.ObjectId, Value = 1, Units = UnitSystem.Imperial }, cancellationToken);
 
         // Assert
-        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo("10' - 2 1/16\"");
+        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(ProjectUnits.Imperial.Convert(GetHeight(connection)).Text);
         await Assert.That(conversions.Length.Text).IsEqualTo("1' - 0\"");
+    }
+
+    [Test]
+    [Arguments("Walls")]
+    [Arguments("Rooms")]
+    [Arguments("Ducts")]
+    public async Task Read_ParametersInOtherUnits_HaveSameInternalValues(string category, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var element = connection.Addin.Revit.Session.Document!.GetElements(category).MaxBy(static element => element.Parameters.Count(IsQuantity))!;
+        var description = await connection.OpenAsync($"{element.Id}", cancellationToken);
+        var paths = element.Parameters.Where(IsQuantity).Select(static parameter => $"Parameters[\"{parameter.BuiltInParameter}\"]").ToArray();
+
+        // Act
+        var metric = await ReadAsync(UnitSystem.Metric);
+        var imperial = await ReadAsync(UnitSystem.Imperial);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(metric.Select(static quantity => quantity.Unit)).IsNotEmpty().And.ContainsOnly(static unit => unit is "mm" or "m²" or "m³" or "°");
+            await Assert.That(imperial.Select(static quantity => quantity.Unit)).ContainsOnly(static unit => unit is "Feet and fractional inches" or "SF" or "CF" or "°");
+            await Assert.That(imperial.Select(static quantity => quantity.InternalValue)).IsEquivalentTo(metric.Select(static quantity => quantity.InternalValue), CollectionOrdering.Matching);
+        }
+
+        static bool IsQuantity(SampleParameter parameter) => parameter.Value is SampleQuantity;
+
+        async Task<QuantityValue[]> ReadAsync(UnitSystem units)
+        {
+            var request = new ReadMembersRequest { ObjectIds = [description.ObjectId], MemberPaths = paths, MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
+            var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+
+            return [.. result.Objects[0].Members.Select(static member => (QuantityValue)member.Value!)];
+        }
+    }
+
+    [Test]
+    public async Task Read_AsDouble_HasRequestedUnits(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var parameter = await connection.OpenAsync($"{Wall}.{Height}", cancellationToken);
+        var request = new ReadMembersRequest { ObjectIds = [parameter.ObjectId], MemberPaths = ["AsDouble()"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = UnitSystem.Imperial };
+
+        // Act
+        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(ProjectUnits.Imperial.Convert(GetHeight(connection)));
     }
 
     [Test]
@@ -85,7 +137,7 @@ internal sealed class EmulatedUnitsTests
         using (Assert.Multiple())
         {
             await Assert.That(structure.Layers.Select(static layer => layer.Width.InternalValue * 304.8)).IsEquivalentTo(structure.Layers.Select(static layer => layer.WidthMillimeters), CollectionOrdering.Matching);
-            await Assert.That(structure.Width.Text).IsEqualTo("0' - 4 7/8\"");
+            await Assert.That(structure.Width.Text).IsEqualTo(ProjectUnits.Imperial.Convert(SampleQuantity.FromMillimeters(connection.Addin.Revit.Session.Document!.Walls[0].WidthMillimeters)).Text);
             await Assert.That(room.Area.Unit).IsEqualTo("SF");
             await Assert.That(sheet.Width.Value * 304.8).IsEqualTo(sheet.WidthMillimeters).Within(1e-9);
             await Assert.That(sheet.Height.Value * 304.8).IsEqualTo(sheet.HeightMillimeters).Within(1e-9);
@@ -169,18 +221,25 @@ internal sealed class EmulatedUnitsTests
     }
 
     [Test]
-    [Arguments(false, "Unconnected Height=3100")]
-    [Arguments(true, "Unconnected Height=10.17")]
-    public async Task Find_ConditionOnLength_HasUnitsOfProject(bool isImperial, string condition, CancellationToken cancellationToken)
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Find_ConditionOnLength_HasUnitsOfProject(bool isImperial, CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        connection.Addin.Revit.Units = isImperial ? ProjectUnits.Imperial : ProjectUnits.Metric;
+        var units = isImperial ? ProjectUnits.Imperial : ProjectUnits.Metric;
+        connection.Addin.Revit.Units = units;
+        var condition = string.Create(CultureInfo.InvariantCulture, $"Unconnected Height={units.Convert(GetHeight(connection)).Value}");
 
         // Act
         var result = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = "Walls", Conditions = [condition], Skip = 0, Take = 1 }, cancellationToken);
 
         // Assert
-        await Assert.That(result.TotalCount).IsGreaterThan(0);
+        await Assert.That(result.Objects[0].Path).IsEqualTo(Wall);
+    }
+
+    private static SampleQuantity GetHeight(EmulatedConnection connection)
+    {
+        return (SampleQuantity)SampleParameter.Find(connection.Addin.Revit.Session.Document!.Walls[0].Parameters, "WALL_USER_HEIGHT_PARAM")!.Value.Value!;
     }
 }

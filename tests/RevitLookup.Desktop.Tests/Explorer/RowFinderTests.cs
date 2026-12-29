@@ -138,7 +138,7 @@ internal sealed class RowFinderTests
     [Test]
     [Arguments("Views", 0, "Floor Plan: Level 1")]
     [Arguments("Views", 1, "Floor Plan: Level 2")]
-    [Arguments("Schedules", 0, "Schedule: Room Finish Schedule 1")]
+    [Arguments("Schedules", 0, "Schedule: Room Finish Schedule")]
     public async Task Open_View_HasOneNameInWindow(string category, int index, string expectedName, CancellationToken cancellationToken)
     {
         // Arrange
@@ -258,7 +258,7 @@ internal sealed class RowFinderTests
         // Arrange
         var cancellationToken = TestContext.Current!.Execution.CancellationToken;
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var wallType = desktop.Addin.Revit.Session.Document!.GetElementTypes("Walls").Single(elementType => elementType.Name == "Interior - Partition");
+        var wallType = desktop.Walls.First(static wall => wall.Level!.Name == "Basement").ElementType!;
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Explorer.Grouping = grouping;
         await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
@@ -279,7 +279,7 @@ internal sealed class RowFinderTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(row.Name).IsEqualTo("Interior - Partition");
+            await Assert.That(row.Name).IsEqualTo(wallType.Name);
             await Assert.That(parents).IsEquivalentTo(expectedParents, CollectionOrdering.Matching);
             await Assert.That(row.Object?.Element?.ElementId).IsEqualTo(grouping is TreeGrouping.Class ? wallType.Id : null).Because("the group contains the walls and has no commands of the type");
             await Assert.That(window.Inspector.Path).HasSingleItem();

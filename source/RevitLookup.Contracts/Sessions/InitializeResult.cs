@@ -35,6 +35,12 @@ public sealed record InitializeResult
     public required string RevitVersion { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the file version of <c>Revit.exe</c>, or <see langword="null" /> if it is unknown.
+    /// </summary>
+    /// <example><c>27.4.0.32</c>.</example>
+    public string? RevitBuild { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the BCP 47 tag of the language of Revit.
     /// </summary>
     public required string Language { get; init; }

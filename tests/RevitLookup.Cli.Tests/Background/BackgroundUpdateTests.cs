@@ -1,0 +1,158 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Background;
+using RevitLookup.Contracts.Updates;
+using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Playground.Updates;
+
+namespace RevitLookup.Cli.Tests.Background;
+
+internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesses, IUpdater, IDisposable
+{
+    private readonly TaskCompletionSource _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
+    private int _startCount;
+
+    [Test]
+    public async Task Run_FirstRegistration_ReportsUpdateToAddin(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable(CreateService());
+
+        // Act
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var state = await WaitForStageAsync(revit.Registration.Updates, UpdateStage.Available, cancellationToken);
+
+        // Assert
+        await Assert.That(state.Release!.Version).IsEqualTo("2027.1.0");
+    }
+
+    [Test]
+    public async Task Run_RequestedInstallation_InstallsOnceAfterClosedWindows(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable(CreateService());
+        var firstRevit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var updates = firstRevit.Registration.Updates;
+        var firstSearch = await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken);
+
+        // Each Revit starts a search, and a download has no effect during it
+        var secondRevit = await table.OpenRevitAsync(processId: 200, cancellationToken);
+        await WaitForStageAsync(updates, UpdateStage.Available, cancellationToken, firstSearch.CheckedAt);
+        await updates.DownloadAsync(cancellationToken);
+        await WaitForStageAsync(updates, UpdateStage.Ready, cancellationToken);
+        await updates.InstallAsync(cancellationToken);
+        await secondRevit.Registration.Updates.InstallAsync(cancellationToken);
+        var secondState = await WaitForStageAsync(secondRevit.Registration.Updates, UpdateStage.Waiting, cancellationToken);
+
+        // Act
+        firstRevit.Dispose();
+        secondRevit.Dispose();
+        await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions.Count == 0, cancellationToken);
+        table.TimeProvider.Advance(TimeSpan.FromMinutes(10));
+        var isRunningDuringWait = table.IsRunning;
+        var startCountDuringWait = _startCount;
+        _exit.SetResult();
+        await TestTable.WaitAsync(() => !table.IsRunning, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(secondState.Release!.Version).IsEqualTo("2027.1.0");
+            await Assert.That(isRunningDuringWait).IsTrue().Because("the background process waits for the end of Revit without a window");
+            await Assert.That(startCountDuringWait).IsEqualTo(0);
+            await Assert.That(_startCount).IsEqualTo(1);
+        }
+    }
+
+    [Test]
+    public async Task Register_RunningInstallation_StartsNoBackgroundProcess(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var revitVersion = TestTable.CreateVersion();
+        using var installation = UpdateInstallation.TryBegin(revitVersion);
+        using var revit = new TestRevit(revitVersion, processId: 100, CliExecutable.Path, new FakeTimeProvider(), NullLogger.Instance);
+
+        // Act
+        var state = await WaitForStageAsync(revit.Registration.Updates, UpdateStage.Installing, cancellationToken);
+
+        // Assert
+        await Assert.That(state.Failure).IsNull();
+        await Assert.That(revit.Registration.BackgroundProcessId).IsNull();
+        await Assert.That(BackgroundInstance.Exists(BackgroundPipe.CreateName(revitVersion))).IsFalse();
+    }
+
+    /// <inheritdoc />
+    public bool IsSignedByPublisher(string path)
+    {
+        return true;
+    }
+
+    /// <inheritdoc />
+    public Task WaitForExitAsync(CancellationToken cancellationToken)
+    {
+        return _exit.Task.WaitAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public void Start(string packagePath, string sha256)
+    {
+        Interlocked.Increment(ref _startCount);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _folder.Delete(recursive: true);
+    }
+
+    private UpdateService CreateService()
+    {
+        var releases = new EmulatedReleases(revitVersion: 2027, TimeProvider.System) { HasNewVersion = true };
+
+        return new UpdateService(new InstalledProduct(releases.FirstVersion, InstallationKind.SingleUser), new UpdateStore(_folder.FullName, NullLogger.Instance), releases, this, this, this, TimeProvider.System, NullLogger.Instance);
+    }
+
+    private static async Task<UpdateState> WaitForStageAsync(IUpdates updates, UpdateStage stage, CancellationToken cancellationToken, DateTimeOffset? checkedAfter = null)
+    {
+        var reached = new TaskCompletionSource<UpdateState>(TaskCreationOptions.RunContinuationsAsynchronously);
+        updates.StateChanged += OnStateChanged;
+
+        try
+        {
+            OnStateChanged(updates, await updates.GetStateAsync(cancellationToken));
+
+            return await reached.Task.WaitAsync(cancellationToken);
+        }
+        finally
+        {
+            updates.StateChanged -= OnStateChanged;
+        }
+
+        void OnStateChanged(object? sender, UpdateState state)
+        {
+            if (state.Stage == stage && (checkedAfter is null || state.CheckedAt > checkedAfter))
+            {
+                reached.TrySetResult(state);
+            }
+            else if (state.Stage is UpdateStage.Failed)
+            {
+                reached.TrySetException(new InvalidOperationException($"The update failed: {state.Failure}"));
+            }
+        }
+    }
+}

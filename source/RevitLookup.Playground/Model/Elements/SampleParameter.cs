@@ -15,6 +15,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Playground.Model.Elements.Members;
 using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
@@ -143,12 +144,12 @@ internal sealed class SampleParameter(SampleElement element, string name, string
             }),
             "AsValueString" => ValueText is { } text ? text : NullText,
             "AsString" => storageType == "System.String" && ValueText is { } text ? text : NullText,
-            "AsDouble" => Value is SampleQuantity quantity ? quantity.InternalValue : 0,
+            "AsDouble" => Value is SampleQuantity quantity ? quantity : 0,
             "AsInteger" => Options is not null && ValueText is { } option ? Options.IndexOf(option) : 0,
             "AsElementId" => Value is SampleElement value ? value : InvalidElementId,
             "GUID" => builtInParameter is null ? $"{Guid}" : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "This parameter is not a shared parameter."),
             "GetUnitTypeId" => Value is SampleQuantity { Kind: var kind } && element.Document.Units.GetUnit(kind) is var unit ? ForgeTypeId(unit.TypeId, unit.Label) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The parameter does not have a value with units."),
-            _ => null
+            _ => DefinitionValues.FindParameterValue(this, memberName)
         };
     }
 
@@ -159,7 +160,7 @@ internal sealed class SampleParameter(SampleElement element, string name, string
             "Name" => Name,
             "BuiltInParameter" => Enumeration(builtInParameter ?? "INVALID"),
             "Visible" or "VariesAcrossGroups" => true,
-            _ => null
+            _ => DefinitionValues.Find(this, memberName)
         };
     }
 

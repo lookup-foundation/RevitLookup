@@ -24,6 +24,7 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Contracts.Updates;
 using StreamJsonRpc;
 
 namespace RevitLookup.Contracts.Tests.Connections;
@@ -41,6 +42,7 @@ internal sealed class ContractNameTests
     [Arguments(typeof(IEvents), "events/getNames", "events/subscribe", "events/raised")]
     [Arguments(typeof(ITools), "tools/getModules", "tools/getIdentifiers", "tools/readIdentifiers", "tools/getConfiguration", "tools/runAction")]
     [Arguments(typeof(IScripts), "scripts/getReferences", "scripts/run")]
+    [Arguments(typeof(IUpdates), "updates/getState", "updates/check", "updates/download", "updates/install", "updates/cancel", "updates/stateChanged")]
     [Arguments(typeof(ISessionTable), "sessionTable/register", "sessionTable/list", "sessionTable/connect")]
     [Arguments(typeof(IClientConnector), "client/connect")]
     public async Task Names_Contract_MatchProtocol(Type contract, params string[] names)

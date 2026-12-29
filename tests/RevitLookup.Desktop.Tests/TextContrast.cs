@@ -15,6 +15,7 @@
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Media;
@@ -45,7 +46,7 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
         using var frame = window.CaptureRenderedFrame()!;
 
         return window.FindVisible<TextBlock>()
-            .Where(text => text.IsEffectivelyEnabled && !string.IsNullOrEmpty(text.Text) && !IsBelowWindow(text))
+            .Where(text => text.IsEffectivelyEnabled && !string.IsNullOrEmpty(text.Text) && !IsBelowWindow(text) && !IsScrolledOut(text))
             .Select(text => Measure(text, GetColor(frame, window.GetPlace(text).TopLeft)))
             .ToArray();
 
@@ -53,6 +54,11 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
         bool IsBelowWindow(TextBlock text)
         {
             return text.GetVisualAncestors().Any(static visual => visual is DataGridRow or TreeDataGridRow) && window.GetPlace(text).Top >= window.ClientSize.Height;
+        }
+
+        bool IsScrolledOut(TextBlock text)
+        {
+            return text.GetVisualAncestors().OfType<ScrollContentPresenter>().Any(viewport => window.GetPlace(text).Top >= window.GetPlace(viewport).Bottom);
         }
     }
 

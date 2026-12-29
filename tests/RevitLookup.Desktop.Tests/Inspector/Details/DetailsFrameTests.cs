@@ -15,6 +15,7 @@
 using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
@@ -43,7 +44,7 @@ internal sealed class DetailsFrameTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        var nextWall = desktop.Walls[1];
+        var nextWall = GetCurtainWall(desktop);
         var nextObject = await desktop.GetService<ObjectReader>().OpenAsync($"{nextWall.Id}", documentId: null, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
 
@@ -159,20 +160,20 @@ internal sealed class DetailsFrameTests
     }
 
     [Test]
-    [Arguments("Walls", 1)]
-    [Arguments("Floors", 0)]
-    [Arguments("Rooms", 0)]
-    [Arguments("Sheets", 0)]
-    [Arguments("Materials", 0)]
-    public async Task Open_ObjectWithSlowPicture_PreservesPositionsOfFacts(string category, int index, CancellationToken cancellationToken)
+    [Arguments("Walls", PreviewKind.Shape)]
+    [Arguments("Floors", PreviewKind.Shape)]
+    [Arguments("Rooms", PreviewKind.RoomBoundary)]
+    [Arguments("Sheets", PreviewKind.Sheet)]
+    [Arguments("Materials", PreviewKind.Color)]
+    public async Task Open_ObjectWithSlowPicture_PreservesPositionsOfFacts(string category, PreviewKind previewKind, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        var elements = desktop.Addin.Revit.Session.Document!.GetElements(category);
+        var elements = desktop.Addin.Revit.Session.Document!.GetElements(category).Where(element => element.PreviewKind == previewKind).ToArray();
         var objectReader = desktop.GetService<ObjectReader>();
-        var previousObject = await objectReader.OpenAsync($"{elements[index + 1].Id}", documentId: null, cancellationToken);
-        var nextObject = await objectReader.OpenAsync($"{elements[index].Id}", documentId: null, cancellationToken);
+        var previousObject = await objectReader.OpenAsync($"{elements[1].Id}", documentId: null, cancellationToken);
+        var nextObject = await objectReader.OpenAsync($"{elements[0].Id}", documentId: null, cancellationToken);
         await OpenAsync(desktop, window, nextObject, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
         await OpenAsync(desktop, window, previousObject, cancellationToken);
@@ -201,7 +202,7 @@ internal sealed class DetailsFrameTests
         var inspection = (DirectInspection)desktop.GetService<IInspection>();
         var objectReader = desktop.GetService<ObjectReader>();
         var previousObject = await objectReader.OpenAsync($"{desktop.Walls[2].Id}", documentId: null, cancellationToken);
-        var nextObject = await objectReader.OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
+        var nextObject = await objectReader.OpenAsync($"{GetCurtainWall(desktop).Id}", documentId: null, cancellationToken);
         desktop.Addin.Revit.Delay = InspectorViewModel.ReplacementDelay * 0.4;
         await OpenAsync(desktop, window, previousObject, cancellationToken);
         var previousCount = inspection.PreviewRequestCount;
@@ -223,6 +224,11 @@ internal sealed class DetailsFrameTests
         recorder.Record(RecordingDuration, act);
 
         return recorder.Frames;
+    }
+
+    private static SampleElement GetCurtainWall(ConnectedDesktop desktop)
+    {
+        return desktop.Walls.First(static wall => wall.PreviewKind is PreviewKind.Shape);
     }
 
     private async Task OpenAsync(ConnectedDesktop desktop, MainWindow window, InspectedObject inspectedObject, CancellationToken cancellationToken)

@@ -1,0 +1,4 @@
+MsiEnableLog
+MsiInstallProduct
+MsiSetInternalUI
+WIN32_ERROR

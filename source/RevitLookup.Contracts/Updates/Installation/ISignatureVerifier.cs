@@ -12,13 +12,17 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Playground.Model.Elements;
+namespace RevitLookup.Contracts.Updates.Installation;
 
 /// <summary>
-///     Represents a layer of a wall type.
+///     Defines a contract that verifies the publisher of a downloaded installer.
 /// </summary>
-/// <param name="Function">The name of the function in the Revit API.</param>
-/// <param name="Material">The name of the material.</param>
-/// <param name="Color">The color of the material.</param>
-/// <param name="WidthMillimeters">The thickness.</param>
-internal sealed record WallLayer(string Function, string Material, string Color, double WidthMillimeters);
+internal interface ISignatureVerifier
+{
+    /// <summary>
+    ///     Determines whether the publisher of the installed RevitLookup signed a file.
+    /// </summary>
+    /// <param name="path">The path of the file.</param>
+    /// <returns><see langword="true" /> if the signature is valid and has the same publisher; otherwise, <see langword="false" />.</returns>
+    bool IsSignedByPublisher(string path);
+}

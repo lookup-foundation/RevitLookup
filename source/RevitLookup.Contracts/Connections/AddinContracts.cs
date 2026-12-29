@@ -22,6 +22,7 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Tools;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Contracts.Updates;
 
 namespace RevitLookup.Contracts.Connections;
 
@@ -80,4 +81,9 @@ public sealed record AddinContracts
     ///     Gets or initializes the implementation of the scripts.
     /// </summary>
     public IScripts? Scripts { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the implementation of the update.
+    /// </summary>
+    public IUpdates? Updates { get; init; }
 }
