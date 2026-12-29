@@ -62,11 +62,13 @@ internal sealed class TestBackground : IAsyncDisposable
         {
             while (true)
             {
-                await nextPipe.WaitForConnectionAsync(_stop.Token);
-                using var connection = TableServer.Open(nextPipe, _ => table, updates: null, NullLogger.Instance);
+                await using var pipe = nextPipe;
 
-                // A client that connects during another connection finds a pipe
+                // Without a second pipe, the end of a connection rejects a client that waits for the next one
                 nextPipe = PipeServer.Create(pipeName, NamedPipeServerStream.MaxAllowedServerInstances);
+                await pipe.WaitForConnectionAsync(_stop.Token);
+
+                using var connection = TableServer.Open(pipe, _ => table, updates: null, NullLogger.Instance);
                 await connection.Completion.WaitAsync(_stop.Token);
                 _isServed.TrySetResult();
             }
