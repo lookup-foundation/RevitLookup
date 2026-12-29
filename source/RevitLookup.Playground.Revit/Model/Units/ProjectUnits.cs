@@ -17,6 +17,7 @@ using System.Globalization;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Geometry;
 
 namespace RevitLookup.Playground.Revit.Model.Units;
 
@@ -101,6 +102,18 @@ internal sealed class ProjectUnits
             InternalValue = quantity.InternalValue,
             Text = unit.Symbol is null ? FeetInchNotation.Format(value) : FormatNumber(value, unit.Symbol)
         };
+    }
+
+    /// <summary>
+    ///     Converts the coordinates of a point to their values in the contract.
+    /// </summary>
+    /// <param name="point">The point in feet.</param>
+    /// <returns>The three coordinates with their unit, or <see langword="null" /> for a direction.</returns>
+    public IReadOnlyList<QuantityValue>? Convert(VectorValue point)
+    {
+        return SampleGeometry.IsDirection(point) ? null : [ConvertLength(point.X), ConvertLength(point.Y), ConvertLength(point.Z)];
+
+        QuantityValue ConvertLength(double feet) => Convert(new SampleQuantity(feet, QuantityKind.Length));
     }
 
     /// <summary>

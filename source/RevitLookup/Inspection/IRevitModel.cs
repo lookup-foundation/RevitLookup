@@ -263,6 +263,15 @@ internal interface IRevitModel<TDocument> where TDocument : class
     QuantityValue? ConvertQuantity(Descriptor? descriptor, TDocument? document, UnitSystem unitSystem);
 
     /// <summary>
+    ///     Converts the coordinates of a point to a unit.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <param name="document">The document of the object that returned the value, or <see langword="null" /> if the object has none.</param>
+    /// <param name="unitSystem">The units of the coordinates.</param>
+    /// <returns>The three coordinates, or <see langword="null" /> if the value isn't a point.</returns>
+    IReadOnlyList<QuantityValue>? ConvertCoordinates(object value, TDocument? document, UnitSystem unitSystem);
+
+    /// <summary>
     ///     Converts a number without a specification to the quantities that it can mean.
     /// </summary>
     /// <param name="value">The finite number in an internal unit.</param>

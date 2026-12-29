@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
+using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 
@@ -54,6 +55,13 @@ internal sealed class DetailsContentTests
         yield return () => (new TextValue { Text = new string('a', 61) }, ["Length: 61 characters"]);
         yield return () => (new TextValue { Text = new string('a', 1000), Length = 12_345 }, ["Length: 12,345 characters"]);
         yield return () => (new VoidValue { Text = "" }, []);
+    }
+
+    public static IEnumerable<Func<(VectorValue Point, int? DecimalDigitCount, string[] Coordinates)>> GetPoints()
+    {
+        yield return static () => (CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Metric), 0, ["30480 mm", "-2953 mm", "0 mm"]);
+        yield return static () => (CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Metric), null, ["30480 mm", "-2952.75 mm", "0 mm"]);
+        yield return static () => (CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Imperial), 0, ["100' - 0\"", "-9' - 8 1/4\"", "0' - 0\""]);
     }
 
     public static IEnumerable<Func<(ObjectPreview Preview, PreviewKind Kind, int? DecimalDigitCount, string[] Facts)>> GetPreviews()
@@ -104,6 +112,39 @@ internal sealed class DetailsContentTests
 
         // Assert
         await Assert.That(content.Conversions.Select(FormatRounded)).IsEquivalentTo(conversions, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(UnitSystem.Metric, null, "Length: 30480, -2952.75, 0 mm")]
+    [Arguments(UnitSystem.Metric, 1, "Length: 30480, -2952.8, 0 mm (30480, -2952.75, 0 mm)")]
+    [Arguments(UnitSystem.Imperial, 1, "Length: 100' - 0\", -9' - 8 1/4\", 0' - 0\"")]
+    public async Task Create_Point_ShowsItsLengthsBeforeResponse(UnitSystem unitSystem, int? decimalDigitCount, string length)
+    {
+        // Arrange
+        var subject = CreateSubject(CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Select(unitSystem, document: null)));
+
+        // Act
+        var content = DetailsContent.Create(subject, supplement: null, decimalDigitCount);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(subject.HasUnreadData).IsFalse();
+            await Assert.That(content.Conversions.Select(FormatRounded)).IsEquivalentTo([length]);
+            await Assert.That(GetFacts(content)).Contains(decimalDigitCount is null ? "Value: 100, -9.6875, 0" : "Value: 100, -9.7, 0");
+        }
+    }
+
+    [Test]
+    [Arguments(0.6, -0.8, 0)]
+    [Arguments(0, 0, 1)]
+    public async Task Create_Direction_HasNoLengths(double x, double y, double z)
+    {
+        // Act
+        var content = Create(CreateMember(CreateVector(x, y, z, ProjectUnits.Metric)));
+
+        // Assert
+        await Assert.That(content.Conversions).IsEmpty();
     }
 
     [Test]
@@ -176,18 +217,49 @@ internal sealed class DetailsContentTests
     }
 
     [Test]
-    [Arguments(0, 0, 1, true)]
-    [Arguments(0.6, -0.8, 0, true)]
-    [Arguments(1, 1, 0, false)]
-    [Arguments(0, 0, 0, false)]
-    [Arguments(double.NaN, 0, 0, false)]
-    public async Task Create_Vector_HasPictureOnlyForDirection(double x, double y, double z, bool hasPicture)
+    [Arguments(0, 0, 1, typeof(DirectionPicture))]
+    [Arguments(0.6, -0.8, 0, typeof(DirectionPicture))]
+    [Arguments(1, 1, 0, typeof(PointPicture))]
+    [Arguments(0, 0, 1.000001, typeof(PointPicture))]
+    [Arguments(0, 0, 0, typeof(PointPicture))]
+    public async Task Create_Vector_HasPictureOfDirectionOnlyForLengthOne(double x, double y, double z, Type expectedPicture)
     {
         // Act
-        var content = Create(CreateMember(new VectorValue { X = x, Y = y, Z = z, Text = "" }));
+        var content = Create(CreateMember(CreateVector(x, y, z, ProjectUnits.Metric)));
 
         // Assert
-        await Assert.That(content.Picture is DirectionPicture).IsEqualTo(hasPicture);
+        await Assert.That(content.Picture!.GetType()).IsEqualTo(expectedPicture);
+    }
+
+    [Test]
+    public async Task Create_VectorWithoutNumber_HasNoPicture()
+    {
+        // Act
+        var content = Create(CreateMember(new VectorValue { X = double.NaN, Y = 0, Z = 0, Text = "NaN, 0, 0" }));
+
+        // Assert
+        await Assert.That(content.Picture).IsNull();
+    }
+
+    [Test]
+    [MethodDataSource(nameof(GetPoints))]
+    public async Task Create_Point_HasRoundedCoordinatesInUnitsOfValue(VectorValue point, int? decimalDigitCount, string[] expectedCoordinates)
+    {
+        // Act
+        var content = DetailsContent.Create(CreateSubject(point), DetailsSupplement.Empty, decimalDigitCount);
+
+        // Assert
+        await Assert.That(((PointPicture)content.Picture!).Coordinates.Select(static coordinate => coordinate.Text)).IsEquivalentTo(expectedCoordinates, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Create_CoordinateWithinTolerance_HasPlaceOfZero()
+    {
+        // Act
+        var content = Create(CreateMember(CreateVector(x: 30, y: 6.1e-17, z: -1e-8, ProjectUnits.Metric)));
+
+        // Assert
+        await Assert.That(((PointPicture)content.Picture!).Coordinates.Select(static coordinate => coordinate.Value)).IsEquivalentTo([30, 0, -1e-8], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -395,6 +467,18 @@ internal sealed class DetailsContentTests
         var member = CreateMember(new NumberValue { Value = number, Text = "" }) with { ReturnType = type };
 
         return new MemberSubject { ObjectId = "1", Member = member, Declaration = member };
+    }
+
+    private static MemberSubject CreateSubject(VectorValue vector)
+    {
+        return new MemberSubject { ObjectId = "1", Member = CreateMember(vector), Declaration = CreateMember(vector) };
+    }
+
+    private static VectorValue CreateVector(double x, double y, double z, ProjectUnits units)
+    {
+        var vector = SampleValues.Vector(x, y, z);
+
+        return vector with { Quantities = units.Convert(vector) };
     }
 
     private static ShapePreview CreateBox(ProjectUnits units)

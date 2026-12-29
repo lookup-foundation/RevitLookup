@@ -21,6 +21,7 @@ using RevitLookup.Contracts.Telemetry;
 using RevitLookup.Playground.Revit.Background;
 using RevitLookup.Playground.Revit.ControlPanel;
 using RevitLookup.Playground.Revit.Desktop;
+using RevitLookup.Playground.Revit.Updates;
 
 namespace RevitLookup.Playground.Revit;
 
@@ -88,6 +89,7 @@ internal static class EmulatorHost
         builder.Logging.AddTelemetry();
 
         builder.Services.AddProductFolder(builder.Configuration);
+        builder.Services.AddEmulatedGitHub(builder.Configuration);
         builder.Services.AddDesktopSession();
         builder.Services.AddEmulatedRegistration();
         builder.Services.AddControlPanel();

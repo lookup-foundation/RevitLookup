@@ -140,6 +140,11 @@ public sealed record VectorValue : InspectedValue
     ///     Gets or initializes the third coordinate.
     /// </summary>
     public required double Z { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the three coordinates as lengths, or <see langword="null" /> for a direction, whose length is 1, and for a coordinate that isn't finite.
+    /// </summary>
+    public IReadOnlyList<QuantityValue>? Quantities { get; init; }
 }
 
 /// <summary>

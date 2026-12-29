@@ -33,7 +33,8 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// </summary>
 internal static class MemberFacts
 {
-    private static readonly string[] ConversionNames = ["Length", "Area", "Volume", "Angle"];
+    private const string Length = "Length";
+    private static readonly string[] ConversionNames = [Length, "Area", "Volume", "Angle"];
 
     /// <summary>
     ///     Creates the facts about a member.
@@ -86,21 +87,22 @@ internal static class MemberFacts
     }
 
     /// <summary>
-    ///     Creates the facts about the possible meanings of a number.
+    ///     Creates the facts about the possible meanings of a number, or about the coordinates of a point.
     /// </summary>
     /// <param name="subject">The member.</param>
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
     /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
-    /// <returns>The number as a length, an area, a volume, and an angle, or an empty list for another value.</returns>
+    /// <returns>The number as a length, an area, a volume, and an angle, the coordinates as lengths, or an empty list for another value.</returns>
     /// <remarks>
     ///     The Revit API returns a length and an angle as the same <see cref="double" />, and only a person knows which of them it is.
-    ///     While Revit converts the number, the facts have no text.
+    ///     While Revit converts the number, the facts have no text. The value of a point contains its lengths.
     /// </remarks>
     public static IEnumerable<Fact> CreateConversions(MemberSubject subject, DetailsSupplement? supplement, int? decimalDigitCount)
     {
-        return (subject.ConvertibleNumber, supplement) switch
+        return (subject, supplement) switch
         {
-            (null, _) => [],
+            ({ Member.Value: VectorValue { Quantities: { } coordinates } }, _) => [CreateQuantities(Length, coordinates, NumberText.Separator, decimalDigitCount)],
+            ({ ConvertibleNumber: null }, _) => [],
             (_, null) => ConversionNames.Select(static name => new Fact { Name = name, Text = null }),
             (_, { Conversions: { } conversions }) => ConversionNames.Zip([conversions.Length, conversions.Area, conversions.Volume, conversions.Angle], (name, quantity) => CreateQuantity(name, quantity, decimalDigitCount)),
             _ => []
@@ -143,6 +145,19 @@ internal static class MemberFacts
     public static Fact CreateQuantity(string name, QuantityValue quantity, int? decimalDigitCount)
     {
         return CreateRounded(name, quantity.Text, NumberText.Round(quantity, quantity.Text, decimalDigitCount));
+    }
+
+    /// <summary>
+    ///     Creates a fact with several quantities.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="quantities">The quantities.</param>
+    /// <param name="separator">The text between two quantities.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The fact. The unit follows the last number if all quantities have the same one.</returns>
+    public static Fact CreateQuantities(string name, IReadOnlyList<QuantityValue> quantities, string separator, int? decimalDigitCount)
+    {
+        return CreateRounded(name, NumberText.JoinQuantities(quantities, separator, digitCount: null), NumberText.JoinQuantities(quantities, separator, decimalDigitCount));
     }
 
     /// <summary>

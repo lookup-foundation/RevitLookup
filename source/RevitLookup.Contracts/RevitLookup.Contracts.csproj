@@ -52,7 +52,12 @@
     <ItemGroup>
         <InternalsVisibleTo Include="RevitLookup"/>
         <InternalsVisibleTo Include="RevitLookup.Contracts.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Contracts.Benchmarks"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.GitHub"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.GitHub.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
         <InternalsVisibleTo Include="RevitLookup.Playground.Revit.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Cli"/>

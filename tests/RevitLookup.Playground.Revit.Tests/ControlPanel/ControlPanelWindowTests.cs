@@ -33,12 +33,13 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Playground.GitHub;
+using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.ControlPanel;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 using RevitLookup.Playground.Revit.Sessions;
-using RevitLookup.Playground.Revit.Updates;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -147,6 +148,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     [Arguments(0)]
     [Arguments(1)]
     [Arguments(2)]
+    [Arguments(3)]
     public async Task Show_EachTab_HasDifferentIconOnEachCard(int tabIndex)
     {
         // Arrange
@@ -348,25 +350,67 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
-    public async Task GitHubSettings_Changes_ApplyToEmulatedReleases()
+    public async Task GitHubSettings_Changes_ApplyToServer(CancellationToken cancellationToken)
     {
         // Arrange
         var settings = ViewModel.GitHub;
+        var server = _emulator.GetService<GitHubServer>();
+        var expectedSettings = new GitHubSettings { HasNewVersion = true, Delay = TimeSpan.FromSeconds(5), Error = ResponseError.RequestLimit };
 
         // Act
         settings.HasNewVersion = true;
-        settings.InstallationKind = InstallationKind.MultiUser;
         settings.Delay = TimeSpan.FromSeconds(5);
-        settings.Error = UpdateErrorOption.DamagedFile;
+        settings.Error = ResponseError.RequestLimit;
+
+        // Assert
+        await WaitAsync(() => server.Settings == expectedSettings, cancellationToken);
+        await Assert.That(settings.IsDisconnected).IsFalse();
+    }
+
+    [Test]
+    public async Task GitHubSettings_StoppedServer_ShowsMessage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var settings = ViewModel.GitHub;
+        _emulator.GetService<GitHubServer>().Dispose();
+
+        // Act
+        settings.HasNewVersion = true;
+
+        // Assert
+        await WaitAsync(() => settings.IsDisconnected, cancellationToken);
+    }
+
+    [Test]
+    public async Task InstalledVersion_Changes_RequiresRestart(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var settings = ViewModel.GitHub;
+        var textBefore = settings.InstalledText;
+
+        // Act
+        settings.InstalledVersion = settings.Versions[1];
+        settings.InstallationKind = InstallationKind.MultiUser;
+        var textAfterChange = settings.InstalledText;
+        var runningVersion = await ReadProductVersionAsync();
+        ViewModel.Revit.RestartCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        var nextVersion = await ReadProductVersionAsync();
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(Session.Updates.HasNewVersion).IsTrue();
-            await Assert.That(Session.Updates.InstallationKind).IsEqualTo(InstallationKind.MultiUser);
-            await Assert.That(Session.Updates.Delay).IsEqualTo(TimeSpan.FromSeconds(5));
-            await Assert.That(Session.Updates.Error).IsEqualTo(UpdateErrorOption.DamagedFile);
+            await Assert.That(textBefore).IsEqualTo("Revit loaded this version at its start.");
+            await Assert.That(textAfterChange).IsEqualTo("Restart Revit to load version 1.1.0.");
+            await Assert.That(runningVersion).IsEqualTo("1.0.0");
+            await Assert.That(settings.InstalledText).IsEqualTo(textBefore);
+            await Assert.That(settings.InstallationKind).IsEqualTo(InstallationKind.MultiUser);
+            await Assert.That(nextVersion).IsEqualTo("1.1.0");
         }
+
+        return;
+
+        async Task<string> ReadProductVersionAsync() => (await Session.Addin.CommandSession.InitializeAsync(new InitializeRequest { ProtocolVersion = ProtocolVersion.Current, ProductVersion = ProductVersion.Current }, cancellationToken)).ProductVersion;
     }
 
     [Test]
@@ -387,7 +431,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(Session.Addin.Revit).IsNotSameReferenceAs(revit);
             await Assert.That(Session.Addin.Revit.Session.RevitVersion).IsEqualTo(settings.Version);
             await Assert.That(ViewModel.GitHub.HasNewVersion).IsTrue();
-            await Assert.That(ViewModel.GitHub.InstalledText).IsEqualTo("RevitLookup 1.0.0 is installed.");
+            await Assert.That($"{ViewModel.GitHub.InstalledVersion}").IsEqualTo("1.0.0");
         }
     }
 
@@ -774,6 +818,15 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         Marshal.Copy(buffer.Address, pixels, startIndex: 0, pixels.Length);
 
         return pixels;
+    }
+
+    private static async Task WaitAsync(Func<bool> condition, CancellationToken cancellationToken)
+    {
+        while (!condition())
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
+        }
     }
 
     private static int GetDifference(byte[] first, byte[] second)

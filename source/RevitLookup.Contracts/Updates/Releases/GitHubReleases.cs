@@ -17,9 +17,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using RevitLookup.Contracts.Sessions;
-using RevitLookup.Contracts.Updates.Releases;
 
-namespace RevitLookup.Cli.Updates;
+namespace RevitLookup.Contracts.Updates.Releases;
 
 /// <summary>
 ///     Reads the releases of RevitLookup on GitHub.
@@ -27,7 +26,7 @@ namespace RevitLookup.Cli.Updates;
 /// <remarks>GitHub permits <see href="https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api">60 requests per hour</see> from one network without an account.</remarks>
 internal sealed class GitHubReleases : IReleaseSource
 {
-    private const string ReleasesUrl = "https://api.github.com/repos/lookup-foundation/RevitLookup/releases?per_page=100";
+    private const string ReleasesPath = "repos/lookup-foundation/RevitLookup/releases?per_page=100";
     private const string ApiVersion = "2026-03-10";
     private const string NextPageRelation = "rel=\"next\"";
 
@@ -36,21 +35,23 @@ internal sealed class GitHubReleases : IReleaseSource
     /// <summary>
     ///     Initializes a new instance of the <see cref="GitHubReleases" /> class.
     /// </summary>
+    /// <param name="address">The address from <see cref="GitHubOptions.Address" />.</param>
     /// <param name="handler">The handler that sends the requests.</param>
     /// <remarks>The update service limits the time of a request.</remarks>
-    public GitHubReleases(HttpMessageHandler handler)
+    public GitHubReleases(Uri address, HttpMessageHandler handler)
     {
-        _client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        _client = new HttpClient(handler) { BaseAddress = address, Timeout = Timeout.InfiniteTimeSpan };
         _client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("RevitLookup", ProductVersion.Current));
     }
 
     /// <summary>
     ///     Creates the source with the proxy of Windows.
     /// </summary>
+    /// <param name="address">The address from <see cref="GitHubOptions.Address" />.</param>
     /// <returns>The source.</returns>
-    public static GitHubReleases Create()
+    public static GitHubReleases Create(Uri address)
     {
-        return new GitHubReleases(new SocketsHttpHandler
+        return new GitHubReleases(address, new SocketsHttpHandler
         {
             AutomaticDecompression = DecompressionMethods.All,
             // The proxy of a company can require the account of the user
@@ -61,7 +62,7 @@ internal sealed class GitHubReleases : IReleaseSource
     /// <inheritdoc />
     public async IAsyncEnumerable<IReadOnlyList<PublishedRelease>> ReadPagesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var url = ReleasesUrl;
+        var url = ReleasesPath;
 
         while (url is not null)
         {
@@ -69,9 +70,9 @@ internal sealed class GitHubReleases : IReleaseSource
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             request.Headers.Add("X-GitHub-Api-Version", ApiVersion);
 
-            using var response = await _client.SendAsync(request, cancellationToken);
+            using var response = await _client.SendAsync(request, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            var releases = await response.Content.ReadFromJsonAsync(GitHubJsonContext.Default.IReadOnlyListGitHubRelease, cancellationToken);
+            var releases = await response.Content.ReadFromJsonAsync(GitHubJsonContext.Default.IReadOnlyListGitHubRelease, cancellationToken).ConfigureAwait(false);
 
             yield return [.. releases!.Select(static release => release.ToPublishedRelease())];
 
@@ -82,14 +83,14 @@ internal sealed class GitHubReleases : IReleaseSource
     /// <inheritdoc />
     public async Task<Stream> OpenAsync(PublishedFile file, CancellationToken cancellationToken)
     {
-        var response = await _client.GetAsync(file.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        var response = await _client.GetAsync(file.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
 
         try
         {
             response.EnsureSuccessStatusCode();
 
             // The disposal of the stream closes the connection of the response
-            return await response.Content.ReadAsStreamAsync(cancellationToken);
+            return await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
         {

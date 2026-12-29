@@ -149,6 +149,32 @@ internal sealed class EmulatedUnitsTests
     }
 
     [Test]
+    [Arguments(false, UnitSystem.Project, UnitSystem.Metric)]
+    [Arguments(true, UnitSystem.Project, UnitSystem.Imperial)]
+    [Arguments(true, UnitSystem.Metric, UnitSystem.Metric)]
+    [Arguments(false, UnitSystem.Imperial, UnitSystem.Imperial)]
+    public async Task Read_VectorsOfFace_HasRequestedUnitsOnlyForPoint(bool isImperialProject, UnitSystem units, UnitSystem expectedUnits, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.Units = isImperialProject ? ProjectUnits.Imperial : ProjectUnits.Metric;
+        var face = await connection.OpenAsync($"{Solid}.Faces[0]", cancellationToken);
+        var request = new ReadMembersRequest { ObjectIds = [face.ObjectId], MemberPaths = ["Origin", "FaceNormal", "XVector", "YVector"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
+
+        // Act
+        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+
+        // Assert
+        var vectors = result.Objects[0].Members.Select(static member => (VectorValue)member.Value!).ToArray();
+        var expectedCoordinates = new[] { vectors[0].X, vectors[0].Y, vectors[0].Z }.Select(coordinate => ProjectUnits.Select(expectedUnits, document: null).Convert(new SampleQuantity(coordinate, QuantityKind.Length)));
+        using (Assert.Multiple())
+        {
+            await Assert.That(vectors[0].Quantities!).IsEquivalentTo(expectedCoordinates, CollectionOrdering.Matching);
+            await Assert.That(vectors.Skip(1)).All(static direction => direction.Quantities is null);
+        }
+    }
+
+    [Test]
     [Arguments(Solid, "Solid")]
     [Arguments($"{Solid}.Faces[0]", "PlanarFace")]
     [Arguments($"{Solid}.Edges[0]", "Edge")]

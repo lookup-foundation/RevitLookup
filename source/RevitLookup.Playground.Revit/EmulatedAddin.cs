@@ -16,6 +16,8 @@ using Microsoft.Extensions.Logging;
 using Nerdbank.Streams;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Updates;
+using RevitLookup.Playground.GitHub.Releases;
 using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Events;
 using RevitLookup.Playground.Revit.Geometry;
@@ -42,7 +44,6 @@ internal sealed class EmulatedAddin : IDisposable
     private readonly RevitFolders _folders;
     private readonly ILogger _logger;
     private readonly ObjectMembers _members;
-    private readonly EmulatedUpdates? _ownedUpdates;
     private readonly RequestQueue _queue;
 
     /// <summary>
@@ -52,11 +53,11 @@ internal sealed class EmulatedAddin : IDisposable
     /// <param name="modelSize">The size of the document.</param>
     /// <param name="timeProvider">The clock of the delays, the time limits, and the events.</param>
     /// <param name="logger">The logger of the connections.</param>
-    /// <param name="updates">The update that remains after the end of this Revit, or <see langword="null" /> for a new one.</param>
+    /// <param name="updates">The installed RevitLookup, or <see langword="null" /> for the first version without a background process.</param>
     public EmulatedAddin(int revitVersion, ModelSize modelSize, TimeProvider timeProvider, ILogger logger, EmulatedUpdates? updates = null)
     {
         _logger = logger;
-        updates ??= _ownedUpdates = new EmulatedUpdates(revitVersion, timeProvider, logger);
+        var productVersion = $"{updates?.LoadedVersion ?? ReleaseCatalog.FirstVersion}";
 
         Revit = new EmulatedRevit(revitVersion, modelSize);
 
@@ -69,8 +70,8 @@ internal sealed class EmulatedAddin : IDisposable
         var reader = new ObjectReader(Revit.Session, objects, _members, _defaultValues);
         var evaluator = new MemberEvaluator(Revit, _members, reader, _defaultValues);
 
-        CommandSession = new EmulatedSession(Revit, new OpenObjects(), updates.InstalledVersion);
-        Session = new EmulatedSession(Revit, objects, updates.InstalledVersion);
+        CommandSession = new EmulatedSession(Revit, new OpenObjects(), productVersion);
+        Session = new EmulatedSession(Revit, objects, productVersion);
         Selection = new EmulatedSelection(Revit, _queue, objects, reader);
         Events = new EmulatedEvents(Revit, Selection, objects, timeProvider);
         Geometry = new EmulatedGeometry(Revit, _queue, objects);
@@ -84,8 +85,8 @@ internal sealed class EmulatedAddin : IDisposable
             Selection = Selection,
             Geometry = Geometry,
             Events = Events,
-            Tools = new EmulatedTools(Revit, _queue, objects, reader, Selection, _folders, updates.InstalledVersion),
-            Updates = updates.Contract
+            Tools = new EmulatedTools(Revit, _queue, objects, reader, Selection, _folders, productVersion),
+            Updates = updates?.Contract ?? new UpdateRelay(EmulatedUpdates.ConnectionTimeout, timeProvider)
         };
     }
 
@@ -162,10 +163,9 @@ internal sealed class EmulatedAddin : IDisposable
     }
 
     /// <inheritdoc />
-    /// <remarks>The add-in deletes the files with the settings of Revit and the files of its update.</remarks>
+    /// <remarks>The add-in deletes the files with the settings of Revit.</remarks>
     public void Dispose()
     {
         _folders.Dispose();
-        _ownedUpdates?.Dispose();
     }
 }

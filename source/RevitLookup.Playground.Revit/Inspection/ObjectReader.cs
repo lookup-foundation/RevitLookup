@@ -340,7 +340,7 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             SampleObject item => objects.Open(item, GetPath(owner, member), owner),
             SampleCollection collection => OpenCollection(owner, member, collection),
             InspectedValue and ColorValue color => objects.Open(new SampleColor(color), GetPath(owner, member), owner),
-            InspectedValue and VectorValue vector => objects.Open(SampleGeometry.CreatePointObject(vector.Text, vector), GetPath(owner, member), owner),
+            VectorValue vector => objects.Open(SampleGeometry.CreatePointObject(vector.Text, vector), GetPath(owner, member), owner),
             InspectedValue and ForgeTypeIdValue typeId => objects.Open(CreateTypeId(typeId), GetPath(owner, member), owner),
             _ => throw NotFound(part.Text)
         };
@@ -386,13 +386,16 @@ internal sealed class ObjectReader(SampleSession session, OpenObjects objects, O
             string text => text.Length > format.MaxTextLength ? new TextValue { Text = text[..format.MaxTextLength], Length = text.Length } : new TextValue { Text = text },
             bool flag => new BooleanValue { Value = flag, Text = flag ? "true" : "false" },
             double number => SampleValues.Number(number),
-            SampleQuantity quantity => ProjectUnits.Select(format.Units, owner.Document ?? session.Document).Convert(quantity),
+            SampleQuantity quantity => SelectUnits().Convert(quantity),
+            VectorValue vector => vector with { Quantities = SelectUnits().Convert(vector) },
             InspectedValue result => result,
             SampleImage image => new ImageValue { ObjectId = objects.Open(image, GetPath(owner, member), owner).Id, WidthPixels = image.Width, HeightPixels = image.Height, Text = image.Name },
             SampleObject item => CreateValue(objects.Open(item, GetPath(owner, member), owner), format.Units),
             SampleCollection collection => CreateValue(collection, OpenCollection(owner, member, collection), format),
             SampleFailure failure => throw new InvalidOperationException(failure.Message)
         };
+
+        ProjectUnits SelectUnits() => ProjectUnits.Select(format.Units, owner.Document ?? session.Document);
     }
 
     private ObjectValue CreateValue(OpenObject openObject, UnitSystem units)

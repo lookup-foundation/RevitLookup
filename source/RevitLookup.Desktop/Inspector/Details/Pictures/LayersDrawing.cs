@@ -29,11 +29,6 @@ internal sealed class LayersDrawing : PictureDrawing
     private const double LineOpacity = 0.4;
 
     /// <summary>
-    ///     The space between two labels. It is wider than the space between two words of a label.
-    /// </summary>
-    private const double LabelSpacing = 8;
-
-    /// <summary>
     ///     The largest error of the calculated width of a label.
     /// </summary>
     private const double LayoutTolerance = 0.01;
@@ -101,9 +96,7 @@ internal sealed class LayersDrawing : PictureDrawing
             outerTop -= LabelHeight;
             totalLeft = labels.X;
             totalRight = labels.Right;
-            total.MaxTextWidth = Math.Max(labels.Width, 1);
-            total.MaxLineCount = 1;
-            total.Trimming = TextTrimming.CharacterEllipsis;
+            Trim(total, labels.Width);
         }
 
         return

@@ -17,7 +17,7 @@ using RevitLookup.Playground.Emulator;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddRevitEmulator();
+builder.AddRevitEmulator().WithGitHubEmulator(builder.AddGitHubEmulator());
 builder.AddRevitAddins(RevitInstallation.FindAll());
 
 await builder.Build().RunAsync();

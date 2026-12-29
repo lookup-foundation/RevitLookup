@@ -162,7 +162,8 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
             return record;
         }
 
-        if (ReleaseVersion.TryParse(version, out var releaseVersion) && releaseVersion.CompareTo(product.Version) <= 0)
+        // After a successful installation, a person can install an earlier version
+        if (result is { ExitCode: 0 } || ReleaseVersion.TryParse(version, out var releaseVersion) && releaseVersion.CompareTo(product.Version) <= 0)
         {
             LogInstalled(version);
             store.DeletePackages();

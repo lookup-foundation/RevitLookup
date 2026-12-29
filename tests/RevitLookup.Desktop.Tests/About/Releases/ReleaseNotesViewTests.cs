@@ -27,7 +27,7 @@ using ProMarkdown.Controls;
 using ProMarkdown.Services;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About.Releases;
-using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Playground.GitHub.Releases;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -41,7 +41,7 @@ internal sealed class ReleaseNotesViewTests
     public async Task Notes_EmulatedNotes_ShowsEachElement(CancellationToken cancellationToken)
     {
         // Act
-        using var notes = new OpenNotes(EmulatedNotes.CreateComplete("1.1.0"));
+        using var notes = new OpenNotes(ReleaseNotes.CreateComplete(ReleaseCatalog.NewVersion));
         await notes.WaitAsync(() => !notes.Text.IsRendering, cancellationToken);
 
         // Assert

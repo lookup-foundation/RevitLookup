@@ -250,8 +250,8 @@ internal sealed partial class ComparisonUnitsTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var levels = desktop.Addin.Revit.Session.Document!.GetElements("Views");
-        var window = await desktop.RequestWindowAsync(cancellationToken, [.. levels.Take(3)]);
+        var materials = desktop.Addin.Revit.Session.Document!.GetElements("Materials");
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. materials.Take(3)]);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
         var comparison = window.Comparison.Comparison;
         var hasQuantities = comparison.HasQuantities;

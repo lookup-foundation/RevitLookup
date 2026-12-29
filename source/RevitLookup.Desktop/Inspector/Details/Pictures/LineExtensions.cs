@@ -25,7 +25,7 @@ internal static class LineExtensions
     ///     The length of a dash of a line with the thickness 1.
     /// </summary>
     /// <remarks>ISO 128-2:2022, table 4: a dash has 12 widths of the line, and a gap has 3.</remarks>
-    private const double DashLength = 12;
+    public const double DashLength = 12;
 
     private const double GapLength = 3;
 

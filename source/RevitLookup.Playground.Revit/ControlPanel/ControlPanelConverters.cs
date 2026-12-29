@@ -16,6 +16,7 @@ using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Styling;
 using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
 using RevitLookup.Playground.Revit.Updates;
@@ -80,13 +81,24 @@ internal static class ControlPanelConverters
     });
 
     /// <summary>
-    ///     Converts an <see cref="UpdateErrorOption" /> to the text of its option.
+    ///     Converts a <see cref="ResponseError" /> to the text of its option.
     /// </summary>
-    public static readonly IValueConverter UpdateErrorToText = new FuncValueConverter<UpdateErrorOption, string>(static error => error switch
+    public static readonly IValueConverter ResponseErrorToText = new FuncValueConverter<ResponseError, string>(static error => error switch
     {
-        UpdateErrorOption.DamagedFile => "Damaged file",
-        UpdateErrorOption.OtherPublisher => "Other publisher",
-        UpdateErrorOption.AdministratorRights => "Declined rights",
+        ResponseError.RequestLimit => "Request limit",
+        ResponseError.ServerError => "Server error",
+        ResponseError.DamagedFile => "Damaged file",
+        _ => $"{error}"
+    });
+
+    /// <summary>
+    ///     Converts an <see cref="InstallationError" /> to the text of its option.
+    /// </summary>
+    public static readonly IValueConverter InstallationErrorToText = new FuncValueConverter<InstallationError, string>(static error => error switch
+    {
+        InstallationError.OtherPublisher => "Other publisher",
+        InstallationError.AdministratorRights => "Declined rights",
+        InstallationError.WindowsInstaller => "Installer error",
         _ => $"{error}"
     });
 }

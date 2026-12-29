@@ -40,9 +40,9 @@ internal static class InspectedValueExtensions
         };
 
         /// <summary>
-        ///     Gets a value indicating whether the text depends on the units.
+        ///     Gets a value indicating whether the text or the picture depends on the units.
         /// </summary>
-        public bool HasUnits => value is QuantityValue or ObjectValue { Quantity: not null } or CollectionValue { FirstQuantities: not null };
+        public bool HasUnits => value is QuantityValue or ObjectValue { Quantity: not null } or CollectionValue { FirstQuantities: not null } or VectorValue { Quantities: not null };
 
         /// <summary>
         ///     Gets the text with all significant digits of the number.

@@ -18,7 +18,6 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
-using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -64,16 +63,6 @@ internal static class ShapeFacts
 
     private static Fact CreateSize(string name, IReadOnlyList<QuantityValue> sizes, int? decimalDigitCount)
     {
-        return MemberFacts.CreateRounded(name, FormatSize(sizes, digitCount: null), FormatSize(sizes, decimalDigitCount));
-    }
-
-    private static string FormatSize(IReadOnlyList<QuantityValue> sizes, int? digitCount)
-    {
-        var texts = sizes.Select(size => NumberText.Round(size, size.Text, digitCount)).ToArray();
-
-        // The unit of the numbers follows only the last one: 6000 × 200 mm
-        return sizes[0].FindUnit(texts[0]) is { } unit && texts.All(text => text.EndsWith(unit, StringComparison.Ordinal))
-            ? $"{string.Join(Separator, texts.Select(text => text[..^unit.Length]))}{unit}"
-            : string.Join(Separator, texts);
+        return MemberFacts.CreateQuantities(name, sizes, Separator, decimalDigitCount);
     }
 }

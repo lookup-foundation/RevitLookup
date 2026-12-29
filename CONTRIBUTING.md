@@ -242,7 +242,7 @@ To check the transfer between two versions of Revit, change a setting in one ver
 If you change the theme in the playground, the window follows Revit again.
 
 The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
-The emulated RevitLookup has the version 1.0.0 in every version of Revit.
+The first start installs the emulated RevitLookup 1.0.0 in every version of Revit.
 **About** lists the releases of the emulated server:
 
 | Release | Notes                                                                                                                |
@@ -254,11 +254,26 @@ The emulated RevitLookup has the version 1.0.0 in every version of Revit.
 | 0.7.0   | One list.                                                                                                            |
 | 0.6.0   | No text.                                                                                                             |
 
-To see the page before the first response, set **Response delay** on the **GitHub** tab to 10 seconds and select another **Installation**.
-To see the page without a connection, set **Update error** to **Connection** and select another **Installation**.
+The background process stores the releases of the last successful check.
+During the next check and after a failed one, **About** shows the stored releases.
 
-The **GitHub** tab sets the releases on the server and its responses.
-The emulator creates these responses itself, without a server process.
+To see the page before the first response:
+
+1. On the **GitHub** tab, set **Response delay** to 10 seconds.
+2. In **Release cache**, select **Clear**.
+
+To see the page without a connection, set **Response error** to **Connection** before the second step.
+
+To return to version 1.0.0 after an update, select it in **Installed version**, and then select **Restart Revit** on the **Revit** tab.
+The next check offers version 1.1.0 again.
+
+`RevitLookup.Playground.GitHub` is the emulated server with the routes of GitHub.
+The emulator sends its requests to the server with the same class as the released RevitLookup.
+Without the dashboard, the server runs in the process of the emulator.
+The dashboard starts it as a separate process and passes its address in the variable `GitHub__Address`.
+A released RevitLookup ignores this variable.
+
+The **GitHub** tab changes the server and the installed RevitLookup.
 You can change the state of Revit while the window runs:
 
 | Tab      | Group           | Setting                | Effect                                                                                                                                                                                                                                                                     |
@@ -286,10 +301,14 @@ You can change the state of Revit while the window runs:
 | Revit    | Failures        | Roll back changes      | Rolls back each transaction.                                                                                                                                                                                                                                               |
 | Revit    | Failures        | Element read error     | Reports an exception in place of the members of each element that the window opens. **Try Again** in the window reads the element again.                                                                                                                                   |
 | Revit    | Failures        | Geometry display error | Reports a failure for each shape that the window draws in the views.                                                                                                                                                                                                       |
-| GitHub   | Releases        | New version            | Publishes RevitLookup 1.1.0. The section **About** offers it, and the icon of the section has a dot. The card shows the installed version.                                                                                                                                 |
-| GitHub   | Releases        | Response delay         | Sets the time of the check and the download, from 0 ms to 10 seconds. The installation takes the same time.                                                                                                                                                                |
-| GitHub   | Releases        | Update error           | Fails the update with the selected error. **About** shows an error of the installation after **Restart Revit**. After the third failed installation, **About** shows only the link to the file.                                                                            |
-| GitHub   | RevitLookup     | Installation           | Selects the installation for the current user or for all users, or the bundle of the Autodesk App Store. **About** offers a bundle only the page of the release.                                                                                                           |
+| GitHub   | Releases        | New version            | Publishes RevitLookup 1.1.0. The next check finds it, and the icon of the section **About** has a dot.                                                                                                                                                                     |
+| GitHub   | Releases        | Response delay         | Delays each response of the server, from 0 ms to 10 seconds. A download takes the same time.                                                                                                                                                                               |
+| GitHub   | Releases        | Response error         | Fails each request with the selected error. **Connection** closes the connection, also during a download. **Damaged file** changes only the content of a file.                                                                                                             |
+| GitHub   | RevitLookup     | Installed version      | Replaces the installed files, as an installation by hand does. The open Revit still has the version that it loaded at its start. **Restart Revit** loads the selected one.                                                                                                 |
+| GitHub   | RevitLookup     | Installation           | Selects the installation for the current user or for all users, or the bundle of the Autodesk App Store. **Restart Revit** applies it. **About** offers a bundle only the page of the release.                                                                             |
+| GitHub   | RevitLookup     | Installation time      | Sets the time of an installation after **Restart Revit**, from 0 ms to 10 seconds.                                                                                                                                                                                         |
+| GitHub   | RevitLookup     | Installation error     | Fails the update with the selected error. **About** shows an error of the installation after **Restart Revit**. After the third failed installation, **About** shows only the link to the file.                                                                            |
+| GitHub   | RevitLookup     | Release cache          | **Clear** deletes the stored releases and the downloaded file and starts the first check of a new computer.                                                                                                                                                                |
 
 ### Running a command without Revit
 
@@ -440,7 +459,7 @@ To remove the add-in, select **Build | Clean Solution**.
 ### Running Revit from the dashboard
 
 `RevitLookup.Playground` is an [Aspire](https://aspire.dev) host.
-Its dashboard starts the emulated Revit and each installed Revit and shows the logs of the add-in, the window, and the background process.
+Its dashboard starts the emulated Revit, the emulated GitHub, and each installed Revit and shows the logs of the add-in, the window, and the background process.
 
 1. Start the `RevitLookup.Playground` project.
    From the terminal:
@@ -450,7 +469,7 @@ Its dashboard starts the emulated Revit and each installed Revit and shows the l
    ```
 
    The first build downloads the tools of Aspire, about 180 MB.
-   The dashboard opens in the browser, and the emulated Revit starts.
+   The dashboard opens in the browser, and the emulated GitHub and the emulated Revit start.
 
 2. To start an installed Revit, close every Revit of the same version and select **Start** for its resource.
    The build copies the add-in for this version, and then Revit starts.
@@ -460,10 +479,11 @@ The dashboard lists the following resources:
 
 | Resource             | Starts                                                                                                                             |
 |----------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `revit`              | The [emulated Revit](#running-the-window-without-revit), together with the dashboard.                                              |
+| `github`             | The emulated GitHub with the releases, together with the dashboard. The tab **GitHub** of the emulated Revit controls it.          |
+| `revit`              | The [emulated Revit](#running-the-window-without-revit), after the start of `github`.                                              |
 | `revit-addin-<year>` | An installed Revit from 2021 to 2027 with [your build of the add-in](#running-the-add-in). The dashboard lists it only on Windows. |
 
-The page **Structured logs** has a separate source for each process, for example `revit`, `revit-desktop`, and `revit-cli`.
+The page **Structured logs** has a separate source for each process, for example `github`, `revit`, `revit-desktop`, and `revit-cli`.
 Only a development build sends its log to the dashboard.
 
 Every Revit from the dashboard stores the settings and the logs in the folder `RevitLookup.Playground`.
@@ -512,6 +532,16 @@ On Windows, the tests run a second time on .NET Framework, which Revit 2021–20
 
 `RevitLookup.Playground.Tests` checks the resources of the dashboard and starts none of them.
 A folder with empty files replaces the installed versions of Revit.
+
+`RevitLookup.Playground.GitHub.Tests` checks the routes of the emulated GitHub with a real HTTP client.
+A test of the update starts the same server on a free port and changes its settings:
+
+```csharp
+using var server = GitHubServer.Start();
+server.Settings = new GitHubSettings { Error = ResponseError.Connection };
+
+var releases = GitHubReleases.Create(server.Address);
+```
 
 `RevitLookup.Playground.Revit.Tests` checks the emulated Revit through a real client of the contracts.
 A test of the window connects to the emulated Revit in the same process:

@@ -15,24 +15,14 @@
 namespace RevitLookup.Playground.Revit.Updates;
 
 /// <summary>
-///     Determines which step of the update fails.
+///     Determines how the installation of a downloaded update fails.
 /// </summary>
-internal enum UpdateErrorOption
+internal enum InstallationError
 {
     /// <summary>
-    ///     Every step succeeds.
+    ///     Every installation succeeds.
     /// </summary>
     None,
-
-    /// <summary>
-    ///     A check and a download fail without a response of the server.
-    /// </summary>
-    Connection,
-
-    /// <summary>
-    ///     The content of the downloaded file differs from the release.
-    /// </summary>
-    DamagedFile,
 
     /// <summary>
     ///     The certificate of the downloaded file names another publisher.
@@ -47,5 +37,5 @@ internal enum UpdateErrorOption
     /// <summary>
     ///     Windows Installer returns the error 1603.
     /// </summary>
-    Installation
+    WindowsInstaller
 }
