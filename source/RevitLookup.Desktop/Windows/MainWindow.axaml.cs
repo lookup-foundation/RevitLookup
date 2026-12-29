@@ -89,8 +89,8 @@ internal sealed partial class MainWindow : Window
             case (KeyModifiers.Control, Key.F):
                 layout?.FocusSearch();
                 break;
-            case (KeyModifiers.None, Key.F1) when section.FindDocumentation(part) is { } address:
-                _ = Launcher.LaunchUriAsync(address);
+            case (KeyModifiers.None, Key.F1) when section.FindDocumentationAsync(part) is not { IsCompletedSuccessfully: true, Result: null } and var search:
+                _ = OpenPageAsync(search);
                 break;
             case (KeyModifiers.None, Key.F4):
                 layout?.ToggleDetails();
@@ -128,6 +128,14 @@ internal sealed partial class MainWindow : Window
         if (!eventArgs.Handled && !string.IsNullOrWhiteSpace(eventArgs.Text) && _viewModel is not null && FindLayout(_viewModel.Section) is { } layout)
         {
             eventArgs.Handled = layout.StartSearch(eventArgs.Text);
+        }
+    }
+
+    private async Task OpenPageAsync(Task<Uri?> search)
+    {
+        if (await search is { } address)
+        {
+            await Launcher.LaunchUriAsync(address);
         }
     }
 

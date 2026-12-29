@@ -29,7 +29,7 @@ namespace RevitLookup.Playground.Sessions;
 internal sealed class EmulatedRevit
 {
     private readonly Lock _lock = new();
-    private readonly Stack<ModelTransaction> _transactions = [];
+    private readonly List<ModelTransaction> _transactions = [];
     private TaskCompletionSource _ready = CreateReadySource(isReady: true);
 
     /// <summary>
@@ -89,6 +89,11 @@ internal sealed class EmulatedRevit
     ///     Gets or sets a value indicating whether Revit rolls back each transaction.
     /// </summary>
     public bool ShouldRejectTransactions { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether Revit throws an exception when a client opens an element.
+    /// </summary>
+    public bool ShouldFailReading { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
@@ -261,7 +266,7 @@ internal sealed class EmulatedRevit
             }
             else
             {
-                _transactions.Push(transaction);
+                _transactions.Add(transaction);
             }
 
             ReportChange(transaction);
@@ -278,11 +283,12 @@ internal sealed class EmulatedRevit
     {
         lock (_lock)
         {
-            if (!_transactions.TryPop(out var transaction))
+            if (_transactions is not [.., var transaction])
             {
                 return;
             }
 
+            _transactions.RemoveAt(_transactions.Count - 1);
             transaction.Undo!.Invoke();
             ReportChange(new ModelTransaction { Name = transaction.Name, AddedElements = transaction.DeletedElements, ModifiedElements = transaction.ModifiedElements, IsUndone = true });
         }
@@ -307,7 +313,7 @@ internal sealed class EmulatedRevit
             }
 
             (shouldBeOpen ? open : close).Invoke();
-            _transactions.Clear();
+            _transactions.RemoveAll(static transaction => transaction.DeletedElements.Concat(transaction.ModifiedElements).Any(static element => element.Document.Host.IsClosed));
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
     }

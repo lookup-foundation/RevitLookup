@@ -12,11 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
+using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
 
@@ -133,6 +135,55 @@ internal sealed class EmulatedEditingTests
     }
 
     [Test]
+    public async Task Undo_DeletedWalls_ReturnsEachDeletionToItsPlace(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var revit = connection.Addin.Revit;
+        var document = revit.Session.Document!;
+        var elements = document.Elements.ToArray();
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+        EmulatedEditing.Delete(revit, [document.GetElements("Walls")[0]]);
+        var transactions = new List<ModelTransaction>();
+        revit.TransactionCommitted += (_, transaction) => transactions.Add(transaction);
+
+        // Act
+        revit.Undo();
+        var isRestoredAfterFirstUndo = document.FindElement(long.Parse(Wall, CultureInfo.InvariantCulture)) is not null;
+        revit.Undo();
+        var description = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isRestoredAfterFirstUndo).IsFalse().Because("the first undo returns the wall of the last deletion");
+            await Assert.That(document.Elements).IsEquivalentTo(elements, CollectionOrdering.Matching);
+            await Assert.That(description.Objects.Single().Name).IsEqualTo(wall.Name);
+            await Assert.That(transactions.Select(static transaction => transaction.IsUndone)).IsEquivalentTo([true, true]);
+            await Assert.That(transactions[1].Name).IsEqualTo($"Delete {wall.Name}");
+            await Assert.That(revit.CanUndo).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task CanUndo_ClosedDocument_IsFalse(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var revit = connection.Addin.Revit;
+        EmulatedEditing.Delete(revit, [revit.Session.Document!.GetElements("Walls")[0]]);
+        var canUndoBeforeClosing = revit.CanUndo;
+
+        // Act
+        revit.IsDocumentOpen = false;
+
+        // Assert
+        await Assert.That(canUndoBeforeClosing).IsTrue();
+        await Assert.That(revit.CanUndo).IsFalse();
+    }
+
+    [Test]
     public async Task Delete_ActiveView_IsRejected(CancellationToken cancellationToken)
     {
         // Arrange
@@ -198,33 +249,6 @@ internal sealed class EmulatedEditingTests
         await Assert.That(((RevitRejectedError)writeError).Messages).IsEquivalentTo(["The objects belong to different documents. Change the objects of one document at a time."]);
         await Assert.That(((RevitRejectedError)deletionError).Messages).IsEquivalentTo(((RevitRejectedError)writeError).Messages);
         await Assert.That(connection.Addin.Revit.CanUndo).IsFalse();
-    }
-
-    [Test]
-    public async Task Undo_DeletedWall_ReturnsElementsToTheirPlaces(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var wall = await connection.OpenAsync(Wall, cancellationToken);
-        var document = connection.Addin.Revit.Session.Document!;
-        var elementIds = document.Elements.Select(static element => element.Id).ToArray();
-        var transactions = new List<ModelTransaction>();
-        connection.Addin.Revit.TransactionCommitted += (_, transaction) => transactions.Add(transaction);
-
-        // Act
-        await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
-        connection.Addin.Revit.Undo();
-        var description = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(document.Elements.Select(static element => element.Id)).IsEquivalentTo(elementIds, CollectionOrdering.Matching);
-            await Assert.That(description.Objects[0].Name).IsEqualTo(wall.Name);
-            await Assert.That(transactions.Select(static transaction => (transaction.Name, transaction.IsUndone))).IsEquivalentTo([($"Delete {wall.Name}", false), ($"Delete {wall.Name}", true)], CollectionOrdering.Matching);
-            await Assert.That(transactions[1].AddedElements.Count).IsEqualTo(transactions[0].DeletedElements.Count);
-            await Assert.That(connection.Addin.Revit.CanUndo).IsFalse();
-        }
     }
 
     [Test]

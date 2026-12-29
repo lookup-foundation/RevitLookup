@@ -164,6 +164,12 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public partial bool ShouldRejectTransactions { get; set; }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether Revit throws an exception when a client opens an element.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ShouldFailReading { get; set; }
+
+    /// <summary>
     ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
     /// </summary>
     [ObservableProperty]
@@ -282,6 +288,11 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _revit.ShouldRejectTransactions = value;
     }
 
+    partial void OnShouldFailReadingChanged(bool value)
+    {
+        _revit.ShouldFailReading = value;
+    }
+
     partial void OnShouldFailDrawingChanged(bool value)
     {
         _revit.ShouldFailDrawing = value;
@@ -312,6 +323,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         IsDialogOpen = _revit.IsDialogOpen;
         IsCommandActive = _revit.IsCommandActive;
         ShouldRejectTransactions = _revit.ShouldRejectTransactions;
+        ShouldFailReading = _revit.ShouldFailReading;
         ShouldFailDrawing = _revit.ShouldFailDrawing;
     }
 }

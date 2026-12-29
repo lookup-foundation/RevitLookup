@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -103,7 +104,7 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <param name="generalSettings">The settings with the number of digits.</param>
     /// <param name="session">The connection with Revit.</param>
     /// <param name="timeProvider">The clock of the delays.</param>
-    public ComparisonStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, ComparisonOptions comparisonOptions, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects)
+    public ComparisonStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, ComparisonOptions comparisonOptions, MemberListOptions options, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<GeneralSettings> generalSettings, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
     {
         _objectReader = objectReader;
         _openObjects = openObjects;
@@ -179,6 +180,11 @@ internal sealed partial class ComparisonStep : InspectorStep
     public partial bool CanReadAll { get; private set; }
 
     /// <summary>
+    ///     Gets the number of the objects that the model doesn't contain.
+    /// </summary>
+    public int DeletedCount => _rows.Count(static row => row.IsDeleted);
+
+    /// <summary>
     ///     Gets the number of digits after the point that the settings select, or <see langword="null" /> for all digits.
     /// </summary>
     public int? DecimalDigitCount => _generalSettings.Current.DecimalDigitCount;
@@ -189,13 +195,13 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     public override string EmptyText => Layout switch
     {
-        ComparisonLayout.Table => "No objects found",
+        ComparisonLayout.Table => CanShowAll ? "No objects found" : "No items",
         ComparisonLayout.Charts => "Nothing to show",
         _ => _options.SelectedKind.EmptyText
     };
 
     /// <inheritdoc />
-    public override bool CanShowAll => SearchText.Length > 0 || _options.SelectedKind != _options.Kinds[0] || Layout is ComparisonLayout.List;
+    public override bool CanShowAll => SearchText.Length > 0 || _options.SelectedKind != _options.Kinds[0] || Layout is ComparisonLayout.List && !_comparisonOptions.HasCommonValues;
 
     /// <inheritdoc />
     public override string CountText => string.Empty;
@@ -317,8 +323,19 @@ internal sealed partial class ComparisonStep : InspectorStep
     /// <inheritdoc />
     public override void Cancel()
     {
-        ReadQueue([.._queue.Where(static row => !row.IsUnread)]);
         _isReadingAll = false;
+
+        // The response to the active request would replace the complete previous values
+        if (_reader.Comparison.ReadCount == 0)
+        {
+            ReadQueue([]);
+            _updates.Stop();
+            CancelReading();
+            UpdateStatus();
+            return;
+        }
+
+        ReadQueue([.._queue.Where(static row => !row.IsUnread)]);
 
         // A person sees the values that arrived before the cancellation
         _updates.Update();
@@ -631,6 +648,23 @@ internal sealed partial class ComparisonStep : InspectorStep
     }
 
     /// <inheritdoc />
+    protected override void OnPropertyChanged(PropertyChangedEventArgs eventArgs)
+    {
+        base.OnPropertyChanged(eventArgs);
+
+        if (eventArgs.PropertyName is nameof(Failure))
+        {
+            if (Failure is not null)
+            {
+                ReadQueue([]);
+                _updates.Stop();
+            }
+
+            UpdateStatus();
+        }
+    }
+
+    /// <inheritdoc />
     protected override void ReadVisibleRows()
     {
         _reader.SetVisibleRows(Layout is ComparisonLayout.Table ? [..VisibleRows.OfType<ItemRow>()] : []);
@@ -804,6 +838,18 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private void ShowValues()
     {
+        // The objects of a collection are unknown until the first response
+        if (_firstValues is null)
+        {
+            return;
+        }
+
+        if (_queue.Length > 0 && Target is SelectionTarget && _queue.All(static row => row.IsDeleted))
+        {
+            Fail(InspectorFailure.ObjectsDeleted);
+            return;
+        }
+
         // After a cancellation without a response, the previous values remain
         if (_reader.Comparison.ReadCount > 0 || !IsLoaded && !_reader.HasUnreadRows || _rows.All(static row => !row.IsUnread))
         {
@@ -935,7 +981,7 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private void UpdateStatus()
     {
-        var unreadCount = _rows.Count(row => row.IsUnread);
+        var unreadCount = Failure is null ? _rows.Count(row => row.IsUnread) : 0;
         IsReading = CanCancel;
         CanReadAll = !IsReading && unreadCount > 0;
         Status = unreadCount == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{_rows.Length - unreadCount:N0} of {_rows.Length:N0} objects read");

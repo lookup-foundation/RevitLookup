@@ -26,6 +26,7 @@ using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Windows;
@@ -68,6 +69,35 @@ internal sealed class MainWindowTests
             await Assert.That(window.Layout.Side is not null && window.Layout.Details is not null && window.Layout.IsDetailsVisible).IsFalse();
             await Assert.That(texts.Where(text => text.TextTrimming != TextTrimming.PathSegmentEllipsis && text.TextLayout.TextLines.Any(line => line.HasCollapsed)).Select(text => text.Text)).IsEmpty();
             await Assert.That(texts.Where(text => window.GetPlace(text).Right > 900).Select(text => text.Text)).IsEmpty();
+        }
+    }
+
+    [Test]
+    [MethodDataSource(nameof(GetSections))]
+    public async Task Section_DocumentOpensAndCloses_ShowsContentWithoutError(Section section, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, prepare: static desktop => desktop.Addin.Revit.IsDocumentOpen = false);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(section);
+        var states = new List<(string Title, int InfoBarCount, bool HasDocumentMessage)>();
+
+        // Act
+        foreach (var isDocumentOpen in new[] { false, true, false })
+        {
+            desktop.Addin.Revit.IsDocumentOpen = isDocumentOpen;
+            await window.WaitAsync(() => window.ViewModel.Title.Contains("Snowdon", StringComparison.Ordinal) == isDocumentOpen, cancellationToken);
+            ConnectedDesktop.Settle();
+            states.Add((window.ViewModel.Title, window.FindVisible<InfoBar>().Count(), window.FindVisible<EmptyState>().Any(static state => state.Header is "No open document")));
+        }
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(states).All(static state => state.InfoBarCount == 0);
+            await Assert.That(states.Select(static state => state.HasDocumentMessage)).IsEquivalentTo([section is Section.Model, false, section is Section.Model], CollectionOrdering.Matching);
+            await Assert.That(window.ViewModel.Section).IsEqualTo(section);
+            await Assert.That(window.FindIslands()).IsNotEmpty();
         }
     }
 

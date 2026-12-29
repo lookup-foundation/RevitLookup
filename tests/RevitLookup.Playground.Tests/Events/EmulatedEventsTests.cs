@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Playground.Editing;
 using RevitLookup.Playground.Events;
 using RevitLookup.Playground.Sessions;
 using TUnit.Assertions.Enums;
@@ -78,6 +79,32 @@ internal sealed class EmulatedEventsTests
             await Assert.That(arguments.Objects.Single().Description).IsEqualTo("Renumber doors: 24 modified");
             await Assert.That(((CollectionValue)members[0].Value!).ItemCount).IsEqualTo(24);
             await Assert.That(members[1].Value!.Text).IsEqualTo("Renumber doors");
+        }
+    }
+
+    [Test]
+    public async Task Raised_UndoneDeletion_ContainsReturnedElements(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var revit = connection.Addin.Revit;
+        var wall = revit.Session.Document!.GetElements("Walls")[0];
+        var deletedCount = EmulatedEditing.Delete(revit, [wall]);
+        var events = await SubscribeAsync(connection, [DocumentChanged], cancellationToken);
+
+        // Act
+        revit.Undo();
+        var recordedEvent = await events.ReadAsync(cancellationToken);
+        var arguments = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [recordedEvent.ObjectId] }, cancellationToken);
+        var members = await connection.ReadAsync(recordedEvent.ObjectId, cancellationToken, "GetAddedElementIds", "GetDeletedElementIds", "Operation");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(arguments.Objects.Single().Description).IsEqualTo($"Delete {wall.Name}: {deletedCount} added");
+            await Assert.That(((CollectionValue)members[0].Value!).ItemCount).IsEqualTo(deletedCount);
+            await Assert.That(((CollectionValue)members[1].Value!).ItemCount).IsEqualTo(0);
+            await Assert.That(members[2].Value!.Text).IsEqualTo("TransactionUndone");
         }
     }
 
