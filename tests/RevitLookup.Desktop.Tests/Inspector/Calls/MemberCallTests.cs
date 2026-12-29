@@ -177,12 +177,12 @@ internal sealed class MemberCallTests
     }
 
     [Test]
-    public async Task CloseDocument_OpenPane_RemovesDocumentFromField(CancellationToken cancellationToken)
+    public async Task CloseDocument_SelectedInOpenPane_ShowsReason(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
-        await SelectAsync(window, "IsValidTargetAttachment", cancellationToken);
+        var member = await SelectAsync(window, "IsValidTargetAttachment", cancellationToken);
         var field = window.Details.FindVisible<ComboBox>().Single();
         var name = field.SelectedItem;
 
@@ -199,7 +199,8 @@ internal sealed class MemberCallTests
         {
             await Assert.That(name).IsEqualTo(desktop.Addin.Revit.Session.Document!.Name);
             await Assert.That(nameAfterOpening).IsEqualTo(name);
-            await Assert.That(field.SelectedItem).IsEqualTo(name);
+            await Assert.That(field.SelectedItem).IsNull();
+            await Assert.That(member.Call!.Arguments[0].Error).IsEqualTo("Revit closed the document. Select another one.");
         }
     }
 

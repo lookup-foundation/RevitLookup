@@ -148,9 +148,35 @@ internal sealed class ArgumentInputTests
     }
 
     [Test]
-    [Arguments("d:3", "d:3")]
-    [Arguments("d:2", "d:1")]
-    public async Task ShowDocuments_ClosedDocument_PreservesSelectionOfOpenDocument(string selectedId, string expectedArgument)
+    [Arguments(new[] { "Tower.rvt", "Tower.rvt", "Tower.rvt (2)" }, new[] { "Tower.rvt", "Tower.rvt (3)", "Tower.rvt (2)" })]
+    [Arguments(new[] { "Tower.rvt (2)", "Tower.rvt", "Tower.rvt" }, new[] { "Tower.rvt (2)", "Tower.rvt", "Tower.rvt (3)" })]
+    [Arguments(new[] { "Tower.rvt", "Tower.rvt", "Tower.rvt" }, new[] { "Tower.rvt", "Tower.rvt (2)", "Tower.rvt (3)" })]
+    public async Task ShowDocuments_NameWithNumber_SendsSelectedDocument(string[] names, string[] expectedOptions)
+    {
+        // Arrange
+        var input = ArgumentInput.Create(new MemberParameter { Name = "document", Type = DocumentType });
+
+        // Act
+        input.ShowDocuments([..names.Select(static (name, index) => CreateDocument($"d:{index}", name))], "d:0");
+        var selectedIds = expectedOptions.Select(option =>
+        {
+            input.Text = option;
+
+            return input.Argument;
+        }).ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(input.Options!).IsEquivalentTo(expectedOptions, CollectionOrdering.Matching);
+            await Assert.That(selectedIds).IsEquivalentTo(["d:0", "d:1", "d:2"], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    [Arguments("d:3", "Tower.rvt (2)", null)]
+    [Arguments("d:2", null, "Revit closed the document. Select another one.")]
+    public async Task ShowDocuments_ClosedDocument_PreservesSelectionOfOpenDocument(string selectedId, string? expectedText, string? expectedError)
     {
         // Arrange
         OpenDocument[] documents = [CreateDocument("d:1", "Tower.rvt"), CreateDocument("d:2", "Tower.rvt"), CreateDocument("d:3", "Tower.rvt")];
@@ -165,7 +191,9 @@ internal sealed class ArgumentInputTests
         using (Assert.Multiple())
         {
             await Assert.That(input.Options).IsEquivalentTo(["Tower.rvt", "Tower.rvt (2)"], CollectionOrdering.Matching);
-            await Assert.That(input.Argument).IsEqualTo(expectedArgument);
+            await Assert.That(input.Text).IsEqualTo(expectedText);
+            await Assert.That(input.Error).IsEqualTo(expectedError);
+            await Assert.That(input.Validate()).IsEqualTo(expectedText is not null);
         }
     }
 
