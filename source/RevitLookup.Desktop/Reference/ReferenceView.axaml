@@ -67,18 +67,22 @@
             </Panel>
         </sections:SectionLayout.Details>
 
-        <Panel>
-            <Grid IsVisible="{Binding !IsInspecting}" RowDefinitions="Auto,Auto,*">
+        <Grid RowDefinitions="Auto,*">
+            <Panel IsVisible="{Binding !HasMembers}">
                 <ui:InfoBar
                     Margin="8,8,8,0"
                     IsClosable="False"
                     IsOpen="{Binding IsWaiting, Mode=OneWay}"
                     IsVisible="{Binding IsWaiting}"
-                    Message="Revit responds after the active tool or dialog closes."
+                    Message="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).WaitTime.Message}"
                     Severity="Warning"
                     Title="Waiting for Revit" />
+            </Panel>
+            <Grid
+                Grid.Row="1"
+                IsVisible="{Binding !IsInspecting}"
+                RowDefinitions="Auto,*">
                 <ui:InfoBar
-                    Grid.Row="1"
                     Margin="8,8,8,0"
                     IsClosable="False"
                     IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -93,7 +97,7 @@
                 <DataGrid
                     x:Name="Table"
                     Classes="subtle"
-                    Grid.Row="2"
+                    Grid.Row="1"
                     AutoGenerateColumns="False"
                     CanUserResizeColumns="True"
                     GridLinesVisibility="None"
@@ -172,7 +176,7 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState Grid.Row="2" Header="No identifiers found" IsVisible="{Binding IsEmpty}">
+                <ui:EmptyState Grid.Row="1" Header="No identifiers found" IsVisible="{Binding IsEmpty}">
                     <ui:EmptyState.Icon>
                         <ui:SymbolIcon Symbol="Search" />
                     </ui:EmptyState.Icon>
@@ -182,10 +186,12 @@
 
             <inspector:InspectorView
                 x:Name="Members"
+                Grid.RowSpan="2"
                 DataContext="{Binding Inspector}"
                 IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}"
                 IsWaiting="{Binding #View.((reference:ReferenceViewModel)DataContext).IsWaiting}" />
             <ui:EmptyState
+                Grid.Row="1"
                 Margin="24"
                 Description="{Binding Failure.Reason}"
                 Header="{Binding Failure.Title}"
@@ -199,7 +205,7 @@
                     CommandParameter="{Binding OpenIdentifier}"
                     Content="Try Again" />
             </ui:EmptyState>
-        </Panel>
+        </Grid>
     </sections:SectionLayout>
 
 </UserControl>
