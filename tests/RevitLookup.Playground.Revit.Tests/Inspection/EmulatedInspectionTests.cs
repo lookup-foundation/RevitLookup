@@ -449,10 +449,12 @@ internal sealed class EmulatedInspectionTests
 
     [Test]
     [Arguments("GetAttachmentIds", "Top", MemberState.Evaluated, null)]
-    [Arguments("GetAttachmentIds", "Middle", MemberState.Failed, "The argument 'attachmentLocation' of 'GetAttachmentIds' requires a value of the type 'Autodesk.Revit.DB.AttachmentLocation', but the text is 'Middle'.")]
+    [Arguments("GetAttachmentIds", "Middle", MemberState.Failed, "The argument 'attachmentLocation' of 'GetAttachmentIds' requires a value of the type 'AttachmentLocation', but the text is 'Middle'.")]
     [Arguments("IsWrappingAtLocationAllowed", "1", MemberState.Evaluated, null)]
-    [Arguments("IsWrappingAtLocationAllowed", "1.5", MemberState.Failed, "The argument 'locationIndex' of 'IsWrappingAtLocationAllowed' requires a value of the type 'System.Int32', but the text is '1.5'.")]
+    [Arguments("IsWrappingAtLocationAllowed", "1.5", MemberState.Failed, "The argument 'locationIndex' of 'IsWrappingAtLocationAllowed' requires a value of the type 'Int32', but the text is '1.5'.")]
     [Arguments("AllowWrappingAtLocation", "1", MemberState.Deferred, null)]
+    [Arguments("EvaluateParameterValues", "1001, 1002", MemberState.Evaluated, null)]
+    [Arguments("EvaluateParameterValues", "444, x", MemberState.Failed, "The argument 'parameterIds' of 'EvaluateParameterValues' requires a value of the type 'ISet<ElementId>', but the text is '444, x'.")]
     [Arguments("GetChangeTypeParameter", "-1", MemberState.Evaluated, null)]
     [Arguments("GetChangeTypeParameter", "Mark", MemberState.Failed, "The arguments (Mark) do not match the parameters of 'GetChangeTypeParameter'.")]
     public async Task Evaluate_Argument_RequiresValueOfParameterType(string memberName, string argument, MemberState expectedState, string? expectedMessage, CancellationToken cancellationToken)
@@ -467,6 +469,38 @@ internal sealed class EmulatedInspectionTests
         // Assert
         await Assert.That(member.State).IsEqualTo(expectedState);
         await Assert.That(member.Exception?.Message).IsEqualTo(expectedMessage);
+    }
+
+    [Test]
+    [Arguments("EvaluateParameterValues", "null")]
+    [Arguments("GetAttachmentIds", "Base")]
+    [Arguments("DeleteSubelements", "none")]
+    public async Task GetMembers_Method_StatesAcceptedNames(string methodName, string expectedName, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter { IncludeUnsupported = true } }, cancellationToken);
+
+        // Assert
+        var options = result.Members.Single(member => member.Name == methodName).Parameters![0].Options;
+        await Assert.That(options is null ? "null" : options.FirstOrDefault("none")).IsEqualTo(expectedName);
+    }
+
+    [Test]
+    public async Task GetMembers_Wall_StartsWithBaseClasses(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter() }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Members.Where(static member => member.Kind is not MemberKind.Parameter).Select(static member => member.DeclaringType).Distinct()).IsEquivalentTo(["Autodesk.Revit.DB.Element", "Autodesk.Revit.DB.HostObject", "Autodesk.Revit.DB.Wall"], CollectionOrdering.Matching);
     }
 
     [Test]

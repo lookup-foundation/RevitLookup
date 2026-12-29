@@ -80,12 +80,18 @@ internal static class InspectorExtensions
         }
 
         /// <summary>
-        ///     Finds the visible row of the list.
+        ///     Finds the row of the list. If the row is outside the screen, the list scrolls to it.
         /// </summary>
         /// <param name="name">The name in the row.</param>
         /// <returns>The container of the row.</returns>
         public ListBoxItem FindListRow(string name)
         {
+            if (window.VisibleRows.All(row => row.Name != name))
+            {
+                window.RowList.ScrollIntoView(window.Inspector.CurrentStep!.Rows.First(row => row.Name == name));
+                ConnectedDesktop.Settle();
+            }
+
             return window.RowList.FindVisible<ListBoxItem>().First(item => item.Content is InspectorRow row && row.Name == name);
         }
 

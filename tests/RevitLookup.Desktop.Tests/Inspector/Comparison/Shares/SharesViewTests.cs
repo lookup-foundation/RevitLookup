@@ -171,6 +171,43 @@ internal sealed class SharesViewTests
         await Assert.That(window.Comparison.Rows.OfType<ComparedRow>().Select(row => row.Name)).Contains("Orientation");
     }
 
+    [Test]
+    [Arguments("ELEM_CATEGORY_PARAM", new[] { "Category" })]
+    [Arguments("elem_category_param", new[] { "Category" })]
+    [Arguments("ELEM_CATEGORY", new string[0])]
+    public async Task SearchText_Identifier_FindsOnlyCompleteOne(string searchText, string[] expectedNames, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenListAsync(desktop, cancellationToken);
+
+        // Act
+        window.Comparison.SearchText = searchText;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(window.Comparison.Rows.OfType<ComparedRow>().Select(static row => row.Name)).IsEquivalentTo(expectedNames);
+    }
+
+    [Test]
+    public async Task SearchText_VisibleValue_FindsMembersThatShowIt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenListAsync(desktop, cancellationToken);
+        var member = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Shares.Count > 0);
+        var value = member.Shares[0].Values.Text;
+
+        // Act
+        window.Comparison.SearchText = value;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var rows = window.Comparison.Rows.OfType<ComparedRow>().ToArray();
+        await Assert.That(rows.Select(static row => row.Name)).Contains(member.Name);
+        await Assert.That(rows).All(row => window.GetRowTexts(row.Name).Any(text => text.Contains(value, StringComparison.OrdinalIgnoreCase))).Because("each row shows the reason");
+    }
+
     private static ComparedRow GetMember(MainWindow window, string name)
     {
         return window.Comparison.Rows.OfType<ComparedRow>().First(row => row.Name == name);

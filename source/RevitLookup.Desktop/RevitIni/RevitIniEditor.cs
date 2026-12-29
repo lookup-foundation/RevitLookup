@@ -246,7 +246,7 @@ internal sealed partial class RevitIniEditor(ITools tools, TimeProvider timeProv
         };
     }
 
-    private string? GetNote(EntryKey key, IniEntry? entry, string? defaultValue)
+    private SettingNote? GetNote(EntryKey key, IniEntry? entry, string? defaultValue)
     {
         if (!IsChanged(key) || _originalKeys.ContainsValue(key))
         {
@@ -255,22 +255,18 @@ internal sealed partial class RevitIniEditor(ITools tools, TimeProvider timeProv
 
         if (_originalKeys.TryGetValue(key, out var originalKey))
         {
-            return $"was {originalKey.Section}, {originalKey.Name}";
+            return SettingNote.CreateName(originalKey);
         }
 
         var original = _originalEntries[key];
         if (original is null && defaultValue is null)
         {
-            return "new";
+            return SettingNote.Added;
         }
 
-        var originalValue = original?.Value ?? defaultValue;
-        if (originalValue != (entry?.Value ?? defaultValue))
-        {
-            return originalValue is "" ? "was empty" : $"was {originalValue}";
-        }
+        var originalValue = original?.Value ?? defaultValue ?? string.Empty;
 
-        return original is { IsEnabled: true } ? "was enabled" : "was disabled";
+        return originalValue != (entry?.Value ?? defaultValue) ? SettingNote.CreateValue(originalValue) : SettingNote.CreateState(original is { IsEnabled: true });
     }
 
     private bool IsChanged(EntryKey key)

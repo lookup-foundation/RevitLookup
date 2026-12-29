@@ -2,6 +2,7 @@
     x:Class="RevitLookup.Desktop.Modules.ModulesView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:modules="using:RevitLookup.Desktop.Modules"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -14,9 +15,6 @@
         <Style Selector="StackPanel.details > :is(Control)">
             <Setter Property="Margin" Value="12,0" />
         </Style>
-        <Style Selector="Grid.facts > TextBlock">
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
     </UserControl.Styles>
 
     <sections:SectionLayout Header="Modules" SearchBox="{Binding #SearchBox}">
@@ -26,24 +24,8 @@
                     Classes="details"
                     Margin="4,16"
                     Spacing="16">
-                    <TextBlock Theme="{StaticResource BodyLargeStrongTextBlockStyle}" Text="{Binding SelectedRow.Module.Name}" TextWrapping="Wrap" />
-                    <Grid
-                        Classes="facts"
-                        ColumnDefinitions="Auto,*"
-                        ColumnSpacing="16"
-                        RowDefinitions="Auto,Auto,Auto,Auto,Auto"
-                        RowSpacing="8">
-                        <TextBlock Classes="secondary" Text="Version" />
-                        <TextBlock Grid.Column="1" Text="{Binding SelectedRow.Module.Version}" />
-                        <TextBlock Classes="secondary" Grid.Row="1" Text="{Binding LoadContextHeader}" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedRow.Module.LoadContext}" />
-                        <TextBlock Classes="secondary" Grid.Row="2" Text="Order" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SelectedRow.Order}" />
-                        <TextBlock Classes="secondary" Grid.Row="3" Text="Path" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SelectedRow.WrappedPathText}" />
-                        <TextBlock Classes="secondary" Grid.Row="4" Text="Full name" />
-                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding SelectedRow.Module.FullName}" />
-                    </Grid>
+                    <SelectableTextBlock Classes="title" Text="{Binding SelectedRow.Module.Name}" TextWrapping="Wrap" />
+                    <details:FactsView Facts="{Binding Facts}" />
                     <StackPanel
                         Margin="0"
                         IsVisible="{Binding Copies.Count}"
@@ -55,16 +37,28 @@
                         <ItemsControl ItemsSource="{Binding Copies}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="modules:ModuleRow">
-                                    <Button
-                                        Classes="subtle"
-                                        HorizontalAlignment="Stretch"
-                                        HorizontalContentAlignment="Stretch"
-                                        Click="OnCopyClick">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Grid
+                                        Margin="0,0,12,0"
+                                        ColumnDefinitions="*,Auto"
+                                        ColumnSpacing="8">
+                                        <Button
+                                            Classes="subtle"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            Click="OnCopyClick">
+                                            <Button.ContextFlyout>
+                                                <MenuFlyout>
+                                                    <MenuItem Click="OnCopyNameOfLoadContextClick" Header="Copy" />
+                                                </MenuFlyout>
+                                            </Button.ContextFlyout>
                                             <TextBlock Text="{Binding Module.LoadContext}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Classes="secondary" Grid.Column="1" Text="{Binding Module.Version}" />
-                                        </Grid>
-                                    </Button>
+                                        </Button>
+                                        <SelectableTextBlock
+                                            Classes="muted"
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Text="{Binding Module.Version}" />
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

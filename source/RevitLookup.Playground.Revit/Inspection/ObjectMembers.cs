@@ -38,6 +38,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
 
     private static readonly string[] ChangingVerbs = ["Change", "Clear", "Close", "Convert", "Create", "Delete", "Disable", "Duplicate", "Enable", "Flip", "Load", "Regenerate", "Reload", "Remove", "Reset", "Rotate", "Save", "Unload"];
 
+    private readonly ArgumentTypes _argumentTypes = new(catalog);
     private readonly Dictionary<string, ObjectMember[]> _members = [];
     private readonly Lock _lock = new();
 
@@ -55,7 +56,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
     ///     Selects the members of an object.
     /// </summary>
     /// <param name="item">The object.</param>
-    /// <returns>The members of the class, of its base classes, and the parameters from <see cref="GetParameters" />.</returns>
+    /// <returns>The members in the order of LookupEngine, first of the most distant base class and last of the class itself, and then the parameters from <see cref="GetParameters" />.</returns>
     public IEnumerable<ObjectMember> GetMembers(SampleObject item)
     {
         ObjectMember[]? members;
@@ -89,21 +90,24 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
     private IEnumerable<ObjectMember> CreateMembers(IEnumerable<ApiType> hierarchy)
     {
         var signatures = new HashSet<string>();
+        var classes = new Stack<IReadOnlyList<ObjectMember>>();
+
         foreach (var type in hierarchy)
         {
             var isStaticClass = type.Members.All(static member => member.IsStatic);
 
-            foreach (var member in type.Members.Concat(DescriptorExtensions.Get(type.Name)))
-            {
-                var parameterTypes = member.Parameters?.Select(static parameter => parameter.Type) ?? [];
-
-                // A class that overrides a member hides the declaration of its base class
-                if (signatures.Add($"{member.Kind} {member.Name}({string.Join(',', parameterTypes)})"))
-                {
-                    yield return CreateMember(type.Name, member) with { BelongsToStaticClass = isStaticClass };
-                }
-            }
+            // A class that overrides a member hides the declaration of its base class
+            classes.Push([..type.Members.Concat(DescriptorExtensions.Get(type.Name)).Where(member => signatures.Add(GetSignature(member))).Select(member => CreateMember(type.Name, member) with { BelongsToStaticClass = isStaticClass })]);
         }
+
+        return classes.SelectMany(static members => members);
+    }
+
+    private static string GetSignature(ApiMember member)
+    {
+        var parameterTypes = member.Parameters?.Select(static parameter => parameter.Type) ?? [];
+
+        return $"{member.Kind} {member.Name}({string.Join(',', parameterTypes)})";
     }
 
     private ObjectMember CreateMember(string declaringType, ApiMember member)
@@ -159,7 +163,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
 
     private MemberParameter CreateParameter(ApiParameter parameter)
     {
-        return new MemberParameter { Name = parameter.Name, Type = parameter.Type, DefaultValue = parameter.DefaultValue, Options = catalog.GetEnumerationNames(parameter.Type) };
+        return new MemberParameter { Name = parameter.Name, Type = parameter.Type, DefaultValue = parameter.DefaultValue, Options = _argumentTypes.GetOptions(parameter) };
     }
 
     private static MemberAttribute[]? GetAttributes(ApiMember member)
@@ -179,6 +183,7 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
         {
             _ when DisabledMembers.Contains(member.Name) => MemberState.Disabled,
             { Parameters.Count: > 0 } when !ResolvedMembers.Contains(member.Name) => MemberState.ArgumentsRequired,
+            _ when DescriptorExtensions.HasParameters(member) => MemberState.ArgumentsRequired,
             _ when HasEffect(member) => MemberState.Deferred,
             _ => MemberState.Pending
         };

@@ -24,9 +24,6 @@ namespace RevitLookup.Desktop.Modules;
 /// <param name="Order">The number of the assembly in the order of loading, which starts at 1.</param>
 internal sealed record ModuleRow(LoadedModule Module, int Order)
 {
-    // An invisible space after which the text layout can start a new line
-    private const string BreakOpportunity = "\u200B";
-
     /// <summary>
     ///     Gets the comparer of the names.
     /// </summary>
@@ -56,11 +53,6 @@ internal sealed record ModuleRow(LoadedModule Module, int Order)
     ///     Gets the path, or the origin of an assembly without a file.
     /// </summary>
     public string PathText => Module.Path ?? "Loaded from memory";
-
-    /// <summary>
-    ///     Gets the path that wraps after a folder.
-    /// </summary>
-    public string WrappedPathText => PathText.Replace(@"\", $@"\{BreakOpportunity}", StringComparison.Ordinal);
 
     /// <summary>
     ///     Gets a value indicating whether the assembly has a file.

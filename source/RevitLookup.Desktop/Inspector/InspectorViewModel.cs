@@ -99,6 +99,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
+    /// <param name="memberListSettings">The settings with the filter and the order of the members in the next window.</param>
     /// <param name="comparisonSettings">The settings with the layout of the next window.</param>
     /// <param name="generalSettings">The settings with the units and the number of digits.</param>
     /// <param name="memberTimes">The expected times of the members.</param>
@@ -106,7 +107,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _deletion = new ElementDeletion(deletionDialog, objectReader);
@@ -118,6 +119,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _timeProvider = timeProvider;
         _logger = logger;
         Details = details;
+        Options = new MemberListOptions(memberListSettings);
         Comparison = new ComparisonOptions(comparisonSettings);
         _unitSystem = generalSettings.Current.UnitSystem;
 
@@ -160,7 +162,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the filter and the order of the members.
     /// </summary>
-    public MemberListOptions Options { get; } = new();
+    public MemberListOptions Options { get; }
 
     /// <summary>
     ///     Gets the layout and the filter of the sets of objects.
@@ -258,7 +260,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether a person selects the kind of the members in the list.
     /// </summary>
-    public bool HasKinds => CurrentStep is null or MembersStep { HasKinds: true } or ComparisonStep;
+    public bool HasKinds => CurrentStep is null or MembersStep { HasKinds: true } or ComparisonStep { HasKinds: true };
 
     /// <summary>
     ///     Gets the content of the list, or <see langword="null" /> if another layout shows the set.
@@ -636,14 +638,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Deletes the elements in the selected rows after a confirmation. If the rows have no element, the command acts on the open objects.
+    ///     Deletes the elements in the selected rows after a confirmation.
     /// </summary>
     [RelayCommand]
     private Task DeleteAsync()
     {
         return RunAsync(async () =>
         {
-            if (await _deletion.StartAsync(await DescribeSourcesAsync(static inspectedObject => inspectedObject.Element is not null), CancellationToken.None) is { } deletion)
+            if (await _deletion.StartAsync(await DescribeRowsAsync(), CancellationToken.None) is { } deletion)
             {
                 DeletionStarted?.Invoke(this, deletion);
                 await deletion;
@@ -652,33 +654,24 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Sends the elements and the geometry in the selected rows to Revit. If Revit can't select a value of the rows, the command acts on the open objects.
+    ///     Sends the elements and the geometry in the selected rows to Revit.
     /// </summary>
     private Task SendSelectionAsync(Func<IReadOnlyList<string>, CancellationToken, Task> send)
     {
         return RunAsync(async () =>
         {
-            if (await DescribeSourcesAsync(static inspectedObject => inspectedObject.IsSelectable) is { Count: > 0 } objects)
+            string[] objectIds = [..(await DescribeRowsAsync()).Where(static inspectedObject => inspectedObject.IsSelectable).Select(static inspectedObject => inspectedObject.ObjectId)];
+
+            if (objectIds.Length > 0)
             {
-                string[] objectIds = [..objects.Select(static inspectedObject => inspectedObject.ObjectId)];
                 await _session.RequestSelectionAsync(() => send(objectIds, CancellationToken.None));
             }
         });
     }
 
-    /// <summary>
-    ///     Reads the objects that a command of Revit accepts, first in the selected rows and then among the open objects.
-    /// </summary>
-    private async Task<IReadOnlyList<InspectedObject>> DescribeSourcesAsync(Func<InspectedObject, bool> isAccepted)
+    private async Task<IReadOnlyList<InspectedObject>> DescribeRowsAsync()
     {
-        InspectedObject[] objects = RequestedPath is [.., var step] ? [..(await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None)).Where(isAccepted)] : [];
-
-        if (objects.Length == 0 && ObjectIds.Count > 0)
-        {
-            objects = [..(RequestedPath is [.., ComparisonStep set] ? await set.DescribeObjectsAsync(CancellationToken.None) : await _objectReader.DescribeAsync(ObjectIds, CancellationToken.None)).Where(isAccepted)];
-        }
-
-        return objects;
+        return RequestedPath is [.., var step] ? await step.DescribeSelectionAsync(includesUnread: true, CancellationToken.None) : [];
     }
 
     private async Task RunAsync(Func<Task> operation)
@@ -708,13 +701,13 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     // The tree shows the objects, but neither the value of a member nor a part of a set
     private static bool IsInTree(InspectorTarget target)
     {
-        return target is not (CollectionTarget or ParametersTarget or SelectionTarget { IsFiltered: true });
+        return target is not (CollectionTarget or ParametersTarget or ValuesTarget or SelectionTarget { IsFiltered: true });
     }
 
     // The table searches objects
     private bool HasMemberSearch(InspectorStep step)
     {
-        return step is MembersStep { HasKinds: true } || step is ComparisonStep && Comparison.Layout is not ComparisonLayout.Table;
+        return step is MembersStep { HasKinds: true } || step is ComparisonStep { HasKinds: true } && Comparison.Layout is not ComparisonLayout.Table;
     }
 
     private InspectorStep CreateStep(InspectorTarget target)
@@ -722,7 +715,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         InspectorStep step = target switch
         {
             MembersTarget item => new MembersStep(item, _objectReader, _openObjects, Options, _pinnedMembers, _generalSettings, _memberTimes, _session, _timeProvider, _logger),
-            CollectionTarget collection when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(collection),
+            ItemsTarget { HasObjectList: true } objects when Comparison.Layout is ComparisonLayout.List => CreateItemsStep(objects),
             ItemsTarget set => CreateComparisonStep(set)
         };
         step.ChangeRejected += OnStepChangeRejected;
@@ -730,7 +723,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         return step;
     }
 
-    private ItemsStep CreateItemsStep(CollectionTarget target)
+    private ItemsStep CreateItemsStep(ItemsTarget target)
     {
         var step = new ItemsStep(target, _objectReader, _openObjects, _session, _timeProvider);
         step.ParametersFound += OnItemsStepParametersFound;
@@ -763,7 +756,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     // The list of a collection shows its items, and the other layouts compare them
     private InspectorStep ApplyLayout(InspectorStep step)
     {
-        return step is ItemsStep && Comparison.Layout is not ComparisonLayout.List || step is ComparisonStep { Target: CollectionTarget } && Comparison.Layout is ComparisonLayout.List ? CreateStep(step.Target) : step;
+        return step is ItemsStep && Comparison.Layout is not ComparisonLayout.List || step is ComparisonStep { Target: ItemsTarget { HasObjectList: true } } && Comparison.Layout is ComparisonLayout.List ? CreateStep(step.Target) : step;
     }
 
     /// <summary>

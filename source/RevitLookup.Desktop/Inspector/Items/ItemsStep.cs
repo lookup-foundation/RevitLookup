@@ -20,7 +20,7 @@ using RevitLookup.Desktop.Sessions;
 namespace RevitLookup.Desktop.Inspector.Items;
 
 /// <summary>
-///     Represents the items of a collection.
+///     Represents the items of one collection, or of the collections that a member returns for a set.
 /// </summary>
 /// <remarks>The list contains a row for each item, and Revit describes only the visible items. The search reads all of them.</remarks>
 internal sealed class ItemsStep : InspectorStep
@@ -28,21 +28,23 @@ internal sealed class ItemsStep : InspectorStep
     private readonly ItemList _items;
     private readonly ObjectReader _objectReader;
     private readonly RevitSession _session;
-    private readonly CollectionTarget _target;
+    private readonly ItemsTarget _target;
+    private readonly ValueObjectReader? _valueReader;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ItemsStep" /> class.
     /// </summary>
-    /// <param name="target">The collection.</param>
+    /// <param name="target">The objects.</param>
     /// <param name="objectReader">The requests to Revit.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="session">The session with the open documents.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
-    public ItemsStep(CollectionTarget target, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
+    public ItemsStep(ItemsTarget target, ObjectReader objectReader, OpenObjects openObjects, RevitSession session, TimeProvider timeProvider) : base(target, openObjects, timeProvider)
     {
         _target = target;
         _objectReader = objectReader;
         _session = session;
+        _valueReader = target is ValuesTarget values ? new ValueObjectReader(values, objectReader, openObjects, timeProvider) : null;
         _items = new ItemList(objectReader, openObjects, timeProvider, Open);
         _items.RowsRead += OnItemsRowsRead;
         _items.Failed += OnItemsFailed;
@@ -64,20 +66,10 @@ internal sealed class ItemsStep : InspectorStep
     public override bool CanCancel => IsLoading || _items.HasUnreadRows;
 
     /// <inheritdoc />
-    public override string CountText => HasList ? FormatCount(_items.Rows.Count) : string.Empty;
+    public override string CountText => HasList ? RowNoun.Item.Format(_items.Rows.Count) : string.Empty;
 
     /// <inheritdoc />
     protected override bool HasUnreadVisibleRows => _items.HasUnreadVisibleRows;
-
-    /// <summary>
-    ///     Formats a number of items.
-    /// </summary>
-    /// <param name="count">The number.</param>
-    /// <returns>The number with the noun, for example <c>35 items</c>.</returns>
-    public static string FormatCount(int count)
-    {
-        return count == 1 ? "1 item" : string.Create(CultureInfo.InvariantCulture, $"{count:N0} items");
-    }
 
     /// <inheritdoc />
     public override void Arrange()
@@ -102,6 +94,7 @@ internal sealed class ItemsStep : InspectorStep
         if (IsLoading)
         {
             CancelReading();
+            UpdateStatus();
         }
 
         _items.ReadVisible();
@@ -137,14 +130,16 @@ internal sealed class ItemsStep : InspectorStep
     /// <inheritdoc />
     protected override async Task LoadAsync(CancellationToken cancellationToken)
     {
-        await _items.LoadAsync(_target.ObjectId, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
+        var itemIds = _valueReader is null ? await _objectReader.GetItemsAsync(_target.ObjectIds[0], cancellationToken) : await _valueReader.ReadAsync(ShowReadCount, cancellationToken);
+        await _items.LoadAsync(itemIds, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
 
-        if (!IsLoaded && _target.Element is not null && _target.CreateParameters(await _objectReader.GetParametersAsync(_target.ObjectId, cancellationToken)) is { } target)
+        if (!IsLoaded && _target is CollectionTarget { Element: not null } collection && collection.CreateParameters(await _objectReader.GetParametersAsync(collection.ObjectId, cancellationToken)) is { } target)
         {
             ParametersFound?.Invoke(this, target);
             return;
         }
 
+        Target = Target is ValuesTarget values ? values.CreateCounted(itemIds.Count) : Target;
         CompleteLoading();
         OnPropertyChanged(nameof(CountText));
         Arrange();

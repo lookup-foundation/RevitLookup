@@ -34,7 +34,7 @@ namespace RevitLookup.Scripts;
 /// <remarks>Only the Revit thread calls the methods.</remarks>
 internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, int maxItemCount, int maxTextLength) where TDocument : class
 {
-    private readonly MemberReader<TDocument> _memberReader = new(objects.Model, objects.Composer, objects.Registry, new MemberCatalog(), TimeProvider.System);
+    private readonly MemberReader<TDocument> _memberReader = new(objects.Model, objects.Composer, objects.Registry, new MemberCatalog(new ArgumentParser<TDocument>(objects.Model).CanParse), TimeProvider.System);
 
     /// <summary>
     ///     Reads an object and its members.

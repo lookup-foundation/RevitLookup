@@ -16,6 +16,8 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Calls;
 using RevitLookup.Desktop.Inspector.Members;
@@ -115,6 +117,80 @@ internal sealed class MemberCallTests
             await Assert.That(desktop.Requests!.Count(EvaluationMethod)).IsEqualTo(1);
             await Assert.That(member.Text).IsNotNull();
             await Assert.That(window.FindListRow(member.Name).IsFocused).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Evaluate_CollectionOfElementIds_SendsText(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
+        var member = await SelectAsync(window, "EvaluateParameterValues", cancellationToken);
+        window.Press(PhysicalKey.Enter);
+        await window.WaitForDetailsAsync(cancellationToken);
+        var placeholder = window.Details.FindVisible<TextBox>().Single().PlaceholderText;
+
+        // Act
+        window.KeyTextInput("1001, 1002");
+        window.Press(PhysicalKey.Enter);
+        await window.WaitAsync(() => member is { IsPending: false, RequiresArguments: false }, cancellationToken);
+
+        // Assert
+        await Assert.That(placeholder).IsEqualTo("1001, 1002");
+        await Assert.That(member.Member.State).IsEqualTo(MemberState.Evaluated);
+    }
+
+    [Test]
+    public async Task Select_MethodWithUnsupportedParameter_DisablesFieldWithReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string reason = "Only a C# script can pass an argument of the type IList<Subelement>.";
+
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
+
+        // Act
+        var member = await SelectAsync(window, "DeleteSubelements", cancellationToken);
+        window.Press(PhysicalKey.Enter);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var field = window.Details.FindVisible<TextBox>().Single();
+        var button = FindButton(window);
+        var badge = window.FindListRow(member.Name).FindVisible<Badge>().Single();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That((field.IsEffectivelyEnabled, field.PlaceholderText)).IsEqualTo((false, "Not supported"));
+            await Assert.That(field.FindVisible<SymbolIcon>().Single().Symbol).IsEqualTo(Symbol.Warning);
+            await Assert.That(ToolTip.GetTip(field)).IsEqualTo(reason);
+            await Assert.That(button.IsEffectivelyEnabled).IsFalse();
+            await Assert.That(ToolTip.GetTip(button)).IsEqualTo(reason);
+            await Assert.That(window.Details.FindVisible<CheckBox>().Single().IsEffectivelyEnabled).IsFalse();
+            await Assert.That(badge.Content).IsEqualTo("not supported");
+            await Assert.That(member.CanEvaluate).IsFalse();
+            await Assert.That(desktop.Requests!.Count(EvaluationMethod)).IsEqualTo(0);
+        }
+    }
+
+    [Test]
+    public async Task Select_ExtensionWithParameters_ShowsReasonWithoutButton(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0], cancellationToken);
+
+        // Act
+        var member = await SelectAsync(window, "AllowFramingJoinAtEnd", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.FindListRow(member.Name).FindVisible<Badge>().Single().Content).IsEqualTo("not supported");
+            await Assert.That(window.DetailsTexts).Contains("Only a C# script can call an extension with parameters.");
+            await Assert.That(window.Details.FindVisible<MemberCallView>()).IsEmpty();
+            await Assert.That(member.CanEvaluate).IsFalse();
         }
     }
 

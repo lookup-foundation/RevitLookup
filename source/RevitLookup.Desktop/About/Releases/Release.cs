@@ -34,14 +34,8 @@ internal sealed partial class Release(string name, string notes) : ObservableObj
     public string Notes => notes;
 
     /// <summary>
-    ///     Gets or sets the word below the name, or <see langword="null" /> for a release that is neither installed nor offered.
+    ///     Gets or sets the word beside the name, or <see langword="null" /> for a release that is neither installed nor offered.
     /// </summary>
     [ObservableProperty]
     public partial string? Status { get; set; }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether the notes are visible.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool IsExpanded { get; set; }
 }

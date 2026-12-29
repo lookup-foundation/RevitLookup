@@ -1,0 +1,194 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Tests.Explorer;
+using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Elements;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Inspector.Comparison;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class OpenedValuesTests
+{
+    private const int DoorCount = 22;
+
+    [Test]
+    [Arguments("Parameters")]
+    [Arguments("ParametersMap")]
+    [Arguments("GetOrderedParameters()")]
+    public async Task Open_ParametersOfSet_ComparesParametersOfAllElements(string member, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var doors = GetDoors(desktop);
+        foreach (var door in doors.Take(5))
+        {
+            GetComments(door).Value = "Hey";
+        }
+
+        var window = await desktop.RequestWindowAsync(cancellationToken, doors);
+        await window.WaitForSetAsync(DoorCount, cancellationToken);
+
+        // Act
+        await OpenAsync(window, member, DoorCount, cancellationToken);
+
+        // Assert
+        var parameters = window.Comparison.Rows.OfType<ComparedRow>().ToArray();
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo([$"{DoorCount} objects", member], CollectionOrdering.Matching);
+            await Assert.That(parameters).IsNotEmpty().And.All(static parameter => parameter.IsParameter);
+            await Assert.That(window.Comparison.CountText).IsEqualTo($"{parameters.Length} parameters");
+            await Assert.That(window.Comparison.Overview.Signature).EndsWith($"Element.{member}").Because("the objects of the set aren't the parameters");
+        }
+    }
+
+    [Test]
+    public async Task Edit_ParameterOfSet_ChangesAllElements(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var doors = GetDoors(desktop);
+        var window = await desktop.RequestWindowAsync(cancellationToken, doors);
+        await window.WaitForSetAsync(DoorCount, cancellationToken);
+        await OpenAsync(window, "Parameters", DoorCount, cancellationToken);
+        var comments = window.GetComparedRow("Comments");
+
+        // Act
+        await window.Inspector.EditValueCommand.ExecuteAsync(comments);
+        comments.Editor!.Text = "Checked";
+        await comments.Editor.CommitAsync();
+
+        // Assert
+        await Assert.That(doors.Select(static door => GetComments(door).ValueText)).All(static text => text == "Checked");
+    }
+
+    [Test]
+    [Arguments(ComparisonLayout.Table)]
+    [Arguments(ComparisonLayout.Charts)]
+    public async Task ChangeLayout_ParametersOfSet_ShowsOnlyParameters(ComparisonLayout layout, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(10)]);
+        window.Resize(width: 1400, height: 900);
+        await window.WaitForSetAsync(objectCount: 10, cancellationToken);
+        await OpenAsync(window, "Parameters", objectCount: 10, cancellationToken);
+        var requestCount = desktop.Requests!.Count("inspection/read");
+
+        // Act
+        window.Inspector.Comparison.Layout = layout;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var members = layout is ComparisonLayout.Table ? window.Comparison.Table.Columns : [.. window.Comparison.Charts.Cards.Select(static card => card.Member).OfType<ComparedRow>()];
+        using (Assert.Multiple())
+        {
+            await Assert.That(members).IsNotEmpty().And.All(static member => member.IsParameter);
+            await Assert.That(desktop.Requests!.Count("inspection/read")).IsEqualTo(requestCount).Because("the set already contains the values");
+        }
+    }
+
+    [Test]
+    public async Task Open_LocationOfSet_ComparesLocationsOfAllElements(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetDoors(desktop));
+        await window.WaitForSetAsync(DoorCount, cancellationToken);
+
+        // Act
+        await OpenAsync(window, "Location", DoorCount, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(Enumerable.Range(0, DoorCount).Select(index => window.Comparison.Comparison.GetObject(index)!.Type).Distinct()).IsEquivalentTo(["Autodesk.Revit.DB.LocationPoint"]);
+            await Assert.That(window.GetComparedRow("Point").Values.IsDifferent).IsTrue();
+            await Assert.That(window.Comparison.Target.Name).IsEqualTo($"Location ({DoorCount})");
+            await Assert.That(window.Comparison.CountText).IsEmpty().Because("the list of the kinds shows the number of the members");
+        }
+    }
+
+    [Test]
+    [Arguments("Category", "CategoryType")]
+    [Arguments("Document", "PathName")]
+    public async Task Open_SameObjectOfSet_OpensObjectItself(string member, string expectedMember, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetDoors(desktop));
+        await window.WaitForSetAsync(DoorCount, cancellationToken);
+        var row = window.GetComparedRow(member);
+
+        // Act
+        row.OpenCommand.Execute(null);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: MembersStep { HasContent: true } }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(row.Values.HasOneValue).IsTrue();
+            await Assert.That(window.Members.Select(static found => found.Name)).Contains(expectedMember);
+        }
+    }
+
+    [Test]
+    public async Task Open_CollectionsOfSet_ShowsEachItemOnce(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var walls = desktop.Walls.Take(10).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, walls);
+        await window.WaitForSetAsync(walls.Length, cancellationToken);
+        var expectedIds = walls.SelectMany(wall => desktop.Addin.Revit.Session.Document!.GetOpenings(wall)).Select(static insert => insert.Id).Distinct().ToArray();
+
+        // Act
+        window.GetComparedRow("FindInserts()").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { HasContent: true, Rows.Count: > 0 } step } && step.Rows.All(static row => row is ItemRow { Item: not null }), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Inspector.CurrentStep!.Rows.OfType<ItemRow>().Select(static row => row.Item!.Element!.ElementId)).IsEquivalentTo(expectedIds);
+            await Assert.That(window.Inspector.CurrentStep!.Target.Name).IsEqualTo($"FindInserts() ({expectedIds.Length})");
+            await Assert.That(window.Inspector.Details.Content!.Title).IsEqualTo($"FindInserts() ({expectedIds.Length})");
+        }
+    }
+
+    private static SampleElement[] GetDoors(ConnectedDesktop desktop)
+    {
+        return [.. desktop.Addin.Revit.Session.Document!.GetElements("Doors").Take(DoorCount)];
+    }
+
+    private static SampleParameter GetComments(SampleElement element)
+    {
+        return element.Parameters.Single(static parameter => parameter.Name == "Comments");
+    }
+
+    private static async Task OpenAsync(MainWindow window, string member, int objectCount, CancellationToken cancellationToken)
+    {
+        var previousStep = window.Comparison;
+        window.GetComparedRow(member).OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.Inspector.CurrentStep != previousStep, cancellationToken);
+        await window.WaitForSetAsync(objectCount, cancellationToken);
+    }
+}

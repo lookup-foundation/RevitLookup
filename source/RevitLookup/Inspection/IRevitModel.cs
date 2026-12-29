@@ -120,6 +120,15 @@ internal interface IRevitModel<TDocument> where TDocument : class
     long? GetElementId(object value);
 
     /// <summary>
+    ///     Returns the text that is equal for all references to an object.
+    /// </summary>
+    /// <param name="value">The object.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The text, or <see langword="null" /> if the Revit API doesn't identify the object.</returns>
+    /// <remarks>Two objects of the same type compare their texts.</remarks>
+    string? GetIdentity(object value, TDocument? document);
+
+    /// <summary>
     ///     Returns the name of an element.
     /// </summary>
     /// <param name="element">The element.</param>
@@ -259,6 +268,13 @@ internal interface IRevitModel<TDocument> where TDocument : class
     /// <param name="type">The type.</param>
     /// <returns><see langword="true" /> if the type represents a color; otherwise, <see langword="false" />.</returns>
     bool IsColor(Type type);
+
+    /// <summary>
+    ///     Checks whether a text describes a value of a Revit type.
+    /// </summary>
+    /// <param name="type">The type of the parameter.</param>
+    /// <returns><see langword="true" /> if <see cref="ParseArgument" /> converts a text to a value of the type; otherwise, <see langword="false" />.</returns>
+    bool CanParseArgument(Type type);
 
     /// <summary>
     ///     Converts the text of an argument to a value of a Revit type.

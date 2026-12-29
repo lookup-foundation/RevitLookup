@@ -165,38 +165,6 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
-    public async Task Releases_ExpandedRelease_CreatesOnlyItsText(CancellationToken cancellationToken)
-    {
-        // Arrange
-        await OfferUpdateAsync(cancellationToken);
-        using var desktop = await StartAsync(cancellationToken);
-        var window = await OpenSectionAsync(desktop, cancellationToken);
-        await WaitForStageAsync(window, UpdateStage.Available, cancellationToken);
-        var expanders = Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<Expander>().ToArray();
-        var isExpandedAfterOpening = expanders.Select(static expander => expander.IsExpanded).ToArray();
-        var textsAfterOpening = FindNotes(window);
-
-        // Act
-        Expand(expanders[1], isExpanded: true);
-        var texts = FindNotes(window);
-        Expand(expanders[1], isExpanded: false);
-        Expand(expanders[1], isExpanded: true);
-        var textsAfterSecondExpansion = FindNotes(window);
-        Expand(expanders[2], isExpanded: true);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(isExpandedAfterOpening).IsEquivalentTo([true, false, false], CollectionOrdering.Matching);
-            await Assert.That(textsAfterOpening.Single().Markdown).IsEqualTo(EmulatedNotes.Create("1.1.0"));
-            await Assert.That(texts).Count().IsEqualTo(2).Because("the text of each release takes time");
-            await Assert.That(texts[1].Markdown).IsEqualTo(EmulatedNotes.CreateShort("1.0.0"));
-            await Assert.That(textsAfterSecondExpansion.SequenceEqual(texts)).IsTrue();
-            await Assert.That(window.FindVisible<TextBlock>().Count(static text => text.Text is "No release notes")).IsEqualTo(1);
-        }
-    }
-
-    [Test]
     [Arguments(WindowTheme.Light, 1200)]
     [Arguments(WindowTheme.Dark, 1200)]
     [Arguments(WindowTheme.Light, 800)]
@@ -215,7 +183,7 @@ internal sealed class AboutViewTests : IDisposable
         ConnectedDesktop.Settle();
 
         // Assert
-        var notes = FindNotes(window).Single();
+        var notes = FindNotes(window)[0];
         var place = window.GetPlace(notes);
 
         // The transparent character behind a check box is the text for the clipboard
@@ -240,6 +208,7 @@ internal sealed class AboutViewTests : IDisposable
         _updates.Restart(revitVersion: 2027);
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
+        window.Resize(width: 1200, height: 3000);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
 
         // Assert
@@ -363,12 +332,6 @@ internal sealed class AboutViewTests : IDisposable
     private static IReadOnlyList<MarkdownTextBlock> FindNotes(MainWindow window)
     {
         return [.. window.GetVisualDescendants().OfType<MarkdownTextBlock>()];
-    }
-
-    private static void Expand(Expander expander, bool isExpanded)
-    {
-        expander.IsExpanded = isExpanded;
-        ConnectedDesktop.Settle();
     }
 
     private static IReadOnlyList<string> FindStatuses(MainWindow window)

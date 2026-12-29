@@ -157,6 +157,9 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public long? GetElementId(object value) => (value as SampleElement)?.Properties.ElementId;
 
     /// <inheritdoc />
+    public string? GetIdentity(object value, SampleDocument? document) => GetPathStart(value);
+
+    /// <inheritdoc />
     public string GetElementName(object element) => ((SampleElement)element).Name;
 
     /// <inheritdoc />
@@ -209,6 +212,9 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
 
     /// <inheritdoc />
     public bool IsColor(Type type) => false;
+
+    /// <inheritdoc />
+    public bool CanParseArgument(Type type) => false;
 
     /// <inheritdoc />
     public object? ParseArgument(string text, Type type, SampleDocument? document) => null;

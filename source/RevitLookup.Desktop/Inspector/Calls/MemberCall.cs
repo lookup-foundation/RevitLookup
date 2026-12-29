@@ -32,6 +32,16 @@ internal sealed partial class MemberCall(MembersStep step, MemberRow member) : O
     public IReadOnlyList<ArgumentInput> Arguments { get; } = member.HasArguments ? [..member.Declaration.Parameters!.Select(ArgumentInput.Create)] : [];
 
     /// <summary>
+    ///     Gets the reason why a person can't call the member, or <see langword="null" />.
+    /// </summary>
+    public string? Limitation { get; } = member.Declaration.Limitation;
+
+    /// <summary>
+    ///     Gets a value indicating whether a person can call the member.
+    /// </summary>
+    public bool IsSupported => Limitation is null;
+
+    /// <summary>
     ///     Gets the field that receives the focus, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
@@ -98,7 +108,7 @@ internal sealed partial class MemberCall(MembersStep step, MemberRow member) : O
     ///     Calls the member with the arguments.
     /// </summary>
     /// <remarks>The command remains available during a call, because a disabled button loses the focus.</remarks>
-    [RelayCommand(AllowConcurrentExecutions = true)]
+    [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(IsSupported))]
     private async Task EvaluateAsync()
     {
         if (Validate())

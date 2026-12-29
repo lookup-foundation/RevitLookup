@@ -14,7 +14,6 @@
 
 using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Model;
-using RevitLookup.Cli.Output;
 using RevitLookup.Cli.Paths;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;

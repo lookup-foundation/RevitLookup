@@ -17,6 +17,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using ProCharts.Avalonia;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
+using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Details;
@@ -188,8 +189,9 @@ internal sealed class ChartsViewTests
         ConnectedDesktop.Settle();
 
         // Assert
-        var chart = window.FindCard("Empty parameters").FindVisible<DistributionChart>().Single();
-        var bar = ((ChartCard)window.FindCard("Empty parameters").DataContext!).Summary.Content.Bars.Single();
+        var card = window.FindVisible<DetailsView>().Single().FindVisible<ChartCardView>().Single(static view => view.DataContext is ChartCard { Name: "Empty parameters" });
+        var chart = card.FindVisible<DistributionChart>().Single();
+        var bar = ((ChartCard)card.DataContext!).Summary.Content.Bars.Single();
         using (Assert.Multiple())
         {
             await Assert.That(chart.Content?.Bars).IsEquivalentTo([bar]);

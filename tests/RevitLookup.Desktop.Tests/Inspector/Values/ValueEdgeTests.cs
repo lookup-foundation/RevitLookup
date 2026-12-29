@@ -45,7 +45,7 @@ internal sealed class ValueEdgeTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        var values = window.FindVisible<RowListView>().Single().FindVisible<ContentControl>().Where(control => control is { DataContext: MemberRow, Parent: Panel panel } && Grid.GetColumn(panel) == 2).ToArray();
+        var values = window.FindVisible<RowListView>().Single().FindVisible<ContentControl>().Where(control => control.DataContext is MemberRow && control.Classes.Contains("value")).ToArray();
 
         using (Assert.Multiple())
         {

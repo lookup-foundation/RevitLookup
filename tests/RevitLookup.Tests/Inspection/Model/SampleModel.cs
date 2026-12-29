@@ -452,6 +452,41 @@ internal sealed class SampleWall : SampleElement
     }
 
     /// <summary>
+    ///     Measures the wall.
+    /// </summary>
+    /// <param name="shape">A shape that no text describes.</param>
+    /// <param name="height">The height.</param>
+    /// <returns><see langword="true" /> if the wall has a height; otherwise, <see langword="false" />.</returns>
+    public bool TryMeasure(ShapeModel? shape, out double height)
+    {
+        height = 1;
+
+        return shape is null;
+    }
+
+    /// <summary>
+    ///     Returns the type argument.
+    /// </summary>
+    /// <param name="name">The name of a field.</param>
+    /// <typeparam name="TField">The type of the field.</typeparam>
+    /// <returns>The name of the type.</returns>
+    public string GetField<TField>(string name)
+    {
+        return $"{name} {typeof(TField)}";
+    }
+
+    /// <summary>
+    ///     Returns the names of the neighbors and the days that the call receives.
+    /// </summary>
+    /// <param name="neighbors">The neighbors.</param>
+    /// <param name="days">The days.</param>
+    /// <returns>The names and the days.</returns>
+    public string DescribeVisits(ISet<SampleElement> neighbors, IReadOnlyList<DayOfWeek> days)
+    {
+        return $"{string.Join(", ", neighbors.Select(static neighbor => neighbor.Name))}: {string.Join(", ", days)}";
+    }
+
+    /// <summary>
     ///     Returns the arguments that the call receives.
     /// </summary>
     /// <param name="note">The note, or <see langword="null" />.</param>

@@ -137,7 +137,24 @@ internal sealed class EvaluateMemberTests : IDisposable
     }
 
     [Test]
-    [Arguments("DescribeSchedule", new[] { "", "Someday" }, "The argument 'day' of 'DescribeSchedule' requires a value of the type 'System.DayOfWeek', but the text is 'Someday'.")]
+    [Arguments("42, 42", "Monday, Friday", "Partition: Monday, Friday")]
+    [Arguments("", "Monday", ": Monday")]
+    public async Task Evaluate_CollectionArguments_ReceivesTheItems(string neighbors, string days, string expectedText, CancellationToken cancellationToken)
+    {
+        // Act
+        var member = await EvaluateAsync("DescribeVisits", [neighbors, days], isInTransaction: false, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(member.Parameters!.Select(static parameter => parameter.Options?[0])).IsEquivalentTo([null, "Sunday"], CollectionOrdering.Matching);
+            await Assert.That(member.Value).IsEqualTo(new TextValue { Text = expectedText });
+        }
+    }
+
+    [Test]
+    [Arguments("DescribeSchedule", new[] { "", "Someday" }, "The argument 'day' of 'DescribeSchedule' requires a value of the type 'DayOfWeek', but the text is 'Someday'.")]
+    [Arguments("DescribeVisits", new[] { "42, x", "" }, "The argument 'neighbors' of 'DescribeVisits' requires a value of the type 'ISet<SampleElement>', but the text is '42, x'.")]
     [Arguments("DescribeSchedule", new[] { "" }, "The arguments () do not match the parameters of 'DescribeSchedule'.")]
     [Arguments("Name", new[] { "1" }, "The arguments (1) do not match the parameters of 'Name'.")]
     public async Task Evaluate_WrongArguments_ReturnsTheReason(string memberName, string[] arguments, string expectedMessage, CancellationToken cancellationToken)

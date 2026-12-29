@@ -75,20 +75,24 @@
             </ui:Segmented>
         </Grid>
         <StackPanel IsVisible="{Binding HasKinds}">
-            <CheckBox
-                Content="Static members"
-                IsChecked="{Binding Options.HasStaticMembers}"
-                IsVisible="{Binding !HasLayouts}" />
-            <CheckBox Content="Methods with parameters" IsChecked="{Binding Options.HasMethodsWithParameters}" />
-            <CheckBox
-                Content="Non-public members"
-                IsChecked="{Binding Options.HasPrivateMembers}"
-                IsVisible="{Binding !HasLayouts}" />
+            <TextBlock
+                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                Margin="0,0,0,4"
+                Text="Show" />
             <CheckBox
                 Content="Fields"
                 IsChecked="{Binding Options.HasFields}"
                 IsVisible="{Binding !HasLayouts}" />
-            <CheckBox Content="Members of System.Object" IsChecked="{Binding Options.HasRootMembers}" />
+            <CheckBox Content="Inherited from Object" IsChecked="{Binding Options.HasRootMembers}" />
+            <CheckBox Content="Methods with parameters" IsChecked="{Binding Options.HasMethodsWithParameters}" />
+            <CheckBox
+                Content="Non-public"
+                IsChecked="{Binding Options.HasPrivateMembers}"
+                IsVisible="{Binding !HasLayouts}" />
+            <CheckBox
+                Content="Static"
+                IsChecked="{Binding Options.HasStaticMembers}"
+                IsVisible="{Binding !HasLayouts}" />
         </StackPanel>
         <table:ColumnListView DataContext="{Binding TableStep}" IsVisible="{Binding $parent[members:MemberFilterView].((inspector:InspectorViewModel)DataContext).TableStep, Converter={x:Static ObjectConverters.IsNotNull}}" />
     </StackPanel>

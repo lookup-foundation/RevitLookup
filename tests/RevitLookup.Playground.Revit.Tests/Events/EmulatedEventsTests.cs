@@ -136,7 +136,7 @@ internal sealed class EmulatedEventsTests
         connection.Addin.Events.Raise(new EmulatedEvent(Idling));
         var recordedEvents = new[] { await events.ReadAsync(cancellationToken), await events.ReadAsync(cancellationToken) };
         var members = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = recordedEvents[0].ObjectId, Filter = new MemberFilter() }, cancellationToken);
-        var baseType = members.Members[^1].DeclaringType;
+        var baseType = members.Members[0].DeclaringType;
 
         // Assert
         using (Assert.Multiple())

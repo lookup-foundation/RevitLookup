@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
@@ -48,7 +49,13 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
     /// <exception cref="ContractException">The object has no such member, or Revit rolled back the transaction.</exception>
     public InspectedMember Evaluate(OpenObject owner, EvaluateMemberRequest request)
     {
-        var overloads = members.GetMembers(owner.Item).Where(member => member.Parameter is null && member.Declaration.Name == request.MemberName).ToArray();
+        // A derived class has priority over its base classes
+        var overloads = members.GetMembers(owner.Item)
+            .Where(member => member.Parameter is null && member.Declaration.Name == request.MemberName)
+            .GroupBy(static member => member.DeclaringType)
+            .Reverse()
+            .SelectMany(static group => group)
+            .ToArray();
 
         if (overloads.Length == 0)
         {
@@ -118,7 +125,7 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
 
             if (overloads.Length == 1)
             {
-                reason = $"The argument '{parameter.Name}' of '{overload.Declaration.Name}' requires a value of the type '{parameter.Type}', but the text is '{text}'.";
+                reason = $"The argument '{parameter.Name}' of '{overload.Declaration.Name}' requires a value of the type '{TypeName.Shorten(parameter.Type)}', but the text is '{text}'.";
             }
         }
 

@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Inspector.Details;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Shares;
 
@@ -26,8 +27,11 @@ internal sealed class ValueShare(InspectedMember member)
     /// <summary>
     ///     Gets the member with the value, the exception, or the state.
     /// </summary>
-    /// <remarks>The value has no identifier of an object, because the window releases the objects of the values after each response.</remarks>
-    public InspectedMember Member { get; } = RemoveObjectId(member);
+    /// <remarks>
+    ///     <para>The value has no identifier of an object, because the window releases the objects of the values after each response.</para>
+    ///     <para>If the texts of two different objects are equal, the value has no <see cref="ObjectValue.Identity" />.</para>
+    /// </remarks>
+    public InspectedMember Member { get; private set; } = RemoveObjectId(member);
 
     /// <summary>
     ///     Gets the number of the objects with the value.
@@ -67,7 +71,32 @@ internal sealed class ValueShare(InspectedMember member)
     /// <summary>
     ///     Gets a value indicating whether the value opens as an object or a collection.
     /// </summary>
-    public bool CanOpen => Member.Value is ObjectValue or ImageValue or CollectionValue { ItemCount: > 0 } || Member is { State: MemberState.Evaluated, Value: ColorValue or VectorValue or ForgeTypeIdValue };
+    public bool CanOpen => HasObjects || Member is { State: MemberState.Evaluated, Value: ColorValue or VectorValue or ForgeTypeIdValue };
+
+    /// <summary>
+    ///     Gets a value indicating whether the value contains objects of Revit.
+    /// </summary>
+    public bool HasObjects => Member.Value is ObjectValue or ImageValue or CollectionValue { ItemCount: > 0 };
+
+    /// <summary>
+    ///     Gets a value indicating whether all objects have the same value.
+    /// </summary>
+    /// <value><see langword="false" /> if only the texts are equal, for example <c>29 items</c> of two collections.</value>
+    public bool IsSame => ObjectCount == 1 || Member.Value is not (ObjectValue { Identity: null } or ImageValue or CollectionValue { ItemCount: > 0 } or TextValue { IsCut: true });
+
+    /// <summary>
+    ///     Adds an object with the value.
+    /// </summary>
+    /// <param name="member">The member of the object.</param>
+    public void Add(InspectedMember member)
+    {
+        ObjectCount++;
+
+        if (Member.Value is ObjectValue { Identity: { } identity } value && member.Value is ObjectValue other && other.Identity != identity)
+        {
+            Member = Member with { Value = value with { Identity = null } };
+        }
+    }
 
     /// <summary>
     ///     Adds objects with the value.

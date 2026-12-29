@@ -16,7 +16,10 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Comparison.Charts;
+using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
@@ -166,6 +169,36 @@ internal sealed class ComparisonStepTests
         // Assert
         await Assert.That(rowTypes.Distinct()).Count().IsEqualTo(3);
         await Assert.That(desktop.Requests.Count("inspection/read")).IsEqualTo(requestCount);
+    }
+
+    [Test]
+    public async Task ChangeLayout_AfterReturnToSet_ShowsChartsInDetails(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(12)]);
+        window.Resize(width: 1400, height: 900);
+        await window.WaitForSetAsync(objectCount: 12, cancellationToken);
+        var expectedNames = window.Comparison.Overview.Charts.Select(static card => card.Name).ToArray();
+
+        // Act
+        window.Inspector.Comparison.Layout = ComparisonLayout.Charts;
+        ConnectedDesktop.Settle();
+        var chartsInLayout = window.Comparison.Overview.Charts;
+        await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: MembersStep { HasContent: true } }, cancellationToken);
+        await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(12)]);
+        await window.WaitForSetAsync(objectCount: 12, cancellationToken);
+        window.Inspector.Comparison.Layout = ComparisonLayout.List;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(chartsInLayout).IsEmpty();
+            await Assert.That(window.Comparison.Overview.Charts.Select(static card => card.Name)).IsEquivalentTo(expectedNames, CollectionOrdering.Matching).And.IsNotEmpty();
+            await Assert.That(window.FindVisible<DetailsView>().Single().FindVisible<ChartCardView>()).Count().IsEqualTo(expectedNames.Length);
+        }
     }
 
     [Test]

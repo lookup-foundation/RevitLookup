@@ -70,6 +70,11 @@ internal class SampleObject(string type, string name)
     public virtual string? Key { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the text that is equal for all references to the object, or <see langword="null" /> if the Revit API doesn't identify it.
+    /// </summary>
+    public virtual string? Identity { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the members of a class that the Revit API doesn't contain.
     /// </summary>
     public ApiType? Definition { get; init; }

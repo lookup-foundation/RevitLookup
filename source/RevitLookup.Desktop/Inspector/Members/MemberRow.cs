@@ -121,7 +121,7 @@ internal sealed partial class MemberRow : DeclaredRow
     /// <summary>
     ///     Gets a value indicating whether a person can evaluate the member at any time.
     /// </summary>
-    public bool CanRepeat => RequiresArguments || Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
+    public bool CanRepeat => RequiresArguments && Declaration.Limitation is null || Member.State is MemberState.Deferred or MemberState.Evaluated or MemberState.Failed && Declaration.Kind is MemberKind.Property or MemberKind.Method or MemberKind.Extension;
 
     /// <summary>
     ///     Gets the arguments and the transaction of the evaluation, or <see langword="null" /> if Revit reads the member itself.
@@ -133,6 +133,12 @@ internal sealed partial class MemberRow : DeclaredRow
     /// </summary>
     /// <remarks>A path contains only the members that Revit reads itself.</remarks>
     public bool HasValueWithPath => Declaration.State is MemberState.Pending && Member.Value is ColorValue or VectorValue or ForgeTypeIdValue;
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> ValueTexts => [ValueFormatter.FormatText(Member, _step.DecimalDigitCount)];
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> HiddenTexts => [..base.HiddenTexts, Member.Value?.CompleteText];
 
     /// <summary>
     ///     Gets the text of the value or the type of the exception, or <see langword="null" /> if the member has neither.

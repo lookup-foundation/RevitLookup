@@ -119,7 +119,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
-    ///     The task result contains the members without values, first of the class of the object and then of its base classes.
+    ///     The task result contains the members without values, first of the base classes and then of the class of the object.
     /// </returns>
     public async Task<IReadOnlyList<InspectedMember>> GetMembersAsync(string objectId, CancellationToken cancellationToken)
     {
@@ -237,6 +237,22 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     public async Task<IReadOnlyList<InspectedMember>> CompareAsync(string objectId, IReadOnlyList<string> memberPaths, CancellationToken cancellationToken)
     {
         return (await CompareAsync([objectId], memberPaths, cancellationToken))[0].Members;
+    }
+
+    /// <summary>
+    ///     Reads the values of one member of several objects within <see cref="PortionTime" />.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <param name="memberPath">The path from each object to the member.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous reading.
+    ///     The task result contains the values of the first objects, at least one. A member that threw an exception has no value.
+    /// </returns>
+    /// <remarks>The caller releases the objects of the values.</remarks>
+    public async Task<IReadOnlyList<InspectedValue?>> ReadValuesAsync(IReadOnlyList<string> objectIds, string memberPath, CancellationToken cancellationToken)
+    {
+        return [..SelectRead(await ReadAsync(objectIds, [memberPath], cancellationToken)).Select(static item => item.Members[0].Value)];
     }
 
     /// <summary>
@@ -405,13 +421,26 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
         while (objects.Count < objectIds.Count)
         {
             var portion = await CompareAsync([..objectIds.Skip(objects.Count)], [memberPath], cancellationToken);
-            objects.AddRange(portion.TakeWhile(item => item.Members.All(member => member.State is not MemberState.Pending)));
+            objects.AddRange(SelectRead(portion));
         }
 
         return objects;
     }
 
+    private static IEnumerable<InspectedMembers> SelectRead(IReadOnlyList<InspectedMembers> objects)
+    {
+        return objects.TakeWhile(item => item.Members.All(member => member.State is not MemberState.Pending));
+    }
+
     private async Task<IReadOnlyList<InspectedMembers>> CompareAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken)
+    {
+        var objects = await ReadAsync(objectIds, memberPaths, cancellationToken);
+        openObjects.Release(GetValueIds(objects));
+
+        return objects;
+    }
+
+    private async Task<IReadOnlyList<InspectedMembers>> ReadAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken)
     {
         var request = new ReadMembersRequest
         {
@@ -423,11 +452,14 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
             Units = generalSettings.Current.UnitSystem
         };
         var result = await requests.SendAsync(token => inspection.ReadAsync(request, token), cancellationToken);
-        var valueIds = result.Objects.SelectMany(item => item.Members).Select(member => member.Value?.ObjectId).OfType<string>().ToArray();
-        Receive(valueIds, cancellationToken);
-        openObjects.Release(valueIds);
+        Receive(GetValueIds(result.Objects), cancellationToken);
 
         return result.Objects;
+    }
+
+    private static string[] GetValueIds(IReadOnlyList<InspectedMembers> objects)
+    {
+        return [..objects.SelectMany(item => item.Members).Select(member => member.Value?.ObjectId).OfType<string>()];
     }
 
     private async Task<IReadOnlyList<InspectedMember>> ReadAsync(string objectId, IReadOnlyList<string>? memberPaths, int maxTextLength, CancellationToken cancellationToken)

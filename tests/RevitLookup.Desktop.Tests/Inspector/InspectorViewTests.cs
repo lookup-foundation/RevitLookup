@@ -44,23 +44,26 @@ internal sealed class InspectorViewTests
     private static readonly TimeSpan SlowMemberDuration = TimeSpan.FromSeconds(10);
 
     [Test]
-    public async Task Open_Wall_ShowsMembersInGroupsOfTheirClasses(CancellationToken cancellationToken)
+    [Arguments(false, new[] { "Element", "HostObject", "Wall" })]
+    [Arguments(true, new[] { "Wall", "HostObject", "Element" })]
+    public async Task Open_Wall_ShowsMembersInGroupsOfTheirClasses(bool isReversed, string[] expectedGroups, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        window.Inspector.Options.IsReversed = isReversed;
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
         var groups = window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Select(group => group.Name);
-        var firstMembers = window.Members.Take(3).Select(member => member.Name);
+        var membersOfWall = window.Members.Where(member => member.Declaration.DeclaringType == "Autodesk.Revit.DB.Wall").Take(3).Select(member => member.Name);
 
         using (Assert.Multiple())
         {
-            await Assert.That(groups).IsEquivalentTo(["Wall", "HostObject", "Element"], CollectionOrdering.Matching);
-            await Assert.That(firstMembers).IsEquivalentTo(["CrossSection", "CurtainGrid", "Flipped"], CollectionOrdering.Matching);
+            await Assert.That(groups).IsEquivalentTo(expectedGroups, CollectionOrdering.Matching);
+            await Assert.That(membersOfWall).IsEquivalentTo(["CrossSection", "CurtainGrid", "Flipped"], CollectionOrdering.Matching);
             await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Wall");
             await Assert.That(window.FindVisible<Skeleton>()).DoesNotContain(static bar => bar.FindAncestorOfType<RowListView>() is not null);
         }
@@ -172,7 +175,7 @@ internal sealed class InspectorViewTests
         window.Resize(width: 1200, height: 700);
         await window.WaitForMembersAsync(cancellationToken);
         var previousMembers = window.Members;
-        SlowDown(desktop, "WorksetId");
+        SlowDown(desktop, "Width");
 
         // Act
         desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
@@ -185,9 +188,9 @@ internal sealed class InspectorViewTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(visibleMembers.Select(member => member.Name)).Contains("GetHostWallId()");
-            await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("WorksetId");
-            await Assert.That(window.GetMember("WorksetId").IsUnread).IsTrue();
+            await Assert.That(visibleMembers.Select(member => member.Name)).Contains("AssemblyInstanceId");
+            await Assert.That(visibleMembers.Select(member => member.Name)).DoesNotContain("Width");
+            await Assert.That(window.GetMember("Width").IsUnread).IsTrue();
         }
     }
 
@@ -306,7 +309,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
         window.RowList.FindVisible<ScrollViewer>().First().ScrollToEnd();
         ConnectedDesktop.Settle();
-        SlowDown(desktop, "CrossSection");
+        SlowDown(desktop, "AssemblyInstanceId");
 
         // Act
         window.Press(PhysicalKey.F5);
@@ -314,7 +317,7 @@ internal sealed class InspectorViewTests
 
         // Assert
         await Assert.That(window.VisibleRows[^1]).IsEqualTo(window.Inspector.CurrentStep!.Rows[^1]);
-        await Assert.That(window.GetMember("CrossSection").IsUnread).IsTrue();
+        await Assert.That(window.GetMember("AssemblyInstanceId").IsUnread).IsTrue();
     }
 
     [Test]
@@ -345,7 +348,7 @@ internal sealed class InspectorViewTests
         // Arrange
         var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        SlowDown(desktop, "GetHostWallId");
+        SlowDown(desktop, "AssemblyInstanceId");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
         var previousMembers = window.Members;
@@ -360,8 +363,8 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Document");
-            await Assert.That(previousMembers.Single(member => member.Name == "GetHostWallId()").IsUnread).IsTrue().Because("the canceled request can't change a row");
-            await Assert.That(previousMembers.Single(member => member.Name == "WorksetId").IsUnread).IsTrue();
+            await Assert.That(previousMembers.Single(member => member.Name == "AssemblyInstanceId").IsUnread).IsTrue().Because("the canceled request can't change a row");
+            await Assert.That(previousMembers.Single(member => member.Name == "Width").IsUnread).IsTrue();
         }
     }
 
@@ -548,10 +551,15 @@ internal sealed class InspectorViewTests
 
         // Act
         window.Select("Flipped");
-        window.Click(window.FindListRow("Flipped").FindVisible<Button>().Single());
+        var pin = window.FindListRow("Flipped").FindVisible<Button>().Single();
+        var tip = ToolTip.GetTip(pin);
+        window.Click(pin);
+        window.Select("Flipped");
 
         // Assert
         await Assert.That(buttonsBefore).IsEqualTo(0);
+        await Assert.That(tip).IsEqualTo("Pin to Top");
+        await Assert.That(ToolTip.GetTip(window.FindListRow("Flipped").FindVisible<Button>().Single())).IsEqualTo("Unpin");
         await Assert.That(window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name)).IsEquivalentTo(["Pinned", "Flipped"], CollectionOrdering.Matching);
     }
 
@@ -562,7 +570,7 @@ internal sealed class InspectorViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
-        window.Select("Wall");
+        window.Select("Element");
 
         // Act
         window.Press(PhysicalKey.Enter);
@@ -573,9 +581,9 @@ internal sealed class InspectorViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(namesOfCollapsed).IsEquivalentTo(["Wall", "HostObject"], CollectionOrdering.Matching);
-            await Assert.That(selectedName).IsEqualTo("Wall");
-            await Assert.That(window.Inspector.CurrentStep!.Rows[1].Name).IsEqualTo("CrossSection");
+            await Assert.That(namesOfCollapsed).IsEquivalentTo(["Element", "HostObject"], CollectionOrdering.Matching);
+            await Assert.That(selectedName).IsEqualTo("Element");
+            await Assert.That(window.Inspector.CurrentStep!.Rows[1].Name).IsEqualTo("AssemblyInstanceId");
         }
     }
 
@@ -605,6 +613,8 @@ internal sealed class InspectorViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+
+        window.Inspector.Options.IsReversed = true;
 
         // Act
         window.Resize(width: 1800, height: 800);
@@ -640,7 +650,7 @@ internal sealed class InspectorViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(foundByValue).IsEquivalentTo(["WallType", "Name"], CollectionOrdering.Matching);
+            await Assert.That(foundByValue).IsEquivalentTo(["Name", "WallType"], CollectionOrdering.Matching);
             await Assert.That(foundByName).IsEquivalentTo(["IsStackedWall", "IsStackedWallMember", "StackedWallOwnerId"], CollectionOrdering.Matching);
         }
     }
@@ -707,7 +717,7 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(stateBefore).IsEqualTo(MemberState.Deferred);
-            await Assert.That(window.FindListRow("Flip()").FindVisible<TextBlock>().Select(text => text.Text)).Contains("No return value");
+            await Assert.That(window.FindListRow("Flip()").FindVisible<TextBlock>().Select(text => text.Text)).Contains("no return value");
         }
     }
 
@@ -860,7 +870,7 @@ internal sealed class InspectorViewTests
         await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == 3, cancellationToken);
 
         // Assert
-        await Assert.That(window.VisibleRows.Take(5).Select(row => row.Name)).IsEquivalentTo(["Items", walls[0].Name, walls[1].Name, walls[2].Name, "GeometryElement"], CollectionOrdering.Matching);
+        await Assert.That(window.VisibleRows.Take(5).Select(row => row.Name)).IsEquivalentTo(["Items", walls[0].Name, walls[1].Name, walls[2].Name, "APIObject"], CollectionOrdering.Matching);
         await Assert.That(((GroupRow)window.VisibleRows[0]).Count).IsEqualTo(3);
     }
 
@@ -1020,7 +1030,7 @@ internal sealed class InspectorViewTests
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep!.Failure).IsNull();
-        await Assert.That(window.VisibleRows[0].Name).IsEqualTo("GeometryElement");
+        await Assert.That(window.VisibleRows[0].Name).IsEqualTo("APIObject");
     }
 
     [Test]

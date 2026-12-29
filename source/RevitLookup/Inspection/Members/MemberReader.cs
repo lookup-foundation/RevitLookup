@@ -315,7 +315,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         return CreateUnknownMember(type.Type, step.ToString()) with
         {
             State = MemberState.Failed,
-            Exception = CreateException(new MissingMemberException($"The type '{type.Type}' does not contain the member '{step}'."))
+            Exception = CreateException(new MissingMemberException($"The type '{TypeName.Shorten(type.Type.ToString())}' does not contain the member '{step}'."))
         };
     }
 
@@ -381,7 +381,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
             if (overloads.Length == 1)
             {
-                rejection = new ArgumentException($"The argument '{parameters[wrongIndex].Name}' of '{name}' requires a value of the type '{parameters[wrongIndex].ParameterType}', but the text is '{texts[wrongIndex]}'.");
+                rejection = new ArgumentException($"The argument '{parameters[wrongIndex].Name}' of '{name}' requires a value of the type '{TypeName.Shorten(parameters[wrongIndex].ParameterType.ToString())}', but the text is '{texts[wrongIndex]}'.");
             }
         }
 

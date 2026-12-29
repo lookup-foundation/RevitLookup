@@ -605,6 +605,16 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Shows the progress of a reading in the status bar.
+    /// </summary>
+    /// <param name="readCount">The number of the objects that Revit returned.</param>
+    /// <param name="objectCount">The number of all objects.</param>
+    protected void ShowReadCount(int readCount, int objectCount)
+    {
+        Status = string.Create(CultureInfo.InvariantCulture, $"{readCount:N0} of {objectCount:N0} objects read");
+    }
+
+    /// <summary>
     ///     Creates the field that changes a value.
     /// </summary>
     /// <param name="member">The member with the current value.</param>

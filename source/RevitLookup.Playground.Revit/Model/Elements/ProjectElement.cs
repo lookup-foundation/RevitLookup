@@ -65,6 +65,9 @@ internal sealed class ProjectElement(SampleDocument document, string type, strin
     /// <inheritdoc />
     public override string Text => $"{Name}, ID{id}";
 
+    /// <inheritdoc />
+    public override string Identity => $"{document.Id}/{id}";
+
     /// <summary>
     ///     Gets the number of the design options.
     /// </summary>
@@ -296,7 +299,7 @@ internal sealed class ProjectElement(SampleDocument document, string type, strin
             "UniqueId" => $"{StableHash.CreateGuid($"{id}")}-{id:x8}",
             "Document" => document,
             "VersionGuid" or "ExportId" => StableHash.CreateGuid($"{id}:{memberName}"),
-            "WorksetId" => new SampleObject("Autodesk.Revit.DB.WorksetId", "0"),
+            "WorksetId" => new SampleObject("Autodesk.Revit.DB.WorksetId", "0") { Identity = $"{document.Id}/0" },
             "Pinned" or "ViewSpecific" or "IsTransient" or "IsExternalFileReference" or "RefersToExternalResourceReferences" or "IsMonitoringLinkElement" or "IsMonitoringLocalElement" => false,
             "ArePhasesModifiable" or "IsCategorySupportedByElementIntersectsFilter" or "IsSupportedByElementIntersectsFilter" => false,
             "Category" or "DesignOption" or "Location" or "BoundingBox" or "Geometry" or "GetEntity" => NullObject,

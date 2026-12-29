@@ -14,9 +14,9 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
@@ -96,18 +96,48 @@ internal sealed class ValueEditingTests
     }
 
     [Test]
+    public async Task Hover_PreviousValue_ShowsCompleteTextWithoutMovingBadge(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenParametersAsync(desktop, cancellationToken);
+        window.Resize(width: 1200, height: 800);
+        var member = window.GetMember(Height);
+        var previousText = member.Text;
+        await window.Inspector.EditValueCommand.ExecuteAsync(member);
+        member.Editor!.Text = "2750";
+        await member.Editor.CommitAsync();
+        await window.WaitAsync(() => member is { Editor: null, IsPending: false }, cancellationToken);
+        window.Select("Area");
+        var badge = window.FindListRow(Height).FindVisible<Badge>().Single();
+        var place = window.GetPlace(badge);
+
+        // Act
+        window.MouseMove(place.Center);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var target = (Visual)window.InputHitTest(place.Center)!;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(badge.FindVisible<TextBlock>().Single().Text).IsEqualTo($"Previous: {previousText}");
+            await Assert.That(window.FindListRow(Height).FindVisible<Button>().Count()).IsEqualTo(2).Because("the pointer shows the buttons of the row");
+            await Assert.That(window.GetPlace(badge).Position).IsEqualTo(place.Position);
+            await Assert.That(target.GetSelfAndVisualAncestors().OfType<Control>().Select(ToolTip.GetTip).First(static tip => tip is not null)).IsEqualTo($"Previous value: {previousText}");
+        }
+    }
+
+    [Test]
     public async Task PressF2_ValueWithEllipsis_ContainsCompleteValue(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenParametersAsync(desktop, cancellationToken);
-        var member = window.GetMember(Height);
-        await EditAsync(window, member, "2750.125", cancellationToken);
-        window.Select(Height);
-        var splitter = window.FindVisible<RowListView>().Single().FindVisible<Thumb>().Single(static thumb => thumb.Name == "NameSplitter");
-        splitter.RaiseEvent(new VectorEventArgs { RoutedEvent = Thumb.DragDeltaEvent, Vector = new Vector(window.RowList.Bounds.Width, 0) });
-        ConnectedDesktop.Settle();
-        var isCut = IsCut(window.FindListRow(Height), member.Text!);
+        var member = window.GetMember(Comments);
+        await EditAsync(window, member, new string('x', count: 200), cancellationToken);
+        window.Select(Comments);
+        var isCut = IsCut(window.FindListRow(Comments), member.Text!);
 
         // Act
         window.Press(PhysicalKey.F2);
@@ -116,7 +146,7 @@ internal sealed class ValueEditingTests
         using (Assert.Multiple())
         {
             await Assert.That(isCut).IsTrue();
-            await Assert.That(window.FindListRow(Height).FindVisible<TextBox>().Single().Text).IsEqualTo(member.Text);
+            await Assert.That(window.FindListRow(Comments).FindVisible<TextBox>().Single().Text).IsEqualTo(member.Text);
         }
     }
 
@@ -212,7 +242,9 @@ internal sealed class ValueEditingTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
         var member = window.GetMember("CrossSection");
-        await window.ShowMemberAsync(member.Name, cancellationToken);
+
+        // The names open inside the window of a test, and a row at the edge of the list scrolls together with them
+        window.Inspector.CurrentStep!.SearchText = member.Name;
         window.Select(member.Name);
 
         // Act

@@ -23,12 +23,18 @@ namespace RevitLookup.Desktop.Inspector.Calls;
 /// <summary>
 ///     Represents the field of an argument.
 /// </summary>
-/// <remarks>The field recognizes the notation of the frequent types. Revit validates the texts of the other ones.</remarks>
+/// <remarks>The field recognizes the notation of the frequent types. Revit validates the texts of the other ones and the collections.</remarks>
 internal sealed class ArgumentInput : TextInput
 {
     private const string BooleanType = "System.Boolean";
+    private const string CategoryType = "Autodesk.Revit.DB.Category";
     private const string DocumentType = "Autodesk.Revit.DB.Document";
+    private const string ElementIdType = "Autodesk.Revit.DB.ElementId";
+    private const string ForgeTypeIdType = "Autodesk.Revit.DB.ForgeTypeId";
     private const string NullText = "null";
+    private const string PointType = "Autodesk.Revit.DB.XYZ";
+    private const string RevitNamespace = "Autodesk.";
+    private const string SurfacePointType = "Autodesk.Revit.DB.UV";
     private const string TextType = "System.String";
 
     private static readonly string[] BooleanOptions = ["true", "false"];
@@ -38,12 +44,23 @@ internal sealed class ArgumentInput : TextInput
     private ArgumentInput(MemberParameter parameter)
     {
         _parameter = parameter;
+        Limitation = FindLimitation(parameter);
     }
 
     /// <summary>
     ///     Gets the text for the call.
     /// </summary>
     public string Argument => Text ?? string.Empty;
+
+    /// <summary>
+    ///     Gets the reason why no text describes a value of the parameter, or <see langword="null" />.
+    /// </summary>
+    public string? Limitation { get; }
+
+    /// <summary>
+    ///     Gets a value indicating whether a person can enter or select a value.
+    /// </summary>
+    public bool IsSupported => Limitation is null;
 
     /// <summary>
     ///     Creates an <see cref="ArgumentInput" /> for a parameter of a method.
@@ -53,15 +70,37 @@ internal sealed class ArgumentInput : TextInput
     /// <remarks>An empty text selects the document of the object for a parameter of the type <c>Document</c>.</remarks>
     public static ArgumentInput Create(MemberParameter parameter)
     {
+        var itemType = TypeName.FindItemType(parameter.Type);
         var options = parameter.Type is BooleanType ? BooleanOptions : parameter.Options;
 
         return new ArgumentInput(parameter)
         {
             Name = parameter.Name,
-            // The default value of flags can be a combination without a separate name
-            Options = options is not null && parameter.DefaultValue is { } defaultValue && !options.Contains(defaultValue) ? [defaultValue, .. options] : options,
-            Placeholder = parameter.Type is DocumentType ? "Document of the object" : TypeName.Shorten(parameter.Type),
-            Text = parameter.DefaultValue
+            Options = options switch
+            {
+                null or [] => null,
+                _ when itemType is not null => null,
+                // The default value of flags can be a combination without a separate name
+                _ when parameter.DefaultValue is { } defaultValue && !options.Contains(defaultValue) => [defaultValue, .. options],
+                _ => options
+            },
+            Placeholder = options is [] ? "Not supported" : itemType is not null ? DescribeItems(itemType, options) : DescribeValue(parameter.Type),
+            Text = options is [] ? null : parameter.DefaultValue
+        };
+    }
+
+    /// <summary>
+    ///     Finds the reason why no text describes a value of a parameter.
+    /// </summary>
+    /// <param name="parameter">The parameter.</param>
+    /// <returns>The reason, or <see langword="null" /> if a person can assign the parameter.</returns>
+    public static string? FindLimitation(MemberParameter parameter)
+    {
+        return parameter switch
+        {
+            { Options: not [] } => null,
+            _ when parameter.Type.EndsWith('&') => "Only a C# script can pass an argument by reference.",
+            _ => $"Only a C# script can pass an argument of the type {TypeName.Shorten(parameter.Type)}."
         };
     }
 
@@ -76,9 +115,37 @@ internal sealed class ArgumentInput : TextInput
         return !HasErrors;
     }
 
+    private static string DescribeValue(string type)
+    {
+        return type switch
+        {
+            CategoryType => "Category ID",
+            DocumentType => "Document of the object",
+            PointType => "0, 0, 1",
+            SurfacePointType => "0.5, 0.5",
+            ForgeTypeIdType => "ForgeTypeId",
+            _ when type is ElementIdType || type.StartsWith(RevitNamespace, StringComparison.Ordinal) => "Element ID",
+            _ => TypeName.Shorten(type)
+        };
+    }
+
+    private static string DescribeItems(string itemType, IReadOnlyList<string>? options)
+    {
+        return itemType switch
+        {
+            _ when options is [var firstOption, var secondOption, ..] => $"{firstOption}, {secondOption}",
+            BooleanType => "true, false",
+            CategoryType => "-2000011, -2000014",
+            PointType => "(0, 0, 1), (1, 0, 0)",
+            SurfacePointType => "(0, 0), (0.5, 0.5)",
+            _ when itemType is ElementIdType || itemType.StartsWith(RevitNamespace, StringComparison.Ordinal) && itemType is not ForgeTypeIdType => "1001, 1002",
+            _ => $"{TypeName.Shorten(itemType)}, {TypeName.Shorten(itemType)}"
+        };
+    }
+
     private string? FindError()
     {
-        if (_parameter.Type is TextType or DocumentType || Text is not null && Text == _parameter.DefaultValue)
+        if (_parameter.Type is TextType or DocumentType || TypeName.FindItemType(_parameter.Type) is not null || Text is not null && Text == _parameter.DefaultValue)
         {
             return null;
         }
@@ -92,9 +159,10 @@ internal sealed class ArgumentInput : TextInput
             "System.Int64" => IsNumber<long>(NumberStyles.Integer) ? null : "Enter a whole number.",
             "System.Double" or "System.Single" => IsNumber<double>(NumberStyles.Float) ? null : "Enter a number, for example 3.28.",
             "System.Guid" => Guid.TryParse(Text, out _) ? null : "Enter a GUID.",
-            "Autodesk.Revit.DB.ElementId" => Text is NullText || IsNumber<long>(NumberStyles.AllowLeadingSign) ? null : "Enter the ID of an element.",
-            "Autodesk.Revit.DB.XYZ" => Text is NullText || HasCoordinates(count: 3) ? null : "Enter three numbers with commas between them, for example 0, 0, 1.",
-            "Autodesk.Revit.DB.UV" => Text is NullText || HasCoordinates(count: 2) ? null : "Enter two numbers with a comma between them, for example 0.5, 0.5.",
+            ElementIdType => Text is NullText || IsNumber<long>(NumberStyles.AllowLeadingSign) ? null : "Enter the ID of an element.",
+            CategoryType => Text is NullText || IsNumber<long>(NumberStyles.AllowLeadingSign) ? null : "Enter the ID of a category.",
+            PointType => Text is NullText || HasCoordinates(count: 3) ? null : "Enter three numbers with commas between them, for example 0, 0, 1.",
+            SurfacePointType => Text is NullText || HasCoordinates(count: 2) ? null : "Enter two numbers with a comma between them, for example 0.5, 0.5.",
             _ => string.IsNullOrEmpty(Text) ? "Enter a value." : null
         };
     }
@@ -106,7 +174,8 @@ internal sealed class ArgumentInput : TextInput
 
     private bool HasCoordinates(int count)
     {
-        var coordinates = Argument.Split(',');
+        // Revit writes the coordinates of a point in parentheses
+        var coordinates = (Argument is ['(', .., ')'] ? Argument[1..^1] : Argument).Split(',');
 
         return coordinates.Length == count && coordinates.All(coordinate => double.TryParse(coordinate, NumberStyles.Float, CultureInfo.InvariantCulture, out _));
     }

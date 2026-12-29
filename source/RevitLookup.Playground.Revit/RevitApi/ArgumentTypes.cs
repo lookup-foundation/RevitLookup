@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using System.Numerics;
+using System.Text.RegularExpressions;
 using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Revit.RevitApi;
@@ -22,9 +24,35 @@ namespace RevitLookup.Playground.Revit.RevitApi;
 /// </summary>
 /// <param name="catalog">The Revit API of the version.</param>
 /// <remarks>The texts have the notation that the add-in accepts.</remarks>
-internal sealed class ArgumentTypes(ApiCatalog catalog)
+internal sealed partial class ArgumentTypes(ApiCatalog catalog)
 {
+    private const string DocumentType = "Autodesk.Revit.DB.Document";
+    private const string ElementType = "Autodesk.Revit.DB.Element";
     private const string NullText = "null";
+
+    private static readonly Dictionary<string, Predicate<string>> Notations = new()
+    {
+        ["System.String"] = static _ => true,
+        ["System.Boolean"] = static text => bool.TryParse(text, out _),
+        ["System.Byte"] = IsNumber<byte>,
+        ["System.SByte"] = IsNumber<sbyte>,
+        ["System.Int16"] = IsNumber<short>,
+        ["System.UInt16"] = IsNumber<ushort>,
+        ["System.Int32"] = IsNumber<int>,
+        ["System.UInt32"] = IsNumber<uint>,
+        ["System.Int64"] = IsNumber<long>,
+        ["System.UInt64"] = IsNumber<ulong>,
+        ["System.Single"] = IsNumber<float>,
+        ["System.Double"] = IsNumber<double>,
+        ["System.Decimal"] = IsNumber<decimal>,
+        ["System.Guid"] = static text => Guid.TryParse(text, out _),
+        ["System.DateTime"] = static text => DateTime.TryParse(text, CultureInfo.InvariantCulture, out _),
+        ["Autodesk.Revit.DB.ForgeTypeId"] = static _ => true,
+        ["Autodesk.Revit.DB.ElementId"] = static text => text is NullText || IsNumber<long>(text),
+        ["Autodesk.Revit.DB.Category"] = static text => text is NullText || IsNumber<long>(text),
+        ["Autodesk.Revit.DB.XYZ"] = static text => text is NullText || HasCoordinates(text, count: 3),
+        ["Autodesk.Revit.DB.UV"] = static text => text is NullText || HasCoordinates(text, count: 2)
+    };
 
     /// <summary>
     ///     Determines whether a text describes a value of a parameter.
@@ -38,28 +66,75 @@ internal sealed class ArgumentTypes(ApiCatalog catalog)
         return parameter.Type switch
         {
             _ when text == parameter.DefaultValue => true,
-            "System.String" or "Autodesk.Revit.DB.ForgeTypeId" => true,
-            "System.Boolean" => bool.TryParse(text, out _),
-            "System.Byte" => byte.TryParse(text, CultureInfo.InvariantCulture, out _),
-            "System.Int16" => short.TryParse(text, CultureInfo.InvariantCulture, out _),
-            "System.Int32" => int.TryParse(text, CultureInfo.InvariantCulture, out _),
-            "System.Int64" => long.TryParse(text, CultureInfo.InvariantCulture, out _),
-            "System.Double" or "System.Single" => double.TryParse(text, CultureInfo.InvariantCulture, out _),
-            "System.Guid" => Guid.TryParse(text, out _),
-            _ when catalog.GetEnumerationNames(parameter.Type) is { } names => names.Contains(text),
-            _ when text is NullText => true,
-            "Autodesk.Revit.DB.ElementId" => long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _),
-            "Autodesk.Revit.DB.XYZ" => HasCoordinates(text, count: 3),
-            "Autodesk.Revit.DB.UV" => HasCoordinates(text, count: 2),
-            "Autodesk.Revit.DB.Document" => text.Length == 0 ? document is not null : document?.Host.FindDocument(text) is not null,
-            var type => document?.FindElement(text) is { } element && catalog.GetHierarchy(element.Type).Any(elementType => elementType.Name == type)
+            DocumentType => text is NullText || (text.Length == 0 ? document is not null : document?.Host.FindDocument(text) is not null),
+            _ when FindItemType(parameter.Type) is { } itemType => text is NullText || SplitItems(text).All(item => AcceptsItem(itemType, item, document)),
+            _ => AcceptsItem(parameter.Type, text, document)
         };
+    }
+
+    /// <summary>
+    ///     Finds the names that a parameter or an item of its collection accepts.
+    /// </summary>
+    /// <param name="parameter">The parameter.</param>
+    /// <returns>The names, an empty list if no text describes a value of the type, or <see langword="null" /> for a type with another notation.</returns>
+    public IReadOnlyList<string>? GetOptions(ApiParameter parameter)
+    {
+        var itemType = FindItemType(parameter.Type) ?? parameter.Type;
+
+        if (catalog.GetEnumerationNames(itemType) is { } names)
+        {
+            return names;
+        }
+
+        return parameter.Type is DocumentType || Notations.ContainsKey(itemType) || IsElement(itemType, ElementType) ? null : [];
+    }
+
+    private bool AcceptsItem(string type, string text, SampleDocument? document)
+    {
+        if (Notations.TryGetValue(type, out var accepts))
+        {
+            return accepts(text);
+        }
+
+        return catalog.GetEnumerationNames(type) is { } names
+            ? names.Contains(text)
+            : text is NullText || document?.FindElement(text) is { } element && IsElement(element.Type, type);
+    }
+
+    private bool IsElement(string type, string baseType)
+    {
+        return catalog.GetHierarchy(type).Any(hierarchyType => hierarchyType.Name == baseType);
+    }
+
+    private static string? FindItemType(string type)
+    {
+        return CollectionPattern.Match(type) is { Success: true } match ? match.Groups["item"].Value : null;
+    }
+
+    private static string[] SplitItems(string text)
+    {
+        return string.IsNullOrWhiteSpace(text) ? [] : SeparatorPattern.Split(text.Trim());
+    }
+
+    private static bool IsNumber<TNumber>(string text) where TNumber : INumberBase<TNumber>
+    {
+        return TNumber.TryParse(text, CultureInfo.InvariantCulture, out _);
     }
 
     private static bool HasCoordinates(string text, int count)
     {
-        var coordinates = text.Split(',');
+        // Revit writes the coordinates of a point in parentheses
+        var coordinates = (text is ['(', .., ')'] ? text[1..^1] : text).Split(',');
 
-        return coordinates.Length == count && coordinates.All(static coordinate => double.TryParse(coordinate, CultureInfo.InvariantCulture, out _));
+        return coordinates.Length == count && coordinates.All(IsNumber<double>);
     }
+
+    [GeneratedRegex(@"^(?:System\.Collections\.Generic\.(?:List|HashSet|IEnumerable|ICollection|IList|ISet|IReadOnlyCollection|IReadOnlyList|IReadOnlySet)`1\[(?<item>[\w.+]+)\]|(?<item>[\w.+]+)\[\])$")]
+    private static partial Regex CollectionPattern { get; }
+
+    /// <summary>
+    ///     Gets the pattern of a comma between two items. The commas inside parentheses belong to an item.
+    /// </summary>
+    [GeneratedRegex(@"\s*,\s*(?![^(]*\))")]
+    private static partial Regex SeparatorPattern { get; }
 }

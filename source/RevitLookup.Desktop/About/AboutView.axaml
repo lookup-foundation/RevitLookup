@@ -17,6 +17,10 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
+        <Style Selector="ItemsControl.releases ContentPresenter:nth-child(n+2) > Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
     </UserControl.Styles>
 
     <sections:SectionLayout Header="About">
@@ -154,34 +158,30 @@
                 VerticalAlignment="Center"
                 Text="What's New" />
         </sections:SectionLayout.Tools>
-        <ScrollViewer x:Name="NotesView">
+        <ScrollViewer x:Name="NotesView" ui:IncrementalLoading.Command="{Binding $parent[about:AboutView].ShowNextReleaseCommand}">
             <ItemsControl
                 x:Name="ReleaseList"
+                Classes="releases"
                 MaxWidth="864"
-                Margin="24"
+                Margin="24,0"
+                ContainerClearing="OnReleaseClearing"
+                ContainerPrepared="OnReleasePrepared"
                 ItemsSource="{Binding Releases}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Spacing="4" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="releases:Release">
-                        <Expander HorizontalAlignment="Stretch" Content="{Binding}" IsExpanded="{Binding IsExpanded}">
-                            <Expander.Header>
+                        <Border Padding="0,24">
+                            <StackPanel Spacing="16">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" Text="{Binding Name}" />
+                                    <SelectableTextBlock
+                                        FontSize="{StaticResource TitleTextBlockFontSize}"
+                                        FontWeight="SemiBold"
+                                        LineHeight="{StaticResource TitleTextBlockLineHeight}"
+                                        Text="{Binding Name}" />
                                     <ui:Badge VerticalAlignment="Center" Content="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                 </StackPanel>
-                            </Expander.Header>
-
-                            <!-- The template creates the text at the first expansion -->
-                            <Expander.ContentTemplate>
-                                <DataTemplate x:DataType="releases:Release">
-                                    <releases:ReleaseNotesView />
-                                </DataTemplate>
-                            </Expander.ContentTemplate>
-                        </Expander>
+                                <releases:ReleaseNotesView />
+                            </StackPanel>
+                        </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

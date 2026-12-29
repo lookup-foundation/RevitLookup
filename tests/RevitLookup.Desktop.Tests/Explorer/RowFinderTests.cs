@@ -479,7 +479,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["AssemblyInstanceId"] = SlowMemberDuration };
+        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["Width"] = SlowMemberDuration };
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForObjectAsync(cancellationToken);
@@ -493,7 +493,7 @@ internal sealed class RowFinderTests
         // Assert
         await Assert.That(_timeProvider.GetUtcNow() - startTime).IsLessThan(SlowMemberDuration).Because("the member ends after the requests of the tree");
         await Assert.That(window.Explorer.Tree.SelectedRows.Select(row => row.Object?.Element?.ElementId)).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
-        await Assert.That(window.GetMember("AssemblyInstanceId").IsUnread).IsTrue();
+        await Assert.That(window.GetMember("Width").IsUnread).IsTrue();
     }
 
     [Test]
@@ -501,7 +501,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["GraphicsStyleId"] = SlowMemberDuration };
+        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["XVector"] = SlowMemberDuration };
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForRowsAsync(cancellationToken);
@@ -518,7 +518,7 @@ internal sealed class RowFinderTests
         await Assert.That(_timeProvider.GetUtcNow() - startTime).IsLessThan(SlowMemberDuration).Because("the member ends after the requests of the tree");
         await Assert.That(window.Explorer.Tree.SelectedRows.Select(row => row.Object?.Element?.ElementId)).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
         await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"Wall {desktop.Walls[0].Id}", "Exterior"], CollectionOrdering.Matching);
-        await Assert.That(window.GetMember("GraphicsStyleId").IsUnread).IsTrue();
+        await Assert.That(window.GetMember("XVector").IsUnread).IsTrue();
     }
 
     [Test]

@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:calls="using:RevitLookup.Desktop.Inspector.Calls"
+    xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="calls:MemberCall">
 
     <StackPanel Spacing="16">
@@ -18,10 +19,22 @@
                         <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
                         <Panel>
                             <TextBox
+                                AutomationProperties.HelpText="{Binding Limitation}"
                                 AutomationProperties.Name="{Binding Name}"
+                                IsEnabled="{Binding IsSupported}"
                                 IsVisible="{Binding Options, Converter={x:Static ObjectConverters.IsNull}}"
                                 PlaceholderText="{Binding Placeholder}"
-                                Text="{Binding Text}" />
+                                Text="{Binding Text}"
+                                ToolTip.ShowOnDisabled="True"
+                                ToolTip.Tip="{Binding Limitation}">
+                                <TextBox.InnerLeftContent>
+                                    <ui:SymbolIcon
+                                        Margin="8,0,0,0"
+                                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                        IsVisible="{Binding !IsSupported}"
+                                        Symbol="Warning" />
+                                </TextBox.InnerLeftContent>
+                            </TextBox>
                             <ComboBox
                                 HorizontalAlignment="Stretch"
                                 AutomationProperties.Name="{Binding Name}"
@@ -34,8 +47,16 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <CheckBox Content="Run in a transaction" IsChecked="{Binding IsInTransaction}" />
-        <Button Command="{Binding EvaluateCommand}" Content="Evaluate" />
+        <CheckBox
+            Content="Run in a transaction"
+            IsChecked="{Binding IsInTransaction}"
+            IsEnabled="{Binding IsSupported}" />
+        <Button
+            AutomationProperties.HelpText="{Binding Limitation}"
+            Command="{Binding EvaluateCommand}"
+            Content="Evaluate"
+            ToolTip.ShowOnDisabled="True"
+            ToolTip.Tip="{Binding Limitation}" />
     </StackPanel>
 
 </UserControl>

@@ -17,7 +17,7 @@ using LookupFoundation.UI.Avalonia.Inspection;
 namespace RevitLookup.Desktop.Inspector.Values;
 
 /// <summary>
-///     Represents a reference without an object, for example an empty collection.
+///     Represents a special value without an object, for example an empty collection or a disabled member.
 /// </summary>
 internal sealed record AbsentValue : FormattedValue
 {
@@ -27,7 +27,7 @@ internal sealed record AbsentValue : FormattedValue
     public required string Name { get; init; }
 
     /// <summary>
-    ///     Gets the value in the notation of the API, or <see langword="null" />.
+    ///     Gets the value in the notation of the API or the reason of the special value, or <see langword="null" />.
     /// </summary>
     public string? Detail { get; init; }
 

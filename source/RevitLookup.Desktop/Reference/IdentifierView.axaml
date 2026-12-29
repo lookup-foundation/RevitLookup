@@ -10,13 +10,12 @@
     <ScrollViewer IsVisible="{Binding DescribedIdentifier, Converter={x:Static ObjectConverters.IsNotNull}}">
         <StackPanel Margin="16" Spacing="16">
             <StackPanel Spacing="4">
-                <TextBlock
-                    Theme="{StaticResource BodyLargeStrongTextBlockStyle}"
+                <SelectableTextBlock
+                    Classes="title"
                     Text="{Binding DescribedIdentifier.Name, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
-                <TextBlock
-                    Theme="{StaticResource CaptionTextBlockStyle}"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                <SelectableTextBlock
+                    Classes="caption muted"
                     Text="{Binding DescribedIdentifier.ClassName}"
                     TextWrapping="Wrap" />
             </StackPanel>

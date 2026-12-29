@@ -154,6 +154,7 @@ internal sealed record SampleCategory(string Name, string BuiltInCategory, strin
         return new SampleObject("Autodesk.Revit.DB.Category", Name)
         {
             Key = key,
+            Identity = $"{document.Id}/{BuiltInCategory}",
             Values = memberName => memberName switch
             {
                 "GetElements" => Collection(document.GetElements(Name)),

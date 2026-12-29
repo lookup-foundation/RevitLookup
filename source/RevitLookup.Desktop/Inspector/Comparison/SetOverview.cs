@@ -33,6 +33,11 @@ internal sealed record SetOverview
     public required string Name { get; init; }
 
     /// <summary>
+    ///     Gets the declaration of the member whose values the set compares, or <see langword="null" />.
+    /// </summary>
+    public string? Signature { get; init; }
+
+    /// <summary>
     ///     Gets the class of all objects, or <see langword="null" /> if they have different classes.
     /// </summary>
     public string? Type { get; init; }
@@ -48,9 +53,9 @@ internal sealed record SetOverview
     public IReadOnlyList<ChartCard> Charts { get; init; } = [];
 
     /// <summary>
-    ///     Gets the number of the members whose value is the same for all objects.
+    ///     Gets the text with the number of the members whose value is the same for all objects, or an empty text if the set has none.
     /// </summary>
-    public int CommonMemberCount { get; init; }
+    public string CommonMembers { get; init; } = string.Empty;
 
     /// <summary>
     ///     Gets the names of the members whose value is different for each object.

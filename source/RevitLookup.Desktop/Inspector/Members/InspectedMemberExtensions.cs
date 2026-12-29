@@ -15,6 +15,7 @@
 using System.Collections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Desktop.Inspector.Calls;
 
 namespace RevitLookup.Desktop.Inspector.Members;
 
@@ -76,6 +77,18 @@ internal static class InspectedMemberExtensions
         ///     Gets a value indicating whether the member has parameters.
         /// </summary>
         public bool HasParameters => member.Parameters is { Count: > 0 };
+
+        /// <summary>
+        ///     Gets the reason why the window can't evaluate a member with the state <see cref="MemberState.ArgumentsRequired" />, or <see langword="null" /> if a person can assign its arguments.
+        /// </summary>
+        /// <remarks>The response contains no parameters of an extension.</remarks>
+        public string? Limitation => member switch
+        {
+            { State: not MemberState.ArgumentsRequired } => null,
+            { HasParameters: true } => member.Parameters!.Select(ArgumentInput.FindLimitation).FirstOrDefault(limitation => limitation is not null),
+            { Kind: MemberKind.Property } => "The property has only a setter.",
+            _ => "Only a C# script can call an extension with parameters."
+        };
 
         /// <summary>
         ///     Determines whether the member has an attribute.

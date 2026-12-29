@@ -25,6 +25,11 @@ namespace RevitLookup.Desktop.Inspector.Members;
 internal sealed partial class MemberKindFilter(MemberKind? kind, string name) : ObservableObject
 {
     /// <summary>
+    ///     Gets the kind of a list that contains only parameters.
+    /// </summary>
+    public static MemberKindFilter OnlyParameters { get; } = new(MemberKind.Parameter, "Parameters");
+
+    /// <summary>
     ///     Gets the kind, or <see langword="null" /> for the members of all kinds.
     /// </summary>
     public MemberKind? Kind { get; } = kind;

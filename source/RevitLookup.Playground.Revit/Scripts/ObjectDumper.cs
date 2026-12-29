@@ -101,7 +101,7 @@ internal sealed class ObjectDumper(OpenObjects objects, ObjectReader reader, Obj
         return value switch
         {
             null => new NullValue { Shape = NullShape.Object, Text = GetText(value) },
-            SampleObject sample => new ObjectValue { ObjectId = Open(sample).Id, Text = sample.Text },
+            SampleObject sample => new ObjectValue { ObjectId = Open(sample).Id, Text = sample.Text, Identity = sample.Identity },
             _ => new TextValue { Text = GetText(value) }
         };
     }

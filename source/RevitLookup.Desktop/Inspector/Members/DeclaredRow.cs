@@ -41,7 +41,13 @@ internal abstract partial class DeclaredRow(InspectedMember declaration) : Inspe
     ///     Gets or sets a value indicating whether the member is first in the list of each object.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PinCommandName))]
     public partial bool IsPinned { get; set; }
+
+    /// <summary>
+    ///     Gets the name of the command that pins or unpins the member.
+    /// </summary>
+    public string PinCommandName => IsPinned ? "Unpin" : "Pin to Top";
 
     /// <summary>
     ///     Gets a value indicating whether the member is a parameter of the element, which opens as an object with its own members.
@@ -62,6 +68,12 @@ internal abstract partial class DeclaredRow(InspectedMember declaration) : Inspe
     ///     Gets the path from the object to the member.
     /// </summary>
     public string Path => Declaration.Path;
+
+    /// <inheritdoc />
+    public override RowNoun Noun => IsParameter ? RowNoun.Parameter : RowNoun.Member;
+
+    /// <inheritdoc />
+    protected override IEnumerable<string?> HiddenTexts => [Declaration.Identifier];
 
     /// <summary>
     ///     Gets a value indicating whether a person can change the value in its row.

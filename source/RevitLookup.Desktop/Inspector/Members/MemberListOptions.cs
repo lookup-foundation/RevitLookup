@@ -15,23 +15,34 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Desktop.Settings;
 
 namespace RevitLookup.Desktop.Inspector.Members;
 
 /// <summary>
 ///     Represents the filter and the order of the members in one window.
 /// </summary>
-/// <remarks>The options apply to each object that a person opens.</remarks>
+/// <remarks>The options apply to each object that a person opens. The settings contain the choices of a person for the next window except the kind.</remarks>
 internal sealed partial class MemberListOptions : ObservableObject
 {
     private const string RootType = "System.Object";
 
+    private readonly SettingsFile<MemberListSettings> _settings;
+
+    /// <summary>
+    ///     A value indicating whether a change of an option belongs only to this window.
+    /// </summary>
+    private bool _isTemporary;
+
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberListOptions" /> class.
     /// </summary>
-    public MemberListOptions()
+    /// <param name="settings">The settings with the options for the next windows.</param>
+    public MemberListOptions(SettingsFile<MemberListSettings> settings)
     {
+        _settings = settings;
         SelectedKind = Kinds[0];
+        Select(settings.Current);
     }
 
     /// <summary>
@@ -71,7 +82,7 @@ internal sealed partial class MemberListOptions : ObservableObject
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsChanged))]
-    public partial bool HasStaticMembers { get; set; } = true;
+    public partial bool HasStaticMembers { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the list contains methods that require arguments.
@@ -139,15 +150,18 @@ internal sealed partial class MemberListOptions : ObservableObject
     ///     Changes the options that exclude a member.
     /// </summary>
     /// <param name="row">The member.</param>
+    /// <remarks>The settings don't change.</remarks>
     public void Include(DeclaredRow row)
     {
         var member = row.Declaration;
 
+        _isTemporary = true;
         HasStaticMembers |= member.Has(MemberAttribute.Static);
         HasMethodsWithParameters |= member.State is MemberState.ArgumentsRequired;
         HasPrivateMembers |= member.Kind is not MemberKind.Field && member.Has(MemberAttribute.Private);
         HasFields |= member.Kind is MemberKind.Field;
         HasRootMembers |= member.DeclaringType is RootType;
+        _isTemporary = false;
 
         if (!SelectedKind.Contains(row))
         {
@@ -159,9 +173,12 @@ internal sealed partial class MemberListOptions : ObservableObject
     ///     Copies the options of another window.
     /// </summary>
     /// <param name="source">The options of the window.</param>
+    /// <remarks>The settings don't change.</remarks>
     public void CopyFrom(MemberListOptions source)
     {
         SelectedKind = Kinds.Single(kind => kind.Kind == source.SelectedKind.Kind);
+
+        _isTemporary = true;
         IsAlphabetical = source.IsAlphabetical;
         IsReversed = source.IsReversed;
         HasStaticMembers = source.HasStaticMembers;
@@ -169,6 +186,7 @@ internal sealed partial class MemberListOptions : ObservableObject
         HasPrivateMembers = source.HasPrivateMembers;
         HasFields = source.HasFields;
         HasRootMembers = source.HasRootMembers;
+        _isTemporary = false;
     }
 
     /// <summary>
@@ -177,8 +195,60 @@ internal sealed partial class MemberListOptions : ObservableObject
     [RelayCommand]
     private void Reset()
     {
-        var selectedKind = SelectedKind;
-        CopyFrom(new MemberListOptions());
-        SelectedKind = selectedKind;
+        Select(new MemberListSettings());
+    }
+
+    private void Select(MemberListSettings settings)
+    {
+        IsAlphabetical = settings.IsAlphabetical;
+        IsReversed = settings.IsReversed;
+        HasStaticMembers = settings.HasStaticMembers;
+        HasMethodsWithParameters = settings.HasMethodsWithParameters;
+        HasPrivateMembers = settings.HasPrivateMembers;
+        HasFields = settings.HasFields;
+        HasRootMembers = settings.HasRootMembers;
+    }
+
+    partial void OnIsAlphabeticalChanged(bool value)
+    {
+        Store(settings => settings with { IsAlphabetical = value });
+    }
+
+    partial void OnIsReversedChanged(bool value)
+    {
+        Store(settings => settings with { IsReversed = value });
+    }
+
+    partial void OnHasStaticMembersChanged(bool value)
+    {
+        Store(settings => settings with { HasStaticMembers = value });
+    }
+
+    partial void OnHasMethodsWithParametersChanged(bool value)
+    {
+        Store(settings => settings with { HasMethodsWithParameters = value });
+    }
+
+    partial void OnHasPrivateMembersChanged(bool value)
+    {
+        Store(settings => settings with { HasPrivateMembers = value });
+    }
+
+    partial void OnHasFieldsChanged(bool value)
+    {
+        Store(settings => settings with { HasFields = value });
+    }
+
+    partial void OnHasRootMembersChanged(bool value)
+    {
+        Store(settings => settings with { HasRootMembers = value });
+    }
+
+    private void Store(Func<MemberListSettings, MemberListSettings> change)
+    {
+        if (!_isTemporary)
+        {
+            _settings.Update(change);
+        }
     }
 }

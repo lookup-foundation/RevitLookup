@@ -64,6 +64,7 @@ internal sealed class SampleDocument : SampleObject
     public SampleDocument(string id, string name, ModelSize size, SampleObject application, SampleElement? link = null) : base("Autodesk.Revit.DB.Document", name)
     {
         Id = id;
+        Identity = id;
         Link = link;
         Key = link is null ? RootKey : $"{link.Key}.{LinkMember}()";
         _application = application;

@@ -34,6 +34,7 @@ namespace RevitLookup.Desktop.Settings;
 [JsonSerializable(typeof(EventSettings))]
 [JsonSerializable(typeof(GeneralSettings))]
 [JsonSerializable(typeof(GeometrySettings))]
+[JsonSerializable(typeof(MemberListSettings))]
 [JsonSerializable(typeof(PinnedMembers))]
 [JsonSerializable(typeof(WindowPlacement))]
 internal sealed partial class SettingsJsonContext : JsonSerializerContext;

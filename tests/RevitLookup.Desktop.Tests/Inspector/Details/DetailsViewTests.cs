@@ -106,12 +106,12 @@ internal sealed class DetailsViewTests
         await Assert.That(texts.SkipWhile(text => text != "Exceptions")).IsEquivalentTo(
         [
             "Exceptions",
+            "GetExternalFileReference()",
+            "This Element does not represent an external file.",
             "GetBottomFaces()",
             "The host object is not a roof, a floor, or a ceiling.",
             "GetTopFaces()",
-            "The host object is not a roof, a floor, or a ceiling.",
-            "GetExternalFileReference()",
-            "This Element does not represent an external file."
+            "The host object is not a roof, a floor, or a ceiling."
         ], CollectionOrdering.Matching);
     }
 
@@ -434,7 +434,7 @@ internal sealed class DetailsViewTests
 
         // Act
         window.Click(window.Details.FindVisible<Button>().First(static button => button.DataContext is LayerItem));
-        await window.WaitAsync(() => window.Members is { Count: > 0 } members && members[0].Declaration.DeclaringType == "Autodesk.Revit.DB.Material", cancellationToken);
+        await window.WaitAsync(() => window.Members.Any(static member => member.Declaration.DeclaringType == "Autodesk.Revit.DB.Material"), cancellationToken);
 
         // Assert
         using (Assert.Multiple())

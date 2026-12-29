@@ -24,7 +24,7 @@ namespace RevitLookup.Desktop.Inspector.Members;
 ///     Creates the texts of the members of one object for the clipboard.
 /// </summary>
 /// <param name="owner">The object with the members.</param>
-/// <param name="members">All members of the object, first of its class and then of the base classes.</param>
+/// <param name="members">All members of the object, first of the base classes and then of its class.</param>
 /// <param name="objectReader">The requests to Revit.</param>
 /// <param name="session">The session with the open documents.</param>
 internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> members, ObjectReader objectReader, RevitSession session)
@@ -142,7 +142,7 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
         return candidates
             .OrderBy(member => member.Declaration is { Kind: MemberKind.Field } or { Attributes.Count: > 0 } or { State: MemberState.ArgumentsRequired or MemberState.Disabled })
             .ThenBy(member => member.Declaration.State is MemberState.ArgumentsRequired)
-            .ThenBy(member => types.IndexOf(member.Declaration.DeclaringType))
+            .ThenByDescending(member => types.IndexOf(member.Declaration.DeclaringType))
             .ThenBy(member => member.Declaration.Parameters?.Count)
             .First();
     }

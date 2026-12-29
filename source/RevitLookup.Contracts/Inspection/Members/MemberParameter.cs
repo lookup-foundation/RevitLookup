@@ -35,7 +35,8 @@ public sealed record MemberParameter
     public string? DefaultValue { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the names that the parameter accepts, or <see langword="null" /> if the type isn't an enumeration.
+    ///     Gets or initializes the names that the parameter or an item of its collection accepts, or <see langword="null" /> if the type of neither is an enumeration.
     /// </summary>
+    /// <remarks>An empty list means that no text describes a value of the type.</remarks>
     public IReadOnlyList<string>? Options { get; init; }
 }

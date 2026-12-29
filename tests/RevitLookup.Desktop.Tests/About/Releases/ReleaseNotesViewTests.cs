@@ -47,7 +47,7 @@ internal sealed class ReleaseNotesViewTests
         var texts = notes.ReadTexts();
         using (Assert.Multiple())
         {
-            await Assert.That(notes.Find<TextBlock>().Where(static text => text.FontWeight is FontWeight.SemiBold && text.FontSize > 13).Select(static text => text.FontSize)).IsEquivalentTo([22.0, 20, 18, 16, 15, 14], CollectionOrdering.Matching);
+            await Assert.That(notes.Find<TextBlock>().Where(static text => text is { FontWeight: FontWeight.SemiBold, FontSize: not 13 }).Select(static text => text.FontSize)).IsEquivalentTo([20.0, 18, 16, 14, 12], CollectionOrdering.Matching).Because("the fifth level has the size of the text");
             await Assert.That(texts.Count(static text => text.TrimStart().StartsWith('•'))).IsEqualTo(7);
             await Assert.That(notes.Find<CheckBox>().Select(static checkBox => checkBox.IsChecked)).IsEquivalentTo(new bool?[] { true, false }, CollectionOrdering.Matching);
             await Assert.That(texts).Contains("Warning").And.Contains("C#");
