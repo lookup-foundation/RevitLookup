@@ -44,9 +44,9 @@ internal sealed class EmulatedUpdatesTests : IDisposable
         var lastState = await WaitForStageAsync(UpdateStage.Latest, cancellationToken);
 
         // Assert
-        await Assert.That(firstState.Release?.Version).IsEqualTo("2027.0.4");
-        await Assert.That(offeredState.Release?.Version).IsEqualTo("2027.1.0");
-        await Assert.That(lastState.Release?.Version).IsEqualTo("2027.0.4");
+        await Assert.That(firstState.Release?.Version).IsEqualTo("1.0.0");
+        await Assert.That(offeredState.Release?.Version).IsEqualTo("1.1.0");
+        await Assert.That(lastState.Release?.Version).IsEqualTo("1.0.0");
     }
 
     [Test]
@@ -66,7 +66,7 @@ internal sealed class EmulatedUpdatesTests : IDisposable
 
         // Assert
         await Assert.That(stateDuringCheck.Stage).IsEqualTo(UpdateStage.Checking);
-        await Assert.That(state.Release?.Version).IsEqualTo("2027.1.0");
+        await Assert.That(state.Release?.Version).IsEqualTo("1.1.0");
     }
 
     [Test]
@@ -81,8 +81,8 @@ internal sealed class EmulatedUpdatesTests : IDisposable
         await WaitForStageAsync(UpdateStage.Latest, cancellationToken);
 
         // Assert
-        await Assert.That(versionBefore).IsEqualTo("2027.0.4");
-        await Assert.That(_updates.InstalledVersion).IsEqualTo("2027.1.0");
+        await Assert.That(versionBefore).IsEqualTo("1.0.0");
+        await Assert.That(_updates.InstalledVersion).IsEqualTo("1.1.0");
     }
 
     [Test]
@@ -98,7 +98,7 @@ internal sealed class EmulatedUpdatesTests : IDisposable
         await WaitForStageAsync(UpdateStage.Ready, cancellationToken);
 
         // Assert
-        await Assert.That(_updates.InstalledVersion).IsEqualTo("2027.0.4");
+        await Assert.That(_updates.InstalledVersion).IsEqualTo("1.0.0");
     }
 
     [Test]
@@ -114,9 +114,9 @@ internal sealed class EmulatedUpdatesTests : IDisposable
         _updates.Restart(revitVersion: 2027);
 
         // Assert
-        await Assert.That(state.Release?.Version).IsEqualTo("2026.1.0");
-        await Assert.That(otherVersion).IsEqualTo("2026.0.4");
-        await Assert.That(_updates.InstalledVersion).IsEqualTo("2027.1.0");
+        await Assert.That(state.Release?.Version).IsEqualTo("1.1.0");
+        await Assert.That(otherVersion).IsEqualTo("1.0.0");
+        await Assert.That(_updates.InstalledVersion).IsEqualTo("1.1.0");
     }
 
     [Test]
@@ -134,7 +134,7 @@ internal sealed class EmulatedUpdatesTests : IDisposable
         var state = await WaitForStageAsync(UpdateStage.Latest, cancellationToken);
 
         // Assert
-        await Assert.That(state.Release?.Version).IsEqualTo("2027.1.0");
+        await Assert.That(state.Release?.Version).IsEqualTo("1.1.0");
     }
 
     [Test]
@@ -175,7 +175,7 @@ internal sealed class EmulatedUpdatesTests : IDisposable
             await Assert.That(state.Failure?.Step).IsEqualTo(UpdateStep.Installation);
             await Assert.That(state.Failure?.Cause).IsEqualTo(expectedCause);
             await Assert.That(state.Failure?.CanRetry).IsTrue();
-            await Assert.That(_updates.InstalledVersion).IsEqualTo("2027.0.4");
+            await Assert.That(_updates.InstalledVersion).IsEqualTo("1.0.0");
         }
     }
 

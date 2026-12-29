@@ -39,10 +39,11 @@ internal static class RevitModules
     ///     Creates the assemblies.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
+    /// <param name="productVersion">The installed version of RevitLookup.</param>
     /// <returns>The assemblies in the order of their loading.</returns>
-    public static IReadOnlyList<LoadedModule> Create(int revitVersion)
+    public static IReadOnlyList<LoadedModule> Create(int revitVersion, string productVersion)
     {
-        IEnumerable<LoadedModule> modules = [.. CreateRuntimeModules(revitVersion), .. CreateRevitModules(revitVersion), .. CreateAddinModules(revitVersion)];
+        IEnumerable<LoadedModule> modules = [.. CreateRuntimeModules(revitVersion), .. CreateRevitModules(revitVersion), .. CreateAddinModules(revitVersion, productVersion)];
 
         return modules.ToArray();
     }
@@ -77,13 +78,13 @@ internal static class RevitModules
             .Append(CreateModule("Newtonsoft.Json", "13.0.0.0", GetDefaultContext(revitVersion), folder));
     }
 
-    private static IEnumerable<LoadedModule> CreateAddinModules(int revitVersion)
+    private static IEnumerable<LoadedModule> CreateAddinModules(int revitVersion, string productVersion)
     {
         const string addinsFolder = @"C:\ProgramData\Autodesk\Revit\Addins";
 
         return
         [
-            .. CreateAddin("RevitLookup", $@"C:\ProgramData\Autodesk\ApplicationPlugins\RevitLookup.bundle\Contents\{revitVersion}", ("RevitLookup", $"{revitVersion}.0.0.0"), ("RevitLookup.Contracts", $"{revitVersion}.0.0.0"), ("LookupEngine", "3.0.0.0"), ("StreamJsonRpc", "2.26.0.0")),
+            .. CreateAddin("RevitLookup", $@"C:\ProgramData\Autodesk\ApplicationPlugins\RevitLookup.bundle\Contents\{revitVersion}", ("RevitLookup", $"{productVersion}.0"), ("RevitLookup.Contracts", $"{productVersion}.0"), ("LookupEngine", "3.0.0.0"), ("StreamJsonRpc", "2.26.0.0")),
             .. CreateAddin("Dynamo", $@"C:\Program Files\Autodesk\Revit {revitVersion}\AddIns\DynamoForRevit", ("DynamoCore", "3.4.0.0"), ("DynamoCoreWpf", "3.4.0.0"), ("DynamoRevitDS", "3.4.0.0"), ("Newtonsoft.Json", "13.0.0.0"), ("ProtoGeometry", "3.4.0.0"), ("RevitNodes", "3.4.0.0"), ("RevitServices", "3.4.0.0")),
             .. CreateAddin("Office Tools", $@"{addinsFolder}\{revitVersion}\OfficeTools", ("OfficeTools", "1.4.0.0"), ("DoorTools", "1.4.0.0"), ("CommunityToolkit.Mvvm", "8.2.0.0"), ("Newtonsoft.Json", "13.0.0.0")),
             .. CreateAddin("Batch Print", $@"{addinsFolder}\{revitVersion}\BatchPrint", ("BatchPrint", "2.1.0.0"), ("Newtonsoft.Json", "12.0.0.0"), ("PdfSharp", "1.50.5147.0")),

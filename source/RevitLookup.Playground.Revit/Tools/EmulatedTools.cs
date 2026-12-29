@@ -32,12 +32,13 @@ namespace RevitLookup.Playground.Revit.Tools;
 /// <param name="reader">The reader of the objects.</param>
 /// <param name="selection">The selection in Revit.</param>
 /// <param name="folders">The folders with the settings.</param>
-internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, ObjectReader reader, EmulatedSelection selection, RevitFolders folders) : ITools
+/// <param name="productVersion">The installed version of RevitLookup.</param>
+internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, ObjectReader reader, EmulatedSelection selection, RevitFolders folders, string productVersion) : ITools
 {
     /// <inheritdoc />
     public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
     {
-        return Task.FromResult(new GetModulesResult { Modules = RevitModules.Create(revit.Session.RevitVersion) });
+        return Task.FromResult(new GetModulesResult { Modules = RevitModules.Create(revit.Session.RevitVersion, productVersion) });
     }
 
     /// <inheritdoc />

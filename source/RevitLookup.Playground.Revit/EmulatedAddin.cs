@@ -84,7 +84,7 @@ internal sealed class EmulatedAddin : IDisposable
             Selection = Selection,
             Geometry = Geometry,
             Events = Events,
-            Tools = new EmulatedTools(Revit, _queue, objects, reader, Selection, _folders),
+            Tools = new EmulatedTools(Revit, _queue, objects, reader, Selection, _folders, updates.InstalledVersion),
             Updates = updates.Contract
         };
     }

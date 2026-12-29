@@ -41,10 +41,10 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     private readonly Lazy<DirectoryInfo> _folder = new(static () => Directory.CreateTempSubdirectory("RevitLookup.Playground.Revit."));
     private readonly Dictionary<int, ReleaseVersion> _installedVersions = [];
     private readonly ILogger _logger;
+    private readonly EmulatedReleases _releases;
     private readonly TimeProvider _timeProvider;
     private TaskCompletionSource _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private UpdateRelay _relay;
-    private EmulatedReleases _releases;
     private int _revitVersion;
     private UpdateService? _service;
 
@@ -59,7 +59,7 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
         _revitVersion = revitVersion;
         _timeProvider = timeProvider;
         _logger = logger;
-        _releases = new EmulatedReleases(revitVersion, timeProvider);
+        _releases = new EmulatedReleases(timeProvider);
         _relay = new UpdateRelay(ConnectionTimeout, timeProvider);
 
         StartService();
@@ -135,7 +135,6 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
         if (revitVersion != _revitVersion)
         {
             _revitVersion = revitVersion;
-            _releases = new EmulatedReleases(revitVersion, _timeProvider) { HasNewVersion = _releases.HasNewVersion, Delay = _releases.Delay, Error = _releases.Error };
             isInstalling = false;
         }
 
@@ -176,7 +175,7 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
                 CreateStore().WriteResult(new InstallationResult { ExitCode = InstallationErrorCode });
                 break;
             default:
-                _installedVersions[_revitVersion] = _releases.NewVersion;
+                _installedVersions[_revitVersion] = EmulatedReleases.NewVersion;
                 CreateStore().WriteResult(new InstallationResult { ExitCode = 0 });
                 break;
         }
@@ -258,7 +257,7 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
 
     private ReleaseVersion GetInstalledVersion()
     {
-        return _installedVersions.GetValueOrDefault(_revitVersion, _releases.FirstVersion);
+        return _installedVersions.GetValueOrDefault(_revitVersion, EmulatedReleases.FirstVersion);
     }
 
     private UpdateStore CreateStore()

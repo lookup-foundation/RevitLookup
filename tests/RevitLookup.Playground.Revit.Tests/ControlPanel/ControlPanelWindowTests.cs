@@ -386,7 +386,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(Session.Addin.Revit).IsNotSameReferenceAs(revit);
             await Assert.That(Session.Addin.Revit.Session.RevitVersion).IsEqualTo(settings.Version);
             await Assert.That(settings.HasNewVersion).IsTrue();
-            await Assert.That(settings.UpdateText).IsEqualTo("RevitLookup 2027.0.4 is installed.");
+            await Assert.That(settings.UpdateText).IsEqualTo("RevitLookup 1.0.0 is installed.");
         }
     }
 

@@ -64,8 +64,8 @@ internal sealed class AboutViewTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(actions).IsEquivalentTo(["Download", "Install"], CollectionOrdering.Matching);
-            await Assert.That(versionBeforeRestart).IsEqualTo("2027.0.4");
-            await Assert.That(_updates.InstalledVersion).IsEqualTo("2027.1.0");
+            await Assert.That(versionBeforeRestart).IsEqualTo("1.0.0");
+            await Assert.That(_updates.InstalledVersion).IsEqualTo("1.1.0");
         }
     }
 
@@ -111,8 +111,8 @@ internal sealed class AboutViewTests : IDisposable
         await WaitForStageAsync(window, UpdateStage.Ready, cancellationToken);
 
         // Assert
-        await Assert.That(failure).IsEqualTo(("Failed to download version 2027.1.0", "The file is damaged. Download it again."));
-        await Assert.That(Find<TextBlock>(window, "UpdateTitle").Text).IsEqualTo("Version 2027.1.0 is ready to install");
+        await Assert.That(failure).IsEqualTo(("Failed to download version 1.1.0", "The file is damaged. Download it again."));
+        await Assert.That(Find<TextBlock>(window, "UpdateTitle").Text).IsEqualTo("Version 1.1.0 is ready to install");
     }
 
     [Test]
@@ -177,7 +177,7 @@ internal sealed class AboutViewTests : IDisposable
 
         // Assert
         var releases = Find<ItemsControl>(window, "ReleaseList").Items.OfType<Release>().ToArray();
-        await Assert.That((releases[0].Name, releases[0].Status)).IsEqualTo(("2027.1.0", "Installed"));
+        await Assert.That((releases[0].Name, releases[0].Status)).IsEqualTo(("1.1.0", "Installed"));
         await Assert.That(releases.Count(release => release.Status is not null)).IsEqualTo(1);
     }
 
@@ -200,7 +200,7 @@ internal sealed class AboutViewTests : IDisposable
         {
             await Assert.That(dotCountBefore).IsEqualTo(0);
             await Assert.That($"{item.DataContext}").IsEqualTo("About");
-            await Assert.That(ToolTip.GetTip(item)).IsEqualTo("About: version 2027.1.0 is available");
+            await Assert.That(ToolTip.GetTip(item)).IsEqualTo("About: version 1.1.0 is available");
         }
     }
 
@@ -222,7 +222,7 @@ internal sealed class AboutViewTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(lines.Select(line => line.Split(": ")[0])).IsEquivalentTo(["Version", "Revit", "Runtime", "Last check"], CollectionOrdering.Matching);
-            await Assert.That(lines[0]).IsEqualTo("Version: 2027.0.4");
+            await Assert.That(lines[0]).IsEqualTo("Version: 1.0.0");
             await Assert.That(lines[1]).IsEqualTo("Revit: 2027, build 27.4.0.32");
         }
     }

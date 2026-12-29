@@ -21,9 +21,8 @@ namespace RevitLookup.Playground.Revit.Updates;
 /// <summary>
 ///     Represents the releases on GitHub without a connection.
 /// </summary>
-/// <param name="revitVersion">The year in the name of the Revit version.</param>
 /// <param name="timeProvider">The clock of the delays.</param>
-internal sealed class EmulatedReleases(int revitVersion, TimeProvider timeProvider) : IReleaseSource
+internal sealed class EmulatedReleases(TimeProvider timeProvider) : IReleaseSource
 {
     private const string RepositoryUrl = "https://github.com/lookup-foundation/RevitLookup/releases";
 
@@ -38,15 +37,18 @@ internal sealed class EmulatedReleases(int revitVersion, TimeProvider timeProvid
                                     - **MCP server** returns the same values to an agent.
                                     """;
 
+    private static readonly ReleaseVersion PreviousVersion = new(Major: 0, Minor: 9, Patch: 0, IsPreview: false);
+
     /// <summary>
     ///     Gets the version of the first installation.
     /// </summary>
-    public ReleaseVersion FirstVersion { get; } = new(revitVersion, Minor: 0, Patch: 4, IsPreview: false);
+    /// <remarks>Every version of Revit has the same version of the emulated product.</remarks>
+    public static ReleaseVersion FirstVersion { get; } = new(Major: 1, Minor: 0, Patch: 0, IsPreview: false);
 
     /// <summary>
     ///     Gets the version of the update.
     /// </summary>
-    public ReleaseVersion NewVersion { get; } = new(revitVersion, Minor: 1, Patch: 0, IsPreview: false);
+    public static ReleaseVersion NewVersion { get; } = new(Major: 1, Minor: 1, Patch: 0, IsPreview: false);
 
     /// <summary>
     ///     Gets or sets a value indicating whether the list contains the update.
@@ -69,9 +71,9 @@ internal sealed class EmulatedReleases(int revitVersion, TimeProvider timeProvid
         await Task.Delay(Delay, timeProvider, cancellationToken);
         ThrowIfDisconnected();
 
-        var firstRelease = CreateRelease("2027.0.4", FirstVersion, notes: string.Empty);
+        IReadOnlyList<PublishedRelease> releases = [CreateRelease(FirstVersion, notes: string.Empty), CreateRelease(PreviousVersion, notes: string.Empty)];
 
-        yield return HasNewVersion ? [CreateRelease("2027.1.0", NewVersion, NewNotes), firstRelease] : [firstRelease];
+        yield return HasNewVersion ? [CreateRelease(NewVersion, NewNotes), .. releases] : releases;
     }
 
     /// <inheritdoc />
@@ -90,8 +92,10 @@ internal sealed class EmulatedReleases(int revitVersion, TimeProvider timeProvid
         }
     }
 
-    private static PublishedRelease CreateRelease(string name, ReleaseVersion version, string notes)
+    private static PublishedRelease CreateRelease(ReleaseVersion version, string notes)
     {
+        var name = version.ToString();
+
         return new PublishedRelease
         {
             Name = name,
