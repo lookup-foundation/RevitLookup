@@ -67,6 +67,7 @@ internal sealed class ShortcutsPageViewModel : SettingsPageViewModel
         [
             new Shortcut("Select the element in Revit", "F6"),
             new Shortcut("Show the element in Revit", "F7"),
+            new Shortcut("Delete the element", "Delete"),
             new Shortcut("Copy the ID in the tree", "Ctrl+C"),
             new Shortcut("Select several objects in the tree", "Ctrl+Click"),
             new Shortcut("Expand and collapse a branch", "Right and Left")

@@ -403,6 +403,9 @@ internal sealed partial class ObjectTableView : UserControl
             case (KeyModifiers.None, Key.F7):
                 Inspector?.ShowInRevitCommand.Execute(null);
                 break;
+            case (KeyModifiers.None, Key.Delete):
+                Inspector?.DeleteCommand.Execute(null);
+                break;
             default:
                 return;
         }

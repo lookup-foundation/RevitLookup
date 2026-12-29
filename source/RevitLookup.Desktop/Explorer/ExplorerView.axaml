@@ -67,7 +67,10 @@
             Message="{Binding ErrorMessage}"
             Severity="Error">
             <ui:InfoBar.ActionButton>
-                <Button Command="{Binding RefreshCommand}" Content="Try Again" />
+                <Button
+                    Command="{Binding RefreshCommand}"
+                    Content="Try Again"
+                    IsVisible="{Binding CanReload}" />
             </ui:InfoBar.ActionButton>
         </ui:InfoBar>
 

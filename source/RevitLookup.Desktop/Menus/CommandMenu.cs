@@ -94,8 +94,9 @@ internal static class CommandMenu
     /// <param name="runAction">The function that runs a command of the descriptor. Only a single object has these commands.</param>
     /// <param name="selectInRevit">The function that selects the elements in Revit.</param>
     /// <param name="showInRevit">The function that shows the elements in Revit.</param>
+    /// <param name="delete">The function that deletes the elements after a confirmation.</param>
     /// <returns>The items.</returns>
-    public static IReadOnlyList<Control> CreateObjectItems(IReadOnlyList<InspectedObject> objects, Action<InspectedObject, ObjectAction> runAction, Action selectInRevit, Action showInRevit)
+    public static IReadOnlyList<Control> CreateObjectItems(IReadOnlyList<InspectedObject> objects, Action<InspectedObject, ObjectAction> runAction, Action selectInRevit, Action showInRevit, Action delete)
     {
         var items = new List<Control>();
 
@@ -113,6 +114,13 @@ internal static class CommandMenu
         {
             items.Add(CreateItem("Select in Revit", new KeyGesture(Key.F6), selectInRevit, Symbol.SelectObject));
             items.Add(CreateItem("Show in Revit", new KeyGesture(Key.F7), showInRevit, Symbol.Location));
+        }
+
+        if (objects.Any(static item => item.Element is not null))
+        {
+            var item = CreateItem("Delete", new KeyGesture(Key.Delete), delete, Symbol.Delete);
+            item.IsEnabled = objects.Any(static item => item.IsDeletable);
+            items.Add(item);
         }
 
         return items;

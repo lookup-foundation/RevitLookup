@@ -772,7 +772,9 @@ internal sealed class DetailsViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
         var type = GetDocument(desktop).FindElement(long.Parse(window.GetMember("WallType").Text!.Split("ID")[1], System.Globalization.CultureInfo.InvariantCulture))!;
-        desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = type.Document.Delete([type]) });
+
+        // The event about the change comes after the request
+        type.Document.Delete([type]);
 
         // Act
         await window.ShowMemberAsync("WallType", cancellationToken);

@@ -61,7 +61,7 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
                 ItemRow { CanOpen: true } item => CreateOpenItems("Open Value", () => item.OpenCommand.Execute(null), item.OpenInNewWindow),
                 _ => []
             },
-            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => inspector.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => inspector.SelectInRevitCommand.Execute(null), () => inspector.ShowInRevitCommand.Execute(null)),
+            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => inspector.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => inspector.SelectInRevitCommand.Execute(null), () => inspector.ShowInRevitCommand.Execute(null), () => inspector.DeleteCommand.Execute(null)),
             [
                 ..row is DeclaredRow pinnedMember ? [CommandMenu.CreateItem(pinnedMember.IsPinned ? "Unpin" : "Pin to Top", gesture: null, () => pinnedMember.TogglePinCommand.Execute(null), pinnedMember.IsPinned ? Symbol.PinOff : Symbol.Pin)] : Array.Empty<Control>(),
                 CommandMenu.CreateItem("Refresh", new KeyGesture(Key.F5), () => inspector.RefreshCommand.Execute(null), Symbol.ArrowClockwise)

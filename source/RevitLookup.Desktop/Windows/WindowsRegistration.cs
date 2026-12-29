@@ -15,6 +15,7 @@
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Navigation;
 using Microsoft.Extensions.DependencyInjection;
+using RevitLookup.Desktop.Deletion;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Windows.Placement;
 
@@ -46,6 +47,7 @@ internal static class WindowsRegistration
 
             services.AddScoped<INavigationPageFactory, NavigationPageFactory>();
             services.AddScoped<IContentDialogService, ContentDialogService>();
+            services.AddScoped<IDeletionDialog, DeletionDialog>();
             services.AddScoped<MainViewModel>();
             services.AddScoped<MainWindow>();
 

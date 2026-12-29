@@ -36,6 +36,7 @@ namespace RevitLookup.Desktop.Explorer;
 /// </summary>
 internal sealed partial class ExplorerView : UserControl, ITreeView
 {
+    private FocusedRow? _focusedRow;
     private ExplorerViewModel? _viewModel;
     private TopLevel? _window;
 
@@ -82,8 +83,10 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         base.OnDataContextChanged(eventArgs);
 
         _viewModel?.RowRevealed -= OnViewModelRowRevealed;
+        _viewModel?.Tree.LevelReplacing -= OnTreeLevelReplacing;
         _viewModel = DataContext as ExplorerViewModel;
         _viewModel?.RowRevealed += OnViewModelRowRevealed;
+        _viewModel?.Tree.LevelReplacing += OnTreeLevelReplacing;
         UpdateIsWindowVisible();
     }
 
@@ -137,6 +140,28 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(row), DispatcherPriority.Loaded);
     }
 
+    private void OnTreeLevelReplacing(object? sender, EventArgs eventArgs)
+    {
+        if (_focusedRow is null && Tree.IsKeyboardFocusWithin && _window?.FocusManager?.GetFocusedElement() is Control element && Tree.TryGetRow(element, out var row) && row.Model is ExplorerRow model)
+        {
+            _focusedRow = new FocusedRow(model, row.RowIndex);
+            Dispatcher.UIThread.Post(RestoreFocus, DispatcherPriority.Loaded);
+        }
+    }
+
+    // The row with the focus can move or disappear, and the next key acts on the same place
+    private void RestoreFocus()
+    {
+        var focusedRow = _focusedRow!;
+        _focusedRow = null;
+
+        if (_viewModel is { } viewModel && (Tree.IsKeyboardFocusWithin || _window?.FocusManager?.GetFocusedElement() is null))
+        {
+            var place = viewModel.Tree.FindPlace(focusedRow.Row) ?? Math.Min(focusedRow.Place, viewModel.Tree.Source.Rows.Count - 1);
+            Tree.TryGetCell(columnIndex: 0, place)?.Focus(NavigationMethod.Directional);
+        }
+    }
+
     private void OnTreeRowPrepared(object? sender, TreeDataGridRowEventArgs eventArgs)
     {
         if (eventArgs.Row.Model is ExplorerRow row)
@@ -171,11 +196,19 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
 
     private void OnTreeKeyDown(object? sender, KeyEventArgs eventArgs)
     {
-        if (eventArgs is { Key: Key.C, KeyModifiers: KeyModifiers.Control })
+        switch (eventArgs.KeyModifiers, eventArgs.Key)
         {
-            eventArgs.Handled = true;
-            Copy(format: null);
+            case (KeyModifiers.Control, Key.C):
+                Copy(format: null);
+                break;
+            case (KeyModifiers.None, Key.Delete):
+                _viewModel!.DeleteCommand.Execute(null);
+                break;
+            default:
+                return;
         }
+
+        eventArgs.Handled = true;
     }
 
     private void OnTreeTextInput(object? sender, TextInputEventArgs eventArgs)
@@ -206,7 +239,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         return
         [
             [CommandMenu.CreateItem("Open in New Window", new KeyGesture(Key.Enter, KeyModifiers.Shift), () => OpenNewWindowCommand?.Execute(null), Symbol.WindowNew)],
-            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => viewModel.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => viewModel.SelectInRevitCommand.Execute(null), () => viewModel.ShowInRevitCommand.Execute(null)),
+            CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => viewModel.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => viewModel.SelectInRevitCommand.Execute(null), () => viewModel.ShowInRevitCommand.Execute(null), () => viewModel.DeleteCommand.Execute(null)),
             CommandMenu.CreateCopyItems(viewModel.GetCopyOptions(), format => Copy(format)),
             CommandMenu.CreateDocumentationItems(viewModel.FindDocumentation(), this.OpenPage)
         ];
@@ -217,4 +250,9 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     {
         await this.CopyAsync(await _viewModel!.CreateCopyTextAsync(format));
     }
+
+    /// <summary>
+    ///     Represents the row with the keyboard focus and its place among the visible rows before a change of the tree.
+    /// </summary>
+    private sealed record FocusedRow(ExplorerRow Row, int Place);
 }

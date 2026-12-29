@@ -385,6 +385,18 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
             : result.Objects;
     }
 
+    /// <summary>
+    ///     Deletes elements and the elements that depend on them in one transaction.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the elements.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous deletion.</returns>
+    /// <remarks>If Revit rejects the deletion of one element, the model has all of them.</remarks>
+    public Task DeleteAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    {
+        return requests.SendAsync(token => editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = objectIds }, token), cancellationToken);
+    }
+
     private async Task<IReadOnlyList<InspectedMembers>> ReadQuantitiesAsync(IReadOnlyList<string> objectIds, string memberPath, CancellationToken cancellationToken)
     {
         var objects = new List<InspectedMembers>(objectIds.Count);

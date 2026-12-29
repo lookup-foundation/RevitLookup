@@ -33,6 +33,11 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     private readonly IWindowService _windowService;
 
     /// <summary>
+    ///     A value indicating whether Revit deleted an open object.
+    /// </summary>
+    private bool _hasDeletedObjects;
+
+    /// <summary>
     ///     Initializes a new instance of the <see cref="WorkspaceViewModel" /> class.
     /// </summary>
     /// <param name="section">The section.</param>
@@ -53,6 +58,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         explorer.PathOpened += OnExplorerPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
+        inspector.ElementsDeleted += OnInspectorElementsDeleted;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
         inspector.BranchOpened += OnInspectorBranchOpened;
         bottomPanel.PropertyChanged += OnBottomPanelPropertyChanged;
@@ -179,11 +185,11 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         switch (eventArgs.PropertyName)
         {
             case nameof(ExplorerViewModel.ObjectIds):
+                _hasDeletedObjects = false;
                 OpenSelectedObjects();
                 break;
-            case nameof(ExplorerViewModel.SelectedObjects) when Explorer.Branch is null && Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count:
-                // The list shows why Revit didn't return an object
-                Inspector.Refresh();
+            case nameof(ExplorerViewModel.SelectedObjects) when Explorer.Branch is null:
+                ShowDeletedObjects();
                 break;
             case nameof(ExplorerViewModel.IsFindingObjects) when Explorer.IsFindingObjects:
                 Inspector.Pause();
@@ -215,6 +221,18 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         else
         {
             Inspector.Open(Explorer.ObjectIds);
+        }
+    }
+
+    // The list shows why Revit didn't return an object, and it shows the values again after an undo
+    private void ShowDeletedObjects()
+    {
+        var hadDeletedObjects = _hasDeletedObjects;
+        _hasDeletedObjects = Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count;
+
+        if (_hasDeletedObjects || hadDeletedObjects)
+        {
+            Inspector.Refresh();
         }
     }
 
@@ -254,6 +272,15 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     private void OnInspectorNavigated(object? sender, EventArgs eventArgs)
     {
         Explorer.ShowCommand.Execute(Inspector.ObjectPath);
+    }
+
+    // The tree finds only a deletion of its selected objects. The items of a collection and a large set require a refresh
+    private void OnInspectorElementsDeleted(object? sender, EventArgs eventArgs)
+    {
+        if (!Explorer.IsObservingObjects || Inspector.CurrentStep?.Target.ObjectIds.SequenceEqual(Explorer.ObjectIds) is not true)
+        {
+            Inspector.Refresh();
+        }
     }
 
     private void OnInspectorBranchOpened(object? sender, ObjectGroup group)

@@ -419,6 +419,7 @@ internal sealed partial class RowListView : UserControl
             (KeyModifiers.Control, Key.C) => CopySelection(),
             (KeyModifiers.None, Key.F6) => Execute(Inspector?.SelectInRevitCommand),
             (KeyModifiers.None, Key.F7) => Execute(Inspector?.ShowInRevitCommand),
+            (KeyModifiers.None, Key.Delete) => Execute(Inspector?.DeleteCommand),
             _ => false
         };
     }
