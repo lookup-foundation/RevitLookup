@@ -113,6 +113,14 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
         Update.PropertyChanged -= OnUpdatePropertyChanged;
     }
 
+    /// <summary>
+    ///     Shows the notes of the latest release.
+    /// </summary>
+    public void ExpandLatestRelease()
+    {
+        Releases[0].IsExpanded = true;
+    }
+
     private static string DescribeRuntime()
     {
         var runtime = $"{RuntimeInformation.FrameworkDescription}, {RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}";
@@ -123,7 +131,7 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     // A search and an installation have no releases
     private void UpdateReleases()
     {
-        if (Update.State.Releases is not { } publishedReleases)
+        if (Update.State.Releases is not { Count: > 0 } publishedReleases)
         {
             return;
         }
@@ -138,15 +146,26 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
                 : null;
         }
 
+        // A list without a common release is a new list for the person
+        if (Releases.Any(static release => release.IsExpanded) && !releases.IntersectBy(Releases.Select(static release => release.Name), static release => release.Name).Any())
+        {
+            releases[0].IsExpanded = true;
+        }
+
         ShowReleases(releases);
     }
 
     // The published text of a release has another layout than the same text in the changelog
     private Release FindRelease(UpdateRelease publishedRelease)
     {
-        return _changelog.FirstOrDefault(release => release.Name == publishedRelease.Name)
-            ?? Releases.FirstOrDefault(release => release.Name == publishedRelease.Name && release.Notes == publishedRelease.Notes)
-            ?? new Release(publishedRelease.Name, publishedRelease.Notes);
+        if (_changelog.FirstOrDefault(release => release.Name == publishedRelease.Name) is { } changelogRelease)
+        {
+            return changelogRelease;
+        }
+
+        var visibleRelease = Releases.FirstOrDefault(release => release.Name == publishedRelease.Name);
+
+        return visibleRelease?.Notes == publishedRelease.Notes ? visibleRelease : new Release(publishedRelease.Name, publishedRelease.Notes) { IsExpanded = visibleRelease is { IsExpanded: true } };
     }
 
     // The view draws only the changed entries again

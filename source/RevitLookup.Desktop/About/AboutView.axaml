@@ -167,7 +167,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="releases:Release">
-                        <Expander HorizontalAlignment="Stretch" Content="{Binding}">
+                        <Expander HorizontalAlignment="Stretch" Content="{Binding}" IsExpanded="{Binding IsExpanded}">
                             <Expander.Header>
                                 <StackPanel Orientation="Horizontal" Spacing="12">
                                     <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" Text="{Binding Name}" />

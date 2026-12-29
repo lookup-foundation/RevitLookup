@@ -20,6 +20,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ProMarkdown.Controls;
@@ -124,6 +125,30 @@ internal sealed class ReleaseNotesViewTests
     }
 
     [Test]
+    public async Task Notes_SmallPicture_HasItsSize(CancellationToken cancellationToken)
+    {
+        // Act
+        using var notes = new OpenNotes(CreatePicture(width: 96, height: 48));
+        await notes.WaitAsync(() => notes.Find<Image>().Any(), cancellationToken);
+
+        // Assert
+        await Assert.That(notes.Find<Image>().Single().Bounds.Size).IsEqualTo(new Size(96, 48));
+    }
+
+    [Test]
+    public async Task Notes_LargePicture_FitsWidth(CancellationToken cancellationToken)
+    {
+        // Act
+        using var notes = new OpenNotes(CreatePicture(width: 1600, height: 200));
+        await notes.WaitAsync(() => notes.Find<Image>().Any(), cancellationToken);
+
+        // Assert
+        var size = notes.Find<Image>().Single().Bounds.Size;
+        await Assert.That(size.Width).IsLessThan(notes.Text.Bounds.Width);
+        await Assert.That(size.AspectRatio).IsEqualTo(8).Within(0.1);
+    }
+
+    [Test]
     [Arguments("![Description of the picture](https://example.com/picture.png)")]
     [Arguments("<img width=\"96\" alt=\"Description of the picture\" src=\"https://example.com/picture.png\" />")]
     [Arguments("<img src=\"https://example.com/picture.png\" alt=\"Description of the picture\">")]
@@ -163,6 +188,15 @@ internal sealed class ReleaseNotesViewTests
         // Assert
         await Assert.That(canCopyWithoutSelection).IsFalse();
         await Assert.That(await notes.Window.Clipboard!.TryGetTextAsync()).Contains("First paragraph").And.Contains("Second paragraph");
+    }
+
+    private static string CreatePicture(int width, int height)
+    {
+        using var bitmap = new RenderTargetBitmap(new PixelSize(width, height));
+        using var stream = new MemoryStream();
+        bitmap.Save(stream, new PngBitmapEncoderOptions());
+
+        return $"![Picture](data:image/png;base64,{Convert.ToBase64String(stream.ToArray())})";
     }
 
     /// <summary>

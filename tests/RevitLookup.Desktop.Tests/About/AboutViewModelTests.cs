@@ -132,6 +132,59 @@ internal sealed class AboutViewModelTests : IDisposable
         await Assert.That(FindStatuses(about)).IsEquivalentTo(["1.0.0 Installed"]);
     }
 
+    [Test]
+    public async Task ExpandLatestRelease_ResponseBeforeOpening_ExpandsOnlyLatestOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var about = CreateAbout("1.0.0");
+        await _monitor.RunAsync(cancellationToken);
+        Report(UpdateStage.Latest, [CreateRelease("1.0.0", "1.0.0")]);
+        Report(UpdateStage.Available, [CreateRelease("1.1.0", "1.1.0"), CreateRelease("1.0.0", "1.0.0")]);
+
+        // Act
+        about.ExpandLatestRelease();
+
+        // Assert
+        await Assert.That(FindExpanded(about)).IsEquivalentTo(["1.1.0"]);
+    }
+
+    [Test]
+    public async Task Releases_NewListAfterOpening_PreservesExpandedReleases(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var about = CreateAbout("1.0.0");
+        await _monitor.RunAsync(cancellationToken);
+        Report(UpdateStage.Latest, [CreateRelease("1.0.0", "1.0.0"), CreateRelease("0.9.0", version: null), CreateRelease("0.8.0", version: null)]);
+        about.ExpandLatestRelease();
+        about.Releases[0].IsExpanded = false;
+        about.Releases[1].IsExpanded = true;
+
+        // Act
+        Report(UpdateStage.Available, [CreateRelease("1.1.0", "1.1.0"), CreateRelease("1.0.0", "1.0.0"), CreateRelease("0.9.0", version: null) with { Notes = "Corrected notes" }, CreateRelease("0.8.0", version: null)]);
+
+        // Assert
+        await Assert.That(FindExpanded(about)).IsEquivalentTo(["0.9.0"]);
+        await Assert.That(about.Releases[2].Notes).IsEqualTo("Corrected notes");
+    }
+
+    [Test]
+    [Arguments(true, "1.0.0")]
+    [Arguments(false, "")]
+    public async Task Releases_ListWithoutCommonRelease_ExpandsLatestOne(bool isExpanded, string expectedNames, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var about = CreateAbout("1.0.0");
+        await _monitor.RunAsync(cancellationToken);
+        about.ExpandLatestRelease();
+        about.Releases[0].IsExpanded = isExpanded;
+
+        // Act
+        Report(UpdateStage.Latest, [CreateRelease("1.0.0", "1.0.0"), CreateRelease("0.9.0", version: null)]);
+
+        // Assert
+        await Assert.That(string.Join(' ', FindExpanded(about))).IsEqualTo(expectedNames);
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -154,6 +207,11 @@ internal sealed class AboutViewModelTests : IDisposable
     private static UpdateRelease CreateRelease(string name, string? version)
     {
         return new UpdateRelease { Name = name, Version = version, Notes = $"The notes of {name}", PageUrl = $"https://example.com/{name}" };
+    }
+
+    private static IReadOnlyList<string> FindExpanded(AboutViewModel about)
+    {
+        return [.. about.Releases.Where(static release => release.IsExpanded).Select(static release => release.Name)];
     }
 
     private static IReadOnlyList<string> FindStatuses(AboutViewModel about)

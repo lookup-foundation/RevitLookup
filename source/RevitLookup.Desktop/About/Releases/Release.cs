@@ -38,4 +38,10 @@ internal sealed partial class Release(string name, string notes) : ObservableObj
     /// </summary>
     [ObservableProperty]
     public partial string? Status { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the notes are visible.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; }
 }

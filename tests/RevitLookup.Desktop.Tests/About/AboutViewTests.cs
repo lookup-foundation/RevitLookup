@@ -173,7 +173,8 @@ internal sealed class AboutViewTests : IDisposable
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Available, cancellationToken);
         var expanders = Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<Expander>().ToArray();
-        var textsBefore = FindNotes(window);
+        var isExpandedAfterOpening = expanders.Select(static expander => expander.IsExpanded).ToArray();
+        var textsAfterOpening = FindNotes(window);
 
         // Act
         Expand(expanders[1], isExpanded: true);
@@ -186,9 +187,10 @@ internal sealed class AboutViewTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(expanders).Count().IsEqualTo(3);
-            await Assert.That(textsBefore).IsEmpty().Because("the text of each release takes time");
-            await Assert.That(texts.Single().Markdown).IsEqualTo(EmulatedNotes.CreateShort("1.0.0"));
+            await Assert.That(isExpandedAfterOpening).IsEquivalentTo([true, false, false], CollectionOrdering.Matching);
+            await Assert.That(textsAfterOpening.Single().Markdown).IsEqualTo(EmulatedNotes.Create("1.1.0"));
+            await Assert.That(texts).Count().IsEqualTo(2).Because("the text of each release takes time");
+            await Assert.That(texts[1].Markdown).IsEqualTo(EmulatedNotes.CreateShort("1.0.0"));
             await Assert.That(textsAfterSecondExpansion.SequenceEqual(texts)).IsTrue();
             await Assert.That(window.FindVisible<TextBlock>().Count(static text => text.Text is "No release notes")).IsEqualTo(1);
         }
@@ -209,7 +211,6 @@ internal sealed class AboutViewTests : IDisposable
         await WaitForStageAsync(window, UpdateStage.Available, cancellationToken);
 
         // Act
-        Expand(Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<Expander>().First(), isExpanded: true);
         await window.WaitAsync(() => FindNotes(window).All(static text => !text.IsRendering), cancellationToken);
         ConnectedDesktop.Settle();
 

@@ -63,6 +63,13 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
+    <UserControl.Styles>
+        <!-- The package enlarges a small picture to the width of the notes -->
+        <Style Selector="md|MarkdownTextBlock Image">
+            <Setter Property="StretchDirection" Value="DownOnly" />
+        </Style>
+    </UserControl.Styles>
+
     <Panel>
         <md:MarkdownTextBlock
             x:Name="NotesText"

@@ -43,6 +43,8 @@ internal sealed partial class AboutView : UserControl
     /// <param name="dialogService">The dialogs of the window.</param>
     public AboutView(AboutViewModel viewModel, IContentDialogService dialogService) : this()
     {
+        // The window creates the view when a person opens the section
+        viewModel.ExpandLatestRelease();
         DataContext = viewModel;
         _dialogService = dialogService;
     }
