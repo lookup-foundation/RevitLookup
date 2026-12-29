@@ -29,6 +29,21 @@ namespace RevitLookup.Desktop.Settings.Transfer;
 /// </remarks>
 internal sealed partial class WpfSettingsFile
 {
+    /// <summary>
+    ///     The name of the file with the theme, the background, and the size of the window.
+    /// </summary>
+    public const string ApplicationFileName = "Application.json";
+
+    /// <summary>
+    ///     The name of the file with the filter of the members.
+    /// </summary>
+    public const string EngineFileName = "LookupEngine.json";
+
+    /// <summary>
+    ///     The name of the file with the looks of the shapes.
+    /// </summary>
+    public const string VisualizationFileName = "Visualization.json";
+
     private readonly string _filePath;
     private readonly ILogger _logger;
     private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
@@ -40,6 +55,11 @@ internal sealed partial class WpfSettingsFile
     }
 
     private delegate bool ValueParser<TValue>(string text, out TValue value);
+
+    /// <summary>
+    ///     Gets a value indicating whether the file exists and could not be read completely.
+    /// </summary>
+    public bool IsDamaged { get; private set; }
 
     /// <summary>
     ///     Reads the values of a file.
@@ -57,11 +77,13 @@ internal sealed partial class WpfSettingsFile
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            file.IsDamaged = exception is not (FileNotFoundException or DirectoryNotFoundException);
             LogReadFailed(logger, exception, filePath);
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
             // The reader throws an InvalidOperationException for a text with one half of a surrogate pair
+            file.IsDamaged = true;
             LogDamaged(logger, exception, filePath, file._values.Count);
         }
 
@@ -179,12 +201,12 @@ internal sealed partial class WpfSettingsFile
         return (byte)Math.Clamp(Math.Round(number), byte.MinValue, byte.MaxValue);
     }
 
-    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be read; the defaults replace them")]
+    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be read")]
     private static partial void LogReadFailed(ILogger logger, Exception exception, string filePath);
 
-    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be parsed after {ValueCount} values; the defaults replace the other ones")]
+    [LoggerMessage(LogLevel.Warning, "Settings {FilePath} could not be parsed after {ValueCount} values")]
     private static partial void LogDamaged(ILogger logger, Exception exception, string filePath, int valueCount);
 
-    [LoggerMessage(LogLevel.Warning, "Value {Text} of {Name} could not be converted from the settings {FilePath}; the default replaces it")]
+    [LoggerMessage(LogLevel.Warning, "Value {Text} of {Name} could not be converted from the settings {FilePath}")]
     private static partial void LogValueUnreadable(ILogger logger, string text, string name, string filePath);
 }

@@ -16,6 +16,7 @@ using System.Text.Json.Nodes;
 using Avalonia.Styling;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using TUnit.Core.Executors;
@@ -51,6 +52,7 @@ internal sealed class SettingsTransferTests : IDisposable
             await Assert.That(window.Height).IsEqualTo(742.4).Within(1);
             await Assert.That(GetSettings<GeneralSettings>(desktop)).IsEqualTo(new GeneralSettings { Theme = WindowTheme.Dark, Background = WindowBackground.Blur, IsWindowSizeRemembered = true, HasModifyTabButton = true });
             await Assert.That(GetSettings<GeometrySettings>(desktop).Solid.ScalePercent).IsEqualTo(175);
+            await Assert.That(GetSettings<MemberListSettings>(desktop)).IsEqualTo(new MemberListSettings { HasFields = true, HasRootMembers = true, HasMethodsWithParameters = true, HasPrivateMembers = true, HasStaticMembers = false });
             await Assert.That(desktop.ReadLog()).Contains($"Creating the settings of Revit 2026 from {Path.GetDirectoryName(_wpf.GetPath(2026, "Application.json"))}").And.DoesNotContain("could not");
         }
     }
@@ -75,28 +77,37 @@ internal sealed class SettingsTransferTests : IDisposable
     }
 
     [Test]
-    [Arguments("wpf 2027, 2026, 2025, wpf 2026, wpf 2025", WindowBackground.Mica, 0)]
-    [Arguments("2026, 2025, wpf 2026, wpf 2025", WindowBackground.Solid, 6)]
-    [Arguments("2025, 2021, wpf 2026", WindowBackground.Solid, 5)]
-    [Arguments("2028, 2021, wpf 2026", WindowBackground.Solid, 1)]
-    [Arguments("2028, wpf 2028, wpf 2026, wpf 2025", WindowBackground.Acrylic, 0)]
-    [Arguments("wpf 2025, wpf 2023", WindowBackground.Blur, 0)]
-    [Arguments("2028, wpf 2028", WindowBackground.Solid, 0)]
-    [Arguments("", WindowBackground.Solid, 0)]
-    public async Task Start_SeveralSources_UsesFirstOne(string sources, WindowBackground expectedBackground, int expectedDigitCount, CancellationToken cancellationToken)
+    [Arguments("2026 2, 2025 3, wpf 2026 1", 1)]
+    [Arguments("2026 3, 2025 2, wpf 2026 1", 0)]
+    [Arguments("2028 3, 2026 2, wpf 2027 1", 0)]
+    [Arguments("2026 2, wpf 2027 3, wpf 2026 1", 1)]
+    [Arguments("2026 2, wpf 2027 1, wpf 2023 3", 2)]
+    [Arguments("2026 2, wpf 2027 1, wpf 2028 3", 2)]
+    [Arguments("wpf 2027 1, wpf 2025 2", 1)]
+    [Arguments("wpf 2027 2, wpf 2025 1", 0)]
+    [Arguments("2025 1, 2028 1, 2026 1", 1)]
+    [Arguments("wpf 2025 1, wpf 2027 1, wpf 2026 1", 1)]
+    [Arguments("wpf 2026 1, 2026 1, wpf 2025 1", 1)]
+    [Arguments("2026 1, wpf 2027 1", 1)]
+    public async Task Start_SeveralSources_UsesLatestChange(string sources, int expectedIndex, CancellationToken cancellationToken)
     {
         // Arrange
-        Dictionary<int, string> wpfBackgrounds = new() { [2028] = "None", [2027] = "Mica", [2026] = "Acrylic", [2025] = "Tabbed", [2023] = "Mica" };
-        foreach (var source in sources.Split(", ", StringSplitOptions.RemoveEmptyEntries))
+        foreach (var (index, source) in sources.Split(", ").Index())
         {
-            var version = int.Parse(source[^4..]);
-            if (source.StartsWith("wpf", StringComparison.Ordinal))
+            var parts = source.Split(' ');
+            var day = int.Parse(parts[^1]);
+            var version = int.Parse(parts[^2]);
+            var scale = GetScale(index);
+
+            if (parts.Length == 3)
             {
-                _wpf.Write(version, "Application.json", $$"""{ "Background": "{{wpfBackgrounds[version]}}" }""");
+                WriteWpf(version, "Application.json", "{}", day);
+                WriteWpf(version, "Visualization.json", $$"""{ "SolidSettings": { "Scale": {{scale}} } }""", day);
             }
             else
             {
-                await WriteAsync(version, "General.json", $$"""{ "decimalDigitCount": {{version % 10}} }""", cancellationToken);
+                await WriteAsync(version, "General.json", "{}", cancellationToken, day);
+                await WriteAsync(version, "Geometry.json", $$"""{ "solid": { "scalePercent": {{scale}} } }""", cancellationToken, day);
             }
         }
 
@@ -104,7 +115,177 @@ internal sealed class SettingsTransferTests : IDisposable
         using var desktop = await StartAsync(2027, cancellationToken);
 
         // Assert
-        await Assert.That(GetSettings<GeneralSettings>(desktop)).IsEqualTo(new GeneralSettings { Background = expectedBackground, DecimalDigitCount = expectedDigitCount == 0 ? null : expectedDigitCount });
+        await Assert.That(GetSettings<GeometrySettings>(desktop).Solid.ScalePercent).IsEqualTo(GetScale(expectedIndex));
+
+        static int GetScale(int index)
+        {
+            return 125 + 25 * index;
+        }
+    }
+
+    [Test]
+    [Arguments("General.json", WindowTheme.Light)]
+    [Arguments("Geometry.json", WindowTheme.Light)]
+    [Arguments("MemberList.json", WindowTheme.Light)]
+    [Arguments("BottomPanel.json", WindowTheme.Dark)]
+    [Arguments("Comparison.json", WindowTheme.Dark)]
+    [Arguments("Details.json", WindowTheme.Dark)]
+    [Arguments("Events.json", WindowTheme.Dark)]
+    [Arguments("PinnedMembers.json", WindowTheme.Dark)]
+    [Arguments("Window.json", WindowTheme.Dark)]
+    public async Task Start_LaterFileInOneFolder_ComparesOnlySettings(string fileName, WindowTheme expectedTheme, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await WriteAsync(2026, "General.json", """{ "theme": "dark" }""", cancellationToken, day: 2);
+        await WriteAsync(2025, "General.json", """{ "theme": "light" }""", cancellationToken, day: 1);
+        if (fileName is not "General.json")
+        {
+            await WriteAsync(2025, fileName, "{}", cancellationToken);
+        }
+
+        SetChangeTime(GetPath(2025, fileName), day: 3);
+
+        // Act
+        using var desktop = await StartAsync(2027, cancellationToken);
+
+        // Assert
+        await Assert.That(GetSettings<GeneralSettings>(desktop).Theme).IsEqualTo(expectedTheme);
+    }
+
+    [Test]
+    [Arguments("Application.json")]
+    [Arguments("LookupEngine.json")]
+    [Arguments("Visualization.json")]
+    public async Task Start_LaterFileOfWpfSettings_UsesTheirFolder(string fileName, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await WriteAsync(2026, "General.json", """{ "theme": "light" }""", cancellationToken, day: 2);
+        AddWpfSample(2026, day: 1);
+        SetChangeTime(_wpf.GetPath(2026, fileName), day: 3);
+
+        // Act
+        using var desktop = await StartAsync(2027, cancellationToken);
+
+        // Assert
+        await Assert.That(GetSettings<GeneralSettings>(desktop).Theme).IsEqualTo(WindowTheme.Dark);
+    }
+
+    [Test]
+    [Arguments("General.json", "")]
+    [Arguments("General.json", """{ "theme": """)]
+    [Arguments("General.json", """{ "theme": 5.5 }""")]
+    [Arguments("Geometry.json", "[]")]
+    [Arguments("MemberList.json", """{ "hasFields": "yes" }""")]
+    public async Task Start_DamagedLatestSettings_UsesNextOnesAndLogsReason(string damagedFileName, string text, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await WriteAsync(2028, "General.json", """{ "decimalDigitCount": 8 }""", cancellationToken, day: 3);
+        await WriteAsync(2028, damagedFileName, text, cancellationToken, day: 3);
+        AddWpfSample(2026, day: 2);
+        await WriteAsync(2025, "General.json", """{ "decimalDigitCount": 5 }""", cancellationToken, day: 1);
+
+        // Act
+        using var desktop = await StartAsync(2027, cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.ActualThemeVariant).IsEqualTo(ThemeVariant.Dark);
+            await Assert.That(GetSettings<GeneralSettings>(desktop).DecimalDigitCount).IsNull();
+            await Assert.That(desktop.ReadLog())
+                .Contains($"Settings {GetPath(2028, damagedFileName)} could not be copied").And
+                .Contains("System.Text.Json.Json").And
+                .Contains($"Creating the settings of Revit 2027 from {Path.GetDirectoryName(_wpf.GetPath(2026, "Application.json"))}");
+        }
+    }
+
+    [Test]
+    [Arguments("Application.json")]
+    [Arguments("LookupEngine.json")]
+    [Arguments("Visualization.json")]
+    public async Task Start_DamagedLatestWpfSettings_UsesNextOnesAndLogsReason(string damagedFileName, CancellationToken cancellationToken)
+    {
+        // Arrange
+        AddWpfSample(2027, day: 3);
+        WriteWpf(2027, damagedFileName, "{", day: 3);
+        AddWpfSample(2026, day: 2);
+        AddWpfSample(2023, day: 1);
+
+        // Act
+        using var desktop = await StartAsync(2027, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(GetSettings<GeneralSettings>(desktop).Theme).IsEqualTo(WindowTheme.Dark);
+            await Assert.That(desktop.ReadLog())
+                .Contains($"Settings {_wpf.GetPath(2027, damagedFileName)} could not be parsed after 0 values").And
+                .Contains($"Creating the settings of Revit 2027 from {Path.GetDirectoryName(_wpf.GetPath(2026, "Application.json"))}");
+        }
+    }
+
+    [Test]
+    public async Task Start_LatestSettingsInAnotherProgram_UsesNextOnes(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await WriteAsync(2026, "General.json", """{ "theme": "dark" }""", cancellationToken, day: 2);
+        await WriteAsync(2025, "General.json", """{ "theme": "light" }""", cancellationToken, day: 1);
+        await using var stream = new FileStream(GetPath(2026, "General.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        // Act
+        using var desktop = await StartAsync(2027, cancellationToken);
+
+        // Assert
+        await Assert.That(GetSettings<GeneralSettings>(desktop).Theme).IsEqualTo(WindowTheme.Light);
+        await Assert.That(desktop.ReadLog()).Contains($"Settings {GetPath(2026, "General.json")} could not be copied").And.Contains("IOException");
+    }
+
+    [Test]
+    public async Task Start_SeveralDamagedSettings_UsesReadableValuesOfLatestOnes(CancellationToken cancellationToken)
+    {
+        // Arrange
+        WriteWpf(2027, "Application.json", """{ "Theme": "Dark", """, day: 3);
+        await WriteAsync(2026, "General.json", "{", cancellationToken, day: 2);
+        WriteWpf(2025, "Application.json", """{ "Theme": "Light", """, day: 1);
+
+        // Act
+        using var desktop = await StartAsync(2027, cancellationToken);
+
+        // Assert
+        await Assert.That(GetSettings<GeneralSettings>(desktop)).IsEqualTo(new GeneralSettings { Theme = WindowTheme.Dark });
+    }
+
+    [Test]
+    public async Task Start_DamagedPinsOfLatestSettings_CopiesOtherFiles(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await WriteAsync(2026, "General.json", """{ "theme": "dark" }""", cancellationToken, day: 2);
+        await WriteAsync(2026, "PinnedMembers.json", "{", cancellationToken, day: 2);
+        await WriteAsync(2025, "General.json", """{ "theme": "light" }""", cancellationToken, day: 1);
+
+        // Act
+        using var desktop = await StartAsync(2027, cancellationToken);
+
+        // Assert
+        await Assert.That(GetSettings<GeneralSettings>(desktop).Theme).IsEqualTo(WindowTheme.Dark);
+        await Assert.That(GetSettings<PinnedMembers>(desktop).Members).IsEmpty();
+    }
+
+    [Test]
+    public async Task Start_WpfSettingsWithoutFilter_UsesDefaultFilter(CancellationToken cancellationToken)
+    {
+        // Arrange
+        AddWpfSample(2026, day: 2);
+        File.Delete(_wpf.GetPath(2026, "LookupEngine.json"));
+        AddWpfSample(2023, day: 1);
+
+        // Act
+        using var desktop = await StartAsync(2027, cancellationToken);
+
+        // Assert
+        await Assert.That(GetSettings<GeneralSettings>(desktop).Theme).IsEqualTo(WindowTheme.Dark);
+        await Assert.That(GetSettings<MemberListSettings>(desktop)).IsEqualTo(new MemberListSettings());
     }
 
     [Test]
@@ -369,11 +550,31 @@ internal sealed class SettingsTransferTests : IDisposable
         return Path.Combine(_wpf.Folders.RoamingPath, $"{revitVersion}", "Settings", fileName);
     }
 
-    private async Task WriteAsync(int revitVersion, string fileName, string text, CancellationToken cancellationToken)
+    private async Task WriteAsync(int revitVersion, string fileName, string text, CancellationToken cancellationToken, int day = 1)
     {
         var path = GetPath(revitVersion, fileName);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await File.WriteAllTextAsync(path, text, cancellationToken);
+        SetChangeTime(path, day);
+    }
+
+    private void WriteWpf(int revitVersion, string fileName, string text, int day)
+    {
+        SetChangeTime(_wpf.Write(revitVersion, fileName, text), day);
+    }
+
+    private void AddWpfSample(int sampleVersion, int day)
+    {
+        _wpf.AddSample(sampleVersion);
+        foreach (var path in Directory.GetFiles(Path.GetDirectoryName(_wpf.GetPath(sampleVersion, "Application.json"))!))
+        {
+            SetChangeTime(path, day);
+        }
+    }
+
+    private static void SetChangeTime(string path, int day)
+    {
+        File.SetLastWriteTimeUtc(path, new DateTime(2026, 1, day, 0, 0, 0, DateTimeKind.Utc));
     }
 
     private async Task<JsonObject> ReadAsync(int revitVersion, string fileName, CancellationToken cancellationToken)
