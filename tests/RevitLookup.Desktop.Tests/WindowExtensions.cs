@@ -49,6 +49,18 @@ internal static class WindowExtensions
     }
 
     /// <summary>
+    ///     Defines extensions for <see cref="TextBlock" />.
+    /// </summary>
+    /// <param name="textBlock">The visible text.</param>
+    extension(TextBlock textBlock)
+    {
+        /// <summary>
+        ///     Gets the text, or the joined parts of a value with several colors.
+        /// </summary>
+        public string? VisibleText => textBlock.Inlines is { Count: > 0 } parts ? parts.Text : textBlock.Text;
+    }
+
+    /// <summary>
     ///     Defines extensions for <see cref="MainWindow" />.
     /// </summary>
     /// <param name="window">The visible window.</param>

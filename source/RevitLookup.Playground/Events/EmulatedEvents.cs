@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Geometry;
 using RevitLookup.Playground.RevitApi;
 using RevitLookup.Playground.Selection;
 using RevitLookup.Playground.Sessions;
@@ -118,14 +119,14 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
         var arguments = new SampleObject(argumentsType, argumentsType[(argumentsType.LastIndexOf('.') + 1)..])
         {
             Description = emulatedEvent.Description,
-            Values = emulatedEvent.Values
+            Values = memberName => emulatedEvent.Values(memberName) ?? GetStateValue(emulatedEvent, memberName)
         };
 
         Raised?.Invoke(this, new RecordedEvent
         {
             Name = emulatedEvent.Name,
             RaisedAt = _timeProvider.GetUtcNow(),
-            ObjectId = _objects.OpenEvent(arguments, emulatedEvent.Name[(emulatedEvent.Name.LastIndexOf('.') + 1)..], document).Id,
+            ObjectId = _objects.OpenEvent(arguments, emulatedEvent.ShortName, document).Id,
             CalledFrom = emulatedEvent.CalledFrom
         });
     }
@@ -140,7 +141,6 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
         {
             Values = memberName => memberName switch
             {
-                "Cancellable" => true,
                 "IsCancelled" => isCanceled,
                 "Document" => GetDocument(),
                 _ => null
@@ -163,7 +163,7 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
     /// <param name="hasFailed"><see langword="true" /> if Revit can't write the file; otherwise, <see langword="false" />.</param>
     public void ExportView(bool hasFailed)
     {
-        Raise(new EmulatedEvent(FileExporting) { Values = memberName => memberName is "Cancellable" ? (SampleValue)true : GetExportValue(memberName) });
+        Raise(new EmulatedEvent(FileExporting) { Values = GetExportValue });
         Raise(new EmulatedEvent(FileExported) { Values = memberName => memberName is "Status" ? Enumeration(hasFailed ? "Failed" : "Succeeded") : GetExportValue(memberName) });
     }
 
@@ -185,27 +185,11 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
 
         if (_isDocumentOpen)
         {
-            Raise(new EmulatedEvent(DocumentOpened)
-            {
-                Values = memberName => memberName switch
-                {
-                    "Document" => GetDocument(),
-                    "Status" => Enumeration("Succeeded"),
-                    _ => null
-                }
-            });
+            Raise(new EmulatedEvent(DocumentOpened) { Values = memberName => memberName is "Document" ? GetDocument() : null });
         }
         else
         {
-            Raise(new EmulatedEvent(DocumentClosed)
-            {
-                Values = static memberName => memberName switch
-                {
-                    "DocumentId" => 1,
-                    "Status" => Enumeration("Succeeded"),
-                    _ => default(SampleValue?)
-                }
-            });
+            Raise(new EmulatedEvent(DocumentClosed) { Values = static memberName => memberName is "DocumentId" ? 1 : default(SampleValue?) });
         }
     }
 
@@ -246,6 +230,22 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
                 }
             }
         }
+    }
+
+    /// <summary>
+    ///     Returns the value of a member that describes the state of an event.
+    /// </summary>
+    /// <returns>The value for an action that succeeded, or <see langword="null" /> for any other member.</returns>
+    private static SampleValue? GetStateValue(EmulatedEvent emulatedEvent, string memberName)
+    {
+        return memberName switch
+        {
+            "Cancellable" => EmulatedEvent.IsCancellable(emulatedEvent.Name),
+            "IsCancelled" => false,
+            "Status" => Enumeration("Succeeded"),
+            "GetReferences" when emulatedEvent.Values("GetSelectedElements") is SampleCollection elements => Collection(elements.GetItems().OfType<SampleElement>().Select(static element => GeometryValues.CreateReference(element, "REFERENCE_TYPE_NONE")).ToArray()),
+            _ => default(SampleValue?)
+        };
     }
 
     private SampleValue? GetDocument()

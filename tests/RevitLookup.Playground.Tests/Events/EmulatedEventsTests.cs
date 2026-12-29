@@ -167,6 +167,56 @@ internal sealed class EmulatedEventsTests
     }
 
     [Test]
+    public async Task Raised_CompletedAction_IsNotCanceled(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var events = await SubscribeAsync(connection, [DocumentChanged, DocumentSaving, DocumentSaved, Idling], cancellationToken);
+
+        // Act
+        DoorRenumbering.Run(connection.Addin.Revit);
+        connection.Addin.Events.SaveDocument(isCanceled: false);
+        connection.Addin.Events.Raise(new EmulatedEvent(Idling));
+        var recordedEvents = await events.ReadAllAsync(cancellationToken).Take(4).ToArrayAsync(cancellationToken);
+        var states = new Dictionary<string, string>();
+        foreach (var recordedEvent in recordedEvents)
+        {
+            var members = await connection.ReadAsync(recordedEvent.ObjectId, cancellationToken, "Cancellable", "IsCancelled");
+            states[recordedEvent.Name] = string.Join(", ", members.Select(static member => member.Value!.Text));
+        }
+
+        // Assert
+        await Assert.That(states).IsEquivalentTo(new Dictionary<string, string>
+        {
+            [DocumentChanged] = "false, false",
+            [DocumentSaving] = "true, false",
+            [DocumentSaved] = "false, false",
+            [Idling] = "false, false"
+        });
+    }
+
+    [Test]
+    public async Task Raised_SelectionChanged_HasReferenceToEachElement(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var events = await SubscribeAsync(connection, [SelectionChanged], cancellationToken);
+
+        // Act
+        connection.Addin.Selection.Select(connection.Addin.Revit.Session.Document!.GetElements("Doors").Take(3));
+        connection.Addin.Selection.Select([]);
+        var selected = await connection.ReadAsync((await events.ReadAsync(cancellationToken)).ObjectId, cancellationToken, "GetReferences");
+        var cleared = await connection.ReadAsync((await events.ReadAsync(cancellationToken)).ObjectId, cancellationToken, "GetReferences");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(((CollectionValue)selected[0].Value!).ItemCount).IsEqualTo(3);
+            await Assert.That(((CollectionValue)cleared[0].Value!).ItemCount).IsEqualTo(0);
+        }
+    }
+
+    [Test]
     public async Task Raised_FailedExport_ReportsState(CancellationToken cancellationToken)
     {
         // Arrange

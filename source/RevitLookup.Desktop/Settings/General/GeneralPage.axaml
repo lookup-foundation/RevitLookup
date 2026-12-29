@@ -111,7 +111,7 @@
         </ui:SettingsGroup>
 
         <ui:SettingsGroup Header="Values">
-            <ui:SettingsCard Header="Unit system" Description="Shows lengths, areas, and volumes in the selected units">
+            <ui:SettingsCard Header="Unit system" Description="Shows lengths, areas, angles, and other quantities in the selected units">
                 <ui:Segmented AutomationProperties.Name="Unit system" SelectedIndex="{Binding UnitSystemIndex}">
                     <ui:SegmentedItem Content="Project units" />
                     <ui:SegmentedItem Content="Metric" />

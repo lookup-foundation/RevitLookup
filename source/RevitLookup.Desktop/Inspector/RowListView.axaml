@@ -106,8 +106,8 @@
             <Setter Property="ContentTemplate" Value="{StaticResource MemberActions}" />
         </Style>
 
-        <!-- In a list with this width, the value has 60 pixels beside its previous value and two buttons -->
-        <ContainerQuery Name="Rows" Query="max-width:486">
+        <!-- In a wider list, the value has 58 pixels or more beside its previous value and two buttons, and the text "2750 mm" requires 58 pixels -->
+        <ContainerQuery Name="Rows" Query="max-width:478">
             <Style Selector="ListBoxItem:pointerover ui|Badge.previous, ListBoxItem:selected ui|Badge.previous">
                 <Setter Property="MaxWidth" Value="0" />
             </Style>
@@ -270,6 +270,10 @@
                     MaxLines="1"
                     Text="{Binding Content, Converter={x:Static values:ContentConverters.Item}}"
                     TextTrimming="CharacterEllipsis" />
+                <ContentControl
+                    Grid.Column="2"
+                    VerticalContentAlignment="Center"
+                    Content="{Binding Content.Failure.Error}" />
                 <Button
                     Theme="{StaticResource RowButtonTheme}"
                     Grid.Column="3"

@@ -35,9 +35,9 @@ internal sealed record VisibleContent
     public required string Status { get; init; }
 
     /// <summary>
-    ///     Gets the counter of the filter with all members.
+    ///     Gets the counter of the filter with all members, or <see langword="null" /> if the filter shows none.
     /// </summary>
-    public required int MemberCount { get; init; }
+    public required int? MemberCount { get; init; }
 
     /// <summary>
     ///     Gets the title of the details pane, or <see langword="null" /> for an empty pane.

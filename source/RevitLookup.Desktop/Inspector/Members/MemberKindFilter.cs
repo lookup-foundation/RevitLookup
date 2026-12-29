@@ -45,11 +45,11 @@ internal sealed partial class MemberKindFilter(MemberKind? kind, string name) : 
     public string EmptyText => Kind is null ? "No members found" : $"No {Name.ToLowerInvariant()} found";
 
     /// <summary>
-    ///     Gets or sets the number of the members of the open object.
+    ///     Gets or sets the number of the members of the open object, or <see langword="null" /> if it is unknown.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMembers))]
-    public partial int Count { get; set; }
+    public partial int? Count { get; set; }
 
     /// <summary>
     ///     Gets a value indicating whether the open object has members of the kind.

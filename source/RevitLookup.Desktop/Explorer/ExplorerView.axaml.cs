@@ -83,9 +83,11 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         base.OnDataContextChanged(eventArgs);
 
         _viewModel?.RowRevealed -= OnViewModelRowRevealed;
+        _viewModel?.SearchShown -= OnViewModelSearchShown;
         _viewModel?.Tree.LevelReplacing -= OnTreeLevelReplacing;
         _viewModel = DataContext as ExplorerViewModel;
         _viewModel?.RowRevealed += OnViewModelRowRevealed;
+        _viewModel?.SearchShown += OnViewModelSearchShown;
         _viewModel?.Tree.LevelReplacing += OnTreeLevelReplacing;
         UpdateIsWindowVisible();
     }
@@ -138,6 +140,29 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
     private void OnViewModelRowRevealed(object? sender, int row)
     {
         Dispatcher.UIThread.Post(() => Tree.RowsPresenter?.BringIntoView(row), DispatcherPriority.Loaded);
+    }
+
+    // The control has the offset of the previous rows until the next layout
+    private void OnViewModelSearchShown(object? sender, bool isResult)
+    {
+        if (Tree.Scroll is not ScrollViewer scrollViewer)
+        {
+            return;
+        }
+
+        var tree = _viewModel!.Tree;
+        tree.SuspendedOffset ??= scrollViewer.Offset.Y;
+        scrollViewer.Offset = default;
+
+        if (isResult)
+        {
+            return;
+        }
+
+        // The extent of the new rows limits the offset
+        Tree.UpdateLayout();
+        scrollViewer.Offset = new Vector(0, tree.SuspendedOffset.Value);
+        tree.SuspendedOffset = null;
     }
 
     private void OnTreeLevelReplacing(object? sender, EventArgs eventArgs)

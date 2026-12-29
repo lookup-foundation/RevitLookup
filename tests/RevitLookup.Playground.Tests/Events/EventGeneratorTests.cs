@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Events;
+using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
 using TUnit.Assertions.Enums;
 
@@ -113,6 +114,84 @@ internal sealed class EventGeneratorTests
     }
 
     [Test]
+    public async Task Create_DocumentChanged_ReturnsElementsOfOperation()
+    {
+        // Act
+        var events = CreateEvents(EmulatedEvent.DocumentChanged);
+        var deletions = events.Where(static documentChanged => GetText(documentChanged, "GetTransactionNames") == "Delete Selection").ToArray();
+        var modifications = events.Except(deletions).ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(deletions).IsNotEmpty();
+            await Assert.That(deletions).All(static deletion => CountItems(deletion, "GetDeletedElementIds") > 0 && CountItems(deletion, "GetModifiedElementIds") == 0);
+            await Assert.That(modifications).IsNotEmpty();
+            await Assert.That(modifications).All(static modification => CountItems(modification, "GetDeletedElementIds") == 0 && CountItems(modification, "GetModifiedElementIds") > 0);
+        }
+    }
+
+    [Test]
+    [Arguments("DocumentSaving", true)]
+    [Arguments("DocumentOpening", true)]
+    [Arguments("ViewPrinting", false)]
+    [Arguments("DocumentSaved", false)]
+    public async Task Create_EventBeforeOrAfterAction_IsCanceledOnlyIfCancellable(string name, bool isCancellable)
+    {
+        // Act
+        var events = CreateEvents($"Autodesk.Revit.ApplicationServices.Application.{name}");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(events).All(randomEvent => randomEvent.Values("Cancellable") is bool value && value == isCancellable);
+            await Assert.That(events.Any(static randomEvent => randomEvent.Values("IsCancelled") is true)).IsEqualTo(isCancellable);
+        }
+    }
+
+    [Test]
+    [Arguments("FamilyLoadedIntoDocument", "NewFamilyId")]
+    [Arguments("FileImported", "ImportedInstanceId")]
+    public async Task Create_EventAfterAction_HasNewElementOnlyAfterSuccess(string name, string memberName)
+    {
+        // Act
+        var events = CreateEvents($"Autodesk.Revit.ApplicationServices.Application.{name}");
+
+        // Assert
+        await Assert.That(events).All(randomEvent => randomEvent.Values(memberName) is SampleElement == GetText(randomEvent, "Status") is "Succeeded");
+    }
+
+    [Test]
+    public async Task Create_DocumentPrinted_HasOnlyViewsOfStatus()
+    {
+        // Act
+        var events = CreateEvents("Autodesk.Revit.ApplicationServices.Application.DocumentPrinted");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(events).All(static printed => CountItems(printed, "GetPrintedViewElementIds") > 0 == GetText(printed, "Status") is "Succeeded");
+            await Assert.That(events).All(static printed => CountItems(printed, "GetFailedViewElementIds") > 0 == GetText(printed, "Status") is "Failed");
+        }
+    }
+
+    [Test]
+    [Arguments("Started", 0)]
+    [Arguments("Finished", 100)]
+    public async Task Create_ProgressChanged_PositionFollowsStage(string stage, int position)
+    {
+        // Act
+        var events = CreateEvents("Autodesk.Revit.ApplicationServices.Application.ProgressChanged").Where(progress => GetText(progress, "Stage") == stage).ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(events).IsNotEmpty();
+            await Assert.That(events).All(progress => progress.Values("Position") is double value && (int)value == position);
+        }
+    }
+
+    [Test]
     public async Task Create_ClosedDocument_ReturnsOnlyEventsOfApplication()
     {
         // Arrange
@@ -155,6 +234,19 @@ internal sealed class EventGeneratorTests
             .Select(_ => generator.Create(names)!)
             .Select(randomEvent => $"{randomEvent.Name}, {randomEvent.CalledFrom}, {randomEvent.Description}, {GetText(randomEvent, "Status")}, {GetText(randomEvent, "Path")}")
             .ToArray();
+    }
+
+    private static EmulatedEvent[] CreateEvents(string name)
+    {
+        using var addin = CreateAddin();
+        var generator = new EventGenerator(addin.Revit, addin.Events.ArgumentTypes, Seed);
+
+        return Enumerable.Range(0, 100).Select(_ => generator.Create(new HashSet<string> { name })!).ToArray();
+    }
+
+    private static int CountItems(EmulatedEvent randomEvent, string memberName)
+    {
+        return randomEvent.Values(memberName) is SampleCollection collection ? collection.ItemCount : 0;
     }
 
     private static string GetText(EmulatedEvent randomEvent, string memberName)

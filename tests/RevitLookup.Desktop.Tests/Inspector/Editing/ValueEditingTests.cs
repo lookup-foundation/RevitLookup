@@ -14,10 +14,12 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Editing;
@@ -79,16 +81,42 @@ internal sealed class ValueEditingTests
         // Act
         await EditAsync(window, window.GetMember(Height), "2750", cancellationToken);
         ConnectedDesktop.Settle();
-        var selectedRowWidths = GetValueWidths(window.FindListRow(Height));
+        var previousWidthInSelectedRow = window.FindListRow(Height).FindVisible<Badge>().Single().Bounds.Width;
+        var isComplete = !IsCut(window.FindListRow(Height), "2750 mm");
         window.Select(Comments);
-        var previousWidth = GetValueWidths(window.FindListRow(Height)).Previous;
+        var previousWidth = window.FindListRow(Height).FindVisible<Badge>().Single().Bounds.Width;
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(selectedRowWidths.Previous).IsEqualTo(0);
-            await Assert.That(selectedRowWidths.Current).IsGreaterThanOrEqualTo(selectedRowWidths.Required).Because("a person reads the complete new value");
+            await Assert.That(previousWidthInSelectedRow).IsEqualTo(0);
+            await Assert.That(isComplete).IsTrue().Because("a person reads the complete new value");
             await Assert.That(previousWidth).IsGreaterThan(0);
+        }
+    }
+
+    [Test]
+    public async Task PressF2_ValueWithEllipsis_ContainsCompleteValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenParametersAsync(desktop, cancellationToken);
+        var member = window.GetMember(Height);
+        await EditAsync(window, member, "2750.125", cancellationToken);
+        window.Select(Height);
+        var splitter = window.FindVisible<RowListView>().Single().FindVisible<Thumb>().Single(static thumb => thumb.Name == "NameSplitter");
+        splitter.RaiseEvent(new VectorEventArgs { RoutedEvent = Thumb.DragDeltaEvent, Vector = new Vector(window.RowList.Bounds.Width, 0) });
+        ConnectedDesktop.Settle();
+        var isCut = IsCut(window.FindListRow(Height), member.Text!);
+
+        // Act
+        window.Press(PhysicalKey.F2);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isCut).IsTrue();
+            await Assert.That(window.FindListRow(Height).FindVisible<TextBox>().Single().Text).IsEqualTo(member.Text);
         }
     }
 
@@ -141,7 +169,7 @@ internal sealed class ValueEditingTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.FindListRow(Height).FindVisible<TextBlock>().Select(static text => text.Text)).Contains($"\"high\" is not a valid value of \"{Height}\".");
+            await Assert.That(window.FindListRow(Height).FindVisible<TextBlock>().Select(static text => text.VisibleText)).Contains($"\"high\" is not a valid value of \"{Height}\".");
             await Assert.That(window.FindListRow(Height).Bounds.Height).IsGreaterThan(editedHeight);
             await Assert.That(editedHeight).IsEqualTo(height).Because("the field has the height of the row");
             await Assert.That(window.Inspector.ErrorMessage).IsNull();
@@ -335,12 +363,9 @@ internal sealed class ValueEditingTests
         return window;
     }
 
-    private static (double Previous, double Current, double Required) GetValueWidths(Control row)
+    private static bool IsCut(Control row, string value)
     {
-        var value = row.FindVisible<ContentControl>().Single(static control => control.Classes.Contains("value"));
-        var unit = value.FindVisible<TextBlock>().Single(static text => text.Text == "mm");
-
-        return (row.FindVisible<Badge>().Single().Bounds.Width, value.Bounds.Width, unit.TranslatePoint(new Point(unit.DesiredSize.Width, 0), value)!.Value.X);
+        return row.FindVisible<TextBlock>().Single(text => text.VisibleText == value).TextLayout.TextLines[0].HasCollapsed;
     }
 
     private static async Task EditAsync(MainWindow window, MemberRow member, string text, CancellationToken cancellationToken)

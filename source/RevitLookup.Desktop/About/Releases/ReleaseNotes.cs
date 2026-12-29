@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace RevitLookup.Desktop.About.Releases;
@@ -53,12 +54,13 @@ internal static partial class ReleaseNotes
     /// </summary>
     /// <param name="reader">The changelog, in which a heading of the first level starts a release.</param>
     /// <returns>The releases from the latest one.</returns>
-    /// <remarks>The year is the first number in the name of a release.</remarks>
+    /// <remarks>The year is the number before the first point in the name of a release. A release without a year, for example <c>Unreleased</c>, belongs to the same year as its neighbors.</remarks>
     public static IReadOnlyList<Release> ParseChangelog(TextReader reader)
     {
         List<Release> releases = [];
         List<string> lines = [];
         string? name = null;
+        int? latestYear = null;
 
         while (reader.ReadLine() is { } line)
         {
@@ -89,7 +91,10 @@ internal static partial class ReleaseNotes
                 return true;
             }
 
-            if (releases is [var latest, ..] && GetYear(latest.Name) != GetYear(name))
+            var year = FindYear(name);
+            latestYear ??= year;
+
+            if (year is not null && year != latestYear)
             {
                 return false;
             }
@@ -187,8 +192,8 @@ internal static partial class ReleaseNotes
         }
     }
 
-    private static string GetYear(string name)
+    private static int? FindYear(string name)
     {
-        return name.Split('.')[0];
+        return int.TryParse(name.Split('.')[0], NumberStyles.None, CultureInfo.InvariantCulture, out var year) ? year : null;
     }
 }

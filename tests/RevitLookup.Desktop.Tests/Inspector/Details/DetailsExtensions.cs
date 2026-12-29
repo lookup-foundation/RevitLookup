@@ -42,7 +42,7 @@ internal static class DetailsExtensions
         /// <summary>
         ///     Gets the visible texts of the pane from top to bottom.
         /// </summary>
-        public IReadOnlyList<string> DetailsTexts => window.Details.FindVisible<TextBlock>().Select(text => DetailsConverters.RemoveLineBreaks(text.Text ?? string.Empty)).ToArray();
+        public IReadOnlyList<string> DetailsTexts => window.Details.FindVisible<TextBlock>().Select(text => DetailsConverters.RemoveLineBreaks(text.VisibleText ?? string.Empty)).ToArray();
 
         /// <summary>
         ///     Gets the visible facts with their names.

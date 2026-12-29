@@ -86,6 +86,31 @@ internal sealed class DetailsFrameTests
     }
 
     [Test]
+    public async Task Open_ObjectDuringReadingOfSet_ShowsItAfterLastResponse(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1400, height: 1000);
+        var objectReader = desktop.GetService<ObjectReader>();
+        var firstObject = await objectReader.OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
+        var nextObject = await objectReader.OpenAsync($"{GetCurtainWall(desktop).Id}", documentId: null, cancellationToken);
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(10);
+        window.Inspector.Open([firstObject.ObjectId, nextObject.ObjectId]);
+
+        // Act
+        var frames = Record(window, () => window.Inspector.Open([nextObject.ObjectId]));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(frames[^1].Content.Title).IsEqualTo(GetCurtainWall(desktop).Name);
+            await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(ShapeViewModel));
+            await Assert.That(frames[^1].Time).IsLessThan(InspectorViewModel.ReplacementDelay);
+        }
+    }
+
+    [Test]
     [Arguments(0)]
     [Arguments(1)]
     [Arguments(10)]
