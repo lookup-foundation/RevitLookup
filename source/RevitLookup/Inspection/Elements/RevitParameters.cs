@@ -27,9 +27,7 @@ namespace RevitLookup.Inspection.Elements;
 /// <remarks>Only the Revit thread calls the methods.</remarks>
 internal static class RevitParameters
 {
-    // The names of SpecTypeId.Boolean.YesNo. The text of the value has the language of Revit.
-    private const string Yes = "Yes";
-    private const string No = "No";
+    private static YesNoWords Words => field ??= YesNoWords.Parse(GetYesNoLabel());
 
     /// <summary>
     ///     Returns the parameters of an element.
@@ -179,7 +177,7 @@ internal static class RevitParameters
             DeclaringType = element.GetType().ToString(),
             ReturnType = GetValueType(parameter.StorageType).ToString(),
             CanWrite = !parameter.IsReadOnly,
-            Options = IsYesNo(definition) ? [Yes, No] : null,
+            Options = IsYesNo(definition) ? [Words.Yes, Words.No] : null,
             State = MemberState.Pending
         };
     }
@@ -214,7 +212,7 @@ internal static class RevitParameters
     ///     Assigns a new value to a parameter in the open transaction.
     /// </summary>
     /// <param name="parameter">The parameter of an element.</param>
-    /// <param name="text">The text of the value: a number in the units of the project, <c>Yes</c> or <c>No</c>, the ID of an element, or the text itself.</param>
+    /// <param name="text">The text of the value: a number in the units of the project, <c>Yes</c> or <c>No</c> in English or in the language of Revit, the ID of an element, or the text itself.</param>
     /// <param name="reason">When this method returns, contains the message of Revit if the text isn't a number with a unit.</param>
     /// <returns><see langword="true" /> if the parameter has the new value; otherwise, <see langword="false" />.</returns>
     public static bool TryWrite(Parameter parameter, string text, out string? reason)
@@ -225,8 +223,8 @@ internal static class RevitParameters
         {
             StorageType.String => parameter.Set(text),
             StorageType.Double => TryWriteNumber(parameter, text, out reason),
-            StorageType.Integer when IsYesNo(parameter.Definition) && text is Yes or No => parameter.Set(text == Yes ? 1 : 0),
-            StorageType.Integer when int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) => parameter.Set(number),
+            StorageType.Integer when IsYesNo(parameter.Definition) && (Words.FindNumber(text) ?? YesNoWords.English.FindNumber(text)) is { } number => parameter.Set(number),
+            StorageType.Integer when int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var storedNumber) => parameter.Set(storedNumber),
             StorageType.Integer => parameter.SetValueString(text),
             StorageType.ElementId => long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) && value.ToElementId() is { } elementId && parameter.Set(elementId),
             _ => false
@@ -263,7 +261,7 @@ internal static class RevitParameters
 
     private static EnumValue CreateYesNo(Parameter parameter)
     {
-        var name = parameter.AsInteger() == 0 ? No : Yes;
+        var name = parameter.AsInteger() == 0 ? Words.No : Words.Yes;
 
         return new EnumValue { Name = name, Text = parameter.AsValueString() is { Length: > 0 } text ? text : name };
     }
@@ -274,6 +272,15 @@ internal static class RevitParameters
         return definition.GetDataType() == SpecTypeId.Boolean.YesNo;
 #else
         return definition.ParameterType is ParameterType.YesNo;
+#endif
+    }
+
+    private static string GetYesNoLabel()
+    {
+#if REVIT2022_OR_GREATER
+        return LabelUtils.GetLabelForSpec(SpecTypeId.Boolean.YesNo);
+#else
+        return LabelUtils.GetLabelFor(ParameterType.YesNo);
 #endif
     }
 
