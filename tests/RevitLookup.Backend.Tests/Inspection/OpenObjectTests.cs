@@ -53,6 +53,27 @@ internal sealed class OpenObjectTests : IDisposable
     }
 
     [Test]
+    public async Task RunAsync_WaitingRequest_CallsNoFunctionOutsideRevitThread(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var isCalled = false;
+
+        // Act
+        var request = _client.Objects.RunAsync<string>(_ =>
+        {
+            isCalled = true;
+
+            return ["Wall"];
+        }, cancellationToken);
+        var isCalledBefore = isCalled;
+        var result = await _client.CompleteAsync(request);
+
+        // Assert
+        await Assert.That(result).IsEqualTo("Wall");
+        await Assert.That(isCalledBefore).IsFalse();
+    }
+
+    [Test]
     [Arguments("42.WallType", "7")]
     [Arguments("42.WallType.Layers", "7.Layers")]
     [Arguments("42.WallType.Layers[1]", "7.Layers[1]")]

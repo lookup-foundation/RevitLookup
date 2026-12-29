@@ -254,8 +254,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
         try
         {
-            var steps = createSteps.Invoke(batch);
-            var request = isFirst ? _queue.RunFirstAsync(steps, cancellationToken) : _queue.RunAsync(steps, cancellationToken);
+            var request = isFirst ? _queue.RunFirstAsync(CreateSteps(), cancellationToken) : _queue.RunAsync(CreateSteps(), cancellationToken);
 
             return await request.ConfigureAwait(false);
         }
@@ -263,6 +262,15 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         {
             batch.Release();
             throw;
+        }
+
+        // The function can read the model before it returns the first step, so the Revit thread calls it
+        IEnumerable<TResult?> CreateSteps()
+        {
+            foreach (var step in createSteps.Invoke(batch))
+            {
+                yield return step;
+            }
         }
     }
 
