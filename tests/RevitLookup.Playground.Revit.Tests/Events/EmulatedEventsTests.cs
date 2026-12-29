@@ -20,7 +20,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Events;
-using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Model.Session;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Revit.Tests.Events;
@@ -65,7 +65,7 @@ internal sealed class EmulatedEventsTests
         var doors = connection.Addin.Revit.Session.Document!.GetElements("Doors").Take(24).ToArray();
 
         // Act
-        connection.Addin.Revit.Commit(() => new ModelTransaction { Name = "Renumber doors", ModifiedElements = doors, CalledFrom = "DoorTools.RenumberCommand.Execute" });
+        connection.Addin.Revit.Session.Commit(new ModelTransaction { Name = "Renumber doors", ModifiedElements = doors, CalledFrom = "DoorTools.RenumberCommand.Execute" });
         var recordedEvent = await events.ReadAsync(cancellationToken);
         var arguments = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [recordedEvent.ObjectId] }, cancellationToken);
         var members = await connection.ReadAsync(recordedEvent.ObjectId, cancellationToken, "GetModifiedElementIds", "GetTransactionNames");
@@ -78,7 +78,7 @@ internal sealed class EmulatedEventsTests
             await Assert.That(recordedEvent.CalledFrom).IsEqualTo("DoorTools.RenumberCommand.Execute");
             await Assert.That(arguments.Objects.Single().Description).IsEqualTo("Renumber doors: 24 modified");
             await Assert.That(((CollectionValue)members[0].Value!).ItemCount).IsEqualTo(24);
-            await Assert.That(members[1].Value!.Text).IsEqualTo("Renumber doors");
+            await Assert.That(((CollectionValue)members[1].Value!).FirstItems).IsEquivalentTo(["Renumber doors"]);
         }
     }
 
@@ -88,8 +88,11 @@ internal sealed class EmulatedEventsTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var revit = connection.Addin.Revit;
-        var wall = revit.Session.Document!.GetElements("Walls")[0];
-        var deletedCount = EmulatedEditing.Delete(revit, [wall]);
+        var document = revit.Session.Document!;
+        var wall = document.GetElements("Walls")[0];
+        var elementCount = document.Elements.Count();
+        ModelCommands.Delete(revit, [wall]);
+        var deletedCount = elementCount - document.Elements.Count();
         var events = await SubscribeAsync(connection, [DocumentChanged], cancellationToken);
 
         // Act
@@ -174,7 +177,7 @@ internal sealed class EmulatedEventsTests
         var events = await SubscribeAsync(connection, [DocumentChanged, DocumentSaving, DocumentSaved, Idling], cancellationToken);
 
         // Act
-        DoorRenumbering.Run(connection.Addin.Revit);
+        ModelCommands.RenumberDoors(connection.Addin.Revit);
         connection.Addin.Events.SaveDocument(isCanceled: false);
         connection.Addin.Events.Raise(new EmulatedEvent(Idling));
         var recordedEvents = await events.ReadAllAsync(cancellationToken).Take(4).ToArrayAsync(cancellationToken);

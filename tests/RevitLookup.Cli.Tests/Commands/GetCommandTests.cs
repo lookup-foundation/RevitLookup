@@ -119,7 +119,7 @@ internal sealed class GetCommandTests
         await table.OpenRevitAsync(processId: 100, cancellationToken);
 
         // Act
-        var result = await table.RunAsync(["get", "875267.Geometry[0]", "--json", "[0].Volume"], cancellationToken);
+        var result = await table.RunAsync(["get", "875267.Geometry", "--json", "[0].Volume"], cancellationToken);
 
         // Assert
         await Assert.That(result.Output).Contains("\"$itemCount\": 1, \"[0].Volume\": ");
@@ -207,14 +207,14 @@ internal sealed class GetCommandTests
         // Arrange
         using var table = new TestTable();
         var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        var inserts = (SampleCollection)revit.Walls.Single(static wall => wall.Id == 875267).FindValue("FindInserts")!.Value.Value!;
+        var wall = revit.Walls.Single(static wall => wall.Id == 875267);
 
         // Act
         var result = await table.RunAsync(["get", "875267.FindInserts"], cancellationToken);
         var resultWithParentheses = await table.RunAsync(["get", "875267.FindInserts()"], cancellationToken);
 
         // Assert
-        await Assert.That(result.Output).IsEqualTo(string.Concat(inserts.GetItems().Select(static insert => $"{insert.Text}{Environment.NewLine}")));
+        await Assert.That(result.Output).IsEqualTo(string.Concat(wall.Document.GetOpenings(wall).Select(static opening => $"{opening.Name}, ID{opening.Id}{Environment.NewLine}")));
         await Assert.That(resultWithParentheses).IsEqualTo(result);
     }
 

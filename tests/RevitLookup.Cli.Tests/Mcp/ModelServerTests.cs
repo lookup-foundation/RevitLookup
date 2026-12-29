@@ -366,7 +366,7 @@ internal sealed class ModelServerTests
     [Arguments("get", """{ "paths": "875267" }""", "The argument 'paths' requires a list of texts.")]
     [Arguments("get", """{ "paths": ["1"] }""", "'1' is not found. List the elements with 'find' and the members of an element with 'get'.")]
     [Arguments("get", """{ "paths": ["875267"], "fields": ["Colour"] }""", "The field 'Colour' is unknown. Call 'get' without 'fields' to see the fields.")]
-    [Arguments("get", """{ "paths": ["875267.Width"], "fields": ["Name"] }""", "'875267.Width' is a value without members. Remove 'fields' to read it.")]
+    [Arguments("get", """{ "paths": ["875267.CurtainGrid"], "fields": ["Name"] }""", "'875267.CurtainGrid' is a value without members. Remove 'fields' to read it.")]
     [Arguments("get", """{ "paths": ["875267.Flip"] }""", "'875267.Flip' can change the model. Select a member that only reads it.")]
     [Arguments("find", """{ "limit": 0 }""", "The argument 'limit' requires a whole number from 1.")]
     [Arguments("find", """{ "where": ["Length"] }""", "The condition 'Length' requires a parameter, a sign (= != > >= < <=), and a value, for example \"Length > 5000\".")]

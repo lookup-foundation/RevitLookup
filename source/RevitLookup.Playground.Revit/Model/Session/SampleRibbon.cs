@@ -12,25 +12,18 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.ObjectModel;
+using Autodesk.Windows;
 using Bogus;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Model.Session;
 
 /// <summary>
-///     Creates the tabs, the panels, and the buttons of the ribbon in Revit.
+///     Creates the ribbon of the emulated Revit.
 /// </summary>
 internal static class SampleRibbon
 {
-    /// <summary>
-    ///     The <see href="https://help.autodesk.com/cloudhelp/2024/ENU/Revit-API/files/Revit_API_Developers_Guide/Introduction/Add_In_Integration/Revit_API_Revit_API_Developers_Guide_Introduction_Add_In_Integration_Ribbon_Panels_and_Controls_html.html">sizes of the images</see> on the buttons in pixels.
-    /// </summary>
-    private const int LargeImageSize = 32;
-
-    private const int ImageSize = 16;
-
     private const int LargeButtonCount = 3;
-    private const string ImageType = "System.Windows.Media.Imaging.BitmapImage";
 
     private static readonly TabContent[] Content =
     [
@@ -50,180 +43,64 @@ internal static class SampleRibbon
     ///     Creates the tabs with their panels and buttons.
     /// </summary>
     /// <returns>The tabs.</returns>
-    public static IReadOnlyList<SampleObject> Create()
+    public static ReadOnlyCollection<RibbonTab> CreateTabs()
     {
-        return Content.Select(CreateTab).ToArray();
+        return [.. Content.Select(static tab => new RibbonTab(tab.Title, [.. tab.Panels.Select(static panel => new RibbonPanel(new RibbonPanelSource(panel.Title, CreateItems(panel.Buttons))))]))];
     }
 
     /// <summary>
-    ///     Selects a component of the ribbon with its descendants.
+    ///     Creates the identifier of a component.
     /// </summary>
-    /// <param name="component">The tab, the panel, or the button.</param>
-    /// <returns>The component and its descendants.</returns>
-    public static IEnumerable<SampleObject> GetComponents(SampleObject component)
+    /// <param name="title">The title of the component.</param>
+    /// <returns>The identifier.</returns>
+    public static string CreateIdentifier(string title)
     {
-        return GetChildren(component).SelectMany(GetComponents).Prepend(component);
+        return $"ID_{title.ToUpperInvariant().Replace(' ', '_')}";
     }
 
     /// <summary>
-    ///     Selects the panels of a tab or the buttons of a panel.
+    ///     Creates the letters that select a component after the key Alt.
     /// </summary>
-    /// <param name="component">The tab, the panel, or the button.</param>
-    /// <returns>The children, or an empty list for a button.</returns>
-    public static IReadOnlyList<SampleObject> GetChildren(SampleObject component)
-    {
-        return component is RibbonContainer container ? container.Children : [];
-    }
-
-    /// <summary>
-    ///     Finds the value of a member of the control that contains the tabs.
-    /// </summary>
-    /// <param name="memberName">The name of the member.</param>
-    /// <returns>The value, or <see langword="null" /> if no rule describes the member.</returns>
-    public static SampleValue? FindControlValue(string memberName)
-    {
-        return memberName switch
-        {
-            "IsMainRibbon" or "IsItemTextVisible" or "HasPanelsInActiveTab" or "IsTabSwitchingEnabled" or "ShowPanelTitleInHorizontalRibbon" => true,
-            "IsEmpty" or "IsDragging" or "IsTruncated" or "IsPopupPanelBarActive" or "IsPanelUpdateSuspended" => false,
-            "CurrentActiveTabIndex" => 0,
-            "Dock" => Enumeration("Top"),
-            "ApplicationMenuButtonText" => "File",
-            _ => default(SampleValue?)
-        };
-    }
-
-    private static RibbonContainer CreateTab(TabContent tab, int tabIndex)
-    {
-        var key = $"Ribbon[\"{tab.Title}\"]";
-        RibbonContainer? container = null;
-        var panels = tab.Panels.Select(panel => CreatePanel(panel, key, () => container!)).ToArray();
-
-        return container = new RibbonContainer("Autodesk.Windows.RibbonTab", tab.Title, panels)
-        {
-            Key = key,
-            Values = memberName => memberName switch
-            {
-                "Title" or "Name" or "AutomationName" or "Id" => tab.Title,
-                "IsActive" => tabIndex == 0,
-                "IsVisible" or "IsEnabled" or "IsPanelEnabled" => true,
-                "Panels" or "DockedPanels" => Collection(panels),
-                "KeyTip" => CreateKeyTip(tab.Title),
-                "IsContextualTab" => tab.Title == "Modify",
-                "Highlight" => Enumeration("None"),
-                "IsInitialized" => true,
-                "IsAnonymous" or "IsMergedContextualTab" or "IsHighlightedForDrop" or "IsVisited" => false,
-                _ => null
-            }
-        };
-    }
-
-    private static RibbonContainer CreatePanel(PanelContent panel, string tabKey, Func<SampleObject> getTab)
-    {
-        var key = $"{tabKey}[\"{panel.Title}\"]";
-        var buttons = panel.Buttons.Select((title, index) => CreateButton(title, index, key)).ToArray();
-
-        return new RibbonContainer("Autodesk.Windows.RibbonPanel", panel.Title, buttons)
-        {
-            Key = key,
-            Values = memberName => memberName switch
-            {
-                "Source" => new SampleObject("Autodesk.Windows.RibbonPanelSource", panel.Title) { Values = GetSourceValue },
-                "IsVisible" or "IsEnabled" => true,
-                "AutomationName" => panel.Title,
-                "Id" => key,
-                "Tab" => getTab(),
-                "AnimationMode" => Enumeration("None"),
-                "IsAnonymous" or "IsCollapsed" or "IsContextualPanel" or "IsDropIndicator" or "IsFloating" or "IsMergedContextualPanel" or "IsPinned" => false,
-                _ => null
-            }
-        };
-
-        SampleValue? GetSourceValue(string memberName)
-        {
-            return memberName switch
-            {
-                "Title" or "Name" or "AutomationName" => panel.Title,
-                "Items" or "AllItems" or "MainPanelItems" => Collection(buttons),
-                "Id" => key,
-                "KeyTip" => CreateKeyTip(panel.Title),
-                "IsSlideOutPanelVisible" or "HasSlideOutPanelRows" or "HasHwndOrWinFormItem" => false,
-                _ => null
-            };
-        }
-    }
-
-    private static SampleObject CreateButton(string title, int index, string panelKey)
-    {
-        var isLarge = index < LargeButtonCount;
-        var identifier = $"ID_{title.ToUpperInvariant().Replace(' ', '_')}";
-
-        return new SampleObject("Autodesk.Windows.RibbonButton", title)
-        {
-            Key = $"{panelKey}[\"{title}\"]",
-            Values = memberName => memberName switch
-            {
-                "Text" or "AutomationName" or "Name" => title,
-                "Id" => identifier,
-                "KeyTip" => CreateKeyTip(title),
-                "Size" => Enumeration(isLarge ? "Large" : "Standard"),
-                "Orientation" => Enumeration(isLarge ? "Vertical" : "Horizontal"),
-                "Image" => Image(ImageType, 16, 16),
-                "LargeImage" => Image(ImageType, 32, 32),
-                "ShowText" => isLarge,
-                "ShowImage" or "IsVisible" or "IsEnabled" or "IsToolTipEnabled" or "IsInitialized" => true,
-                "IsActive" or "IsCheckable" or "IsChecked" or "IsSelectedForEditing" => false,
-                "GroupLocation" => Enumeration("Single"),
-                "Highlight" => Enumeration("None"),
-                "Width" or "Height" or "MinWidth" or "MinHeight" or "MaxHeight" => isLarge ? LargeImageSize : ImageSize,
-                "IsSelected" or "IsUsingDefaultToolTip" => false,
-                "ToolTip" => CreateToolTip(title, identifier),
-                _ => null
-            }
-        };
-    }
-
-    private static SampleObject CreateToolTip(string title, string command)
-    {
-        return new SampleObject("Autodesk.Windows.RibbonToolTip", title)
-        {
-            Values = memberName => memberName switch
-            {
-                "Title" => title,
-                "Content" or "ResolvedContent" => $"Starts the command {title}.",
-                "Command" => command,
-                "Shortcut" => CreateShortcut(title),
-                "IsHelpEnabled" => true,
-                "IsProgressive" => false,
-                _ => default(SampleValue?)
-            }
-        };
-    }
-
-    /// <summary>
-    ///     Creates the letters that select a component of the ribbon after the ALT key.
-    /// </summary>
-    private static string CreateKeyTip(string title)
+    /// <param name="title">The title of the component.</param>
+    /// <returns>The letters.</returns>
+    public static string CreateKeyTip(string title)
     {
         return string.Concat(title.Where(char.IsAsciiLetter).Take(2)).ToUpperInvariant();
     }
 
     /// <summary>
-    ///     Creates the keyboard shortcut of a command. Revit assigns none to most commands.
+    ///     Finds the keys of a button.
     /// </summary>
-    private static SampleValue CreateShortcut(string title)
+    /// <param name="title">The title of the button.</param>
+    /// <returns>The keys, or <see langword="null" /> if the button has none.</returns>
+    public static string? FindShortcut(string title)
     {
         var random = SampleRandom.Create($"Ribbon/{title}/Shortcut");
 
-        return Text(CreateKeyTip(title).OrNull(random.Faker, 0.6f));
+        return CreateKeyTip(title).OrNull(random.Faker, 0.6f);
+    }
+
+    /// <summary>
+    ///     Selects the parts of a panel that ignore the width of the window.
+    /// </summary>
+    /// <param name="title">The title of the panel.</param>
+    /// <returns>The parts. Most of the panels have none.</returns>
+    public static RibbonResizeStyles GetResizeStyle(string title)
+    {
+        var random = SampleRandom.Create($"Ribbon/{title}/ResizeStyle");
+
+        return random.Enum<RibbonResizeStyles>().OrDefault(random.Faker, 0.6f);
+    }
+
+    private static RibbonItem[] CreateItems(IReadOnlyList<string> buttons)
+    {
+        var largeButtons = buttons.Take(LargeButtonCount).Select(static title => new RibbonButton(title, isLarge: true));
+        var smallButtons = buttons.Skip(LargeButtonCount).Select(static RibbonItem (title) => new RibbonButton(title, isLarge: false)).ToArray();
+
+        return smallButtons.Length == 0 ? [.. largeButtons] : [.. largeButtons, new RibbonSeparator(), new RibbonRowPanel(smallButtons)];
     }
 
     private sealed record TabContent(string Title, IReadOnlyList<PanelContent> Panels);
 
     private sealed record PanelContent(string Title, IReadOnlyList<string> Buttons);
-
-    private sealed class RibbonContainer(string type, string name, IReadOnlyList<SampleObject> children) : SampleObject(type, name)
-    {
-        public IReadOnlyList<SampleObject> Children => children;
-    }
 }

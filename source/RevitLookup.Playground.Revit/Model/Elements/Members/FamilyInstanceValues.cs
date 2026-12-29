@@ -12,10 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Bogus;
-using RevitLookup.Playground.Revit.Model.Building;
+using Autodesk.Revit.DB.Structure;
 using RevitLookup.Playground.Revit.Model.Geometry;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Model.Elements.Members;
 
@@ -31,97 +29,106 @@ internal static class FamilyInstanceValues
     private const double CalculationDistance = 0.56;
 
     /// <summary>
-    ///     Finds the value of a member.
+    ///     Selects the method that places the instances of a type.
     /// </summary>
-    /// <param name="instance">The instance.</param>
-    /// <param name="memberName">The name of the member.</param>
-    /// <returns>The value, or <see langword="null" /> if no rule describes the member.</returns>
-    public static SampleValue? Find(SampleFamilyInstance instance, string memberName)
+    /// <param name="symbol">The type.</param>
+    /// <returns>The method.</returns>
+    public static FamilyPlacementType GetPlacementType(SampleElement symbol)
     {
-        var category = instance.Category.Name;
-        var isStructural = category.StartsWith("Structural", StringComparison.Ordinal);
-
-        return memberName switch
+        return symbol.Category.Name switch
         {
-            "Mirrored" => IsMirrored(instance),
-            "GetTransform" or "GetTotalTransform" or "Transform" => SampleGeometry.CreateTransform(GetOrigin(instance), GetHandOrientation(instance), GetFacingOrientation(instance)),
-            "HandOrientation" => SampleGeometry.CreateDirection(GetHandOrientation(instance)),
-            "FacingOrientation" => SampleGeometry.CreateDirection(GetFacingOrientation(instance)),
-            "Room" when category == "Doors" => Object(FindRoom(instance, CalculationDistance)),
-            "Room" => Object(isStructural ? null : FindRoom(instance, 0)),
-            "ToRoom" => Object(category == "Doors" ? FindRoom(instance, CalculationDistance) : null),
-            "FromRoom" => Object(category == "Doors" ? FindRoom(instance, -CalculationDistance) : null),
-            // The model contains no spaces, and its families contain no shared families
-            "Space" or "SuperComponent" or "ExtensionUtility" => NullObject,
-            "GetSubComponentIds" or "GetFamilyPointPlacementReferences" => EmptyCollection,
-            "HasSpatialElementCalculationPoint" => HasCalculationPoint(instance),
-            "GetSpatialElementCalculationPoint" => HasCalculationPoint(instance) ? SampleGeometry.CreatePoint(GetOrigin(instance)) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The family instance has no spatial element calculation point."),
-            "HasSpatialElementFromToCalculationPoints" => category == "Doors",
-            "GetSpatialElementFromToCalculationPoints" => category == "Doors" ? Collection([CreateCalculationPoint("From", instance, -CalculationDistance), CreateCalculationPoint("To", instance, CalculationDistance)]) : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The family instance has no spatial element from/to calculation points."),
-            "CanFlipWorkPlane" => IsWorkPlaneBased(category),
-            "IsWorkPlaneFlipped" => IsWorkPlaneBased(category) && instance.CreateRandom(memberName).Bool(0.08f),
-            "CanRotate" => !instance.IsOpening && !instance.IsPanel,
-            "CanSplit" => isStructural,
-            "IsSlantedColumn" or "Invisible" or "IsAdaptiveComponentInstance" or "IsMassFamilyInstance" => false,
-            "HostFace" => NullObject,
-            "HasModifiedGeometry" => isStructural && instance.CreateRandom(memberName).Bool(0.3f),
-            "CanFlipFramingEnds" => category == "Structural Framing",
-            "GetCopingIds" => category == "Structural Framing" ? Collection(FindCopings(instance)) : EmptyCollection,
-            "HasSweptProfile" => isStructural,
-            "GetSweptProfile" => isStructural ? new SampleObject("Autodesk.Revit.DB.SweptProfile", "SweptProfile") : new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The family instance has no swept profile."),
-            "StructuralUsage" when category == "Structural Framing" => Enumeration(instance.CreateRandom(memberName).WeightedRandom(["Girder", "Joist", "Purlin", "Other"], [0.5f, 0.35f, 0.1f, 0.05f])),
-            "StructuralMaterialType" => Enumeration(GetStructuralMaterialType(instance)),
-            "StructuralMaterialId" => ElementId(isStructural ? instance.Document.FindMaterial(MaterialSelection.GetStructuralMaterial(instance.Name)) : null),
-            "MEPModel" => category is "Lighting Fixtures" or "Electrical Fixtures" or "Plumbing Fixtures" ? new SampleObject("Autodesk.Revit.DB.MEPModel", "MEPModel") : NullObject,
-            "PanelType" => Object(instance.ElementType),
-            "Lockable" => true,
-            "FindHostPanel" => InvalidElementId,
-            _ => default(SampleValue?)
+            "Doors" or "Windows" => FamilyPlacementType.OneLevelBasedHosted,
+            "Structural Framing" => FamilyPlacementType.CurveDrivenStructural,
+            "Structural Columns" => FamilyPlacementType.TwoLevelsBased,
+            "Lighting Fixtures" or "Electrical Fixtures" => FamilyPlacementType.WorkPlaneBased,
+            _ => FamilyPlacementType.OneLevelBased
         };
     }
 
     /// <summary>
-    ///     Returns the class of the structural material.
+    ///     Selects the structural material of a family.
     /// </summary>
-    /// <param name="element">The instance or its type.</param>
-    /// <returns>The name of the value in the Revit API.</returns>
-    public static string GetStructuralMaterialType(SampleElement element)
+    /// <param name="element">The instance or the type.</param>
+    /// <returns>The kind of the material.</returns>
+    public static StructuralMaterialType GetStructuralMaterialType(SampleElement element)
     {
-        return !element.Category.Name.StartsWith("Structural", StringComparison.Ordinal) ? "Undefined"
-            : element.Name.StartsWith("Concrete", StringComparison.Ordinal) ? "Concrete"
-            : "Steel";
+        return !element.Category.Name.StartsWith("Structural", StringComparison.Ordinal) ? StructuralMaterialType.Undefined
+            : element.Name.StartsWith("Concrete", StringComparison.Ordinal) ? StructuralMaterialType.Concrete
+            : StructuralMaterialType.Steel;
     }
 
     /// <summary>
-    ///     Determines whether a family has a point that selects the room. The author of a family adds it, and each instance of the family has it.
+    ///     Determines whether the family contains the point that selects the room.
     /// </summary>
-    /// <param name="element">The instance or its type.</param>
-    /// <returns><see langword="true" /> if the family has the point; otherwise, <see langword="false" />.</returns>
+    /// <param name="element">The instance.</param>
+    /// <returns><see langword="true" /> if the family contains the point; otherwise, <see langword="false" />.</returns>
     public static bool HasCalculationPoint(SampleElement element)
     {
         return element.Category.Name is not ("Doors" or "Windows" or "Curtain Panels") && SampleRandom.Create($"{element.Category.Name}/{FamilyNames.Get(element.Category, element.Name)}/CalculationPoint").Bool(0.4f);
     }
 
     /// <summary>
-    ///     An instance is mirrored if a person exchanged only one pair of its sides.
+    ///     Determines whether an instance is a reflection of its family.
     /// </summary>
-    private static bool IsMirrored(SampleFamilyInstance instance)
+    /// <param name="instance">The instance.</param>
+    /// <returns><see langword="true" /> for a reflection; otherwise, <see langword="false" />.</returns>
+    public static bool IsMirrored(SampleFamilyInstance instance)
     {
         return instance.IsOpening
-            ? instance.FindValue("HandFlipped") is true != instance.FindValue("FacingFlipped") is true
+            ? instance.IsHandFlipped != instance.IsFacingFlipped
             : instance.Category.Name is "Casework" or "Furniture" or "Plumbing Fixtures" && instance.CreateRandom("Mirrored").Bool(0.1f);
     }
 
-    private static SpacePoint GetHandOrientation(SampleFamilyInstance instance)
+    /// <summary>
+    ///     Calculates the direction of the handle.
+    /// </summary>
+    /// <param name="instance">The instance.</param>
+    /// <returns>The direction.</returns>
+    public static SpacePoint GetHandOrientation(SampleFamilyInstance instance)
     {
-        var isReversed = instance.IsOpening ? instance.FindValue("HandFlipped") is true : IsMirrored(instance);
+        var isReversed = instance.IsOpening ? instance.IsHandFlipped : IsMirrored(instance);
 
-        return GetDirection(instance.Geometry!.Angle) * (isReversed ? -1 : 1);
+        return GetDirection(instance.Angle) * (isReversed ? -1 : 1);
     }
 
-    private static SpacePoint GetFacingOrientation(SampleFamilyInstance instance)
+    /// <summary>
+    ///     Calculates the direction of the front side.
+    /// </summary>
+    /// <param name="instance">The instance.</param>
+    /// <returns>The direction.</returns>
+    public static SpacePoint GetFacingOrientation(SampleFamilyInstance instance)
     {
-        return GetDirection(instance.Geometry!.Angle + PlanMotion.QuarterTurn) * (instance.FindValue("FacingFlipped") is true ? -1 : 1);
+        return GetDirection(instance.Angle + PlanMotion.QuarterTurn) * (instance.IsFacingFlipped ? -1 : 1);
+    }
+
+    /// <summary>
+    ///     Creates the place of an instance.
+    /// </summary>
+    /// <param name="instance">The instance.</param>
+    /// <returns>The transformation from the coordinates of the family.</returns>
+    public static Transform CreateTransform(SampleFamilyInstance instance)
+    {
+        return new Transform(SampleGeometry.CreatePoint(GetOrigin(instance)), SampleGeometry.CreateDirection(GetHandOrientation(instance)), SampleGeometry.CreateDirection(GetFacingOrientation(instance)));
+    }
+
+    /// <summary>
+    ///     Finds a room of an instance.
+    /// </summary>
+    /// <param name="instance">The instance.</param>
+    /// <param name="side">The side of a door, or the center for the room that contains the instance.</param>
+    /// <returns>The room, or <see langword="null" /> if the place is in none. Only a door connects two rooms.</returns>
+    public static SampleRoom? FindRoom(SampleFamilyInstance instance, Side side)
+    {
+        var isDoor = instance.Category.Name == "Doors";
+        if (instance.IsStructural || !isDoor && side is not Side.Center)
+        {
+            return null;
+        }
+
+        var distance = isDoor ? side is Side.From ? -CalculationDistance : CalculationDistance : 0;
+        var point = GetOrigin(instance) + GetFacingOrientation(instance) * distance;
+
+        return instance.Document.FindRoom(instance.Level!, new PlanPoint(point.X, point.Y));
     }
 
     private static SpacePoint GetDirection(double angle)
@@ -135,32 +142,25 @@ internal static class FamilyInstanceValues
     {
         return instance.Geometry!.Position ?? instance.Geometry.Axis!.Start;
     }
+}
 
-    private static SampleRoom? FindRoom(SampleFamilyInstance instance, double distance)
-    {
-        var point = GetOrigin(instance) + GetFacingOrientation(instance) * distance;
-
-        return instance.Document.FindRoom(instance.Level!, new PlanPoint(point.X, point.Y));
-    }
-
-    private static SampleObject CreateCalculationPoint(string name, SampleFamilyInstance instance, double distance)
-    {
-        return SampleGeometry.CreatePointObject(name, SampleGeometry.CreatePoint(GetOrigin(instance) + GetFacingOrientation(instance) * distance));
-    }
-
-    private static bool IsWorkPlaneBased(string category)
-    {
-        return category is "Lighting Fixtures" or "Electrical Fixtures";
-    }
+/// <summary>
+///     Determines the side of a door.
+/// </summary>
+internal enum Side
+{
+    /// <summary>
+    ///     The place of the instance.
+    /// </summary>
+    Center,
 
     /// <summary>
-    ///     Finds the next beam of the level, which cuts the end of the beam.
+    ///     The back side.
     /// </summary>
-    private static IReadOnlyList<SampleElement> FindCopings(SampleFamilyInstance beam)
-    {
-        var random = beam.CreateRandom("GetCopingIds");
-        var other = beam.Document.GetElements(beam.Category.Name).FirstOrDefault(element => element.Index > beam.Index && element.Level == beam.Level);
+    From,
 
-        return other is not null && GetStructuralMaterialType(beam) == "Steel" && random.Bool(0.2f) ? [other] : [];
-    }
+    /// <summary>
+    ///     The front side.
+    /// </summary>
+    To
 }

@@ -84,7 +84,7 @@ internal sealed class ExplorerMenuTests
         var text = await window.CopyAsync(() => window.ClickMenu("IDs"), cancellationToken);
 
         // Assert
-        await Assert.That(text.Split(Environment.NewLine)).IsEquivalentTo(new[] { rows[0], rows[2], rows[4] }.Select(row => desktop.FindElement(row).Key), CollectionOrdering.Matching);
+        await Assert.That(text.Split(Environment.NewLine)).IsEquivalentTo(new[] { rows[0], rows[2], rows[4] }.Select(row => $"{desktop.FindElement(row).Id}"), CollectionOrdering.Matching);
     }
 
     [Test]

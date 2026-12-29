@@ -84,6 +84,12 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                 </ui:SettingsCard>
+                <ui:SettingsCard Header="Slow members" Description="The geometry and ten other members take the same time as in Revit.">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Symbol="Timer" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ToggleSwitch AutomationProperties.Name="Slow members" IsChecked="{Binding HasSlowMembers}" />
+                </ui:SettingsCard>
                 <ui:SettingsCard Header="Geometry delay" Description="Delays the reading of element geometry.">
                     <ui:SettingsCard.HeaderIcon>
                         <ui:SymbolIcon Symbol="Cube" />

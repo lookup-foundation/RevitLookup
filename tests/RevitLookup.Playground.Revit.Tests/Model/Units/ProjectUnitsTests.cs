@@ -12,7 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Units;
 
 namespace RevitLookup.Playground.Revit.Tests.Model.Units;
@@ -36,7 +38,7 @@ internal sealed class ProjectUnitsTests
     public async Task Convert_Quantity_HasUnitsOfProject(ProjectUnits units, SampleQuantity quantity, QuantityValue expectedValue)
     {
         // Act
-        var value = units.Convert(quantity);
+        var value = new QuantityConverter(new Autodesk.Revit.DB.Units(units)).Convert(quantity.InternalValue, ProjectUnits.GetSpec(quantity.Kind));
 
         // Assert
         using (Assert.Multiple())
@@ -59,7 +61,7 @@ internal sealed class ProjectUnitsTests
     public async Task Convert_LengthInImperialUnits_HasShortestFraction(double feet, string expectedText)
     {
         // Act
-        var value = ProjectUnits.Imperial.Convert(new SampleQuantity(feet, QuantityKind.Length));
+        var value = new QuantityConverter(new Autodesk.Revit.DB.Units(ProjectUnits.Imperial)).Convert(feet, SpecTypeId.Length);
 
         // Assert
         await Assert.That(value.Text).IsEqualTo(expectedText);
@@ -72,13 +74,13 @@ internal sealed class ProjectUnitsTests
     public async Task TryParse_MetricLength_ReturnsFeet(string text, double expectedMillimeters)
     {
         // Act
-        var isParsed = ProjectUnits.Metric.TryParse(text, QuantityKind.Length, out var quantity);
+        var isParsed = ProjectUnits.Metric.TryParse(text, SpecTypeId.Length, out var length);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(isParsed).IsTrue();
-            await Assert.That(quantity!.Value.InternalValue).IsEqualTo(expectedMillimeters / 304.8).Within(1e-12);
+            await Assert.That(length).IsEqualTo(expectedMillimeters / 304.8).Within(1e-12);
         }
     }
 
@@ -92,13 +94,13 @@ internal sealed class ProjectUnitsTests
     public async Task TryParse_ImperialLength_ReturnsFeet(string text, double expectedFeet)
     {
         // Act
-        var isParsed = ProjectUnits.Imperial.TryParse(text, QuantityKind.Length, out var quantity);
+        var isParsed = ProjectUnits.Imperial.TryParse(text, SpecTypeId.Length, out var length);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(isParsed).IsTrue();
-            await Assert.That(quantity!.Value.InternalValue).IsEqualTo(expectedFeet).Within(1e-12);
+            await Assert.That(length).IsEqualTo(expectedFeet).Within(1e-12);
         }
     }
 
@@ -110,10 +112,10 @@ internal sealed class ProjectUnitsTests
     public async Task TryParse_OtherTextInImperialUnits_ReturnsFalse(string text)
     {
         // Act
-        var isParsed = ProjectUnits.Imperial.TryParse(text, QuantityKind.Length, out var quantity);
+        var isParsed = ProjectUnits.Imperial.TryParse(text, SpecTypeId.Length, out var length);
 
         // Assert
-        await Assert.That((isParsed, quantity)).IsEqualTo((false, null));
+        await Assert.That((isParsed, length)).IsEqualTo((false, 0d));
     }
 
     [Test]
@@ -122,7 +124,7 @@ internal sealed class ProjectUnitsTests
     public async Task TryParse_UnitOfText_ReplacesUnitOfProject(string text, double expectedFeet)
     {
         // Act
-        var lengths = new[] { ProjectUnits.Metric, ProjectUnits.Imperial }.Select(units => units.TryParse(text, QuantityKind.Length, out var quantity) ? quantity.Value.InternalValue : double.NaN).ToArray();
+        var lengths = new[] { ProjectUnits.Metric, ProjectUnits.Imperial }.Select(units => units.TryParse(text, SpecTypeId.Length, out var length) ? length : double.NaN).ToArray();
 
         // Assert
         await Assert.That(lengths[0]).IsEqualTo(expectedFeet).Within(1e-12);

@@ -15,7 +15,6 @@
 using System.Globalization;
 using Bogus;
 using RevitLookup.Playground.Revit.Model.Constructions;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Model.Elements.Members;
 
@@ -34,58 +33,41 @@ internal static class MaterialValues
     /// <summary>
     ///     The classes of the materials without a thickness.
     /// </summary>
-    private static readonly string[] SurfaceClasses = ["Membrane", "Paint", "Textile"];
 
     /// <summary>
-    ///     Finds the value of a member.
+    ///     Finds the pattern of a material.
     /// </summary>
-    /// <param name="element">The element of the material.</param>
-    /// <param name="memberName">The name of the member.</param>
-    /// <returns>The value, or <see langword="null" /> if no rule describes the member.</returns>
-    public static SampleValue? Find(SampleElement element, string memberName)
-    {
-        var material = BuildingMaterials.All[element.Index];
-
-        return memberName switch
-        {
-            "MaterialClass" or "MaterialCategory" => material.Class,
-            "Transparency" => material.Transparency,
-            // Revit limits the shininess to 128 and the smoothness to 100
-            "Shininess" => material.IsGlossy ? element.CreateRandom(memberName).Int(96, 128) : element.CreateRandom(memberName).Int(0, 64),
-            "Smoothness" => material.IsGlossy ? element.CreateRandom(memberName).Int(70, 100) : element.CreateRandom(memberName).Int(0, 50),
-            "UseRenderAppearanceForShading" => element.CreateRandom(memberName).Bool(0.4f),
-            "AppearanceAssetId" => ElementId(ProjectElement.CreateAsset(element, "Appearance")),
-            "StructuralAssetId" => ElementId(StructuralClasses.Contains(material.Class) ? FindAsset(element, "Structural", 0.25f) : null),
-            "ThermalAssetId" => ElementId(SurfaceClasses.Contains(material.Class) ? null : FindAsset(element, "Thermal", 0.2f)),
-            "EmbodiedCarbonAssetId" => ElementId(FindAsset(element, "Embodied Carbon", 0.8f)),
-            "SurfaceForegroundPatternId" => ElementId(FindPattern(element, "SurfaceForeground", 0.4f)),
-            "SurfaceForegroundPatternColor" => FindPattern(element, "SurfaceForeground", 0.4f) is null ? NullColor : Color(Darken(material.Color)),
-            "SurfaceBackgroundPatternId" => ElementId(FindPattern(element, "SurfaceBackground", 0.9f)),
-            "SurfaceBackgroundPatternColor" => FindPattern(element, "SurfaceBackground", 0.9f) is null ? NullColor : Color(material.Color),
-            "CutForegroundPatternId" => ElementId(FindPattern(element, "CutForeground", 0.2f)),
-            "CutForegroundPatternColor" => FindPattern(element, "CutForeground", 0.2f) is null ? NullColor : Color(Darken(material.Color)),
-            "CutBackgroundPatternId" => ElementId(FindPattern(element, "CutBackground", 0.7f)),
-            "CutBackgroundPatternColor" => FindPattern(element, "CutBackground", 0.7f) is null ? NullColor : Color(material.Color),
-            _ => default(SampleValue?)
-        };
-    }
-
-    private static ProjectElement? FindAsset(SampleElement element, string kind, float nullWeight)
-    {
-        var random = element.CreateRandom($"{kind}AssetId");
-
-        return ProjectElement.CreateAsset(element, kind).OrNull(random.Faker, nullWeight);
-    }
-
-    /// <summary>
-    ///     Selects a fill pattern. A background has a solid fill.
-    /// </summary>
-    private static ProjectElement? FindPattern(SampleElement element, string place, float nullWeight)
+    /// <param name="element">The material.</param>
+    /// <param name="place">The place that shows the pattern, for example <c>CutForeground</c>.</param>
+    /// <returns>The pattern, or <see langword="null" /> if the material has none.</returns>
+    public static ProjectElement? FindPattern(SampleElement element, string place)
     {
         var random = element.CreateRandom($"{place}PatternId");
-        var name = place.EndsWith("Background", StringComparison.Ordinal) ? SolidPattern : GetPatternName(BuildingMaterials.All[element.Index].Class);
 
-        return ProjectElement.CreatePattern(element.Document, name).OrNull(random.Faker, nullWeight);
+        return ProjectElement.GetPattern(element.Document, GetPatternName(BuildingMaterials.All[element.Index].Class)).OrNull(random.Faker, place == "CutForeground" ? 0.2f : 0.4f);
+    }
+
+    /// <summary>
+    ///     Selects the color of a pattern.
+    /// </summary>
+    /// <param name="element">The material.</param>
+    /// <param name="place">The place that shows the pattern.</param>
+    /// <returns>A darker color of the material, or an invalid color if the material has no pattern.</returns>
+    public static Color GetPatternColor(SampleElement element, string place)
+    {
+        return FindPattern(element, place) is null ? Color.InvalidColorValue : new Color(Darken(BuildingMaterials.All[element.Index].Color));
+    }
+
+    /// <summary>
+    ///     Finds the structural properties of a material.
+    /// </summary>
+    /// <param name="element">The material.</param>
+    /// <returns>The properties, or <see langword="null" /> if the material has none.</returns>
+    public static ProjectElement? FindStructuralAsset(SampleElement element)
+    {
+        var random = element.CreateRandom("StructuralAssetId");
+
+        return StructuralClasses.Contains(BuildingMaterials.All[element.Index].Class) ? ProjectElement.GetAsset(element, "Structural").OrNull(random.Faker, 0.25f) : null;
     }
 
     private static string GetPatternName(string materialClass)

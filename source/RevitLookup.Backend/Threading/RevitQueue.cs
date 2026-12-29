@@ -99,6 +99,20 @@ internal sealed class RevitQueue : IDisposable
     }
 
     /// <summary>
+    ///     Gets the number of the requests without a result.
+    /// </summary>
+    public int RequestCount
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _requests.Count;
+            }
+        }
+    }
+
+    /// <summary>
     ///     Runs a request on the Revit thread.
     /// </summary>
     /// <typeparam name="TResult">The type of the result.</typeparam>

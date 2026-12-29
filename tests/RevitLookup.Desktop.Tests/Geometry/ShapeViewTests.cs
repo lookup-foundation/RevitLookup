@@ -182,7 +182,7 @@ internal sealed class ShapeViewTests
         var rows = window.FindVisible<ItemsControl>().Single(control => ReferenceEquals(control.ItemsSource, shapes)).GetRealizedContainers();
         var texts = rows.Select(static row => string.Join(" | ", row.FindVisible<TextBlock>().Select(static textBlock => textBlock.Text)));
 
-        await Assert.That(texts).IsEquivalentTo(["Single Flush 900 x 2100 | 350211", "PlanarFace | 875211.GetSideFaces()[0]"], CollectionOrdering.Matching);
+        await Assert.That(texts).IsEquivalentTo(["Single Flush 900 x 2100 | 350211", "PlanarFace | 875211.Geometry[0][0].Faces[0]"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -420,10 +420,8 @@ internal sealed class ShapeViewTests
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
-        await window.WaitAsync(() => window.Members.Any(static member => member.Name == "GetSideFaces()"), cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
-        window.GetMember("GetSideFaces()").Find();
-        window.Press(PhysicalKey.Enter);
+        await window.SearchAsync($"{desktop.Walls[0].Id}.Geometry[0][0].Faces", cancellationToken);
         await window.WaitAsync(() => window.RowList.Items.OfType<ItemRow>().Any(static row => row.Item is not null), cancellationToken);
 
         return window;

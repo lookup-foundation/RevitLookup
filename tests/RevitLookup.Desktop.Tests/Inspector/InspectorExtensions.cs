@@ -17,7 +17,6 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
@@ -178,8 +177,7 @@ internal static class InspectorExtensions
         /// <remarks>The window measures the time of a response with the same clock, therefore one step of the clock is one response of the emulated Revit.</remarks>
         public async Task WaitForNextObjectAsync(MainWindow window, FakeTimeProvider timeProvider, CancellationToken cancellationToken)
         {
-            var minStep = InspectorViewModel.ReplacementDelay / 30;
-            var step = desktop.Addin.Revit.Delay > minStep ? desktop.Addin.Revit.Delay : minStep;
+            var step = new[] { desktop.Addin.Revit.Delay, DirectRequests.Current?.Duration ?? TimeSpan.Zero, InspectorViewModel.ReplacementDelay / 30 }.Max();
             await window.WaitAsync(() =>
             {
                 timeProvider.Advance(step);

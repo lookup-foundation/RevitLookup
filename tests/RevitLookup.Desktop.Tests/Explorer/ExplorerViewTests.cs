@@ -28,8 +28,8 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -294,8 +294,8 @@ internal sealed class ExplorerViewTests
         explorer.SearchText = "Door";
         await previousSearch.WaitAsync(cancellationToken);
         var rowsAfterCancellation = window.FindRows().Select(row => row.Name).ToArray();
+        timeProvider.Advance(ExplorerViewModel.SearchDelay + desktop.Addin.Revit.Delay);
         desktop.Addin.Revit.Delay = TimeSpan.Zero;
-        timeProvider.Advance(ExplorerViewModel.SearchDelay);
         await explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
@@ -473,7 +473,7 @@ internal sealed class ExplorerViewTests
         var titles = window.FindVisible<InfoBar>().Select(infoBar => infoBar.Title).ToArray();
 
         // Act
-        timeProvider.Advance(RequestQueue.TimeLimit);
+        timeProvider.Advance(TimeSpan.FromSeconds(30));
         await window.WaitAsync(() => window.FindVisible<Skeleton>().Any(), cancellationToken);
         var isWaitingAfterTimeLimit = window.Explorer.IsWaiting;
         desktop.Addin.Revit.IsDialogOpen = false;
@@ -735,7 +735,7 @@ internal sealed class ExplorerViewTests
         var document = desktop.Addin.Revit.Session.Document!;
         var count = branch.Children.Length;
         var elements = branch.Children[1..3].Select(desktop.FindElement).ToArray();
-        desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = document.Delete([elements[0]]) });
+        ModelCommands.Delete(desktop.Addin.Revit, [elements[0]]);
 
         // Act
         window.Press(PhysicalKey.F5);

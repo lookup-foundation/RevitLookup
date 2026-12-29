@@ -30,8 +30,8 @@ using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Workspace;
@@ -428,7 +428,7 @@ internal sealed class WorkspaceViewTests
         var wall = GetWalls(desktop)[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, wall);
         await window.WaitForMembersAsync(cancellationToken);
-        desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = wall.Document.Delete([wall]) });
+        ModelCommands.Delete(desktop.Addin.Revit, [wall]);
 
         // Act
         FocusPart(window, SectionPart.Side);

@@ -13,12 +13,14 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Threading.Channels;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Events;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Descriptors.Documents;
 using RevitLookup.Playground.Revit.Events;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 
@@ -110,7 +112,8 @@ internal sealed class EventGeneratorTests
         var documentChanged = CreateEvent(EmulatedEvent.DocumentChanged);
 
         // Assert
-        await Assert.That(documentChanged.Description).StartsWith($"{GetText(documentChanged, "GetTransactionNames")}: ");
+        var arguments = new DocumentChangedEventArgs { m_proxy = new EventValues(documentChanged.Values) };
+        await Assert.That(new DocumentChangedEventArgsDescriptor(arguments).Description!).StartsWith($"{GetText(documentChanged, "GetTransactionNames")}: ");
     }
 
     [Test]
@@ -158,7 +161,7 @@ internal sealed class EventGeneratorTests
         var events = CreateEvents($"Autodesk.Revit.ApplicationServices.Application.{name}");
 
         // Assert
-        await Assert.That(events).All(randomEvent => randomEvent.Values(memberName) is SampleElement == GetText(randomEvent, "Status") is "Succeeded");
+        await Assert.That(events).All(randomEvent => randomEvent.Values(memberName) is ElementId == GetText(randomEvent, "Status") is "Succeeded");
     }
 
     [Test]
@@ -187,7 +190,7 @@ internal sealed class EventGeneratorTests
         using (Assert.Multiple())
         {
             await Assert.That(events).IsNotEmpty();
-            await Assert.That(events).All(progress => progress.Values("Position") is double value && (int)value == position);
+            await Assert.That(events).All(progress => progress.Values("Position") is int value && value == position);
         }
     }
 
@@ -232,7 +235,7 @@ internal sealed class EventGeneratorTests
 
         return Enumerable.Range(0, 100)
             .Select(_ => generator.Create(names)!)
-            .Select(randomEvent => $"{randomEvent.Name}, {randomEvent.CalledFrom}, {randomEvent.Description}, {GetText(randomEvent, "Status")}, {GetText(randomEvent, "Path")}")
+            .Select(randomEvent => $"{randomEvent.Name}, {randomEvent.CalledFrom}, {GetText(randomEvent, "GetTransactionNames")}, {GetText(randomEvent, "Status")}, {GetText(randomEvent, "Path")}")
             .ToArray();
     }
 
@@ -246,16 +249,15 @@ internal sealed class EventGeneratorTests
 
     private static int CountItems(EmulatedEvent randomEvent, string memberName)
     {
-        return randomEvent.Values(memberName) is SampleCollection collection ? collection.ItemCount : 0;
+        return randomEvent.Values(memberName) is IEnumerable<ElementId> items ? items.Count() : 0;
     }
 
     private static string GetText(EmulatedEvent randomEvent, string memberName)
     {
         return randomEvent.Values(memberName) switch
         {
-            string text => text,
-            InspectedValue value => value.Text,
-            _ => string.Empty
+            IEnumerable<string> texts => string.Join(", ", texts),
+            var value => $"{value}"
         };
     }
 }

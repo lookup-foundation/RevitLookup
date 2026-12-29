@@ -45,7 +45,7 @@ internal sealed class ComparisonFailureTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenSetAsync(desktop, ComparisonLayout.Table, cancellationToken);
-        EmulatedEditing.Delete(desktop.Addin.Revit, [desktop.Walls[1]]);
+        ModelCommands.Delete(desktop.Addin.Revit, [desktop.Walls[1]]);
 
         // Act
         window.Press(PhysicalKey.F5);
@@ -73,7 +73,7 @@ internal sealed class ComparisonFailureTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenSetAsync(desktop, layout, cancellationToken);
-        EmulatedEditing.Delete(desktop.Addin.Revit, [.. desktop.Walls.Take(ObjectCount)]);
+        ModelCommands.Delete(desktop.Addin.Revit, [.. desktop.Walls.Take(ObjectCount)]);
 
         // Act
         window.Press(PhysicalKey.F5);
@@ -96,7 +96,7 @@ internal sealed class ComparisonFailureTests
         var window = await OpenSetAsync(desktop, ComparisonLayout.List, cancellationToken);
         window.Resize(width: 1400, height: 500);
         await window.WaitAsync(() => FindScrollBars().Any(), cancellationToken);
-        EmulatedEditing.Delete(desktop.Addin.Revit, [.. desktop.Walls.Take(ObjectCount)]);
+        ModelCommands.Delete(desktop.Addin.Revit, [.. desktop.Walls.Take(ObjectCount)]);
 
         // Act
         window.Press(PhysicalKey.F5);
@@ -118,7 +118,7 @@ internal sealed class ComparisonFailureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.Addin.Revit.ShouldFailReading = true;
+        desktop.Addin.Revit.Session.ShouldFailReading = true;
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Inspector.Comparison.Layout = layout;
 
@@ -126,7 +126,7 @@ internal sealed class ComparisonFailureTests
         await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(ObjectCount)]);
         var message = await WaitForMessageAsync(window, cancellationToken);
         var (status, isReading) = (window.Comparison.Status, window.Comparison.IsReading);
-        desktop.Addin.Revit.ShouldFailReading = false;
+        desktop.Addin.Revit.Session.ShouldFailReading = false;
         window.Click(window.FindVisible<EmptyState>().Single().FindVisible<Button>().Single());
         await window.WaitForSetAsync(ObjectCount, cancellationToken);
 
@@ -148,7 +148,7 @@ internal sealed class ComparisonFailureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.Addin.Revit.UnreadableElements = [desktop.Walls[1]];
+        desktop.Addin.Revit.Session.UnreadableElements = [desktop.Walls[1]];
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken);
@@ -172,14 +172,14 @@ internal sealed class ComparisonFailureTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenSetAsync(desktop, ComparisonLayout.Table, cancellationToken);
         var names = window.Comparison.Objects.Select(static row => row.Name).ToArray();
-        desktop.Addin.Revit.UnreadableElements = [desktop.Walls[1]];
+        desktop.Addin.Revit.Session.UnreadableElements = [desktop.Walls[1]];
 
         // Act
         window.Press(PhysicalKey.F5);
         await window.WaitForSetAsync(ObjectCount - 1, cancellationToken);
         var namesWithException = window.Comparison.Objects.Select(static row => row.Name).ToArray();
         var exceptions = window.ObjectTable.FindVisible<DataGridRow>().OrderBy(static row => row.Index).Select(FindException).ToArray();
-        desktop.Addin.Revit.UnreadableElements = [];
+        desktop.Addin.Revit.Session.UnreadableElements = [];
         window.Press(PhysicalKey.F5);
         await window.WaitForSetAsync(ObjectCount, cancellationToken);
 
@@ -198,8 +198,8 @@ internal sealed class ComparisonFailureTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenSetAsync(desktop, ComparisonLayout.Table, cancellationToken);
-        EmulatedEditing.Delete(desktop.Addin.Revit, [desktop.Walls[0]]);
-        desktop.Addin.Revit.ShouldFailReading = true;
+        ModelCommands.Delete(desktop.Addin.Revit, [desktop.Walls[0]]);
+        desktop.Addin.Revit.Session.ShouldFailReading = true;
 
         // Act
         window.Press(PhysicalKey.F5);
@@ -215,7 +215,7 @@ internal sealed class ComparisonFailureTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var stackedWall = desktop.Walls.OfType<SampleWall>().First(static wall => wall.StackedMembers.Count > 1);
-        desktop.Addin.Revit.UnreadableElements = [stackedWall.StackedMembers[0]];
+        desktop.Addin.Revit.Session.UnreadableElements = [stackedWall.StackedMembers[0]];
         var window = await desktop.RequestWindowAsync(cancellationToken, stackedWall);
         window.Inspector.Comparison.Layout = ComparisonLayout.List;
         await window.WaitForMembersAsync(cancellationToken);

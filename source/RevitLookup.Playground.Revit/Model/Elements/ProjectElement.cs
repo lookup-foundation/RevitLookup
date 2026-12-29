@@ -12,25 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model.Elements.Members;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
+using Autodesk.Revit.DB.Mechanical;
+using Bogus;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
 /// <summary>
 ///     Represents an element that the tree doesn't show, for example a phase or a view template.
 /// </summary>
-/// <param name="document">The document that contains the element.</param>
-/// <param name="type">The full name of the class.</param>
-/// <param name="name">The name of the element.</param>
-/// <param name="id">The ID of the element.</param>
-internal sealed class ProjectElement(SampleDocument document, string type, string name, long id) : SampleObject(type, name)
+internal sealed class ProjectElement : SampleElement
 {
-    private const string ElementType = "Autodesk.Revit.DB.Element";
-
     /// <summary>
     ///     The first ID of each kind. No other element of the model has these numbers.
     /// </summary>
+    private const long InformationId = 1_901;
+
+    private const long SunSettingsId = 1_951;
     private const long FirstPhaseId = 2_001;
 
     private const long FirstDesignOptionId = 2_101;
@@ -43,8 +40,10 @@ internal sealed class ProjectElement(SampleDocument document, string type, strin
     private const long FirstAssemblyId = 2_801;
     private const long FirstFamilyId = 3_001;
     private const long FirstTextTypeId = 2_901;
+    private const long FirstSystemId = 2_951;
     private const long FirstAssetId = 100_000;
     private const long FirstGridLineId = 50_000_000;
+    private const long FirstViewportId = 60_000_000;
 
     /// <summary>
     ///     Gets the names of the phases in the order of the time.
@@ -61,12 +60,13 @@ internal sealed class ProjectElement(SampleDocument document, string type, strin
     private static readonly string[] AssetKinds = ["Appearance", "Structural", "Thermal", "Embodied Carbon"];
     private static readonly string[] TextTypes = ["Schedule Title 3.5 mm", "Schedule Header 2.5 mm", "Schedule Body 2 mm"];
     private static readonly string[] Assemblies = ["Entrance Canopy", "Stair Tower Frame", "Roof Truss T1"];
+    private static readonly string[] Systems = ["Supply Air 1", "Supply Air 2", "Supply Air 3", "Return Air 1", "Return Air 2", "Exhaust Air 1"];
+    private readonly Func<ProjectElement, Element>? _createObject;
 
-    /// <inheritdoc />
-    public override string Text => $"{Name}, ID{id}";
-
-    /// <inheritdoc />
-    public override string Identity => $"{document.Id}/{id}";
+    private ProjectElement(SampleDocument document, int index, long id, string name, Func<ProjectElement, Element>? createObject) : base(document, SampleCategory.Hidden, index, id, name)
+    {
+        _createObject = createObject;
+    }
 
     /// <summary>
     ///     Gets the number of the design options.
@@ -99,133 +99,192 @@ internal sealed class ProjectElement(SampleDocument document, string type, strin
     public static int AssemblyCount => Assemblies.Length;
 
     /// <summary>
-    ///     Creates a phase of the project.
+    ///     Gets the number of the duct systems.
+    /// </summary>
+    public static int SystemCount => Systems.Length;
+
+    /// <summary>
+    ///     Gets the first type of the family, or <see langword="null" /> if the element is not a family.
+    /// </summary>
+    public SampleElement? FamilyType { get; private init; }
+
+    /// <summary>
+    ///     Gets the place of the view on the sheet, or <see langword="null" /> if the element is not a viewport.
+    /// </summary>
+    public SheetPlace? Place { get; private init; }
+
+    /// <summary>
+    ///     Returns the description of the project.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>The description.</returns>
+    public static ProjectElement GetInformation(SampleDocument document)
+    {
+        return Get(document, InformationId, 0, "Project Information", static element => new ProjectInfo(element));
+    }
+
+    /// <summary>
+    ///     Returns the position of the sun in the plans.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>The position of the sun.</returns>
+    public static ProjectElement GetSunSettings(SampleDocument document)
+    {
+        return Get(document, SunSettingsId, 0, "<In-session, Lighting>", static element => new SunAndShadowSettings(element));
+    }
+
+    /// <summary>
+    ///     Returns a system of ducts.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="index">The position from zero to <see cref="SystemCount" />.</param>
+    /// <returns>The system.</returns>
+    public static ProjectElement GetSystem(SampleDocument document, int index)
+    {
+        return Get(document, FirstSystemId, index, Systems[index], static element => new MechanicalSystem(element));
+    }
+
+    /// <summary>
+    ///     Returns a view on a sheet.
+    /// </summary>
+    /// <param name="place">The place of the view.</param>
+    /// <param name="number">The position of the view in the sheet.</param>
+    /// <returns>The viewport.</returns>
+    public static ProjectElement GetViewport(SheetPlace place, int number)
+    {
+        var id = FirstViewportId + place.Sheet.Index * 100 + number;
+
+        return place.Sheet.Document.GetProjectElement(id, () => new ProjectElement(place.Sheet.Document, number, id, place.View.Name, static element => new Viewport(element)) { Place = place });
+    }
+
+    /// <summary>
+    ///     Returns a phase of the project.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="index">The position of the phase in <see cref="PhaseNames" />.</param>
     /// <returns>The phase.</returns>
-    public static ProjectElement CreatePhase(SampleDocument document, int index)
+    public static ProjectElement GetPhase(SampleDocument document, int index)
     {
-        return new ProjectElement(document, "Autodesk.Revit.DB.Phase", PhaseNames[index], FirstPhaseId + index);
+        return Get(document, FirstPhaseId, index, PhaseNames[index], static element => new Phase(element));
     }
 
     /// <summary>
-    ///     Creates a design option.
+    ///     Returns a design option.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="index">The position from zero to <see cref="DesignOptionCount" />.</param>
     /// <returns>The design option.</returns>
-    public static ProjectElement CreateDesignOption(SampleDocument document, int index)
+    public static ProjectElement GetDesignOption(SampleDocument document, int index)
     {
-        return new ProjectElement(document, ElementType, DesignOptions[index], FirstDesignOptionId + index);
+        return Get(document, FirstDesignOptionId, index, DesignOptions[index], static element => new DesignOption(element));
     }
 
     /// <summary>
-    ///     Creates a group of model elements.
+    ///     Returns a group of model elements.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="index">The position from zero to <see cref="GroupCount" />.</param>
     /// <returns>The group.</returns>
-    public static ProjectElement CreateGroup(SampleDocument document, int index)
+    public static ProjectElement GetGroup(SampleDocument document, int index)
     {
-        return new ProjectElement(document, ElementType, Groups[index], FirstGroupId + index);
+        return Get(document, FirstGroupId, index, Groups[index]);
     }
 
     /// <summary>
-    ///     Creates a revision of the sheets.
+    ///     Returns a revision of the sheets.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="index">The position from zero to <see cref="RevisionCount" />.</param>
     /// <returns>The revision.</returns>
-    public static ProjectElement CreateRevision(SampleDocument document, int index)
+    public static ProjectElement GetRevision(SampleDocument document, int index)
     {
-        return new ProjectElement(document, ElementType, $"Seq. {index + 1} - {Revisions[index]}", FirstRevisionId + index);
+        return Get(document, FirstRevisionId, index, $"Seq. {index + 1} - {Revisions[index]}");
     }
 
     /// <summary>
-    ///     Creates a view template.
+    ///     Returns a view template.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="index">The position from zero to <see cref="ViewTemplateCount" />.</param>
     /// <returns>The view template.</returns>
-    public static ProjectElement CreateViewTemplate(SampleDocument document, int index)
+    public static ProjectElement GetViewTemplate(SampleDocument document, int index)
     {
-        return new ProjectElement(document, ElementType, ViewTemplates[index], FirstViewTemplateId + index);
+        return Get(document, FirstViewTemplateId, index, ViewTemplates[index]);
     }
 
     /// <summary>
-    ///     Creates a text type of the schedules.
+    ///     Returns a text type of the schedules.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="index">The position: the title, the header, or the body.</param>
     /// <returns>The text type.</returns>
-    public static ProjectElement CreateTextType(SampleDocument document, int index)
+    public static ProjectElement GetTextType(SampleDocument document, int index)
     {
-        return new ProjectElement(document, ElementType, TextTypes[index], FirstTextTypeId + index);
+        return Get(document, FirstTextTypeId, index, TextTypes[index]);
     }
 
     /// <summary>
-    ///     Creates a filter of the views.
+    ///     Returns a filter of the views.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="index">The position from zero to <see cref="FilterCount" />.</param>
     /// <returns>The filter.</returns>
-    public static ProjectElement CreateFilter(SampleDocument document, int index)
+    public static ProjectElement GetFilter(SampleDocument document, int index)
     {
-        return new ProjectElement(document, ElementType, Filters[index], FirstFilterId + index);
+        return Get(document, FirstFilterId, index, Filters[index]);
     }
 
     /// <summary>
-    ///     Creates a fill pattern of the materials.
+    ///     Returns a fill pattern of the materials.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="name">The name of the pattern.</param>
     /// <returns>The fill pattern.</returns>
-    public static ProjectElement CreatePattern(SampleDocument document, string name)
+    public static ProjectElement GetPattern(SampleDocument document, string name)
     {
-        return new ProjectElement(document, ElementType, name, FirstPatternId + Patterns.IndexOf(name));
+        return Get(document, FirstPatternId, Patterns.IndexOf(name), name);
     }
 
     /// <summary>
-    ///     Creates an assembly of structural elements.
+    ///     Returns an assembly of structural elements.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="index">The position from zero to <see cref="AssemblyCount" />.</param>
     /// <returns>The assembly.</returns>
-    public static ProjectElement CreateAssembly(SampleDocument document, int index)
+    public static ProjectElement GetAssembly(SampleDocument document, int index)
     {
-        return new ProjectElement(document, ElementType, Assemblies[index], FirstAssemblyId + index);
+        return Get(document, FirstAssemblyId, index, Assemblies[index]);
     }
 
     /// <summary>
-    ///     Creates an asset of a material.
+    ///     Returns an asset of a material.
     /// </summary>
     /// <param name="material">The material.</param>
     /// <param name="kind">The use of the asset, for example <c>Thermal</c>.</param>
     /// <returns>The asset with the name of the material.</returns>
-    public static ProjectElement CreateAsset(SampleElement material, string kind)
+    public static ProjectElement GetAsset(SampleElement material, string kind)
     {
-        return new ProjectElement(material.Document, ElementType, $"{material.Name} ({kind})", FirstAssetId + material.Index * 10 + AssetKinds.IndexOf(kind));
+        return Get(material.Document, FirstAssetId, material.Index * 10 + AssetKinds.IndexOf(kind), $"{material.Name} ({kind})");
     }
 
     /// <summary>
-    ///     Creates a line between the panels of a curtain wall.
+    ///     Returns a line between the panels of a curtain wall.
     /// </summary>
     /// <param name="wall">The wall.</param>
     /// <param name="number">The number of the line in the wall.</param>
     /// <returns>The line.</returns>
-    public static ProjectElement CreateGridLine(SampleElement wall, int number)
+    public static ProjectElement GetGridLine(SampleElement wall, int number)
     {
-        return new ProjectElement(wall.Document, ElementType, "Curtain Wall Grid", FirstGridLineId + wall.Index * 1000L + number);
+        return Get(wall.Document, FirstGridLineId, wall.Index * 1000 + number, "Curtain Wall Grid");
     }
 
     /// <summary>
-    ///     Creates the title block of a sheet.
+    ///     Returns the title block of a sheet.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="heightMillimeters">The height of the sheet.</param>
     /// <returns>The title block for the format of ISO 216.</returns>
-    public static ProjectElement CreateTitleBlock(SampleDocument document, double heightMillimeters)
+    public static ProjectElement GetTitleBlock(SampleDocument document, double heightMillimeters)
     {
         var index = heightMillimeters switch
         {
@@ -235,87 +294,49 @@ internal sealed class ProjectElement(SampleDocument document, string type, strin
             _ => 3
         };
 
-        return new ProjectElement(document, ElementType, TitleBlocks[index], FirstTitleBlockId + index);
+        return Get(document, FirstTitleBlockId, index, TitleBlocks[index]);
     }
 
     /// <summary>
-    ///     Creates the family of a type.
+    ///     Returns the family of a type.
     /// </summary>
     /// <param name="elementType">The type.</param>
     /// <returns>The family. The types of one family return the same one.</returns>
-    public static ProjectElement CreateFamily(SampleElement elementType)
+    public static ProjectElement GetFamily(SampleElement elementType)
     {
         var name = FamilyNames.Get(elementType.Category, elementType.Name);
         var familyIndex = elementType.Category.TypeNames.Select(typeName => FamilyNames.Get(elementType.Category, typeName)).Distinct().Index().First(family => family.Item == name).Index;
 
-        return new ProjectElement(elementType.Document, "Autodesk.Revit.DB.Family", name, FirstFamilyId + SampleCategory.All.Index().First(item => item.Item == elementType.Category).Index * 100 + familyIndex)
-        {
-            Values = memberName => memberName switch
-            {
-                "FamilyCategory" => elementType.Category.CreateObject(elementType.Document),
-                "GetFamilySymbolIds" => Collection(elementType.Document.GetElementTypes(elementType.Category.Name).Where(symbol => FamilyNames.Get(symbol.Category, symbol.Name) == name).ToArray()),
-                "IsEditable" or "IsUserCreated" => true,
-                "IsInPlace" or "IsOwnerFamily" or "IsConceptualMassFamily" or "IsCurtainPanelFamily" or "isConceptualMassFamily" or "isCurtainPanelFamily" => false,
-                "HasLargeSketches" => false,
-                "IsParametric" => true,
-                "FamilyCategoryId" => elementType.Category.CreateObject(elementType.Document),
-                "CanHaveStructuralSection" => elementType.Category.Name.StartsWith("Structural", StringComparison.Ordinal),
-                "StructuralMaterialType" => Enumeration(FamilyInstanceValues.GetStructuralMaterialType(elementType)),
-                "StructuralSectionShape" => Enumeration("NotDefined"),
-                "ShowSpatialElementCalculationPoint" => FamilyInstanceValues.HasCalculationPoint(elementType),
-                "StructuralCodeName" or "StructuralFamilyNameKey" => "",
-                // Only the family of a curtain panel with a pattern has the spacing
-                "CurtainPanelTilePattern" or "CurtainPanelHorizontalSpacing" or "CurtainPanelVerticalSpacing" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The family is not a curtain panel family."),
-                "FamilyPlacementType" => Enumeration(elementType.Category.Name switch
-                {
-                    "Doors" or "Windows" => "OneLevelBasedHosted",
-                    "Structural Columns" => "TwoLevelsBased",
-                    "Structural Framing" => "CurveDrivenStructural",
-                    "Lighting Fixtures" or "Electrical Fixtures" => "WorkPlaneBased",
-                    _ => "OneLevelBased"
-                }),
-                _ => null
-            }
-        };
+        var categoryIndex = SampleCategory.All.Index().First(item => item.Item == elementType.Category).Index;
+        var id = FirstFamilyId + categoryIndex * 100 + familyIndex;
+
+        return elementType.Document.GetProjectElement(id, () => new ProjectElement(elementType.Document, familyIndex, id, name, static element => new Family(element)) { FamilyType = elementType });
     }
 
     /// <summary>
-    ///     Creates the sketch of a wall or a floor.
+    ///     Returns the sketch of a wall or a floor.
     /// </summary>
     /// <param name="owner">The element with the sketch.</param>
     /// <returns>The sketch. Its ID follows the one of the element.</returns>
-    public static ProjectElement CreateSketch(SampleElement owner)
+    public static ProjectElement GetSketch(SampleElement owner)
     {
-        return new ProjectElement(owner.Document, ElementType, "Sketch", owner.Id + 1);
+        return Get(owner.Document, owner.Id + 1, 0, "Sketch");
     }
 
     /// <inheritdoc />
-    protected override SampleValue? GetValue(string memberName)
+    public override Randomizer CreateRandom(string memberName)
     {
-        return base.GetValue(memberName) ?? memberName switch
-        {
-            "Id" => new SampleObject("Autodesk.Revit.DB.ElementId", $"{id}"),
-            "Name" => Name,
-            "UniqueId" => $"{StableHash.CreateGuid($"{id}")}-{id:x8}",
-            "Document" => document,
-            "VersionGuid" or "ExportId" => StableHash.CreateGuid($"{id}:{memberName}"),
-            "WorksetId" => new SampleObject("Autodesk.Revit.DB.WorksetId", "0") { Identity = $"{document.Id}/0" },
-            "Pinned" or "ViewSpecific" or "IsTransient" or "IsExternalFileReference" or "RefersToExternalResourceReferences" or "IsMonitoringLinkElement" or "IsMonitoringLocalElement" => false,
-            "ArePhasesModifiable" or "IsCategorySupportedByElementIntersectsFilter" or "IsSupportedByElementIntersectsFilter" => false,
-            "Category" or "DesignOption" or "Location" or "BoundingBox" or "Geometry" or "GetEntity" => NullObject,
-            "LevelId" or "OwnerViewId" or "GroupId" or "AssemblyInstanceId" or "CreatedPhaseId" or "DemolishedPhaseId" or "GetTypeId" => InvalidElementId,
-            "IsValidObject" or "IsModifiable" => true,
-            "IsHidden" or "IsPhaseCreatedValid" or "IsPhaseDemolishedValid" or "IsCreatedPhaseOrderValid" or "IsDemolishedPhaseOrderValid" => false,
-            "GetValidTypes" or "GetEntitySchemaGuids" => EmptyCollection,
-            "CanBeDeleted" or "CanBeHidden" or "CanBeLocked" or "CanBeMirrored" or "CanHaveTypeAssigned" or "HasPhases" => false,
-            "GetCheckoutStatus" => Enumeration("NotOwned"),
-            "GetModelUpdatesStatus" => Enumeration("CurrentWithCentral"),
-            "GetPhaseStatus" => Enumeration("None"),
-            "GetDependentElements" => Collection([this]),
-            "Parameters" or "ParametersMap" or "GetOrderedParameters" or "EvaluateAllParameterValues" or "GetSubelements" or "GetJoinedElements" => EmptyCollection,
-            "GetMonitoredLinkElementIds" or "GetMonitoredLocalElementIds" or "GetMaterialIds" or "GetMaterialArea" or "GetMaterialVolume" => EmptyCollection,
-            "GetExternalFileReference" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "This Element does not represent an external file."),
-            _ => default(SampleValue?)
-        };
+        return SampleRandom.Create($"{Id}/{memberName}");
+    }
+
+    /// <inheritdoc />
+    protected override Element CreateObject()
+    {
+        return _createObject is null ? new Element(this) : _createObject.Invoke(this);
+    }
+
+    private static ProjectElement Get(SampleDocument document, long firstId, int index, string name, Func<ProjectElement, Element>? createObject = null)
+    {
+        return document.GetProjectElement(firstId + index, () => new ProjectElement(document, index, firstId + index, name, createObject));
     }
 }

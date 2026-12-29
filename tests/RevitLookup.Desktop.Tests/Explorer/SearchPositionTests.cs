@@ -22,7 +22,6 @@ using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Editing;
-using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -207,7 +206,7 @@ internal sealed class SearchPositionTests
         var count = branch.Children.Length;
         var element = desktop.FindElement(window.FindRows()[^1]);
         await window.SearchAsync("Glazed", cancellationToken);
-        desktop.Addin.Revit.Commit(() => new ModelTransaction { Name = "Delete", DeletedElements = element.Document.Delete([element]) });
+        ModelCommands.Delete(desktop.Addin.Revit, [element]);
         window.Press(PhysicalKey.F5);
 
         // Act
@@ -226,7 +225,7 @@ internal sealed class SearchPositionTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenScrolledTreeAsync(desktop, cancellationToken);
         var element = desktop.FindElement(window.Explorer.Tree.SelectedRows.Single());
-        EmulatedEditing.Delete(desktop.Addin.Revit, [element]);
+        ModelCommands.Delete(desktop.Addin.Revit, [element]);
         window.Explorer.RefreshCommand.Execute(null);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 0, cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);

@@ -64,7 +64,7 @@ internal sealed class EventRecorderTests
 
         // Act
         desktop.Addin.Revit.IsDocumentOpen = true;
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 3, cancellationToken);
 
         // Assert
@@ -81,7 +81,7 @@ internal sealed class EventRecorderTests
 
         // Act
         desktop.Addin.Events.SaveDocument(isCanceled: false);
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 4, cancellationToken);
 
         // Assert
@@ -236,7 +236,7 @@ internal sealed class EventRecorderTests
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
         var openObjects = desktop.GetService<OpenObjects>();
         var openObjectCount = openObjects.Count;
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
         await window.WaitAsync(() => events.Arguments.Content?.Members.Any(member => member.Items.Any(item => !item.IsPending)) is true, cancellationToken);
         var recordedObjectCount = openObjects.Count;
@@ -268,7 +268,7 @@ internal sealed class EventRecorderTests
         // Act
         events.IsRecording = false;
         await window.WaitAsync(() => desktop.Addin.Events.SubscribedNames.Count == 1, cancellationToken);
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitAsync(() => hasModelChanged, cancellationToken);
 
         // Assert

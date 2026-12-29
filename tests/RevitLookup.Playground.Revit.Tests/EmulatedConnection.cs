@@ -55,14 +55,16 @@ internal sealed class EmulatedConnection : IDisposable
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <param name="modelSize">The size of the document.</param>
+    /// <param name="clock">The clock of the emulated Revit, or <see langword="null" /> for <see cref="TimeProvider" />.</param>
     /// <returns>
     ///     A task that represents the asynchronous connection.
     ///     The task result contains the connection.
     /// </returns>
-    public static async Task<EmulatedConnection> OpenAsync(CancellationToken cancellationToken, int revitVersion = 2027, ModelSize modelSize = ModelSize.Medium)
+    public static async Task<EmulatedConnection> OpenAsync(CancellationToken cancellationToken, int revitVersion = 2027, ModelSize modelSize = ModelSize.Medium, TimeProvider? clock = null)
     {
         var timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero));
-        var addin = new EmulatedAddin(revitVersion, modelSize, timeProvider, NullLogger.Instance);
+        var addin = new EmulatedAddin(revitVersion, modelSize, clock ?? timeProvider, NullLogger.Instance);
+        addin.Revit.Session.HasSlowMembers = false;
         var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
         await client.InitializeAsync(cancellationToken);
 

@@ -71,7 +71,7 @@ internal static class IdentityValues
             return null;
         }
 
-        var random = element.CreateRandom(SampleParameter.MarkName);
+        var random = element.CreateRandom("Mark");
 
         return string.Create(CultureInfo.InvariantCulture, $"{mark.Prefix}-{element.Index + 1:000}").OrNull(random.Faker, 1 - mark.Share);
     }
@@ -97,7 +97,7 @@ internal static class IdentityValues
     {
         var random = element.CreateRandom("GroupId");
 
-        return GroupedCategories.Contains(element.Category.Name) ? ProjectElement.CreateGroup(element.Document, random.Int(0, ProjectElement.GroupCount - 1)).OrNull(random.Faker, 0.85f) : null;
+        return GroupedCategories.Contains(element.Category.Name) ? ProjectElement.GetGroup(element.Document, random.Int(0, ProjectElement.GroupCount - 1)).OrNull(random.Faker, 0.85f) : null;
     }
 
     /// <summary>
@@ -119,7 +119,7 @@ internal static class IdentityValues
 
         var random = element.CreateRandom("DesignOption");
 
-        return OptionCategories.Contains(element.Category.Name) ? ProjectElement.CreateDesignOption(element.Document, random.Int(0, ProjectElement.DesignOptionCount - 1)).OrNull(random.Faker, 0.92f) : null;
+        return OptionCategories.Contains(element.Category.Name) ? ProjectElement.GetDesignOption(element.Document, random.Int(0, ProjectElement.DesignOptionCount - 1)).OrNull(random.Faker, 0.92f) : null;
     }
 
     /// <summary>
@@ -131,6 +131,6 @@ internal static class IdentityValues
     {
         var random = element.CreateRandom("AssemblyInstanceId");
 
-        return element.Category.Name.StartsWith("Structural", StringComparison.Ordinal) ? ProjectElement.CreateAssembly(element.Document, random.Int(0, ProjectElement.AssemblyCount - 1)).OrNull(random.Faker, 0.9f) : null;
+        return element.Category.Name.StartsWith("Structural", StringComparison.Ordinal) ? ProjectElement.GetAssembly(element.Document, random.Int(0, ProjectElement.AssemblyCount - 1)).OrNull(random.Faker, 0.9f) : null;
     }
 }

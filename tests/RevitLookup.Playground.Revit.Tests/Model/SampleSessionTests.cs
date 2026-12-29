@@ -14,7 +14,6 @@
 
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.RevitApi;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Revit.Tests.Model;
@@ -27,7 +26,7 @@ internal sealed class SampleSessionTests
     public async Task OpenNewProject_ModelSize_HasNextNameOfRevit(ModelSize modelSize, string expectedName, string expectedProjectName)
     {
         // Arrange
-        var session = new SampleSession(2027, modelSize, new ApiCatalog(2027));
+        var session = new SampleSession(2027, modelSize);
 
         // Act
         session.OpenNewProject();

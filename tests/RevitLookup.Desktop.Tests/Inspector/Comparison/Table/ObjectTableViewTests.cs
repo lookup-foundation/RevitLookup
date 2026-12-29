@@ -22,8 +22,6 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Table;
-using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
@@ -157,7 +155,7 @@ internal sealed class ObjectTableViewTests
         window.Resize(width: 1400, height: 900);
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
         await desktop.WaitForNextObjectAsync(window, timeProvider, cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(200);
+        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(200);
         desktop.Addin.Selection.Select([.. desktop.Walls.Take(ObjectCount)]);
         await AdvanceAsync(() => window.Inspector.CurrentStep is ComparisonStep { Comparison.ReadCount: > 2, Table.Columns.Count: > 0 });
         window.MoveToLastColumn();
@@ -178,9 +176,15 @@ internal sealed class ObjectTableViewTests
         {
             return window.WaitAsync(() =>
             {
+                DirectRequests.Current!.Receive();
+                if (condition())
+                {
+                    return true;
+                }
+
                 timeProvider.Advance(TimeSpan.FromMilliseconds(100));
 
-                return condition();
+                return false;
             }, cancellationToken);
         }
     }
@@ -218,7 +222,9 @@ internal sealed class ObjectTableViewTests
         ConnectedDesktop.Settle();
         window.ObjectTable.ScrollIntoView(window.Comparison.Rows[^1], column: null);
         ConnectedDesktop.Settle();
-        window.Click(window.MoveToLastColumn());
+        window.MoveToLastColumn();
+        window.Click(window.GetCells("Mark")[1]);
+        window.MoveToLastColumn();
         var offset = window.ObjectTable.VerticalOffset;
         var selectedRow = window.Comparison.SelectedRow;
 
@@ -399,7 +405,7 @@ internal sealed class ObjectTableViewTests
         window.Resize(width: 1400, height: 900);
         window.Inspector.Comparison.Layout = ComparisonLayout.Table;
         await desktop.WaitForNextObjectAsync(window, timeProvider, cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(200);
+        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(200);
 
         // Act
         desktop.Addin.Selection.Select([.. desktop.Walls.Take(ObjectCount)]);
@@ -411,7 +417,7 @@ internal sealed class ObjectTableViewTests
         }, cancellationToken);
         ConnectedDesktop.Settle();
         var skeletonCount = window.ObjectTable.FindVisible<Skeleton>().Count();
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(1);
+        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(1);
         while (window.Comparison.IsReading)
         {
             timeProvider.Advance(TimeSpan.FromMilliseconds(100));

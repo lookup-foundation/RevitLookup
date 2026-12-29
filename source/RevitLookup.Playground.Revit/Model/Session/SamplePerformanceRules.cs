@@ -12,24 +12,20 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Elements.Members;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
 
 namespace RevitLookup.Playground.Revit.Model.Session;
 
 /// <summary>
-///     Creates the rules that find the slow parts of a model.
+///     Contains the rules that check the performance of the model.
 /// </summary>
 internal static class SamplePerformanceRules
 {
     /// <summary>
-    ///     The identifier of the command that runs a rule.
+    ///     Gets the rules in the order of Revit.
     /// </summary>
-    public const string CheckActionId = "check";
-
-    private static readonly RuleContent[] Content =
+    public static IReadOnlyList<PerformanceRule> All { get; } =
     [
         new("Overlapping walls", "Two walls overlap, and Revit counts their area and volume twice.", "Walls", 0.015f),
         new("Duplicate instances in the same place", "Identical instances in one place give wrong quantities in schedules.", "Furniture", 0.02f),
@@ -44,60 +40,47 @@ internal static class SamplePerformanceRules
     ];
 
     /// <summary>
-    ///     Creates the rules.
+    ///     Returns a rule.
     /// </summary>
-    /// <returns>The rules.</returns>
-    public static IReadOnlyList<SampleObject> Create()
+    /// <param name="guid">The GUID of the rule.</param>
+    /// <returns>The rule.</returns>
+    public static PerformanceRule Get(Guid guid)
     {
-        return Content.Select(CreateRule).ToArray();
+        return All.First(rule => rule.Guid == guid);
     }
+}
+
+/// <summary>
+///     Represents a rule that checks the performance of the model.
+/// </summary>
+/// <param name="Name">The name of the rule.</param>
+/// <param name="Description">The result of the problem.</param>
+/// <param name="Category">The category of the elements that the rule checks.</param>
+/// <param name="Share">The share of the elements with the problem.</param>
+internal sealed record PerformanceRule(string Name, string Description, string Category, float Share)
+{
+    /// <summary>
+    ///     Gets the GUID of the rule.
+    /// </summary>
+    public Guid Guid { get; } = Guid.Parse(StableHash.CreateGuid(Name));
 
     /// <summary>
-    ///     Creates the messages about the elements that break a rule.
+    ///     Gets a value indicating whether Revit checks the rule together with the other ones.
     /// </summary>
-    /// <param name="ruleName">The name of the rule.</param>
-    /// <param name="getElements">The function that returns the elements of a category.</param>
-    /// <returns>The messages.</returns>
-    public static IReadOnlyList<SampleObject> Check(string ruleName, Func<string, IReadOnlyList<SampleElement>> getElements)
+    public bool IsEnabled { get; init; } = true;
+
+    /// <summary>
+    ///     Gets the function that selects the elements that can have the problem.
+    /// </summary>
+    public Func<SampleElement, bool> IsSuitable { get; init; } = static _ => true;
+
+    /// <summary>
+    ///     Checks a document.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>A message for each element with the problem.</returns>
+    public IEnumerable<FailureMessage> Check(SampleDocument document)
     {
-        var rule = Content.Single(content => content.Name == ruleName);
-
-        return getElements(rule.Category).Where(element => rule.IsSuitable(element) && element.CreateRandom(rule.Name).Bool(rule.Share)).Select((element, index) => new SampleObject("Autodesk.Revit.DB.FailureMessage", rule.Name)
-        {
-            Key = $"Rules[\"{rule.Name}\"][{index}]",
-            Description = element.Text,
-            Values = memberName => memberName switch
-            {
-                "GetDescriptionText" => rule.Description,
-                "GetSeverity" => Enumeration("Warning"),
-                "GetFailingElements" => Collection([element]),
-                "GetAdditionalElements" => EmptyCollection,
-                "HasResolutions" => false,
-                _ => null
-            }
-        }).ToArray();
-    }
-
-    private static SampleObject CreateRule(RuleContent rule)
-    {
-        return new SampleObject("Autodesk.Revit.DB.PerformanceAdviserRuleId", rule.Name)
-        {
-            Key = $"Rules[\"{rule.Name}\"]",
-            Description = rule.IsEnabled ? null : "Off",
-            Summary = rule.Description,
-            Actions = [new ObjectAction { Id = CheckActionId, Name = "Check the Model", CanExecute = true, ChangesModel = false }],
-            Values = memberName => memberName switch
-            {
-                "Guid" => StableHash.CreateGuid(rule.Name),
-                _ => default(SampleValue?)
-            }
-        };
-    }
-
-    private sealed record RuleContent(string Name, string Description, string Category, float Share)
-    {
-        public bool IsEnabled { get; init; } = true;
-
-        public Func<SampleElement, bool> IsSuitable { get; init; } = static _ => true;
+        return document.GetElements(Category).Where(element => IsSuitable(element) && element.CreateRandom(Name).Bool(Share)).Select(element => new FailureMessage(Description, FailureSeverity.Warning, element));
     }
 }

@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using static RevitLookup.Playground.Revit.Model.SampleValues;
-
 namespace RevitLookup.Playground.Revit.Model.Elements.Members;
 
 /// <summary>
@@ -26,27 +24,50 @@ internal static class PhaseValues
     private const int NewPhase = 1;
 
     /// <summary>
-    ///     Finds the value of a member.
+    ///     Finds the phase in which the builders create an element.
     /// </summary>
     /// <param name="element">The element.</param>
-    /// <param name="memberName">The name of the member.</param>
-    /// <returns>The value, or <see langword="null" /> if the member doesn't concern the phases.</returns>
-    public static SampleValue? Find(SampleElement element, string memberName)
+    /// <returns>The phase, or <see langword="null" /> if the element has no phases.</returns>
+    public static ProjectElement? FindCreatedPhase(SampleElement element)
     {
-        var hasPhases = element.Category.HasLevel && element is not SampleElementType;
+        return HasPhases(element) ? ProjectElement.GetPhase(element.Document, GetCreatedPhase(element)) : null;
+    }
 
-        return memberName switch
+    /// <summary>
+    ///     Finds the phase in which the builders demolish an element.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The phase, or <see langword="null" /> if the element remains.</returns>
+    public static ProjectElement? FindDemolishedPhase(SampleElement element)
+    {
+        return HasPhases(element) && IsDemolished(element) ? ProjectElement.GetPhase(element.Document, NewPhase) : null;
+    }
+
+    /// <summary>
+    ///     Returns the state of an element at the end of a phase.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="phase">The index of the phase.</param>
+    /// <returns>The state.</returns>
+    public static ElementOnPhaseStatus GetStatus(SampleElement element, int phase)
+    {
+        if (!HasPhases(element))
         {
-            "HasPhases" => hasPhases,
-            "ArePhasesModifiable" => hasPhases && element is not SampleRoom && element.Category.Name != "Curtain Panels",
-            "CreatedPhaseId" => hasPhases ? ProjectElement.CreatePhase(element.Document, GetCreatedPhase(element)) : InvalidElementId,
-            "DemolishedPhaseId" => hasPhases && IsDemolished(element) ? ProjectElement.CreatePhase(element.Document, NewPhase) : InvalidElementId,
-            "GetPhaseStatus" => CreateVariants("Autodesk.Revit.DB.ElementOnPhaseStatus", phase => hasPhases ? GetStatus(element, phase) : "None"),
-            "IsPhaseCreatedValid" => CreateVariants("System.Boolean", _ => hasPhases ? "true" : "false"),
-            "IsCreatedPhaseOrderValid" => CreateVariants("System.Boolean", phase => hasPhases && (!IsDemolished(element) || phase <= NewPhase) ? "true" : "false"),
-            "IsPhaseDemolishedValid" or "IsDemolishedPhaseOrderValid" => CreateVariants("System.Boolean", phase => hasPhases && phase >= GetCreatedPhase(element) ? "true" : "false"),
-            _ => null
-        };
+            return ElementOnPhaseStatus.None;
+        }
+
+        var createdPhase = GetCreatedPhase(element);
+        if (phase < createdPhase)
+        {
+            return ElementOnPhaseStatus.Future;
+        }
+
+        return phase == NewPhase && IsDemolished(element) ? ElementOnPhaseStatus.Demolished : phase == createdPhase ? ElementOnPhaseStatus.New : ElementOnPhaseStatus.Existing;
+    }
+
+    private static bool HasPhases(SampleElement element)
+    {
+        return element.Category.HasLevel && element is not SampleElementType;
     }
 
     private static int GetCreatedPhase(SampleElement element)
@@ -70,21 +91,5 @@ internal static class PhaseValues
             SampleFamilyInstance instance when instance.FindHost() is { } host && IsDemolished(host) => true,
             _ => GetCreatedPhase(element) == ExistingPhase && element.CreateRandom("DemolishedPhaseId").Bool(0.35f)
         };
-    }
-
-    private static string GetStatus(SampleElement element, int phase)
-    {
-        var createdPhase = GetCreatedPhase(element);
-        if (phase < createdPhase)
-        {
-            return "Future";
-        }
-
-        return phase == NewPhase && IsDemolished(element) ? "Demolished" : phase == createdPhase ? "New" : "Existing";
-    }
-
-    private static SampleCollection CreateVariants(string type, Func<int, string> getResult)
-    {
-        return Variants(type, [.. ProjectElement.PhaseNames.Select((name, phase) => (name, getResult(phase)))]);
     }
 }

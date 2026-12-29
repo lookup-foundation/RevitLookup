@@ -32,7 +32,7 @@ internal sealed class DesktopSessionTests
         var windowRequest = ObserveWindowRequest(session);
 
         // Act
-        var isOpen = await session.OpenWindowAsync([session.Addin.Revit.Session.Document!], cancellationToken);
+        var isOpen = await session.OpenWindowAsync([session.Addin.Revit.Session.Document!.Object], cancellationToken);
         var request = await windowRequest;
 
         // Assert
@@ -72,11 +72,11 @@ internal sealed class DesktopSessionTests
         var session = emulator.Session;
         var memberDurations = new Dictionary<string, TimeSpan> { ["Geometry"] = TimeSpan.FromMilliseconds(100) };
         session.Addin.Revit.Delay = TimeSpan.FromMilliseconds(1);
-        session.Addin.Revit.MemberDurations = memberDurations;
+        session.Addin.Revit.Session.MemberDurations = memberDurations;
         session.Addin.Revit.ThemeOption = ThemeOption.Light;
         session.Addin.Revit.SystemTheme = RevitTheme.Dark;
-        session.Addin.Revit.ShouldRejectTransactions = true;
-        session.Addin.Revit.ShouldFailReading = true;
+        session.Addin.Revit.Session.ShouldRejectTransactions = true;
+        session.Addin.Revit.Session.ShouldFailReading = true;
         session.Addin.Revit.ShouldFailDrawing = true;
         await session.OpenWindowAsync([], cancellationToken);
         using var process = Process.GetProcessById(session.ProcessId!.Value);
@@ -93,11 +93,11 @@ internal sealed class DesktopSessionTests
             await Assert.That(session.Addin.Revit.Session.RevitVersion).IsEqualTo(2023);
             await Assert.That(session.Addin.Revit.ModelSize).IsEqualTo(ModelSize.Empty);
             await Assert.That(session.Addin.Revit.Delay).IsEqualTo(TimeSpan.FromMilliseconds(1));
-            await Assert.That(session.Addin.Revit.MemberDurations).IsSameReferenceAs(memberDurations);
+            await Assert.That(session.Addin.Revit.Session.MemberDurations).IsSameReferenceAs(memberDurations);
             await Assert.That(session.Addin.Revit.ThemeOption).IsEqualTo(ThemeOption.Light);
             await Assert.That(session.Addin.Revit.SystemTheme).IsEqualTo(RevitTheme.Dark);
-            await Assert.That(session.Addin.Revit.ShouldRejectTransactions).IsTrue();
-            await Assert.That(session.Addin.Revit.ShouldFailReading).IsTrue();
+            await Assert.That(session.Addin.Revit.Session.ShouldRejectTransactions).IsTrue();
+            await Assert.That(session.Addin.Revit.Session.ShouldFailReading).IsTrue();
             await Assert.That(session.Addin.Revit.ShouldFailDrawing).IsTrue();
         }
     }

@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -159,7 +158,7 @@ internal sealed class ShortcutsPageTests
     {
         window.Open(Section.Model);
 
-        desktop.Addin.Session.RequestWindow([desktop.Addin.Revit.Session.Document!.Walls[0]]);
+        desktop.Addin.Session.RequestWindow([desktop.Addin.Revit.Session.Document!.Walls[0].Object]);
         await window.WaitAsync(() => window.OpenedObject?.Type is "Autodesk.Revit.DB.Wall", cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         window.Select("WallType");

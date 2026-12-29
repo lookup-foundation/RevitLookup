@@ -17,7 +17,6 @@ using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
@@ -116,7 +115,7 @@ internal sealed class RootMembersTests
         {
             await Assert.That(rows[0].Name).IsEqualTo("Object");
             await Assert.That(rows.Skip(1).Take(4).Select(static row => row.Name)).IsEquivalentTo(["GetHashCode()", "GetType()", "ToString()", "Element"], CollectionOrdering.Matching);
-            await Assert.That(window.GetComparedRow("GetType()").Shares.Select(static share => share.Text)).IsEquivalentTo(["Wall (2)", "FamilyInstance (1)"], CollectionOrdering.Matching);
+            await Assert.That(window.GetComparedRow("GetType()").Shares.Select(static share => share.Text)).IsEquivalentTo(["Autodesk.Revit.DB.Wall (2)", "Autodesk.Revit.DB.FamilyInstance (1)"], CollectionOrdering.Matching);
             await Assert.That(window.GetComparedRow("GetType()").Values.Shares).All(static share => share.IsSame);
         }
     }

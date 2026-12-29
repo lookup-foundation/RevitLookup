@@ -44,6 +44,8 @@ internal sealed class RevitApiReference(int revitVersion)
     /// </summary>
     public IEnumerable<string> DocumentationPaths => RevitPackages.SelectMany(package => FindFiles(package, "*.xml"));
 
+    private CSharpCompilation References => field ??= CSharpCompilation.Create("Expressions", references: AssemblyPaths.Select(path => MetadataReference.CreateFromFile(path)), options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
     // Revit 2021-2024 run on .NET Framework 4.8, Revit 2025 and 2026 on .NET 8, and Revit 2027 on .NET 10
     private IEnumerable<string> AssemblyPaths => (revitVersion switch
     {
@@ -76,15 +78,22 @@ internal sealed class RevitApiReference(int revitVersion)
                        }
                        """;
 
-        var compilation = CSharpCompilation.Create("Expressions",
-            [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest))],
-            AssemblyPaths.Select(path => MetadataReference.CreateFromFile(path)),
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-
-        return compilation.GetDiagnostics()
+        return References.AddSyntaxTrees(CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest)))
+            .GetDiagnostics()
             .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning && (diagnostic.Id is not "CS0618" || diagnostic.GetMessage().Contains("ElementId.ElementId(", StringComparison.Ordinal)))
             .Select(diagnostic => $"{expressions[diagnostic.Location.GetMappedLineSpan().StartLinePosition.Line]} -> {diagnostic.Id} {diagnostic.GetMessage()}")
             .ToArray();
+    }
+
+    /// <summary>
+    ///     Determines whether the version of the API contains a member.
+    /// </summary>
+    /// <param name="typeName">The full name of the declaring type.</param>
+    /// <param name="memberName">The name of the member.</param>
+    /// <returns><see langword="true" /> if the type declares a member with this name; otherwise, <see langword="false" />.</returns>
+    public bool HasMember(string typeName, string memberName)
+    {
+        return References.GetTypeByMetadataName(typeName.Split('[')[0]) is { } type && type.GetMembers().Any(member => member.Name == memberName || member.Name == $"get_{memberName}");
     }
 
     private static IEnumerable<string> FindPlatformFiles(string version)

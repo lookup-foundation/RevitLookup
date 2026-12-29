@@ -14,30 +14,21 @@
 
 using System.Collections.ObjectModel;
 using System.Globalization;
+using Autodesk.Revit.Exceptions;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Constructions;
-using RevitLookup.Playground.Revit.Model.Elements.Members;
 using RevitLookup.Playground.Revit.Model.Geometry;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
-using static RevitLookup.Playground.Revit.Model.SampleValues;
+using ArgumentException = Autodesk.Revit.Exceptions.ArgumentException;
 
 namespace RevitLookup.Playground.Revit.Model.Elements;
 
 /// <summary>
 ///     Represents an open document with the elements of an office building.
 /// </summary>
-internal sealed class SampleDocument : SampleObject
+internal sealed class SampleDocument
 {
-    /// <summary>
-    ///     The path of the document in the active Revit.
-    /// </summary>
-    public const string RootKey = "Document";
-
-    /// <summary>
-    ///     The member of a link that returns its document.
-    /// </summary>
-    public const string LinkMember = "GetLinkDocument";
-
     private const long FirstElementId = 300_211;
     private const long ElementIdStep = 7;
     private const long CategoryIdStep = 25_000;
@@ -45,13 +36,13 @@ internal sealed class SampleDocument : SampleObject
     private const long FirstTypeId = 6_000;
     private const long TypeIdStep = 100;
 
-    private readonly SampleObject _application;
     private readonly long _categoryIdStep;
     private readonly Dictionary<string, List<SampleElement>> _elements = [];
     private readonly Dictionary<long, SampleElement> _elementsById;
     private readonly Dictionary<string, List<SampleElement>> _elementTypes = [];
     private readonly Dictionary<SampleElement, SampleDocument> _linkedDocuments = [];
     private readonly IReadOnlyList<SampleElement> _originalOpenings;
+    private readonly Dictionary<long, ProjectElement> _projectElements = [];
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="SampleDocument" /> class.
@@ -59,15 +50,14 @@ internal sealed class SampleDocument : SampleObject
     /// <param name="id">The identifier of the document, which no other document of the session has.</param>
     /// <param name="name">The name of the file, or the title of a document without a file.</param>
     /// <param name="size">The size of the model.</param>
-    /// <param name="application">The application that opened the document.</param>
+    /// <param name="session">The Revit that opened the document.</param>
     /// <param name="link">The element of another document that links this one, or <see langword="null" /> if a person opened the document.</param>
-    public SampleDocument(string id, string name, ModelSize size, SampleObject application, SampleElement? link = null) : base("Autodesk.Revit.DB.Document", name)
+    public SampleDocument(string id, string name, ModelSize size, SampleSession session, SampleElement? link = null)
     {
         Id = id;
-        Identity = id;
+        Name = name;
+        Session = session;
         Link = link;
-        Key = link is null ? RootKey : $"{link.Key}.{LinkMember}()";
-        _application = application;
         _categoryIdStep = size is ModelSize.Large ? LargeCategoryIdStep : CategoryIdStep;
 
         foreach (var (categoryIndex, category) in SampleCategory.All.Index())
@@ -94,6 +84,31 @@ internal sealed class SampleDocument : SampleObject
     ///     Gets the identifier of the document.
     /// </summary>
     public string Id { get; }
+
+    /// <summary>
+    ///     Gets the name of the file, or the title of a document without a file.
+    /// </summary>
+    public string Name { get; }
+
+    /// <summary>
+    ///     Gets the Revit that opened the document.
+    /// </summary>
+    public SampleSession Session { get; }
+
+    /// <summary>
+    ///     Gets the object of the Revit API.
+    /// </summary>
+    public Document Object => field ??= new Document(this);
+
+    /// <summary>
+    ///     Gets or sets the open transaction, or <see langword="null" /> if a person can't change the model.
+    /// </summary>
+    public SampleTransaction? OpenTransaction { get; set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the document is open.
+    /// </summary>
+    public bool IsValid => !Host.IsClosed;
 
     /// <summary>
     ///     Gets the element of another document that links this one, or <see langword="null" /> if a person opened the document.
@@ -256,7 +271,7 @@ internal sealed class SampleDocument : SampleObject
     /// <returns>The element, or <see langword="null" /> if the document has none.</returns>
     public SampleElement? FindElement(long id)
     {
-        return _elementsById.GetValueOrDefault(id);
+        return _elementsById.GetValueOrDefault(id) ?? _projectElements.GetValueOrDefault(id);
     }
 
     /// <summary>
@@ -270,6 +285,44 @@ internal sealed class SampleDocument : SampleObject
     }
 
     /// <summary>
+    ///     Returns the only object of a project element.
+    /// </summary>
+    /// <param name="id">The ID of the element.</param>
+    /// <param name="create">The function that creates the element at the first call.</param>
+    /// <returns>The element.</returns>
+    public ProjectElement GetProjectElement(long id, Func<ProjectElement> create)
+    {
+        if (!_projectElements.TryGetValue(id, out var element))
+        {
+            _projectElements[id] = element = create.Invoke();
+        }
+
+        return element;
+    }
+
+    /// <summary>
+    ///     Finds a category of Revit.
+    /// </summary>
+    /// <param name="identifier">The identifier of the category.</param>
+    /// <returns>The category, or <see langword="null" /> if the documents have no category with this identifier.</returns>
+    public Category? FindCategory(BuiltInCategory identifier)
+    {
+        var category = SampleCategory.All.FirstOrDefault(category => category.Identifier == identifier) ?? (ApiIdentifiers.FindLabel(identifier) is { } label ? new SampleCategory(label, identifier, 0) : null);
+
+        return category is null ? null : new Category(this, category);
+    }
+
+    /// <summary>
+    ///     Returns the open transaction for a change of the model.
+    /// </summary>
+    /// <returns>The transaction.</returns>
+    /// <exception cref="ModificationOutsideTransactionException">The document has no open transaction.</exception>
+    public SampleTransaction GetChanges()
+    {
+        return OpenTransaction ?? throw new ModificationOutsideTransactionException("Attempt to modify the model outside of transaction.");
+    }
+
+    /// <summary>
     ///     Returns the document of a link.
     /// </summary>
     /// <param name="link">The element of this document.</param>
@@ -278,7 +331,7 @@ internal sealed class SampleDocument : SampleObject
     {
         if (!_linkedDocuments.TryGetValue(link, out var document))
         {
-            document = new SampleDocument($"{Id}/{link.Id}", link.Name, ModelSize.Medium, _application, link);
+            document = new SampleDocument($"{Id}/{link.Id}", link.Name, ModelSize.Medium, Session, link);
             _linkedDocuments.Add(link, document);
         }
 
@@ -302,6 +355,13 @@ internal sealed class SampleDocument : SampleObject
     /// <returns>The deleted elements.</returns>
     public IReadOnlyList<SampleElement> Delete(IReadOnlyCollection<SampleElement> elements)
     {
+        var changes = GetChanges();
+
+        if (elements.Any(static element => !element.CanBeDeleted))
+        {
+            throw new ArgumentException("ElementId cannot be deleted.");
+        }
+
         var deletedElements = new List<SampleElement>();
         var remainingElements = new Stack<SampleElement>(elements);
         while (remainingElements.TryPop(out var element))
@@ -324,6 +384,8 @@ internal sealed class SampleDocument : SampleObject
             _elementTypes[category].RemoveAll(static elementType => elementType.IsDeleted);
         }
 
+        changes.Delete(deletedElements, () => Restore(deletedElements));
+
         return deletedElements;
     }
 
@@ -331,7 +393,7 @@ internal sealed class SampleDocument : SampleObject
     ///     Returns deleted elements to their places in the document.
     /// </summary>
     /// <param name="elements">The elements that <see cref="Delete" /> returned.</param>
-    public void Restore(IReadOnlyCollection<SampleElement> elements)
+    private void Restore(IReadOnlyCollection<SampleElement> elements)
     {
         foreach (var element in elements)
         {
@@ -344,38 +406,16 @@ internal sealed class SampleDocument : SampleObject
         }
     }
 
-    /// <inheritdoc />
-    protected override SampleValue? GetValue(string memberName)
-    {
-        return memberName switch
-        {
-            "Title" => Path.GetFileNameWithoutExtension(Name),
-            "PathName" => Path.HasExtension(Name) ? File($@"C:\Projects\{Name}") : "",
-            "Application" => _application,
-            "ActiveView" => ActiveView,
-            "ProjectInformation" => ProjectInformation.Create(this),
-            "DisplayUnitSystem" => Enumeration(Units.DisplayUnitSystem),
-            "CreationGUID" => StableHash.CreateGuid(Name),
-            "IsValidObject" => true,
-            "IsLinked" => Link is not null,
-            "IsWorkshared" or "IsFamilyDocument" or "IsReadOnly" or "IsReadOnlyFile" or "IsModifiable" or "IsDetached" or "IsModified" or "IsModelInCloud" => false,
-            "OwnerFamily" => NullObject,
-            "FamilyManager" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The document is not a family document."),
-            "FamilyCreate" => new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The document is not a family document."),
-            _ => DocumentValues.Find(this, memberName)
-        };
-    }
-
     private SampleElement CreateElement(SampleCategory category, int index, long id)
     {
-        return category.ElementClass switch
+        return category.Identifier switch
         {
-            "Autodesk.Revit.DB.Wall" => new SampleWall(this, category, index, id),
-            "Autodesk.Revit.DB.Architecture.Room" => new SampleRoom(this, category, index, id),
-            "Autodesk.Revit.DB.Floor" => new SampleFloor(this, category, index, id),
-            "Autodesk.Revit.DB.Mechanical.Duct" => new SampleDuct(this, category, index, id),
-            "Autodesk.Revit.DB.FamilyInstance" or "Autodesk.Revit.DB.Panel" => new SampleFamilyInstance(this, category, index, id),
-            _ => new SampleElement(this, category, index, id, category.ElementClass)
+            BuiltInCategory.OST_Walls => new SampleWall(this, category, index, id),
+            BuiltInCategory.OST_Rooms => new SampleRoom(this, category, index, id),
+            BuiltInCategory.OST_Floors => new SampleFloor(this, category, index, id),
+            BuiltInCategory.OST_DuctCurves => new SampleDuct(this, category, index, id),
+            _ when category.TypeNames.Count > 0 => new SampleFamilyInstance(this, category, index, id),
+            _ => new SampleElement(this, category, index, id)
         };
     }
 }

@@ -220,7 +220,7 @@ internal sealed class EmulatedTreeTests
         using (Assert.Multiple())
         {
             await Assert.That(result.Rows[0].Name).IsEqualTo("Element types");
-            await Assert.That(types.Rows.Single().Description).IsEqualTo(wallType.Key);
+            await Assert.That(types.Rows.Single().Description).IsEqualTo($"{wallType.Id}");
         }
     }
 
@@ -308,7 +308,7 @@ internal sealed class EmulatedTreeTests
     [Arguments(TreeGrouping.Category, "875211", "Walls")]
     [Arguments(TreeGrouping.Level, "875211", "Walls")]
     [Arguments(TreeGrouping.Class, "875211", "Wall")]
-    [Arguments(TreeGrouping.Category, "875211.Geometry[0].GetEnumerator()[0].Faces[0]", "Walls")]
+    [Arguments(TreeGrouping.Category, "875211.Geometry[0][0].Faces[0]", "Walls")]
     [Arguments(TreeGrouping.Category, "875211.Location.Curve.GetEndPoint()[0]", "Walls")]
     public async Task GetBranches_WallOrItsPart_ReturnsPlacesOfWall(TreeGrouping grouping, string path, string expectedGroup, CancellationToken cancellationToken)
     {
@@ -463,7 +463,7 @@ internal sealed class EmulatedTreeTests
         }
 
         // Act
-        EmulatedEditing.Delete(connection.Addin.Revit, [levels[1]]);
+        ModelCommands.Delete(connection.Addin.Revit, [levels[1]]);
         var result = await connection.Client.Tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = objectIds, Grouping = TreeGrouping.Category }, cancellationToken);
 
         // Assert

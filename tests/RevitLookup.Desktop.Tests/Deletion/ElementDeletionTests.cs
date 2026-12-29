@@ -28,7 +28,6 @@ using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Editing;
-using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -292,7 +291,7 @@ internal sealed class ElementDeletionTests
         var members = window.Members;
 
         // Act
-        EmulatedEditing.Delete(desktop.Addin.Revit, [wall]);
+        ModelCommands.Delete(desktop.Addin.Revit, [wall]);
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null && window.Explorer.Tree.SelectedRows.Count == 0, cancellationToken);
         var failure = window.Inspector.CurrentStep!.Failure!.Title;
         desktop.Addin.Revit.Undo();
@@ -431,7 +430,7 @@ internal sealed class ElementDeletionTests
         window.Explorer.Tree.Root.Children[0].PropertyChanged += (_, _) => unloadedCount += window.FindRows().Count(static row => !row.IsLoaded);
 
         // Act
-        EmulatedEditing.Delete(desktop.Addin.Revit, [document.GetElements("Levels")[0]]);
+        ModelCommands.Delete(desktop.Addin.Revit, [document.GetElements("Levels")[0]]);
         await window.WaitAsync(() => levels.Children[1] == selectedRow && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
 
         // Assert

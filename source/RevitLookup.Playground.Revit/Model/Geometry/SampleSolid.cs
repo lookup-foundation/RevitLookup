@@ -23,11 +23,6 @@ namespace RevitLookup.Playground.Revit.Model.Geometry;
 internal sealed record SampleSolid(PlanRegion Section, SolidFrame Frame, double Length)
 {
     /// <summary>
-    ///     The number of the cells along the side of a flat mesh.
-    /// </summary>
-    private const int MeshCellCount = 4;
-
-    /// <summary>
     ///     Gets the volume in cubic meters.
     /// </summary>
     public double Volume => Section.Area * Length;
@@ -122,8 +117,7 @@ internal sealed record SampleSolid(PlanRegion Section, SolidFrame Frame, double 
             XVector = (start.Points[1] - start.Start).Normalize(),
             YVector = Frame.Direction,
             Loops = [[start, CreateSideLine(curve.Points[^1]), end.Reverse(), CreateSideLine(curve.Start).Reverse()]],
-            Triangles = CreateCells(start.Points, end.Points, rowCount: 1),
-            MeshTriangles = CreateCells(curve is PlanArc ? start.Points : Divide(start), curve is PlanArc ? end.Points : Divide(end), MeshCellCount),
+            Triangles = CreateCells(start.Points, end.Points),
             Circle = start.Circle
         };
     }
@@ -145,8 +139,7 @@ internal sealed record SampleSolid(PlanRegion Section, SolidFrame Frame, double 
             XVector = isEnd ? Frame.XAxis : Frame.YAxis,
             YVector = isEnd ? Frame.YAxis : Frame.XAxis,
             Loops = [.. Section.Loops.Select(loop => (IReadOnlyList<SpaceCurve>)[.. loop.Select(curve => Frame.Place(curve, distance))])],
-            Triangles = triangles,
-            MeshTriangles = triangles
+            Triangles = triangles
         };
     }
 
@@ -155,28 +148,11 @@ internal sealed record SampleSolid(PlanRegion Section, SolidFrame Frame, double 
         return SpaceCurve.CreateLine(Frame.Place(point), Frame.Place(point, Length), Length);
     }
 
-    private static SpacePoint[] Divide(SpaceCurve line)
-    {
-        return [.. Enumerable.Range(0, MeshCellCount + 1).Select(index => line.Start + (line.End - line.Start) * ((double)index / MeshCellCount))];
-    }
-
     /// <summary>
     ///     Divides the area between two parallel curves into cells of two triangles.
     /// </summary>
-    private static IReadOnlyList<SpacePoint> CreateCells(IReadOnlyList<SpacePoint> start, IReadOnlyList<SpacePoint> end, int rowCount)
+    private static IReadOnlyList<SpacePoint> CreateCells(IReadOnlyList<SpacePoint> start, IReadOnlyList<SpacePoint> end)
     {
-        var triangles = new List<SpacePoint>();
-        for (var row = 0; row < rowCount; row++)
-        {
-            for (var column = 0; column < start.Count - 1; column++)
-            {
-                var (first, second, third, fourth) = (GetPoint(column, row), GetPoint(column + 1, row), GetPoint(column + 1, row + 1), GetPoint(column, row + 1));
-                triangles.AddRange([first, second, third, first, third, fourth]);
-            }
-        }
-
-        return triangles;
-
-        SpacePoint GetPoint(int column, int row) => start[column] + (end[column] - start[column]) * ((double)row / rowCount);
+        return [.. Enumerable.Range(0, start.Count - 1).SelectMany(index => new[] { start[index], start[index + 1], end[index + 1], start[index], end[index + 1], end[index] })];
     }
 }

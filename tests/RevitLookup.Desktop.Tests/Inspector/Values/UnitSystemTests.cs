@@ -13,11 +13,11 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using Autodesk.Revit.DB;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
@@ -25,11 +25,11 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Values;
 
@@ -243,7 +243,7 @@ internal sealed class UnitSystemTests
         await window.ShowMemberAsync("Width", cancellationToken);
 
         // Assert
-        var width = (double)desktop.Walls[0].FindValue("Width")!.Value.Value!;
+        var width = ((Wall)desktop.Walls[0].Object).Width;
 
         using (Assert.Multiple())
         {
@@ -294,7 +294,7 @@ internal sealed class UnitSystemTests
         await WaitForDetailsAsync(window, cancellationToken);
     }
 
-    private async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, SampleObject element, CancellationToken cancellationToken)
+    private async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, SampleElement element, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, element);
         window.Resize(width: 1400, height: 1000);
@@ -318,8 +318,8 @@ internal sealed class UnitSystemTests
 
     private static (string Row, string Value, string InternalValue) FormatHeight(ConnectedDesktop desktop, UnitSystem unitSystem)
     {
-        var height = (SampleQuantity)SampleParameter.Find(desktop.Walls[0].Parameters, Height)!.Value.Value!;
-        var text = ProjectUnits.Select(unitSystem, document: null).Convert(height).Text;
+        var height = (SampleQuantity)desktop.Walls[0].GetParameter("WALL_USER_HEIGHT_PARAM").Value!;
+        var text = ProjectUnits.Get(unitSystem).Convert(height).Text;
 
         return (text, text, height.InternalValue.ToString(CultureInfo.InvariantCulture));
     }

@@ -12,13 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Threading;
+using RevitLookup.Backend.Tools;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Tools;
-using RevitLookup.Playground.Revit.Editing;
-using RevitLookup.Playground.Revit.Inspection;
-using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Selection;
+using RevitLookup.Descriptors;
+using RevitLookup.Inspection.Identifiers;
 using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.Tools;
@@ -29,12 +29,14 @@ namespace RevitLookup.Playground.Revit.Tools;
 /// <param name="revit">The Revit with the document.</param>
 /// <param name="queue">The queue of the requests.</param>
 /// <param name="objects">The open objects.</param>
-/// <param name="reader">The reader of the objects.</param>
-/// <param name="selection">The selection in Revit.</param>
+/// <param name="identifiers">The identifiers of the Revit API.</param>
 /// <param name="folders">The folders with the settings.</param>
 /// <param name="productVersion">The installed version of RevitLookup.</param>
-internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, ObjectReader reader, EmulatedSelection selection, RevitFolders folders, string productVersion) : ITools
+internal sealed class EmulatedTools(EmulatedRevit revit, RevitQueue queue, OpenObjects<Document> objects, RevitIdentifiers identifiers, RevitFolders folders, string productVersion) : ITools
 {
+    // The configuration creates its files at the first request
+    private RevitTools Tools => field ??= new RevitTools(folders.GetConfiguration(), queue, identifiers);
+
     /// <inheritdoc />
     public Task<GetModulesResult> GetModulesAsync(CancellationToken cancellationToken)
     {
@@ -44,21 +46,19 @@ internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, Ope
     /// <inheritdoc />
     public Task<GetIdentifiersResult> GetIdentifiersAsync(CancellationToken cancellationToken)
     {
-        return Task.FromResult(new GetIdentifiersResult { Classes = revit.Session.Identifiers.Names });
+        return Tools.GetIdentifiersAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<IdentifierClass> ReadIdentifiersAsync(ReadIdentifiersRequest request, CancellationToken cancellationToken)
+    public Task<IdentifierClass> ReadIdentifiersAsync(ReadIdentifiersRequest request, CancellationToken cancellationToken)
     {
-        var identifierClass = revit.Session.Identifiers.Classes.FirstOrDefault(identifierClass => identifierClass.Name == request.Class) ?? throw new ContractException(new NotFoundError { MissingPart = request.Class });
-
-        return await queue.RunAsync(() => identifierClass, cancellationToken);
+        return Tools.ReadIdentifiersAsync(request, cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<RevitConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
     {
-        return Task.FromResult(folders.GetConfiguration());
+        return Tools.GetConfigurationAsync(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -66,36 +66,15 @@ internal sealed class EmulatedTools(EmulatedRevit revit, RequestQueue queue, Ope
     {
         return queue.RunAsync(() =>
         {
-            var openObject = objects.Get(request.ObjectId);
-            if (reader.Describe(openObject).Actions.All(action => action.Id != request.ActionId))
+            var source = objects.Registry.Resolve(request.ObjectId);
+            var action = AddinActions.Default.GetActions(source.Value).FirstOrDefault(action => action.Id == request.ActionId && action.CanExecute(source.Value, source.Document));
+
+            if (action is null)
             {
                 throw new ContractException(new NotFoundError { MissingPart = request.ActionId });
             }
 
-            return new RunActionResult { ObjectIds = Run(openObject, request.ActionId).ToArray() };
+            return new RunActionResult { ObjectIds = [.. action.Execute(source.Value, source.Document).Select(value => objects.Registry.Add(new InspectedSource<Document>(value, source.Document, source.Path)))] };
         }, cancellationToken);
-    }
-
-    private IEnumerable<string> Run(OpenObject openObject, string actionId)
-    {
-        switch (actionId)
-        {
-            case SampleElement.DeleteActionId when openObject.Item is SampleElement element:
-                EmulatedEditing.Delete(revit, [element]);
-
-                return [];
-            case ObjectReader.SelectActionId or ObjectReader.ShowActionId:
-                selection.SelectObjects([openObject]);
-
-                return [];
-            case SampleCommands.PostActionId:
-                revit.IsCommandActive = true;
-
-                return [];
-            default:
-                var document = revit.Session.Document ?? throw new ContractException(new DocumentClosedError());
-
-                return SamplePerformanceRules.Check(openObject.Item.Name, document.GetElements).Select(message => objects.Open(message).Id);
-        }
     }
 }

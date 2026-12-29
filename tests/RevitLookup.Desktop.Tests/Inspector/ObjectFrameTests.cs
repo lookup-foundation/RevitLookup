@@ -142,7 +142,7 @@ internal sealed class ObjectFrameTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
+        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(100);
         await FollowAsync(desktop, window, desktop.Walls[2], cancellationToken);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
         var recorder = CreateRecorder(window, profiler);
@@ -235,7 +235,7 @@ internal sealed class ObjectFrameTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         var profiler = window.OpenProfiler();
         var level = desktop.Addin.Revit.Session.Document!.GetElements("Levels")[0];
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
+        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(100);
         var recorder = new FrameRecorder<(string Step, string Status, int MemberCount)>(_timeProvider, () => (window.Inspector.CurrentStep!.Target.Name, window.Inspector.CurrentStep!.Status, profiler.Members.Count));
 
         // Act
@@ -266,7 +266,7 @@ internal sealed class ObjectFrameTests
         ConnectedDesktop.Settle();
         var firstRow = FindFirstVisibleRow(window);
         profiler.SelectedMember = profiler.Members.Single(member => member.Name is "Width");
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["Width"] = TimeSpan.FromMilliseconds(40) };
+        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["Width"] = TimeSpan.FromMilliseconds(40) };
 
         // Act
         CreateRecorder(window, profiler).Record(RecordingDuration, () => window.Inspector.Refresh());

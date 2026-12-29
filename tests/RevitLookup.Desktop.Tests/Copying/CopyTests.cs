@@ -14,11 +14,11 @@
 
 using System.Globalization;
 using System.Text.Json;
+using Autodesk.Revit.DB;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
@@ -35,7 +35,6 @@ using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Workspace;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
@@ -151,12 +150,13 @@ internal sealed class CopyTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var completeText = string.Join('\n', Enumerable.Range(1, 1000).Select(number => $"Line {number}"));
-        desktop.Walls[0].Write("UniqueId", completeText);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        var project = ProjectElement.GetInformation(desktop.Addin.Revit.Session.Document!);
+        desktop.Change(project, "Address", completeText);
+        var window = await desktop.RequestWindowAsync(cancellationToken, project);
         window.Resize(1400, 2400);
         await window.WaitForMembersAsync(cancellationToken);
         var requestCount = desktop.Requests!.Count("inspection/read");
-        window.Select("UniqueId");
+        window.Select("Address");
 
         // Act
         var firstText = await window.CopyAsync(() => window.Press(PhysicalKey.C, RawInputModifiers.Control), cancellationToken);
@@ -165,7 +165,7 @@ internal sealed class CopyTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.GetMember("UniqueId").Text!.Length).IsLessThan(completeText.Length);
+            await Assert.That(window.GetMember("Address").Text!.Length).IsLessThan(completeText.Length);
             await Assert.That(firstText).IsEqualTo(completeText);
             await Assert.That(secondText).IsEqualTo(completeText);
             await Assert.That(desktop.Requests!.Count("inspection/read") - requestCount).IsEqualTo(1).Because("the pane at the right and both copies use one reading");
@@ -177,16 +177,16 @@ internal sealed class CopyTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.Walls[0].Write("Width", new QuantityValue { Value = 123.98765432198, Unit = "mm", InternalValue = 0.406783643149, Text = "124 mm" });
+        desktop.Change(desktop.Walls[0], nameof(BuiltInParameter.WALL_USER_HEIGHT_PARAM), SampleQuantity.FromMillimeters(2743.987654321));
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.WaitForMembersAsync(cancellationToken);
-        window.Select("Width");
+        await window.OpenParametersAsync(cancellationToken);
+        window.Select("Unconnected Height");
 
         // Act
         var text = await window.CopyAsync(() => window.Press(PhysicalKey.C, RawInputModifiers.Control), cancellationToken);
 
         // Assert
-        await Assert.That((window.GetMember("Width").Text, text)).IsEqualTo(("124 mm", "123.98765432198 mm"));
+        await Assert.That((window.GetMember("Unconnected Height").Text, text)).IsEqualTo(("2743.987654321 mm", "2743.987654321 mm"));
     }
 
     [Test]
@@ -243,13 +243,13 @@ internal sealed class CopyTests
         var path = await window.CopyAsync(() => window.ClickMenu("Path"), cancellationToken);
 
         // Act
-        desktop.Addin.Session.RequestWindow([desktop.Walls[1]]);
+        desktop.Addin.Session.RequestWindow([desktop.Walls[1].Object]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == desktop.Walls[1].Id, cancellationToken);
         await window.SearchAsync(path, cancellationToken);
         await window.WaitAsync(() => !window.IsReplacing && window.Inspector.CurrentStep is { Rows.Count: > 0 }, cancellationToken);
 
         // Assert
-        var expectedSteps = isStep ? new[] { $"Wall {desktop.Walls[0].Id}", desktop.Walls[0].FindValue(expectedMember)!.Value.Value is SampleCollection items ? $"{name} ({items.ItemCount})" : name } : [$"Wall {desktop.Walls[0].Id}"];
+        var expectedSteps = isStep ? new[] { $"Wall {desktop.Walls[0].Id}", name is "FindInserts()" ? $"{name} ({desktop.Walls[0].Document.GetOpenings(desktop.Walls[0]).Count()})" : name } : [$"Wall {desktop.Walls[0].Id}"];
 
         using (Assert.Multiple())
         {
@@ -271,7 +271,7 @@ internal sealed class CopyTests
 
         // Act
         var copiedWall = CopiedObject.Create(window.OpenedObject!, desktop.GetService<RevitSession>());
-        desktop.Addin.Session.RequestWindow([desktop.Walls[1]]);
+        desktop.Addin.Session.RequestWindow([desktop.Walls[1].Object]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == desktop.Walls[1].Id, cancellationToken);
         await window.SearchAsync(copiedWall.Path!, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
@@ -351,8 +351,8 @@ internal sealed class CopyTests
 
         // Assert
         var wallId = desktop.Walls[0].Id;
-        var height = desktop.Walls[0].Parameters.Single(static parameter => parameter.BuiltInParameter == "WALL_USER_HEIGHT_PARAM");
-        var internalValue = ((SampleQuantity)height.Value.Value!).InternalValue.ToString(CultureInfo.InvariantCulture);
+        var height = desktop.Walls[0].GetParameter("WALL_USER_HEIGHT_PARAM");
+        var internalValue = ((SampleQuantity)height.Value!).InternalValue.ToString(CultureInfo.InvariantCulture);
 
         await Assert.That(texts).IsEquivalentTo(
         [
@@ -560,6 +560,6 @@ internal sealed class CopyTests
 
     private static double GetWidth(SampleElement wall)
     {
-        return (double)wall.FindValue("Width")!.Value.Value!;
+        return ((Wall)wall.Object).Width;
     }
 }

@@ -43,7 +43,7 @@ internal sealed class ProjectReferenceTests
     [Arguments("RevitLookup.Playground", "RevitLookup.Contracts")]
     [Arguments("RevitLookup.Playground.Gallery", "RevitLookup.Contracts", "RevitLookup.Desktop", "RevitLookup.Playground.GitHub", "RevitLookup.Playground.Revit")]
     [Arguments("RevitLookup.Playground.GitHub", "RevitLookup.Contracts")]
-    [Arguments("RevitLookup.Playground.Revit", "RevitLookup.Contracts", "RevitLookup.Playground.GitHub")]
+    [Arguments("RevitLookup.Playground.Revit", "RevitLookup.Backend", "RevitLookup.Contracts", "RevitLookup.Playground.GitHub")]
     public async Task References_SourceProject_MatchDependencies(string project, params string[] dependencies)
     {
         var projects = SourceProject.ReadAll();

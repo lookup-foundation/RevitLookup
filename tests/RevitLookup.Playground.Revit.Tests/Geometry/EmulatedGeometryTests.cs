@@ -132,11 +132,11 @@ internal sealed class EmulatedGeometryTests
     [Test]
     [Arguments("350211", ShapeKind.BoundingBox, 2)]
     [Arguments("350211.BoundingBox[0]", ShapeKind.BoundingBox, 2)]
-    [Arguments("875211.GetSideFaces()[0]", ShapeKind.Face, 4)]
-    [Arguments("875211.GetSideFaces()[0].Triangulate()", ShapeKind.Mesh, 25)]
+    [Arguments("875211.Geometry[0][0].Faces[0]", ShapeKind.Face, 4)]
+    [Arguments("875211.Geometry[0][0].Faces[0].Triangulate()", ShapeKind.Mesh, 4)]
     [Arguments("875211.Location.Curve", ShapeKind.Curve, 2)]
-    [Arguments("875211.Geometry[0].GetEnumerator()[0].Edges[0]", ShapeKind.Curve, 2)]
-    [Arguments("875211.GetSideFaces()[0].GetEdgesAsCurveLoops()[0]", ShapeKind.CurveLoop, 4)]
+    [Arguments("875211.Geometry[0][0].Edges[0]", ShapeKind.Curve, 2)]
+    [Arguments("875211.Geometry[0][0].Faces[0].GetEdgesAsCurveLoops()[0]", ShapeKind.CurveLoop, 5)]
     [Arguments("875211.Location.Curve.GetEndPoint()[1]", ShapeKind.Point, 1)]
     public async Task GetPreview_Geometry_ContainsPointsAndIdentity(string path, ShapeKind expectedKind, int expectedPointCount, CancellationToken cancellationToken)
     {
@@ -166,7 +166,7 @@ internal sealed class EmulatedGeometryTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = connection.Addin.Revit.Session.Document!.Walls[0];
-        var solid = await connection.OpenAsync($"{wall.Id}.Geometry[0].GetEnumerator()[0]", cancellationToken);
+        var solid = await connection.OpenAsync($"{wall.Id}.Geometry[0][0]", cancellationToken);
 
         // Act
         var preview = await connection.Client.Inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = solid.ObjectId }, cancellationToken) as ShapePreview;
@@ -175,7 +175,7 @@ internal sealed class EmulatedGeometryTests
         using (Assert.Multiple())
         {
             await Assert.That(preview!.ShapeKind).IsEqualTo(ShapeKind.Solid);
-            await Assert.That(preview.Points).Count().IsEqualTo(2 * wall.Geometry!.Solid!.Section.Loops.Sum(static loop => loop.Count)).Because("each corner of the section is at both ends of the solid");
+            await Assert.That(preview.Points.Select(static point => (Math.Round(point.XMillimeters, 3), Math.Round(point.YMillimeters, 3), Math.Round(point.ZMillimeters, 3))).Distinct()).Count().IsEqualTo(2 * wall.Geometry!.Solid!.Section.Loops.Sum(static loop => loop.Count)).Because("each corner of the section is at both ends of the solid");
         }
     }
 
@@ -185,7 +185,7 @@ internal sealed class EmulatedGeometryTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync("875211", cancellationToken);
-        var face = await connection.OpenAsync("875211.GetSideFaces()[0]", cancellationToken);
+        var face = await connection.OpenAsync("875211.Geometry[0][0].Faces[0]", cancellationToken);
         var states = ObserveStates(connection);
         await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = face.ObjectId, Style = Style }, cancellationToken);
         await states.ReadAsync(cancellationToken);

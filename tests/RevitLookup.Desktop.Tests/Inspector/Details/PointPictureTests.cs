@@ -12,13 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using LookupFoundation.UI.Avalonia.Inspection;
-using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Inspector;
@@ -32,7 +32,7 @@ using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
-using VectorValue = RevitLookup.Contracts.Inspection.Values.VectorValue;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details;
 
@@ -147,7 +147,7 @@ internal sealed class PointPictureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var types = desktop.Addin.Revit.Session.Document!.GetElements("Views").GroupBy(static view => view.FindValue("Origin")).ToArray();
+        var types = desktop.Addin.Revit.Session.Document!.GetElements("Views").GroupBy(static view => $"{((View)view.Object).Origin}").ToArray();
         var commonViews = types.First(static type => type.Count() > 1).Take(2).ToArray();
         var differentViews = types.Take(2).Select(static type => type.First()).ToArray();
 
@@ -177,7 +177,7 @@ internal sealed class PointPictureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var elements = desktop.Addin.Revit.Session.Document!.GetElements(category).GroupBy(element => element.FindValue(memberName)).First(static type => type.Count() > 1).Take(2).ToArray();
+        var elements = desktop.Addin.Revit.Session.Document!.GetElements(category).GroupBy(element => ReadText(element, memberName)).First(static type => type.Count() > 1).Take(2).ToArray();
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. elements]);
         window.Resize(width: 1400, height: 860);
         await window.WaitForSetAsync(elements.Length, cancellationToken);
@@ -199,8 +199,8 @@ internal sealed class PointPictureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var views = desktop.Addin.Revit.Session.Document!.GetElements("Views").GroupBy(static view => view.FindValue("Origin")).First(static type => type.Count() > 1).Take(2).ToArray();
-        var origin = (VectorValue)views[0].FindValue("Origin")!.Value.Value!;
+        var views = desktop.Addin.Revit.Session.Document!.GetElements("Views").GroupBy(static view => $"{((View)view.Object).Origin}").First(static type => type.Count() > 1).Take(2).ToArray();
+        var origin = ((View)views[0].Object).Origin;
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. views]);
         window.Resize(width: 1400, height: 860);
         await window.WaitForSetAsync(views.Length, cancellationToken);
@@ -222,7 +222,7 @@ internal sealed class PointPictureTests
 
     private static async Task<MainWindow> OpenFaceAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
-        var face = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}.Geometry[\"Active view\"].GetEnumerator()[0].Faces[0]", documentId: null, cancellationToken);
+        var face = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}.Geometry[\"Active view\"][0].Faces[0]", documentId: null, cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
         await window.WaitForMembersAsync(cancellationToken);
@@ -256,8 +256,13 @@ internal sealed class PointPictureTests
         return Format(SampleGeometry.CreatePoint(desktop.Walls[0].Geometry!.Solid!.Faces[0].Loops[0][0].Start), units);
     }
 
-    private static IEnumerable<string> Format(VectorValue point, ProjectUnits units)
+    private static IEnumerable<string> Format(XYZ point, ProjectUnits units)
     {
         return units.Convert(point)!.Select(static coordinate => coordinate.Text);
+    }
+
+    private static string ReadText(SampleElement element, string memberName)
+    {
+        return $"{element.Object.GetType().GetProperty(memberName)!.GetValue(element.Object)}";
     }
 }

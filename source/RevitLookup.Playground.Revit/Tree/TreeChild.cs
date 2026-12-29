@@ -12,11 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Revit.Tree;
 
 /// <summary>
 ///     Represents a branch or an object of the tree.
 /// </summary>
-internal union TreeChild(TreeBranch, SampleObject);
+internal union TreeChild(TreeBranch, SampleElement, EntryPoint, InspectedSource<Document>);

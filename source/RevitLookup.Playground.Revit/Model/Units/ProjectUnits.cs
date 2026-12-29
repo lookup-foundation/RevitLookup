@@ -12,12 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Geometry;
+using ArgumentException = Autodesk.Revit.Exceptions.ArgumentException;
 
 namespace RevitLookup.Playground.Revit.Model.Units;
 
@@ -26,11 +22,11 @@ namespace RevitLookup.Playground.Revit.Model.Units;
 /// </summary>
 internal sealed class ProjectUnits
 {
-    private readonly DisplayUnit _area;
-    private readonly DisplayUnit _length;
-    private readonly DisplayUnit _volume;
+    private readonly SampleUnit _area;
+    private readonly SampleUnit _length;
+    private readonly SampleUnit _volume;
 
-    private ProjectUnits(string displayUnitSystem, DisplayUnit length, DisplayUnit area, DisplayUnit volume)
+    private ProjectUnits(DisplayUnit displayUnitSystem, SampleUnit length, SampleUnit area, SampleUnit volume)
     {
         DisplayUnitSystem = displayUnitSystem;
         _length = length;
@@ -41,117 +37,107 @@ internal sealed class ProjectUnits
     /// <summary>
     ///     Gets the units of a metric project.
     /// </summary>
-    public static ProjectUnits Metric { get; } = new("METRIC", DisplayUnit.Millimeters, DisplayUnit.SquareMeters, DisplayUnit.CubicMeters);
+    public static ProjectUnits Metric { get; } = new(DisplayUnit.METRIC, SampleUnit.Millimeters, SampleUnit.SquareMeters, SampleUnit.CubicMeters);
 
     /// <summary>
     ///     Gets the units of an imperial project.
     /// </summary>
-    public static ProjectUnits Imperial { get; } = new("IMPERIAL", DisplayUnit.FeetFractionalInches, DisplayUnit.SquareFeet, DisplayUnit.CubicFeet);
+    public static ProjectUnits Imperial { get; } = new(DisplayUnit.IMPERIAL, SampleUnit.FeetFractionalInches, SampleUnit.SquareFeet, SampleUnit.CubicFeet);
 
     /// <summary>
-    ///     Gets the name of the system in the Revit API.
+    ///     Gets the system of the units.
     /// </summary>
-    public string DisplayUnitSystem { get; }
-
-    /// <summary>
-    ///     Selects the units of a response.
-    /// </summary>
-    /// <param name="unitSystem">The units that the client requests.</param>
-    /// <param name="document">The document of the object or the active document, or <see langword="null" /> if no document is open.</param>
-    /// <returns>The units.</returns>
-    public static ProjectUnits Select(UnitSystem unitSystem, SampleDocument? document)
-    {
-        return unitSystem switch
-        {
-            UnitSystem.Metric => Metric,
-            UnitSystem.Imperial => Imperial,
-            _ => document?.Units ?? Metric
-        };
-    }
+    public DisplayUnit DisplayUnitSystem { get; }
 
     /// <summary>
     ///     Returns the unit of a quantity.
     /// </summary>
     /// <param name="kind">The kind of the quantity.</param>
     /// <returns>The unit.</returns>
-    public DisplayUnit GetUnit(QuantityKind kind)
+    public SampleUnit GetUnit(QuantityKind kind)
     {
         return kind switch
         {
             QuantityKind.Length => _length,
             QuantityKind.Area => _area,
             QuantityKind.Volume => _volume,
-            _ => DisplayUnit.Degrees
+            _ => SampleUnit.Degrees
         };
     }
 
     /// <summary>
-    ///     Converts a quantity to its value in the contract.
+    ///     Returns the unit of a type of data.
     /// </summary>
-    /// <param name="quantity">The quantity.</param>
-    /// <returns>The number with its unit and its text.</returns>
-    public QuantityValue Convert(SampleQuantity quantity)
+    /// <param name="specTypeId">The type of data in the Revit API.</param>
+    /// <returns>The unit.</returns>
+    public SampleUnit GetUnit(ForgeTypeId specTypeId)
     {
-        var unit = GetUnit(quantity.Kind);
-        var value = unit.FromInternal(quantity.InternalValue);
+        return FindKind(specTypeId) is { } kind ? GetUnit(kind) : throw new ArgumentException("specTypeId is not a measurable spec identifier. See UnitUtils.IsMeasurableSpec(ForgeTypeId).");
+    }
 
-        return new QuantityValue
+    /// <summary>
+    ///     Finds the kind of the quantities of a type of data.
+    /// </summary>
+    /// <param name="specTypeId">The type of data in the Revit API.</param>
+    /// <returns>The kind, or <see langword="null" /> if the type has no unit.</returns>
+    public static QuantityKind? FindKind(ForgeTypeId specTypeId)
+    {
+        return specTypeId switch
         {
-            Value = value,
-            Unit = unit.Symbol ?? unit.Label,
-            InternalValue = quantity.InternalValue,
-            Text = unit.Symbol is null ? FeetInchNotation.Format(value) : FormatNumber(value, unit.Symbol)
+            _ when specTypeId == SpecTypeId.Length => QuantityKind.Length,
+            _ when specTypeId == SpecTypeId.Area => QuantityKind.Area,
+            _ when specTypeId == SpecTypeId.Volume => QuantityKind.Volume,
+            _ when specTypeId == SpecTypeId.Angle => QuantityKind.Angle,
+            _ => null
         };
     }
 
     /// <summary>
-    ///     Converts the coordinates of a point to their values in the contract.
+    ///     Returns the type of data of a quantity.
     /// </summary>
-    /// <param name="point">The point in feet.</param>
-    /// <returns>The three coordinates with their unit, or <see langword="null" /> for a direction.</returns>
-    public IReadOnlyList<QuantityValue>? Convert(VectorValue point)
+    /// <param name="kind">The kind of the quantity.</param>
+    /// <returns>The type of data in the Revit API.</returns>
+    public static ForgeTypeId GetSpec(QuantityKind kind)
     {
-        return SampleGeometry.IsDirection(point) ? null : [ConvertLength(point.X), ConvertLength(point.Y), ConvertLength(point.Z)];
-
-        QuantityValue ConvertLength(double feet) => Convert(new SampleQuantity(feet, QuantityKind.Length));
+        return kind switch
+        {
+            QuantityKind.Length => SpecTypeId.Length,
+            QuantityKind.Area => SpecTypeId.Area,
+            QuantityKind.Volume => SpecTypeId.Volume,
+            _ => SpecTypeId.Angle
+        };
     }
 
     /// <summary>
     ///     Reads a quantity.
     /// </summary>
     /// <param name="text">The text of a person. A text without a symbol has the unit of the project.</param>
-    /// <param name="kind">The kind of the quantity.</param>
-    /// <param name="quantity">When this method returns, contains the quantity if the text is a number.</param>
+    /// <param name="specTypeId">The type of data in the Revit API.</param>
+    /// <param name="value">When this method returns, contains the number in the internal unit of Revit if the text is a number.</param>
     /// <returns><see langword="true" /> if the text is a number; otherwise, <see langword="false" />.</returns>
-    public bool TryParse(string text, QuantityKind kind, [NotNullWhen(true)] out SampleQuantity? quantity)
+    public bool TryParse(string text, ForgeTypeId specTypeId, out double value)
     {
-        foreach (var unit in new[] { this, Metric, Imperial }.Select(units => units.GetUnit(kind)))
+        foreach (var unit in new[] { this, Metric, Imperial }.Select(units => units.GetUnit(specTypeId)))
         {
-            if (TryParse(text, unit) is { } value)
+            if (Read(text, unit) is { } number)
             {
-                quantity = new SampleQuantity(unit.ToInternal(value), kind);
+                value = unit.ToInternal(number);
 
                 return true;
             }
         }
 
-        quantity = null;
+        value = 0;
 
         return false;
     }
 
-    private static double? TryParse(string text, DisplayUnit unit)
+    private static double? Read(string text, SampleUnit unit)
     {
         var isParsed = unit.Symbol is { } symbol
             ? double.TryParse(text.EndsWith(symbol, StringComparison.Ordinal) ? text[..^symbol.Length] : text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
             : FeetInchNotation.TryParse(text, out value);
 
         return isParsed ? value : null;
-    }
-
-    // An angle has no space before its sign, as in the add-in
-    private static string FormatNumber(double value, string symbol)
-    {
-        return string.Create(CultureInfo.InvariantCulture, $"{value:G15}{(symbol == "°" ? "" : " ")}{symbol}");
     }
 }

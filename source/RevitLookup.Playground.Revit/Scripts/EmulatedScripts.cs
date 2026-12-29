@@ -13,10 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Scripts;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Scripts;
 using RevitLookup.Contracts.Scripts.Execution;
-using RevitLookup.Playground.Revit.Inspection;
 using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.Scripts;
@@ -27,10 +29,8 @@ namespace RevitLookup.Playground.Revit.Scripts;
 /// <param name="revit">The Revit with the document.</param>
 /// <param name="queue">The queue of the requests.</param>
 /// <param name="objects">The open objects of the client.</param>
-/// <param name="reader">The reader of the objects.</param>
-/// <param name="members">The members of the classes.</param>
 /// <remarks>A script has no Revit API. It uses .NET, the packages, and <see cref="EmulatedModel" />.</remarks>
-internal sealed class EmulatedScripts(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, ObjectReader reader, ObjectMembers members) : IScripts, IDisposable
+internal sealed class EmulatedScripts(EmulatedRevit revit, RevitQueue queue, OpenObjects<Document> objects) : IScripts, IDisposable
 {
     private readonly CancellationTokenSource _connection = new();
 
@@ -49,8 +49,7 @@ internal sealed class EmulatedScripts(EmulatedRevit revit, RequestQueue queue, O
     /// <inheritdoc />
     public IAsyncEnumerable<ScriptOutput> RunAsync(RunScriptRequest request, CancellationToken cancellationToken)
     {
-        // The queue runs a request on the thread of the caller, which also reads the output
-        return ScriptRun.StartAsync((output, runToken) => Task.Run(() => queue.RunAsync(() => Run(request, output, runToken), runToken), runToken), _connection.Token, cancellationToken);
+        return ScriptRun.StartAsync((output, runToken) => queue.RunAsync(() => Run(request, output, runToken), runToken), _connection.Token, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -63,7 +62,7 @@ internal sealed class EmulatedScripts(EmulatedRevit revit, RequestQueue queue, O
     private ExitOutput Run(RunScriptRequest request, ScriptOutputBuffer output, CancellationToken cancellationToken)
     {
         var document = request.DocumentId is { } documentId ? revit.Session.FindDocument(documentId) ?? throw new ContractException(new DocumentClosedError()) : revit.Session.Document;
-        var dumper = new ObjectDumper(objects, reader, members, request.MaxItemCount, request.MaxTextLength);
+        var dumper = new ObjectDumper<Document>(objects, request.MaxItemCount, request.MaxTextLength);
         var program = new ScriptProgram(output, dumper.Read, typeof(EmulatedModel).Assembly);
         var changes = new ScriptChanges(revit, document, output.Write);
         EmulatedModel.SetChanges(changes);

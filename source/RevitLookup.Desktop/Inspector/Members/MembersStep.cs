@@ -730,11 +730,18 @@ internal sealed partial class MembersStep : InspectorStep
     {
         var knownMembers = _members.GroupBy(member => member.Key).ToDictionary(group => group.Key, group => new Queue<MemberRow>(group));
 
-        _members = members.Select(member => knownMembers.TryGetValue(member.Key, out var rows) && rows.TryDequeue(out var row) ? row : new MemberRow(this, member)).ToArray();
+        // The declaration doesn't contain the changes of a descriptor before Revit reads the first object of the type
+        _members = members.Select(member => knownMembers.TryGetValue(member.Key, out var rows) && rows.TryPeek(out var row) && row.Declaration.State == member.State ? rows.Dequeue() : new MemberRow(this, member)).ToArray();
         _openObjects.Release(knownMembers.Values.SelectMany(rows => rows).Select(member => member.Member.Value?.ObjectId).OfType<string>().ToArray());
 
         CompleteLoading();
         Arrange();
+
+        if (SelectedRow is MemberRow selectedRow && !_members.Contains(selectedRow))
+        {
+            SelectedRow = _members.FirstOrDefault(member => member.Key == selectedRow.Key);
+        }
+
         FindRequestedMember();
     }
 

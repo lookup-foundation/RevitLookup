@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using Autodesk.Revit.DB;
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -20,9 +21,11 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Playground.Revit.Tests.Inspection;
 
@@ -30,7 +33,7 @@ internal sealed class EmulatedUnitsTests
 {
     private const string Wall = "875211";
     private const string Height = "Parameters[\"Unconnected Height\"]";
-    private const string Solid = $"{Wall}.Geometry[\"Active view\"].GetEnumerator()[0]";
+    private const string Solid = $"{Wall}.Geometry[\"Active view\"][0]";
 
     [Test]
     [Arguments(false, UnitSystem.Project, UnitSystem.Metric)]
@@ -49,7 +52,7 @@ internal sealed class EmulatedUnitsTests
         var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
 
         // Assert
-        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(ProjectUnits.Select(expectedUnits, document: null).Convert(GetHeight(connection)).Text);
+        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(ConvertLength(GetHeight(connection), expectedUnits).Text);
     }
 
     [Test]
@@ -68,7 +71,7 @@ internal sealed class EmulatedUnitsTests
         var conversions = await connection.Client.Inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = collection.ObjectId, Value = 1, Units = UnitSystem.Imperial }, cancellationToken);
 
         // Assert
-        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(ProjectUnits.Imperial.Convert(GetHeight(connection)).Text);
+        await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(ConvertLength(GetHeight(connection), UnitSystem.Imperial).Text);
         await Assert.That(conversions.Length.Text).IsEqualTo("1' - 0\"");
     }
 
@@ -82,7 +85,7 @@ internal sealed class EmulatedUnitsTests
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var element = connection.Addin.Revit.Session.Document!.GetElements(category).MaxBy(static element => element.Parameters.Count(IsQuantity))!;
         var description = await connection.OpenAsync($"{element.Id}", cancellationToken);
-        var paths = element.Parameters.Where(IsQuantity).Select(static parameter => $"Parameters[\"{parameter.BuiltInParameter}\"]").ToArray();
+        var paths = element.Parameters.Where(IsQuantity).Select(static parameter => $"Parameters[\"{parameter.Identifier}\"]").ToArray();
 
         // Act
         var metric = await ReadAsync(UnitSystem.Metric);
@@ -119,7 +122,7 @@ internal sealed class EmulatedUnitsTests
         var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
 
         // Assert
-        await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(ProjectUnits.Imperial.Convert(GetHeight(connection)));
+        await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(ConvertLength(GetHeight(connection), UnitSystem.Imperial));
     }
 
     [Test]
@@ -166,7 +169,7 @@ internal sealed class EmulatedUnitsTests
 
         // Assert
         var vectors = result.Objects[0].Members.Select(static member => (VectorValue)member.Value!).ToArray();
-        var expectedCoordinates = new[] { vectors[0].X, vectors[0].Y, vectors[0].Z }.Select(coordinate => ProjectUnits.Select(expectedUnits, document: null).Convert(new SampleQuantity(coordinate, QuantityKind.Length)));
+        var expectedCoordinates = new[] { vectors[0].X, vectors[0].Y, vectors[0].Z }.Select(coordinate => ConvertLength(coordinate, expectedUnits));
         using (Assert.Multiple())
         {
             await Assert.That(vectors[0].Quantities!).IsEquivalentTo(expectedCoordinates, CollectionOrdering.Matching);
@@ -216,8 +219,8 @@ internal sealed class EmulatedUnitsTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(structure.Layers.Select(static layer => layer.Width.InternalValue * 304.8)).IsEquivalentTo(structure.Layers.Select(static layer => layer.WidthMillimeters), CollectionOrdering.Matching);
-            await Assert.That(structure.Width.Text).IsEqualTo(ProjectUnits.Imperial.Convert(SampleQuantity.FromMillimeters(connection.Addin.Revit.Session.Document!.Walls[0].WidthMillimeters)).Text);
+            await Assert.That(structure.Layers.Select(static layer => Math.Round(layer.Width.InternalValue * 304.8, 9))).IsEquivalentTo(structure.Layers.Select(static layer => Math.Round(layer.WidthMillimeters, 9)), CollectionOrdering.Matching);
+            await Assert.That(structure.Width.Text).IsEqualTo(ConvertLength(SampleQuantity.FromMillimeters(connection.Addin.Revit.Session.Document!.Walls[0].WidthMillimeters).InternalValue, UnitSystem.Imperial).Text);
             await Assert.That(room.Area.Unit).IsEqualTo("SF");
             await Assert.That(sheet.Width.Value * 304.8).IsEqualTo(sheet.WidthMillimeters).Within(1e-9);
             await Assert.That(sheet.Height.Value * 304.8).IsEqualTo(sheet.HeightMillimeters).Within(1e-9);
@@ -309,7 +312,7 @@ internal sealed class EmulatedUnitsTests
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var units = isImperial ? ProjectUnits.Imperial : ProjectUnits.Metric;
         connection.Addin.Revit.Units = units;
-        var condition = string.Create(CultureInfo.InvariantCulture, $"Unconnected Height={units.Convert(GetHeight(connection)).Value}");
+        var condition = string.Create(CultureInfo.InvariantCulture, $"Unconnected Height={ConvertLength(GetHeight(connection), isImperial ? UnitSystem.Imperial : UnitSystem.Metric).Value}");
 
         // Act
         var result = await connection.Client.Search.FindAsync(new FindElementsRequest { Category = "Walls", Conditions = [condition], Skip = 0, Take = 1 }, cancellationToken);
@@ -318,8 +321,13 @@ internal sealed class EmulatedUnitsTests
         await Assert.That(result.Objects[0].Path).IsEqualTo(Wall);
     }
 
-    private static SampleQuantity GetHeight(EmulatedConnection connection)
+    private static double GetHeight(EmulatedConnection connection)
     {
-        return (SampleQuantity)SampleParameter.Find(connection.Addin.Revit.Session.Document!.Walls[0].Parameters, "WALL_USER_HEIGHT_PARAM")!.Value.Value!;
+        return connection.Addin.Revit.Session.Document!.Walls[0].Object.get_Parameter(BuiltInParameter.WALL_USER_HEIGHT_PARAM)!.AsDouble();
+    }
+
+    private static QuantityValue ConvertLength(double feet, UnitSystem units)
+    {
+        return new QuantityConverter(new Units(units is UnitSystem.Imperial ? ProjectUnits.Imperial : ProjectUnits.Metric)).Convert(feet, SpecTypeId.Length);
     }
 }

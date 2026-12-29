@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Desktop.Tests.Inspector;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Core.Executors;
 
@@ -50,7 +49,7 @@ internal sealed class EmptyProjectTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, modelSize: ModelSize.Empty);
         var document = desktop.Addin.Revit.Session.Document!;
-        SampleObject item = isView ? document.ActiveView : document;
+        object item = isView ? document.ActiveView : document.Object;
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, item);

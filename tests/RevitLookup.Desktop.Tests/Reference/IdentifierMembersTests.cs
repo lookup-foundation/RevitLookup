@@ -11,10 +11,8 @@
 // NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
-using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Headless;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Inspector;
@@ -34,7 +32,7 @@ internal sealed class IdentifierMembersTests
     [Test]
     [Arguments("BuiltInParameter.ALL_MODEL_MARK", "Autodesk.Revit.DB.Parameter", "Mark")]
     [Arguments("BuiltInCategory.OST_Walls", "Autodesk.Revit.DB.Category", "Walls")]
-    [Arguments("SpecTypeId.Boolean.YesNo", "Autodesk.Revit.DB.ForgeTypeId", "Boolean.YesNo")]
+    [Arguments("SpecTypeId.Boolean.YesNo", "Autodesk.Revit.DB.ForgeTypeId", "autodesk.spec.aec:yesNo-1.0.0")]
     public async Task OpenMembers_Enter_ShowsObjectOfClass(string code, string expectedType, string expectedName, CancellationToken cancellationToken)
     {
         // Arrange

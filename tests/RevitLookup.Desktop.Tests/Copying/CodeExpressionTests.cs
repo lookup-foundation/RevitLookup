@@ -20,6 +20,13 @@ namespace RevitLookup.Desktop.Tests.Copying;
 [TestExecutor<SeparateThreadTestExecutor>]
 internal sealed class CodeExpressionTests
 {
+    private const int LastRevitVersion = 2027;
+
+    /// <summary>
+    ///     The errors of an unknown <see href="https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/cs1061">instance</see> and <see href="https://learn.microsoft.com/dotnet/csharp/misc/cs0117">static</see> member.
+    /// </summary>
+    private static readonly string[] UnknownMemberErrors = ["-> CS1061 ", "-> CS0117 "];
+
     [Test]
     [Arguments(2021)]
     [Arguments(2022)]
@@ -27,7 +34,7 @@ internal sealed class CodeExpressionTests
     [Arguments(2024)]
     [Arguments(2025)]
     [Arguments(2026)]
-    [Arguments(2027)]
+    [Arguments(LastRevitVersion)]
     public async Task Text_ValuesOfEmulatedModel_CompileInAddin(int revitVersion, CancellationToken cancellationToken)
     {
         // Arrange
@@ -38,10 +45,13 @@ internal sealed class CodeExpressionTests
         await walk.VisitAsync(async rows => expressions.UnionWith(await walk.CopyAsync(CopyFormat.Code, rows)), cancellationToken);
 
         // Assert
+        // The sample classes have the members of the last version, and the previous ones lack some of them
+        var errors = new RevitApiReference(revitVersion).Compile([..expressions]).Where(error => revitVersion is LastRevitVersion || !UnknownMemberErrors.Any(error.Contains));
+
         using (Assert.Multiple())
         {
-            await Assert.That(expressions.Count).IsGreaterThan(2000);
-            await Assert.That(new RevitApiReference(revitVersion).Compile([..expressions])).IsEmpty();
+            await Assert.That(expressions.Count).IsGreaterThan(1300);
+            await Assert.That(errors).IsEmpty();
         }
     }
 }

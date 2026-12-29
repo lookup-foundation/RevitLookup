@@ -24,7 +24,6 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -275,7 +274,7 @@ internal sealed class MemberCallTests
         var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0], cancellationToken);
 
         // Act
-        var member = await SelectAsync(window, "AllowFramingJoinAtEnd", cancellationToken);
+        var member = await SelectAsync(window, "Rotate", cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -342,7 +341,7 @@ internal sealed class MemberCallTests
         }
     }
 
-    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, SampleObject item, CancellationToken cancellationToken)
+    private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, item);
         await window.WaitForMembersAsync(cancellationToken);

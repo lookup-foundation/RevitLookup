@@ -16,21 +16,18 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model;
-using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -436,7 +433,7 @@ internal sealed class ObjectReplacementTests
         desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
 
         // Act
-        desktop.Addin.Session.RequestWindow([CreateObjectWithItems(desktop.Walls)]);
+        desktop.Addin.Session.RequestWindow([new ItemSource(() => desktop.Walls)]);
         await window.WaitAsync(() =>
         {
             _timeProvider.Advance(TimeSpan.FromMilliseconds(100));
@@ -469,7 +466,7 @@ internal sealed class ObjectReplacementTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var items = desktop.Walls.Take(3).ToList<SampleObject>();
+        var items = desktop.Walls.Take(3).ToList();
         var window = await OpenItemsAsync(desktop, items, cancellationToken);
         var step = window.Inspector.CurrentStep!;
         step.SelectedRow = GetItems(step)[1];
@@ -496,7 +493,7 @@ internal sealed class ObjectReplacementTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        var items = desktop.Walls.Take(3).ToList<SampleObject>();
+        var items = desktop.Walls.Take(3).ToList();
         var window = await OpenItemsAsync(desktop, items, cancellationToken);
         var step = window.Inspector.CurrentStep!;
         desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
@@ -555,20 +552,11 @@ internal sealed class ObjectReplacementTests
     }
 
     /// <summary>
-    ///     Creates an object that contains the specified items during each request.
+    ///     Opens an object that contains the specified items during each request.
     /// </summary>
-    private static SampleObject CreateObjectWithItems(IReadOnlyList<SampleObject> items)
+    private static async Task<MainWindow> OpenItemsAsync(ConnectedDesktop desktop, IReadOnlyList<SampleElement> items, CancellationToken cancellationToken)
     {
-        return new SampleObject("Autodesk.Revit.DB.GeometryElement", "Geometry")
-        {
-            Key = "Geometry",
-            Values = memberName => memberName is "GetEnumerator" ? new SampleCollection(items.Count, () => items) : default(SampleValue?)
-        };
-    }
-
-    private static async Task<MainWindow> OpenItemsAsync(ConnectedDesktop desktop, IReadOnlyList<SampleObject> items, CancellationToken cancellationToken)
-    {
-        var window = await desktop.RequestWindowAsync(cancellationToken, CreateObjectWithItems(items));
+        var window = await desktop.RequestWindowAsync(cancellationToken, new ItemSource(() => items));
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Count(item => !item.IsUnread) == items.Count, cancellationToken);
 

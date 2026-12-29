@@ -52,9 +52,9 @@ internal sealed class FrameRecorder<TContent>(FakeTimeProvider timeProvider, Fun
 
         while (timeProvider.GetElapsedTime(startTimestamp) is var time && time <= duration)
         {
-            Dispatcher.UIThread.RunJobs();
+            Receive();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            Dispatcher.UIThread.RunJobs();
+            Receive();
 
             if (read() is var content && !content.Equals(_frames[^1].Content))
             {
@@ -63,6 +63,12 @@ internal sealed class FrameRecorder<TContent>(FakeTimeProvider timeProvider, Fun
 
             timeProvider.Advance(TimeSpan.FromMilliseconds(time < FastResponseDuration ? 1 : 10));
         }
+    }
+
+    private static void Receive()
+    {
+        Dispatcher.UIThread.RunJobs();
+        DirectRequests.Current?.Receive();
     }
 
     /// <summary>

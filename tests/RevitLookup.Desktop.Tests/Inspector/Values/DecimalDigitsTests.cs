@@ -16,17 +16,13 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
-using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model;
-using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
-using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -104,7 +100,7 @@ internal sealed class DecimalDigitsTests
         SetDigitCount(desktop, 1);
 
         // Assert
-        var volume = ProjectUnits.Metric.Convert((SampleQuantity)SampleParameter.Find(desktop.Walls[0].Parameters, "HOST_VOLUME_COMPUTED")!.Value.Value!);
+        var volume = ProjectUnits.Metric.Convert((SampleQuantity)desktop.Walls[0].GetParameter("HOST_VOLUME_COMPUTED").Value!);
 
         await Assert.That(window.Facts["Value"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{volume.Value:0.#} m³"));
         await Assert.That(window.Facts["Internal units"]).IsEqualTo(string.Create(CultureInfo.InvariantCulture, $"{volume.InternalValue:0.#}"));
@@ -208,12 +204,7 @@ internal sealed class DecimalDigitsTests
         var window = await OpenWallAsync(desktop, cancellationToken);
         await window.ShowMemberAsync("Width", cancellationToken);
         var wall = desktop.Addin.Revit.Session.Document!.Walls[0];
-        desktop.Addin.Revit.Commit(() =>
-        {
-            wall.Write("Width", SampleValues.Number(width));
-
-            return new ModelTransaction { Name = "Modify element attributes", ModifiedElements = [wall] };
-        });
+        desktop.Change(wall, "Width", width);
 
         // Act
         window.Press(PhysicalKey.F5);
@@ -226,7 +217,7 @@ internal sealed class DecimalDigitsTests
 
     private static async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
-        desktop.Walls[0].Write("Width", SampleValues.Number(double.Parse(CompleteWidth, CultureInfo.InvariantCulture)));
+        desktop.Change(desktop.Walls[0], "Width", double.Parse(CompleteWidth, CultureInfo.InvariantCulture));
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
         await window.WaitForMembersAsync(cancellationToken);

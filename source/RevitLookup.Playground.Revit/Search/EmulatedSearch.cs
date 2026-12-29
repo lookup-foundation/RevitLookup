@@ -12,12 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
-using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Search;
-using RevitLookup.Playground.Revit.Inspection;
+using RevitLookup.Inspection.Elements;
+using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Units;
 using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.Search;
@@ -28,8 +31,7 @@ namespace RevitLookup.Playground.Revit.Search;
 /// <param name="revit">The Revit with the document.</param>
 /// <param name="queue">The queue of the requests.</param>
 /// <param name="objects">The open objects.</param>
-/// <param name="reader">The reader of the objects.</param>
-internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, OpenObjects objects, ObjectReader reader) : ISearch
+internal sealed class EmulatedSearch(EmulatedRevit revit, RevitQueue queue, OpenObjects<Document> objects) : ISearch
 {
     /// <inheritdoc />
     public Task<FindElementsResult> FindAsync(FindElementsRequest request, CancellationToken cancellationToken)
@@ -37,49 +39,59 @@ internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, Op
         return queue.RunAsync(() =>
         {
             var document = (request.DocumentId is { } documentId ? revit.Session.FindDocument(documentId) : revit.Session.Document) ?? throw new ContractException(new DocumentClosedError());
-            var conditions = request.Conditions.Select(ParseCondition).ToArray();
-            var elements = document.Elements.Where(element => IsMatch(element, request) && conditions.All(condition => IsMet(condition, element))).ToArray();
+            var conditions = request.Conditions.Select(CreateFilter).ToList();
+
+            if (request.Parameter is { } parameter)
+            {
+                var findParameter = RevitParameters.CreateSearch(parameter);
+                conditions.Insert(0, element => findParameter.Invoke(element) is not null);
+            }
+
+            var elements = document.Elements.Where(element => IsMatch(element, request) && conditions.TrueForAll(condition => condition.Invoke(element.Object))).ToArray();
 
             return new FindElementsResult
             {
-                Objects = elements.Skip(request.Skip).Take(request.Take).Select(element => reader.Describe(objects.Open(element))).ToArray(),
+                Objects = elements.Skip(request.Skip).Take(request.Take).Select(Describe).ToArray(),
                 Skip = request.Skip,
                 TotalCount = elements.Length
             };
         }, cancellationToken);
     }
 
-    private bool IsMatch(SampleElement element, FindElementsRequest request)
+    private InspectedObject Describe(SampleElement element)
+    {
+        var source = objects.CreateSource(element.Object, element.Document.Object);
+
+        return objects.Describe(objects.Registry.Add(source), source);
+    }
+
+    private static bool IsMatch(SampleElement element, FindElementsRequest request)
     {
         return (request.Text is null || element.Title.Contains(request.Text, StringComparison.OrdinalIgnoreCase))
-               && (request.Category is null || element.Category.Name.Equals(request.Category, StringComparison.OrdinalIgnoreCase) || element.Category.BuiltInCategory.Equals(request.Category, StringComparison.OrdinalIgnoreCase))
+               && (request.Category is null || element.Category.Name.Equals(request.Category, StringComparison.OrdinalIgnoreCase) || element.Category.Identifier.ToString().Equals(request.Category, StringComparison.OrdinalIgnoreCase))
                && (request.Level is null || string.Equals(element.Level?.Name, request.Level, StringComparison.OrdinalIgnoreCase))
-               && (request.Class is null || reader.IsInstance(element, request.Class))
-               && (request.Parameter is null || FindParameter(element, request.Parameter) is not null);
+               && (request.Class is null || IsInstance(element.Object, request.Class));
     }
 
-    /// <summary>
-    ///     Checks the parameter of an element in the units of the project.
-    /// </summary>
-    private static bool IsMet(ParameterCondition condition, SampleElement element)
+    private static bool IsInstance(Element element, string className)
     {
-        var parameter = FindParameter(element, condition.ParameterName);
+        return new ObjectType(element.GetType(), IsStatic: false).GetHierarchy().Any(type => type.IsNamed(className));
+    }
 
-        return parameter switch
+    private static Func<Element, bool> CreateFilter(string text)
+    {
+        if (!ParameterCondition.TryParse(text, out var condition))
+        {
+            throw new ContractException(new NotFoundError { MissingPart = text });
+        }
+
+        var findParameter = RevitParameters.CreateSearch(condition.ParameterName);
+
+        return element => (findParameter.Invoke(element) is { } parameter ? RevitValues.ReadParameter(parameter) : null) switch
         {
             null => false,
-            { Value: SampleQuantity quantity } => condition.IsMet(element.Document.Units.Convert(quantity).Value, element.Document.Units.GetUnit(quantity.Kind).Accuracy),
-            _ => condition.IsMet(parameter.ValueText ?? string.Empty)
+            { Number: { } number } value => condition.IsMet(number, value.Accuracy),
+            { Text: var valueText } => condition.IsMet(valueText)
         };
-    }
-
-    private static SampleParameter? FindParameter(SampleElement element, string name)
-    {
-        return SampleParameter.Find(element.Parameters, name) ?? element.Parameters.FirstOrDefault(parameter => parameter.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || parameter.BuiltInParameter?.Equals(name, StringComparison.OrdinalIgnoreCase) is true);
-    }
-
-    private static ParameterCondition ParseCondition(string text)
-    {
-        return ParameterCondition.TryParse(text, out var condition) ? condition : throw new ContractException(new NotFoundError { MissingPart = text });
     }
 }

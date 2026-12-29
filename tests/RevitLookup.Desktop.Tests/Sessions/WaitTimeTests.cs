@@ -24,7 +24,6 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Geometry;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Reference;
-using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Core.Executors;
 
@@ -163,7 +162,7 @@ internal sealed class WaitTimeTests
         // Act
         window.Press(PhysicalKey.F5);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
-        Advance(RequestQueue.TimeLimit.TotalSeconds * 2);
+        Advance(TimeSpan.FromSeconds(30).TotalSeconds * 2);
         window.MouseWheel(window.GetPlace(window.RowList).Center, new Vector(0, -20));
         ConnectedDesktop.Settle();
         var visibleMembers = window.VisibleRows.OfType<MemberRow>().ToArray();

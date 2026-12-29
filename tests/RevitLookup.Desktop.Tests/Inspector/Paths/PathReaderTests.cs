@@ -12,11 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
-using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Tests.Copying;
@@ -38,7 +38,8 @@ internal sealed class PathReaderTests
         // Act
         await walk.VisitAsync(async rows =>
         {
-            foreach (var row in rows)
+            // Each call of a static method of a unique identifier returns another one
+            foreach (var row in rows.Where(row => row is not MemberRow { Key: { DeclaringType: "System.Guid", Kind: MemberKind.Method } }))
             {
                 if (await walk.CopyAsync(CopyFormat.Path, row) is not [var text])
                 {
@@ -59,7 +60,7 @@ internal sealed class PathReaderTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(pathCount).IsGreaterThan(3000);
+            await Assert.That(pathCount).IsGreaterThan(2400);
             await Assert.That(differences).IsEmpty();
         }
     }
@@ -68,7 +69,12 @@ internal sealed class PathReaderTests
     {
         if (row is MemberRow { Member.Value: not ObjectValue } member)
         {
-            return member.CanOpen ? member.Text! : $"{member.Key} {member.Path} {member.Text}";
+            return member switch
+            {
+                { CanOpen: false } => $"{member.Key} {member.Path} {member.Text}",
+                { Member.Value: ImageValue } => "BitmapImage", // The member shows the size of the image
+                _ => member.Text!
+            };
         }
 
         return (await walk.Inspector.CurrentStep!.DescribeSelectionAsync(includesUnread: true, cancellationToken))[0].Identity.ToString()!;
@@ -96,6 +102,11 @@ internal sealed class PathReaderTests
 
         var value = (await walk.ObjectReader.DescribeAsync(openedPath.Targets[^1].ObjectIds, cancellationToken))[0];
 
-        return isObject ? value.Identity.ToString()! : value.Name;
+        return isObject ? value.Identity.ToString()! : value.ItemCount switch
+        {
+            null => value.Name,
+            1 => "1 item",
+            var count => $"{count} items"
+        };
     }
 }

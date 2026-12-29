@@ -1,0 +1,7 @@
+# The namespaces and the names are the ones of the Revit API, and a member with one value takes one line
+[*.cs]
+resharper_check_namespace_highlighting = none
+resharper_inconsistent_naming_highlighting = none
+resharper_method_or_operator_body = expression_body
+resharper_csharp_keep_existing_enum_arrangement = true
+dotnet_naming_rule.private_constants_rule.severity = none

@@ -121,8 +121,8 @@ internal sealed class EmulatedToolsTests
     [Test]
     [Arguments("BuiltInParameter.ALL_MODEL_MARK", "Autodesk.Revit.DB.Parameter", "Mark")]
     [Arguments("BuiltInCategory.OST_Walls", "Autodesk.Revit.DB.Category", "Walls")]
-    [Arguments("UnitTypeId.Millimeters", "Autodesk.Revit.DB.ForgeTypeId", "Millimeters")]
-    [Arguments("SpecTypeId.Boolean.YesNo", "Autodesk.Revit.DB.ForgeTypeId", "Boolean.YesNo")]
+    [Arguments("UnitTypeId.Millimeters", "Autodesk.Revit.DB.ForgeTypeId", "autodesk.unit.unit:millimeters-1.0.0")]
+    [Arguments("SpecTypeId.Boolean.YesNo", "Autodesk.Revit.DB.ForgeTypeId", "autodesk.spec.aec:yesNo-1.0.0")]
     public async Task Open_Identifier_ReturnsItsObject(string path, string expectedType, string expectedName, CancellationToken cancellationToken)
     {
         // Arrange

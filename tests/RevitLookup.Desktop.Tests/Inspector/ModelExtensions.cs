@@ -1,0 +1,103 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Autodesk.Revit.DB;
+using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Descriptors;
+using RevitLookup.Descriptors.Previews;
+using RevitLookup.Inspection;
+using RevitLookup.Inspection.Values;
+using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Units;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
+
+namespace RevitLookup.Desktop.Tests.Inspector;
+
+/// <summary>
+///     Defines extensions for the emulated model.
+/// </summary>
+internal static class ModelExtensions
+{
+    /// <summary>
+    ///     Defines extensions for <see cref="SampleElement" />.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    extension(SampleElement element)
+    {
+        /// <summary>
+        ///     Gets the kind of the picture that shows the element.
+        /// </summary>
+        public PreviewKind? PreviewKind => element.PreviewSource?.Kind;
+
+        private PreviewSource? PreviewSource => (AddinDescriptors.Default.GetDescriptor(element.Object, null) as IDescriptorPreviewer)?.GetPreviewSource();
+
+        /// <summary>
+        ///     Creates the data of the picture that shows the element.
+        /// </summary>
+        /// <param name="units">The units of the numbers.</param>
+        /// <returns>The data, or <see langword="null" /> if no picture shows the element.</returns>
+        public ObjectPreview? CreatePreview(ProjectUnits units)
+        {
+            return element.PreviewSource?.ToContract(element.Document.Object, element.Document.Id, $"{element.Id}", new QuantityConverter(new Units(units)));
+        }
+
+        /// <summary>
+        ///     Gets a parameter.
+        /// </summary>
+        /// <param name="key">The name of the built-in parameter.</param>
+        /// <returns>The parameter.</returns>
+        public SampleParameter GetParameter(string key)
+        {
+            return element.Parameters.Single(parameter => parameter.Key == key);
+        }
+    }
+
+    /// <summary>
+    ///     Defines extensions for <see cref="ProjectUnits" />.
+    /// </summary>
+    /// <param name="units">The units.</param>
+    extension(ProjectUnits units)
+    {
+        /// <summary>
+        ///     Gets the units of a system.
+        /// </summary>
+        /// <param name="unitSystem">The system of the units.</param>
+        /// <returns>The units.</returns>
+        public static ProjectUnits Get(UnitSystem unitSystem)
+        {
+            return unitSystem is UnitSystem.Imperial ? ProjectUnits.Imperial : ProjectUnits.Metric;
+        }
+
+        /// <summary>
+        ///     Converts a number to the contract.
+        /// </summary>
+        /// <param name="quantity">The number.</param>
+        /// <returns>The number with its unit.</returns>
+        public QuantityValue Convert(SampleQuantity quantity)
+        {
+            return new QuantityConverter(new Units(units)).Convert(quantity.InternalValue, ProjectUnits.GetSpec(quantity.Kind));
+        }
+
+        /// <summary>
+        ///     Converts the coordinates of a point to the contract.
+        /// </summary>
+        /// <param name="point">The point.</param>
+        /// <returns>The coordinates with their unit.</returns>
+        public IReadOnlyList<QuantityValue>? Convert(XYZ point)
+        {
+            return new QuantityConverter(new Units(units)).Convert(point);
+        }
+    }
+}
