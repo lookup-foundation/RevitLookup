@@ -115,7 +115,7 @@ internal static class ValueFormatter
         {
             Contracts.Inspection.Values.NullValue nullValue => new NullValue(ConvertShape(nullValue.Shape)),
             VoidValue => Void,
-            Contracts.Inspection.Values.TextValue text => new TextValue(text.Length > text.Text.Length ? $"{text.Text}…" : text.Text),
+            Contracts.Inspection.Values.TextValue text => ConvertText(text),
             BooleanValue boolean => new FlagValue(boolean.Value),
             NumberValue number => new TextValue(NumberText.Round(number, number.Text, content.DecimalDigitCount)),
             Contracts.Inspection.Values.QuantityValue quantity => FormatQuantity(quantity, NumberText.Round(quantity, quantity.Text, content.DecimalDigitCount)),
@@ -132,6 +132,14 @@ internal static class ValueFormatter
             CollectionValue collection => new LinkValue(collection.Text, NumberText.JoinItems(collection, content.DecimalDigitCount), content.OpenCommand),
             UnknownValue unknown => new TextValue(unknown.Text)
         };
+    }
+
+    // A text of spaces without quotation marks looks like an empty cell
+    private static TextValue ConvertText(Contracts.Inspection.Values.TextValue value)
+    {
+        var text = value.Length > value.Text.Length ? $"{value.Text}…" : value.Text;
+
+        return new TextValue(value.Text.Length > 0 && string.IsNullOrWhiteSpace(value.Text) ? $"\"{text}\"" : text);
     }
 
     private static NullValueKind ConvertShape(NullShape shape)

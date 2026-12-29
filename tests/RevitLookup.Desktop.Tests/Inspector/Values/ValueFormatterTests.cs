@@ -74,6 +74,8 @@ internal sealed class ValueFormatterTests
         yield return () => (new Contracts.Inspection.Values.NullValue { Shape = NullShape.Text, Text = "null" }, new NullValue(NullValueKind.Text));
         yield return () => (new Contracts.Inspection.Values.NullValue { Shape = NullShape.Color, Text = "null" }, new NullValue(NullValueKind.Color));
         yield return () => (new Contracts.Inspection.Values.TextValue { Text = "" }, new TextValue(""));
+        yield return () => (new Contracts.Inspection.Values.TextValue { Text = "    " }, new TextValue("\"    \""));
+        yield return () => (new Contracts.Inspection.Values.TextValue { Text = "\t ", Length = 1_200 }, new TextValue("\"\t …\""));
         yield return () => (new Contracts.Inspection.Values.TextValue { Text = "Snow", Length = 1_200 }, new TextValue("Snow…"));
         yield return () => (new BooleanValue { Value = false, Text = "false" }, new FlagValue(false));
         yield return () => (new NumberValue { Value = 0.41, Text = "0.41" }, new TextValue("0.41"));
