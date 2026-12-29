@@ -111,10 +111,15 @@ internal sealed class SampleTransaction : IDisposable
     /// <returns>The state of the transaction.</returns>
     public TransactionStatus Commit()
     {
-        var failures = FindFailures().ToArray();
-        var result = failures.Length == 0 ? null : FailureOptions.m_proxy?.PreprocessFailures(new FailuresAccessor(failures));
+        var failures = new TransactionFailures(this, [.. FindFailures()]);
+        failures.Result = failures.Messages.Count == 0 ? FailureProcessingResult.Continue : FailureOptions.m_proxy?.PreprocessFailures(new FailuresAccessor(failures)) ?? FailureProcessingResult.Continue;
 
-        if (result is FailureProcessingResult.ProceedWithRollBack || failures.Any(static failure => failure.GetSeverity() is not FailureSeverity.Warning))
+        if (failures.Result is FailureProcessingResult.Continue)
+        {
+            _document.Session.ProcessFailures(failures);
+        }
+
+        if (failures.Result is FailureProcessingResult.ProceedWithRollBack || failures.Messages.Exists(static failure => failure.GetSeverity() is not FailureSeverity.Warning))
         {
             return RollBack();
         }
@@ -123,6 +128,7 @@ internal sealed class SampleTransaction : IDisposable
         _document.Session.Commit(new ModelTransaction
         {
             Name = Name,
+            Document = _document,
             ModifiedElements = [.. _modifiedMembers.Select(static member => member.Element).Distinct()],
             DeletedElements = _deletedElements,
             CalledFrom = CalledFrom,

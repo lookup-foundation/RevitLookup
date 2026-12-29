@@ -39,7 +39,7 @@ internal sealed class TableDataDescriptor(TableData tableData) : Descriptor, IDe
             {
                 if (tableData.IsValidZoomLevel(zoomLevel))
                 {
-                    variants.Add(true, $"{zoomLevel}: valid");
+                    variants.Add(true, $"{zoomLevel}: {true}");
                     invalidSequence = 0;
                 }
                 else

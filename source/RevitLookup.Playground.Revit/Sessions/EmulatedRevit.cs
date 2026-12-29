@@ -26,7 +26,6 @@ namespace RevitLookup.Playground.Revit.Sessions;
 internal sealed class EmulatedRevit
 {
     private readonly Lock _lock = new();
-    private readonly List<ModelTransaction> _transactions = [];
     private TaskCompletionSource _ready = CreateReadySource(isReady: true);
 
     /// <summary>
@@ -39,7 +38,6 @@ internal sealed class EmulatedRevit
     {
         ModelSize = modelSize;
         Session = new SampleSession(version, modelSize) { TimeProvider = timeProvider };
-        Session.TransactionCommitted += OnSessionTransactionCommitted;
         Session.CommandPosted += (_, _) => IsCommandActive = true;
     }
 
@@ -51,7 +49,11 @@ internal sealed class EmulatedRevit
     /// <summary>
     ///     An event that is raised when the document changes.
     /// </summary>
-    public event EventHandler<ModelTransaction>? TransactionCommitted;
+    public event EventHandler<ModelTransaction>? TransactionCommitted
+    {
+        add => Session.TransactionCommitted += value;
+        remove => Session.TransactionCommitted -= value;
+    }
 
     /// <summary>
     ///     An event that is raised for each open document when its units change.
@@ -78,8 +80,18 @@ internal sealed class EmulatedRevit
     /// </summary>
     public bool ShouldFailDrawing
     {
-        get;
-        set => ChangeState(ref field, value);
+        get => Session.ShouldFailDrawing;
+        set => Run(() =>
+        {
+            Session.ShouldFailDrawing = value;
+
+            foreach (var document in Session.Documents)
+            {
+                Session.DrawShapes(document.Object);
+            }
+
+            return value;
+        });
     }
 
     /// <summary>
@@ -135,24 +147,21 @@ internal sealed class EmulatedRevit
     public ProjectUnits Units
     {
         get => Session.Units;
-        set
+        set => Run(() =>
         {
-            lock (_lock)
+            if (Session.Units != value)
             {
-                if (Session.Units == value)
-                {
-                    return;
-                }
-
                 Session.Units = value;
 
                 foreach (var document in Session.Documents)
                 {
-                    ReportChange(new ModelTransaction { Name = "Project Units" });
+                    Session.Commit(new ModelTransaction { Name = "Project Units", Document = document });
                     UnitsChanged?.Invoke(this, document);
                 }
             }
-        }
+
+            return value;
+        });
     }
 
     /// <summary>
@@ -182,7 +191,7 @@ internal sealed class EmulatedRevit
         {
             lock (_lock)
             {
-                return _transactions.Count > 0;
+                return Session.Transactions.Count > 0;
             }
         }
     }
@@ -251,51 +260,55 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
+    ///     Waits for an action of a person during a command, and permits other threads to use the document.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the result.</typeparam>
+    /// <param name="action">The task that completes after the action.</param>
+    /// <returns>The result of the action.</returns>
+    /// <remarks>Only a function that <see cref="Run{TResult}" /> or <see cref="TryRun" /> runs can call the method.</remarks>
+    public TResult WaitForPerson<TResult>(Task<TResult> action)
+    {
+        _lock.Exit();
+
+        try
+        {
+            return action.GetAwaiter().GetResult();
+        }
+        finally
+        {
+            _lock.Enter();
+        }
+    }
+
+    /// <summary>
     ///     Undoes the last transaction.
     /// </summary>
     /// <remarks>The method does nothing if a person can't undo the last change.</remarks>
     public void Undo()
     {
-        lock (_lock)
+        Run(() =>
         {
-            if (_transactions is not [.., var transaction])
+            if (Session.Transactions is [.., var transaction])
             {
-                return;
+                Session.Undo(transaction);
             }
 
-            _transactions.RemoveAt(_transactions.Count - 1);
-            transaction.Undo!.Invoke();
-            ReportChange(new ModelTransaction { Name = transaction.Name, AddedElements = transaction.DeletedElements, ModifiedElements = transaction.ModifiedElements, IsUndone = true });
-        }
-    }
-
-    private void OnSessionTransactionCommitted(object? sender, ModelTransaction transaction)
-    {
-        lock (_lock)
-        {
-            _transactions.Add(transaction);
-            ReportChange(transaction);
-        }
-    }
-
-    private void ReportChange(ModelTransaction transaction)
-    {
-        TransactionCommitted?.Invoke(this, transaction);
+            return Session;
+        });
     }
 
     private void ChangeDocuments(bool shouldBeOpen, Func<bool> isOpen, Action open, Action close)
     {
-        lock (_lock)
+        Run(() =>
         {
-            if (shouldBeOpen == isOpen.Invoke())
+            if (shouldBeOpen != isOpen.Invoke())
             {
-                return;
+                (shouldBeOpen ? open : close).Invoke();
+                StateChanged?.Invoke(this, EventArgs.Empty);
             }
 
-            (shouldBeOpen ? open : close).Invoke();
-            _transactions.RemoveAll(static transaction => transaction.DeletedElements.Concat(transaction.ModifiedElements).Any(static element => element.Document.Host.IsClosed));
-            StateChanged?.Invoke(this, EventArgs.Empty);
-        }
+            return shouldBeOpen;
+        });
     }
 
     private void ChangeState<TValue>(ref TValue field, TValue value)
@@ -318,7 +331,12 @@ internal sealed class EmulatedRevit
                 _ready = CreateReadySource(isReady: false);
             }
 
-            StateChanged?.Invoke(this, EventArgs.Empty);
+            Run(() =>
+            {
+                StateChanged?.Invoke(this, EventArgs.Empty);
+
+                return _ready;
+            });
         }
     }
 

@@ -223,7 +223,7 @@ internal sealed class OpenedParametersTests
         window.Inspector.GoBackCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
         var firstRowsOfWall = GetFirstRows();
-        desktop.Addin.Session.RequestWindow([nextElement.Object]);
+        await desktop.Addin.OpenWindowAsync([nextElement.Object]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == nextElement.Id, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         var firstRowsOfNextElement = GetFirstRows();

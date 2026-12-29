@@ -57,8 +57,8 @@ internal sealed class ShapeViewTests
             await Assert.That(textBefore).IsNull();
             await Assert.That(window.ShapesText).IsEqualTo("1 shape in Revit");
             await Assert.That(window.ShowButton.IsChecked).IsTrue();
-            await Assert.That(desktop.VisibleStyles.Single().Parts!.Select(static part => $"{part.Part} {part.Color} {part.IsVisible}")).IsEquivalentTo(["Surface #123456 True", "Edges #1E51FF True", "Axes #FF591E True"], CollectionOrdering.Matching);
-            await Assert.That(desktop.VisibleStyles.Single().TransparencyPercent).IsEqualTo(60);
+            await Assert.That(desktop.VisibleShapes.Single().Select(static layer => $"{layer.Part} #{layer.Look.Red:X2}{layer.Look.Green:X2}{layer.Look.Blue:X2} {layer.Look.IsVisible}").Distinct()).IsEquivalentTo(["Surface #123456 True", "Edges #1E51FF True", "Axes #FF591E True"], CollectionOrdering.Matching);
+            await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Look.Transparency).IsEqualTo(0.6);
         }
     }
 
@@ -199,7 +199,7 @@ internal sealed class ShapeViewTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(desktop.VisibleStyles).IsEmpty();
+        await Assert.That(desktop.VisibleShapes).IsEmpty();
         await Assert.That(window.ShapesText).IsNull();
     }
 

@@ -33,17 +33,7 @@ public class Element : IDisposable
         m_proxy = record;
     }
 
-    public string Name
-    {
-        get
-        {
-            m_proxy.Document.Session.EnsureReadable(m_proxy);
-
-            return m_proxy.DisplayName;
-        }
-        set => m_proxy.Set(value);
-    }
-
+    public string Name { get => m_proxy.DisplayName; set => m_proxy.Set(value); }
     public string UniqueId => m_proxy.UniqueId;
     public Guid VersionGuid => Guid.Parse(StableHash.CreateGuid($"{m_proxy.Id}:VersionGuid"));
     public ElementId Id => m_proxy.ObjectId;
@@ -83,6 +73,7 @@ public class Element : IDisposable
     public ExternalFileReference GetExternalFileReference() => throw new InvalidOperationException("This Element does not represent an external file.");
     public bool CanBeHidden(View pView) => m_proxy.Geometry is not null;
     public bool IsHidden(View pView) => CanBeHidden(pView) && m_proxy.CreateRandom($"IsHidden/{pView.Id}").Bool(0.1f);
+    public IList<Subelement> GetSubelements() => [];
     public bool DeleteSubelements(IList<Subelement> subelems) => throw new InvalidOperationException("The element has no subelements.");
     [SpecialName] public BoundingBoxXYZ? get_BoundingBox(View? view) => m_proxy.Wait(() => m_proxy.Geometry is { } geometry ? new BoundingBoxXYZ(geometry.Box) : null, "BoundingBox");
     [SpecialName] public Parameter? get_Parameter(BuiltInParameter parameterId) => m_proxy.Parameters.FirstOrDefault(parameter => parameter.Identifier == parameterId)?.Object;

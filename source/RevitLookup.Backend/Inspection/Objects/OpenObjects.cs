@@ -191,7 +191,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>Only the Revit thread calls the method.</remarks>
     public InspectedObject Describe(string objectId, InspectedSource<TDocument> source, UnitSystem units = UnitSystem.Project)
     {
-        var type = ObjectType.FromValue(source.Value);
+        var type = source.Type;
         var decomposedObject = Composer.ReadObject(source.Value, source.Document);
 
         if (!Catalog.Contains(type))
@@ -204,13 +204,13 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         {
             ObjectId = objectId,
             Path = source.Path,
-            Name = source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, int.MaxValue),
+            Name = source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, type, int.MaxValue),
             Description = ValueText.Join(decomposedObject.Description ?? source.Description, quantity?.Text),
             Quantity = quantity,
             Summary = Model.GetSummary(decomposedObject.Descriptor),
-            Type = type.Type.ToString(),
-            BaseTypes = [..type.GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
-            ItemCount = CountItems(objectId, source, decomposedObject.Descriptor),
+            Type = type.VisibleType.ToString(),
+            BaseTypes = [..new ObjectType(type.VisibleType, IsStatic: false).GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
+            ItemCount = CountItems(source, decomposedObject.Descriptor),
             PreviewKind = Model.GetPreviewKind(decomposedObject.Descriptor),
             Actions = []
         };
@@ -230,11 +230,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         };
     }
 
-    /// <summary>
-    ///     Counts the items of a collection.
-    /// </summary>
-    /// <remarks>A collection that Revit enumerates only once has its items in the registry after the count.</remarks>
-    private int? CountItems(string objectId, InspectedSource<TDocument> source, Descriptor? descriptor)
+    private static int? CountItems(InspectedSource<TDocument> source, Descriptor? descriptor)
     {
         if (source.Items is not null || descriptor is not IDescriptorEnumerator)
         {
@@ -243,15 +239,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
         try
         {
-            if (source.Value is ICollection collection)
-            {
-                return collection.Count;
-            }
-
-            var items = ValueConverter<TDocument>.GetItems(descriptor).ToList();
-            Registry.SetItems(objectId, items);
-
-            return items.Count;
+            return source.Value is ICollection collection ? collection.Count : ValueConverter<TDocument>.GetItems(descriptor).Count();
         }
         catch (Exception)
         {
@@ -266,8 +254,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
         try
         {
-            var steps = createSteps.Invoke(batch);
-            var request = isFirst ? _queue.RunFirstAsync(steps, cancellationToken) : _queue.RunAsync(steps, cancellationToken);
+            var request = isFirst ? _queue.RunFirstAsync(CreateSteps(), cancellationToken) : _queue.RunAsync(CreateSteps(), cancellationToken);
 
             return await request.ConfigureAwait(false);
         }
@@ -275,6 +262,15 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         {
             batch.Release();
             throw;
+        }
+
+        // The function can read the model before it returns the first step, so the Revit thread calls it
+        IEnumerable<TResult?> CreateSteps()
+        {
+            foreach (var step in createSteps.Invoke(batch))
+            {
+                yield return step;
+            }
         }
     }
 

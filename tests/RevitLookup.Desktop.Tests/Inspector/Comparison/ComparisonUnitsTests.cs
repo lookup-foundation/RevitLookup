@@ -26,7 +26,6 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -212,7 +211,7 @@ internal sealed partial class ComparisonUnitsTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
+        desktop.AfterNextObjects(() => desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100));
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls]);
         await window.WaitAsync(() =>
         {

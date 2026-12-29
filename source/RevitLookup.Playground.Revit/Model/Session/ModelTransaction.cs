@@ -27,6 +27,11 @@ internal sealed record ModelTransaction
     public required string Name { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the changed document.
+    /// </summary>
+    public required SampleDocument Document { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the added elements.
     /// </summary>
     public IReadOnlyCollection<SampleElement> AddedElements { get; init; } = [];

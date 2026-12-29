@@ -103,10 +103,12 @@ internal sealed class EmulatedTreeTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var materials = await connection.GetChildrenAsync("Materials", cancellationToken);
+        var groups = await connection.GetGroupsAsync(cancellationToken);
+        var branch = groups.Single(static row => row.Name == "Materials");
+        var materials = await connection.GetChildrenAsync(branch, cancellationToken);
 
         // Act
-        var portion = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = "r:Category/d:1/Materials", Skip = 100, Take = 100 }, cancellationToken);
+        var portion = await connection.Client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = branch.RowId, Skip = 100, Take = 100 }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -331,7 +333,7 @@ internal sealed class EmulatedTreeTests
 
     [Test]
     [Arguments("Document", "Snowdon Towers Sample Architectural.rvt")]
-    [Arguments("Document.ProjectInformation", "Snowdon Towers Sample Architectural.rvt")]
+    [Arguments("Document.ProjectInformation", "Snowdon Towers Sample Architectural.rvt", "Project Information", "1901")]
     [Arguments("Document.ActiveView", "Snowdon Towers Sample Architectural.rvt", "Floor Plan: Level 1")]
     [Arguments("Revit", "Autodesk Revit 2027")]
     [Arguments("UIApplication.ActiveUIDocument", "Autodesk Revit 2027", "UIApplication")]

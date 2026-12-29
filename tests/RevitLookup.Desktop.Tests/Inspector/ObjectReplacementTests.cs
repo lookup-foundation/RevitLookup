@@ -221,7 +221,7 @@ internal sealed class ObjectReplacementTests
         desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
 
         // Act
-        desktop.Addin.Selection.Select([desktop.Walls[1]]);
+        desktop.Select(desktop.Walls[1]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         var statusBeforeDelay = window.Inspector.CurrentStep!.Status;
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
@@ -319,7 +319,7 @@ internal sealed class ObjectReplacementTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
         window.Select("WallType");
-        desktop.Addin.Revit.IsDialogOpen = true;
+        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
 
@@ -336,7 +336,7 @@ internal sealed class ObjectReplacementTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        desktop.Addin.Revit.IsDialogOpen = true;
+        desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
 
@@ -394,9 +394,9 @@ internal sealed class ObjectReplacementTests
     public async Task Follow_NextObject_DoesNotWaitForValuesOfPreviousOne(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
+        DirectRequests.Current!.Duration = TimeSpan.FromSeconds(1);
         desktop.Addin.Selection.Select([desktop.Walls[1]]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
@@ -430,10 +430,10 @@ internal sealed class ObjectReplacementTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await OpenWallAsync(desktop, cancellationToken);
         var previousStep = window.Inspector.CurrentStep!;
-        desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1);
+        desktop.AfterNextObjects(() => desktop.Addin.Revit.Delay = TimeSpan.FromSeconds(1));
 
         // Act
-        desktop.Addin.Session.RequestWindow([new ItemSource(() => desktop.Walls)]);
+        await desktop.Addin.OpenWindowAsync([new ItemSource(() => desktop.Walls)]);
         await window.WaitAsync(() =>
         {
             _timeProvider.Advance(TimeSpan.FromMilliseconds(100));

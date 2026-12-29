@@ -71,13 +71,13 @@ internal sealed class EmulatedGeometryTests
         var wall = await connection.OpenAsync("875211", cancellationToken);
         var shape = await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = wall.ObjectId, Style = Style }, cancellationToken);
         await connection.Client.Inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
-        var nextStyle = Style with { Color = "#00FF00" };
 
         // Act
-        await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = wall.ObjectId, Style = nextStyle }, cancellationToken);
+        var repeatedShape = await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = wall.ObjectId, Style = Style with { Color = "#00FF00" } }, cancellationToken);
 
         // Assert
-        await Assert.That(connection.Addin.Geometry.VisibleStyles[shape.ShapeId]).IsEqualTo(nextStyle);
+        await Assert.That(repeatedShape).IsEqualTo(shape);
+        await Assert.That(connection.Addin.Revit.Session.Shapes.Single().Looks).All(static look => look is { Red: 0, Green: 255, Blue: 0 });
     }
 
     [Test]
@@ -125,7 +125,7 @@ internal sealed class EmulatedGeometryTests
         using (Assert.Multiple())
         {
             await Assert.That((await states.ReadAsync(cancellationToken)).Shapes).IsEmpty();
-            await Assert.That(connection.Addin.Geometry.VisibleStyles).IsEmpty();
+            await Assert.That(connection.Addin.Revit.Session.Shapes).IsEmpty();
         }
     }
 
@@ -196,7 +196,7 @@ internal sealed class EmulatedGeometryTests
         await connection.Client.Geometry.DrawAsync(new DrawShapeRequest { ObjectId = face.ObjectId, Style = Style with { Color = "#FF0000" } }, cancellationToken);
 
         // Assert
-        await Assert.That(connection.Addin.Geometry.VisibleStyles.Values.Select(static style => style.Color)).IsEquivalentTo(["#FF0000"]).Because("the drawing is a copy of the geometry");
+        await Assert.That(connection.Addin.Revit.Session.Shapes.Single().Looks).All(static look => look is { Red: 255, Green: 0, Blue: 0 }).Because("the drawing is a copy of the geometry");
     }
 
     [Test]

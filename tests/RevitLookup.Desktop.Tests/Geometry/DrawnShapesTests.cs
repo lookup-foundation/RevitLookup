@@ -38,10 +38,10 @@ internal sealed class DrawnShapesTests
         await WaitForLookAsync(desktop, cancellationToken);
 
         // Assert
-        var parts = desktop.VisibleStyles.Single().Parts!;
+        var layers = desktop.VisibleShapes.Single();
 
-        await Assert.That(parts.Single(static part => part.Part is ShapePart.Surface).Color).IsEqualTo("#112233");
-        await Assert.That(parts.Single(static part => part.Part is ShapePart.Axes).IsVisible).IsFalse();
+        await Assert.That(layers.Where(static layer => layer.Part is ShapePart.Surface).Select(static layer => (layer.Look.Red, layer.Look.Green, layer.Look.Blue)).Distinct()).IsEquivalentTo([((byte)0x11, (byte)0x22, (byte)0x33)]);
+        await Assert.That(layers.Where(static layer => layer.Part is ShapePart.Axes).Select(static layer => layer.Look.IsVisible).Distinct()).IsEquivalentTo([false]);
     }
 
     [Test]
@@ -70,7 +70,7 @@ internal sealed class DrawnShapesTests
         {
             await Assert.That(countDuringMove).IsEqualTo(1);
             await Assert.That(desktop.Requests.Count("geometry/draw") - countBefore).IsEqualTo(2);
-            await Assert.That(desktop.VisibleStyles.Single().TransparencyPercent).IsEqualTo(100);
+            await Assert.That(desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.Surface).Look.Transparency).IsEqualTo(1);
         }
     }
 
@@ -106,7 +106,7 @@ internal sealed class DrawnShapesTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(desktop.VisibleStyles).IsEmpty();
+        await Assert.That(desktop.VisibleShapes).IsEmpty();
         await Assert.That(shapes.Shapes).IsEmpty();
     }
 

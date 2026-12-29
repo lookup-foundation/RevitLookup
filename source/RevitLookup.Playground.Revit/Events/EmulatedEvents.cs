@@ -17,21 +17,15 @@ using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using RevitLookup.Backend.Events;
-using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Contracts.Errors;
-using RevitLookup.Contracts.Events;
-using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Selection;
 using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.Events;
 
 /// <summary>
-///     Records the events of the emulated Revit.
+///     Raises the events of the emulated Revit.
 /// </summary>
-internal sealed class EmulatedEvents : IEvents, IDisposable
+internal sealed class EmulatedEvents : IRevitEventSenders
 {
     private const string DocumentClosed = "Autodesk.Revit.ApplicationServices.Application.DocumentClosed";
     private const string DocumentOpened = "Autodesk.Revit.ApplicationServices.Application.DocumentOpened";
@@ -54,38 +48,35 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
         ["Autodesk.Revit.UI.UIApplication.MacroUpdated"] = 2025
     }.ToFrozenDictionary();
 
-    private readonly OpenObjects<Document> _objects;
     private readonly EmulatedRevit _revit;
-    private readonly EmulatedSelection _selection;
-    private readonly TimeProvider _timeProvider;
+    private string? _caller;
     private bool _isDocumentOpen;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="EmulatedEvents" /> class.
     /// </summary>
     /// <param name="revit">The Revit that raises the events.</param>
-    /// <param name="selection">The selection in Revit.</param>
-    /// <param name="objects">The open objects.</param>
-    /// <param name="timeProvider">The clock of the events.</param>
-    public EmulatedEvents(EmulatedRevit revit, EmulatedSelection selection, OpenObjects<Document> objects, TimeProvider timeProvider)
+    public EmulatedEvents(EmulatedRevit revit)
     {
         _revit = revit;
-        _selection = selection;
-        _objects = objects;
-        _timeProvider = timeProvider;
         _isDocumentOpen = revit.IsDocumentOpen;
-        ArgumentTypes = new OrderedDictionary<string, Type>(SenderTypes
-            .SelectMany(RevitEvent.GetEvents)
-            .Where(revitEvent => FirstVersions.GetValueOrDefault(revitEvent.Name) <= revit.Session.RevitVersion)
-            .Select(static revitEvent => KeyValuePair.Create(revitEvent.Name, revitEvent.Declaration.EventHandlerType!.GenericTypeArguments[0])));
+        Events = [.. SenderTypes.SelectMany(RevitEvent.GetEvents).Where(revitEvent => FirstVersions.GetValueOrDefault(revitEvent.Name) <= revit.Session.RevitVersion)];
+        ArgumentTypes = new OrderedDictionary<string, Type>(Events.Select(static revitEvent => KeyValuePair.Create(revitEvent.Name, revitEvent.Declaration.EventHandlerType!.GenericTypeArguments[0])));
 
         revit.StateChanged += OnRevitStateChanged;
-        revit.TransactionCommitted += OnRevitTransactionCommitted;
-        selection.Changed += OnSelectionChanged;
+        revit.Session.FailuresProcessing += OnSessionFailuresProcessing;
+        revit.Session.TransactionCommitted += (_, transaction) => Raise(EmulatedEvent.CreateDocumentChanged(transaction));
+        revit.Session.SelectionChanged += OnSessionSelectionChanged;
     }
 
     /// <inheritdoc />
-    public event EventHandler<RecordedEvent>? Raised;
+    public event EventHandler? Changed;
+
+    /// <inheritdoc />
+    public IReadOnlyList<RevitEvent> Events { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object> Current => [_revit.Session.UiApplication, _revit.Session.Application, .. _revit.Session.Documents.Select(static document => document.Object)];
 
     /// <summary>
     ///     Gets the full names of the events with the classes of their arguments, in the order of the Revit API.
@@ -93,49 +84,39 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
     public IReadOnlyDictionary<string, Type> ArgumentTypes { get; }
 
     /// <summary>
-    ///     Gets the names of the events that the client receives.
+    ///     Gets the names of the events that the clients receive.
     /// </summary>
-    public IReadOnlySet<string> SubscribedNames { get; private set; } = FrozenSet<string>.Empty;
+    public IReadOnlySet<string> SubscribedNames => _revit.Run(() => ArgumentTypes.Keys.Where(name => FindHandlers(name).Handlers?.GetInvocationList().Any(static handler => handler.Target is EventSubscription) is true).ToFrozenSet());
 
-    /// <inheritdoc />
-    public Task<GetEventNamesResult> GetNamesAsync(CancellationToken cancellationToken)
+    /// <summary>
+    ///     Returns the method of the add-in that causes the current event.
+    /// </summary>
+    /// <returns>The full name of the method, or <see langword="null" /> if Revit causes the event.</returns>
+    public string? FindCaller()
     {
-        return Task.FromResult(new GetEventNamesResult { Names = [.. ArgumentTypes.Keys] });
-    }
-
-    /// <inheritdoc />
-    public Task SubscribeAsync(SubscribeRequest request, CancellationToken cancellationToken)
-    {
-        if (request.Names.FirstOrDefault(name => !ArgumentTypes.ContainsKey(name)) is { } missingName)
-        {
-            throw new ContractException(new NotFoundError { MissingPart = missingName });
-        }
-
-        SubscribedNames = request.Names.ToFrozenSet();
-
-        return Task.CompletedTask;
+        return _caller;
     }
 
     /// <summary>
-    ///     Raises an event if the client subscribed to it.
+    ///     Raises an event if it has a handler.
     /// </summary>
     /// <param name="emulatedEvent">The event.</param>
     public void Raise(EmulatedEvent emulatedEvent)
     {
-        if (!SubscribedNames.Contains(emulatedEvent.Name))
+        _revit.Run(() =>
         {
-            return;
-        }
+            var (sender, handlers) = FindHandlers(emulatedEvent.Name);
 
-        var arguments = (RevitAPIEventArgs)Activator.CreateInstance(ArgumentTypes[emulatedEvent.Name])!;
-        arguments.m_proxy = new EventValues(memberName => emulatedEvent.Values(memberName) ?? GetStateValue(emulatedEvent, memberName));
+            if (handlers is not null)
+            {
+                var arguments = (RevitAPIEventArgs)Activator.CreateInstance(handlers.GetType().GenericTypeArguments[0])!;
+                var document = _revit.Session.Document?.Object;
+                arguments.m_proxy = new EventValues(memberName => emulatedEvent.Values(memberName) ?? GetStateValue(emulatedEvent, document, memberName));
+                _caller = emulatedEvent.CalledFrom;
+                handlers.DynamicInvoke(sender, arguments);
+            }
 
-        Raised?.Invoke(this, new RecordedEvent
-        {
-            Name = emulatedEvent.Name,
-            RaisedAt = _timeProvider.GetUtcNow(),
-            ObjectId = _objects.Registry.Add(new InspectedSource<Document>(arguments, _objects.Model.FindEventDocument(arguments), emulatedEvent.ShortName)),
-            CalledFrom = emulatedEvent.CalledFrom
+            return handlers;
         });
     }
 
@@ -145,24 +126,8 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
     /// <param name="isCanceled"><see langword="true" /> if another add-in cancels the save; otherwise, <see langword="false" />.</param>
     public void SaveDocument(bool isCanceled)
     {
-        Raise(new EmulatedEvent(DocumentSaving)
-        {
-            Values = memberName => memberName switch
-            {
-                "IsCancelled" => isCanceled,
-                "Document" => GetDocument(),
-                _ => null
-            }
-        });
-        Raise(new EmulatedEvent(DocumentSaved)
-        {
-            Values = memberName => memberName switch
-            {
-                "Status" => isCanceled ? RevitAPIEventStatus.Cancelled : RevitAPIEventStatus.Succeeded,
-                "Document" => GetDocument(),
-                _ => null
-            }
-        });
+        Raise(new EmulatedEvent(DocumentSaving) { Values = memberName => memberName is "IsCancelled" ? isCanceled : null });
+        Raise(new EmulatedEvent(DocumentSaved) { Values = memberName => memberName is "Status" && isCanceled ? RevitAPIEventStatus.Cancelled : null });
     }
 
     /// <summary>
@@ -172,18 +137,26 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
     public void ExportView(bool hasFailed)
     {
         Raise(new EmulatedEvent(FileExporting) { Values = GetExportValue });
-        Raise(new EmulatedEvent(FileExported) { Values = memberName => memberName is "Status" ? hasFailed ? RevitAPIEventStatus.Failed : RevitAPIEventStatus.Succeeded : GetExportValue(memberName) });
+        Raise(new EmulatedEvent(FileExported) { Values = memberName => memberName is "Status" && hasFailed ? RevitAPIEventStatus.Failed : GetExportValue(memberName) });
     }
 
-    /// <inheritdoc />
-    /// <remarks>The end of a connection removes its subscription. The next client can subscribe again.</remarks>
-    public void Dispose()
+    private (object? Sender, Delegate? Handlers) FindHandlers(string name)
     {
-        SubscribedNames = FrozenSet<string>.Empty;
+        var session = _revit.Session;
+        var shortName = EmulatedEvent.GetShortName(name);
+
+        return name switch
+        {
+            _ when name.StartsWith($"{typeof(Document).FullName}.", StringComparison.Ordinal) => (session.Document?.Object, session.Document?.Handlers[shortName]),
+            _ when name.StartsWith($"{typeof(UIApplication).FullName}.", StringComparison.Ordinal) => (session.UiApplication, session.Handlers[shortName]),
+            _ => (session.Application, session.Handlers[shortName])
+        };
     }
 
     private void OnRevitStateChanged(object? sender, EventArgs eventArgs)
     {
+        Changed?.Invoke(this, EventArgs.Empty);
+
         if (_revit.IsDocumentOpen == _isDocumentOpen)
         {
             return;
@@ -193,7 +166,7 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
 
         if (_isDocumentOpen)
         {
-            Raise(new EmulatedEvent(DocumentOpened) { Values = memberName => memberName is "Document" ? GetDocument() : null });
+            Raise(new EmulatedEvent(DocumentOpened));
         }
         else
         {
@@ -201,53 +174,47 @@ internal sealed class EmulatedEvents : IEvents, IDisposable
         }
     }
 
-    private void OnRevitTransactionCommitted(object? sender, ModelTransaction transaction)
+    private void OnSessionFailuresProcessing(object? sender, TransactionFailures failures)
     {
         Raise(new EmulatedEvent(FailuresProcessing)
         {
-            CalledFrom = transaction.CalledFrom,
-            Values = static memberName => memberName is "GetProcessingResult" ? FailureProcessingResult.Continue : null
+            CalledFrom = failures.Transaction.CalledFrom,
+            Values = memberName => memberName is "GetFailuresAccessor" ? new FailuresAccessor(failures) : null
         });
-        Raise(EmulatedEvent.CreateDocumentChanged(transaction, _revit.Session.Document));
     }
 
-    private void OnSelectionChanged(object? sender, SelectionState state)
+    private void OnSessionSelectionChanged(object? sender, EventArgs eventArgs)
     {
-        var selectedElements = _selection.SelectedElements;
+        var (document, references) = _revit.Session.Selection;
         Raise(new EmulatedEvent(SelectionChanged)
         {
             Values = memberName => memberName switch
             {
-                "GetSelectedElements" => selectedElements.Select(static element => element.ObjectId),
-                "GetReferences" => selectedElements.Select(static element => new Reference(element.Object)),
-                "GetDocument" => GetDocument(),
+                "GetSelectedElements" => references.Select(static reference => reference.ElementId).Distinct(),
+                "GetReferences" => references,
+                "GetDocument" => document?.Object,
                 _ => null
             }
         });
     }
 
-    private static object? GetStateValue(EmulatedEvent emulatedEvent, string memberName)
+    private static object? GetStateValue(EmulatedEvent emulatedEvent, Document? document, string memberName)
     {
         return memberName switch
         {
             "Cancellable" => EmulatedEvent.IsCancellable(emulatedEvent.Name),
             "Status" => RevitAPIEventStatus.Succeeded,
+            "Document" => document,
             _ => null
         };
     }
 
-    private Document? GetDocument()
-    {
-        return _revit.Session.Document?.Object;
-    }
-
-    private object? GetExportValue(string memberName)
+    private static object? GetExportValue(string memberName)
     {
         return memberName switch
         {
             "Format" => ImportExportFileFormat.DWG,
             "Path" => @"C:\Projects\Export\Level 1.dwg",
-            "Document" => GetDocument(),
             _ => null
         };
     }

@@ -14,6 +14,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
@@ -41,9 +42,9 @@ internal static class ShapeExtensions
         public SampleElement Door => desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0];
 
         /// <summary>
-        ///     Gets the last look of each visible shape in Revit.
+        ///     Gets the last colors of the layers of each shape in Revit.
         /// </summary>
-        public IReadOnlyList<ShapeStyle> VisibleStyles => [.. desktop.Addin.Geometry.VisibleStyles.Values];
+        public IReadOnlyList<IReadOnlyList<(ShapePart Part, LayerLook Look)>> VisibleShapes => desktop.Addin.Revit.Run(() => desktop.Addin.Revit.Session.Shapes.Select(static shape => shape.Drawing.Layers.Zip(shape.Looks, static (layer, look) => (layer.Part, look)).ToArray()).ToArray());
 
         /// <summary>
         ///     Gets the look of a kind in the settings.
@@ -101,7 +102,7 @@ internal static class ShapeExtensions
         {
             var shapes = desktop.GetService<DrawnShapes>();
 
-            await ConnectedDesktop.WaitAsync(() => desktop.VisibleStyles.Count == count && shapes.Shapes.Count(static shape => shape.ErrorMessage is null) == count && desktop.Windows.All(static window => window.Inspector.Details.Picture is not ShapeViewModel { ApplyCommand.IsRunning: true }), cancellationToken);
+            await ConnectedDesktop.WaitAsync(() => desktop.VisibleShapes.Count == count && shapes.Shapes.Count(static shape => shape.ErrorMessage is null) == count && desktop.Windows.All(static window => window.Inspector.Details.Picture is not ShapeViewModel { ApplyCommand.IsRunning: true }), cancellationToken);
             ConnectedDesktop.Settle();
         }
     }

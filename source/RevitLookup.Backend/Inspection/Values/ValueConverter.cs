@@ -63,6 +63,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
 
         var source = new InspectedSource<TDocument>(rawValue, owner.Document, $"{owner.Path}{step}")
         {
+            DeclaredType = member?.GetValueType(),
             Description = value.Description
         };
 
@@ -87,7 +88,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         return new ObjectValue
         {
             ObjectId = batch.Add(source),
-            Text = ValueText.Join(ValueText.Limit(value.Name, format.MaxTextLength), objectQuantity?.Text),
+            Text = ValueText.Join(ValueText.Limit(source.Type.GetObjectName(value.Name, value.TypeName), format.MaxTextLength), objectQuantity?.Text),
             Identity = model.GetIdentity(rawValue, owner.Document),
             Quantity = objectQuantity
         };
@@ -97,11 +98,12 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     ///     Returns the text of an object.
     /// </summary>
     /// <param name="value">The object.</param>
+    /// <param name="type">The type of the object.</param>
     /// <param name="maxLength">The maximum number of characters.</param>
     /// <returns>The text of a value that isn't an object, or the name of the object.</returns>
-    public string GetText(DecomposedObject value, int maxLength)
+    public string GetText(DecomposedObject value, ObjectType type, int maxLength)
     {
-        return ConvertPlainValue(value.RawValue!, maxLength)?.Text ?? ValueText.Limit(value.Name, maxLength);
+        return ConvertPlainValue(value.RawValue!, maxLength)?.Text ?? ValueText.Limit(type.GetObjectName(value.Name, value.TypeName), maxLength);
     }
 
     /// <summary>
@@ -112,6 +114,24 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     public IEnumerable<object?> GetItems(InspectedSource<TDocument> source)
     {
         return source.Items ?? GetItems(composer.ReadObject(source.Value, source.Document).Descriptor);
+    }
+
+    /// <summary>
+    ///     Stores the items of a collection that calculates them during each enumeration.
+    /// </summary>
+    /// <param name="source">The object.</param>
+    /// <returns>The object with its items, or the same object if it isn't such a collection or its enumeration fails.</returns>
+    /// <remarks>The request of the items returns the exception of the enumeration.</remarks>
+    public InspectedSource<TDocument> StoreItems(InspectedSource<TDocument> source)
+    {
+        try
+        {
+            return composer.ReadObject(source.Value, source.Document).Descriptor is IDescriptorEnumerator enumerator ? StoreItems(source, enumerator) : source;
+        }
+        catch (Exception)
+        {
+            return source;
+        }
     }
 
     /// <summary>
@@ -145,22 +165,20 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
 
     private CollectionValue ConvertCollection(IDescriptorEnumerator enumerator, InspectedSource<TDocument> source, ValueFormat format, ObjectBatch<TDocument> batch)
     {
-        int itemCount;
         var firstItems = new List<string>();
         var firstQuantities = new List<QuantityValue?>();
+        source = StoreItems(source, enumerator);
+        var itemCount = source.Items?.Count ?? ((ICollection)source.Value).Count;
 
-        if (source.Value is ICollection collection)
+        // The name of an item can change the collection, so its enumeration ends before them
+        foreach (var item in (source.Items ?? EnumerateItems(enumerator)).Take(format.MaxItemCount).ToList())
         {
-            itemCount = collection.Count;
-            AddFirstItems(EnumerateItems(enumerator));
+            var (text, quantity) = ReadItem(item, source.Document, format);
+            firstItems.Add(text);
+            firstQuantities.Add(quantity);
         }
-        else
-        {
-            var items = EnumerateItems(enumerator).ToList();
-            itemCount = items.Count;
-            source = source with { Items = items };
-            AddFirstItems(items);
-        }
+
+        var noun = source.Value is IVariant ? "variant" : "item";
 
         return new CollectionValue
         {
@@ -168,23 +186,22 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             ItemCount = itemCount,
             FirstItems = firstItems,
             FirstQuantities = firstQuantities.Exists(static quantity => quantity is not null) ? firstQuantities : null,
-            Text = itemCount == 1 ? "1 item" : $"{ValueText.Format(itemCount)} items"
+            Text = itemCount == 1 ? $"1 {noun}" : $"{ValueText.Format(itemCount)} {noun}s"
         };
+    }
 
-        void AddFirstItems(IEnumerable<object?> items)
-        {
-            // The name of an item can change the collection, so its enumeration ends before them
-            foreach (var item in items.Take(format.MaxItemCount).ToList())
-            {
-                var (text, quantity) = ReadItem(item, source.Document, format);
-                firstItems.Add(text);
-                firstQuantities.Add(quantity);
-            }
-        }
+    private static InspectedSource<TDocument> StoreItems(InspectedSource<TDocument> source, IDescriptorEnumerator enumerator)
+    {
+        return source.Value is ICollection ? source : source with { Items = EnumerateItems(enumerator).ToList() };
     }
 
     private (string Text, QuantityValue? Quantity) ReadItem(object? item, TDocument? document, ValueFormat format)
     {
+        if (item is IVariant { Description: { } description })
+        {
+            return (ValueText.Limit(description, format.MaxTextLength), null);
+        }
+
         var value = item is IVariant variant ? variant.Value : item;
         if (value is null)
         {
@@ -199,7 +216,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         var itemObject = composer.ReadObject(item!, document);
         var quantity = model.ConvertQuantity(itemObject.Descriptor, document, format.Units);
 
-        return (ValueText.Join(ValueText.Limit(itemObject.Name, format.MaxTextLength), quantity?.Text), quantity);
+        return (ValueText.Join(ValueText.Limit(ObjectType.FromValue(value).GetObjectName(itemObject.Name, itemObject.TypeName), format.MaxTextLength), quantity?.Text), quantity);
     }
 
     private InspectedValue ConvertNull(MemberInfo? member)

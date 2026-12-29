@@ -40,7 +40,7 @@ internal sealed class EmulatedAddinTests
         var clientPipe = await PipeClient.ConnectAsync(pipeName, TimeSpan.FromSeconds(10), cancellationToken);
         await connection;
 
-        using var server = AddinServer.Open(serverPipe, addin.Contracts, NullLogger.Instance);
+        using var server = AddinServer.Open(serverPipe, addin.CreateWindowContracts(), NullLogger.Instance);
         using var client = AddinClient.Open(clientPipe, NullLogger.Instance);
 
         // Act
@@ -98,7 +98,7 @@ internal sealed class EmulatedAddinTests
         client.Session.WindowRequested += (_, request) => windowRequest.TrySetResult(request);
         var session = await client.InitializeAsync(cancellationToken);
         var wall = await client.Inspection.OpenAsync(new OpenObjectRequest { Path = Wall }, cancellationToken);
-        addin.Session.RequestWindow([]);
+        await addin.OpenWindowAsync();
 
         // Assert
         using (server)
@@ -115,6 +115,6 @@ internal sealed class EmulatedAddinTests
     {
         var (addinStream, clientStream) = FullDuplexStream.CreatePair();
 
-        return (AddinServer.Open(addinStream, addin.Contracts, NullLogger.Instance), AddinClient.Open(clientStream, NullLogger.Instance));
+        return (AddinServer.Open(addinStream, addin.CreateWindowContracts(), NullLogger.Instance), AddinClient.Open(clientStream, NullLogger.Instance));
     }
 }

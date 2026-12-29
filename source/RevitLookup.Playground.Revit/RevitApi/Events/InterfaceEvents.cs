@@ -97,7 +97,7 @@ public class SelectionChangedEventArgs : RevitAPISingleEventArgs
 {
     public IList<Reference> GetReferences() => [.. m_proxy.GetItems<Reference>()];
     public ISet<ElementId> GetSelectedElements() => m_proxy.GetItems<ElementId>().ToHashSet();
-    public Document? GetDocument() => m_proxy.Get<Document>();
+    public Document GetDocument() => m_proxy.Get<Document>()!;
 }
 
 /// <summary>The data of the event ThemeChanged.</summary>

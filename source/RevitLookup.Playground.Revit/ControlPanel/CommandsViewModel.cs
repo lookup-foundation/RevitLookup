@@ -15,6 +15,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Backend.Desktop;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Playground.Revit.Desktop;
@@ -95,33 +96,49 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private Task OpenWindowAsync(CancellationToken cancellationToken)
+    private Task OpenWindowAsync()
     {
-        return OpenAsync([], cancellationToken);
+        return RunAsync(static window => window.OpenAsync());
     }
 
     [RelayCommand]
-    private Task OpenSelectionAsync(CancellationToken cancellationToken)
+    private Task OpenSelectionAsync()
     {
-        return _session.Addin.Selection.SelectedElements is { Count: > 0 } selectedElements ? OpenAsync([.. selectedElements.Select(static element => element.Object)], cancellationToken) : OpenActiveViewAsync(cancellationToken);
+        return RunAsync(static window => window.OpenSelectionAsync());
     }
 
     [RelayCommand]
-    private Task OpenActiveViewAsync(CancellationToken cancellationToken)
+    private Task OpenActiveViewAsync()
     {
-        return OpenAsync(_session.Addin.Revit.Session.Document is { } document ? [document.ActiveView.Object] : [], cancellationToken);
+        return RunAsync(static window => window.OpenActiveViewAsync());
     }
 
     [RelayCommand]
-    private Task OpenDocumentAsync(CancellationToken cancellationToken)
+    private Task OpenDocumentAsync()
     {
-        return OpenAsync(_session.Addin.Revit.Session.Document is { } document ? [document.Object] : [], cancellationToken);
+        return RunAsync(static window => window.OpenDocumentAsync());
     }
 
     [RelayCommand]
-    private Task PickAsync(CancellationToken cancellationToken)
+    private async Task PickAsync()
     {
-        return RunAsync(_session.OpenPickedObjectAsync(SelectedPick.Kind, cancellationToken));
+        var selection = _session.Addin.Selection;
+        selection.PickChanged += OnPickChanged;
+
+        try
+        {
+            await RunAsync(window => window.PickAsync(SelectedPick.Kind), "The document has no such object, or the window process didn't start. The console contains the cause of a failure.");
+        }
+        finally
+        {
+            selection.PickChanged -= OnPickChanged;
+        }
+
+        // The command picks the object without a click in the view
+        void OnPickChanged(object? sender, EventArgs eventArgs)
+        {
+            selection.CompletePick(isCanceled: false);
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanCrashWindow))]
@@ -131,24 +148,17 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
         ProcessId = null;
     }
 
-    private Task OpenAsync(IReadOnlyCollection<object> values, CancellationToken cancellationToken)
-    {
-        return RunAsync(_session.OpenWindowAsync(values, cancellationToken));
-    }
-
-    private async Task RunAsync(Task<bool> command)
+    private async Task RunAsync(Func<WindowOpener<Document>, Task> openAsync, string failureMessage = "The window process didn't start. The console contains the cause.")
     {
         FailureMessage = null;
+        var addin = _session.Addin;
+        await addin.Revit.Run(() => openAsync.Invoke(addin.Window));
 
-        try
+        // Revit can start again before the window process connects
+        if (_session.Addin == addin)
         {
-            var isOpen = await command;
-            ProcessId = isOpen ? _session.ProcessId : null;
-            FailureMessage ??= isOpen ? null : "The window process didn't start. The console contains the cause.";
-        }
-        catch (OperationCanceledException)
-        {
-            // Revit started again before the window process connected
+            ProcessId = _session.IsWindowOpen ? _session.ProcessId : null;
+            FailureMessage ??= ProcessId is null ? failureMessage : null;
         }
     }
 

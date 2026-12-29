@@ -13,32 +13,35 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using BenchmarkDotNet.Attributes;
+using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Backend.Tree;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 
 namespace RevitLookup.Backend.Benchmarks;
 
 // BenchmarkDotNet v0.15.8, Linux CachyOS
-// AMD Ryzen 9 9950X3D 4.23GHz, 1 CPU, 32 logical and 16 physical cores
+// AMD Ryzen 9 9950X3D 5.29GHz, 1 CPU, 32 logical and 16 physical cores
 // .NET SDK 11.0.101
 //   [Host] : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
 //
 // Job=InProcess  Toolchain=InProcessEmitToolchain
 //
-// | Method       | Mean          | Error       | StdDev      | Gen0     | Gen1     | Gen2     | Allocated   |
-// |------------- |--------------:|------------:|------------:|---------:|---------:|---------:|------------:|
-// | OpenTree     | 51,235.338 us | 317.2635 us | 281.2459 us | 818.1818 | 727.2727 | 454.5455 | 45298.61 KB |
-// | OpenBranch   | 50,804.545 us | 266.4787 us | 249.2643 us | 700.0000 | 600.0000 | 400.0000 | 45293.41 KB |
-// | FindBranch   |      1.733 us |   0.0277 us |   0.0245 us |   0.0763 |        - |        - |     3.75 KB |
-// | FindBranches |    621.354 us |   5.6718 us |   5.3054 us |  29.2969 |   9.7656 |        - |  1462.64 KB |
-// | GroupByLevel | 26,880.856 us | 267.0986 us | 249.8442 us | 156.2500 |  62.5000 |        - |  8883.87 KB |
-// | FindName     | 41,000.756 us | 200.8923 us | 187.9148 us | 153.8462 |  76.9231 |        - |  8697.88 KB |
-// | ReadPart     |     19.978 us |   0.1736 us |   0.1624 us |   1.3123 |   0.1221 |        - |    65.13 KB |
+// | Method       | Mean           | Error         | StdDev        | Gen0      | Gen1      | Gen2     | Allocated    |
+// |------------- |---------------:|--------------:|--------------:|----------:|----------:|---------:|-------------:|
+// | OpenTree     |  47,675.006 us |   740.5908 us |   692.7491 us |  700.0000 |  600.0000 | 400.0000 |  45299.41 KB |
+// | OpenBranch   |  49,797.047 us |   666.8971 us |   623.8159 us |  700.0000 |  600.0000 | 400.0000 |  45293.98 KB |
+// | FindBranch   |       1.699 us |     0.0078 us |     0.0073 us |    0.0782 |         - |        - |      3.85 KB |
+// | FindBranches |     645.409 us |     4.7826 us |     4.4737 us |   29.2969 |   10.7422 |        - |   1476.74 KB |
+// | GroupByLevel |  26,635.712 us |    93.7311 us |    87.6761 us |  156.2500 |   62.5000 |        - |   8884.17 KB |
+// | FindName     |  41,661.918 us |   137.3985 us |   121.8002 us |  166.6667 |   83.3333 |        - |   8701.91 KB |
+// | ReadPart     |      20.051 us |     0.1105 us |     0.0980 us |    1.4038 |    0.1526 |        - |     69.17 KB |
+// | ReadSequence | 127,882.613 us | 1,461.3448 us | 1,220.2891 us | 3250.0000 | 2750.0000 | 500.0000 | 162458.58 KB |
 
 /// <summary>
-///     Measures the grouping and the search of 300,000 elements without the calls of the Revit API.
+///     Measures the grouping, the search, and the list of 300,000 elements without the calls of the Revit API.
 /// </summary>
 /// <remarks>The tree reuses its groups and its last result. A change of one element before a request removes both.</remarks>
 [InProcess]
@@ -52,7 +55,9 @@ public class ReadTreeBenchmarks
     private SampleElements _elements = null!;
     private string _elementId = null!;
     private IReadOnlyList<string> _elementIds = null!;
+    private RevitInspection<SampleDocument> _inspection = null!;
     private OpenObjects<SampleDocument> _objects = null!;
+    private string _sequenceId = null!;
     private RevitTree<SampleDocument> _tree = null!;
     private string _typeRowId = null!;
 
@@ -73,6 +78,10 @@ public class ReadTreeBenchmarks
         _elementId = elements.Rows[0].ObjectId!;
         elements = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = 0, Take = 1_000 }, CancellationToken.None);
         _elementIds = [..elements.Rows.Select(static row => row.ObjectId!)];
+
+        _inspection = new RevitInspection<SampleDocument>(_objects, TimeProvider.System);
+        _sequenceId = _objects.Registry.Add(new InspectedSource<SampleDocument>(_document.Elements.Select(static element => element), _document, "Elements"));
+        await ReadSequence();
     }
 
     /// <summary>
@@ -82,7 +91,7 @@ public class ReadTreeBenchmarks
     public void Release()
     {
         _tree.Dispose();
-        _objects.Dispose();
+        _inspection.Dispose();
         _queue.Dispose();
     }
 
@@ -155,6 +164,18 @@ public class ReadTreeBenchmarks
     public Task<TreeRows> ReadPart()
     {
         return ReleaseAsync(_tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = 100, Take = 100 }, CancellationToken.None));
+    }
+
+    /// <summary>
+    ///     Reads all elements again from a sequence that is no <see cref="System.Collections.ICollection" />, as a refresh of a <c>FilteredElementCollector</c> does.
+    /// </summary>
+    [Benchmark]
+    public async Task<int> ReadSequence()
+    {
+        var items = await _inspection.GetItemsAsync(new GetItemsRequest { ObjectId = _sequenceId }, CancellationToken.None);
+        _objects.Registry.Release(items.ObjectIds);
+
+        return items.ObjectIds.Count;
     }
 
     /// <summary>

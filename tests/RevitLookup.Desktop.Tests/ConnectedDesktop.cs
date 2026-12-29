@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections.ObjectModel;
+using Autodesk.Revit.DB;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
@@ -21,6 +22,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Backend.Sessions;
+using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.About.Updates;
@@ -40,11 +43,14 @@ namespace RevitLookup.Desktop.Tests;
 /// </summary>
 internal sealed class ConnectedDesktop : IDisposable
 {
+    private readonly AddinContracts _contracts;
     private readonly IHost _host;
     private readonly IDisposable _openHandler;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
     private readonly TimeProvider _timeProvider;
     private readonly List<MainWindow> _windows = [];
+
+    private Action? _objectsAction;
 
     private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolders? folders, bool isDirect)
     {
@@ -54,7 +60,10 @@ internal sealed class ConnectedDesktop : IDisposable
         _timeProvider = timeProvider;
         Addin.Revit.Session.HasSlowMembers = false;
 
-        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect())), Environments.Production);
+        _contracts = Addin.CreateWindowContracts();
+        _contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
+        _contracts.Selection!.Changed += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
+        var builder = DesktopHost.CreateBuilder(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect(_contracts))), Environments.Production);
         builder.Services.Replace(ServiceDescriptor.Singleton(Folders));
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
@@ -64,8 +73,8 @@ internal sealed class ConnectedDesktop : IDisposable
         DirectRequests.Current = isDirect ? new DirectRequests(Addin, timeProvider) : null;
         if (DirectRequests.Current is { } requests)
         {
-            builder.Services.Replace(ServiceDescriptor.Singleton<IInspection>(new DirectInspection(Addin.Contracts.Inspection!, requests)));
-            builder.Services.Replace(ServiceDescriptor.Singleton<ITree>(new DirectTree(Addin.Contracts.Tree!, requests)));
+            builder.Services.Replace(ServiceDescriptor.Singleton<IInspection>(new DirectInspection(_contracts.Inspection!, requests)));
+            builder.Services.Replace(ServiceDescriptor.Singleton<ITree>(new DirectTree(_contracts.Tree!, requests)));
         }
 
         _host = builder.Build();
@@ -158,11 +167,43 @@ internal sealed class ConnectedDesktop : IDisposable
     public async Task<MainWindow> RequestWindowAsync(CancellationToken cancellationToken, params object[] items)
     {
         var previousObjectIds = _windows.FirstOrDefault()?.ViewModel.Explorer?.ObjectIds;
-        Addin.Session.RequestWindow(items.Select(static item => item switch { SampleElement element => element.Object, SampleDocument document => document.Object, _ => item }));
+
+        if (items.Length > 0)
+        {
+            await Addin.OpenWindowAsync(items.Select(static item => item switch { SampleElement element => element.Object, SampleDocument document => document.Object, _ => item }));
+        }
+        else
+        {
+            // The add-in of a control panel starts the window process of the product
+            ((WindowSession<Document>)_contracts.Session).RequestWindow([]);
+        }
+
         await WaitAsync(() => _windows is [{ IsVisible: true } window, ..] && (items.Length == 0 || window.ViewModel.Explorer?.ObjectIds != previousObjectIds), cancellationToken);
         Settle();
 
         return _windows[0];
+    }
+
+    /// <summary>
+    ///     Calls an action after Revit opens the objects of the next command or selection and before the window receives their identifiers.
+    /// </summary>
+    /// <param name="action">The action, for example the opening of a dialog before the window reads the objects.</param>
+    public void AfterNextObjects(Action action)
+    {
+        _objectsAction = action;
+    }
+
+    /// <summary>
+    ///     Selects elements in Revit.
+    /// </summary>
+    /// <param name="elements">The elements.</param>
+    /// <remarks>The delay of Revit applies to the requests of the window and not to the notification, so the window receives the notification without the clock of the test.</remarks>
+    public void Select(params SampleElement[] elements)
+    {
+        var delay = Addin.Revit.Delay;
+        Addin.Revit.Delay = TimeSpan.Zero;
+        AfterNextObjects(() => Addin.Revit.Delay = delay);
+        Addin.Selection.Select(elements);
     }
 
     /// <summary>

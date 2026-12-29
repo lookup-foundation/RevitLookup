@@ -22,8 +22,8 @@ namespace RevitLookup.Desktop.Tests.Inspector;
 ///     Represents an object of the emulated Revit that contains other objects.
 /// </summary>
 /// <param name="getItems">The function that returns the objects during each request. An element of the sample model represents its object.</param>
-/// <remarks>Each reading of the object returns the current objects, because RevitLookup stores the items of an object that isn't an <see cref="ICollection" />.</remarks>
-internal sealed class ItemSource(Func<IEnumerable<object>> getItems) : APIObject, ICollection
+/// <remarks>Each reading of the object returns the current objects.</remarks>
+internal sealed class ItemSource(Func<IEnumerable<object>> getItems) : APIObject, IEnumerable
 {
     /// <summary>
     ///     Gets the same objects as the value of a member.
@@ -35,18 +35,9 @@ internal sealed class ItemSource(Func<IEnumerable<object>> getItems) : APIObject
     /// </summary>
     public Material? MaterialElement => null;
 
-    int ICollection.Count => getItems.Invoke().Count();
-    bool ICollection.IsSynchronized => false;
-    object ICollection.SyncRoot => this;
-
     /// <inheritdoc />
     public IEnumerator GetEnumerator()
     {
         return Items.GetEnumerator();
-    }
-
-    void ICollection.CopyTo(Array array, int index)
-    {
-        ((ICollection)Items.ToArray()).CopyTo(array, index);
     }
 }

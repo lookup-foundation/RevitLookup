@@ -73,6 +73,7 @@ internal sealed class PathReaderTests
             {
                 { CanOpen: false } => $"{member.Key} {member.Path} {member.Text}",
                 { Member.Value: ImageValue } => "BitmapImage", // The member shows the size of the image
+                { Member.Value: CollectionValue collection } => $"{collection.ItemCount}", // The description of an object doesn't contain the word for its items
                 _ => member.Text!
             };
         }
@@ -102,11 +103,6 @@ internal sealed class PathReaderTests
 
         var value = (await walk.ObjectReader.DescribeAsync(openedPath.Targets[^1].ObjectIds, cancellationToken))[0];
 
-        return isObject ? value.Identity.ToString()! : value.ItemCount switch
-        {
-            null => value.Name,
-            1 => "1 item",
-            var count => $"{count} items"
-        };
+        return isObject ? value.Identity.ToString()! : value.ItemCount is { } itemCount ? $"{itemCount}" : value.Name;
     }
 }

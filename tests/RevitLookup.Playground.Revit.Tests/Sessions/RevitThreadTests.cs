@@ -18,19 +18,20 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Threading;
 
 namespace RevitLookup.Playground.Revit.Tests.Sessions;
 
-internal sealed class EmulatedThreadTests : IDisposable
+internal sealed class RevitThreadTests : IDisposable
 {
     private readonly RevitQueue _queue;
     private readonly EmulatedRevit _revit;
     private readonly FakeTimeProvider _timeProvider = new();
 
-    public EmulatedThreadTests()
+    public RevitThreadTests()
     {
         _revit = new EmulatedRevit(2027, ModelSize.Empty, _timeProvider);
-        _queue = new RevitQueue(new EmulatedThread(_revit, _timeProvider), _timeProvider);
+        _queue = new RevitQueue(new RevitThread(_revit, _timeProvider), _timeProvider);
     }
 
     [Test]

@@ -107,7 +107,7 @@ internal sealed class EmulatedSelectionTests
     [Arguments(PickKind.Face, "Autodesk.Revit.DB.PlanarFace")]
     [Arguments(PickKind.Edge, "Autodesk.Revit.DB.Edge")]
     [Arguments(PickKind.Point, "Autodesk.Revit.DB.XYZ")]
-    [Arguments(PickKind.SubElement, "Autodesk.Revit.DB.FamilyInstance")]
+    [Arguments(PickKind.SubElement, "Autodesk.Revit.DB.Subelement")]
     [Arguments(PickKind.LinkedElement, "Autodesk.Revit.DB.Wall")]
     public async Task Pick_DeveloperPicks_ReturnsObjectOfKind(PickKind pickKind, string expectedType, CancellationToken cancellationToken)
     {

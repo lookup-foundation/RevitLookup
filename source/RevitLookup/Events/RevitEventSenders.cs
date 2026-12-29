@@ -48,7 +48,7 @@ internal sealed class RevitEventSenders : IRevitEventSenders, IDisposable
     public event EventHandler? Changed;
 
     /// <inheritdoc />
-    public IReadOnlyList<Type> Types { get; } = [typeof(UIApplication), typeof(Autodesk.Revit.ApplicationServices.Application), typeof(Document)];
+    public IReadOnlyList<RevitEvent> Events { get; } = [..RevitEvent.GetEvents(typeof(UIApplication)), ..RevitEvent.GetEvents(typeof(Autodesk.Revit.ApplicationServices.Application)), ..RevitEvent.GetEvents(typeof(Document))];
 
     /// <inheritdoc />
     public IReadOnlyList<object> Current

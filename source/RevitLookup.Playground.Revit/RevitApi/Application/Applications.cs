@@ -14,6 +14,8 @@
 
 using System.Collections;
 using System.Globalization;
+using Autodesk.Revit.DB.Events;
+using Autodesk.Revit.UI.Events;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 
@@ -68,6 +70,7 @@ namespace Autodesk.Revit.ApplicationServices
         public string VersionNumber => m_proxy.RevitVersion.ToString(CultureInfo.InvariantCulture);
         public LanguageType Language => LanguageType.English_USA;
         public bool IsLateAddinLoading => false;
+        public event EventHandler<DocumentChangedEventArgs> DocumentChanged { add => m_proxy.Handlers.Add(value); remove => m_proxy.Handlers.Remove(value); }
     }
 }
 
@@ -106,6 +109,7 @@ namespace Autodesk.Revit.UI
         public bool IsValidObject => true;
         public bool CanPostCommand(RevitCommandId commandId) => true;
         public void PostCommand(RevitCommandId commandId) => m_proxy.PostCommand();
+        public UIDocument OpenAndActivateDocument(string fileName) => throw new InvalidOperationException("The active document can't be changed during an external event.");
         public void Dispose() { }
     }
 
@@ -123,6 +127,7 @@ namespace Autodesk.Revit.UI
         public IntPtr MainWindowHandle => SampleSession.MainWindowHandle;
         public bool IsLateAddinLoading => false;
         public bool IsViewerModeActive => false;
+        public event EventHandler<SelectionChangedEventArgs> SelectionChanged { add => m_proxy.Handlers.Add(value); remove => m_proxy.Handlers.Remove(value); }
     }
 
     /// <summary>The active document in the user interface.</summary>
@@ -146,6 +151,8 @@ namespace Autodesk.Revit.UI
         public bool IsValidObject => Document.IsValidObject;
         public void ShowElements(Element element) { }
         public void ShowElements(ElementId elementId) { }
+        public void ShowElements(ICollection<ElementId> elementIds) { }
+        public void UpdateAllOpenViews() => Document.m_proxy.Session.DrawShapes(Document);
         public void Dispose() { }
     }
 
@@ -183,6 +190,9 @@ namespace Autodesk.Revit.DB
 
 namespace Autodesk.Revit.UI.Selection
 {
+    /// <summary>The kind of an object that a person picks.</summary>
+    public enum ObjectType { Nothing, Element, PointOnElement, Edge, Face, LinkedElement, Subelement }
+
     /// <summary>The selected objects of a document.</summary>
     public class Selection : IDisposable
     {
@@ -193,8 +203,11 @@ namespace Autodesk.Revit.UI.Selection
             m_proxy = document;
         }
 
+        public ICollection<ElementId> GetElementIds() => [.. GetReferences().Select(static reference => reference.ElementId).Distinct()];
+        public IList<Reference> GetReferences() => m_proxy == m_proxy.Session.Selection.Document ? [.. m_proxy.Session.Selection.References] : [];
+        public Reference PickObject(ObjectType objectType, string statusPrompt) => m_proxy.Session.PickObject(objectType) ?? throw new Exceptions.OperationCanceledException("The user aborted the pick operation.");
         public void SetElementIds(ICollection<ElementId> elementIds) => SetReferences([.. elementIds.Select(id => new Reference(m_proxy.FindElement(id.Value)!.Object))]);
-        public void SetReferences(IList<Reference> references) => m_proxy.Session.Select([.. references]);
+        public void SetReferences(IList<Reference> references) => m_proxy.Session.Select(m_proxy, [.. references]);
         public void Dispose() { }
     }
 }

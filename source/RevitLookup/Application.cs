@@ -138,7 +138,7 @@ public sealed class Application : ExternalApplication
                 Selection = new RevitSelection<Document>(objects, selection),
                 Geometry = geometry,
                 Editing = new RevitEditing<Document>(objects, TimeProvider.System),
-                Events = new RevitEvents<Document>(objects, _eventSenders, callFinder, TimeProvider.System),
+                Events = new RevitEvents<Document>(objects, _eventSenders, callFinder.FindCaller, TimeProvider.System),
                 Tools = tools,
                 Updates = updates,
 #if REVIT2025_OR_GREATER

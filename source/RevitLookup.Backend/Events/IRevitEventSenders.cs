@@ -26,13 +26,13 @@ internal interface IRevitEventSenders
     event EventHandler? Changed;
 
     /// <summary>
-    ///     Gets the classes of the Revit API that declare the events.
+    ///     Gets the events that the classes of the Revit API declare.
     /// </summary>
     /// <remarks>Any thread can read the property.</remarks>
-    IReadOnlyList<Type> Types { get; }
+    IReadOnlyList<RevitEvent> Events { get; }
 
     /// <summary>
-    ///     Gets the instances of the classes, which are the applications and each open document.
+    ///     Gets the objects that raise the events, which are the applications and each open document.
     /// </summary>
     /// <remarks>Only the Revit thread reads the property. After Revit starts to close, the list is empty.</remarks>
     IReadOnlyList<object> Current { get; }

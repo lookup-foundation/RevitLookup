@@ -26,16 +26,7 @@ public abstract class View : Element
     {
     }
 
-    public string Title
-    {
-        get
-        {
-            m_proxy.Document.Session.EnsureReadable(m_proxy);
-
-            return m_proxy.Title;
-        }
-    }
-
+    public string Title => m_proxy.Title;
     public ViewType ViewType => this switch { ViewPlan => ViewType.FloorPlan, ViewSchedule => ViewType.Schedule, _ => ViewType.DrawingSheet };
     public int Scale { get => m_proxy.Get(this is ViewPlan ? ViewValues.GetScale(m_proxy) : 1); set => m_proxy.Set(value); }
     public ViewDetailLevel DetailLevel { get => m_proxy.Get(ViewValues.GetDetailLevel(m_proxy)); set => m_proxy.Set(value); }

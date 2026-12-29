@@ -21,6 +21,7 @@ using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
+using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Geometry;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Reference;
@@ -102,8 +103,8 @@ internal sealed class WaitTimeTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, prepare: static desktop => desktop.Addin.Revit.IsDialogOpen = true);
 
         // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.WaitAsync(() => window.Explorer.IsWaiting, cancellationToken);
         Advance(5);
 
         // Assert

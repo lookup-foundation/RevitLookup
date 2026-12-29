@@ -53,6 +53,27 @@ internal sealed class OpenObjectTests : IDisposable
     }
 
     [Test]
+    public async Task RunAsync_WaitingRequest_CallsNoFunctionOutsideRevitThread(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var isCalled = false;
+
+        // Act
+        var request = _client.Objects.RunAsync<string>(_ =>
+        {
+            isCalled = true;
+
+            return ["Wall"];
+        }, cancellationToken);
+        var isCalledBefore = isCalled;
+        var result = await _client.CompleteAsync(request);
+
+        // Assert
+        await Assert.That(result).IsEqualTo("Wall");
+        await Assert.That(isCalledBefore).IsFalse();
+    }
+
+    [Test]
     [Arguments("42.WallType", "7")]
     [Arguments("42.WallType.Layers", "7.Layers")]
     [Arguments("42.WallType.Layers[1]", "7.Layers[1]")]
@@ -218,6 +239,70 @@ internal sealed class OpenObjectTests : IDisposable
             {
                 yield return $"Part {i}";
             }
+        }
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task GetItems_RefreshedCollection_ReturnsCurrentItems(bool isRead, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var partCount = 2;
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleLayer>(_ => new ConfiguredDescriptor(configuration => configuration.Extension("Parts").Register(() => Enumerable.Range(0, int.MaxValue).TakeWhile(index => index < partCount).Select(static index => $"Part {index}"))))
+            .Build());
+
+        client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.5) } });
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+        var partsId = isRead
+            ? ((CollectionValue)(await client.ReadAsync(layer.ObjectId, ["Parts"], cancellationToken))[0].Value!).ObjectId
+            : (await client.OpenAsync("7.Layers[0].Parts", cancellationToken)).ObjectId;
+
+        var previousItems = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = partsId }, cancellationToken));
+        await client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [partsId] }, cancellationToken));
+
+        // Act
+        partCount = 5;
+        var items = await client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = partsId }, cancellationToken));
+        var description = await client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [partsId] }, cancellationToken));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(previousItems.ObjectIds).Count().IsEqualTo(2);
+            await Assert.That(items.ObjectIds).Count().IsEqualTo(5);
+            await Assert.That(description.Objects[0].ItemCount).IsEqualTo(5);
+        }
+    }
+
+    [Test]
+    public async Task Open_GeneratedType_ReturnsPublicTypeInEachText(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string listType = "System.Collections.Generic.IList`1[System.Collections.Generic.IReadOnlyList`1[System.Int32]]";
+        IReadOnlyList<IReadOnlyList<int>> groups = [[1, 2], [3, 4]];
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleLayer>(_ => new ConfiguredDescriptor(configuration => configuration.Extension("Groups").Register(() => groups)))
+            .Build());
+
+        client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.5) } });
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+
+        // Act
+        var member = (await client.ReadAsync(layer.ObjectId, ["Groups"], cancellationToken))[0];
+        var list = await client.OpenAsync("7.Layers[0].Groups", cancellationToken);
+        var members = await client.ReadAsync(list.ObjectId, ["Count", "Missing"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(member.ReturnType).IsEqualTo(listType);
+            await Assert.That(((CollectionValue)member.Value!).FirstItems).IsEquivalentTo(["IList<Int32>", "IList<Int32>"]);
+            await Assert.That(list.Type).IsEqualTo(listType);
+            await Assert.That(list.Name).IsEqualTo("IList<IReadOnlyList<Int32>>");
+            await Assert.That(members[0].DeclaringType).IsEqualTo(listType);
+            await Assert.That(members[1].Exception!.Message).IsEqualTo("The type 'IList<IReadOnlyList<Int32>>' does not contain the member 'Missing'.");
         }
     }
 

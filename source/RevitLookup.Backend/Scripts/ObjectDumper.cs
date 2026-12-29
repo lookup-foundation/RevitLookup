@@ -73,7 +73,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, in
 
         var sources = convertedValue switch
         {
-            ObjectValue => [source],
+            _ when convertedValue is ObjectValue or ImageValue || convertedValue.OpensByPath => [source],
             CollectionValue collection => GetItems(collection),
             _ => throw new ArgumentException($"'{convertedValue.Text}' is a value without members.")
         };

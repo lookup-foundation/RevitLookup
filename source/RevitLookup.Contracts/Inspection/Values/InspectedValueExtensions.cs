@@ -12,13 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection.EntryPoints;
-using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Playground.Revit.Model.Elements;
-
-namespace RevitLookup.Playground.Revit.Tree;
+namespace RevitLookup.Contracts.Inspection.Values;
 
 /// <summary>
-///     Represents a branch or an object of the tree.
+///     Contains extension members for <see cref="InspectedValue" />.
 /// </summary>
-internal union TreeChild(TreeBranch, SampleElement, EntryPoint, InspectedSource<Document>);
+public static class InspectedValueExtensions
+{
+    /// <summary>
+    ///     Defines extensions for <see cref="InspectedValue" />.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    extension(InspectedValue value)
+    {
+        /// <summary>
+        ///     Gets a value indicating whether the value is an object that has no identifier and opens by its path.
+        /// </summary>
+        public bool OpensByPath => value is ColorValue or VectorValue or ForgeTypeIdValue;
+    }
+}

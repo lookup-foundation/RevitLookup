@@ -62,6 +62,7 @@ public class Subelement
 
     public Document Document => m_proxy.Document;
     public Element Element => m_proxy;
+    public string UniqueId => m_proxy.UniqueId;
     public Reference GetReference() => new(m_proxy);
 }
 

@@ -15,6 +15,8 @@
 using System.Collections.ObjectModel;
 using Autodesk.Revit.Exceptions;
 using Autodesk.Revit.UI;
+using Autodesk.Revit.UI.Selection;
+using RevitLookup.Geometry.Rendering;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 using Application = Autodesk.Revit.ApplicationServices.Application;
@@ -88,14 +90,19 @@ internal sealed class SampleSession
     public event EventHandler<ModelTransaction>? TransactionCommitted;
 
     /// <summary>
+    ///     Occurs when a transaction ends, before Revit accepts its changes.
+    /// </summary>
+    public event EventHandler<TransactionFailures>? FailuresProcessing;
+
+    /// <summary>
     ///     Occurs after a document closes.
     /// </summary>
     public event EventHandler? DocumentClosed;
 
     /// <summary>
-    ///     Occurs after an add-in selects objects.
+    ///     Occurs after a change of <see cref="Selection" />.
     /// </summary>
-    public event EventHandler<IReadOnlyList<Reference>>? ReferencesSelected;
+    public event EventHandler? SelectionChanged;
 
     /// <summary>
     ///     Occurs after an add-in starts a command.
@@ -131,6 +138,36 @@ internal sealed class SampleSession
     ///     Gets the open documents without the documents of the links.
     /// </summary>
     public IReadOnlyList<SampleDocument> Documents => _documents;
+
+    /// <summary>
+    ///     Gets the handlers of the events of the applications.
+    /// </summary>
+    public EventHandlers Handlers { get; } = new();
+
+    /// <summary>
+    ///     Gets the selected objects and their document.
+    /// </summary>
+    public (SampleDocument? Document, IReadOnlyList<Reference> References) Selection { get; private set; } = (null, []);
+
+    /// <summary>
+    ///     Gets or sets the function that waits until a person picks an object. It returns <see langword="null" /> if the person cancels the pick.
+    /// </summary>
+    public Func<ObjectType, Reference?> PickObject { get; set; } = static _ => null;
+
+    /// <summary>
+    ///     Gets the transactions that a person can undo, in the order of their end.
+    /// </summary>
+    public List<ModelTransaction> Transactions { get; } = [];
+
+    /// <summary>
+    ///     Gets the shapes that the views contain in addition to the model.
+    /// </summary>
+    public List<ShapeServer> Shapes { get; } = [];
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
+    /// </summary>
+    public bool ShouldFailDrawing { get; set; }
 
     /// <summary>
     ///     Gets or sets the units of the documents.
@@ -201,10 +238,35 @@ internal sealed class SampleSession
     /// <summary>
     ///     Selects objects.
     /// </summary>
+    /// <param name="document">The document with the objects.</param>
     /// <param name="references">The references to the objects.</param>
-    public void Select(IReadOnlyList<Reference> references)
+    public void Select(SampleDocument? document, IReadOnlyList<Reference> references)
     {
-        ReferencesSelected?.Invoke(this, references);
+        if (document != Selection.Document || !references.Select(GetKey).SequenceEqual(Selection.References.Select(GetKey)))
+        {
+            Selection = (document, references);
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        static (SampleElement, string, SampleElement?) GetKey(Reference reference)
+        {
+            return (reference.m_proxy.Element, reference.ConvertToStableRepresentation(reference.m_proxy.Element.Document.Object), reference.m_proxy.Link);
+        }
+    }
+
+    /// <summary>
+    ///     Draws the shapes in the views of a document.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    public void DrawShapes(Document document)
+    {
+        if (ShouldFailDrawing)
+        {
+            foreach (var shape in Shapes.FindAll(shape => shape.Document == document))
+            {
+                shape.Fail();
+            }
+        }
     }
 
     /// <summary>
@@ -260,12 +322,38 @@ internal sealed class SampleSession
     }
 
     /// <summary>
+    ///     Reports the failures of a transaction to the handlers of the add-ins.
+    /// </summary>
+    /// <param name="failures">The failures, whose result the handlers change.</param>
+    public void ProcessFailures(TransactionFailures failures)
+    {
+        FailuresProcessing?.Invoke(this, failures);
+    }
+
+    /// <summary>
     ///     Reports a transaction that a document committed.
     /// </summary>
     /// <param name="transaction">The description of the change.</param>
     public void Commit(ModelTransaction transaction)
     {
+        if (transaction.Undo is not null)
+        {
+            Transactions.Add(transaction);
+        }
+
         TransactionCommitted?.Invoke(this, transaction);
+        RemoveMissingReferences();
+    }
+
+    /// <summary>
+    ///     Undoes a transaction.
+    /// </summary>
+    /// <param name="transaction">The last one of <see cref="Transactions" /> in its document.</param>
+    public void Undo(ModelTransaction transaction)
+    {
+        Transactions.Remove(transaction);
+        transaction.Undo!.Invoke();
+        Commit(new ModelTransaction { Name = transaction.Name, Document = transaction.Document, AddedElements = transaction.DeletedElements, ModifiedElements = transaction.ModifiedElements, IsUndone = true });
     }
 
     /// <summary>
@@ -314,7 +402,14 @@ internal sealed class SampleSession
         {
             document.IsClosed = true;
             _documents.Remove(document);
+            Transactions.RemoveAll(transaction => transaction.Document == document);
             DocumentClosed?.Invoke(this, EventArgs.Empty);
+            RemoveMissingReferences();
         }
+    }
+
+    private void RemoveMissingReferences()
+    {
+        Select(Selection.Document, [.. Selection.References.Where(static reference => reference.m_proxy is { Element: { IsDeleted: false, Document.IsValid: true }, Link: null or { IsDeleted: false } })]);
     }
 }

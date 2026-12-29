@@ -24,8 +24,8 @@ namespace RevitLookup.Backend.Events;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocument : class
 {
-    private readonly AddinCallFinder _callFinder;
     private readonly Dictionary<string, RevitEvent> _events;
+    private readonly Func<string?> _findCaller;
     private readonly OpenObjects<TDocument> _objects;
     private readonly IRevitEventSenders _senders;
     private readonly List<EventSubscription> _subscriptions = [];
@@ -40,15 +40,15 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
     /// </summary>
     /// <param name="objects">The open objects of the client.</param>
     /// <param name="senders">The objects that raise the events.</param>
-    /// <param name="callFinder">The search for the method that caused an event.</param>
+    /// <param name="findCaller">The function that returns the name of the method that causes the current event, for example <see cref="AddinCallFinder.FindCaller" />.</param>
     /// <param name="timeProvider">The clock of the events.</param>
-    public RevitEvents(OpenObjects<TDocument> objects, IRevitEventSenders senders, AddinCallFinder callFinder, TimeProvider timeProvider)
+    public RevitEvents(OpenObjects<TDocument> objects, IRevitEventSenders senders, Func<string?> findCaller, TimeProvider timeProvider)
     {
         _objects = objects;
         _senders = senders;
-        _callFinder = callFinder;
+        _findCaller = findCaller;
         _timeProvider = timeProvider;
-        _events = senders.Types.SelectMany(RevitEvent.GetEvents).ToDictionary(static revitEvent => revitEvent.Name);
+        _events = senders.Events.ToDictionary(static revitEvent => revitEvent.Name);
     }
 
     /// <inheritdoc />
@@ -176,7 +176,7 @@ internal sealed class RevitEvents<TDocument> : IEvents, IDisposable where TDocum
             Name = revitEvent.Name,
             RaisedAt = _timeProvider.GetUtcNow(),
             ObjectId = _objects.Registry.Add(new InspectedSource<TDocument>(eventArgs, sender as TDocument, revitEvent.Declaration.Name)),
-            CalledFrom = _callFinder.FindCaller()
+            CalledFrom = _findCaller.Invoke()
         });
     }
 }

@@ -93,7 +93,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         IEnumerable<InspectedMember?> ReadMembers(InspectedSource<TDocument> source)
         {
-            var type = ObjectType.FromValue(source.Value);
+            var type = source.Type;
 
             foreach (var member in new MemberList<TDocument>(composer, source).Members)
             {
@@ -123,7 +123,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         IEnumerable<InspectedMember?> ReadPaths(string objectId, InspectedSource<TDocument> source, List<IReadOnlyList<PathStep>> selectedPaths)
         {
-            var type = ObjectType.FromValue(source.Value);
+            var type = source.Type;
             var members = new MemberList<TDocument>(composer, source);
 
             foreach (var path in selectedPaths)
@@ -165,8 +165,8 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
                 }
 
                 yield return reader.Member is { } member
-                    ? Convert(member, reader.StepText, ObjectType.FromValue(reader.Owner.Value), reader.Owner, format, batch)
-                    : CreateMissingMember(ObjectType.FromValue(reader.Owner.Value), reader.MissingStep!);
+                    ? Convert(member, reader.StepText, reader.Owner.Type, reader.Owner, format, batch)
+                    : CreateMissingMember(reader.Owner.Type, reader.MissingStep!);
             }
         }
 
@@ -189,7 +189,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
         var members = new MemberList<TDocument>(composer, source);
         var member = members.Find(request.MemberName) ?? throw new ContractException(new NotFoundError { MissingPart = request.MemberName });
-        var type = ObjectType.FromValue(source.Value);
+        var type = source.Type;
         ArgumentException? rejection = null;
         var call = request.Arguments.Count == 0 ? CreateCall(member) : CreateCall(members, request.MemberName, request.Arguments, out rejection);
 
@@ -312,10 +312,10 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
     private static InspectedMember CreateMissingMember(ObjectType type, PathStep step)
     {
-        return CreateUnknownMember(type.Type, step.ToString()) with
+        return CreateUnknownMember(type.VisibleType, step.ToString()) with
         {
             State = MemberState.Failed,
-            Exception = CreateException(new MissingMemberException($"The type '{TypeName.Shorten(type.Type.ToString())}' does not contain the member '{step}'."))
+            Exception = CreateException(new MissingMemberException($"The type '{type.Name}' does not contain the member '{step}'."))
         };
     }
 

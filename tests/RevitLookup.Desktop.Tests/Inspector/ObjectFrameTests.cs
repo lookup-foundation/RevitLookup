@@ -302,7 +302,7 @@ internal sealed class ObjectFrameTests
     private static async Task FollowAsync(ConnectedDesktop desktop, MainWindow window, SampleElement element, CancellationToken cancellationToken)
     {
         var previousStep = window.Inspector.CurrentStep;
-        desktop.Addin.Selection.Select([element]);
+        desktop.Select(element);
         await window.WaitAsync(() => window.IsReplacing || window.Inspector.CurrentStep != previousStep, cancellationToken);
     }
 

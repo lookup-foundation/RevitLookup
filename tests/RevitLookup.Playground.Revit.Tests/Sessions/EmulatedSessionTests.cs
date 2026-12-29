@@ -133,7 +133,7 @@ internal sealed class EmulatedSessionTests
         connection.Client.Session.WindowRequested += (_, request) => windowRequest.TrySetResult(request);
 
         // Act
-        connection.Addin.Session.RequestWindow([connection.Addin.Revit.Session.Document!.Object]);
+        await connection.Addin.OpenWindowAsync(connection.Addin.Revit.Session.Document!.Object);
         var request = await windowRequest.Task.WaitAsync(cancellationToken);
         var result = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = request.ObjectIds }, cancellationToken);
 

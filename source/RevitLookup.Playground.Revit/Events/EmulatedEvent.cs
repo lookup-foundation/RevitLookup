@@ -45,11 +45,6 @@ internal sealed class EmulatedEvent(string name)
     public string Name => name;
 
     /// <summary>
-    ///     Gets the name of the event without its class.
-    /// </summary>
-    public string ShortName => GetShortName(name);
-
-    /// <summary>
     ///     Gets or initializes the function that returns the value of a member, or <see langword="null" /> for a member without a specific value.
     /// </summary>
     public Func<string, object?> Values { get; init; } = static _ => null;
@@ -73,9 +68,8 @@ internal sealed class EmulatedEvent(string name)
     ///     Creates the <see cref="EmulatedEvent" /> that reports a transaction.
     /// </summary>
     /// <param name="transaction">The description of the change.</param>
-    /// <param name="document">The changed document, or <see langword="null" /> if it is closed.</param>
     /// <returns>The <see cref="EmulatedEvent" />.</returns>
-    public static EmulatedEvent CreateDocumentChanged(ModelTransaction transaction, SampleDocument? document)
+    public static EmulatedEvent CreateDocumentChanged(ModelTransaction transaction)
     {
         return new EmulatedEvent(DocumentChanged)
         {
@@ -87,13 +81,18 @@ internal sealed class EmulatedEvent(string name)
                 "GetModifiedElementIds" => transaction.ModifiedElements.Select(static element => element.ObjectId),
                 "GetDeletedElementIds" => transaction.DeletedElements.Select(static element => element.ObjectId),
                 "Operation" => transaction.IsUndone ? UndoOperation.TransactionUndone : UndoOperation.TransactionCommitted,
-                "GetDocument" => document?.Object,
+                "GetDocument" => transaction.Document.Object,
                 _ => null
             }
         };
     }
 
-    private static string GetShortName(string eventName)
+    /// <summary>
+    ///     Returns the name of an event without its class.
+    /// </summary>
+    /// <param name="eventName">The full name of the event.</param>
+    /// <returns>The short name.</returns>
+    public static string GetShortName(string eventName)
     {
         return eventName[(eventName.LastIndexOf('.') + 1)..];
     }

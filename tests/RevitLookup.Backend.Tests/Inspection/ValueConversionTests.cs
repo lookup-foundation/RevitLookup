@@ -103,6 +103,59 @@ internal sealed class ValueConversionTests
         }
     }
 
+    public static IEnumerable<Func<(IVariant, string, string[])>> GetVariants()
+    {
+        yield return () => (Variants.Values<string>(2).Add("Existing", "Phase 1: Existing").Add("New", "Phase 2: New"), "2 variants", ["Phase 1: Existing", "Phase 2: New"]);
+        yield return () => (Variants.Values<SampleLayer>(2).Add(new SampleLayer("Brick", 0.4), "Core").Add(new SampleLayer("Air", 0.1), "Finish"), "2 variants", ["Core", "Finish"]);
+        yield return () => (Variants.Values<double>(2).Add(0.5).Add(0.25), "2 variants", ["0.5", "0.25"]);
+        yield return () => (Variants.Empty<double>(), "0 variants", []);
+        yield return () => (Variants.Values<string>(2).Add("Brick", new string('a', 21)).Add("Air", "Air"), "2 variants", [new string('a', 20), "Air"]);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(GetVariants))]
+    public async Task Read_Variants_ReturnsTheirDescriptions(IVariant variants, string expectedText, string[] expectedItems, CancellationToken cancellationToken)
+    {
+        // Act
+        var member = await ReadExtensionAsync(variants, cancellationToken);
+
+        // Assert
+        var collection = await Assert.That(member.Value).IsTypeOf<CollectionValue>();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(collection!.Text).IsEqualTo(expectedText);
+            await Assert.That(collection.FirstItems).IsEquivalentTo(expectedItems, CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Read_VariantsWithQuantities_HaveQuantitiesWithoutDescriptions(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleEdge>(static edge => new SampleEdgeDescriptor(edge))
+            .Add<SampleLayer>(static _ => new ConfiguredDescriptor(static configuration => configuration.Extension("Edges").Register(() => Variants.Values<SampleEdge>(2)
+                .Add(new SampleEdge(1), "Core")
+                .Add(new SampleEdge(2)))))
+            .Build());
+
+        client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.4) } });
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+
+        // Act
+        var members = await client.ReadAsync(layer.ObjectId, ["Edges"], cancellationToken);
+
+        // Assert
+        var collection = (CollectionValue)members[0].Value!;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(collection.FirstItems).IsEquivalentTo(["Core", "SampleEdge, 609.6 mm"], CollectionOrdering.Matching);
+            await Assert.That(collection.FirstQuantities!.Select(static quantity => quantity?.Text)).IsEquivalentTo([null, "609.6 mm"], CollectionOrdering.Matching);
+        }
+    }
+
     [Test]
     public async Task Read_Image_HasItsSizeAndOpens(CancellationToken cancellationToken)
     {

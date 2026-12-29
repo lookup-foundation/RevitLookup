@@ -409,7 +409,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
 
         return;
 
-        async Task<string> ReadProductVersionAsync() => (await Session.Addin.CommandSession.InitializeAsync(new InitializeRequest { ProtocolVersion = ProtocolVersion.Current, ProductVersion = ProductVersion.Current }, cancellationToken)).ProductVersion;
+        async Task<string> ReadProductVersionAsync() => (await Session.Addin.Session.InitializeAsync(new InitializeRequest { ProtocolVersion = ProtocolVersion.Current, ProductVersion = ProductVersion.Current }, cancellationToken)).ProductVersion;
     }
 
     [Test]
@@ -556,8 +556,8 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     {
         // Arrange
         var document = ViewModel.Document;
-        var events = Session.Addin.Events;
-        await events.SubscribeAsync(new SubscribeRequest { Names = [.. events.ArgumentTypes.Keys] }, cancellationToken);
+        var events = Session.Addin.CreateCommandContracts().Events!;
+        await events.SubscribeAsync(new SubscribeRequest { Names = [.. Session.Addin.Events.ArgumentTypes.Keys] }, cancellationToken);
         var raisedCount = 0;
         events.Raised += (_, _) => raisedCount++;
 
@@ -661,7 +661,8 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         var document = ViewModel.Document;
         var startedPick = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Session.Addin.Selection.PickChanged += (_, _) => startedPick.TrySetResult();
-        var pick = Session.Addin.Contracts.Selection!.PickAsync(new PickObjectRequest { PickKind = PickKind.Face }, cancellationToken);
+        var contracts = Session.Addin.CreateCommandContracts();
+        var pick = contracts.Selection!.PickAsync(new PickObjectRequest { PickKind = PickKind.Face }, cancellationToken);
         await startedPick.Task.WaitAsync(cancellationToken);
 
         // Act
@@ -671,7 +672,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         document.PickCommand.Execute(null);
         var result = await pick;
         Dispatcher.UIThread.RunJobs();
-        var pickedObjects = await Session.Addin.Contracts.Inspection!.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [result.ObjectId!] }, cancellationToken);
+        var pickedObjects = await contracts.Inspection!.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [result.ObjectId!] }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -689,15 +690,14 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     {
         // Arrange
         var commands = ViewModel.Commands;
-        var requests = new List<WindowRequest>();
-        Session.Addin.Session.WindowRequested += (_, request) => requests.Add(request);
+        var requests = ObserveRequests();
 
         // Act
         await commands.OpenSelectionCommand.ExecuteAsync(null);
-        var activeView = Session.Addin.Contracts.Inspection!.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests[0].ObjectIds }, CancellationToken.None);
+        var activeView = requests[0].Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests[0].ObjectIds }, CancellationToken.None);
         ViewModel.Document.SelectNextElementCommand.Execute(null);
         await commands.OpenSelectionCommand.ExecuteAsync(null);
-        var wall = Session.Addin.Contracts.Inspection!.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests[1].ObjectIds }, CancellationToken.None);
+        var wall = requests[1].Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests[1].ObjectIds }, CancellationToken.None);
         var canCrash = commands.CrashWindowCommand.CanExecute(null);
         await commands.CrashWindowCommand.ExecuteAsync(null);
 
@@ -719,13 +719,12 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     {
         // Arrange
         var commands = ViewModel.Commands;
-        var requests = new List<WindowRequest>();
-        Session.Addin.Session.WindowRequested += (_, request) => requests.Add(request);
+        var requests = ObserveRequests();
 
         // Act
         commands.SelectedPick = commands.Picks.Single(pick => pick.Kind == kind);
         await commands.PickCommand.ExecuteAsync(null);
-        var pickedObjects = await Session.Addin.Contracts.Inspection!.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests.Single().ObjectIds }, cancellationToken);
+        var pickedObjects = await requests.Single().Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = requests.Single().ObjectIds }, cancellationToken);
 
         // Assert
         await Assert.That(pickedObjects.Objects.Single().Type).IsEqualTo(expectedType);
@@ -752,6 +751,17 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
 
         // Assert
         await Assert.That(commands.FailureMessage).Contains("The window process ended unexpectedly.");
+    }
+
+    /// <summary>
+    ///     Records the objects that the next window process opens.
+    /// </summary>
+    private List<(IInspection Inspection, IReadOnlyList<string> ObjectIds)> ObserveRequests()
+    {
+        var requests = new List<(IInspection, IReadOnlyList<string>)>();
+        Session.Addin.WindowConnected += (_, contracts) => contracts.Session.WindowRequested += (_, request) => requests.Add((contracts.Inspection!, request.ObjectIds));
+
+        return requests;
     }
 
     /// <summary>

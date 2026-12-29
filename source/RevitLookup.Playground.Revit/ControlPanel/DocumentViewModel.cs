@@ -312,16 +312,11 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         _synchronizationContext.Post(_ => Refresh(), state: null);
     }
 
-    private void OnSelectionChanged(object? sender, SelectionState state)
-    {
-        _synchronizationContext.Post(_ => Refresh(), state: null);
-    }
-
     private void Subscribe()
     {
         _addin.Revit.StateChanged += OnRevitChanged;
         _addin.Revit.TransactionCommitted += OnRevitTransactionCommitted;
-        _addin.Selection.Changed += OnSelectionChanged;
+        _addin.Selection.Changed += OnRevitChanged;
         _addin.Selection.PickChanged += OnRevitChanged;
     }
 
@@ -329,7 +324,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         _addin.Revit.StateChanged -= OnRevitChanged;
         _addin.Revit.TransactionCommitted -= OnRevitTransactionCommitted;
-        _addin.Selection.Changed -= OnSelectionChanged;
+        _addin.Selection.Changed -= OnRevitChanged;
         _addin.Selection.PickChanged -= OnRevitChanged;
     }
 

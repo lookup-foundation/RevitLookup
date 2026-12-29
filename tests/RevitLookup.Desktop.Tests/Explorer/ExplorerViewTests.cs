@@ -638,6 +638,34 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
+    public async Task Search_RibbonButton_SelectsItsRowOnlyInSectionRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.SearchAsync("Dormer", cancellationToken);
+        var hasMatchInModel = !window.Explorer.HasNoMatches;
+        window.Open(Section.Revit);
+        await window.WaitForRowsAsync(cancellationToken);
+
+        // Act
+        await window.SearchAsync("Dormer", cancellationToken);
+        await window.SelectAsync(window.FindRow("Dormer"), cancellationToken);
+        window.Explorer.CloseSearchCommand.Execute(null);
+        await window.WaitForObjectAsync(cancellationToken);
+
+        // Assert
+        var row = window.Explorer.Tree.SelectedRows.Single();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(hasMatchInModel).IsFalse();
+            await Assert.That(window.Explorer.SelectedObjects.Single().Element).IsNull();
+            await Assert.That((row.Parent!.Parent!.Name, row.Parent.Name, row.Name)).IsEqualTo(("Architecture", "Opening", "Dormer"));
+        }
+    }
+
+    [Test]
     public async Task Search_ManyMatches_LoadsOnlyVisiblePages(CancellationToken cancellationToken)
     {
         // Arrange

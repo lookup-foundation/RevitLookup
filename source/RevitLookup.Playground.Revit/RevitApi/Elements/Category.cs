@@ -36,6 +36,6 @@ public class Category : APIObject
     public Category? Parent => null;
     public bool HasMaterialQuantities => m_proxy.Category.HasLevel && m_proxy.Category.Name is not ("Rooms" or "Parking");
     public static Category? GetCategory(Document document, BuiltInCategory categoryId) => document.m_proxy.FindCategory(categoryId);
-    public static Category? GetCategory(Document document, ElementId categoryId) => GetCategory(document, (BuiltInCategory)categoryId.Value);
+    public static Category? GetCategory(Document document, ElementId? categoryId) => categoryId is null ? null : GetCategory(document, (BuiltInCategory)categoryId.Value);
     public static bool IsBuiltInCategory(ForgeTypeId categoryTypeId) => categoryTypeId.TypeId.StartsWith("autodesk.revit.category", StringComparison.Ordinal);
 }

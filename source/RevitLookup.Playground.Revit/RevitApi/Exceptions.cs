@@ -31,3 +31,6 @@ public class ModificationOutsideTransactionException(string message) : InvalidOp
 
 /// <summary>Revit or one of its applications failed.</summary>
 public class InternalException(string message) : ApplicationException(message);
+
+/// <summary>A person canceled an operation.</summary>
+public class OperationCanceledException(string message) : ApplicationException(message);

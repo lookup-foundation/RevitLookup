@@ -13,9 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging;
+using RevitLookup.Backend.Desktop;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
-using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
@@ -54,8 +54,7 @@ internal sealed class DesktopSession : IDisposable
         _loggerFactory = loggerFactory;
 
         Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], releases, timeProvider, loggerFactory.CreateLogger<EmulatedUpdates>());
-        Addin = CreateAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
-        _launcher = CreateLauncher();
+        (Addin, _launcher) = StartRevit(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
     }
 
     /// <summary>
@@ -85,6 +84,11 @@ internal sealed class DesktopSession : IDisposable
     public int? ProcessId => _launcher.ProcessId;
 
     /// <summary>
+    ///     Gets a value indicating whether the window process is connected.
+    /// </summary>
+    public bool IsWindowOpen => _launcher.IsConnected;
+
+    /// <summary>
     ///     Starts Revit again and ends the window process.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
@@ -97,7 +101,7 @@ internal sealed class DesktopSession : IDisposable
         var previousRevit = Addin.Revit;
         Addin.Dispose();
         Updates.Restart(revitVersion);
-        Addin = CreateAddin(revitVersion, modelSize);
+        (Addin, _launcher) = StartRevit(revitVersion, modelSize);
         Addin.Revit.Delay = previousRevit.Delay;
         Addin.Revit.Session.HasSlowMembers = previousRevit.Session.HasSlowMembers;
         Addin.Revit.Session.MemberDurations = previousRevit.Session.MemberDurations;
@@ -107,7 +111,6 @@ internal sealed class DesktopSession : IDisposable
         Addin.Revit.Session.ShouldRejectTransactions = previousRevit.Session.ShouldRejectTransactions;
         Addin.Revit.Session.ShouldFailReading = previousRevit.Session.ShouldFailReading;
         Addin.Revit.ShouldFailDrawing = previousRevit.ShouldFailDrawing;
-        _launcher = CreateLauncher();
 
         Restarted?.Invoke(this, EventArgs.Empty);
     }
@@ -121,41 +124,6 @@ internal sealed class DesktopSession : IDisposable
     {
         _windowSettings.FollowTheme();
         Addin.Revit.ThemeOption = theme;
-    }
-
-    /// <summary>
-    ///     Opens objects in the window as a command on the ribbon does.
-    /// </summary>
-    /// <param name="values">The objects, or an empty collection for the last content of the window.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous open operation.
-    ///     The task result is <see langword="true" /> if the window process received the request; otherwise, <see langword="false" />.
-    /// </returns>
-    public Task<bool> OpenWindowAsync(IReadOnlyCollection<object> values, CancellationToken cancellationToken)
-    {
-        return RequestWindowAsync(addin => addin.Session.RequestWindow(values), cancellationToken);
-    }
-
-    /// <summary>
-    ///     Picks an object and opens it in the window as a command on the ribbon does.
-    /// </summary>
-    /// <param name="kind">The kind of the object.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>
-    ///     A task that represents the asynchronous open operation.
-    ///     The task result is <see langword="true" /> if the window process is connected; otherwise, <see langword="false" />.
-    /// </returns>
-    /// <remarks>If the document has no object of the kind, the window process receives no request.</remarks>
-    public Task<bool> OpenPickedObjectAsync(PickKind kind, CancellationToken cancellationToken)
-    {
-        return RequestWindowAsync(addin =>
-        {
-            if (addin.Selection.Pick(kind) is { } pickedObject)
-            {
-                addin.Session.RequestWindow([pickedObject]);
-            }
-        }, cancellationToken);
     }
 
     /// <summary>
@@ -176,38 +144,21 @@ internal sealed class DesktopSession : IDisposable
         Updates.Dispose();
     }
 
-    private async Task<bool> RequestWindowAsync(Action<EmulatedAddin> request, CancellationToken cancellationToken)
+    private (EmulatedAddin Addin, DesktopLauncher Launcher) StartRevit(int revitVersion, ModelSize modelSize)
     {
-        var addin = Addin;
-        if (!await _launcher.StartAsync(cancellationToken))
-        {
-            return false;
-        }
-
-        request(addin);
-
-        return true;
-    }
-
-    private EmulatedAddin CreateAddin(int revitVersion, ModelSize modelSize)
-    {
-        return new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory.CreateLogger<EmulatedAddin>(), Updates);
-    }
-
-    private DesktopLauncher CreateLauncher()
-    {
-        var addin = Addin;
+        EmulatedAddin? addin = null;
         var launcher = new DesktopLauncher(_executablePath, CreateContracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>()) { ProductFolderName = _productFolderName };
         launcher.Failed += (_, eventArgs) => Failed?.Invoke(this, eventArgs);
+        addin = new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory.CreateLogger<EmulatedAddin>(), Updates, new WindowProcess(launcher));
 
-        return launcher;
+        return (addin, launcher);
 
         AddinContracts CreateContracts()
         {
             // A new process reads its settings after it receives the contracts
             _windowSettings.FollowTheme();
 
-            return addin.Contracts;
+            return addin!.CreateWindowContracts();
         }
     }
 }

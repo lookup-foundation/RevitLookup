@@ -12,7 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Sessions;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Model.Elements;
 
@@ -23,7 +23,6 @@ namespace RevitLookup.Playground.Revit.Sessions;
 /// </summary>
 internal sealed class EmulatedSession : ISession
 {
-    private readonly OpenObjects<Document> _objects;
     private readonly string _productVersion;
     private readonly EmulatedRevit _revit;
 
@@ -31,13 +30,11 @@ internal sealed class EmulatedSession : ISession
     ///     Initializes a new instance of the <see cref="EmulatedSession" /> class.
     /// </summary>
     /// <param name="revit">The Revit with the state.</param>
-    /// <param name="objects">The open objects.</param>
     /// <param name="productVersion">The version of the installed RevitLookup.</param>
-    public EmulatedSession(EmulatedRevit revit, OpenObjects<Document> objects, string productVersion)
+    public EmulatedSession(EmulatedRevit revit, string productVersion)
     {
         _productVersion = productVersion;
         _revit = revit;
-        _objects = objects;
 
         revit.StateChanged += (_, _) => StateChanged?.Invoke(this, CreateState());
         revit.UnitsChanged += (_, document) => UnitsChanged?.Invoke(this, CreateDocument(document));
@@ -50,19 +47,16 @@ internal sealed class EmulatedSession : ISession
     public event EventHandler<OpenDocument>? UnitsChanged;
 
     /// <inheritdoc />
-    public event EventHandler<WindowRequest>? WindowRequested;
-
-    /// <summary>
-    ///     An event that is raised when a client connects.
-    /// </summary>
-    public event EventHandler? Initialized;
+    /// <remarks>Only <see cref="WindowSession{TDocument}" /> raises the event.</remarks>
+    public event EventHandler<WindowRequest>? WindowRequested
+    {
+        add { }
+        remove { }
+    }
 
     /// <inheritdoc />
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
-        _objects.Registry.Clear();
-        Initialized?.Invoke(this, EventArgs.Empty);
-
         var state = _revit.Run(CreateState);
 
         // The result doesn't contain the reason of a waiting that started before the connection
@@ -82,27 +76,6 @@ internal sealed class EmulatedSession : ISession
             Documents = state.Documents,
             Theme = state.Theme
         });
-    }
-
-    /// <summary>
-    ///     Requests the window as a command on the ribbon does.
-    /// </summary>
-    /// <param name="values">The elements and the documents that the window opens.</param>
-    public void RequestWindow(IEnumerable<object> values)
-    {
-        var model = _objects.Model;
-
-        RequestWindow(_revit.Run(() => values.Select(value => new InspectedSource<Document>(value, model.GetDocument(value), model.GetPathStart(value) ?? string.Empty)).ToArray()));
-    }
-
-    /// <summary>
-    ///     Requests the window for the objects with their paths.
-    /// </summary>
-    /// <param name="sources">The objects that the window opens.</param>
-    public void RequestWindow(IReadOnlyCollection<InspectedSource<Document>> sources)
-    {
-        var objectIds = _revit.Run(() => sources.Select(_objects.Registry.Add).ToArray());
-        WindowRequested?.Invoke(this, new WindowRequest { ObjectIds = objectIds });
     }
 
     /// <summary>

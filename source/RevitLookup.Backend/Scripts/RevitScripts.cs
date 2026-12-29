@@ -38,7 +38,7 @@ internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, IR
     {
         return Task.FromResult(new GetReferencesResult
         {
-            TargetFramework = $"net{Environment.Version.Major}.0-windows",
+            TargetFramework = $"net{Environment.Version.Major}.0{(OperatingSystem.IsWindows() ? "-windows" : "")}",
             RevitVersion = revitVersion,
             AssemblyPaths = [..revitAssemblies.Select(static assembly => assembly.Location)],
             DumpSource = ScriptProgram.DumpSource
