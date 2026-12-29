@@ -101,6 +101,7 @@ internal sealed class ReleaseNotesViewTests
 
     [Test]
     [Arguments("- Text<br>![Picture]({0})")]
+    [Arguments("- Text<br/>\n  ![Picture]({0})")]
     [Arguments("- Text\n\n  ![Picture]({0})")]
     [Arguments("1. Parent\n   - Text<br>![Picture]({0})")]
     public async Task Notes_PictureInListItem_IsBelowText(string format, CancellationToken cancellationToken)
