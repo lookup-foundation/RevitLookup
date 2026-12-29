@@ -156,7 +156,7 @@ internal sealed class AboutViewTests : IDisposable
         {
             await Assert.That(badgesBefore).IsEquivalentTo(["Installed"]);
             await Assert.That(FindStatuses(window)).IsEquivalentTo(["Available", "Installed"], CollectionOrdering.Matching);
-            await Assert.That(window.FindVisible<NoteText>().First().Block!.Parts[0].Text).IsEqualTo("New window");
+            await Assert.That(window.FindVisible<ReleaseNotesView>().First().Text).IsEqualTo(EmulatedNotes.Create("1.1.0"));
         }
     }
 

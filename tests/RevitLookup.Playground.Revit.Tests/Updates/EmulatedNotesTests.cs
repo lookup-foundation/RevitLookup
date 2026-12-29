@@ -12,25 +12,16 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Desktop.About.Releases;
+using RevitLookup.Playground.Revit.Updates;
 
-/// <summary>
-///     Determines the look of a block in the notes of a release.
-/// </summary>
-internal enum NoteKind
+namespace RevitLookup.Playground.Revit.Tests.Updates;
+
+internal sealed class EmulatedNotesTests
 {
-    /// <summary>
-    ///     Shows a paragraph.
-    /// </summary>
-    Text,
-
-    /// <summary>
-    ///     Shows a heading in bold with a distance to the previous block.
-    /// </summary>
-    Heading,
-
-    /// <summary>
-    ///     Shows a bullet before the text.
-    /// </summary>
-    Bullet
+    [Test]
+    public async Task Create_SameVersion_ReturnsSameNotes()
+    {
+        await Assert.That(EmulatedNotes.Create("1.1.0")).IsEqualTo(EmulatedNotes.Create("1.1.0"));
+        await Assert.That(EmulatedNotes.Create("1.1.0")).IsNotEqualTo(EmulatedNotes.Create("1.2.0"));
+    }
 }

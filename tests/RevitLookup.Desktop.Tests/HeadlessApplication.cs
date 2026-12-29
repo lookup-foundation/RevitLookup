@@ -15,6 +15,7 @@
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Platform;
+using LiveMarkdown.Avalonia;
 
 namespace RevitLookup.Desktop.Tests;
 
@@ -30,6 +31,9 @@ internal static class HeadlessApplication
     [UsedImplicitly(Reason = "The headless session calls the method")]
     public static AppBuilder BuildAvaloniaApp()
     {
+        // The changelog contains pictures from the network, and no test depends on it
+        HttpAsyncImageLoaderHandler.Shared.RequestTimeout = TimeSpan.FromTicks(1);
+
         // Skia draws in this format, and any other one adds a conversion of each pixel to each frame
         var options = new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false, FrameBufferFormat = PixelFormat.Bgra8888 };
 

@@ -32,6 +32,7 @@
         <PackageReference Include="Avalonia.Fonts.Inter"/>
         <PackageReference Include="CommunityToolkit.Mvvm"/>
         <PackageReference Include="Humanizer.Core"/>
+        <PackageReference Include="LiveMarkdown.Avalonia"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.Charts"/>
         <PackageReference Include="LookupFoundation.UI.Avalonia.ColorPicker"/>

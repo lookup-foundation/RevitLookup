@@ -26,17 +26,6 @@ internal sealed class EmulatedReleases(TimeProvider timeProvider) : IReleaseSour
 {
     private const string RepositoryUrl = "https://github.com/lookup-foundation/RevitLookup/releases";
 
-    private const string NewNotes = """
-                                    ## New window
-
-                                    The window opens in a separate process next to Revit.
-
-                                    ## Command line and MCP
-
-                                    - **revitlookup** reads a model from a terminal and from a script.
-                                    - **MCP server** returns the same values to an agent.
-                                    """;
-
     private static readonly ReleaseVersion PreviousVersion = new(Major: 0, Minor: 9, Patch: 0, IsPreview: false);
 
     /// <summary>
@@ -73,7 +62,7 @@ internal sealed class EmulatedReleases(TimeProvider timeProvider) : IReleaseSour
 
         IReadOnlyList<PublishedRelease> releases = [CreateRelease(FirstVersion, notes: string.Empty), CreateRelease(PreviousVersion, notes: string.Empty)];
 
-        yield return HasNewVersion ? [CreateRelease(NewVersion, NewNotes), .. releases] : releases;
+        yield return HasNewVersion ? [CreateRelease(NewVersion, EmulatedNotes.Create($"{NewVersion}")), .. releases] : releases;
     }
 
     /// <inheritdoc />

@@ -238,6 +238,9 @@ The log of the window contains the path of the source.
 If you change the theme in the playground, the window follows Revit again.
 
 The **Commands** tab has the commands of the ribbon with the same icons and tooltips.
+The emulated RevitLookup has the version 1.0.0 in every version of Revit.
+The **GitHub** tab sets the releases on the server and its responses.
+The emulator creates these responses itself, without a server process.
 You can change the state of Revit while the window runs:
 
 | Tab      | Group           | Setting                | Effect                                                                                                                                                                                                                                                                     |
@@ -265,7 +268,7 @@ You can change the state of Revit while the window runs:
 | Revit    | Failures        | Roll back changes      | Rolls back each transaction.                                                                                                                                                                                                                                               |
 | Revit    | Failures        | Element read error     | Reports an exception in place of the members of each element that the window opens. **Try Again** in the window reads the element again.                                                                                                                                   |
 | Revit    | Failures        | Geometry display error | Reports a failure for each shape that the window draws in the views.                                                                                                                                                                                                       |
-| GitHub   | Releases        | New version            | Publishes a later version of RevitLookup. The section **About** offers it, and the icon of the section has a dot. The card shows the installed version.                                                                                                                    |
+| GitHub   | Releases        | New version            | Publishes RevitLookup 1.1.0 with notes that contain every Markdown element. The section **About** offers it, and the icon of the section has a dot. The card shows the installed version.                                                                                  |
 | GitHub   | Releases        | Response delay         | Sets the time of the check and the download, from 0 ms to 10 seconds. The installation takes the same time.                                                                                                                                                                |
 | GitHub   | Releases        | Update error           | Fails the update with the selected error. **About** shows an error of the installation after **Restart Revit**. After the third failed installation, **About** shows only the link to the file.                                                                            |
 | GitHub   | RevitLookup     | Installation           | Selects the installation for the current user or for all users, or the bundle of the Autodesk App Store. **About** offers a bundle only the page of the release.                                                                                                           |

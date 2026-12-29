@@ -18,9 +18,13 @@ namespace RevitLookup.Desktop.About.Releases;
 ///     Represents a release with its notes.
 /// </summary>
 /// <param name="Name">The name of the release, which all versions of Revit share.</param>
-/// <param name="Blocks">The notes.</param>
-internal sealed record Release(string Name, IReadOnlyList<NoteBlock> Blocks)
+internal sealed record Release(string Name)
 {
+    /// <summary>
+    ///     Gets or initializes the notes in Markdown.
+    /// </summary>
+    public required string Notes { get; init; }
+
     /// <summary>
     ///     Gets or initializes the word below the name, or <see langword="null" /> for an earlier release.
     /// </summary>

@@ -9,6 +9,8 @@
     x:DataType="about:AboutViewModel">
 
     <UserControl.Styles>
+        <StyleInclude Source="/About/Releases/ReleaseNotesStyles.axaml" />
+
         <Style Selector="TextBlock.secondary">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
@@ -20,11 +22,6 @@
         <Style Selector="ItemsControl.releases ContentPresenter:nth-child(n+2) > Border">
             <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
             <Setter Property="BorderThickness" Value="0,1,0,0" />
-        </Style>
-
-        <!-- A heading belongs to the lines below it -->
-        <Style Selector="ItemsControl.blocks ContentPresenter:nth-child(n+2) > Grid.heading">
-            <Setter Property="Margin" Value="0,16,0,0" />
         </Style>
     </UserControl.Styles>
 
@@ -178,25 +175,12 @@
                                     <TextBlock Theme="{StaticResource BodyLargeStrongTextBlockStyle}" Text="{Binding Name}" />
                                     <ui:Badge HorizontalAlignment="Left" Content="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                 </StackPanel>
-                                <ItemsControl Classes="blocks" Grid.Column="1" ItemsSource="{Binding Blocks}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Spacing="8" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="releases:NoteBlock">
-                                            <Grid Classes.heading="{Binding IsHeading}" ColumnDefinitions="Auto,*">
-                                                <TextBlock
-                                                    Classes="secondary"
-                                                    Margin="0,0,12,0"
-                                                    IsVisible="{Binding IsBullet}"
-                                                    Text="•" />
-                                                <releases:NoteText Grid.Column="1" Block="{Binding}" TextWrapping="Wrap" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <releases:ReleaseNotesView Grid.Column="1" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding Notes}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Classes="secondary"
+                                    IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNullOrEmpty}}"
+                                    Text="No release notes" />
                             </Grid>
                         </Border>
                     </DataTemplate>

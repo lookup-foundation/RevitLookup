@@ -148,7 +148,7 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
             return;
         }
 
-        var publishedRelease = new Release(release.Name, ReleaseNotes.Parse(release.Notes)) { Status = status };
+        var publishedRelease = new Release(release.Name) { Notes = release.Notes, Status = status };
         Releases = [publishedRelease, .. status is InstalledStatus ? _changelog : MarkInstalled(_changelog)];
     }
 
