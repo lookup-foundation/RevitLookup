@@ -307,14 +307,17 @@ internal sealed class OpenObjectTests : IDisposable
 
         // Act
         var publicMembers = await GetNamesAsync(new MemberFilter());
-        var allMembers = await GetNamesAsync(new MemberFilter { IncludeFields = true, IncludePrivateMembers = true, IncludeStaticMembers = true, IncludeUnsupported = true });
+        var rootMembers = await GetNamesAsync(new MemberFilter { IncludeRootMembers = true });
+        var allMembers = await GetNamesAsync(new MemberFilter { IncludeFields = true, IncludePrivateMembers = true, IncludeRootMembers = true, IncludeStaticMembers = true, IncludeUnsupported = true });
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(publicMembers).Contains("Demolish").And.Contains("Name");
             await Assert.That(publicMembers).DoesNotContain("_flipCount").And.DoesNotContain("IsInTransaction").And.DoesNotContain("FindNeighbor");
-            await Assert.That(allMembers).Contains("_flipCount").And.Contains("IsInTransaction").And.Contains("FindNeighbor");
+            await Assert.That(publicMembers).DoesNotContain("GetHashCode");
+            await Assert.That(rootMembers.Except(publicMembers)).IsEquivalentTo(["ToString", "GetHashCode", "GetType"]);
+            await Assert.That(allMembers).Contains("_flipCount").And.Contains("IsInTransaction").And.Contains("FindNeighbor").And.Contains("ReferenceEquals");
         }
 
         return;
@@ -328,6 +331,31 @@ internal sealed class OpenObjectTests : IDisposable
     }
 
     [Test]
+    public async Task GetMembers_RootMembers_PrecedeTheMembersOfTheClass(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleLayer>(static _ => new ConfiguredDescriptor(static configuration => configuration.Extension("Supplier").Register(static () => "Brickworks")))
+            .Build());
+
+        var wallType = client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.5) } });
+        var layer = await client.OpenAsync("7.Layers[0]", cancellationToken);
+
+        // Act
+        var result = await client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = layer.ObjectId, Filter = new MemberFilter { IncludeRootMembers = true } }, cancellationToken);
+        var values = await client.ReadAsync(layer.ObjectId, ["GetHashCode()", "Supplier"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Members.Select(static member => member.DeclaringType).Distinct()).IsEquivalentTo(["System.Object", typeof(SampleLayer).FullName!], CollectionOrdering.Matching);
+            await Assert.That(result.Members.Single(static member => member.Name == "Supplier").DeclaringType).IsEqualTo(typeof(SampleLayer).FullName);
+            await Assert.That(values.Select(static member => member.DeclaringType)).IsEquivalentTo(["System.Object", typeof(SampleLayer).FullName!], CollectionOrdering.Matching);
+            await Assert.That(((NumberValue)values[0].Value!).Value).IsEqualTo(wallType.Layers[0].GetHashCode());
+        }
+    }
+
+    [Test]
     public async Task GetMembers_ObjectWithoutDescription_ReturnsTheSameDeclaredMembers(CancellationToken cancellationToken)
     {
         // Arrange
@@ -335,7 +363,7 @@ internal sealed class OpenObjectTests : IDisposable
         _client.Document.Add(new SampleWall { Id = 42, WallType = wallType });
         var wall = await _client.OpenAsync("42", cancellationToken);
         var values = await _client.ReadAsync(wall.ObjectId, ["WallType"], cancellationToken);
-        var request = new GetMembersRequest { ObjectId = ((ObjectValue)values[0].Value!).ObjectId, Filter = new MemberFilter { IncludeUnsupported = true } };
+        var request = new GetMembersRequest { ObjectId = ((ObjectValue)values[0].Value!).ObjectId, Filter = new MemberFilter { IncludeRootMembers = true, IncludeUnsupported = true } };
 
         // Act
         var declaredMembers = await _client.Inspection.GetMembersAsync(request, cancellationToken);

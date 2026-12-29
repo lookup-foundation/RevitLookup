@@ -38,8 +38,25 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
 
     private static readonly string[] ChangingVerbs = ["Change", "Clear", "Close", "Convert", "Create", "Delete", "Disable", "Duplicate", "Enable", "Flip", "Load", "Regenerate", "Reload", "Remove", "Reset", "Rotate", "Save", "Unload"];
 
+    /// <summary>
+    ///     The class from which every other class derives. The JSON of the Revit API doesn't contain it.
+    /// </summary>
+    private static readonly ApiType RootType = new()
+    {
+        Name = ObjectMember.RootTypeName,
+        Members =
+        [
+            new ApiMember { Kind = MemberKind.Method, Name = "GetType", ReturnType = "System.Type" },
+            new ApiMember { Kind = MemberKind.Method, Name = "ToString", ReturnType = "System.String" },
+            new ApiMember { Kind = MemberKind.Method, Name = "Equals", ReturnType = "System.Boolean", Parameters = [CreateObjectParameter("obj")] },
+            new ApiMember { Kind = MemberKind.Method, Name = "Equals", ReturnType = "System.Boolean", IsStatic = true, Parameters = [CreateObjectParameter("objA"), CreateObjectParameter("objB")] },
+            new ApiMember { Kind = MemberKind.Method, Name = "ReferenceEquals", ReturnType = "System.Boolean", IsStatic = true, Parameters = [CreateObjectParameter("objA"), CreateObjectParameter("objB")] },
+            new ApiMember { Kind = MemberKind.Method, Name = "GetHashCode", ReturnType = "System.Int32" }
+        ]
+    };
+
     private readonly ArgumentTypes _argumentTypes = new(catalog);
-    private readonly Dictionary<string, ObjectMember[]> _members = [];
+    private readonly Dictionary<(string Type, bool IsClass), ObjectMember[]> _members = [];
     private readonly Lock _lock = new();
 
     /// <summary>
@@ -62,10 +79,10 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
         ObjectMember[]? members;
         lock (_lock)
         {
-            if (!_members.TryGetValue(item.Type, out members))
+            if (!_members.TryGetValue((item.Type, item.IsClass), out members))
             {
-                var hierarchy = item.Definition is { } definition ? [definition] : catalog.GetHierarchy(item.Type);
-                _members[item.Type] = members = CreateMembers(hierarchy).ToArray();
+                var hierarchy = item.Definition is { } definition ? [definition] : catalog.GetHierarchy(item.Type).ToArray();
+                _members[(item.Type, item.IsClass)] = members = CreateMembers(hierarchy, item.IsClass).ToArray();
             }
         }
 
@@ -87,20 +104,30 @@ internal sealed class ObjectMembers(ApiCatalog catalog)
         };
     }
 
-    private IEnumerable<ObjectMember> CreateMembers(IEnumerable<ApiType> hierarchy)
+    private IEnumerable<ObjectMember> CreateMembers(ApiType[] hierarchy, bool isClass)
     {
+        var isStatic = isClass || hierarchy.Length > 0 && hierarchy.All(static type => type.Members.All(static member => member.IsStatic));
         var signatures = new HashSet<string>();
         var classes = new Stack<IReadOnlyList<ObjectMember>>();
 
         foreach (var type in hierarchy)
         {
-            var isStaticClass = type.Members.All(static member => member.IsStatic);
-
             // A class that overrides a member hides the declaration of its base class
-            classes.Push([..type.Members.Concat(DescriptorExtensions.Get(type.Name)).Where(member => signatures.Add(GetSignature(member))).Select(member => CreateMember(type.Name, member) with { BelongsToStaticClass = isStaticClass })]);
+            classes.Push([..type.Members.Concat(DescriptorExtensions.Get(type.Name)).Where(member => signatures.Add(GetSignature(member))).Select(member => CreateMember(type.Name, member))]);
         }
 
-        return classes.SelectMany(static members => members);
+        // LookupEngine lists the overridden members of this class too
+        classes.Push([..RootType.Members.Select(member => CreateMember(RootType.Name, member))]);
+
+        return classes
+            .SelectMany(static members => members)
+            .Where(member => !isStatic || member.Declaration.IsStatic)
+            .Select(member => member with { BelongsToStaticClass = isStatic });
+    }
+
+    private static ApiParameter CreateObjectParameter(string name)
+    {
+        return new ApiParameter { Name = name, Type = ObjectMember.RootTypeName };
     }
 
     private static string GetSignature(ApiMember member)

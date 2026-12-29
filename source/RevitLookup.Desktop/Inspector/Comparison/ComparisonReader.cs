@@ -26,6 +26,13 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 /// <param name="timeProvider">The clock of the requests.</param>
 internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider timeProvider) : ItemRowReader
 {
+    private static readonly string MissingMemberType = typeof(MissingMemberException).ToString();
+
+    /// <summary>
+    ///     The paths of the members of <see cref="object" /> that Revit calls itself.
+    /// </summary>
+    private static readonly string[] RootMemberPaths = ["GetType", "ToString", "GetHashCode"];
+
     private int _portionSize = 1;
 
     /// <summary>
@@ -116,7 +123,8 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         var comparison = Comparison;
         var objectIds = rows.Select(row => row.ObjectId).ToArray();
         var inspectedObjects = await objectReader.DescribeAsync(objectIds, cancellationToken);
-        var results = await objectReader.CompareAsync(objectIds, cancellationToken);
+        var results = await objectReader.CompareAsync(objectIds, memberPaths: null, cancellationToken);
+        var rootResults = comparison.HasRootMembers ? await objectReader.CompareAsync(objectIds, RootMemberPaths, cancellationToken) : [];
 
         for (var position = 0; position < rows.Count && comparison == Comparison; position++)
         {
@@ -130,6 +138,10 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
             }
 
             var completeMembers = hasUnreadMembers ? await CompleteAsync(objectIds[position], members, cancellationToken) : members;
+            if (comparison.HasRootMembers)
+            {
+                completeMembers = [..await ReadRootMembersAsync(objectIds[position], rootResults[position].Members, cancellationToken), ..completeMembers];
+            }
 
             // The units or the model changed after the request
             if (comparison == Comparison)
@@ -137,6 +149,18 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
                 Show(rows[position], inspectedObjects[position], completeMembers);
             }
         }
+    }
+
+    /// <summary>
+    ///     Reads the remaining values of the members of <see cref="object" />.
+    /// </summary>
+    /// <remarks>
+    ///     A path finds the member of the most derived class, which overrides the member of <see cref="object" />.
+    ///     An object that represents a class has only static members, and its result contains an exception for each path.
+    /// </remarks>
+    private async Task<IEnumerable<InspectedMember>> ReadRootMembersAsync(string objectId, IReadOnlyList<InspectedMember> members, CancellationToken cancellationToken)
+    {
+        return (await CompleteAsync(objectId, members, cancellationToken)).Where(member => member.Exception?.Type != MissingMemberType).Select(member => member with { DeclaringType = TypeName.Root });
     }
 
     private async Task<IReadOnlyList<InspectedMember>> CompleteAsync(string objectId, IReadOnlyList<InspectedMember> members, CancellationToken cancellationToken)

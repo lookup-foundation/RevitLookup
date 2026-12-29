@@ -27,6 +27,11 @@ internal sealed class MemberArrangement(MemberListOptions options, MemberKindFil
     private const string PinnedGroupName = "Pinned";
 
     /// <summary>
+    ///     The name of the group with the members of <see cref="object" />. The keyword of C# looks like the name of a member.
+    /// </summary>
+    private const string RootGroupName = "Object";
+
+    /// <summary>
     ///     Arranges members into groups.
     /// </summary>
     /// <param name="members">The members in the order of the classes, first of the base classes and then of the class of the object.</param>
@@ -55,7 +60,12 @@ internal sealed class MemberArrangement(MemberListOptions options, MemberKindFil
 
     private static IEnumerable<(string Name, IReadOnlyList<TRow> Members)> CreateClassGroups<TRow>(IEnumerable<TRow> members) where TRow : DeclaredRow
     {
-        return members.GroupBy(member => member.Declaration.Group ?? TypeName.Shorten(member.Key.DeclaringType)).Select(group => (group.Key, SortClassMembers(group)));
+        return members.GroupBy(member => member.Declaration.Group ?? GetClassName(member.Key.DeclaringType)).Select(group => (group.Key, SortClassMembers(group)));
+    }
+
+    private static string GetClassName(string declaringType)
+    {
+        return declaringType is TypeName.Root ? RootGroupName : TypeName.Shorten(declaringType);
     }
 
     private static IReadOnlyList<TRow> SortClassMembers<TRow>(IEnumerable<TRow> members) where TRow : DeclaredRow

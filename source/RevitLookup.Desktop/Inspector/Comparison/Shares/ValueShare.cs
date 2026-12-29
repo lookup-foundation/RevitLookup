@@ -41,8 +41,10 @@ internal sealed class ValueShare(InspectedMember member)
     /// <summary>
     ///     Gets the number, or <see langword="null" /> if the value isn't a finite number.
     /// </summary>
+    /// <remarks>A hash code only identifies an object, therefore the property returns <see langword="null" /> for it.</remarks>
     public double? Number { get; } = member.Value switch
     {
+        _ when member.Name is nameof(GetHashCode) => null,
         NumberValue number when double.IsFinite(number.Value) => number.Value,
         QuantityValue quantity when double.IsFinite(quantity.Value) => quantity.Value,
         _ => null

@@ -179,6 +179,7 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
             Category category when document is not null => CreateIdentity(document, category.Id.ToInt64()),
             ElementId elementId when document is not null => CreateIdentity(document, elementId.ToInt64()),
             WorksetId worksetId when document is not null => CreateIdentity(document, worksetId.IntegerValue),
+            Type type => type.ToString(),
             _ => null
         };
 

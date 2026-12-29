@@ -40,10 +40,10 @@ internal sealed class MemberList<TDocument>(ObjectComposer<TDocument> composer, 
     /// </summary>
     public IReadOnlyList<DecomposedMember> Members => _members ??= composer
         .ListMembers(source.Value, source.Document, new MemberFilter())
-        .FindAll(static member => !member.IsUnsupported);
+        .FindAll(static member => member is { IsRoot: false, IsUnsupported: false });
 
     /// <summary>
-    ///     Gets the members with fields, private members, static members, and unsupported members.
+    ///     Gets the members with fields, private members, members of <see cref="object" />, static members, and unsupported members.
     /// </summary>
     public IReadOnlyList<DecomposedMember> AllMembers => _allMembers ??= composer.ListMembers(source.Value, source.Document, MemberCatalog.CompleteFilter);
 

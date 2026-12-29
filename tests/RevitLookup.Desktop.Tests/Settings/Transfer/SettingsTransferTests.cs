@@ -19,6 +19,7 @@ using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Inspector;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Settings.Transfer;
@@ -55,6 +56,21 @@ internal sealed class SettingsTransferTests : IDisposable
             await Assert.That(GetSettings<MemberListSettings>(desktop)).IsEqualTo(new MemberListSettings { HasFields = true, HasRootMembers = true, HasMethodsWithParameters = true, HasPrivateMembers = true, HasStaticMembers = false });
             await Assert.That(desktop.ReadLog()).Contains($"Creating the settings of Revit 2026 from {Path.GetDirectoryName(_wpf.GetPath(2026, "Application.json"))}").And.DoesNotContain("could not");
         }
+    }
+
+    [Test]
+    public async Task Start_WpfSettingsWithRootMembers_ShowsMembersOfObject(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _wpf.AddSample(2026);
+
+        // Act
+        using var desktop = await StartAsync(2026, cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.CurrentStep!.Rows[0].Name).IsEqualTo("Object");
     }
 
     [Test]
