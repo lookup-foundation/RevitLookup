@@ -54,7 +54,7 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
     /// <param name="elementIds">The IDs of the elements.</param>
     public void Change(SampleDocument document, params long[] elementIds)
     {
-        Changed?.Invoke(this, new SelectedReferences<SampleDocument>(document, [..elementIds.Cast<object>()]));
+        Raise(new SelectedReferences<SampleDocument>(document, [..elementIds.Cast<object>()]));
     }
 
     /// <inheritdoc />
@@ -85,12 +85,14 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
     public void Select(SelectedReferences<SampleDocument> selection)
     {
         Selections.Add((selection.Document.Id, string.Join(",", selection.References), IsShown: false));
+        Raise(selection);
     }
 
     /// <inheritdoc />
     public void Show(SelectedReferences<SampleDocument> selection)
     {
         Selections.Add((selection.Document.Id, string.Join(",", selection.References), IsShown: true));
+        Raise(selection);
     }
 
     /// <inheritdoc />
@@ -99,5 +101,16 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
         PickKind = kind;
 
         return Pick.Task.WaitAsync(cancellationToken);
+    }
+
+    private void Raise(SelectedReferences<SampleDocument> selection)
+    {
+        if (Current is { } current && current.Document == selection.Document && current.References.SequenceEqual(selection.References))
+        {
+            return;
+        }
+
+        Current = selection;
+        Changed?.Invoke(this, selection);
     }
 }

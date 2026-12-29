@@ -1,0 +1,99 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Selection;
+
+namespace RevitLookup.Backend.Tests.Selection;
+
+/// <summary>
+///     Defines the tests that each implementation of <see cref="IRevitSelection{TDocument}" /> passes.
+/// </summary>
+/// <typeparam name="TDocument">The type of a document.</typeparam>
+internal abstract class RevitSelectionContract<TDocument> where TDocument : class
+{
+    /// <summary>
+    ///     Gets the tested selection.
+    /// </summary>
+    protected abstract IRevitSelection<TDocument> Selection { get; }
+
+    /// <summary>
+    ///     Gets an element of the active document with a place in the model, and its type.
+    /// </summary>
+    protected abstract (InspectedSource<TDocument> Element, InspectedSource<TDocument> Type) Sources { get; }
+
+    [Test]
+    public async Task FindObject_ReferenceToElement_ReturnsItWithItsPath()
+    {
+        // Act
+        var (source, foundSource, withoutDocument) = Run(() =>
+        {
+            var references = Selection.FindReferences(Sources.Element)!;
+
+            return (Sources.Element, Selection.FindObject(references.Document, references.References.Single())!, Selection.FindReferences(new InspectedSource<TDocument>(new object(), Document: null, "Object")));
+        });
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((foundSource.Value, foundSource.Document, foundSource.Path)).IsEqualTo((source.Value, source.Document, source.Path));
+            await Assert.That(withoutDocument).IsNull();
+        }
+    }
+
+    [Test]
+    public async Task Select_SameElementTwice_RaisesOneEvent()
+    {
+        // Arrange
+        var changes = new List<SelectedReferences<TDocument>>();
+        Selection.Changed += (_, selection) => changes.Add(selection);
+
+        // Act
+        var selectedObjects = Run(() =>
+        {
+            var references = Selection.FindReferences(Sources.Element)!;
+            Selection.Select(references);
+            Selection.Select(references);
+            var selection = Selection.GetSelection()!;
+
+            return selection.References.Select(reference => Selection.FindObject(selection.Document, reference)!.Path).ToArray();
+        });
+
+        // Assert
+        await Assert.That(selectedObjects).IsEquivalentTo([Sources.Element.Path]);
+        await Assert.That(changes).Count().IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task CanShow_ElementAndItsType_IsTrueOnlyForPlacedElement()
+    {
+        // Act
+        var (element, type) = Run(() => (Selection.CanShow(Sources.Element), Selection.CanShow(Sources.Type)));
+
+        // Assert
+        await Assert.That(element).IsTrue();
+        await Assert.That(type).IsFalse();
+    }
+
+    /// <summary>
+    ///     Calls the interface on the thread of the implementation.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the result.</typeparam>
+    /// <param name="call">The function with the calls.</param>
+    /// <returns>The result of the function.</returns>
+    protected virtual TResult Run<TResult>(Func<TResult> call)
+    {
+        return call();
+    }
+}
