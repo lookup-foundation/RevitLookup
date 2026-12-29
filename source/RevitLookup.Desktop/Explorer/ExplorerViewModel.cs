@@ -83,6 +83,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private bool _isSelectionPending;
 
     /// <summary>
+    ///     The objects of the last selection that this window sent to Revit.
+    /// </summary>
+    private IReadOnlyList<InspectedObject> _sentObjects = [];
+
+    /// <summary>
     ///     A value indicating whether the next loaded level removes <see cref="ErrorMessage" />. An update after a change of the model preserves the message about a command.
     /// </summary>
     private bool _canRemoveError;
@@ -437,6 +442,15 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         {
             OpenSelectedRowsCommand.Execute(null);
         }
+    }
+
+    /// <summary>
+    ///     Preserves the open path when Revit reports a selection that this window sends.
+    /// </summary>
+    /// <param name="objects">The objects of the selection.</param>
+    public void IgnoreSelection(IReadOnlyList<InspectedObject> objects)
+    {
+        _sentObjects = objects;
     }
 
     /// <summary>
@@ -868,39 +882,37 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <remarks>
     ///     The section reads the objects before Revit describes them.
     ///     If the selection has the same number of objects and their descriptions show the same objects, the section returns to its open path.
+    ///     Revit also reports the selection that this window sent. The section ignores it, because the person continues in the open list.
     /// </remarks>
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task FollowAsync(IReadOnlyList<string> objectIds)
+    private async Task FollowAsync(IReadOnlyList<string> objectIds)
     {
-        // The objects of a branch have no descriptions until a person selects them in Revit
-        var hasDescriptions = HasDescriptions || Branch is not null && _session.IsSelectionRequested;
-
-        if (!hasDescriptions || ObjectIds.Count != objectIds.Count)
+        if (await IsSentSelectionAsync(objectIds) || _session.SelectedObjectIds != objectIds)
         {
-            return ChangeObjectsAsync(token => SelectRowsAsync(() => SetPath([objectIds]), shouldReveal: true, token));
+            return;
         }
 
-        return ChangeObjectsAsync(token => FindRowsAsync(async () =>
+        if (!HasDescriptions || ObjectIds.Count != objectIds.Count)
+        {
+            await ChangeObjectsAsync(token => SelectRowsAsync(() => SetPath([objectIds]), shouldReveal: true, token));
+
+            return;
+        }
+
+        await ChangeObjectsAsync(token => FindRowsAsync(async () =>
         {
             var previousPath = _openPath;
-            var previousIds = ObjectIds;
-            var previousObjects = HasDescriptions ? SelectedObjects : null;
+            var previousObjects = SelectedObjects;
             var retainedIds = _openObjects.Retain(ObjectIds);
 
             try
             {
                 IsFindingObjects = true;
                 var reading = ReadObjectsAsync(objectIds, token);
-
-                // Revit also reports the selection that a window requested, and the path to the selected object remains open
-                if (!_session.IsSelectionRequested)
-                {
-                    SetPath([objectIds]);
-                }
-
+                SetPath([objectIds]);
                 var objects = await reading;
 
-                if (HasSameObjects(objects, previousObjects ?? await ReadObjectsAsync(previousIds, token)))
+                if (HasSameObjects(objects, previousObjects))
                 {
                     SetPath(previousPath);
                 }
@@ -963,6 +975,24 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
 
         return false;
+    }
+
+    /// <summary>
+    ///     Determines whether Revit reports the selection that this window sent.
+    /// </summary>
+    private async Task<bool> IsSentSelectionAsync(IReadOnlyList<string> objectIds)
+    {
+        var sentObjects = _sentObjects;
+        _sentObjects = [];
+        var isSent = false;
+
+        // Two rows can contain one object
+        if (objectIds.Count <= sentObjects.Count)
+        {
+            await RunAsync(async token => isSent = HasSameObjects(await ReadObjectsAsync(objectIds, token), sentObjects), CancellationToken.None);
+        }
+
+        return isSent;
     }
 
     private static bool HasSameObjects(IEnumerable<InspectedObject> objects, IEnumerable<InspectedObject> otherObjects)
@@ -1407,9 +1437,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         return RunAsync(async token =>
         {
-            if (GetObjectIds((await DescribeSelectionAsync()).Where(static rowObject => rowObject.IsSelectable)) is { Count: > 0 } objectIds)
+            if ((await DescribeSelectionAsync()).Where(static rowObject => rowObject.IsSelectable).ToArray() is { Length: > 0 } objects)
             {
-                await _session.RequestSelectionAsync(() => send(objectIds, token));
+                IgnoreSelection(objects);
+                await send(GetObjectIds(objects), token);
             }
         }, cancellationToken);
     }
@@ -1798,6 +1829,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
     partial void OnIsFollowingChanged(bool value)
     {
+        _sentObjects = [];
         FollowRevit();
     }
 

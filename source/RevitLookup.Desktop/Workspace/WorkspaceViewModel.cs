@@ -56,6 +56,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
         inspector.DeletionStarted += OnInspectorDeletionStarted;
+        inspector.SelectionSending += OnInspectorSelectionSending;
         inspector.Refreshed += OnInspectorRefreshed;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
         inspector.BranchOpened += OnInspectorBranchOpened;
@@ -292,6 +293,11 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     private void OnInspectorNavigated(object? sender, EventArgs eventArgs)
     {
         Explorer.ShowCommand.Execute(Inspector.ObjectPath);
+    }
+
+    private void OnInspectorSelectionSending(object? sender, IReadOnlyList<InspectedObject> objects)
+    {
+        Explorer.IgnoreSelection(objects);
     }
 
     private void OnInspectorDeletionStarted(object? sender, Task deletion)
