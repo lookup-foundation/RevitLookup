@@ -125,7 +125,7 @@ internal static class ChartFactory
 
     private static ChartBar CreateBar(ComparisonStep step, ComparedRow member, ValueGroup group, double[] sums)
     {
-        return new ChartBar { Name = group.Text, Value = group.ShareIndexes.Sum(index => sums[index]), Open = isNewWindow => step.Filter(member, group, isNewWindow) };
+        return new ChartBar { Name = group.Text, Value = group.ShareIndexes.Sum(index => sums[index]), Open = step.CreateFilter(member, group) };
     }
 
     private static ValueGroup[] GetDirections(ComparedMember member)
