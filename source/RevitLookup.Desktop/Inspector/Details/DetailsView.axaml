@@ -135,7 +135,10 @@
             </StackPanel>
         </DataTemplate>
         <DataTemplate DataType="pictures:DistributionPicture">
-            <charts:DistributionChart ColumnHeight="160" Content="{Binding Chart}" />
+            <charts:DistributionChart
+                Classes="inset"
+                ColumnHeight="160"
+                Content="{Binding Chart}" />
         </DataTemplate>
         <DataTemplate DataType="pictures:TextPicture">
             <Border Classes="picture inset" MaxHeight="320">
@@ -257,7 +260,10 @@
                     Text="Exceptions" />
                 <ItemsControl ItemsSource="{Binding Failures}" />
             </StackPanel>
-            <ItemsControl IsVisible="{Binding Content.Charts.Count}" ItemsSource="{Binding Content.Charts}">
+            <ItemsControl
+                Classes="inset"
+                IsVisible="{Binding Content.Charts.Count}"
+                ItemsSource="{Binding Content.Charts}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Spacing="16" />
@@ -270,6 +276,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Button
+                Classes="inset"
                 Command="{Binding Content.ShowChartsCommand}"
                 Content="Show All Charts"
                 IsVisible="{Binding Content.ShowChartsCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />

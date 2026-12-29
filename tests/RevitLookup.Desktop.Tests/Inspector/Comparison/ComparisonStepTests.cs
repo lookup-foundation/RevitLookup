@@ -245,14 +245,14 @@ internal sealed class ComparisonStepTests
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(100)]);
         await window.WaitForSetAsync(objectCount: 100, cancellationToken);
         var area = GetMember(window, "Area");
-        var valueCount = area.Distribution.GetFrequentValues(int.MaxValue).Count;
+        var valueCount = area.Distribution.GetFrequentValues(int.MaxValue).Values.Count;
 
         // Act
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { DecimalDigitCount = 0 });
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(area.Distribution.GetFrequentValues(int.MaxValue).Count).IsLessThan(valueCount);
+        await Assert.That(area.Distribution.GetFrequentValues(int.MaxValue).Values.Count).IsLessThan(valueCount);
         await Assert.That(area.Shares.Select(share => share.Values.Text)).All(text => !text.Contains('.'));
     }
 

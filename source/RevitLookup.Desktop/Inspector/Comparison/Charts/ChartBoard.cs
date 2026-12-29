@@ -161,11 +161,9 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
     {
         var distribution = member.Distribution;
         var numbers = distribution.HasRanges ? distribution.Numbers : null;
-        var hasBars = numbers is null && !ChartFactory.IsDirection(member.Values);
         var summary = new ChartSummary(() => ChartFactory.Create(step, member, measure, barCount))
         {
-            CountText = string.Create(CultureInfo.InvariantCulture, $"{distribution.ValueCount:N0} values"),
-            RestText = hasBars ? ChartFactory.GetRestText(distribution.ValueCount, barCount, "rarer values") : null,
+            CountText = distribution.CountText,
             Average = numbers?.FormatResult(numbers.Average, step.DecimalDigitCount),
             Sum = numbers?.FormatResult(numbers.Sum, step.DecimalDigitCount),
             SameMembers = partition.CreateText(member.Name)
@@ -189,16 +187,25 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         return ShowSummary("Contents", new ChartSummary(CreateContent)
         {
             CountText = groups.Count.ToString("N0", CultureInfo.InvariantCulture),
-            RestText = ChartFactory.GetRestText(groups.Count, barCount, "smaller branches"),
             SameMembers = partition.CreateText(name: null)
         });
 
         ChartContent CreateContent()
         {
             var sums = GetGroupSums(groups, measure);
-            var bars = groups.Select((group, index) => new ChartBar { Name = group.Name, Value = sums[index], Open = _ => step.OpenBranch(group) }).OrderByDescending(bar => bar.Value).ToArray();
+            var indexes = Enumerable.Range(0, groups.Count).OrderByDescending(index => sums[index]).ToArray();
 
-            return new ChartContent { Bars = bars[..ChartFactory.GetBarCount(bars.Length, barCount)], Maximum = sums.Sum(), Format = measure.CreateFormat(step.DecimalDigitCount) };
+            // One more branch takes the same place as the bar of the other branches
+            var visibleCount = groups.Count - 1 <= barCount ? groups.Count : barCount;
+            var bars = indexes.Take(visibleCount).Select(index => new ChartBar { Name = groups[index].Name, Value = sums[index], Open = _ => step.OpenBranch(groups[index]) }).ToList();
+
+            if (indexes.Skip(visibleCount).ToHashSet() is { Count: > 0 } otherIndexes)
+            {
+                var name = string.Create(CultureInfo.InvariantCulture, $"{otherIndexes.Count:N0} other branches");
+                bars.Add(new ChartBar { Name = name, Value = otherIndexes.Sum(index => sums[index]), Open = isNewWindow => step.OpenPart(name, index => otherIndexes.Contains(partition.GetIndex(index)), isNewWindow) });
+            }
+
+            return new ChartContent { Bars = bars, Maximum = sums.Sum(), Format = measure.CreateFormat(step.DecimalDigitCount) };
         }
     }
 
@@ -233,14 +240,14 @@ internal sealed partial class ChartBoard(ComparisonStep step, int barCount) : Ob
         yield return ShowSummary("Empty parameters", new ChartSummary(CreateContent)
         {
             CountText = parameters.Length.ToString("N0", CultureInfo.InvariantCulture),
-            RestText = ChartFactory.GetRestText(parameters.Length, barCount, "parameters")
+            RestText = parameters.Length > barCount ? string.Create(CultureInfo.InvariantCulture, $"And {parameters.Length - barCount:N0} parameters") : null
         });
 
         ChartContent CreateContent()
         {
             return new ChartContent
             {
-                Bars = [..parameters.Take(ChartFactory.GetBarCount(parameters.Length, barCount)).Select(item => new ChartBar { Name = item.Member.Name, Value = item.Values.ObjectCount, Open = isNewWindow => step.Filter(item.Member, item.Values, isNewWindow) })],
+                Bars = [..parameters.Take(barCount).Select(item => new ChartBar { Name = item.Member.Name, Value = item.Values.ObjectCount, Open = isNewWindow => step.Filter(item.Member, item.Values, isNewWindow) })],
                 Maximum = step.Comparison.ReadCount,
                 Format = ChartMeasure.ObjectCount.CreateFormat(decimalDigitCount: null)
             };

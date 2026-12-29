@@ -88,7 +88,7 @@ public class ComparisonBenchmarks
     [Benchmark]
     public int CreateGroups()
     {
-        return _comparison.Members.Select(member => new Distribution(member, decimalDigitCount: null)).Sum(distribution => distribution.HasRanges ? distribution.GetRanges().Count : distribution.GetFrequentValues(ComparedRow.VisibleShareCount).Count);
+        return _comparison.Members.Select(member => new Distribution(member, decimalDigitCount: null)).Sum(distribution => distribution.HasRanges ? distribution.GetRanges().Count : distribution.GetFrequentValues(ComparedRow.VisibleShareCount).All.Count);
     }
 
     /// <summary>

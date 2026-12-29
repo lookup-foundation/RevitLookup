@@ -31,7 +31,7 @@ internal sealed class ChartSummary(Func<ChartContent> createContent)
     public ChartContent Content => field ??= createContent();
 
     /// <summary>
-    ///     Gets the text about the values without a bar, or <see langword="null" />.
+    ///     Gets the text about the parameters without a bar, or <see langword="null" />.
     /// </summary>
     public string? RestText { get; init; }
 

@@ -76,6 +76,28 @@ internal sealed class ChartsViewTests
     }
 
     [Test]
+    public async Task Click_OtherBranchesInContents_OpensTheirObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenChartsAsync(desktop, cancellationToken);
+        var card = window.FindCard("Contents");
+        var bars = ((ChartCard)card.DataContext!).Summary.Content.Bars;
+
+        // Act
+        window.Click(card.FindVisible<DistributionChart>().Single(), horizontalPart: 0.1, verticalPart: 0.95);
+        await window.WaitForSetAsync((int)bars[^1].Value, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(bars.Sum(bar => bar.Value)).IsEqualTo(desktop.Walls.Count);
+            await Assert.That(window.Inspector.Path.Select(step => step.Target.Name)).IsEquivalentTo([$"Walls ({desktop.Walls.Count})", $"{bars[^1].Name} ({bars[^1].Value})"], CollectionOrdering.Matching);
+            await Assert.That(window.Comparison.Comparison.Members.Single(member => member.Declaration.Name == "Name").Shares.Select(share => share.Text)).DoesNotContain(bars[0].Name);
+        }
+    }
+
+    [Test]
     public async Task Open_Walls_SelectsChartByKindOfValues(CancellationToken cancellationToken)
     {
         // Arrange

@@ -35,7 +35,8 @@
                 <TextBlock
                     Theme="{StaticResource BodyStrongTextBlockStyle}"
                     Text="{Binding Name}"
-                    TextTrimming="CharacterEllipsis" />
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
             </Button>
             <TextBlock
                 Classes="muted"

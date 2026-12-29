@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Comparison.Shares;
@@ -77,23 +78,46 @@ internal sealed class Distribution
     public bool HasRanges => Numbers is { NumberCount: >= RangeCount };
 
     /// <summary>
+    ///     Gets the text with the number of the different values.
+    /// </summary>
+    public string CountText => FormatCount(ValueCount, IsUnique ? "unique values" : "values");
+
+    /// <summary>
     ///     Finds the values that most objects have.
     /// </summary>
     /// <param name="maxCount">The maximum number of the values.</param>
     /// <param name="getWeight">The function that returns the weight of a value by its index, or <see langword="null" /> for the number of the objects.</param>
-    /// <returns>The values from the most frequent one to the rarest one, or from the largest weight to the smallest one.</returns>
-    /// <remarks>Numbers that look the same after the rounding are one value.</remarks>
-    public IReadOnlyList<ValueGroup> GetFrequentValues(int maxCount, Func<int, double>? getWeight = null)
+    /// <returns>The values and the group with the other ones.</returns>
+    /// <remarks>
+    ///     Numbers that look the same after the rounding are one value.
+    ///     The group contains several values, because one more value takes the same place as the group.
+    ///     Without weights, the group also contains each value of a single object, because the order of these values has no meaning.
+    /// </remarks>
+    public FrequentValues GetFrequentValues(int maxCount, Func<int, double>? getWeight = null)
     {
-        getWeight ??= index => _member.Shares[index].ObjectCount;
-        var shares = _member.Shares.Index();
+        var groups = GroupEqualTexts();
+        var frequentGroups = groups.OrderByDescending(group => GetSum(group.ShareIndexes, getWeight));
 
-        // Only a rounding results in equal texts, and Revit rounds the fractions of an inch
-        var groups = _decimalDigitCount is null && Numbers?.InchDenominator is null || !_member.Shares.Any(share => share.HasDigits)
-            ? shares.OrderByDescending(item => getWeight(item.Index)).Take(maxCount).Select(item => CreateGroup(FormatShare(item.Item), [item]))
-            : shares.GroupBy(item => FormatShare(item.Item)).Select(group => CreateGroup(group.Key, [..group])).OrderByDescending(group => group.ShareIndexes.Sum(getWeight)).Take(maxCount);
+        if (groups.Length - 1 <= maxCount)
+        {
+            return new FrequentValues { Values = [..frequentGroups.Select(group => CreateGroup(group.Text, group.ShareIndexes))] };
+        }
 
-        return groups.ToArray();
+        ValueGroup[] values = [..frequentGroups.Take(maxCount).Select(group => CreateGroup(group.Text, group.ShareIndexes)).Where(group => getWeight is not null || group.ObjectCount > 1)];
+        var firstIndexes = values.Select(group => group.ShareIndexes[0]).ToHashSet();
+        var otherIndexes = new List<int>(ValueCount);
+        foreach (var group in groups)
+        {
+            if (!firstIndexes.Contains(group.ShareIndexes[0]))
+            {
+                otherIndexes.AddRange(group.ShareIndexes.AsSpan());
+            }
+        }
+
+        var otherCount = groups.Length - values.Length;
+        var rest = CreateGroup(string.Empty, otherIndexes);
+
+        return new FrequentValues { Values = values, Rest = rest with { Text = FormatCount(otherCount, rest.ObjectCount == otherCount ? "unique values" : "other values") } };
     }
 
     /// <summary>
@@ -109,7 +133,7 @@ internal sealed class Distribution
         var size = Math.Ceiling(stepCount / RangeCount) * step;
         var ranges = _member.Shares.Index().Where(item => item.Item.Number is not null).ToLookup(item => Math.Min((int)((item.Item.Number!.Value - numbers.Minimum) / size + RangeTolerance), RangeCount - 1));
 
-        return [..Enumerable.Range(0, ranges.Max(range => range.Key) + 1).Select(index => CreateGroup($"{numbers.FormatResult(numbers.Minimum + index * size, _decimalDigitCount)} – {numbers.FormatResult(numbers.Minimum + (index + 1) * size, _decimalDigitCount)}", [..ranges[index]]))];
+        return [..Enumerable.Range(0, ranges.Max(range => range.Key) + 1).Select(index => CreateGroup($"{numbers.FormatResult(numbers.Minimum + index * size, _decimalDigitCount)} – {numbers.FormatResult(numbers.Minimum + (index + 1) * size, _decimalDigitCount)}", [..ranges[index].Select(item => item.Index)]))];
     }
 
     /// <summary>
@@ -131,8 +155,37 @@ internal sealed class Distribution
         return numbers.Zip(numbers.Skip(1), (number, nextNumber) => nextNumber - number).Min();
     }
 
-    private static ValueGroup CreateGroup(string text, IReadOnlyList<(int Index, ValueShare Item)> shares)
+    // Only a rounding results in equal texts, and Revit rounds the fractions of an inch
+    private (string? Text, ArraySegment<int> ShareIndexes)[] GroupEqualTexts()
     {
-        return new ValueGroup { Text = text, ObjectCount = shares.Sum(item => item.Item.ObjectCount), ShareIndexes = [..shares.Select(item => item.Index)] };
+        if (_decimalDigitCount is null && Numbers?.InchDenominator is null || !_member.Shares.Any(share => share.HasDigits))
+        {
+            int[] indexes = [..Enumerable.Range(0, ValueCount)];
+
+            return [..indexes.Select(index => ((string?)null, new ArraySegment<int>(indexes, index, count: 1)))];
+        }
+
+        return [.._member.Shares.Index().GroupBy(share => FormatShare(share.Item), share => share.Index).Select(group => ((string?)group.Key, new ArraySegment<int>(group.ToArray())))];
+    }
+
+    private double GetSum(ArraySegment<int> shareIndexes, Func<int, double>? getWeight)
+    {
+        var sum = 0d;
+        foreach (var index in shareIndexes)
+        {
+            sum += getWeight?.Invoke(index) ?? _member.Shares[index].ObjectCount;
+        }
+
+        return sum;
+    }
+
+    private ValueGroup CreateGroup(string? text, IReadOnlyList<int> shareIndexes)
+    {
+        return new ValueGroup { Text = text ?? FormatShare(_member.Shares[shareIndexes[0]]), ObjectCount = shareIndexes.Sum(index => _member.Shares[index].ObjectCount), ShareIndexes = shareIndexes };
+    }
+
+    private static string FormatCount(int count, string name)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{count:N0} {name}");
     }
 }

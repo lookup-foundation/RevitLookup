@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
 
@@ -81,7 +80,7 @@ internal static class ChartFactory
     /// </summary>
     /// <param name="step">The step with the set.</param>
     /// <param name="member">The member.</param>
-    /// <returns>The chart, or <see langword="null" /> if the objects don't form groups.</returns>
+    /// <returns>The chart, or <see langword="null" /> if the most frequent values describe less than half of the objects.</returns>
     public static ChartContent? CreateHeader(ComparisonStep step, ComparedRow member)
     {
         if (!member.Values.IsDifferent || !HasGroups(member))
@@ -89,30 +88,14 @@ internal static class ChartFactory
             return null;
         }
 
-        return CreateColumns(step, member, member.Distribution.HasRanges ? member.Distribution.GetRanges() : member.Distribution.GetFrequentValues(Distribution.RangeCount), ChartMeasure.ObjectCount);
-    }
+        if (member.Distribution.HasRanges)
+        {
+            return CreateColumns(step, member, member.Distribution.GetRanges(), ChartMeasure.ObjectCount);
+        }
 
-    /// <summary>
-    ///     Gets the number of the visible bars.
-    /// </summary>
-    /// <param name="count">The number of all bars.</param>
-    /// <param name="barCount">The maximum number.</param>
-    /// <returns>The number. The text about one more bar has the height of this bar, therefore the chart shows the bar.</returns>
-    public static int GetBarCount(int count, int barCount)
-    {
-        return count == barCount + 1 ? count : Math.Min(count, barCount);
-    }
+        var frequentValues = member.Distribution.GetFrequentValues(Distribution.RangeCount);
 
-    /// <summary>
-    ///     Creates the text about the bars that the chart doesn't show.
-    /// </summary>
-    /// <param name="count">The number of all bars.</param>
-    /// <param name="barCount">The maximum number of the visible bars.</param>
-    /// <param name="name">The name of the bars in the plural form.</param>
-    /// <returns>The text, or <see langword="null" /> if the chart shows all bars.</returns>
-    public static string? GetRestText(int count, int barCount, string name)
-    {
-        return count > GetBarCount(count, barCount) ? string.Create(CultureInfo.InvariantCulture, $"And {count - GetBarCount(count, barCount):N0} {name}") : null;
+        return frequentValues.DescribeMostObjects ? CreateColumns(step, member, frequentValues.All, ChartMeasure.ObjectCount) : null;
     }
 
     private static ChartContent CreateColumns(ComparisonStep step, ComparedRow member, IReadOnlyList<ValueGroup> groups, ChartMeasure measure)
@@ -130,11 +113,11 @@ internal static class ChartFactory
     private static ChartContent CreateBars(ComparisonStep step, ComparedRow member, ChartMeasure measure, int barCount)
     {
         var sums = measure.GetSums(member.Values, step.Comparison);
-        var values = member.Distribution.GetFrequentValues(GetBarCount(member.Distribution.ValueCount, barCount), index => sums[index]);
+        var values = member.Distribution.GetFrequentValues(barCount, measure.Member is null ? null : index => sums[index]);
 
         return new ChartContent
         {
-            Bars = [..values.Select(group => CreateBar(step, member, group, sums))],
+            Bars = [..values.All.Select(group => CreateBar(step, member, group, sums))],
             Maximum = sums.Sum(),
             Format = measure.CreateFormat(step.DecimalDigitCount)
         };

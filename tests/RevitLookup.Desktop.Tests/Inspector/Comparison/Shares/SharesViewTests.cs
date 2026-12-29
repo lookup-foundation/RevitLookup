@@ -82,6 +82,76 @@ internal sealed class SharesViewTests
     }
 
     [Test]
+    public async Task Click_RestOfShares_OpensObjectsWithOtherValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls]);
+        window.Resize(width: 1400, height: 900);
+        await window.WaitForSetAsync(desktop.Walls.Count, cancellationToken);
+        var mark = GetMember(window, "Mark");
+        window.Comparison.SearchText = "Mark";
+        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedRow>().Count() < 5, cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Act
+        window.Click(window.FindListRow("Mark").FindVisible<SharesView>().Single().FindVisible<Button>().Last());
+        await window.WaitForSetAsync(mark.Shares[^1].Values.ObjectCount, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(mark.Shares.Select(share => share.IsRest)).IsEquivalentTo([false, true], CollectionOrdering.Matching);
+            await Assert.That(mark.Shares.Sum(share => share.Values.ObjectCount)).IsEqualTo(desktop.Walls.Count);
+            await Assert.That(window.Inspector.Path[^1].Target.Name).IsEqualTo($"Mark: {mark.Shares[^1].Text}");
+        }
+    }
+
+    [Test]
+    public async Task Show_AnyNumberOfShares_HaveSameWidth(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenListAsync(desktop, cancellationToken);
+        var rows = window.Comparison.Rows.OfType<ComparedRow>().Select(row => row.Shares).Where(shares => shares.Count > 0).ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(rows.Select(shares => shares.Count).Distinct().Count()).IsGreaterThan(1);
+            await Assert.That(rows.Select(shares => shares.Sum(share => share.Width) + (shares.Count - 1) * ShareSegment.Spacing).Distinct()).HasSingleItem();
+        }
+    }
+
+    [Test]
+    public async Task Show_MembersWithManySmallGroups_ShowsRangeAndCount(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls]);
+
+        // Act
+        await window.WaitForSetAsync(desktop.Walls.Count, cancellationToken);
+        var area = GetMember(window, "Area");
+        var type = GetMember(window, "WallType");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(area.Shares).IsEmpty();
+            await Assert.That(area.Range).Contains(" m² – ");
+            await Assert.That(area.Summary).EndsWith(" values");
+            await Assert.That(type.Shares).IsEmpty();
+            await Assert.That(type.Range).IsNull();
+            await Assert.That(type.Summary).IsEqualTo(type.Distribution.CountText);
+            await Assert.That(type.HeaderText).IsEqualTo(type.Distribution.CountText);
+            await Assert.That(area.HeaderChart).IsNotNull();
+        }
+    }
+
+    [Test]
     public async Task Arrange_SearchAndKind_FilterMembersOfSet(CancellationToken cancellationToken)
     {
         // Arrange

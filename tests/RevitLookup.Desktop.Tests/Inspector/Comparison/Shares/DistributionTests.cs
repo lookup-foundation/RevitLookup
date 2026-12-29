@@ -30,7 +30,67 @@ internal sealed class DistributionTests
         var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 2);
 
         // Assert
-        await Assert.That(values.Select(value => (value.Text, value.ObjectCount))).IsEquivalentTo([("4", 4), ("3", 3)], CollectionOrdering.Matching);
+        await Assert.That(values.All.Select(value => (value.Text, value.ObjectCount))).IsEquivalentTo([("4", 4), ("3", 3), ("2 other values", 3)], CollectionOrdering.Matching);
+        await Assert.That(values.Rest!.ShareIndexes).IsEquivalentTo([0, 1]);
+    }
+
+    [Test]
+    public async Task GetFrequentValues_OneValueMoreThanMaximum_ReturnsAllValues()
+    {
+        // Arrange
+        var member = SampleSet.CreateValues([.. new[] { 1, 2, 2, 3, 3, 3 }.Select(number => SampleSet.CreateNumber(number))]);
+
+        // Act
+        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 2);
+
+        // Assert
+        await Assert.That(values.Values.Select(value => value.Text)).IsEquivalentTo(["3", "2", "1"], CollectionOrdering.Matching);
+        await Assert.That(values.Rest).IsNull();
+    }
+
+    [Test]
+    public async Task GetFrequentValues_ValuesOfSingleObjects_JoinsThem()
+    {
+        // Arrange
+        var member = SampleSet.CreateValues([.. new[] { 7, 7, 7, 7, 7, 7, 1, 2, 3, 4, 5 }.Select(number => SampleSet.CreateNumber(number))]);
+
+        // Act
+        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 4);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(values.All.Select(value => (value.Text, value.ObjectCount))).IsEquivalentTo([("7", 6), ("5 unique values", 5)], CollectionOrdering.Matching);
+            await Assert.That(values.DescribeMostObjects).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task GetFrequentValues_ManySmallGroups_DescribeFewObjects()
+    {
+        // Arrange
+        var member = SampleSet.CreateValues([.. Enumerable.Range(0, 200).Select(index => SampleSet.CreateNumber(index % 100))]);
+
+        // Act
+        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 4);
+
+        // Assert
+        await Assert.That(values.DescribeMostObjects).IsFalse();
+        await Assert.That(values.Rest!.ObjectCount).IsEqualTo(192);
+    }
+
+    [Test]
+    public async Task GetFrequentValues_Weights_ReturnsSingleObjectWithLargestWeight()
+    {
+        // Arrange
+        double[] weights = [1, 50, 2, 3];
+        var member = SampleSet.CreateValues([.. Enumerable.Range(0, weights.Length).Select(index => SampleSet.CreateNumber(index))]);
+
+        // Act
+        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 1, index => weights[index]);
+
+        // Assert
+        await Assert.That(values.All.Select(value => value.Text)).IsEquivalentTo(["1", "3 unique values"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -40,7 +100,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues(SampleSet.CreateLength(200.01), SampleSet.CreateLength(300), SampleSet.CreateLength(199.99));
 
         // Act
-        var values = new Distribution(member, decimalDigitCount: 1).GetFrequentValues(maxCount: 4);
+        var values = new Distribution(member, decimalDigitCount: 1).GetFrequentValues(maxCount: 4).Values;
 
         // Assert
         await Assert.That(values.Select(value => (value.Text, value.ObjectCount))).IsEquivalentTo([("200 mm", 2), ("300 mm", 1)], CollectionOrdering.Matching);
@@ -54,7 +114,7 @@ internal sealed class DistributionTests
         var member = SampleSet.CreateValues(new TextValue { Text = string.Empty });
 
         // Act
-        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 1);
+        var values = new Distribution(member, decimalDigitCount: null).GetFrequentValues(maxCount: 1).Values;
 
         // Assert
         await Assert.That(values[0].Text).IsEqualTo("\"\"");

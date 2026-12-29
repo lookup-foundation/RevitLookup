@@ -379,6 +379,18 @@ internal sealed partial class ComparisonStep : InspectorStep
     }
 
     /// <summary>
+    ///     Opens a part of the objects.
+    /// </summary>
+    /// <param name="name">The name of the part.</param>
+    /// <param name="contains">The function that determines whether the part contains the object with an index.</param>
+    /// <param name="isNewWindow"><see langword="true" /> to open the objects in a new window; otherwise, <see langword="false" />.</param>
+    public void OpenPart(string name, Func<int, bool> contains, bool isNewWindow)
+    {
+        var rows = _rows.Where(row => contains(row.Index)).ToArray();
+        OpenPart(rows, string.Create(CultureInfo.InvariantCulture, $"{name} ({rows.Length:N0})"), Comparison, isNewWindow);
+    }
+
+    /// <summary>
     ///     Finds a value of an object.
     /// </summary>
     /// <param name="row">The object.</param>

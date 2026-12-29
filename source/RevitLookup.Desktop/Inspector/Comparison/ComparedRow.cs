@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Comparison.Shares;
@@ -27,12 +26,13 @@ namespace RevitLookup.Desktop.Inspector.Comparison;
 internal sealed partial class ComparedRow : DeclaredRow
 {
     /// <summary>
-    ///     The number of the values that a row shows.
+    ///     The maximum number of the most frequent values that a row shows.
     /// </summary>
     public const int VisibleShareCount = 4;
 
     private readonly ComparisonStep _step;
     private Distribution? _distribution;
+    private FrequentValues? _frequentValues;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ComparedRow" /> class.
@@ -71,15 +71,19 @@ internal sealed partial class ComparedRow : DeclaredRow
     public bool HasOnlyUniqueValues => Distribution.IsUnique && Distribution.ValueCount > VisibleShareCount;
 
     /// <summary>
-    ///     Gets the most frequent values, or an empty list if the objects have one value or each object has another one.
+    ///     Gets the most frequent values and the group with the other ones, or an empty list if the most frequent values describe less than half of the objects.
     /// </summary>
-    public IReadOnlyList<ShareSegment> Shares => Values.IsDifferent && !HasOnlyUniqueValues ? CreateShares() : [];
+    public IReadOnlyList<ShareSegment> Shares => HasShares ? CreateShares() : [];
 
     /// <summary>
-    ///     Gets the number of the values that <see cref="Shares" /> doesn't contain, or an empty text.
+    ///     Gets the smallest and the largest number, or <see langword="null" /> if the row shows <see cref="Shares" /> or the values aren't numbers.
     /// </summary>
-    public string Summary => HasOnlyUniqueValues ? string.Create(CultureInfo.InvariantCulture, $"{Values.Shares.Count:N0} unique values")
-        : Distribution.ValueCount > VisibleShareCount ? string.Create(CultureInfo.InvariantCulture, $"{Distribution.ValueCount - VisibleShareCount:N0} more") : string.Empty;
+    public string? Range => Values.IsDifferent && !HasShares && Distribution.Numbers is { NumberCount: > 1 } numbers ? $"{numbers.FormatResult(numbers.Minimum, _step.DecimalDigitCount)} – {numbers.FormatResult(numbers.Maximum, _step.DecimalDigitCount)}" : null;
+
+    /// <summary>
+    ///     Gets the text with the number of the different values, or an empty text if the row shows <see cref="Shares" />.
+    /// </summary>
+    public string Summary => Values.IsDifferent && !HasShares ? Distribution.CountText : string.Empty;
 
     /// <summary>
     ///     Gets the chart of the values, or <see langword="null" /> if the objects have one value or most of them have a separate value.
@@ -87,9 +91,14 @@ internal sealed partial class ComparedRow : DeclaredRow
     public ChartContent? Chart => Values.IsDifferent && ChartFactory.HasGroups(this) ? ChartFactory.Create(_step, this, ChartMeasure.ObjectCount, VisibleShareCount) : null;
 
     /// <summary>
-    ///     Gets the chart in the header of the table, or <see langword="null" /> if most objects have a separate value.
+    ///     Gets the chart in the header of the table, or <see langword="null" /> if the most frequent values describe less than half of the objects.
     /// </summary>
     public ChartContent? HeaderChart => ChartFactory.CreateHeader(_step, this);
+
+    /// <summary>
+    ///     Gets the text in place of <see cref="HeaderChart" />, or <see langword="null" /> if the header has a chart or the objects have a few values.
+    /// </summary>
+    public string? HeaderText => Distribution.ValueCount > VisibleShareCount && HeaderChart is null ? Distribution.CountText : null;
 
     /// <summary>
     ///     Gets or sets a value indicating whether the table has a column for the member.
@@ -104,6 +113,10 @@ internal sealed partial class ComparedRow : DeclaredRow
     ///     Gets a value indicating whether all objects have the same value, which opens as an object or a collection.
     /// </summary>
     public bool CanOpen => !Values.IsDifferent && Values.Shares[0].CanOpen;
+
+    private FrequentValues FrequentValues => _frequentValues ??= Distribution.GetFrequentValues(VisibleShareCount);
+
+    private bool HasShares => Values.IsDifferent && !HasOnlyUniqueValues && FrequentValues.DescribeMostObjects;
 
     /// <summary>
     ///     Shows the values after a reading.
@@ -121,12 +134,15 @@ internal sealed partial class ComparedRow : DeclaredRow
     public void Update()
     {
         _distribution = null;
+        _frequentValues = null;
         OnPropertyChanged(nameof(Values));
         OnPropertyChanged(nameof(Distribution));
         OnPropertyChanged(nameof(CommonValue));
         OnPropertyChanged(nameof(Shares));
+        OnPropertyChanged(nameof(Range));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(HeaderChart));
+        OnPropertyChanged(nameof(HeaderText));
         OnPropertyChanged(nameof(CanOpen));
         OpenCommand.NotifyCanExecuteChanged();
     }
@@ -180,6 +196,9 @@ internal sealed partial class ComparedRow : DeclaredRow
 
     private ShareSegment[] CreateShares()
     {
-        return [..Distribution.GetFrequentValues(VisibleShareCount).Select((values, index) => new ShareSegment { Values = values, Fraction = (double)values.ObjectCount / Values.ObjectCount, Index = index, FilterCommand = FilterCommand })];
+        var groups = FrequentValues.All;
+        var widths = ShareSegment.GetWidths(groups);
+
+        return [..groups.Select((values, index) => new ShareSegment { Values = values, Width = widths[index], Index = index, IsRest = values == FrequentValues.Rest, FilterCommand = FilterCommand })];
     }
 }

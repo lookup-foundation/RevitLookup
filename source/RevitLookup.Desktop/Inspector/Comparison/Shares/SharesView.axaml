@@ -14,6 +14,12 @@
         <Style Selector="TextBlock.muted">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
+        <Style Selector="Border.share">
+            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+        <Style Selector="Border.share.rest">
+            <Setter Property="Background" Value="{DynamicResource ControlStrongFillColorDisabledBrush}" />
+        </Style>
         <Style Selector="Button.share">
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
@@ -34,15 +40,16 @@
             ItemsSource="{Binding Shares}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                    <StackPanel Orientation="Horizontal" Spacing="{x:Static shares:ShareSegment.Spacing}" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="shares:ShareSegment">
                     <Border
+                        Classes="share"
+                        Classes.rest="{Binding IsRest}"
                         Width="{Binding Width}"
                         Height="8"
-                        Background="{DynamicResource AccentFillColorDefaultBrush}"
                         CornerRadius="2"
                         Opacity="{Binding Opacity}"
                         ToolTip.Tip="{Binding Text}" />
@@ -66,6 +73,7 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <TextBlock IsVisible="{Binding Range, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding Range}" />
         <TextBlock Classes="muted" Text="{Binding Summary}" />
     </DockPanel>
 
