@@ -16,6 +16,7 @@
     <ItemGroup>
         <Compile Include="..\RevitLookup.Contracts.Tests\Desktop\TestProductFolder.cs" Link="Desktop\TestProductFolder.cs"/>
         <Compile Include="..\RevitLookup.Contracts.Tests\Scripts\CompiledScript.cs" Link="Scripts\CompiledScript.cs"/>
+        <Compile Include="..\RevitLookup.Desktop.Tests\DelayTimeProvider.cs" Link="DelayTimeProvider.cs"/>
     </ItemGroup>
 
     <!-- The control panel shows the same texts and icons as the ribbon -->

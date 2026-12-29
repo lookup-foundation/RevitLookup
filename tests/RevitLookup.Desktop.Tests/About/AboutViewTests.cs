@@ -210,6 +210,9 @@ internal sealed class AboutViewTests : IDisposable
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
 
+        // The result of the check moves the button
+        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
+
         // Act
         Click(window, "SoftwareButton");
         var dialogs = window.FindVisible<ContentDialog>().ToArray();
