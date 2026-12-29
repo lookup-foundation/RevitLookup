@@ -16,6 +16,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Tests.Inspection.Model;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Tests.Inspection;
 
@@ -120,10 +121,26 @@ internal sealed class EvaluateMemberTests : IDisposable
     }
 
     [Test]
-    [Arguments("DescribeSchedule", new[] { "", "Someday" })]
-    [Arguments("DescribeSchedule", new[] { "" })]
-    [Arguments("Name", new[] { "1" })]
-    public async Task Evaluate_WrongArguments_ReturnsTheReason(string memberName, string[] arguments, CancellationToken cancellationToken)
+    [Arguments(new[] { "null", "3.28", "Friday" }, "no note, 3.28, Friday")]
+    [Arguments(new[] { "", "null", "Monday" }, ", no height, Monday")]
+    public async Task Evaluate_OptionalArguments_AcceptsTextsOfDefaultValues(string[] arguments, string expectedText, CancellationToken cancellationToken)
+    {
+        // Act
+        var member = await EvaluateAsync("DescribeInspection", arguments, isInTransaction: false, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(member.Parameters!.Select(static parameter => parameter.DefaultValue!)).IsEquivalentTo(["null", "3.28", "Friday"], CollectionOrdering.Matching);
+            await Assert.That(member.Value).IsEqualTo(new TextValue { Text = expectedText });
+        }
+    }
+
+    [Test]
+    [Arguments("DescribeSchedule", new[] { "", "Someday" }, "The argument 'day' of 'DescribeSchedule' requires a value of the type 'System.DayOfWeek', but the text is 'Someday'.")]
+    [Arguments("DescribeSchedule", new[] { "" }, "The arguments () do not match the parameters of 'DescribeSchedule'.")]
+    [Arguments("Name", new[] { "1" }, "The arguments (1) do not match the parameters of 'Name'.")]
+    public async Task Evaluate_WrongArguments_ReturnsTheReason(string memberName, string[] arguments, string expectedMessage, CancellationToken cancellationToken)
     {
         // Act
         var member = await EvaluateAsync(memberName, arguments, isInTransaction: false, cancellationToken);
@@ -132,7 +149,7 @@ internal sealed class EvaluateMemberTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(member.State).IsEqualTo(MemberState.Failed);
-            await Assert.That(member.Exception!.Type).IsEqualTo("System.ArgumentException");
+            await Assert.That(member.Exception).IsEqualTo(new MemberException { Type = "System.ArgumentException", Message = expectedMessage });
             await Assert.That(member.Value).IsNull();
         }
     }

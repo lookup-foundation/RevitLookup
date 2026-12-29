@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using System.Reflection;
 using RevitLookup.Inspection.Values;
 
 namespace RevitLookup.Inspection.Members;
@@ -28,28 +29,49 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
     ///     Converts the text of an argument.
     /// </summary>
     /// <param name="text">The text.</param>
-    /// <param name="type">The type of the parameter.</param>
+    /// <param name="parameter">The parameter of the method.</param>
     /// <param name="document">The document of the object.</param>
     /// <param name="argument">When this method returns, contains the value of the argument if the text describes it.</param>
-    /// <returns><see langword="true" /> if the text describes a value of the type; otherwise, <see langword="false" />.</returns>
-    /// <remarks>
-    ///     An empty text selects the document of the object for a parameter of the type <typeparamref name="TDocument" />.
-    ///     The text <c>null</c> selects <see langword="null" /> for a class other than <see cref="string" />.
-    /// </remarks>
-    public bool TryParse(string text, Type type, TDocument? document, out object? argument)
+    /// <returns><see langword="true" /> if the text describes a value of the parameter; otherwise, <see langword="false" />.</returns>
+    /// <remarks>The text of the default value selects this value, for example <c>null</c> for an optional <see cref="string" />.</remarks>
+    public bool TryParse(string text, ParameterInfo parameter, TDocument? document, out object? argument)
     {
-        type = Nullable.GetUnderlyingType(type) ?? type;
-
-        if (text == ValueText.Null && !type.IsValueType && type != typeof(string))
+        if (parameter.HasDefaultValue && text == ValueText.Format(parameter.DefaultValue))
         {
-            argument = null;
+            argument = parameter.DefaultValue;
 
             return true;
         }
 
-        argument = type == typeof(TDocument) ? FindDocument(text, document) : Parse(text, type) ?? model.ParseArgument(text, type, document);
+        return TryParse(text, parameter.ParameterType, document, out argument);
+    }
 
-        return argument is not null;
+    /// <summary>
+    ///     Converts the text of a value.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="type">The type of the value.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <param name="value">When this method returns, contains the value if the text describes it.</param>
+    /// <returns><see langword="true" /> if the text describes a value of the type; otherwise, <see langword="false" />.</returns>
+    /// <remarks>
+    ///     An empty text selects the document of the object for the type <typeparamref name="TDocument" />.
+    ///     The text <c>null</c> selects <see langword="null" /> for each nullable type other than <see cref="string" />.
+    /// </remarks>
+    public bool TryParse(string text, Type type, TDocument? document, out object? value)
+    {
+        var valueType = Nullable.GetUnderlyingType(type) ?? type;
+
+        if (text == ValueText.Null && type != typeof(string) && (valueType != type || !type.IsValueType))
+        {
+            value = null;
+
+            return true;
+        }
+
+        value = valueType == typeof(TDocument) ? FindDocument(text, document) : Parse(text, valueType) ?? model.ParseArgument(text, valueType, document);
+
+        return value is not null;
     }
 
     private TDocument? FindDocument(string text, TDocument? document)

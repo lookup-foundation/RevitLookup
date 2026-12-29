@@ -190,11 +190,12 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         var members = new MemberList<TDocument>(composer, source);
         var member = members.Find(request.MemberName) ?? throw new ContractException(new NotFoundError { MissingPart = request.MemberName });
         var type = ObjectType.FromValue(source.Value);
-        var call = request.Arguments.Count == 0 ? CreateCall(member) : CreateCall(members, request.MemberName, request.Arguments);
+        ArgumentException? rejection = null;
+        var call = request.Arguments.Count == 0 ? CreateCall(member) : CreateCall(members, request.MemberName, request.Arguments, out rejection);
 
         if (call is null)
         {
-            return request.Arguments.Count == 0 ? ConvertMember() : ConvertMember() with { State = MemberState.Failed, Exception = CreateArgumentException(request) };
+            return rejection is null ? ConvertMember() : ConvertMember() with { State = MemberState.Failed, Exception = CreateException(rejection) };
         }
 
         if (request.IsInTransaction)
@@ -340,11 +341,6 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         };
     }
 
-    private static MemberException CreateArgumentException(EvaluateMemberRequest request)
-    {
-        return CreateException(new ArgumentException($"The arguments ({string.Join(", ", request.Arguments)}) do not match the parameters of '{request.MemberName}'."));
-    }
-
     private static Func<DecomposedMember>? CreateCall(DecomposedMember member)
     {
         if (!member.CanEvaluate)
@@ -360,7 +356,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         };
     }
 
-    private Func<DecomposedMember>? CreateCall(MemberList<TDocument> members, string name, IReadOnlyList<string> texts)
+    private Func<DecomposedMember>? CreateCall(MemberList<TDocument> members, string name, IReadOnlyList<string> texts, out ArgumentException? rejection)
     {
         // Each text describes a string, so the overloads with fewer strings are first
         var overloads = members.AllMembers
@@ -368,23 +364,28 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             .Select(static member => (Member: member, Parameters: member.MemberInfo?.GetMemberParameters() ?? []))
             .Where(overload => overload.Parameters.Length == texts.Count)
             .OrderBy(static overload => overload.Parameters.Count(static parameter => parameter.ParameterType == typeof(string)))
-            .ThenBy(static overload => overload.Member.Depth);
+            .ThenBy(static overload => overload.Member.Depth)
+            .ToArray();
+
+        rejection = null;
 
         foreach (var (member, parameters) in overloads)
         {
             var arguments = new object?[parameters.Length];
-            var isMatch = true;
+            var wrongIndex = Array.FindIndex(parameters, parameter => !_argumentParser.TryParse(texts[parameter.Position], parameter, members.Source.Document, out arguments[parameter.Position]));
 
-            for (var i = 0; i < parameters.Length && isMatch; i++)
-            {
-                isMatch = _argumentParser.TryParse(texts[i], parameters[i].ParameterType, members.Source.Document, out arguments[i]);
-            }
-
-            if (isMatch)
+            if (wrongIndex < 0)
             {
                 return () => Invoke(member, members.Source, arguments);
             }
+
+            if (overloads.Length == 1)
+            {
+                rejection = new ArgumentException($"The argument '{parameters[wrongIndex].Name}' of '{name}' requires a value of the type '{parameters[wrongIndex].ParameterType}', but the text is '{texts[wrongIndex]}'.");
+            }
         }
+
+        rejection ??= new ArgumentException($"The arguments ({string.Join(", ", texts)}) do not match the parameters of '{name}'.");
 
         return null;
     }

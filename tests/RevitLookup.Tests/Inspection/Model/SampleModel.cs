@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
+using System.Globalization;
 using JetBrains.Annotations;
 using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection.Elements;
@@ -448,6 +449,18 @@ internal sealed class SampleWall : SampleElement
     public string DescribeSchedule(SampleDocument document, DayOfWeek day)
     {
         return $"{document.Id} {day}";
+    }
+
+    /// <summary>
+    ///     Returns the arguments that the call receives.
+    /// </summary>
+    /// <param name="note">The note, or <see langword="null" />.</param>
+    /// <param name="height">The height, or <see langword="null" />.</param>
+    /// <param name="day">The day.</param>
+    /// <returns>The arguments.</returns>
+    public string DescribeInspection(string? note = null, double? height = 3.28, DayOfWeek day = DayOfWeek.Friday)
+    {
+        return FormattableString.Invariant($"{note ?? "no note"}, {height?.ToString(CultureInfo.InvariantCulture) ?? "no height"}, {day}");
     }
 }
 
