@@ -14,6 +14,7 @@
 
 #if REVIT2025_OR_GREATER
 using Autodesk.Revit.DB.Events;
+using RevitLookup.Backend.Scripts;
 using RevitLookup.Contracts.Scripts;
 using RevitLookup.Sessions;
 

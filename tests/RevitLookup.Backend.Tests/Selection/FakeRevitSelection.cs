@@ -1,0 +1,103 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Selection;
+using RevitLookup.Backend.Tests.Inspection.Model;
+using RevitLookup.Contracts.Selection;
+
+namespace RevitLookup.Backend.Tests.Selection;
+
+/// <summary>
+///     Represents the selection of a window whose references are the IDs of elements.
+/// </summary>
+internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
+{
+    /// <inheritdoc />
+    public event EventHandler<SelectedReferences<SampleDocument>>? Changed;
+
+    /// <summary>
+    ///     Gets or sets the selection of the active document, or <see langword="null" /> if no document is open.
+    /// </summary>
+    public SelectedReferences<SampleDocument>? Current { get; set; }
+
+    /// <summary>
+    ///     Gets the selections that the clients requested, with a value indicating whether a view shows them.
+    /// </summary>
+    public List<(string DocumentId, string ElementIds, bool IsShown)> Selections { get; } = [];
+
+    /// <summary>
+    ///     Gets the pick that waits for the person.
+    /// </summary>
+    public TaskCompletionSource<InspectedSource<SampleDocument>?> Pick { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    ///     Gets the kind of the last pick.
+    /// </summary>
+    public PickKind? PickKind { get; private set; }
+
+    /// <summary>
+    ///     Selects elements as a person does in a view.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="elementIds">The IDs of the elements.</param>
+    public void Change(SampleDocument document, params long[] elementIds)
+    {
+        Changed?.Invoke(this, new SelectedReferences<SampleDocument>(document, [..elementIds.Cast<object>()]));
+    }
+
+    /// <inheritdoc />
+    public SelectedReferences<SampleDocument>? GetSelection()
+    {
+        return Current;
+    }
+
+    /// <inheritdoc />
+    public InspectedSource<SampleDocument>? FindObject(SampleDocument document, object reference)
+    {
+        return document.Elements.TryGetValue((long)reference, out var element) ? new InspectedSource<SampleDocument>(element, document, $"{reference}") : null;
+    }
+
+    /// <inheritdoc />
+    public SelectedReferences<SampleDocument>? FindReferences(InspectedSource<SampleDocument> source)
+    {
+        return source.Value is SampleElement element ? new SelectedReferences<SampleDocument>(element.Document, [element.Id]) : null;
+    }
+
+    /// <inheritdoc />
+    public bool CanShow(InspectedSource<SampleDocument> source)
+    {
+        return source.Value is not SampleWallType;
+    }
+
+    /// <inheritdoc />
+    public void Select(SelectedReferences<SampleDocument> selection)
+    {
+        Selections.Add((selection.Document.Id, string.Join(",", selection.References), IsShown: false));
+    }
+
+    /// <inheritdoc />
+    public void Show(SelectedReferences<SampleDocument> selection)
+    {
+        Selections.Add((selection.Document.Id, string.Join(",", selection.References), IsShown: true));
+    }
+
+    /// <inheritdoc />
+    public Task<InspectedSource<SampleDocument>?> PickAsync(PickKind kind, CancellationToken cancellationToken)
+    {
+        PickKind = kind;
+
+        return Pick.Task.WaitAsync(cancellationToken);
+    }
+}

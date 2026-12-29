@@ -14,7 +14,8 @@
 
 using Autodesk.Revit.DB.DirectContext3D;
 using Autodesk.Revit.DB.ExternalService;
-using RevitLookup.Geometry.Shapes;
+using RevitLookup.Backend.Geometry;
+using RevitLookup.Backend.Geometry.Shapes;
 
 namespace RevitLookup.Geometry.Rendering;
 

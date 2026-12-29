@@ -1,0 +1,270 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection.Members;
+
+namespace RevitLookup.Backend.Inspection.Objects;
+
+/// <summary>
+///     Represents the objects that a client opened.
+/// </summary>
+/// <typeparam name="TDocument">The type of a document.</typeparam>
+/// <param name="model">The model that finds the elements and their documents.</param>
+/// <param name="composer">The reader of the objects.</param>
+/// <remarks>
+///     <para>The registry stores an element as its document and its ID, because Revit creates another object for the element after an undo.</para>
+///     <para>Any thread can call a method that doesn't state the Revit thread in its remarks.</para>
+/// </remarks>
+internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, ObjectComposer<TDocument> composer) : IDisposable where TDocument : class
+{
+    private readonly Lock _lock = new();
+    private readonly Dictionary<string, OpenObject?> _objects = [];
+
+    private bool _isDisposed;
+    private int _lastNumber;
+
+    /// <summary>
+    ///     Gets the number of open objects.
+    /// </summary>
+    public int Count
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _objects.Count;
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Opens an object.
+    /// </summary>
+    /// <param name="source">The object.</param>
+    /// <returns>The identifier of the object.</returns>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    public string Add(InspectedSource<TDocument> source)
+    {
+        var openObject = Create(source);
+
+        lock (_lock)
+        {
+            var objectId = $"o:{++_lastNumber}";
+
+            if (!_isDisposed)
+            {
+                _objects.Add(objectId, openObject);
+            }
+
+            return objectId;
+        }
+    }
+
+    /// <summary>
+    ///     Finds an open object in Revit.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <returns>The object that Revit contains at this moment.</returns>
+    /// <exception cref="ContractException">The identifier isn't valid, the model doesn't contain the element, or the document is closed.</exception>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    public InspectedSource<TDocument> Resolve(string objectId)
+    {
+        var openObject = Find(objectId);
+        var source = openObject.Source;
+
+        if (source.Document is not null && !model.IsOpen(source.Document))
+        {
+            Replace(objectId, openObject: null);
+            throw new ContractException(new DocumentClosedError());
+        }
+
+        if (openObject.ElementId is { } elementId)
+        {
+            var element = model.FindElement(source.Document!, elementId) ?? throw new ContractException(new ObjectDeletedError());
+
+            return source with { Value = element };
+        }
+
+        model.EnsureExists(source);
+
+        if (source is { Document: null, Value: EventArgs eventArgs } && (model.FindEventDocument(eventArgs) ?? model.ActiveDocument) is { } document)
+        {
+            source = source with { Document = document };
+            Replace(objectId, openObject with { Source = source });
+        }
+
+        return source.IsRedirectable ? Redirect(objectId, source) : source;
+    }
+
+    /// <summary>
+    ///     Returns the type of an open object.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <returns>The type of the object.</returns>
+    /// <exception cref="ContractException">The identifier isn't valid, or the document is closed.</exception>
+    public ObjectType GetObjectType(string objectId)
+    {
+        return Find(objectId).Type;
+    }
+
+    /// <summary>
+    ///     Stores the items of a collection that Revit enumerates only once.
+    /// </summary>
+    /// <param name="objectId">The identifier of the collection.</param>
+    /// <param name="items">The items.</param>
+    public void SetItems(string objectId, IReadOnlyList<object?> items)
+    {
+        Update(objectId, openObject => openObject with { Source = openObject.Source with { Items = items } });
+    }
+
+    /// <summary>
+    ///     Stores the parameters of an object.
+    /// </summary>
+    /// <param name="objectId">The identifier of the element or of the collection.</param>
+    /// <param name="parameters">The declarations of the parameters.</param>
+    public void SetParameters(string objectId, IReadOnlyList<InspectedMember> parameters)
+    {
+        Update(objectId, openObject => openObject with { Parameters = parameters });
+    }
+
+    /// <summary>
+    ///     Returns the parameters that <see cref="SetParameters" /> stored.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <returns>The declarations of the parameters, or an empty list.</returns>
+    /// <exception cref="ContractException">The identifier isn't valid, or the document is closed.</exception>
+    public IReadOnlyList<InspectedMember> GetParameters(string objectId)
+    {
+        return Find(objectId).Parameters;
+    }
+
+    /// <summary>
+    ///     Releases objects.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    public void Release(IEnumerable<string> objectIds)
+    {
+        lock (_lock)
+        {
+            foreach (var objectId in objectIds)
+            {
+                _objects.Remove(objectId);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Releases the objects of the closed documents.
+    /// </summary>
+    /// <remarks>
+    ///     A request with the identifier of such an object fails with <see cref="DocumentClosedError" />.
+    ///     Only the Revit thread calls the method.
+    /// </remarks>
+    public void ReleaseClosedDocuments()
+    {
+        lock (_lock)
+        {
+            var closedObjects = _objects
+                .Where(entry => entry.Value?.Source.Document is { } document && !model.IsOpen(document))
+                .Select(static entry => entry.Key)
+                .ToList();
+
+            foreach (var objectId in closedObjects)
+            {
+                _objects[objectId] = null;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The registry releases every object and stores no further one.</remarks>
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            _isDisposed = true;
+            _objects.Clear();
+        }
+    }
+
+    private OpenObject Find(string objectId)
+    {
+        lock (_lock)
+        {
+            if (!_objects.TryGetValue(objectId, out var openObject))
+            {
+                throw new ContractException(new NotFoundError { MissingPart = objectId });
+            }
+
+            return openObject ?? throw new ContractException(new DocumentClosedError());
+        }
+    }
+
+    private OpenObject Create(InspectedSource<TDocument> source)
+    {
+        var type = ObjectType.FromValue(source.Value);
+        var elementId = model.GetElementId(source.Value);
+
+        var placedSource = source with
+        {
+            Document = model.GetDocument(source.Value) ?? source.Document,
+            Path = model.GetPathStart(source.Value) ?? source.Path
+        };
+
+        // The element itself isn't stored
+        return elementId is not null && placedSource.Document is { } document
+            ? new OpenObject(type, elementId, placedSource with { Value = document, IsRedirectable = false })
+            : new OpenObject(type, ElementId: null, placedSource);
+    }
+
+    private InspectedSource<TDocument> Redirect(string objectId, InspectedSource<TDocument> source)
+    {
+        var target = composer.ReadObject(source.Value, source.Document).RawValue ?? source.Value;
+        var openObject = Create(source with { Value = target, IsRedirectable = false });
+        Replace(objectId, openObject);
+
+        return openObject.Source with { Value = target };
+    }
+
+    private void Update(string objectId, Func<OpenObject, OpenObject> update)
+    {
+        lock (_lock)
+        {
+            if (_objects.GetValueOrDefault(objectId) is { } openObject)
+            {
+                _objects[objectId] = update.Invoke(openObject);
+            }
+        }
+    }
+
+    private void Replace(string objectId, OpenObject? openObject)
+    {
+        lock (_lock)
+        {
+            if (_objects.ContainsKey(objectId))
+            {
+                _objects[objectId] = openObject;
+            }
+        }
+    }
+
+    private sealed record OpenObject(ObjectType Type, long? ElementId, InspectedSource<TDocument> Source)
+    {
+        /// <summary>
+        ///     Gets the declarations of the parameters that the client received.
+        /// </summary>
+        public IReadOnlyList<InspectedMember> Parameters { get; init; } = [];
+    }
+}

@@ -13,7 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB.DirectContext3D;
-using RevitLookup.Geometry.Shapes;
+using RevitLookup.Backend.Geometry.Shapes;
 
 namespace RevitLookup.Geometry.Rendering;
 

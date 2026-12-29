@@ -1,0 +1,185 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using BenchmarkDotNet.Attributes;
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Threading;
+using RevitLookup.Backend.Tree;
+using RevitLookup.Contracts.Tree;
+
+namespace RevitLookup.Backend.Benchmarks;
+
+// BenchmarkDotNet v0.15.8, Linux CachyOS
+// AMD Ryzen 9 9950X3D 4.23GHz, 1 CPU, 32 logical and 16 physical cores
+// .NET SDK 11.0.101
+//   [Host] : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
+//
+// Job=InProcess  Toolchain=InProcessEmitToolchain
+//
+// | Method       | Mean          | Error       | StdDev      | Gen0     | Gen1     | Gen2     | Allocated   |
+// |------------- |--------------:|------------:|------------:|---------:|---------:|---------:|------------:|
+// | OpenTree     | 51,235.338 us | 317.2635 us | 281.2459 us | 818.1818 | 727.2727 | 454.5455 | 45298.61 KB |
+// | OpenBranch   | 50,804.545 us | 266.4787 us | 249.2643 us | 700.0000 | 600.0000 | 400.0000 | 45293.41 KB |
+// | FindBranch   |      1.733 us |   0.0277 us |   0.0245 us |   0.0763 |        - |        - |     3.75 KB |
+// | FindBranches |    621.354 us |   5.6718 us |   5.3054 us |  29.2969 |   9.7656 |        - |  1462.64 KB |
+// | GroupByLevel | 26,880.856 us | 267.0986 us | 249.8442 us | 156.2500 |  62.5000 |        - |  8883.87 KB |
+// | FindName     | 41,000.756 us | 200.8923 us | 187.9148 us | 153.8462 |  76.9231 |        - |  8697.88 KB |
+// | ReadPart     |     19.978 us |   0.1736 us |   0.1624 us |   1.3123 |   0.1221 |        - |    65.13 KB |
+
+/// <summary>
+///     Measures the grouping and the search of 300,000 elements without the calls of the Revit API.
+/// </summary>
+/// <remarks>The tree reuses its groups and its last result. A change of one element before a request removes both.</remarks>
+[InProcess]
+[MemoryDiagnoser]
+public class ReadTreeBenchmarks
+{
+    private const int ElementCount = 300_000;
+
+    private readonly SampleDocument _document = SampleElements.CreateDocument(ElementCount);
+    private readonly RevitQueue _queue = new(new ImmediateRevitThread(), TimeProvider.System);
+    private SampleElements _elements = null!;
+    private string _elementId = null!;
+    private IReadOnlyList<string> _elementIds = null!;
+    private OpenObjects<SampleDocument> _objects = null!;
+    private RevitTree<SampleDocument> _tree = null!;
+    private string _typeRowId = null!;
+
+    /// <summary>
+    ///     Reads the elements and opens the last element and the first 1,000 elements of a type.
+    /// </summary>
+    [GlobalSetup]
+    public async Task ReadAsync()
+    {
+        _elements = new SampleElements(_document);
+        _objects = new OpenObjects<SampleDocument>(_queue, new SampleModel(_document));
+        _tree = CreateTree();
+
+        var categories = await ReadGroupsAsync(_tree, TreeGrouping.Category);
+        var types = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = categories.Rows[0].RowId, Skip = 0, Take = 1 }, CancellationToken.None);
+        _typeRowId = types.Rows[0].RowId;
+        var elements = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = types.Rows[0].ChildCount - 1, Take = 1 }, CancellationToken.None);
+        _elementId = elements.Rows[0].ObjectId!;
+        elements = await _tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = 0, Take = 1_000 }, CancellationToken.None);
+        _elementIds = [..elements.Rows.Select(static row => row.ObjectId!)];
+    }
+
+    /// <summary>
+    ///     Releases the tree.
+    /// </summary>
+    [GlobalCleanup]
+    public void Release()
+    {
+        _tree.Dispose();
+        _objects.Dispose();
+        _queue.Dispose();
+    }
+
+    /// <summary>
+    ///     Reads and groups all elements for the first request of a client.
+    /// </summary>
+    [Benchmark]
+    public async Task<TreeRows> OpenTree()
+    {
+        using var tree = CreateTree();
+
+        return await ReadGroupsAsync(tree, TreeGrouping.Category);
+    }
+
+    /// <summary>
+    ///     Reads and groups all elements for the row of an element before another request of a client.
+    /// </summary>
+    [Benchmark]
+    public async Task<GetBranchesResult> OpenBranch()
+    {
+        using var tree = CreateTree();
+
+        return await tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [_elementId], Grouping = TreeGrouping.Category }, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Finds the row of the last element of a type in the open tree.
+    /// </summary>
+    [Benchmark]
+    public Task<GetBranchesResult> FindBranch()
+    {
+        return _tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = [_elementId], Grouping = TreeGrouping.Category }, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Finds the rows of 1,000 elements of a type in the open tree.
+    /// </summary>
+    [Benchmark]
+    public Task<GetBranchesResult> FindBranches()
+    {
+        return _tree.GetBranchesAsync(new GetBranchesRequest { ObjectIds = _elementIds, Grouping = TreeGrouping.Category }, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Groups all elements by level after a change of one element.
+    /// </summary>
+    [Benchmark]
+    public Task<TreeRows> GroupByLevel()
+    {
+        _elements.Change(SampleElements.FirstInstanceId);
+
+        return ReadGroupsAsync(_tree, TreeGrouping.Level);
+    }
+
+    /// <summary>
+    ///     Finds a part of a name after a change of one element.
+    /// </summary>
+    [Benchmark]
+    public Task<TreeRows> FindName()
+    {
+        _elements.Change(SampleElements.FirstInstanceId);
+
+        return ReleaseAsync(_tree.FindAsync(new FindRowsRequest { Text = "type 42", Skip = 0, Take = 100 }, CancellationToken.None));
+    }
+
+    /// <summary>
+    ///     Reads 100 elements of one type.
+    /// </summary>
+    [Benchmark]
+    public Task<TreeRows> ReadPart()
+    {
+        return ReleaseAsync(_tree.GetChildrenAsync(new GetChildrenRequest { RowId = _typeRowId, Skip = 100, Take = 100 }, CancellationToken.None));
+    }
+
+    /// <summary>
+    ///     Reads the rows of the document and of its groups.
+    /// </summary>
+    private async Task<TreeRows> ReadGroupsAsync(RevitTree<SampleDocument> tree, TreeGrouping grouping)
+    {
+        var roots = await ReleaseAsync(tree.GetRootsAsync(new GetRootsRequest { Grouping = grouping }, CancellationToken.None));
+
+        return await ReleaseAsync(tree.GetChildrenAsync(new GetChildrenRequest { RowId = roots.Rows[0].RowId, Skip = 0, Take = 100 }, CancellationToken.None));
+    }
+
+    /// <summary>
+    ///     Releases the objects of a response.
+    /// </summary>
+    private async Task<TreeRows> ReleaseAsync(Task<TreeRows> response)
+    {
+        var rows = await response;
+        _objects.Registry.Release(rows.Rows.Select(static row => row.ObjectId).OfType<string>());
+
+        return rows;
+    }
+
+    private RevitTree<SampleDocument> CreateTree()
+    {
+        return new RevitTree<SampleDocument>(_objects, _elements, new SampleEntryPoints());
+    }
+}

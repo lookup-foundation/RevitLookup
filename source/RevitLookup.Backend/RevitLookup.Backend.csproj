@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFrameworks>net48;net8.0;net10.0</TargetFrameworks>
+        <!-- The build of the add-in passes its own configuration, for example Release.R27. The .NET SDK optimizes only Release. -->
+        <Optimize Condition="$(Configuration.StartsWith('Release'))">true</Optimize>
+    </PropertyGroup>
+
+    <!-- .NET Framework can't unload a script -->
+    <ItemGroup>
+        <Compile Remove="Scripts\**" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="LookupEngine"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup"/>
+        <InternalsVisibleTo Include="RevitLookup.Backend.Benchmarks"/>
+        <InternalsVisibleTo Include="RevitLookup.Backend.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
+    </ItemGroup>
+
+</Project>

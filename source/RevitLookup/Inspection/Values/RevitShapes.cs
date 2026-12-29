@@ -12,9 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Descriptors.Previews;
-using RevitLookup.Geometry.Shapes;
 
 namespace RevitLookup.Inspection.Values;
 

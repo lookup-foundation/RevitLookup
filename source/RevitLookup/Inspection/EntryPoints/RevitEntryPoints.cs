@@ -14,8 +14,9 @@
 
 using Autodesk.Revit.UI;
 using Autodesk.Windows;
-using RevitLookup.Inspection.Paths;
-using RevitLookup.Inspection.Values;
+using RevitLookup.Backend.Inspection.EntryPoints;
+using RevitLookup.Backend.Inspection.Paths;
+using RevitLookup.Backend.Inspection.Values;
 
 namespace RevitLookup.Inspection.EntryPoints;
 

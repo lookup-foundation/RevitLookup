@@ -15,6 +15,7 @@
 using System.Runtime.InteropServices;
 using Autodesk.Revit.UI;
 using Nice3point.Revit.Toolkit.External;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Threading;

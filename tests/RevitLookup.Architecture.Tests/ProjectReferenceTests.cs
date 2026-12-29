@@ -33,7 +33,8 @@ internal sealed class ProjectReferenceTests
     }
 
     [Test]
-    [Arguments("RevitLookup", "RevitLookup.Contracts", "RevitLookup.Descriptors")]
+    [Arguments("RevitLookup", "RevitLookup.Backend", "RevitLookup.Contracts", "RevitLookup.Descriptors")]
+    [Arguments("RevitLookup.Backend", "RevitLookup.Contracts")]
     [Arguments("RevitLookup.Cli", "RevitLookup.Contracts")]
     [Arguments("RevitLookup.Contracts")]
     [Arguments("RevitLookup.Descriptors")]

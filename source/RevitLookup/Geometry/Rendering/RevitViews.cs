@@ -13,7 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.UI;
-using RevitLookup.Geometry.Shapes;
+using RevitLookup.Backend.Geometry;
+using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Sessions;
 
 namespace RevitLookup.Geometry.Rendering;

@@ -14,18 +14,21 @@
 
 using Nice3point.Revit.Extensions.UI;
 using Nice3point.TUnit.Revit;
+using RevitLookup.Backend.Inspection;
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Search;
+using RevitLookup.Backend.Selection;
+using RevitLookup.Backend.Threading;
+using RevitLookup.Backend.Tree;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Inspection;
 using RevitLookup.Inspection.Elements;
 using RevitLookup.Inspection.EntryPoints;
 using RevitLookup.Inspection.Identifiers;
-using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
-using RevitLookup.Search;
 using RevitLookup.Selection;
 using RevitLookup.Sessions;
 using RevitLookup.Threading;
-using RevitLookup.Tree;
 
 namespace RevitLookup.Descriptors.Tests;
 

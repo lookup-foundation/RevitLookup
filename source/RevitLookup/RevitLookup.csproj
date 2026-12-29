@@ -57,12 +57,12 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\RevitLookup.Backend\RevitLookup.Backend.csproj"/>
         <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
         <ProjectReference Include="..\RevitLookup.Descriptors\RevitLookup.Descriptors.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="RevitLookup.Benchmarks"/>
         <InternalsVisibleTo Include="RevitLookup.Descriptors.Tests"/>
         <InternalsVisibleTo Include="RevitLookup.Tests"/>
     </ItemGroup>

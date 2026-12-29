@@ -14,7 +14,7 @@
     <!-- These sources contain no type of Revit, and the tests run them on every operating system -->
     <ItemGroup>
         <Compile Include="..\..\source\RevitLookup.Descriptors\Actions\*.cs" LinkBase="Descriptors\Actions"/>
-        <Compile Include="..\..\source\RevitLookup\Inspection\Identifiers\IdentifierCatalog.cs" LinkBase="Identifiers"/>
+        <Compile Include="..\..\source\RevitLookup.Backend\Inspection\Identifiers\IdentifierCatalog.cs" LinkBase="Identifiers"/>
         <Compile Include="..\..\source\RevitLookup.Contracts\Tools\ApiIdentifier.cs" LinkBase="Identifiers"/>
         <Compile Include="..\..\source\RevitLookup.Contracts\Tools\IdentifierClass.cs" LinkBase="Identifiers"/>
     </ItemGroup>

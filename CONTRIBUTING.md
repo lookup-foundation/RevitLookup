@@ -514,8 +514,11 @@ It also checks that each type with a descriptor in the released version has one 
 The commands of the objects have the same check.
 The tests read every version of Revit that you compiled in the same configuration, `Debug` or `Release`.
 
-`RevitLookup.Tests` checks the logic of the add-in that doesn't call the Revit API.
+`RevitLookup.Backend.Tests` checks the [implementation of the contracts](source/RevitLookup.Backend) against a fake Revit.
 A test calls `RunIdle` of the fake Revit thread to run one portion of the requests, and it moves the clock with `FakeTimeProvider`.
+On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
+
+`RevitLookup.Tests` checks the logic that only the add-in has, for example the settings of the ribbon.
 
 ### Tests in Revit
 
@@ -605,7 +608,7 @@ dotnet run --project tests/RevitLookup.Desktop.Benchmarks -c Release -- --filter
 To measure the time that the add-in adds to the calls of the Revit API:
 
 ```shell
-dotnet run --project tests/RevitLookup.Benchmarks -c Release.R27 -- --filter "*"
+dotnet run --project tests/RevitLookup.Backend.Benchmarks -c Release -- --filter "*"
 ```
 
 The report of the last run is a comment above the class of the benchmark.
@@ -630,7 +633,7 @@ The [Revit MSBuild SDK](https://github.com/Nice3point/Revit.Build.Tasks) defines
 To add a version of Revit:
 
 1. Add its `Debug.R##` and `Release.R##` configurations to `RevitLookup.slnx`, together with the mapping of each project.
-2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Benchmarks.csproj](tests/RevitLookup.Benchmarks/RevitLookup.Benchmarks.csproj), [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj), and [RevitLookup.Descriptors.Sample.csproj](tests/RevitLookup.Descriptors.Sample/RevitLookup.Descriptors.Sample.csproj).
+2. Add the same configurations to `Configurations` in [RevitLookup.csproj](source/RevitLookup/RevitLookup.csproj), [RevitLookup.Descriptors.csproj](source/RevitLookup.Descriptors/RevitLookup.Descriptors.csproj), [RevitLookup.Tests.csproj](tests/RevitLookup.Tests/RevitLookup.Tests.csproj), [RevitLookup.Descriptors.Tests.csproj](tests/RevitLookup.Descriptors.Tests/RevitLookup.Descriptors.Tests.csproj), and [RevitLookup.Descriptors.Sample.csproj](tests/RevitLookup.Descriptors.Sample/RevitLookup.Descriptors.Sample.csproj).
 3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props).
 4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
 5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground.Revit/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground.Revit/Tools/RevitModules.cs).

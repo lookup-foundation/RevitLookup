@@ -14,6 +14,7 @@
 
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.UI;
+using RevitLookup.Backend.Events;
 using RevitLookup.Sessions;
 
 namespace RevitLookup.Events;

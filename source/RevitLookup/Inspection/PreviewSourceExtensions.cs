@@ -13,11 +13,11 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
+using RevitLookup.Backend.Geometry.Shapes;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Descriptors.Previews;
-using RevitLookup.Geometry.Shapes;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
 using BoundarySegment = RevitLookup.Contracts.Inspection.Previews.BoundarySegment;

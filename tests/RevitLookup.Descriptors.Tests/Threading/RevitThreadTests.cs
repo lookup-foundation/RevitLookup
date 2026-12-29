@@ -14,6 +14,7 @@
 
 using Nice3point.Revit.Toolkit;
 using Nice3point.TUnit.Revit;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Threading;
 
 namespace RevitLookup.Descriptors.Tests.Threading;

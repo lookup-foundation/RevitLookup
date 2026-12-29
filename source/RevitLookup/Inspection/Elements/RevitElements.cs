@@ -14,6 +14,7 @@
 
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
+using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
 using RevitLookup.Sessions;

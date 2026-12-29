@@ -14,6 +14,8 @@
 
 using System.Collections;
 using System.Globalization;
+using RevitLookup.Backend.Inspection.Elements;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection.Objects;

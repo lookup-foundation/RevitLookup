@@ -8,20 +8,11 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="LookupEngine"/>
-        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
         <PackageReference Include="TUnit"/>
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup\RevitLookup.csproj"/>
-        <ProjectReference Include="..\..\source\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
-    </ItemGroup>
-
-    <!-- The scripts require .NET -->
-    <ItemGroup Condition="'$(RevitVersion)' &gt;= '2025'">
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
-        <Compile Include="..\RevitLookup.Contracts.Tests\Scripts\CompiledScript.cs" Link="Scripts\CompiledScript.cs"/>
     </ItemGroup>
 
     <!-- The add-in references WPF. The tested types don't use it, and Linux has no desktop runtime. -->

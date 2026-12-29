@@ -14,6 +14,9 @@
 
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
+using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Selection;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Descriptors.Elements;
