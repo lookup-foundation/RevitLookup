@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Playground.Inspection;
 using RevitLookup.Playground.Model.Elements;
+using RevitLookup.Playground.Model.Units;
 using RevitLookup.Playground.Sessions;
 
 namespace RevitLookup.Playground.Search;
@@ -67,7 +68,7 @@ internal sealed class EmulatedSearch(EmulatedRevit revit, RequestQueue queue, Op
         return parameter switch
         {
             null => false,
-            { Value: InspectedValue and QuantityValue quantity } => condition.IsMet(quantity.Value, SampleParameter.QuantityAccuracy),
+            { Value: SampleQuantity quantity } => condition.IsMet(element.Document.Units.Convert(quantity).Value, element.Document.Units.GetUnit(quantity.Kind).Accuracy),
             _ => condition.IsMet(parameter.ValueText ?? string.Empty)
         };
     }

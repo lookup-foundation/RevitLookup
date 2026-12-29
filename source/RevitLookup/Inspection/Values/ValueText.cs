@@ -27,6 +27,11 @@ internal static class ValueText
     public const string Null = "null";
 
     /// <summary>
+    ///     The number of the decimal digits that a <see cref="double" /> preserves.
+    /// </summary>
+    private const int MaxDigitCount = 15;
+
+    /// <summary>
     ///     Formats a value.
     /// </summary>
     /// <param name="value">The value.</param>
@@ -68,6 +73,35 @@ internal static class ValueText
     public static string FormatConvertedNumber(double number)
     {
         return number == 0 ? "0" : number.ToString("G15", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    ///     Removes the digits that the subtraction of two coordinates changes.
+    /// </summary>
+    /// <param name="difference">The difference.</param>
+    /// <param name="coordinate">The coordinate with the larger absolute value, or zero for a number that isn't a difference.</param>
+    /// <returns>The rounded difference.</returns>
+    /// <remarks>
+    ///     A coordinate has <see href="https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double">up to 15 decimal digits of precision</see>.
+    ///     The difference is as precise as the longer coordinate.
+    /// </remarks>
+    public static double RoundDifference(double difference, double coordinate)
+    {
+        var integerDigitCount = (int)Math.Log10(Math.Max(Math.Abs(coordinate), 1)) + 1;
+
+        return coordinate == 0 ? difference : Math.Round(difference, Math.Max(MaxDigitCount - integerDigitCount, 0));
+    }
+
+    /// <summary>
+    ///     Formats a number with its unit.
+    /// </summary>
+    /// <param name="number">The converted number.</param>
+    /// <param name="symbol">The symbol of the unit.</param>
+    /// <returns>The number, a space, and the symbol. A degree, a foot, and an inch have no space.</returns>
+    /// <remarks>The <see href="https://www.bipm.org/en/publications/si-brochure">SI Brochure</see> defines the space and its exceptions in the section 5.4.3.</remarks>
+    public static string FormatQuantity(double number, string symbol)
+    {
+        return symbol is "°" or "'" or "\"" ? $"{FormatConvertedNumber(number)}{symbol}" : $"{FormatConvertedNumber(number)} {symbol}";
     }
 
     /// <summary>

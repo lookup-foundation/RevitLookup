@@ -12,11 +12,25 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Inspection.Values;
+namespace RevitLookup.Playground.Model.Constructions;
 
 /// <summary>
-///     Represents the limits of the values in one response.
+///     Determines the structure of a wall type. The names are the ones of <c>WallKind</c> in the Revit API.
 /// </summary>
-/// <param name="MaxItemCount">The maximum number of items whose texts a collection contains.</param>
-/// <param name="MaxTextLength">The maximum number of characters in a text.</param>
-internal readonly record struct ValueLimits(int MaxItemCount, int MaxTextLength);
+internal enum ConstructionKind
+{
+    /// <summary>
+    ///     A wall or a floor with layers.
+    /// </summary>
+    Basic,
+
+    /// <summary>
+    ///     A wall of panels and mullions.
+    /// </summary>
+    Curtain,
+
+    /// <summary>
+    ///     A wall that consists of other walls, one over the other.
+    /// </summary>
+    Stacked
+}

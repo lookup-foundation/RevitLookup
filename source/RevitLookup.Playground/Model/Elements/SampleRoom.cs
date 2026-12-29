@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Playground.Model.Geometry;
+using RevitLookup.Playground.Model.Units;
 using static RevitLookup.Playground.Model.SampleValues;
 
 namespace RevitLookup.Playground.Model.Elements;
@@ -36,11 +37,12 @@ internal sealed class SampleRoom(SampleDocument document, SampleCategory categor
     public SampleSolid Solid => Geometry!.Solid!;
 
     /// <inheritdoc />
-    public override ObjectPreview CreatePreview()
+    public override ObjectPreview CreatePreview(ProjectUnits units)
     {
         return new RoomBoundaryPreview
         {
-            Loops = [.. Solid.Section.Loops.Select(static loop => new BoundaryLoop { Segments = [.. loop.Select(static curve => new BoundarySegment { Points = [.. curve.Points.Select(CreatePoint)] })] })]
+            Loops = [.. Solid.Section.Loops.Select(static loop => new BoundaryLoop { Segments = [.. loop.Select(static curve => new BoundarySegment { Points = [.. curve.Points.Select(CreatePoint)] })] })],
+            Area = units.Convert(SampleQuantity.FromSquareMeters(Solid.Section.Area))
         };
 
         static BoundaryPoint CreatePoint(PlanPoint point) => new() { XMillimeters = Math.Round(point.X * 1000, 3), YMillimeters = Math.Round(point.Y * 1000, 3) };
@@ -61,6 +63,7 @@ internal sealed class SampleRoom(SampleDocument document, SampleCategory categor
             "GetDefaultLocation" => SampleGeometry.CreatePoint(Geometry!.Position!.Value),
             "SpatialElementType" => Enumeration("Room"),
             "UnboundedHeight" => SampleGeometry.ToFeet(Solid.Length),
+            "ClosedShell" => SampleGeometry.CreateGeometryElement(this, Solid, "GeometryElement"),
             "GetBoundarySegments" => new SampleCollection(1, () => [new SampleObject("System.Collections.Generic.IList`1[Autodesk.Revit.DB.BoundarySegment]", "Finish") { Description = $"{Solid.Section.Outline.Count} segments" }]) { Unit = "variants" },
             _ => base.GetValue(memberName)
         };

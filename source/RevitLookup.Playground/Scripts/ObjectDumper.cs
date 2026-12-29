@@ -14,6 +14,7 @@
 
 using System.Collections;
 using System.Globalization;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Scripts;
@@ -62,8 +63,8 @@ internal sealed class ObjectDumper(OpenObjects objects, ObjectReader reader, Obj
 
     private DumpedObject[] ReadMembers(SampleObject[] samples, IReadOnlyList<string> memberPaths)
     {
-        var limits = new ReadLimits(maxItemCount, int.MaxValue);
-        DumpedObject[] results = [..samples.Select(sample => new DumpedObject { Path = sample.Key, Members = [..memberPaths.Select(path => reader.Read(Open(sample), path, limits))], MemberCount = memberPaths.Count })];
+        var format = new ValueFormat(maxItemCount, int.MaxValue, UnitSystem.Project);
+        DumpedObject[] results = [..samples.Select(sample => new DumpedObject { Path = sample.Key, Members = [..memberPaths.Select(path => reader.Read(Open(sample), path, format))], MemberCount = memberPaths.Count })];
 
         for (var i = 0; i < memberPaths.Count && results.Length > 0; i++)
         {
@@ -79,13 +80,13 @@ internal sealed class ObjectDumper(OpenObjects objects, ObjectReader reader, Obj
     private DumpedObject ReadFirstMembers(SampleObject sample)
     {
         var target = Open(sample);
-        var limits = new ReadLimits(maxItemCount, maxTextLength);
+        var format = new ValueFormat(maxItemCount, maxTextLength, UnitSystem.Project);
         ObjectMember[] availableMembers = [..members.GetMembers(sample).Where(static member => member.Matches(DefaultFilter))];
 
         return new DumpedObject
         {
             Path = sample.Key,
-            Members = [..availableMembers.Take(maxItemCount).Select(member => reader.Read(target, member, limits))],
+            Members = [..availableMembers.Take(maxItemCount).Select(member => reader.Read(target, member, format))],
             MemberCount = availableMembers.Length
         };
     }

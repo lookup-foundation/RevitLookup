@@ -43,8 +43,8 @@ internal sealed class SampleFloor(SampleDocument document, SampleCategory catego
         return memberName switch
         {
             "FloorType" => ElementType is { } elementType ? elementType : NullObject,
-            "GetTopFaces" => Collection([SampleGeometry.CreateFace(Solid.EndFace)]),
-            "GetBottomFaces" => Collection([SampleGeometry.CreateFace(Solid.StartFace)]),
+            "GetTopFaces" => Collection([SampleGeometry.CreateFace(this, Solid.EndFace)]),
+            "GetBottomFaces" => Collection([SampleGeometry.CreateFace(this, Solid.StartFace)]),
             "GetSideFaces" => new SampleFailure("Autodesk.Revit.Exceptions.ArgumentException", "The host object is not a wall."),
             _ => base.GetValue(memberName)
         };

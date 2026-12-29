@@ -21,8 +21,6 @@ namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 /// </summary>
 internal sealed record BoundaryPicture : Picture
 {
-    private const double SquareMillimetersPerSquareMeter = 1_000_000;
-
     private BoundaryPicture()
     {
     }
@@ -38,12 +36,6 @@ internal sealed record BoundaryPicture : Picture
     public required IReadOnlyList<IReadOnlyList<BoundaryPoint>> Segments { get; init; }
 
     /// <summary>
-    ///     Gets the area inside the boundary.
-    /// </summary>
-    /// <remarks>The largest loop is the outline of the room, and the others are the holes in it.</remarks>
-    public required double SquareMeters { get; init; }
-
-    /// <summary>
     ///     Creates a <see cref="BoundaryPicture" /> from the data of a descriptor.
     /// </summary>
     /// <param name="preview">The data.</param>
@@ -57,20 +49,10 @@ internal sealed record BoundaryPicture : Picture
             return null;
         }
 
-        var areas = loops.Select(GetArea).ToArray();
-
         return new BoundaryPicture
         {
             Loops = loops,
-            Segments = preview.Loops.SelectMany(loop => loop.Segments).Select(segment => segment.Points).ToArray(),
-            SquareMeters = (2 * areas.Max() - areas.Sum()) / SquareMillimetersPerSquareMeter
+            Segments = preview.Loops.SelectMany(loop => loop.Segments).Select(segment => segment.Points).ToArray()
         };
-    }
-
-    private static double GetArea(IReadOnlyList<BoundaryPoint> points)
-    {
-        var nextPoints = points.Skip(1).Concat(points.Take(1));
-
-        return Math.Abs(points.Zip(nextPoints, (start, end) => start.XMillimeters * end.YMillimeters - end.XMillimeters * start.YMillimeters).Sum()) / 2;
     }
 }

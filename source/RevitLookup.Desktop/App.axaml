@@ -9,6 +9,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="/Appearance/Palette.axaml" />
+                <ResourceInclude Source="/Sections/SearchStrip.axaml" />
                 <ResourceInclude Source="/Sections/SectionLayout.axaml" />
             </ResourceDictionary.MergedDictionaries>
 

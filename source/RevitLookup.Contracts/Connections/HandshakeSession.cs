@@ -33,6 +33,13 @@ internal sealed class HandshakeSession(ISession session) : ISession
     }
 
     /// <inheritdoc />
+    public event EventHandler<OpenDocument>? UnitsChanged
+    {
+        add => session.UnitsChanged += value;
+        remove => session.UnitsChanged -= value;
+    }
+
+    /// <inheritdoc />
     public event EventHandler<WindowRequest>? WindowRequested
     {
         add => session.WindowRequested += value;

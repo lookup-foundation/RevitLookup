@@ -49,42 +49,6 @@ internal static class RevitValues
     }
 
     /// <summary>
-    ///     Converts the number of a parameter to the unit that the document shows.
-    /// </summary>
-    /// <param name="value">The number in the internal unit.</param>
-    /// <param name="definition">The definition of the parameter.</param>
-    /// <param name="document">The document with the units.</param>
-    /// <returns>The number with its unit, or <see langword="null" /> if the parameter has no unit.</returns>
-    public static QuantityValue? ConvertQuantity(double value, Definition definition, Document document)
-    {
-        if (GetMeasurableSpec(definition) is not { } specTypeId || double.IsNaN(value) || double.IsInfinity(value))
-        {
-            return null;
-        }
-
-        var units = document.GetUnits();
-        var formatOptions = units.GetFormatOptions(specTypeId);
-        var unitTypeId = formatOptions.GetUnitTypeId();
-
-        if (unitTypeId == UnitTypeId.General || unitTypeId == UnitTypeId.Fixed)
-        {
-            return null;
-        }
-
-        var convertedValue = UnitUtils.ConvertFromInternalUnits(value, unitTypeId);
-        var symbol = GetSymbol(formatOptions, unitTypeId);
-
-        return new QuantityValue
-        {
-            Value = convertedValue,
-            Unit = symbol ?? LabelUtils.GetLabelForUnit(unitTypeId),
-            InternalValue = value,
-            // A unit without a symbol has its own notation, for example feet and fractional inches
-            Text = symbol is null ? UnitFormatUtils.Format(units, specTypeId, value, forEditing: false) : $"{ValueText.FormatConvertedNumber(convertedValue)} {symbol}"
-        };
-    }
-
-    /// <summary>
     ///     Reads the value of a parameter in the units of its document.
     /// </summary>
     /// <param name="parameter">The parameter of an element.</param>
@@ -110,6 +74,24 @@ internal static class RevitValues
         };
     }
 
+    /// <summary>
+    ///     Returns the specification of a parameter.
+    /// </summary>
+    /// <param name="definition">The definition of the parameter.</param>
+    /// <returns>The specification, or <see langword="null" /> if the parameter has no unit.</returns>
+    public static ForgeTypeId? GetMeasurableSpec(Definition definition)
+    {
+#if REVIT2022_OR_GREATER
+        var specTypeId = definition.GetDataType();
+        var isMeasurable = UnitUtils.IsMeasurableSpec(specTypeId);
+#else
+        var specTypeId = definition.GetSpecTypeId();
+        var isMeasurable = UnitUtils.IsSpec(specTypeId);
+#endif
+
+        return isMeasurable ? specTypeId : null;
+    }
+
     private static ProjectValue ReadNumber(Parameter parameter)
     {
         var value = parameter.AsDouble();
@@ -129,19 +111,6 @@ internal static class RevitValues
         };
     }
 
-    private static ForgeTypeId? GetMeasurableSpec(Definition definition)
-    {
-#if REVIT2022_OR_GREATER
-        var specTypeId = definition.GetDataType();
-        var isMeasurable = UnitUtils.IsMeasurableSpec(specTypeId);
-#else
-        var specTypeId = definition.GetSpecTypeId();
-        var isMeasurable = UnitUtils.IsSpec(specTypeId);
-#endif
-
-        return isMeasurable ? specTypeId : null;
-    }
-
     private static ColorValue ConvertColor(Color color)
     {
         var hex = $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}";
@@ -154,21 +123,6 @@ internal static class RevitValues
         var path = ModelPathUtils.ConvertModelPathToUserVisiblePath(modelPath);
 
         return new FileValue { Path = path, Text = path };
-    }
-
-    /// <summary>
-    ///     Returns the symbol of a unit, also if the document hides it.
-    /// </summary>
-    private static string? GetSymbol(FormatOptions formatOptions, ForgeTypeId unitTypeId)
-    {
-        var symbolTypeId = formatOptions.GetSymbolTypeId();
-
-        if (symbolTypeId.Empty())
-        {
-            symbolTypeId = FormatOptions.GetValidSymbols(unitTypeId).FirstOrDefault(static validSymbolTypeId => !validSymbolTypeId.Empty());
-        }
-
-        return symbolTypeId is null ? null : LabelUtils.GetLabelForSymbol(symbolTypeId);
     }
 
     private static string GetLabel(ForgeTypeId typeId)

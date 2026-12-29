@@ -83,6 +83,34 @@ internal sealed class BottomPanelViewTests
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Splitter_LongestWayInEachDirection_PreservesMinimumOfEachIsland(bool hasKeyboard, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1200, height: 800);
+        window.BottomPanel.OpenTab = BottomPanelTab.Events;
+        ConnectedDesktop.Settle();
+        var splitter = window.Layout.FindVisible<GridSplitter>().Single(splitter => splitter.Name is "PART_BottomSplitter");
+
+        // Act
+        window.MoveSplitter(splitter, new Vector(0, -800), hasKeyboard);
+        var islandsAtTop = window.FindIslands();
+        window.MoveSplitter(splitter, new Vector(0, 800), hasKeyboard);
+        var islandsAtBottom = window.FindIslands();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(islandsAtTop.Concat(islandsAtBottom).Select(island => island.Height)).All(height => height >= 170);
+            await Assert.That(islandsAtTop[^1].Height).IsGreaterThan(islandsAtBottom[^1].Height);
+            await Assert.That(islandsAtTop[^1].Bottom).IsEqualTo(islandsAtBottom[^1].Bottom);
+        }
+    }
+
+    [Test]
     public async Task Resize_SmallestWindow_PreservesMinimumOfEachIsland(CancellationToken cancellationToken)
     {
         // Arrange

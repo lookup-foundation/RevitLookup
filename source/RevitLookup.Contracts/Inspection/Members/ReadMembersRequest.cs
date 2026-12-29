@@ -46,4 +46,12 @@ public sealed record ReadMembersRequest
     ///     Gets or initializes the time after which the response contains the remaining members without their values.
     /// </summary>
     public required int TimeLimitMilliseconds { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the units of the quantities.
+    /// </summary>
+    /// <value>
+    ///     Defaults to <see cref="UnitSystem.Project" />.
+    /// </value>
+    public UnitSystem Units { get; init; }
 }

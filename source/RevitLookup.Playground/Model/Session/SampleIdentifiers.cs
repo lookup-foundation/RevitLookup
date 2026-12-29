@@ -176,7 +176,8 @@ internal sealed class SampleIdentifiers
                     {
                         "Name" => label,
                         "BuiltInParameter" => Enumeration(name),
-                        "Visible" => true,
+                        "Visible" or "InternalVisible" => true,
+                        "Id" => InvalidElementId,
                         _ => null
                     }
                 },

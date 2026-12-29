@@ -7,6 +7,7 @@
 
     <ItemGroup>
         <PackageReference Include="Avalonia.Headless"/>
+        <PackageReference Include="LookupEngine"/>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
         <PackageReference Include="TUnit"/>

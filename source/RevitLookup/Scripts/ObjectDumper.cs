@@ -20,6 +20,7 @@ using RevitLookup.Contracts.Scripts;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Scripts;
 
@@ -62,13 +63,13 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, in
 
     private ObjectOutput Read(object? value, IReadOnlyList<string> memberPaths, ObjectBatch<TDocument> batch)
     {
-        var limits = new ValueLimits(maxItemCount, memberPaths.Count > 0 ? int.MaxValue : maxTextLength);
+        var format = new ValueFormat(maxItemCount, memberPaths.Count > 0 ? int.MaxValue : maxTextLength, UnitSystem.Project);
         var source = CreateSource(value ?? objects.NullItem);
-        var convertedValue = objects.Converter.Convert(objects.Composer.ReadValue(value, source.Document), member: null, step: string.Empty, source, limits, batch);
+        var convertedValue = objects.Converter.Convert(objects.Composer.ReadValue(value, source.Document), member: null, step: string.Empty, source, format, batch);
 
         if (memberPaths.Count == 0)
         {
-            return new ObjectOutput { Value = convertedValue, Objects = convertedValue is ObjectValue ? ReadMembers([source], memberPaths: null, limits, batch) : [] };
+            return new ObjectOutput { Value = convertedValue, Objects = convertedValue is ObjectValue ? ReadMembers([source], memberPaths: null, format, batch) : [] };
         }
 
         var sources = convertedValue switch
@@ -78,7 +79,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, in
             _ => throw new ArgumentException($"'{convertedValue.Text}' is a value without members.")
         };
 
-        return new ObjectOutput { Value = convertedValue, MemberPaths = memberPaths, Objects = ReadMembers(sources, memberPaths, limits, batch) };
+        return new ObjectOutput { Value = convertedValue, MemberPaths = memberPaths, Objects = ReadMembers(sources, memberPaths, format, batch) };
     }
 
     private InspectedSource<TDocument> CreateSource(object value)
@@ -94,14 +95,15 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, in
         return [..items.Take(maxItemCount).Select((item, index) => objects.CreateItem(item, source, index)).Where(item => objects.Model.IsValid(item.Value))];
     }
 
-    private DumpedObject[] ReadMembers(List<InspectedSource<TDocument>> sources, IReadOnlyList<string>? memberPaths, ValueLimits limits, ObjectBatch<TDocument> batch)
+    private DumpedObject[] ReadMembers(List<InspectedSource<TDocument>> sources, IReadOnlyList<string>? memberPaths, ValueFormat format, ObjectBatch<TDocument> batch)
     {
         var steps = _memberReader.Read(new ReadMembersRequest
         {
             ObjectIds = [..sources.Select(batch.Add)],
             MemberPaths = memberPaths,
-            MaxItemCount = limits.MaxItemCount,
-            MaxTextLength = limits.MaxTextLength,
+            MaxItemCount = format.MaxItemCount,
+            MaxTextLength = format.MaxTextLength,
+            Units = format.Units,
             TimeLimitMilliseconds = int.MaxValue
         }, batch);
 

@@ -219,11 +219,6 @@ internal sealed partial class RevitIniView : UserControl
         ViewModel.Delete(SelectedRows);
     }
 
-    private void OnTextToolTipOpening(object? sender, CancelRoutedEventArgs eventArgs)
-    {
-        eventArgs.Cancel = !((TextBlock)sender!).TextLayout.TextLines.Any(static line => line.HasCollapsed);
-    }
-
     private Task CopyAsync(Func<SettingState, string> select)
     {
         return _window!.Clipboard!.SetTextAsync(string.Join(Environment.NewLine, SelectedRows.Select(row => select(row.State))));

@@ -85,7 +85,7 @@ internal sealed class ChartsViewTests
         var window = await OpenChartsAsync(desktop, cancellationToken);
 
         // Assert
-        var cards = window.Comparison.Rows.OfType<ChartCard>().ToDictionary(card => card.Name);
+        var cards = window.Comparison.Rows.OfType<ChartCard>().DistinctBy(card => card.Name).ToDictionary(card => card.Name);
         using (Assert.Multiple())
         {
             await Assert.That(window.Comparison.Rows[0].Name).IsEqualTo("Contents");
@@ -93,7 +93,7 @@ internal sealed class ChartsViewTests
             await Assert.That(cards["Length"].Summary.Content).IsNotNull().And.Member(content => content.HasColumns, hasColumns => hasColumns.IsTrue()).And.Member(content => content.HasColumnNames, hasNames => hasNames.IsFalse());
             await Assert.That(cards["Orientation"].Summary.Content.Bars.Select(bar => bar.Name)).IsEquivalentTo(["N", "NE", "E", "SE", "S", "SW", "W", "NW"], CollectionOrdering.Matching);
             await Assert.That(cards["Flipped"].Summary.Content.HasColumns).IsFalse();
-            await Assert.That(cards.Keys).DoesNotContain("UniqueId").And.DoesNotContain("IsStackedWall");
+            await Assert.That(cards.Keys).DoesNotContain("UniqueId").And.DoesNotContain("Document");
         }
     }
 
@@ -113,7 +113,7 @@ internal sealed class ChartsViewTests
         // Assert
         var content = ((ChartCard)window.FindCard("Contents").DataContext!).Summary.Content;
         var sum = Enumerable.Range(0, step.Comparison.ObjectCount).Sum(index => area.Shares[area.GetShareIndex(index)].Number ?? 0);
-        await Assert.That(content.Bars.Sum(bar => bar.Value)).IsEqualTo(sum).Within(0.001);
+        await Assert.That(content.Maximum!.Value).IsEqualTo(sum).Within(0.001);
         await Assert.That(content.Format(1)).EndsWith(" m²");
     }
 
@@ -171,7 +171,7 @@ internal sealed class ChartsViewTests
         await window.WaitForSetAsync(panels.Length, cancellationToken);
 
         // Assert
-        await Assert.That(window.Comparison.Rows.OfType<ChartCard>().Select(card => card.Name)).Contains("ResizeStyle").And.Contains("AnimationMode");
+        await Assert.That(window.Comparison.Rows.OfType<ChartCard>().Select(card => card.Name)).Contains("ResizeStyle").And.Contains("UID");
     }
 
     private static async Task<MainWindow> OpenChartsAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

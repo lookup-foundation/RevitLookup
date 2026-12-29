@@ -31,6 +31,13 @@ internal sealed class TestSession(ISession session, string revitVersion) : ISess
     }
 
     /// <inheritdoc />
+    public event EventHandler<OpenDocument>? UnitsChanged
+    {
+        add => session.UnitsChanged += value;
+        remove => session.UnitsChanged -= value;
+    }
+
+    /// <inheritdoc />
     public event EventHandler<WindowRequest>? WindowRequested
     {
         add => session.WindowRequested += value;

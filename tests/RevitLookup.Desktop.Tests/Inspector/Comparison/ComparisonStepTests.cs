@@ -39,16 +39,16 @@ internal sealed class ComparisonStepTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var types = desktop.Walls.GroupBy(wall => wall.Name).Take(2).ToArray();
+        var types = desktop.Walls.GroupBy(wall => wall.Name).Where(type => type.Count() > 3).Take(2).ToArray();
 
         // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, [.. types[0].Take(30), .. types[1].Take(20)]);
-        await window.WaitForSetAsync(objectCount: 50, cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. types[0].Take(3), .. types[1].Take(2)]);
+        await window.WaitForSetAsync(objectCount: 5, cancellationToken);
 
         // Assert
         var texts = window.GetRowTexts("WallType");
-        await Assert.That(texts).Contains(text => text.StartsWith(types[0].Key, StringComparison.Ordinal) && text.EndsWith("(30)", StringComparison.Ordinal));
-        await Assert.That(texts).Contains(text => text.StartsWith(types[1].Key, StringComparison.Ordinal) && text.EndsWith("(20)", StringComparison.Ordinal));
+        await Assert.That(texts).Contains(text => text.StartsWith(types[0].Key, StringComparison.Ordinal) && text.EndsWith("(3)", StringComparison.Ordinal));
+        await Assert.That(texts).Contains(text => text.StartsWith(types[1].Key, StringComparison.Ordinal) && text.EndsWith("(2)", StringComparison.Ordinal));
     }
 
     [Test]
@@ -192,7 +192,8 @@ internal sealed class ComparisonStepTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(20)]);
+        var walls = desktop.Walls.GroupBy(wall => wall.Parameters.Count).MaxBy(group => group.Count())!.Take(20);
+        var window = await desktop.RequestWindowAsync(cancellationToken, [.. walls]);
         await window.WaitForSetAsync(objectCount: 20, cancellationToken);
         var requestCount = desktop.Requests!.Count("inspection/read");
         var orientation = GetMember(window, "Orientation");

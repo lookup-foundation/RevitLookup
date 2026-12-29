@@ -16,6 +16,7 @@ using System.Globalization;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Values;
 
@@ -26,6 +27,8 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// </summary>
 internal static class ShapeFacts
 {
+    private const string Separator = " × ";
+
     /// <summary>
     ///     Creates the sizes of an element, a room, or a sheet.
     /// </summary>
@@ -42,9 +45,9 @@ internal static class ShapeFacts
             (PreviewKind.Shape, null) => CreatePending("Bounding box"),
             (PreviewKind.RoomBoundary, null) => CreatePending("Area", "Segments"),
             (PreviewKind.Sheet, null) => CreatePending("Size", "Views"),
-            (_, { Preview: ShapePreview { ShapeKind: ShapeKind.BoundingBox, Points: [var min, var max] } }) => [CreateSize("Bounding box", decimalDigitCount, Subtract(max.XMillimeters, min.XMillimeters), Subtract(max.YMillimeters, min.YMillimeters), Subtract(max.ZMillimeters, min.ZMillimeters))],
-            (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [MemberFacts.CreateConversion("Area", boundary.SquareMeters, " m²", decimalDigitCount), CreateCount("Segments", boundary.Segments.Count)],
-            (_, { Preview: SheetPreview sheet }) => [CreateSize("Size", decimalDigitCount, sheet.WidthMillimeters, sheet.HeightMillimeters), CreateCount("Views", sheet.Viewports.Count)],
+            (_, { Preview: ShapePreview { Size: { Count: > 0 } size } }) => [CreateSize("Bounding box", size, decimalDigitCount)],
+            (_, { Preview: RoomBoundaryPreview preview }) when BoundaryPicture.Create(preview) is { } boundary => [MemberFacts.CreateQuantity("Area", preview.Area, decimalDigitCount), CreateCount("Segments", boundary.Segments.Count)],
+            (_, { Preview: SheetPreview sheet }) => [CreateSize("Size", [sheet.Width, sheet.Height], decimalDigitCount), CreateCount("Views", sheet.Viewports.Count)],
             _ => []
         };
     }
@@ -59,22 +62,18 @@ internal static class ShapeFacts
         return new Fact { Name = name, Text = count.ToString("N0", CultureInfo.InvariantCulture) };
     }
 
-    private static Fact CreateSize(string name, int? decimalDigitCount, params double[] sizes)
+    private static Fact CreateSize(string name, IReadOnlyList<QuantityValue> sizes, int? decimalDigitCount)
     {
         return MemberFacts.CreateRounded(name, FormatSize(sizes, digitCount: null), FormatSize(sizes, decimalDigitCount));
     }
 
-    private static string FormatSize(IEnumerable<double> sizes, int? digitCount)
+    private static string FormatSize(IReadOnlyList<QuantityValue> sizes, int? digitCount)
     {
-        return $"{string.Join(" × ", sizes.Select(size => NumberText.Format(size, digitCount)))} mm";
-    }
+        var texts = sizes.Select(size => NumberText.Round(size, size.Text, digitCount)).ToArray();
 
-    private static double Subtract(double max, double min)
-    {
-        // A coordinate has up to 15 digits of precision, and the difference is as precise as the longer coordinate
-        // https://learn.microsoft.com/dotnet/fundamentals/runtime-libraries/system-double
-        var digitCount = 14 - (int)Math.Log10(Math.Max(Math.Max(Math.Abs(max), Math.Abs(min)), 1));
-
-        return Math.Round(max - min, Math.Max(digitCount, 0));
+        // The unit of the numbers follows only the last one: 6000 × 200 mm
+        return sizes[0].FindUnit(texts[0]) is { } unit && texts.All(text => text.EndsWith(unit, StringComparison.Ordinal))
+            ? $"{string.Join(Separator, texts.Select(text => text[..^unit.Length]))}{unit}"
+            : string.Join(Separator, texts);
     }
 }

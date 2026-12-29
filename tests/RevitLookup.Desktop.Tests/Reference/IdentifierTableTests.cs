@@ -282,6 +282,7 @@ internal sealed class IdentifierTableTests
     }
 
     [Test]
+    [Arguments(800, false)]
     [Arguments(900, false)]
     [Arguments(1200, true)]
     public async Task Table_Width_FitsHeadersAndNumbers(int width, bool isDetailsVisible, CancellationToken cancellationToken)
@@ -305,6 +306,27 @@ internal sealed class IdentifierTableTests
             await Assert.That(window.Layout.IsDetailsVisible).IsEqualTo(isDetailsVisible);
             await Assert.That(headers.Concat(values).Where(static text => text.TextLayout.TextLines.Any(static line => line.HasCollapsed)).Select(static text => text.Text)).IsEmpty();
             await Assert.That(window.FindVisible<ScrollBar>().Where(static scrollBar => scrollBar.Orientation is Orientation.Horizontal)).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Table_NarrowWindow_HasTipsForTrimmedTexts(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.OpenReferenceAsync(cancellationToken);
+
+        // Act
+        window.Resize(width: 800, height: 560);
+
+        // Assert
+        var trimmedTexts = window.FindVisible<DataGridRow>().SelectMany(static row => row.FindVisible<TextBlock>()).Where(static text => text.TextLayout.TextLines.Any(static line => line.HasCollapsed)).ToArray();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(trimmedTexts).IsNotEmpty();
+            await Assert.That(trimmedTexts.Where(static text => ToolTip.GetTip(text) as string != text.Text).Select(static text => text.Text)).IsEmpty();
         }
     }
 

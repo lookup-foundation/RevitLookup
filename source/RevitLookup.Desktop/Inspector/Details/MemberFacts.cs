@@ -33,8 +33,7 @@ namespace RevitLookup.Desktop.Inspector.Details;
 /// </summary>
 internal static class MemberFacts
 {
-    private const double MillimetersPerFoot = 304.8;
-    private const double MetersPerFoot = MillimetersPerFoot / 1000;
+    private static readonly string[] ConversionNames = ["Length", "Area", "Volume", "Angle"];
 
     /// <summary>
     ///     Creates the facts about a member.
@@ -87,26 +86,25 @@ internal static class MemberFacts
     }
 
     /// <summary>
-    ///     Converts a number from the internal units of Revit.
+    ///     Creates the facts about the possible meanings of a number.
     /// </summary>
-    /// <param name="member">The member.</param>
+    /// <param name="subject">The member.</param>
+    /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
     /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The number as a length, an area, a volume, and an angle, or an empty list for another value.</returns>
-    /// <remarks>The Revit API returns a length and an angle as the same <see cref="double" />, and only a person knows which of them it is.</remarks>
-    public static IEnumerable<Fact> CreateConversions(InspectedMember member, int? decimalDigitCount)
+    /// <remarks>
+    ///     The Revit API returns a length and an angle as the same <see cref="double" />, and only a person knows which of them it is.
+    ///     While Revit converts the number, the facts have no text.
+    /// </remarks>
+    public static IEnumerable<Fact> CreateConversions(MemberSubject subject, DetailsSupplement? supplement, int? decimalDigitCount)
     {
-        if (member is not { ReturnType: "System.Double", Value: NumberValue { Value: not 0 and var number } } || !double.IsFinite(number))
+        return (subject.ConvertibleNumber, supplement) switch
         {
-            return [];
-        }
-
-        return
-        [
-            CreateConversion("Length", number * MillimetersPerFoot, " mm", decimalDigitCount),
-            CreateConversion("Area", number * Math.Pow(MetersPerFoot, 2), " m²", decimalDigitCount),
-            CreateConversion("Volume", number * Math.Pow(MetersPerFoot, 3), " m³", decimalDigitCount),
-            CreateConversion("Angle", number * 180 / Math.PI, "°", decimalDigitCount)
-        ];
+            (null, _) => [],
+            (_, null) => ConversionNames.Select(static name => new Fact { Name = name, Text = null }),
+            (_, { Conversions: { } conversions }) => ConversionNames.Zip([conversions.Length, conversions.Area, conversions.Volume, conversions.Angle], (name, quantity) => CreateQuantity(name, quantity, decimalDigitCount)),
+            _ => []
+        };
     }
 
     /// <summary>
@@ -136,16 +134,15 @@ internal static class MemberFacts
     }
 
     /// <summary>
-    ///     Creates a fact with a number that the window calculates.
+    ///     Creates a fact with a quantity.
     /// </summary>
     /// <param name="name">The name.</param>
-    /// <param name="number">The number.</param>
-    /// <param name="unit">The text after the number.</param>
+    /// <param name="quantity">The quantity.</param>
     /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The fact.</returns>
-    public static Fact CreateConversion(string name, double number, string unit, int? decimalDigitCount)
+    public static Fact CreateQuantity(string name, QuantityValue quantity, int? decimalDigitCount)
     {
-        return CreateRounded(name, $"{NumberText.Format(number, digitCount: null)}{unit}", $"{NumberText.Format(number, decimalDigitCount)}{unit}");
+        return CreateRounded(name, quantity.Text, NumberText.Round(quantity, quantity.Text, decimalDigitCount));
     }
 
     /// <summary>
@@ -192,7 +189,7 @@ internal static class MemberFacts
         {
             VoidValue => [],
             NumberValue or VectorValue => [CreateRounded("Value", value.Text, NumberText.Round(value, value.Text, decimalDigitCount))],
-            QuantityValue quantity => [CreateRounded("Value", quantity.Text, NumberText.Round(quantity, quantity.Text, decimalDigitCount)), CreateInternalValue(quantity, decimalDigitCount)],
+            QuantityValue quantity => [CreateQuantity("Value", quantity, decimalDigitCount), CreateInternalValue(quantity, decimalDigitCount)],
             ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(parsedColor),
             FileValue file => CreatePath(new PathValue(file.Path)),
             ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],

@@ -15,6 +15,7 @@
 using PolyType;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 using StreamJsonRpc;
 
 namespace RevitLookup.Contracts.Inspection;
@@ -117,6 +118,18 @@ public partial interface IInspection
     /// </returns>
     [JsonRpcMethod("inspection/getPreview")]
     Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Converts a number without a unit to the quantities that it can mean.
+    /// </summary>
+    /// <param name="request">The number and the units of the quantities.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous conversion.
+    ///     The task result contains a length, an area, a volume, and an angle.
+    /// </returns>
+    [JsonRpcMethod("inspection/convert")]
+    Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Releases objects that the client doesn't show.

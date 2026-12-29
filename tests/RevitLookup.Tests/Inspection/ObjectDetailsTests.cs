@@ -18,6 +18,7 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Tests.Inspection.Model;
 using CompoundStructureLayer = RevitLookup.Contracts.Inspection.Previews.CompoundStructureLayer;
 
@@ -107,8 +108,10 @@ internal sealed class ObjectDetailsTests : IDisposable
         var preview = await _client.SendAsync(inspection => inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = wallType.ObjectId }, cancellationToken));
 
         // Assert
-        await Assert.That(preview).IsTypeOf<CompoundStructurePreview>();
-        await Assert.That(((CompoundStructurePreview)preview).Layers).IsEquivalentTo([new CompoundStructureLayer { Function = "Brick", WidthMillimeters = 152.4 }]);
+        var width = new QuantityValue { Value = 152.4, Unit = "mm", InternalValue = 0.5, Text = "152.4 mm" };
+        var structure = await Assert.That(preview).IsTypeOf<CompoundStructurePreview>();
+        await Assert.That(structure!.Layers).IsEquivalentTo([new CompoundStructureLayer { Function = "Brick", WidthMillimeters = 152.4, Width = width }]);
+        await Assert.That(structure.Width).IsEqualTo(width);
     }
 
     [Test]

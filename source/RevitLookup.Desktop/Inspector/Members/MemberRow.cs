@@ -109,6 +109,11 @@ internal sealed partial class MemberRow : DeclaredRow
     public bool HasCutText => Declaration.State is MemberState.Pending && Member.Value is TextValue { IsCut: true };
 
     /// <summary>
+    ///     Gets a value indicating whether the row shows the previous quantity until the next reading.
+    /// </summary>
+    public bool HasOutdatedQuantity => IsUnread && Member.Value is QuantityValue;
+
+    /// <summary>
     ///     Reads the complete text of the value.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the waiting.</param>
@@ -200,6 +205,20 @@ internal sealed partial class MemberRow : DeclaredRow
         Member = Declaration with { State = MemberState.Pending };
 
         return removedId;
+    }
+
+    /// <summary>
+    ///     Marks a quantity as unread after a change of the units.
+    /// </summary>
+    /// <remarks>The previous quantity remains visible until the next reading. <see cref="PreviousText" /> compares only texts in the same units.</remarks>
+    public void MarkQuantityUnread()
+    {
+        if (Declaration.State is MemberState.Pending && Member.Value is QuantityValue)
+        {
+            IsUnread = true;
+            PreviousText = null;
+            _lastText = null;
+        }
     }
 
     /// <summary>

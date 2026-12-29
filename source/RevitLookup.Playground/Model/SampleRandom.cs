@@ -23,6 +23,9 @@ internal static class SampleRandom
 {
     private const int ModulesInMeter = 10;
 
+    [ThreadStatic]
+    private static Faker? _faker;
+
     /// <summary>
     ///     Creates a generator.
     /// </summary>
@@ -49,6 +52,24 @@ internal static class SampleRandom
         public double Length(double minimum, double maximum)
         {
             return (double)random.Int((int)Math.Round(minimum * ModulesInMeter), (int)Math.Round(maximum * ModulesInMeter)) / ModulesInMeter;
+        }
+
+        /// <summary>
+        ///     Gets the faker that <c>OrNull</c> and <c>OrDefault</c> of Bogus require.
+        /// </summary>
+        /// <remarks>
+        ///     Each thread has one faker, and each read replaces its generator with this one.
+        ///     The caller passes the faker directly to a method: the next read on the same thread replaces the generator again.
+        /// </remarks>
+        public Faker Faker
+        {
+            get
+            {
+                var faker = _faker ??= new Faker();
+                faker.Random = random;
+
+                return faker;
+            }
         }
     }
 }

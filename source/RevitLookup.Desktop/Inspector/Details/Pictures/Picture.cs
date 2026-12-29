@@ -69,7 +69,7 @@ internal closed record Picture
     {
         return preview switch
         {
-            CompoundStructurePreview { Layers.Count: > 0 } structure => LayersPicture.Create(structure.Layers, decimalDigitCount),
+            CompoundStructurePreview { Layers.Count: > 0 } structure => LayersPicture.Create(structure, decimalDigitCount),
             RoomBoundaryPreview boundary => BoundaryPicture.Create(boundary),
             ShapePreview shape => ShapePicture.Create(shape, inspectedObject),
             SheetPreview { WidthMillimeters: > 0, HeightMillimeters: > 0 } sheet => new SheetPicture(sheet),
@@ -164,17 +164,17 @@ internal sealed record LayersPicture : Picture
     public required string Thickness { get; init; }
 
     /// <summary>
-    ///     Creates a <see cref="LayersPicture" /> from the layers of the contract.
+    ///     Creates a <see cref="LayersPicture" /> from the data of a descriptor.
     /// </summary>
-    /// <param name="layers">The layers from the exterior side to the interior side.</param>
+    /// <param name="structure">The layers and their thickness.</param>
     /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The <see cref="LayersPicture" />.</returns>
-    public static LayersPicture Create(IReadOnlyList<CompoundStructureLayer> layers, int? decimalDigitCount)
+    public static LayersPicture Create(CompoundStructurePreview structure, int? decimalDigitCount)
     {
         return new LayersPicture
         {
-            Layers = layers.Select(layer => LayerItem.Create(layer, decimalDigitCount)).ToArray(),
-            Thickness = $"{NumberText.Format(layers.Sum(static layer => layer.WidthMillimeters), decimalDigitCount)} mm"
+            Layers = structure.Layers.Select(layer => LayerItem.Create(layer, decimalDigitCount)).ToArray(),
+            Thickness = NumberText.Round(structure.Width, structure.Width.Text, decimalDigitCount)
         };
     }
 }

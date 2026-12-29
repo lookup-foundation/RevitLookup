@@ -42,8 +42,8 @@ internal sealed class ExplorerViewTests
     public async Task Search_NameOfWallType_ShowsOnlyObjectsWithName(CancellationToken cancellationToken)
     {
         // Arrange
-        const string name = "Exterior - Brick on CMU";
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var name = desktop.Walls[0].Name;
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var document = desktop.Addin.Revit.Session.Document!;
         var expectedCount = document.Elements.Concat(document.ElementTypes).Count(element => element.Name == name);
@@ -53,7 +53,7 @@ internal sealed class ExplorerViewTests
 
         // Assert
         await Assert.That(window.Explorer.Tree.Root.Children).Count().IsEqualTo(expectedCount);
-        await Assert.That(window.FindRows()).All(row => row.Name == name);
+        await Assert.That(window.FindRows().Where(static row => row.Object is not null)).All(row => row.Name == name);
     }
 
     [Test]

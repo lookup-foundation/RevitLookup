@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.ComponentModel;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -59,6 +60,20 @@ internal sealed class ModulesViewTests
             ("12.0.0.0", "Batch Print")
         ]);
         await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
+    }
+
+    [Test]
+    public async Task Search_ScreenReader_ReadsName(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+
+        // Assert
+        var searchBox = window.FindVisible<TextBox>().Single(static box => box.Name is "SearchBox");
+        await Assert.That(ControlAutomationPeer.CreatePeerForElement(searchBox).GetName()).IsEqualTo("Search modules");
     }
 
     [Test]

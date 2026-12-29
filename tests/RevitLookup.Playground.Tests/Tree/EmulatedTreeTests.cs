@@ -167,7 +167,6 @@ internal sealed class EmulatedTreeTests
     }
 
     [Test]
-    [Arguments("partition", 203)]
     [Arguments("675211", 1)]
     [Arguments("675211, 875211; 350211", 3)]
     [Arguments("875211.WallType", 1)]
@@ -188,6 +187,22 @@ internal sealed class EmulatedTreeTests
         // Assert
         await Assert.That(result.TotalCount).IsEqualTo(expectedCount);
         await Assert.That(result.Rows.Count).IsEqualTo(Math.Min(expectedCount, 2));
+    }
+
+    [Test]
+    public async Task Find_PartOfName_ReturnsElementsAndBranchOfTypes(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string text = "partition";
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wallCount = connection.Addin.Revit.Session.Document!.Walls.Count(static wall => wall.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+
+        // Act
+        var result = await connection.Client.Tree.FindAsync(new FindRowsRequest { Text = text, Skip = 0, Take = 2 }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.TotalCount).IsEqualTo(wallCount + 1);
+        await Assert.That(result.Rows).Count().IsEqualTo(2);
     }
 
     [Test]
@@ -336,16 +351,23 @@ internal sealed class EmulatedTreeTests
     }
 
     [Test]
-    [Arguments(TreeGrouping.Category, "Walls", "Interior - Partition")]
-    [Arguments(TreeGrouping.Level, "Basement", "Walls", "Interior - Partition")]
-    [Arguments(TreeGrouping.Class, "WallType", "Interior - Partition")]
-    public async Task GetBranches_ElementType_ReturnsFirstGroupWithItsElements(TreeGrouping grouping, params string[] expectedNames)
+    [Arguments(TreeGrouping.Category)]
+    [Arguments(TreeGrouping.Level)]
+    [Arguments(TreeGrouping.Class)]
+    public async Task GetBranches_ElementType_ReturnsFirstGroupWithItsElements(TreeGrouping grouping, CancellationToken cancellationToken)
     {
         // Arrange
-        var cancellationToken = TestContext.Current!.Execution.CancellationToken;
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var typeId = connection.Addin.Revit.Session.Document!.GetElementTypes("Walls").Single(static elementType => elementType.Name == "Interior - Partition").Id;
-        var wallType = await connection.OpenAsync($"{typeId}", cancellationToken);
+        var document = connection.Addin.Revit.Session.Document!;
+        var elementType = document.GetElementTypes("Walls")[0];
+        var lowestLevel = document.Walls.Where(wall => wall.Name == elementType.Name).MinBy(static wall => wall.Level!.ElevationMeters)!.Level!;
+        var wallType = await connection.OpenAsync($"{elementType.Id}", cancellationToken);
+        string[] expectedNames = grouping switch
+        {
+            TreeGrouping.Level => [lowestLevel.Name, "Walls", elementType.Name],
+            TreeGrouping.Class => ["WallType", elementType.Name],
+            _ => ["Walls", elementType.Name]
+        };
 
         // Act
         var rows = await ReadBranchAsync(connection, wallType.ObjectId, grouping, cancellationToken);
@@ -385,8 +407,8 @@ internal sealed class EmulatedTreeTests
 
     [Test]
     [Arguments("Views", "Floor Plan: Level 1")]
-    [Arguments("Schedules", "Schedule: Room Finish Schedule 1")]
-    [Arguments("Sheets", "Sheet: A100 - Plan")]
+    [Arguments("Schedules", "Schedule: Room Finish Schedule")]
+    [Arguments("Sheets", "Sheet: A100 - Level 1 Plan")]
     public async Task GetBranches_View_HasOneNameInEachResponse(string category, string expectedName, CancellationToken cancellationToken)
     {
         // Arrange

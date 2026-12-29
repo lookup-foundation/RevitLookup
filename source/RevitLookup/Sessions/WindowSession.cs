@@ -34,6 +34,13 @@ internal sealed class WindowSession<TDocument>(ISession session, OpenObjects<TDo
     }
 
     /// <inheritdoc />
+    public event EventHandler<OpenDocument>? UnitsChanged
+    {
+        add => session.UnitsChanged += value;
+        remove => session.UnitsChanged -= value;
+    }
+
+    /// <inheritdoc />
     /// <remarks>The identifiers in the request belong to the objects of this connection.</remarks>
     public event EventHandler<WindowRequest>? WindowRequested;
 

@@ -29,6 +29,9 @@ internal sealed class FakeSession : ISession
     }
 
     /// <inheritdoc />
+    public event EventHandler<OpenDocument>? UnitsChanged;
+
+    /// <inheritdoc />
     public event EventHandler<WindowRequest>? WindowRequested
     {
         add { }
@@ -39,5 +42,14 @@ internal sealed class FakeSession : ISession
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
         throw new NotSupportedException();
+    }
+
+    /// <summary>
+    ///     Reports a change of the units.
+    /// </summary>
+    /// <param name="document">The document that has the units.</param>
+    public void ChangeUnits(OpenDocument document)
+    {
+        UnitsChanged?.Invoke(this, document);
     }
 }

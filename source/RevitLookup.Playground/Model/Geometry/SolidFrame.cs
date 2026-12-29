@@ -38,14 +38,16 @@ internal sealed record SolidFrame(SpacePoint Origin, SpacePoint XAxis, SpacePoin
     }
 
     /// <summary>
-    ///     Creates the place of a vertical section, from which a solid extends along or across the building.
+    ///     Creates the place of a vertical section, from which a solid extends horizontally.
     /// </summary>
     /// <param name="origin">The origin of the section.</param>
-    /// <param name="isAlongBuilding"><see langword="true" /> for a solid along the X axis; <see langword="false" /> for a solid along the Y axis.</param>
+    /// <param name="angle">The angle between the X axis and the direction of the solid in radians.</param>
     /// <returns>The place.</returns>
-    public static SolidFrame CreateVertical(SpacePoint origin, bool isAlongBuilding)
+    public static SolidFrame CreateVertical(SpacePoint origin, double angle)
     {
-        return new SolidFrame(origin, isAlongBuilding ? new SpacePoint(0, 1, 0) : new SpacePoint(-1, 0, 0), new SpacePoint(0, 0, 1));
+        var side = new PlanMotion(angle + PlanMotion.QuarterTurn, 0, 0).Direction;
+
+        return new SolidFrame(origin, new SpacePoint(side.X, side.Y, 0), new SpacePoint(0, 0, 1));
     }
 
     /// <summary>

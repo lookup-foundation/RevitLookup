@@ -68,6 +68,11 @@ internal sealed partial class RowListView : UserControl
     /// <remarks>The view of an <see cref="InvalidOperationException" /> has a width of 177 pixels.</remarks>
     private const double MinValueWidth = 184;
 
+    /// <summary>
+    ///     The width of the names and the values with icons in a list with a width of 400.
+    /// </summary>
+    private const double SufficientTextWidth = 296;
+
     // The list, its items, and the template of a row have these paddings
     private const double RowStart = 36;
     private const double RowEnd = 28;
@@ -265,10 +270,14 @@ internal sealed partial class RowListView : UserControl
     private void UpdateNameWidth()
     {
         var nameStart = RowStart + (HasIcons ? IconWidth : 0);
-        var maxWidth = Math.Max(Bounds.Width - nameStart - GapWidth - MinValueWidth - RowEnd, MinNameWidth);
+        var textWidth = Bounds.Width - nameStart - GapWidth - RowEnd;
+
+        // A narrower list gives the names and the values the same share as the list with a sufficient width
+        var sharedWidth = Math.Min(Math.Floor(textWidth * MinNameWidth / SufficientTextWidth), MinNameWidth);
+        var maxWidth = Math.Max(textWidth - MinValueWidth, sharedWidth);
         var width = _chosenNameWidth ?? Math.Clamp(_longestNameWidth, MinNameWidth, MaxNameWidth);
 
-        NameWidth = Math.Clamp(width, MinNameWidth / 2, maxWidth);
+        NameWidth = Math.Clamp(width, MinNameWidth / 2, Math.Max(maxWidth, MinNameWidth / 2));
         NameSplitter.Margin = new Thickness(nameStart + NameWidth + (GapWidth - NameSplitter.Width) / 2, 0, 0, 0);
     }
 

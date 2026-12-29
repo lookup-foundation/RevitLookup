@@ -85,6 +85,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private string _searchText = string.Empty;
 
     /// <summary>
+    ///     The units of the values in the open steps.
+    /// </summary>
+    private UnitSystem _unitSystem;
+
+    /// <summary>
     ///     Initializes a new instance of the <see cref="InspectorViewModel" /> class.
     /// </summary>
     /// <param name="objectReader">The requests to Revit.</param>
@@ -92,7 +97,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="session">The session with the changes of the model.</param>
     /// <param name="pinnedMembers">The members that are first in the list of each object.</param>
     /// <param name="comparisonSettings">The settings with the layout of the next window.</param>
-    /// <param name="generalSettings">The settings with the number of digits.</param>
+    /// <param name="generalSettings">The settings with the units and the number of digits.</param>
     /// <param name="memberTimes">The expected times of the members.</param>
     /// <param name="details">The description of the selected member or the open object.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
@@ -109,8 +114,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _logger = logger;
         Details = details;
         Comparison = new ComparisonOptions(comparisonSettings);
+        _unitSystem = generalSettings.Current.UnitSystem;
 
         session.ModelChanged += OnSessionModelChanged;
+        session.UnitsChanged += OnSessionUnitsChanged;
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
         Options.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
@@ -513,6 +520,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _session.ModelChanged -= OnSessionModelChanged;
+        _session.UnitsChanged -= OnSessionUnitsChanged;
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
         Options.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
@@ -722,7 +730,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             Navigated?.Invoke(this, EventArgs.Empty);
         }
 
-        if (CurrentStep is { HasContent: true } step && path is [.., { HasContent: false } nextStep])
+        if (CurrentStep is { HasContent: true } step && path is [.., var nextStep] && nextStep != step && (!nextStep.HasContent || nextStep is MembersStep { HasOutdatedQuantities: true }))
         {
             step.Stop(StepState.Replaced);
             _ = ReplaceAsync(step, nextStep, pause, start ?? new ReplacementStart(_timeProvider.GetTimestamp(), step.SearchText));
@@ -869,6 +877,27 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         }
     }
 
+    private void OnSessionUnitsChanged(object? sender, EventArgs eventArgs)
+    {
+        _synchronizationContext.Post(_ =>
+        {
+            if (_unitSystem is UnitSystem.Project)
+            {
+                ReadQuantities();
+            }
+        }, null);
+    }
+
+    private void ReadQuantities()
+    {
+        foreach (var step in Path.Union(RequestedPath).OfType<MembersStep>())
+        {
+            step.ReadQuantities();
+        }
+
+        Details.UpdateUnits();
+    }
+
     private void OnObjectReaderIsWaitingChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(IsWaiting));
@@ -895,6 +924,12 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         (CurrentStep as MembersStep)?.UpdateNumbers();
         (CurrentStep as ComparisonStep)?.UpdateNumbers();
+
+        if (_generalSettings.Current.UnitSystem != _unitSystem)
+        {
+            _unitSystem = _generalSettings.Current.UnitSystem;
+            ReadQuantities();
+        }
     }
 
     private void OnComparisonPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

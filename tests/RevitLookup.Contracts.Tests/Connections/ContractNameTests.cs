@@ -31,9 +31,9 @@ namespace RevitLookup.Contracts.Tests.Connections;
 internal sealed class ContractNameTests
 {
     [Test]
-    [Arguments(typeof(ISession), "initialize", "session/stateChanged", "session/windowRequested")]
+    [Arguments(typeof(ISession), "initialize", "session/stateChanged", "session/unitsChanged", "session/windowRequested")]
     [Arguments(typeof(ITree), "tree/getRoots", "tree/getChildren", "tree/getObjects", "tree/getBranches", "tree/find")]
-    [Arguments(typeof(IInspection), "inspection/open", "inspection/describe", "inspection/getItems", "inspection/getMembers", "inspection/read", "inspection/evaluate", "inspection/getPreview", "inspection/release")]
+    [Arguments(typeof(IInspection), "inspection/open", "inspection/describe", "inspection/getItems", "inspection/getMembers", "inspection/read", "inspection/evaluate", "inspection/getPreview", "inspection/convert", "inspection/release")]
     [Arguments(typeof(ISearch), "search/find")]
     [Arguments(typeof(IEditing), "editing/write", "editing/delete")]
     [Arguments(typeof(ISelection), "selection/select", "selection/show", "selection/pick", "selection/changed")]
