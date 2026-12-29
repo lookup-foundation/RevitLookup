@@ -38,7 +38,7 @@ internal sealed class CommandLineTests
               mcp         Start the MCP server for an AI client
 
             FLAGS
-              -s, --session <id>       Use this Revit session, such as 2027
+              -s, --session <id>       Use this Revit session, for example 2027
               -d, --document <title>   Use this open document instead of the active one
 
             VERSION OF REVIT

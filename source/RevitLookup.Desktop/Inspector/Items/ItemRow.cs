@@ -75,14 +75,14 @@ internal sealed partial class ItemRow : InspectorRow
     public partial ItemContent? Content { get; private set; }
 
     /// <summary>
-    ///     Gets a value indicating whether the last reading found that the model doesn't contain the object.
+    ///     Gets the reason why the last reading returned no object, or <see langword="null" />.
     /// </summary>
-    public bool IsDeleted => !IsUnread && Content is { IsDeleted: true };
+    public InspectorFailure? Failure => IsUnread ? null : Content?.Failure;
 
     /// <summary>
     ///     Gets a value indicating whether the object opens.
     /// </summary>
-    public bool CanOpen => Content is { IsDeleted: false };
+    public bool CanOpen => Content is { Failure: null };
 
     /// <summary>
     ///     Shows the object after a reading.
@@ -95,12 +95,13 @@ internal sealed partial class ItemRow : InspectorRow
     }
 
     /// <summary>
-    ///     Shows that the model doesn't contain the object.
+    ///     Shows why Revit returned no object.
     /// </summary>
-    public void ShowDeleted()
+    /// <param name="failure">The reason.</param>
+    public void Show(InspectorFailure failure)
     {
         Item = null;
-        Show(new ItemContent { Name = Name, IsDeleted = true });
+        Show(new ItemContent { Name = Name, Failure = failure });
     }
 
     /// <summary>

@@ -123,7 +123,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Gets the reason why the window can't show the content, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    [NotifyPropertyChangedFor(nameof(IsEmpty), nameof(CountText))]
     public partial InspectorFailure? Failure { get; private set; }
 
     /// <summary>
@@ -141,7 +141,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     Gets a value indicating whether the content is known and no row corresponds to the filter.
     /// </summary>
-    public bool IsEmpty => IsLoaded && Failure is null && Rows.Count == 0;
+    public bool IsEmpty => HasList && Rows.Count == 0;
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="ShowAll" /> can add rows to an empty list.
@@ -185,7 +185,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     public abstract string EmptyText { get; }
 
     /// <summary>
-    ///     Gets the number of the rows without a filter, or an empty text if the list of the kinds shows it.
+    ///     Gets the number of the rows without a filter, or an empty text if the list of the kinds shows it or the number is unknown.
     /// </summary>
     public abstract string CountText { get; }
 
@@ -208,6 +208,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Gets a value indicating whether Revit returned the content.
     /// </summary>
     protected bool IsLoaded { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the step shows its rows, because Revit returned them and no <see cref="Failure" /> replaces them.
+    /// </summary>
+    protected bool HasList => IsLoaded && Failure is null;
 
     /// <summary>
     ///     Gets a value indicating whether the step waits for the content.

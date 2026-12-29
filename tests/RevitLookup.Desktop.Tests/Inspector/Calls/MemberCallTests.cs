@@ -130,7 +130,7 @@ internal sealed class MemberCallTests
         window.Press(PhysicalKey.Enter);
         await window.WaitAsync(() => !member.IsPending, cancellationToken);
         ConnectedDesktop.Settle();
-        var texts = window.FindListRow(member.Name).FindVisible<TextBlock>().Select(static text => text.Text).ToArray();
+        var texts = window.FindListRow(member.Name).FindVisible<TextBlock>().Select(static text => text.VisibleText).ToArray();
         await window.WaitForDetailsAsync(cancellationToken);
         window.Click(window.Details.FindVisible<CheckBox>().Single());
         window.Click(FindButton(window));

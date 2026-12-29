@@ -180,9 +180,9 @@ internal sealed partial class ComparisonStep : InspectorStep
     public partial bool CanReadAll { get; private set; }
 
     /// <summary>
-    ///     Gets the number of the objects that the model doesn't contain.
+    ///     Gets the number of the objects that Revit can't return.
     /// </summary>
-    public int DeletedCount => _rows.Count(static row => row.IsDeleted);
+    public int UnreadableCount => _rows.Count(static row => row.Failure is not null);
 
     /// <summary>
     ///     Gets the number of digits after the point that the settings select, or <see langword="null" /> for all digits.
@@ -225,16 +225,8 @@ internal sealed partial class ComparisonStep : InspectorStep
     {
         UpdatePins();
 
-        var members = _members.Where(member => _options.Contains(member) && IsInLayout(member)).ToArray();
-
-        // The window shows the numbers of the previous object until Revit returns the first values
-        if (IsVisible && IsLoaded)
-        {
-            foreach (var kind in _options.Kinds)
-            {
-                kind.Count = members.Count(kind.Contains);
-            }
-        }
+        var members = GetListedMembers();
+        UpdateCounts(members);
 
         var groups = new MemberArrangement(_options, _options.SelectedKind, _pinnedMembers.Current).CreateGroups(members.Where(_options.SelectedKind.Contains).ToArray()).ToArray();
         ComparedRow[] arrangedMembers = [..groups.SelectMany(group => group.Members)];
@@ -660,6 +652,7 @@ internal sealed partial class ComparisonStep : InspectorStep
                 _updates.Stop();
             }
 
+            UpdateCounts(GetListedMembers());
             UpdateStatus();
         }
     }
@@ -682,6 +675,20 @@ internal sealed partial class ComparisonStep : InspectorStep
         _updates.Start();
         RemoveTargetValues();
         MarkValuesUnread();
+    }
+
+    private ComparedRow[] GetListedMembers()
+    {
+        return [.._members.Where(member => _options.Contains(member) && IsInLayout(member))];
+    }
+
+    // The window shows the numbers of the previous object until Revit returns the first values
+    private void UpdateCounts(IReadOnlyList<ComparedRow> members)
+    {
+        if (IsVisible && HasContent)
+        {
+            _options.UpdateCounts(HasList ? members : null);
+        }
     }
 
     private void MarkValuesUnread()
@@ -844,9 +851,9 @@ internal sealed partial class ComparisonStep : InspectorStep
             return;
         }
 
-        if (_queue.Length > 0 && Target is SelectionTarget && _queue.All(static row => row.IsDeleted))
+        if (FindCommonFailure() is { } failure)
         {
-            Fail(InspectorFailure.ObjectsDeleted);
+            Fail(failure);
             return;
         }
 
@@ -874,6 +881,16 @@ internal sealed partial class ComparisonStep : InspectorStep
         UpdateStatus();
         _overview = null;
         OnPropertyChanged(nameof(Comparison));
+    }
+
+    private InspectorFailure? FindCommonFailure()
+    {
+        if (_queue.Length == 0 || _queue.Any(static row => row.Failure is null))
+        {
+            return null;
+        }
+
+        return _queue.FirstOrDefault(static row => row.Failure != InspectorFailure.ObjectDeleted)?.Failure ?? (Target is SelectionTarget ? InspectorFailure.ObjectsDeleted : null);
     }
 
     private void ReplaceComparison()

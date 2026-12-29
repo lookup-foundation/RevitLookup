@@ -124,6 +124,18 @@ internal sealed partial class MemberListOptions : ObservableObject
     }
 
     /// <summary>
+    ///     Counts the members of each kind.
+    /// </summary>
+    /// <param name="members">The members that the options include, or <see langword="null" /> if a message replaces the list.</param>
+    public void UpdateCounts(IReadOnlyCollection<DeclaredRow>? members)
+    {
+        foreach (var kind in Kinds)
+        {
+            kind.Count = members?.Count(kind.Contains);
+        }
+    }
+
+    /// <summary>
     ///     Changes the options that exclude a member.
     /// </summary>
     /// <param name="row">The member.</param>
