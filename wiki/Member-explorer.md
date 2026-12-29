@@ -1,132 +1,134 @@
-The main feature of RevitLookup is Revit objects analysis, exploring element properties, methods, and events.
-This is similar visiting the Revit API documentation, but with evaluated values for specific objects.
-All values are evaluated in real-time, which accelerates debugging, plugin development, and family modeling.
+The window of RevitLookup shows the objects of Revit, their members, and the value of each member.
+The section **Model** contains the elements of the open documents.
+The section **Revit** has the same layout and contains the [objects of the session](Revit-session).
 
-RevitLookup provides a comprehensive set of objects to explore,
-including root objects such as **Application**, **Document**, **UIApplication**,
-as well as specialized objects like **Services**, **Updaters**, and **Performance Issues**.
+The following picture shows the property `Width` of a wall:
 
-You can find all these objects on the RevitLookup main page, where each section provides different sets for analysis:
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/window-member-dark.png">
+    <img alt="The tree of the model, the members of a wall, and the details of the property Width" src="images/window-member-light.png">
+</picture>
 
-![image](https://github.com/user-attachments/assets/880f1636-efe9-441a-b67c-5da3f3855209)
+The window has three parts:
 
-When navigating to an object, you'll see a complete analysis of properties and methods, evaluated at runtime.
-The left side displays the tree of analyzed objects, while the right side shows the members (properties, methods, events) of the selected object and their evaluated values:
+- The tree on the left side shows the objects.
+- The list in the middle shows the members of the selected object.
+- The details on the right side describe the selected row.
+  To show or hide them, press F4.
 
-![image](https://github.com/user-attachments/assets/516e648a-18fe-43cc-98d5-393eb57adb01)
+## Open the window
 
-The table is vertically divided into groups, each providing information about members for a specific type, taking inheritance into account.
+The button **RevitLookup** is on the tab **Add-Ins**.
+A click on the button opens the window with its last content.
+The menu of the button has the following commands:
 
-For example, the `Id` row in the `Element` group corresponds to the `Id` property of the `Autodesk.Revit.DB.Element` type.
+| Command                                                                                      | Opens                                                                            |
+|----------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| **Open RevitLookup**                                                                         | The window with its last content. The command also works without an open document. |
+| **Inspect Selection** (F12)                                                                  | The selected elements, or the active view if the selection is empty.             |
+| **Inspect Active View**                                                                      | The active view.                                                                 |
+| **Inspect Document**                                                                         | The active document.                                                             |
+| **Pick Face**, **Pick Edge**, **Pick Point**, **Pick Subelement**, **Pick Linked Element** | The object that you pick in the model.                                           |
 
-## Visual Representation
+If another command already has the shortcut F12, RevitLookup doesn't replace it.
+You can assign another shortcut to **Inspect Selection** in the dialog **Keyboard Shortcuts** of Revit.
 
-To better understand the API, RevitLookup provides visual representations for certain types. For example, properties representing colors have color indicators directly in the UI:
+If you close the window, RevitLookup hides it.
+The next command shows it again with the same content.
 
-- **Color**. A color value.<br/>
-    ![image](https://github.com/user-attachments/assets/139dfc1a-d735-4156-8a1e-deec97c2b04b)
-- **Awaiting**. A deferred member that has not been evaluated yet.
-- **No return value**. A `void` method that has been successfully evaluated.
-- **Disabled**. A member whose evaluation is permanently disabled.
-- **Unsupported**. A member the engine cannot evaluate (the overload is not supported, for example).
-- **Exception**. A member that threw, marked with an error icon and the message instead of a full red row.
-- **Null reference**. A null reference value.
-- **Empty string**. A string with zero length.<br/>
-    ![image](https://github.com/user-attachments/assets/10a8a69f-8a20-4847-846d-25fae14d9da1)
+## Find an object in the tree
 
-## Evaluation Variants
+The tree groups the elements of the model by **Category**, **Level**, or **Class**.
+To find an element by its name or ID, press Ctrl+K and enter the text.
+The page [Search elements](Search-elements) describes the search.
 
-Some methods require dynamic input parameters, and RevitLookup can evaluate them for multiple values.
-These cases are marked with the `Variants<T>` type and represent a list of possible values, which will strictly depend on what is passed to the method. This feature is particularly useful when exploring methods that can accept different parameter types or when analyzing method overloads. Consider this when using these methods in RevitAPI.
+If you select several rows, the list compares them:
 
-![image](https://github.com/user-attachments/assets/e90c01b3-6a00-40da-9e0d-adc44ea27ffd)
+- To add a row to the selection, click it with Ctrl.
+- To select all objects of a group, click the group.
 
-## Deferred Members
+The page [Compare objects](Compare-objects) describes the comparison.
 
-RevitLookup automatically evaluates only members it considers safe and fast — those from the `System` and `Autodesk.Revit` namespaces. Slow members, members with side effects on the model, and methods that return `void` are not run automatically when an object opens. They are marked as **Awaiting** in the value column, which keeps opening an object fast and avoids executing model-changing calls without your consent.
+### Follow the selection of Revit
 
-To evaluate a deferred member, use the row context menu or a keyboard shortcut:
+By default, the window opens the elements that you select in Revit.
+To stop this, turn off **Follow the selection of Revit** above the tree.
+An empty selection in Revit doesn't change the window.
 
-- **Evaluate** (`F8`) runs the member and fills in its value, computation time, and allocated memory.<br/>
-  ![image](https://github.com/user-attachments/assets/43afb300-12fb-400e-bf88-2c2eccbe4a08)
-- **Evaluate with transaction** (`Alt + F8`) runs the member inside a Revit transaction, which some members require in order to run. Any changes the member makes are committed to the document.<br/>
-  ![image](https://github.com/user-attachments/assets/88d5b411-50f5-4ddc-be29-56eb2c0bb6d2)
+### Pick in Revit
 
-Methods that return `void` can be invoked this way as well, and show **No return value** once they have been evaluated.
+The button **Pick in Revit** above the tree opens a menu with **Face**, **Edge**, **Point**, **Subelement**, and **Linked Element**.
+For example, to see the area of one face of a wall:
 
-## Navigation
+1. Select **Pick in Revit** > **Face**.
+2. Click the face in the view of Revit.
 
-### Exploring Nested Objects
+The list shows the members of the face, for example `Area`.
+To cancel the pick, press Esc or select **Cancel** in the window.
 
-You may notice that some members are highlighted in color, indicating they contain complex objects or collections of objects.
-Click on these rows to open a new window for further analysis of these objects.
+## Read the members
 
-![image](https://github.com/user-attachments/assets/ebb50de2-7d59-4a06-a6cd-2860a86b3c4c)
+The list groups the members by the class that declares them.
+For a wall, the groups are `Wall`, `HostObject`, and `Element`.
+The icon of a row shows the kind of the member, for example a property, a method, or an [extension](extensions).
 
-### Multi-Window Analysis
+The commands above the list limit its rows:
 
-Sometimes you may want to open an object or group of objects in a separate window for convenient viewing. Hold `Ctrl` and click on the object or group of objects.
+| Command             | Shortcut | Effect                                                                                                                                    |
+|---------------------|----------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| **All members**     |          | Shows the members of one kind: **Properties**, **Methods**, **Events**, or **Extensions**.                                                |
+| **Search members**  | Ctrl+F   | Shows the members with the text in their name or value. The text remains when you open the next object.                                   |
+| **Filter and sort** |          | Shows more members, for example **Fields** and **Non-public members**. The panel also contains the order of the rows.                      |
 
-![image](https://github.com/user-attachments/assets/8fcc645d-e755-46df-8e61-21524e45f256)
+By default, the panel **Filter** hides the fields, the non-public members, the methods with parameters, and the members of `System.Object`.
 
-Most object members are not available for navigation, as there's no need to analyze primitive types.
-However, some may be unsupported classes, or you might want to explore the contents of a class.
-Hold `Ctrl` and click on a member to analyze it in a new tab.
+To see a member at the top of the list for each object, select **Pin** at the end of its row.
+The page [Member values](Member-values) describes the values.
 
-![image](https://github.com/user-attachments/assets/61330433-8d25-4ad0-85fb-9b2efe176511)
+## Read the details
 
-### Documentation
+The details of an object contain its class, its base types, and a picture, for example the layers of a wall or the boundary of a room.
+**Exceptions** lists the members that raised an exception.
+A click on a member in this list selects its row.
 
-The context menu includes commands to search for help on specific members or navigate to Microsoft documentation pages for system .NET types.
+The details of a member contain:
 
-![image](https://github.com/user-attachments/assets/dab53931-e16f-41b3-a40e-3582f199a4c8)
+- The signature and the class that declares it.
+- The value with all digits, and a quantity also in the internal units of Revit.
+- **Converter** for a number without a unit.
+  It shows the number as a length, an area, a volume, and an angle.
+- **Performance** with the time and the memory of the call.
 
-## Member Display Configuration
+## Open a value
 
-Value analysis customization is quite flexible. You can configure what you want to see in the context menu.
-Don't want to see events?
-Hide them.
-Want all API methods?
-Enable Unsupported.
+Some values are objects with their own members, for example the type of a wall.
+To open such a value, click it, or select its row and press Enter.
+The bar **Path** above the list then shows each step from the first object.
 
-### Root Members
+| Task                                    | Command                                                   |
+|-----------------------------------------|-----------------------------------------------------------|
+| Return to the previous object           | Press Backspace, or click a step in the bar **Path**.     |
+| Open the value in a new window          | Click the value with Ctrl.                                |
+| Open the selected object in a new window | Press Shift+Enter, or select **Open in New Window** in the menu. |
 
-By default, RevitLookup hides root members, such as **HashCode** and **Type**. These members are inherited from the base .NET `System.Object` class. You can display them using the following option:
+A new window shows the object next to the first window.
+You can close each window separately.
 
-![image](https://github.com/user-attachments/assets/5f033fd2-e294-42ab-ba40-b5d051ae02e9)
+## Go to the element in Revit
 
-### Extension Methods
+The menu of a row in the tree and in the list contains the commands of the object:
 
-The RevitAPI includes a large set of Utils classes that don't belong to the object itself but work with it.
-RevitLookup allows you to display methods from Utils and other classes directly in the object.
-For example, the util method `DocumentValidation.CanDeleteElement` in RevitLookup is available as an extension method `CanDeleteElement` for the `Element` class.
+| Command                                | Shortcut | Effect                                                                                                             |
+|----------------------------------------|----------|--------------------------------------------------------------------------------------------------------------------|
+| **Select in Revit**                    | F6       | Selects the elements in Revit.                                                                                     |
+| **Show in Revit**                      | F7       | Selects the elements and zooms a view to them.                                                                     |
+| **External Documentation**             | F1       | Opens the page of the class or the member on [revitapidocs.com](https://www.revitapidocs.com) or Microsoft Learn. |
 
-![image](https://github.com/user-attachments/assets/20db8693-a619-4c3b-89a5-62d277377c23)
+The commands **Select in Revit** and **Show in Revit** also accept several objects.
+In Revit 2023 and later, they work for a face, an edge, and other geometry with a reference.
 
-List of available extensions: https://github.com/lookup-foundation/RevitLookup/wiki/extensions
+## See also
 
-### Unsupported Members
-
-RevitLookup provides evaluation of properties, void methods, and a large number of parameterized methods.
-However, most Revit API methods require dynamic values from the user and strictly depend on the context of use. For example, to calculate a distance, two points are needed, and RevitLookup doesn't know which points to pass to the method.
-In such cases, the method is marked as Unsupported and hidden from the results.
-To display all available members in the API, enable `Unsupported` in the context menu.
-
-![image](https://github.com/user-attachments/assets/3a30b628-e340-486f-af58-2880402f95be)
-
-### Private Members and Fields
-
-Sometimes Revit API doesn't provide needed properties or methods, or they might be hidden.
-Enable the corresponding option to display restricted knowledge.
-To call private members in code, you must use reflection only, which is a risky approach and not recommended for use.
-
-![image](https://github.com/user-attachments/assets/e7267c44-469e-4f2e-adc7-58401cec3133)
-
-### Metrics
-
-In addition to evaluated values, you can display performance metrics such as time and memory spent on evaluation.
-Only managed memory is analyzed, ignoring C++ allocations.
-This can be useful for avoiding frequent calls to slow methods or caching values.
-Note that some of these are cached by Revit, so for more accurate results, press `Refresh` multiple times.
-
-![image](https://github.com/user-attachments/assets/430079eb-6905-46de-979f-fa60676d33ee)
+* [Member values](Member-values) — the states of a value, the evaluation of a method, and the units.
+* [Visualization](Visualization) — the geometry of an object in the views of Revit.
+* [Keyboard shortcuts](Keyboard-shortcuts) — every shortcut of the window.

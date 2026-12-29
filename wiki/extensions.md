@@ -1,13 +1,19 @@
-RevitLookup provides functionality to display methods in the user interface that do not exist in the Revit API or implemented as a Util classes.
-These extensions expose useful functionality in the context of specific objects.
+An extension is a row that RevitLookup adds to the members of an object.
+The value of the row comes from a static method of the Revit API, for example from a class with the suffix `Utils`.
+For example, a wall has the row `IsJoinAllowedAtEnd()`.
+The method `WallUtils.IsWallJoinAllowedAtEnd` returns its value.
 
-> [!NOTE]  
-> The available extensions may vary depending on the version of Revit you are using.
+The icon of an extension has the tooltip **Extension: RevitLookup adds it to the members of the API**.
+To see only the extensions, select **Extensions** in the list of the member kinds.
 
-The table below lists the extensions that are available in RevitLookup:
+The following table lists the extensions with a value and the method that returns it.
+A hyphen marks a value that RevitLookup calculates.
+Some of the methods exist only in later versions of Revit.
+The table omits the extensions that require arguments.
+To see them in the window, select **Methods with parameters** in **Filter**.
 
 | Type                      | Extension                                    | API method                                                                       |
-|:--------------------------|----------------------------------------------|----------------------------------------------------------------------------------|
+|---------------------------|----------------------------------------------|----------------------------------------------------------------------------------|
 | Application               | GetFormulaFunctions                          | FormulaManager.GetFunctions                                                      |
 | Application               | GetFormulaOperators                          | FormulaManager.GetOperators                                                      |
 | Application               | GetMacroManager                              | MacroManager.GetMacroManager                                                     |
@@ -55,6 +61,9 @@ The table below lists the extensions that are available in RevitLookup:
 | Document                  | GbXmlId                                      | ExportUtils.GetGBXMLDocumentId                                                   |
 | Document                  | GetAllCoordinationModelInstanceIds           | CoordinationModelLinkUtils.GetAllCoordinationModelInstanceIds                    |
 | Document                  | GetAllCoordinationModelTypeIds               | CoordinationModelLinkUtils.GetAllCoordinationModelTypeIds                        |
+| Document                  | CheckAllFamilies                             | LoadedFamilyIntegrityCheck.CheckAllFamilies                                      |
+| Document                  | CheckAllFamiliesSlow                         | LoadedFamilyIntegrityCheck.CheckAllFamiliesSlow                                  |
+| Document                  | GetUserWorksetInfo                           | WorksharingUtils.GetUserWorksetInfo                                              |
 | Element                   | CanBeMirrored                                | ElementTransformUtils.CanMirrorElement                                           |
 | Element                   | CanBeDeleted                                 | DocumentValidation.CanDeleteElement                                              |
 | Element                   | GetJoinedElements                            | JoinGeometryUtils.GetJoinedElements                                              |
@@ -88,9 +97,9 @@ The table below lists the extensions that are available in RevitLookup:
 | Element                   | GetBendingDetailTagRelativePosition          | RebarBendingDetail.GetTagRelativePosition                                        |
 | Element                   | GetBendingDetailTagRelativeRotation          | RebarBendingDetail.GetTagRelativeRotation                                        |
 | Element                   | IsCoordinationModelInstance                  | CoordinationModelLinkUtils.IsCoordinationModelInstance                           |
-| Element                   | IsCoordinationModelType                      | CoordinationModelLinkUtils.IsCoordinationModelType                               |
 | Element                   | IsMultiAlignSupported                        | AnnotationMultipleAlignmentUtils.ElementSupportsMultiAlign                       |
 | Element                   | GetAnnotationOutlineWithoutLeaders           | AnnotationMultipleAlignmentUtils.GetAnnotationOutlineWithoutLeaders              |
+| ElementType               | IsCoordinationModelType                      | CoordinationModelLinkUtils.IsCoordinationModelType                               |
 | ElementType               | GetCoordinationModelTypeData                 | CoordinationModelLinkUtils.GetCoordinationModelTypeData                          |
 | ElementType               | GetRebarCrankLengthMultiplier                | RebarCrankTypeUtils.GetCrankLengthMultiplier                                     |
 | ElementType               | GetRebarCrankOffsetMultiplier                | RebarCrankTypeUtils.GetCrankOffsetMultiplier                                     |
@@ -116,6 +125,8 @@ The table below lists the extensions that are available in RevitLookup:
 | FamilyInstance            | GetStructuralElementDefinitionData           | StructuralSectionUtils.GetStructuralElementDefinitionData                        |
 | FamilyInstance            | CanFlipFramingEnds                           | StructuralFramingUtils.CanFlipEnds                                               |
 | FamilyInstance            | IsFramingJoinAllowedAtEnd                    | StructuralFramingUtils.IsJoinAllowedAtEnd                                        |
+| FamilyInstance            | CanSetFramingEndReference                    | StructuralFramingUtils.CanSetEndReference                                        |
+| FamilyInstance            | GetFramingEndReference                       | StructuralFramingUtils.GetEndReference                                           |
 | FamilySymbol              | IsAdaptiveFamilySymbol                       | AdaptiveComponentInstanceUtils.IsAdaptiveFamilySymbol                            |
 | Family                    | GetFamilySizeTableManager                    | FamilySizeTableManager.GetFamilySizeTableManager                                 |
 | Family                    | CanBeConvertedToFaceHostBased                | FamilyUtils.FamilyCanConvertToFaceHostBased                                      |
@@ -133,6 +144,8 @@ The table below lists the extensions that are available in RevitLookup:
 | View                      | GetReferencedViewId                          | ReferenceableViewUtils.GetReferencedViewId                                       |
 | Pipe                      | HasOpenConnector                             | PlumbingUtils.HasOpenConnector                                                   |
 | Wall                      | IsJoinAllowedAtEnd                           | WallUtils.IsWallJoinAllowedAtEnd                                                 |
+| Wall                      | AllowJoinAtEnd                               | WallUtils.AllowWallJoinAtEnd                                                     |
+| Wall                      | DisallowJoinAtEnd                            | WallUtils.DisallowWallJoinAtEnd                                                  |
 | WallType                  | IsWallTypeValidForFaceWall                   | FaceWall.IsWallTypeValidForFaceWall                                              |
 | CurveElement              | GetHostFace                                  | CurveByPointsUtils.GetHostFace                                                   |
 | CurveElement              | GetProjectionType                            | CurveByPointsUtils.GetProjectionType                                             |
@@ -143,8 +156,8 @@ The table below lists the extensions that are available in RevitLookup:
 | ReferencePoint            | GetAdaptivePlacementNumber                   | AdaptiveComponentFamilyUtils.GetPlacementNumber                                  |
 | ReferencePoint            | GetAdaptivePointConstraintType               | AdaptiveComponentFamilyUtils.GetPointConstraintType                              |
 | ReferencePoint            | GetAdaptivePointOrientationType              | AdaptiveComponentFamilyUtils.GetPointOrientationType                             |
-| Parameter                 | AsBool                                       | ParameterExtensions.AsBool                                                       |
-| Parameter                 | AsColor                                      | ParameterExtensions.AsColor                                                      |
+| Parameter                 | AsBool                                       | -                                                                                |
+| Parameter                 | AsColor                                      | -                                                                                |
 | Parameter                 | GetAssociatedFamilyParameter                 | FamilyManager.GetAssociatedFamilyParameter                                       |
 | GlobalParameter           | IsValidGlobalParameter                       | GlobalParametersManager.IsValidGlobalParameter                                   |
 | ExternalDefinition        | GetOrCreateRebarShapeParameterElementId      | RebarShapeParameters.GetOrCreateElementIdForExternalDefinition                   |
@@ -197,26 +210,27 @@ The table below lists the extensions that are available in RevitLookup:
 | GeometryObject            | IsNonSolid                                   | ExternallyTaggedGeometryValidation.IsNonSolid                                    |
 | GeometryObject            | IsSolid                                      | ExternallyTaggedGeometryValidation.IsSolid                                       |
 | GeometryObject            | LacksSubnodes                                | ExternallyTaggedGeometryValidation.LacksSubnodes                                 |
-| Color                     | Name                                         | ColorRepresentationUtils.GetColorName                                            |
-| Color                     | HEX                                          | ColorRepresentationUtils.ColorToHex                                              |
-| Color                     | HEX int                                      | ColorRepresentationUtils.ColorToHexInteger                                       |
-| Color                     | RGB                                          | ColorRepresentationUtils.ColorToRgb                                              |
-| Color                     | HSL                                          | ColorRepresentationUtils.ColorToHsl                                              |
-| Color                     | HSV                                          | ColorRepresentationUtils.ColorToHsv                                              |
-| Color                     | CMYK                                         | ColorRepresentationUtils.ColorToCmyk                                             |
-| Color                     | HSB                                          | ColorRepresentationUtils.ColorToHsb                                              |
-| Color                     | HSI                                          | ColorRepresentationUtils.ColorToHsi                                              |
-| Color                     | HWB                                          | ColorRepresentationUtils.ColorToHwb                                              |
-| Color                     | NCol                                         | ColorRepresentationUtils.ColorToNCol                                             |
-| Color                     | CIELAB                                       | ColorRepresentationUtils.ColorToCielab                                           |
-| Color                     | CIEXYZ                                       | ColorRepresentationUtils.ColorToCieXyz                                           |
-| Color                     | VEC4                                         | ColorRepresentationUtils.ColorToFloat                                            |
-| Color                     | Decimal                                      | ColorRepresentationUtils.ColorToDecimal                                          |
+| Color                     | Name                                         | -                                                                                |
+| Color                     | HEX                                          | -                                                                                |
+| Color                     | HEX int                                      | -                                                                                |
+| Color                     | RGB                                          | -                                                                                |
+| Color                     | HSL                                          | -                                                                                |
+| Color                     | HSV                                          | -                                                                                |
+| Color                     | CMYK                                         | -                                                                                |
+| Color                     | HSB                                          | -                                                                                |
+| Color                     | HSI                                          | -                                                                                |
+| Color                     | HWB                                          | -                                                                                |
+| Color                     | NCol                                         | -                                                                                |
+| Color                     | CIELAB                                       | -                                                                                |
+| Color                     | CIEXYZ                                       | -                                                                                |
+| Color                     | VEC4                                         | -                                                                                |
+| Color                     | Decimal                                      | -                                                                                |
 | Solid                     | SplitVolumes                                 | SolidUtils.SplitVolumes                                                          |
 | Solid                     | IsValidForTessellation                       | SolidUtils.IsValidForTessellation                                                |
 | Solid                     | ComputeIsGeometricallyClosed                 | SolidUtils.ComputeIsGeometricallyClosed                                          |
 | Solid                     | ComputeIsTopologicallyClosed                 | SolidUtils.ComputeIsTopologicallyClosed                                          |
 | Solid                     | TessellateSolidOrShell                       | SolidUtils.TessellateSolidOrShell                                                |
+| Solid                     | Clone                                        | SolidUtils.Clone                                                                 |
 | BoundingBoxXYZ            | Centroid                                     | -                                                                                |
 | BoundingBoxXYZ            | Vertices                                     | -                                                                                |
 | BoundingBoxXYZ            | Volume                                       | -                                                                                |
@@ -244,5 +258,16 @@ The table below lists the extensions that are available in RevitLookup:
 | Subelement                | ExportId                                     | ExportUtils.GetExportId                                                          |
 | TriangulationInterface    | ConvertTrianglesToQuads                      | FacetingUtils.ConvertTrianglesToQuads                                            |
 | EdgeEndPoint              | FindAllEdgeEndPointsAtVertex                 | SolidUtils.FindAllEdgeEndPointsAtVertex                                          |
-| AssemblyInstance          | AcquireViews                                 | AssemblyViewUtils.AcquireAssemblyViews                                           |
-| Connector                 | ValidateFabricationConnectivity              | FabricationUtils.ValidateConnectivity                                            |
+| CurveLoop                 | IsValidBoundaryOnView                        | BoundaryValidation.IsValidBoundaryOnView                                         |
+| CurveLoop                 | IsValidHorizontalBoundary                    | BoundaryValidation.IsValidHorizontalBoundary                                     |
+| Reference                 | GetFaceRegions                               | CurveByPointsUtils.GetFaceRegions                                                |
+| DependencyObject          | GetLogicalChildren                           | LogicalTreeHelper.GetChildren                                                    |
+| DependencyObject          | GetLogicalParent                             | LogicalTreeHelper.GetParent                                                      |
+| DependencyObject          | GetVisualChild                               | VisualTreeHelper.GetChild                                                        |
+| DependencyObject          | GetVisualChildrenCount                       | VisualTreeHelper.GetChildrenCount                                                |
+| DependencyObject          | GetVisualParent                              | VisualTreeHelper.GetParent                                                       |
+
+## See also
+
+* [Member explorer](Member-explorer) — the window that lists the members.
+* [Member values](Member-values) — the states of a value and its evaluation.

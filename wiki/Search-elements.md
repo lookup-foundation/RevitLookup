@@ -1,28 +1,84 @@
-RevitLookup includes a powerful search function that allows users to quickly find specific elements in a project.
+The search above the tree finds elements in all open documents by their name, ID, UniqueId, or IFC GUID.
+It also opens a value by its path.
+The search in the list is separate: it finds [members](Member-explorer#read-the-members) of the open object.
 
-The search supports searching by `Name`, `Id`, `UniqueId`, `IfcGUID` and `Type IfcGUID` parameters.
+The following picture shows the elements with `brick` in their name:
 
-![image](https://user-images.githubusercontent.com/20504884/225869706-7d5e2e4a-1f03-416e-9ad6-a96184b07836.png)
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/search-dark.png">
+    <img alt="The search field with the text brick and the found materials and walls" src="images/search-light.png">
+</picture>
 
-Searching for items by `IfcGUID` is more convenient because it is accessible from the Revit properties panel and is always at your fingertips
+## Find elements
 
-![image](https://user-images.githubusercontent.com/20504884/225117536-daf8a0ad-ccfd-4632-b6f4-07654cdf6970.png)
+1. Press Ctrl+K.
+2. Enter the text, for example `brick`.
+3. Press the Down key to move to the results and select an element.
 
-Searching by `Type IfcGUID` finds all instances of a certain type. This is convenient for researching and searching all instances in RevitLookup. Search by `Id` does not have this capability:
+If the search finds one element, Enter opens it.
+To close the search and return to the tree, press Esc.
 
-![image](https://user-images.githubusercontent.com/20504884/225117066-a8d80f50-8bb9-4ccf-84b4-ace798e52858.png)
+The search ignores the case of the letters.
+A name matches if it contains the text.
+The results also contain categories and the branch **Element types**.
+If several documents are open, each document with results has a separate row.
 
-You can search for multiple values at once. If you use different delimiters between values, separate them with a new line. For one separator, such as a space, you can write the query on one line, even with different types
+## Find several elements
 
-![image](https://user-images.githubusercontent.com/20504884/226112177-4d78990e-9319-4018-94fe-c9fc00260699.png)
+A list of values finds all of them, for example the IDs from a warning of Revit:
 
-List of available delimiters in priority order:
+```text
+875211, 875225, 875239
+```
 
-* Tab
-* Semicolon
-* Comma
-* Space
+The following characters separate the values:
 
-An example using different delimiters. The elements `Door, 800x2060` and `Door, 1100x2150` will be found, because the semicolon prevails over the comma:
+| Separator                        | Example                       |
+|----------------------------------|-------------------------------|
+| Comma                            | `875211, 875225`              |
+| Semicolon                        | `Partition; Storefront`       |
+| Tab or line break                | A column of a spreadsheet     |
+| Space, only between IDs          | `875211 875225`               |
 
-![image](https://user-images.githubusercontent.com/20504884/226112579-74fda64b-fb44-4c58-97e9-8cf06acc41a4.png)
+A space inside a name is a part of the name.
+For example, `Curtain Wall` is one value.
+
+You can paste a column from a spreadsheet.
+The field shows its lines with commas between them.
+
+## Search by an identifier
+
+The search accepts the following identifiers of an element:
+
+| Identifier | Example                                         |
+|------------|-------------------------------------------------|
+| ID         | `875211`                                        |
+| UniqueId   | `17836a3c-e764-47fa-a2e0-08216444f621-0007882c` |
+| IFC GUID   | A text of 22 characters                         |
+
+One number also finds the elements that contain it in their name.
+In a list of values, a number is only an ID.
+
+## Open a value by its path
+
+A path names an object and the members after it.
+For example, `875211.WallType` is the type of the wall 875211.
+To copy the path of a row, select **Copy** > **Path** in its menu.
+
+To open a path, paste it into the search and press Enter.
+A path begins with an element ID or with one of the following names:
+
+| Start                                                 | Object                                                         |
+|-------------------------------------------------------|----------------------------------------------------------------|
+| `Document`                                            | The active document                                            |
+| `Application`, `UIApplication`, `UIControlledApplication` | An object of the application                               |
+| `Ribbon`, `Commands`, `PerformanceAdviser`, `Rules`, `Updaters`, `Schemas`, `Services` | A branch of the section [**Revit**](Revit-session) |
+| `Revit` | The first row of the section **Revit** |
+
+The [command line](Command-line#read-the-members-of-an-element) and the [MCP server](MCP-server) use the same paths.
+
+## See also
+
+* [Compare objects](Compare-objects) — how to compare the found elements.
+* [Reference](Reference) — the search for a parameter or a category of the Revit API.
+* [Keyboard shortcuts](Keyboard-shortcuts) — the keys of the tree.
