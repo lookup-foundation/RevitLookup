@@ -38,7 +38,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
 
     public ControlPanelThemeTests()
     {
-        _folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
+        _folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local"), WpfPath = Path.Combine(_path, "Wpf") };
         _session = new DesktopSession("RevitLookup.Desktop", "RevitLookup.Desktop.Tests", new WindowSettings(_folders.RoamingPath), TimeProvider.System, NullLoggerFactory.Instance);
     }
 

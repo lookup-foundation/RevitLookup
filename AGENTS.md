@@ -73,6 +73,7 @@ Never change the following identifiers:
 | Version                | The major number is the version of Revit. `Versions` in [build/appsettings.json](build/appsettings.json) lists the last released versions              |
 | Packages of WinGet     | `LookupFoundation.RevitLookup.<version of Revit>`                                                                                                      |
 | Folder of the settings | `%AppData%\LookupFoundation\RevitLookup\<version of Revit>\Settings`                                                                                   |
+| Previous settings      | `%AppData%\RevitLookup\<version of Revit>\Settings`. The first start of the new version reads the settings of the installed one from it                |
 
 ## Release
 

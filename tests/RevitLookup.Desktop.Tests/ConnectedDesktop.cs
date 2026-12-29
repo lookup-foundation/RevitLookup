@@ -44,7 +44,7 @@ internal sealed class ConnectedDesktop : IDisposable
 
     private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolders? folders, bool isDirect)
     {
-        Folders = folders ?? new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") };
+        Folders = folders ?? new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local"), WpfPath = Path.Combine(_path, "Wpf") };
         ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
         Addin = addin;
 
@@ -149,6 +149,24 @@ internal sealed class ConnectedDesktop : IDisposable
         Settle();
 
         return _windows[0];
+    }
+
+    /// <summary>
+    ///     Reads the log of the window process.
+    /// </summary>
+    /// <returns>The text, or an empty text if the log has no records.</returns>
+    public string ReadLog()
+    {
+        var folder = new DirectoryInfo(Path.Combine(Folders.LocalPath, "Logs"));
+        if (folder.Exists && folder.GetFiles() is [var file])
+        {
+            using var stream = file.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream);
+
+            return reader.ReadToEnd();
+        }
+
+        return "";
     }
 
     /// <summary>

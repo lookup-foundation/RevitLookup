@@ -1,0 +1,10 @@
+{
+  "Theme": "Auto",
+  "Background": "None",
+  "Transition": "None",
+  "WindowWidth": 0,
+  "WindowHeight": 0,
+  "UseHardwareRendering": true,
+  "UseSizeRestoring": false,
+  "UseModifyTab": false
+}

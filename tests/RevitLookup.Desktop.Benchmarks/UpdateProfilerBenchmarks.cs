@@ -144,7 +144,7 @@ public class UpdateProfilerBenchmarks
     {
         var addin = new EmulatedAddin(revitVersion: 2027, ModelSize.Empty, TimeProvider.System, NullLogger.Instance);
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local") }));
+        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local"), WpfPath = Path.Combine(_path, "Wpf") }));
         builder.Services.Replace(ServiceDescriptor.Singleton<IInspection>(_inspection));
         builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_timeProvider));
 

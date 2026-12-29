@@ -81,7 +81,7 @@ internal sealed class ModelWalk : IDisposable
         var foldersPath = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
 
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult(addin.Connect()), Environments.Production);
-        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(foldersPath, "Roaming"), LocalPath = Path.Combine(foldersPath, "Local") }));
+        builder.Services.Replace(ServiceDescriptor.Singleton(new ProductFolders { RoamingPath = Path.Combine(foldersPath, "Roaming"), LocalPath = Path.Combine(foldersPath, "Local"), WpfPath = Path.Combine(foldersPath, "Wpf") }));
         var host = builder.Build();
         await host.StartAsync(cancellationToken);
 
