@@ -11,6 +11,7 @@ A hyphen marks a value that RevitLookup calculates.
 Some of the methods exist only in later versions of Revit.
 The table omits the extensions that require arguments.
 To see them in the window, select **Methods with parameters** in **Filter**.
+The window can't call them: call the API method in a [script](Scripts).
 
 | Type                      | Extension                                    | API method                                                                       |
 |---------------------------|----------------------------------------------|----------------------------------------------------------------------------------|
@@ -266,6 +267,11 @@ To see them in the window, select **Methods with parameters** in **Filter**.
 | DependencyObject          | GetVisualChild                               | VisualTreeHelper.GetChild                                                        |
 | DependencyObject          | GetVisualChildrenCount                       | VisualTreeHelper.GetChildrenCount                                                |
 | DependencyObject          | GetVisualParent                              | VisualTreeHelper.GetParent                                                       |
+
+## Read the extensions in your add-in
+
+The NuGet package `RevitLookup.Descriptors` contains the extensions of this page, except the ones of `UIApplication` and `DependencyObject`.
+Its [readme](https://github.com/lookup-foundation/RevitLookup/blob/main/source/RevitLookup.Descriptors/README.md) shows how to install the package, read an element, and add a descriptor.
 
 ## See also
 

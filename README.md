@@ -39,6 +39,7 @@ It is for developers of add-ins and for everyone who examines the data of a Revi
 
 - [Wiki](https://github.com/lookup-foundation/RevitLookup/wiki) — project documentation and usage guides.
 - [Releases](https://github.com/lookup-foundation/RevitLookup/releases) — download packages for all supported Revit versions.
+- [RevitLookup.Descriptors](source/RevitLookup.Descriptors/README.md) — the NuGet package that describes the types of the Revit API for your add-in.
 - [Changelog](CHANGELOG.md) — release history and what's new in each version.
 - [Discussions](https://github.com/lookup-foundation/RevitLookup/discussions) — questions, ideas, and community conversation.
 - [Issues](https://github.com/lookup-foundation/RevitLookup/issues) — bug reports and feature requests.
