@@ -33,11 +33,9 @@ internal static class VariantsExtensions
         /// <param name="describe">A function that returns the name of an item.</param>
         /// <param name="resolve">A function that returns the value of the member for an item.</param>
         /// <returns>The values with the names of their items.</returns>
-        /// <remarks>The description of a primitive value, an enumeration value, and a <see cref="string" /> also contains the value.</remarks>
+        /// <remarks>The description of a primitive value, an enumeration value, a <see cref="string" />, and a <see cref="Guid" /> also contains the value.</remarks>
         public static IVariant ForEach<TItem, TResult>(IReadOnlyCollection<TItem> items, Func<TItem, string> describe, Func<TItem, TResult> resolve)
         {
-            var type = typeof(TResult);
-            var isPlainValue = type.IsPrimitive || type.IsEnum || type == typeof(string);
             var variants = Variants.Values<TResult>(items.Count);
 
             foreach (var item in items)
@@ -45,7 +43,9 @@ internal static class VariantsExtensions
                 var result = resolve(item);
                 var description = describe(item);
 
-                variants.Add(result, isPlainValue ? $"{description}: {result}" : description);
+                var isPlainValue = result is string or Enum or Guid || result?.GetType().IsPrimitive is true;
+
+                variants.Add(result, isPlainValue ? FormattableString.Invariant($"{description}: {result}") : description);
             }
 
             return variants;

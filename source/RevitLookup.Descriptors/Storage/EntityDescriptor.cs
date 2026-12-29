@@ -43,33 +43,17 @@ internal sealed class EntityDescriptor(Entity entity) : Descriptor, IDescriptorC
         IVariant ResolveGet()
         {
             using var accessScope = SchemaAccessScope.Open();
-            var fields = entity.Schema.ListFields();
-            var variants = Variants.Values<object>(fields.Count);
+            var fields = entity.Schema.ListFields().Where(static field => !FloatingPointTypes.Contains(field.ValueType)).ToArray();
 
-            foreach (var field in fields)
-            {
-                if (!FloatingPointTypes.Contains(field.ValueType))
-                {
-                    variants.Add(MakeGenericMethod(GetMethod, field).Invoke(entity, [field]), field.FieldName);
-                }
-            }
-
-            return variants;
+            return Variants.ForEach(fields, static field => field.FieldName, field => MakeGenericMethod(GetMethod, field).Invoke(entity, [field]));
         }
 
         IVariant ResolveGetWithUnit()
         {
             using var accessScope = SchemaAccessScope.Open();
-            var fields = entity.Schema.ListFields();
-            var variants = Variants.Values<object>(fields.Count);
+            var fields = entity.Schema.ListFields().ToArray();
 
-            foreach (var field in fields)
-            {
-                var unit = GetValidUnit(field.GetSpecTypeId());
-                variants.Add(MakeGenericMethod(GetWithUnitMethod, field).Invoke(entity, [field, unit]), field.FieldName);
-            }
-
-            return variants;
+            return Variants.ForEach(fields, static field => field.FieldName, field => MakeGenericMethod(GetWithUnitMethod, field).Invoke(entity, [field, GetValidUnit(field.GetSpecTypeId())]));
         }
     }
 

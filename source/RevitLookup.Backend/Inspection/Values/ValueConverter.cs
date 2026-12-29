@@ -178,13 +178,15 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             firstQuantities.Add(quantity);
         }
 
+        var noun = source.Value is IVariant ? "variant" : "item";
+
         return new CollectionValue
         {
             ObjectId = batch.Add(source),
             ItemCount = itemCount,
             FirstItems = firstItems,
             FirstQuantities = firstQuantities.Exists(static quantity => quantity is not null) ? firstQuantities : null,
-            Text = itemCount == 1 ? "1 item" : $"{ValueText.Format(itemCount)} items"
+            Text = itemCount == 1 ? $"1 {noun}" : $"{ValueText.Format(itemCount)} {noun}s"
         };
     }
 
@@ -195,6 +197,11 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
 
     private (string Text, QuantityValue? Quantity) ReadItem(object? item, TDocument? document, ValueFormat format)
     {
+        if (item is IVariant { Description: { } description })
+        {
+            return (ValueText.Limit(description, format.MaxTextLength), null);
+        }
+
         var value = item is IVariant variant ? variant.Value : item;
         if (value is null)
         {
