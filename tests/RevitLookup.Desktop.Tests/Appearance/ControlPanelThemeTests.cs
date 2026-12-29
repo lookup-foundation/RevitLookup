@@ -16,14 +16,17 @@ using Avalonia;
 using Avalonia.Styling;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.Revit.ControlPanel;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Updates;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Appearance;
@@ -34,17 +37,19 @@ internal sealed class ControlPanelThemeTests : IDisposable
 {
     private readonly ProductFolders _folders;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
+    private readonly GitHubServer _server = GitHubServer.Start();
     private readonly DesktopSession _session;
 
     public ControlPanelThemeTests()
     {
         _folders = new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local"), WpfPath = Path.Combine(_path, "Wpf") };
-        _session = new DesktopSession("RevitLookup.Desktop", "RevitLookup.Desktop.Tests", new WindowSettings(_folders.RoamingPath), TimeProvider.System, NullLoggerFactory.Instance);
+        _session = new DesktopSession("RevitLookup.Desktop", "RevitLookup.Desktop.Tests", new WindowSettings(_folders.RoamingPath), GitHubReleases.Create(_server.Address), TimeProvider.System, NullLoggerFactory.Instance);
     }
 
     public void Dispose()
     {
         _session.Dispose();
+        _server.Dispose();
 
         if (Directory.Exists(_path))
         {
@@ -56,7 +61,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     public async Task Theme_SeveralChanges_ApplyToPanelAndWindow(CancellationToken cancellationToken)
     {
         // Arrange
-        using var panel = new OpenPanel(_session);
+        using var panel = new OpenPanel(_session, _server);
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
         var window = await desktop.RequestWindowAsync(cancellationToken);
 
@@ -69,7 +74,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     public async Task Theme_OtherVersionOfRevit_AppliesToPanelAndNextWindow(CancellationToken cancellationToken)
     {
         // Arrange
-        using var panel = new OpenPanel(_session);
+        using var panel = new OpenPanel(_session, _server);
         using (var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders))
         {
             var window = await desktop.RequestWindowAsync(cancellationToken);
@@ -93,7 +98,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     public async Task Theme_FirstWindowOfLaterVersion_IgnoresOwnThemeOfEarlierWindow(CancellationToken cancellationToken)
     {
         // Arrange
-        using var panel = new OpenPanel(_session);
+        using var panel = new OpenPanel(_session, _server);
         panel.ViewModel.Revit.Version = 2025;
         using (var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders))
         {
@@ -117,7 +122,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     public async Task Theme_FirstWindowOfThirdVersion_CopiesLatestChange(int latestVersion, CancellationToken cancellationToken)
     {
         // Arrange
-        using var panel = new OpenPanel(_session);
+        using var panel = new OpenPanel(_session, _server);
         foreach (var version in (int[])[2025, 2026])
         {
             var path = Path.Combine(ProductFolders.GetSettingsPath(_folders.RoamingPath, $"{version}"), GeneralSettings.FileName);
@@ -140,7 +145,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     public async Task Theme_SystemThemeChanges_AppliesToWindow(CancellationToken cancellationToken)
     {
         // Arrange
-        using var panel = new OpenPanel(_session);
+        using var panel = new OpenPanel(_session, _server);
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await AssertWindowFollowsPanelAsync(window, panel, cancellationToken);
@@ -162,7 +167,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     public async Task Theme_WindowWithOwnTheme_ReplacesItWithThemeOfRevit(WindowTheme theme, CancellationToken cancellationToken)
     {
         // Arrange
-        using var panel = new OpenPanel(_session);
+        using var panel = new OpenPanel(_session, _server);
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, addin: _session.Addin, folders: _folders);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(Section.Settings);
@@ -178,7 +183,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
     public async Task Theme_VersionWithoutThemes_IsThemeOfSystem(CancellationToken cancellationToken)
     {
         // Arrange
-        using var panel = new OpenPanel(_session);
+        using var panel = new OpenPanel(_session, _server);
         panel.ViewModel.Revit.Theme = ThemeOption.Dark;
 
         // Act
@@ -213,9 +218,12 @@ internal sealed class ControlPanelThemeTests : IDisposable
     /// </summary>
     private sealed class OpenPanel : IDisposable
     {
-        public OpenPanel(DesktopSession session)
+        private readonly GitHubSettingsClient _gitHub;
+
+        public OpenPanel(DesktopSession session, GitHubServer server)
         {
-            ViewModel = new ControlPanelViewModel(new CommandsViewModel(session), new DocumentViewModel(session), new RevitViewModel(session), new GitHubViewModel(session));
+            _gitHub = new GitHubSettingsClient(server.Address);
+            ViewModel = new ControlPanelViewModel(new CommandsViewModel(session), new DocumentViewModel(session), new RevitViewModel(session), new GitHubViewModel(session, _gitHub));
             Window = new ControlPanelWindow(ViewModel);
             Window.Show();
         }
@@ -231,6 +239,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
             ViewModel.Document.Dispose();
             ViewModel.Revit.Dispose();
             ViewModel.GitHub.Dispose();
+            _gitHub.Dispose();
             ViewModel.Dispose();
         }
     }

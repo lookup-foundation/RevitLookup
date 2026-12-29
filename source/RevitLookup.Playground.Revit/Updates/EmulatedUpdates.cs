@@ -16,13 +16,14 @@ using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Contracts.Updates.Releases;
+using RevitLookup.Playground.GitHub.Releases;
 
 namespace RevitLookup.Playground.Revit.Updates;
 
 /// <summary>
-///     Represents the background process and the updater of an emulated installation.
+///     Represents the installed RevitLookup with its background process and its updater.
 /// </summary>
-/// <remarks>The service of the update is real. It uses a temporary folder, no network, and no Windows Installer.</remarks>
+/// <remarks>The service of the update is the one of the product. The class replaces the installed files, the verification of the signature, the end of Revit, and Windows Installer.</remarks>
 internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUpdater, IDisposable
 {
     /// <summary>
@@ -35,15 +36,20 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     /// </summary>
     private const int UserExitErrorCode = 1602;
 
-    // The timeout of SessionRegistration
-    private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(15);
+    /// <summary>
+    ///     The time to wait for the background process, which is the one of <c>SessionRegistration</c>.
+    /// </summary>
+    public static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(15);
 
-    private readonly Lazy<DirectoryInfo> _folder = new(static () => Directory.CreateTempSubdirectory("RevitLookup.Playground.Revit."));
-    private readonly Dictionary<int, ReleaseVersion> _installedVersions = [];
+    private readonly CancellationTokenSource _disposal = new();
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Playground.Revit.");
+    private readonly Dictionary<int, Task> _installations = [];
+    private readonly Dictionary<int, InstalledProduct> _installedProducts = [];
     private readonly ILogger _logger;
-    private readonly EmulatedReleases _releases;
+    private readonly IReleaseSource _releases;
     private readonly TimeProvider _timeProvider;
     private TaskCompletionSource _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private string? _packagePath;
     private UpdateRelay _relay;
     private int _revitVersion;
     private UpdateService? _service;
@@ -52,18 +58,25 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     ///     Initializes a new instance of the <see cref="EmulatedUpdates" /> class.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the Revit version.</param>
-    /// <param name="timeProvider">The clock of the delays and the timeouts.</param>
+    /// <param name="releases">The releases on the server.</param>
+    /// <param name="timeProvider">The clock of the installation and the timeouts.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public EmulatedUpdates(int revitVersion, TimeProvider timeProvider, ILogger logger)
+    public EmulatedUpdates(int revitVersion, IReleaseSource releases, TimeProvider timeProvider, ILogger logger)
     {
         _revitVersion = revitVersion;
+        _releases = releases;
         _timeProvider = timeProvider;
         _logger = logger;
-        _releases = new EmulatedReleases(timeProvider);
         _relay = new UpdateRelay(ConnectionTimeout, timeProvider);
+        LoadedVersion = InstalledProduct.Version;
 
         StartService();
     }
+
+    /// <summary>
+    ///     An event that is raised when <see cref="InstalledProduct" /> changes.
+    /// </summary>
+    public event EventHandler? InstalledProductChanged;
 
     /// <summary>
     ///     Gets the implementation of the contract for the open Revit.
@@ -71,81 +84,67 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     public IUpdates Contract => _relay;
 
     /// <summary>
-    ///     Gets the installed version of RevitLookup.
+    ///     Gets the version that the open Revit loaded at its start.
     /// </summary>
-    public string InstalledVersion => GetInstalledVersion().ToString();
+    public ReleaseVersion LoadedVersion { get; private set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether GitHub has a later release.
+    ///     Gets or sets the installed files for the current version of Revit.
     /// </summary>
-    /// <remarks>A change starts a check.</remarks>
-    public bool HasNewVersion
+    /// <remarks>The next Revit loads a changed version, as after an installation by hand.</remarks>
+    public InstalledProduct InstalledProduct
     {
-        get => _releases.HasNewVersion;
-        set
-        {
-            _releases.HasNewVersion = value;
-            _service?.CheckAsync(CancellationToken.None);
-        }
+        get => GetInstalledProduct(_revitVersion);
+        set => ChangeInstalledProduct(_revitVersion, value);
     }
 
     /// <summary>
-    ///     Gets or sets the kind of the installation.
+    ///     Gets or sets the time of an installation.
     /// </summary>
-    /// <remarks>A change replaces the background process.</remarks>
-    public InstallationKind InstallationKind
-    {
-        get;
-        set
-        {
-            StopService();
-            field = value;
-            StartService();
-        }
-    }
+    public TimeSpan InstallationTime { get; set; }
 
     /// <summary>
-    ///     Gets or sets the time of each step of the update.
+    ///     Gets or sets the failure of the next installation.
     /// </summary>
-    public TimeSpan Delay
-    {
-        get => _releases.Delay;
-        set => _releases.Delay = value;
-    }
-
-    /// <summary>
-    ///     Gets or sets the failure of the update.
-    /// </summary>
-    public UpdateErrorOption Error
-    {
-        get => _releases.Error;
-        set => _releases.Error = value;
-    }
+    public InstallationError InstallationError { get; set; }
 
     /// <summary>
     ///     Closes Revit, installs a requested update, and opens the next Revit.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the next Revit version.</param>
-    /// <remarks>If <see cref="Delay" /> isn't zero, the next Revit opens during the installation.</remarks>
+    /// <remarks>If <see cref="InstallationTime" /> isn't zero, the next Revit opens during the installation and loads the previous version.</remarks>
     public void Restart(int revitVersion)
     {
-        var isInstalling = CloseRevit();
+        var isInstallationStarted = CloseRevit();
         StopService();
 
-        if (revitVersion != _revitVersion)
+        if (isInstallationStarted)
         {
-            _revitVersion = revitVersion;
-            isInstalling = false;
+            _installations[_revitVersion] = InstallAsync(_revitVersion, _packagePath!);
         }
 
+        _revitVersion = revitVersion;
         _relay = new UpdateRelay(ConnectionTimeout, _timeProvider);
+        LoadedVersion = InstalledProduct.Version;
 
-        if (isInstalling && Delay > TimeSpan.Zero)
+        _ = StartServiceAfterInstallationAsync(_relay);
+    }
+
+    /// <summary>
+    ///     Deletes the stored releases and the downloaded installer and starts the background process again.
+    /// </summary>
+    /// <remarks>The next search is the one of the first start on a new computer.</remarks>
+    public void ClearCache()
+    {
+        var isRunning = _service is not null;
+        StopService();
+
+        if (Directory.Exists(CreateStore(_revitVersion).Folder))
         {
-            _relay.ReportInstallation();
-            _ = StartServiceAsync(_relay, Delay);
+            Directory.Delete(CreateStore(_revitVersion).Folder, recursive: true);
         }
-        else
+
+        if (isRunning)
         {
             StartService();
         }
@@ -154,7 +153,7 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     /// <inheritdoc />
     bool ISignatureVerifier.IsSignedByPublisher(string path)
     {
-        return Error is not UpdateErrorOption.OtherPublisher;
+        return InstallationError is not InstallationError.OtherPublisher;
     }
 
     /// <inheritdoc />
@@ -166,30 +165,16 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
     /// <inheritdoc />
     void IUpdater.Start(string packagePath, string sha256)
     {
-        switch (Error)
-        {
-            case UpdateErrorOption.AdministratorRights:
-                CreateStore().WriteResult(new InstallationResult { ExitCode = UserExitErrorCode, IsDeclined = true });
-                break;
-            case UpdateErrorOption.Installation:
-                CreateStore().WriteResult(new InstallationResult { ExitCode = InstallationErrorCode });
-                break;
-            default:
-                _installedVersions[_revitVersion] = EmulatedReleases.NewVersion;
-                CreateStore().WriteResult(new InstallationResult { ExitCode = 0 });
-                break;
-        }
+        _packagePath = packagePath;
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
+        _disposal.Cancel();
+        _disposal.Dispose();
         StopService();
-
-        if (_folder.IsValueCreated)
-        {
-            _folder.Value.Delete(recursive: true);
-        }
+        _folder.Delete(recursive: true);
     }
 
     private bool CloseRevit()
@@ -224,23 +209,49 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
         }
     }
 
-    private void StartService()
+    private async Task InstallAsync(int revitVersion, string packagePath)
     {
-        _service = new UpdateService(new InstalledProduct(GetInstalledVersion(), InstallationKind), CreateStore(), _releases, this, this, this, _timeProvider, _logger);
-        _service.Start();
-        _relay.Connect(_service);
-        _service.CheckAsync(CancellationToken.None);
+        await Task.Delay(InstallationTime, _timeProvider, _disposal.Token);
+
+        switch (InstallationError)
+        {
+            case InstallationError.AdministratorRights:
+                CreateStore(revitVersion).WriteResult(new InstallationResult { ExitCode = UserExitErrorCode, IsDeclined = true });
+                break;
+            case InstallationError.WindowsInstaller:
+                CreateStore(revitVersion).WriteResult(new InstallationResult { ExitCode = InstallationErrorCode });
+                break;
+            default:
+                // The content of an emulated installer is zeros, therefore the version comes from its name
+                ReleaseVersion.TryParse(Path.GetFileName(packagePath).Split('-')[1], out var version);
+                ChangeInstalledProduct(revitVersion, GetInstalledProduct(revitVersion) with { Version = version });
+                CreateStore(revitVersion).WriteResult(new InstallationResult { ExitCode = 0 });
+                break;
+        }
     }
 
-    private async Task StartServiceAsync(UpdateRelay relay, TimeSpan delay)
+    private async Task StartServiceAfterInstallationAsync(UpdateRelay relay)
     {
-        await Task.Delay(delay, _timeProvider);
+        if (_installations.TryGetValue(_revitVersion, out var installation) && !installation.IsCompleted)
+        {
+            relay.ReportInstallation();
+            await installation;
+        }
 
         // A later restart replaced the Revit that waited for the installation
-        if (relay == _relay && _service is null)
+        if (relay == _relay)
         {
             StartService();
         }
+    }
+
+    // The product does the same at the start of the background process and at the registration of the first Revit
+    private void StartService()
+    {
+        _service = new UpdateService(InstalledProduct, CreateStore(_revitVersion), _releases, this, this, this, _timeProvider, _logger);
+        _service.Start();
+        _relay.Connect(_service);
+        _service.CheckAsync(CancellationToken.None);
     }
 
     private void StopService()
@@ -255,13 +266,19 @@ internal sealed class EmulatedUpdates : ISignatureVerifier, IRevitProcesses, IUp
         _service = null;
     }
 
-    private ReleaseVersion GetInstalledVersion()
+    private InstalledProduct GetInstalledProduct(int revitVersion)
     {
-        return _installedVersions.GetValueOrDefault(_revitVersion, EmulatedReleases.FirstVersion);
+        return _installedProducts.GetValueOrDefault(revitVersion, new InstalledProduct(ReleaseCatalog.FirstVersion, InstallationKind.SingleUser));
     }
 
-    private UpdateStore CreateStore()
+    private void ChangeInstalledProduct(int revitVersion, InstalledProduct product)
     {
-        return new UpdateStore(Path.Combine(_folder.Value.FullName, $"{_revitVersion}-{InstallationKind}"), _logger);
+        _installedProducts[revitVersion] = product;
+        InstalledProductChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private UpdateStore CreateStore(int revitVersion)
+    {
+        return new UpdateStore(Path.Combine(_folder.FullName, $"{revitVersion}"), _logger);
     }
 }

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Bogus"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Playground.GitHub.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Revit"/>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Revit.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Cli.Tests"/>
+        <InternalsVisibleTo Include="RevitLookup.Desktop.Tests"/>
+    </ItemGroup>
+
+</Project>

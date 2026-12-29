@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Folders;
+using RevitLookup.Contracts.Updates.Releases;
 
 namespace RevitLookup.Playground.Revit.Desktop;
 
@@ -43,7 +44,7 @@ internal static class DesktopRegistration
             {
                 var productFolder = provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value;
 
-                return new DesktopSession(executablePath, productFolder.Name, new WindowSettings(productFolder.RoamingDataPath), TimeProvider.System, provider.GetRequiredService<ILoggerFactory>());
+                return new DesktopSession(executablePath, productFolder.Name, new WindowSettings(productFolder.RoamingDataPath), provider.GetRequiredService<IReleaseSource>(), TimeProvider.System, provider.GetRequiredService<ILoggerFactory>());
             });
         }
     }

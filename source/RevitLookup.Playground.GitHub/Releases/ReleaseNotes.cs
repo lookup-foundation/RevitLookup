@@ -14,15 +14,15 @@
 
 using System.Globalization;
 using Bogus;
-using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Contracts.Updates.Releases;
 
-namespace RevitLookup.Playground.Revit.Updates;
+namespace RevitLookup.Playground.GitHub.Releases;
 
 /// <summary>
 ///     Creates the notes of the emulated releases.
 /// </summary>
 /// <remarks>The same version has the same notes in every run.</remarks>
-internal static class EmulatedNotes
+internal static class ReleaseNotes
 {
     // The window shows a data address without a network
     private const string LargePictureUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABkAAAAOEAQMAAADDg2/hAAAABlBMVEXr8voAWp5VKKztAAADB0lEQVR42u3d0QnAMAgFQM3+O7cLlKSEQsTeGyBw6O+L42qSEU0CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLyMSQ3E1krVgsEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBGQOWV/4eH7g9N0RqwUCAgICAgICAgICAgICAgICAgICAgICsgt58aOWiYCAgICAgICAgICAgICAgICAgICAgICAxL/6I7MWiYmAgICAgICAgICAgICAgICAgICAgICAgHTsj9RukVgtEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBCQvpA8HBMBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEpkxtPt5kXM4r3gAAAAABJRU5ErkJggg==";
@@ -36,7 +36,7 @@ internal static class EmulatedNotes
     /// </summary>
     /// <param name="version">The version of the release.</param>
     /// <returns>The notes.</returns>
-    public static string CreateComplete(string version)
+    public static string CreateComplete(ReleaseVersion version)
     {
         var text = new SampleText(version);
 
@@ -118,7 +118,7 @@ internal static class EmulatedNotes
     /// </summary>
     /// <param name="version">The version of the release.</param>
     /// <returns>The notes.</returns>
-    public static string CreateWide(string version)
+    public static string CreateWide(ReleaseVersion version)
     {
         var text = new SampleText(version);
 
@@ -168,7 +168,7 @@ internal static class EmulatedNotes
     /// </summary>
     /// <param name="version">The version of the release.</param>
     /// <returns>The notes.</returns>
-    public static string CreateGroups(string version)
+    public static string CreateGroups(ReleaseVersion version)
     {
         var text = new SampleText(version);
 
@@ -197,7 +197,7 @@ internal static class EmulatedNotes
     /// </summary>
     /// <param name="version">The version of the release.</param>
     /// <returns>The notes.</returns>
-    public static string CreateList(string version)
+    public static string CreateList(ReleaseVersion version)
     {
         var text = new SampleText(version);
 
@@ -208,29 +208,29 @@ internal static class EmulatedNotes
     ///     Generates the texts of one release.
     /// </summary>
     /// <param name="version">The version of the release.</param>
-    private sealed class SampleText(string version)
+    private sealed class SampleText(ReleaseVersion version)
     {
-        private readonly Randomizer _random = SampleRandom.Create($"Release notes/{version}");
+        private readonly Faker _faker = new() { Random = new Randomizer(version.Major * 100 + version.Minor * 10 + version.Patch) };
 
-        public string Word() => _random.Faker.Hacker.Noun();
+        public string Word() => _faker.Hacker.Noun();
 
-        public string Words() => $"{_random.Faker.Hacker.Adjective()} {_random.Faker.Hacker.Noun()}";
+        public string Words() => $"{_faker.Hacker.Adjective()} {_faker.Hacker.Noun()}";
 
-        public string Title() => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(_random.Faker.Hacker.Verb()) + $" the {Words()}";
+        public string Title() => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(_faker.Hacker.Verb()) + $" the {Words()}";
 
         public string Sentence()
         {
-            var phrase = _random.Faker.Hacker.Phrase().Replace('!', '.');
+            var phrase = _faker.Hacker.Phrase().Replace('!', '.');
 
             return $"{char.ToUpperInvariant(phrase[0])}{phrase[1..]}";
         }
 
         public string Paragraph() => string.Join(' ', Enumerable.Range(1, 4).Select(_ => Sentence()));
 
-        public string Issue() => $"{RepositoryUrl}/issues/{_random.Int(min: 1, max: 500)}";
+        public string Issue() => $"{RepositoryUrl}/issues/{_faker.Random.Int(min: 1, max: 500)}";
 
-        public string Number() => _random.Int(min: 1, max: 1000).ToString(CultureInfo.InvariantCulture);
+        public string Number() => _faker.Random.Int(min: 1, max: 1000).ToString(CultureInfo.InvariantCulture);
 
-        public string FilePath() => $@"C:\Users\{_random.Faker.Internet.UserName()}\AppData\Local\LookupFoundation\RevitLookup\2027\Logs\RevitLookup.Desktop.log";
+        public string FilePath() => $@"C:\Users\{_faker.Internet.UserName()}\AppData\Local\LookupFoundation\RevitLookup\2027\Logs\RevitLookup.Desktop.log";
     }
 }

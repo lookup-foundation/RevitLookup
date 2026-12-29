@@ -12,35 +12,47 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Updates.Installation;
+using RevitLookup.Contracts.Updates.Releases;
+using RevitLookup.Playground.GitHub.Releases;
+using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Updates;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents the emulated GitHub with the releases of RevitLookup.
+///     Represents the settings of the emulated GitHub and the installation of the emulated RevitLookup.
 /// </summary>
 /// <remarks>The settings remain the same after a restart of Revit.</remarks>
-internal sealed class GitHubViewModel : ObservableObject, IDisposable
+internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
 {
+    private readonly GitHubSettingsClient _client;
     private readonly DesktopSession _session;
     private readonly EmulatedUpdates _updates;
+    private Task _request;
+    private GitHubSettings? _settings;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="GitHubViewModel" /> class.
     /// </summary>
-    /// <param name="session">The emulated add-in with its update.</param>
-    public GitHubViewModel(DesktopSession session)
+    /// <param name="session">The emulated add-in with its installation.</param>
+    /// <param name="client">The client of the emulated GitHub.</param>
+    public GitHubViewModel(DesktopSession session, GitHubSettingsClient client)
     {
+        _client = client;
         _session = session;
         _updates = session.Updates;
         _session.Restarted += OnSessionRestarted;
+        _updates.InstalledProductChanged += OnInstalledProductChanged;
+        _request = ReadSettingsAsync();
     }
 
     /// <summary>
-    ///     Gets the steps for <see cref="Delay" />.
+    ///     Gets the steps for <see cref="Delay" /> and <see cref="InstallationTime" />.
     /// </summary>
     public IReadOnlyList<TimeSpan> Durations { get; } =
     [
@@ -51,9 +63,14 @@ internal sealed class GitHubViewModel : ObservableObject, IDisposable
     ];
 
     /// <summary>
-    ///     Gets the failures of an update.
+    ///     Gets the errors of a response.
     /// </summary>
-    public IReadOnlyList<UpdateErrorOption> Errors { get; } = Enum.GetValues<UpdateErrorOption>();
+    public IReadOnlyList<ResponseError> Errors { get; } = Enum.GetValues<ResponseError>();
+
+    /// <summary>
+    ///     Gets the versions of RevitLookup with an installer.
+    /// </summary>
+    public IReadOnlyList<ReleaseVersion> Versions { get; } = [ReleaseCatalog.FirstVersion, ReleaseCatalog.NewVersion];
 
     /// <summary>
     ///     Gets the kinds of the installation of RevitLookup.
@@ -61,12 +78,23 @@ internal sealed class GitHubViewModel : ObservableObject, IDisposable
     public IReadOnlyList<InstallationKind> InstallationKinds { get; } = Enum.GetValues<InstallationKind>();
 
     /// <summary>
+    ///     Gets the errors of an installation.
+    /// </summary>
+    public IReadOnlyList<InstallationError> InstallationErrors { get; } = Enum.GetValues<InstallationError>();
+
+    /// <summary>
+    ///     Gets a value indicating whether the last request to the server failed.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsDisconnected { get; private set; }
+
+    /// <summary>
     ///     Gets or sets a value indicating whether a later version of RevitLookup is published.
     /// </summary>
     public bool HasNewVersion
     {
-        get => _updates.HasNewVersion;
-        set => SetProperty(_updates.HasNewVersion, value, _updates, static (updates, hasNewVersion) => updates.HasNewVersion = hasNewVersion);
+        get => Settings.HasNewVersion;
+        set => ChangeSettings(Settings with { HasNewVersion = value });
     }
 
     /// <summary>
@@ -74,41 +102,137 @@ internal sealed class GitHubViewModel : ObservableObject, IDisposable
     /// </summary>
     public TimeSpan Delay
     {
-        get => _updates.Delay;
-        set => SetProperty(_updates.Delay, value, _updates, static (updates, delay) => updates.Delay = delay);
+        get => Settings.Delay;
+        set => ChangeSettings(Settings with { Delay = value });
     }
 
     /// <summary>
-    ///     Gets or sets the failure of an update.
+    ///     Gets or sets the error of the responses.
     /// </summary>
-    public UpdateErrorOption Error
+    public ResponseError Error
     {
-        get => _updates.Error;
-        set => SetProperty(_updates.Error, value, _updates, static (updates, error) => updates.Error = error);
+        get => Settings.Error;
+        set => ChangeSettings(Settings with { Error = value });
     }
+
+    /// <summary>
+    ///     Gets or sets the version of the installed files.
+    /// </summary>
+    public ReleaseVersion InstalledVersion
+    {
+        get => _updates.InstalledProduct.Version;
+        set => _updates.InstalledProduct = _updates.InstalledProduct with { Version = value };
+    }
+
+    /// <summary>
+    ///     Gets the text about the version that the open Revit loaded.
+    /// </summary>
+    public string InstalledText => InstalledVersion == _updates.LoadedVersion ? "Revit loaded this version at its start." : $"Restart Revit to load version {InstalledVersion}.";
 
     /// <summary>
     ///     Gets or sets the kind of the installation of RevitLookup.
     /// </summary>
     public InstallationKind InstallationKind
     {
-        get => _updates.InstallationKind;
-        set => SetProperty(_updates.InstallationKind, value, _updates, static (updates, installationKind) => updates.InstallationKind = installationKind);
+        get => _updates.InstalledProduct.Kind;
+        set => _updates.InstalledProduct = _updates.InstalledProduct with { Kind = value };
     }
 
     /// <summary>
-    ///     Gets the text about the installed version of RevitLookup.
+    ///     Gets or sets the time of an installation.
     /// </summary>
-    public string InstalledText => $"RevitLookup {_updates.InstalledVersion} is installed.";
+    public TimeSpan InstallationTime
+    {
+        get => _updates.InstallationTime;
+        set => SetProperty(_updates.InstallationTime, value, _updates, static (updates, time) => updates.InstallationTime = time);
+    }
+
+    /// <summary>
+    ///     Gets or sets the error of the next installation.
+    /// </summary>
+    public InstallationError InstallationError
+    {
+        get => _updates.InstallationError;
+        set => SetProperty(_updates.InstallationError, value, _updates, static (updates, error) => updates.InstallationError = error);
+    }
+
+    private GitHubSettings Settings => _settings ?? new GitHubSettings();
 
     /// <inheritdoc />
     public void Dispose()
     {
         _session.Restarted -= OnSessionRestarted;
+        _updates.InstalledProductChanged -= OnInstalledProductChanged;
+    }
+
+    [RelayCommand]
+    private void ClearCache()
+    {
+        _updates.ClearCache();
+    }
+
+    // A separate server has the settings of the previous emulator
+    private async Task ReadSettingsAsync()
+    {
+        try
+        {
+            var settings = await _client.ReadAsync(CancellationToken.None);
+            if (_settings is null)
+            {
+                _settings = settings;
+                OnPropertyChanged(nameof(HasNewVersion));
+                OnPropertyChanged(nameof(Delay));
+                OnPropertyChanged(nameof(Error));
+            }
+        }
+        catch (HttpRequestException)
+        {
+            IsDisconnected = true;
+        }
+    }
+
+    private void ChangeSettings(GitHubSettings settings, [CallerMemberName] string? propertyName = null)
+    {
+        if (settings == Settings)
+        {
+            return;
+        }
+
+        _settings = settings;
+        OnPropertyChanged(propertyName);
+
+        _request = WriteSettingsAsync(_request, settings);
+    }
+
+    private async Task WriteSettingsAsync(Task previousRequest, GitHubSettings settings)
+    {
+        await previousRequest;
+
+        try
+        {
+            await _client.WriteAsync(settings, CancellationToken.None);
+            IsDisconnected = false;
+        }
+        catch (HttpRequestException)
+        {
+            IsDisconnected = true;
+        }
     }
 
     private void OnSessionRestarted(object? sender, EventArgs eventArgs)
     {
+        UpdateInstallation();
+    }
+
+    private void OnInstalledProductChanged(object? sender, EventArgs eventArgs)
+    {
+        UpdateInstallation();
+    }
+
+    private void UpdateInstallation()
+    {
+        OnPropertyChanged(nameof(InstalledVersion));
         OnPropertyChanged(nameof(InstalledText));
+        OnPropertyChanged(nameof(InstallationKind));
     }
 }
