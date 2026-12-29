@@ -23,6 +23,7 @@ using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Telemetry;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop;
 using RevitLookup.Editing;
@@ -73,6 +74,7 @@ public sealed class Application : ExternalApplication
     {
         _loggerFactory = LoggerFactory.Create(builder => builder
             .AddRevitJournal(Application.ControlledApplication)
+            .AddTelemetry()
             .AddFilter<RevitJournalLoggerProvider>(category: null, LogLevel.Error));
 
         var revitThread = new RevitThread(Application.MainWindowHandle);

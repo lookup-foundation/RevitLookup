@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Folders;
+using RevitLookup.Contracts.Telemetry;
 using RevitLookup.Playground.Revit.Background;
 using RevitLookup.Playground.Revit.ControlPanel;
 using RevitLookup.Playground.Revit.Desktop;
@@ -84,6 +85,7 @@ internal static class EmulatorHost
         builder.Configuration.AddCommandLine(args);
 
         builder.Logging.AddSimpleConsole();
+        builder.Logging.AddTelemetry();
 
         builder.Services.AddProductFolder(builder.Configuration);
         builder.Services.AddDesktopSession();

@@ -17,6 +17,7 @@ The window and the command line are separate processes that exchange data with t
 * Implement every contract between two processes in the add-in and in the emulator. Run the same tests against both.
 * Develop the window against `RevitLookup.Playground.Revit`. Never replace a service inside `RevitLookup.Desktop` for development or for a test.
 * Each value of the emulated model comes from `SampleRandom`. The exceptions are facts of the project, for example its levels.
+* Export a log to the dashboard only in a development build. A release has no reference to OpenTelemetry.
 * Version the contracts. A test fixes the names of their methods and fields.
 * Check for a type of the Revit API only in a descriptor, in a command, or in `RevitLookup/Inspection`. `RevitLookup/Inspection` finds the elements and converts the values that have their own kind in the contracts.
 * Add a command to `RevitActions` if it requires only `RevitAPI.dll`, and to `RevitUiActions` if it requires the interface of Revit.
@@ -91,7 +92,7 @@ Never change the following identifiers:
 
 * `source/RevitLookup` — the add-in: the ribbon, the queue of the Revit thread, the implementation of the contracts, the descriptors of `RevitAPIUI.dll`, the commands that require the interface of Revit, and the geometry in the views.
 * `source/RevitLookup.Descriptors` — the descriptors of `RevitAPI.dll` and the commands of its objects, and the NuGet package with this library.
-* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the folder of the settings and the logs, the environment of the build, the registration of a Revit in the background process, the check, the download, and the wait of the update, and the load context of a script.
+* `source/RevitLookup.Contracts` — the interfaces and the data that the processes exchange, the named pipe, the handshake, the start of the window process, the folder of the settings and the logs, the environment of the build, the log for the dashboard of the playground, the registration of a Revit in the background process, the check, the download, and the wait of the update, and the load context of a script.
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process with the releases of GitHub, and the MCP server.
 * `source/RevitLookup.Launcher` — the command `revitlookup`, one program for all installed versions, which selects the version of Revit and starts its command line.

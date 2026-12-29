@@ -19,6 +19,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Pipes;
 using RevitLookup.Contracts.Tests.Connections;
+using RevitLookup.Contracts.Tests.Telemetry;
 
 namespace RevitLookup.Contracts.Tests.Desktop;
 
@@ -72,11 +73,34 @@ internal sealed class DesktopProgramTests
         await Assert.That(exitCode).IsEqualTo(1);
     }
 
-    private async Task<int> RunAsync(FakeSession session, Func<AddinServer, Task> useConnection, CancellationToken cancellationToken)
+    [Test]
+    public async Task Connect_ResourceOfPlayground_SendsLogUnderNameOfResource(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var telemetry = new TelemetryEndpoint();
+        (string Path, string Body) records = default;
+
+        // Act
+        await RunAsync(new FakeSession(), async server =>
+        {
+            records = await telemetry.ReceiveAsync(cancellationToken);
+            server.Dispose();
+        }, cancellationToken, telemetry);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(records.Path).IsEqualTo("/v1/logs");
+            await Assert.That(records.Body).Contains("revit-addin-2027-desktop");
+            await Assert.That(records.Body).Contains("Connected to Revit");
+        }
+    }
+
+    private async Task<int> RunAsync(FakeSession session, Func<AddinServer, Task> useConnection, CancellationToken cancellationToken, TelemetryEndpoint? telemetry = null)
     {
         var pipeName = $"RevitLookup.Tests.{Guid.NewGuid():N}";
         using var pipe = PipeServer.Create(pipeName);
-        using var process = Start(pipeName);
+        using var process = Start(pipeName, telemetry);
 
         await pipe.WaitForConnectionAsync(cancellationToken);
         using var server = AddinServer.Open(pipe, new AddinContracts { Session = session }, NullLogger.Instance);
@@ -86,13 +110,16 @@ internal sealed class DesktopProgramTests
         return process.ExitCode;
     }
 
-    private Process Start(string arguments)
+    private Process Start(string arguments, TelemetryEndpoint? telemetry = null)
     {
-        var process = Process.Start(new ProcessStartInfo(DesktopExecutable.Path, arguments)
+        var startInfo = new ProcessStartInfo(DesktopExecutable.Path, arguments)
         {
             UseShellExecute = false,
             Environment = { [ProductFolderOptions.NameVariable] = _productFolder.Name }
-        })!;
+        };
+
+        telemetry?.AddTo(startInfo.Environment, "revit-addin-2027");
+        var process = Process.Start(startInfo)!;
 
         _processId = process.Id;
 

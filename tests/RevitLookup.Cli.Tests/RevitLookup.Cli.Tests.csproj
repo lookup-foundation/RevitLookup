@@ -12,6 +12,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="..\RevitLookup.Contracts.Tests\Telemetry\TelemetryEndpoint.cs" Link="Telemetry\TelemetryEndpoint.cs"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\..\source\RevitLookup.Cli\RevitLookup.Cli.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Launcher\RevitLookup.Launcher.csproj"/>
         <ProjectReference Include="..\..\source\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
