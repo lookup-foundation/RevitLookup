@@ -278,17 +278,21 @@ You can change the state of Revit while the window runs:
 The playground registers its emulated Revit for the command line in the same way as the add-in.
 
 1. Start the `RevitLookup.Playground.Revit` project.
-2. Set the `REVITLOOKUP_REVIT` variable to the version on the **Revit** tab of the playground.
+2. Set the variables of the command line.
+   `REVITLOOKUP_REVIT` is the version on the **Revit** tab of the playground.
+   `ProductFolder__Name` is the product folder of the playground.
    In bash:
 
    ```shell
    export REVITLOOKUP_REVIT=2027
+   export ProductFolder__Name=RevitLookup.Playground
    ```
 
    In PowerShell:
 
    ```powershell
    $env:REVITLOOKUP_REVIT = "2027"
+   $env:ProductFolder__Name = "RevitLookup.Playground"
    ```
 
 3. Run a command:
@@ -306,6 +310,8 @@ The variable replaces this version.
 
 The playground and the add-in start `RevitLookup.Cli` as a background process.
 It contains the table of the open Revit processes and ends five minutes after the last connection.
+Each product folder has a separate background process.
+Without `ProductFolder__Name`, the command line finds only the Revit processes of an installed RevitLookup.
 
 ### Running the launcher without Revit
 
@@ -322,12 +328,13 @@ In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
    dotnet build source/RevitLookup.Launcher
    ```
 
-3. Write the year and the path of the command line of each version to the variable.
+3. Write the year and the path of the command line of each version to the variable and select the product folder of the playground.
    In bash:
 
    ```shell
    cli="$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli"
    export REVITLOOKUP_VERSIONS="2026=$cli:2027=$cli"
+   export ProductFolder__Name=RevitLookup.Playground
    ```
 
    In PowerShell:
@@ -335,6 +342,7 @@ In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
    ```powershell
    $cli = "$PWD\source\RevitLookup.Cli\bin\Debug\net11.0\RevitLookup.Cli.exe"
    $env:REVITLOOKUP_VERSIONS = "2026=$cli;2027=$cli"
+   $env:ProductFolder__Name = "RevitLookup.Playground"
    ```
 
 4. Run a command:
@@ -352,7 +360,7 @@ The second one starts only the command line of Revit 2027.
 The command `run` compiles a C# file with the .NET SDK and runs it inside Revit 2025 or later.
 In the playground, a script reads and changes the generated model through the `EmulatedModel` class.
 
-1. Start the `RevitLookup.Playground.Revit` project and set the `REVITLOOKUP_REVIT` variable.
+1. Start the `RevitLookup.Playground.Revit` project and set the variables of the [command line](#running-a-command-without-revit).
 2. Save the following script as `check-walls.cs`:
 
    ```csharp
@@ -392,7 +400,7 @@ The client starts this command and exchanges messages with it through the standa
 3. Add the server to a project of Claude Code, for example in bash:
 
    ```shell
-   claude mcp add revitlookup --env REVITLOOKUP_REVIT=2027 -- "$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli" mcp
+   claude mcp add revitlookup --env REVITLOOKUP_REVIT=2027 --env ProductFolder__Name=RevitLookup.Playground -- "$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli" mcp
    ```
 
 4. Ask the client for the walls of the open model.
@@ -447,6 +455,7 @@ Only a development build sends its log to the dashboard.
 
 Every Revit from the dashboard stores the settings and the logs in the folder `RevitLookup.Playground`.
 The settings of an installed RevitLookup don't change.
+Its background process is separate from the one of the dashboard.
 
 ## Tests
 
