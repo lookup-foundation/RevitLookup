@@ -12,10 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Reflection;
 using LookupEngine.Abstractions;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Inspection.Members;
 using EngineState = LookupEngine.Abstractions.Enums.MemberState;
+using MemberFilter = RevitLookup.Contracts.Inspection.Members.MemberFilter;
 
 namespace RevitLookup.Backend.Inspection.Members;
 
@@ -52,6 +54,7 @@ internal sealed class MemberList<TDocument>(ObjectComposer<TDocument> composer, 
     /// </summary>
     /// <param name="name">The name of the member.</param>
     /// <returns>The member of the most derived type without parameters, a member with parameters, or <see langword="null" /> if the object has no member with the name.</returns>
+    /// <remarks>An event of C# has a private field with the same name, and the result is the event.</remarks>
     public DecomposedMember? Find(string name)
     {
         return Find(Members, name) ?? Find(AllMembers, name);
@@ -63,6 +66,7 @@ internal sealed class MemberList<TDocument>(ObjectComposer<TDocument> composer, 
             .Where(member => member.PlainName == name)
             .OrderBy(static member => member.State is EngineState.Unsupported)
             .ThenBy(static member => member.Depth)
+            .ThenBy(static member => member.MemberInfo is FieldInfo)
             .ThenBy(static member => member.MemberInfo?.GetMemberParameters().Length)
             .FirstOrDefault();
     }
