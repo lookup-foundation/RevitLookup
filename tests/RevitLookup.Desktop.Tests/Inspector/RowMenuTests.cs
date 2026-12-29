@@ -13,7 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Input;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Tests.Menus;
@@ -82,13 +84,13 @@ internal sealed class RowMenuTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
         await window.WaitForMembersAsync(cancellationToken);
-        await window.ShowMemberAsync("Location", cancellationToken);
-        window.Press(PhysicalKey.Enter);
-        await window.WaitForMembersAsync(cancellationToken);
-        await window.ShowMemberAsync("Curve", cancellationToken);
+        var edge = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[0].Id}.Geometry[0][0].Edges[0]", documentId: null, cancellationToken);
+        window.Inspector.Open([edge.ObjectId]);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: MembersStep { InspectedObject.Type: "Autodesk.Revit.DB.Edge" } } && window.Members.All(member => !member.IsUnread), cancellationToken);
+        await window.ShowMemberAsync("AsCurve()", cancellationToken);
 
         // Act
-        await window.OpenMenuAsync(window.FindListRow("Curve"), cancellationToken);
+        await window.OpenMenuAsync(window.FindListRow("AsCurve()"), cancellationToken);
         var texts = window.MenuTexts;
         window.Press(PhysicalKey.Escape);
         window.Press(PhysicalKey.F6);

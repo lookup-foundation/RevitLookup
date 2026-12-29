@@ -70,7 +70,7 @@ internal sealed class EventsViewTests
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
 
         // Act
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
         await window.WaitAsync(() => events.Arguments.Content?.Members.Any(member => member.Items.Any(item => !item.IsPending)) is true, cancellationToken);
 
@@ -106,7 +106,7 @@ internal sealed class EventsViewTests
         recorder.Record(TimeSpan.FromSeconds(1), () => events.SelectedRow = nextRow);
 
         // Assert
-        await Assert.That(recorder.Frames.Select(frame => $"{frame.Content.Event}: {frame.Content.ItemCount} items, {frame.Content.PendingItemCount} pending")).IsEquivalentTo(["DocumentSaving: 0 items, 0 pending", "DocumentChanged: 12 items, 0 pending"], CollectionOrdering.Matching);
+        await Assert.That(recorder.Frames.Select(frame => $"{frame.Content.Event}: {frame.Content.ItemCount} items, {frame.Content.PendingItemCount} pending")).IsEquivalentTo(["DocumentSaving: 0 items, 0 pending", "DocumentChanged: 13 items, 0 pending"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -126,7 +126,7 @@ internal sealed class EventsViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(recorder.Frames.Select(frame => $"{frame.Content.Event}: {frame.Content.ItemCount} items, {frame.Content.PendingItemCount} pending")).IsEquivalentTo(["DocumentSaving: 0 items, 0 pending", "DocumentChanged: 12 items, 12 pending", "DocumentChanged: 12 items, 0 pending"], CollectionOrdering.Matching);
+            await Assert.That(recorder.Frames.Select(frame => $"{frame.Content.Event}: {frame.Content.ItemCount} items, {frame.Content.PendingItemCount} pending")).IsEquivalentTo(["DocumentSaving: 0 items, 0 pending", "DocumentChanged: 13 items, 13 pending", "DocumentChanged: 13 items, 0 pending"], CollectionOrdering.Matching);
             await Assert.That(recorder.Frames[1].Time).IsEqualTo(InspectorViewModel.ReplacementDelay);
             await Assert.That(recorder.Frames[1].Content.Height).IsEqualTo(recorder.Frames[2].Content.Height).Because("the place of a value doesn't move the next ones");
         }
@@ -139,7 +139,7 @@ internal sealed class EventsViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
 
         // Act
@@ -249,7 +249,7 @@ internal sealed class EventsViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
         window.BottomPanel.OpenTab = null;
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
 
         for (var save = 0; save < 20; save++)
         {
@@ -353,7 +353,7 @@ internal sealed class EventsViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken);
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
         window.BottomPanel.OpenTab = null;
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitAsync(() => desktop.GetService<EventRecorder>().Rows.Count == 2, cancellationToken);
 
         // Act
@@ -385,7 +385,7 @@ internal sealed class EventsViewTests
         window.Resize(width: 1200, height: 1000);
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
         desktop.Addin.Events.SaveDocument(isCanceled: false);
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
 
         await window.WaitAsync(() =>
         {

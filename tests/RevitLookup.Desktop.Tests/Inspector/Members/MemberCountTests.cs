@@ -70,7 +70,7 @@ internal sealed class MemberCountTests
         var previousCount = GetCountText(window);
 
         // Act
-        EmulatedEditing.Delete(desktop.Addin.Revit, [.. desktop.Walls.Take(objectCount)]);
+        ModelCommands.Delete(desktop.Addin.Revit, [.. desktop.Walls.Take(objectCount)]);
         window.Press(PhysicalKey.F5);
         await WaitForMessageAsync(window, cancellationToken);
         var countDuringMessage = GetCountText(window);
@@ -114,13 +114,13 @@ internal sealed class MemberCountTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[^1]);
         await window.WaitForMembersAsync(cancellationToken);
-        desktop.Addin.Revit.ShouldFailReading = true;
+        desktop.Addin.Revit.Session.ShouldFailReading = true;
 
         // Act
         await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(objectCount)]);
         await WaitForMessageAsync(window, cancellationToken);
         var countDuringMessage = GetCountText(window);
-        desktop.Addin.Revit.ShouldFailReading = false;
+        desktop.Addin.Revit.Session.ShouldFailReading = false;
         await TryAgainAsync(window, cancellationToken);
 
         // Assert

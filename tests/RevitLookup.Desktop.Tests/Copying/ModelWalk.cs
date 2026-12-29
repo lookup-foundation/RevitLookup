@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Items;
@@ -96,11 +97,10 @@ internal sealed class ModelWalk : IDisposable
     /// <returns>A task that represents the asynchronous operation.</returns>
     public async Task VisitAsync(Func<IReadOnlyList<InspectorRow>, Task> visit, CancellationToken cancellationToken)
     {
-        var session = _addin.Revit.Session;
-        var roots = session.Roots.DistinctBy(root => root.Type).Select(root => root.Key!);
-        var elements = session.Document!.Elements.DistinctBy(element => element.Type).Select(element => element.Id.ToString(CultureInfo.InvariantCulture));
+        string[] entryPoints = _addin.Revit.Run(() => GetEntryPoints(_addin.EntryPoints.Root).Where(static entryPoint => entryPoint.Value is not null).DistinctBy(static entryPoint => entryPoint.Value!.GetType()).Select(static entryPoint => entryPoint.Path).ToArray());
+        var elements = _addin.Revit.Session.Document!.Elements.DistinctBy(static element => element.Object.GetType()).Select(static element => element.Id.ToString(CultureInfo.InvariantCulture));
 
-        foreach (var path in roots.Append("Document").Concat(elements))
+        foreach (var path in entryPoints.Append("Document").Concat(elements))
         {
             var start = await ObjectReader.OpenAsync(path, documentId: null, cancellationToken);
             Inspector.Open([start.ObjectId]);
@@ -166,5 +166,10 @@ internal sealed class ModelWalk : IDisposable
             await VisitStepAsync(visit, cancellationToken);
             Inspector.GoTo(step);
         }
+    }
+
+    private static IEnumerable<EntryPoint> GetEntryPoints(EntryPoint entryPoint)
+    {
+        return (entryPoint.GetChildren?.Invoke() ?? []).SelectMany(GetEntryPoints).Prepend(entryPoint);
     }
 }

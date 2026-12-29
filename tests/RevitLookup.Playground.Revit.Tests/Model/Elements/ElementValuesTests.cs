@@ -12,24 +12,23 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using System.Collections.Concurrent;
-using RevitLookup.Contracts.Inspection.Members;
-using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Playground.Revit.Inspection;
-using RevitLookup.Playground.Revit.Model;
+using System.Reflection;
+using Autodesk.Revit.DB;
+using Nice3point.Revit.Toolkit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
-using RevitLookup.Playground.Revit.RevitApi;
 
 namespace RevitLookup.Playground.Revit.Tests.Model.Elements;
 
 internal sealed class ElementValuesTests
 {
-    private readonly SampleDocument _document = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!;
+    private readonly SampleDocument _document = new SampleSession(2027, ModelSize.Medium).Document!;
 
     [Test]
-    public async Task FindValue_AnotherOrderOnSeveralThreads_ReturnsSameValues()
+    public async Task Read_AnotherOrderOnSeveralThreads_ReturnsSameValues()
     {
         // Arrange
         const int elementsInCategory = 3;
@@ -45,20 +44,36 @@ internal sealed class ElementValuesTests
         Parallel.ForEach(CreateReaders().Reverse(), reader => valuesOfOtherSession[reader.Path] = reader.ReadValue());
 
         // Assert
+        await Assert.That(values).IsNotEmpty();
         await Assert.That(values.Where(value => valuesOfOtherSession[value.Key] != value.Value)).IsEmpty();
 
         static IEnumerable<(string Path, Func<string> ReadValue)> CreateReaders()
         {
-            var catalog = new ApiCatalog(2027);
-            var session = new SampleSession(2027, ModelSize.Medium, catalog);
-            var defaultValues = new DefaultValues(session, catalog);
-            var members = new ObjectMembers(catalog);
+            var session = new SampleSession(2027, ModelSize.Medium) { HasSlowMembers = false };
 
             return SampleCategory.All
                 .SelectMany(category => session.Document!.GetElements(category.Name).Take(elementsInCategory).Concat(session.Document.GetElementTypes(category.Name).Take(elementsInCategory)))
-                .SelectMany(element => members.GetMembers(element).Where(static member => member is { State: MemberState.Pending, Parameter: null }).Select(member => (
-                    $"{element.Id}.{member.Declaration.Kind}.{member.DeclaringType}.{member.Declaration.Name}",
-                    (Func<string>)(() => Describe(element.FindValue(member.Declaration.Name) ?? defaultValues.Create(element, member.Declaration))))));
+                .SelectMany(element => element.Object.GetType().GetProperties()
+                    .Where(static property => property.GetIndexParameters().Length == 0)
+                    .Select(property => ($"{element.Id}.{property.Name}", (Func<string>)(() => ReadText(session, element.Object, property)))));
+        }
+
+        static string ReadText(SampleSession session, Element element, PropertyInfo property)
+        {
+            RevitContext.Session = session;
+
+            try
+            {
+                return Describe(property.GetValue(element));
+            }
+            catch (TargetInvocationException exception)
+            {
+                return exception.InnerException!.Message;
+            }
+            finally
+            {
+                RevitContext.Session = null;
+            }
         }
     }
 
@@ -77,24 +92,24 @@ internal sealed class ElementValuesTests
     [Arguments("Materials", "StructuralAssetId")]
     [Arguments("Views", "ViewTemplateId")]
     [Arguments("Sheets", "GetAllRevisionIds")]
-    public async Task FindValue_OptionalMember_HasValueForSomeElements(string category, string memberName)
+    public async Task Read_OptionalMember_HasValueForSomeElements(string category, string memberName)
     {
         // Act
-        var values = _document.GetElements(category).Select(element => element.FindValue(memberName)!.Value).ToArray();
-        var emptyCount = values.Count(static value => value.Value is NullValue or InvalidElementIdValue or SampleCollection { ItemCount: 0 });
+        var values = _document.GetElements(category).Select(element => ReadMember(element.Object, memberName)).ToArray();
+        var emptyCount = values.Count(static value => value is null or ICollection { Count: 0 } || ElementId.InvalidElementId.Equals(value));
 
         // Assert
         await Assert.That(emptyCount).IsBetween(1, values.Length - 1);
     }
 
     [Test]
-    [Arguments("Walls", "ALL_MODEL_MARK")]
-    [Arguments("Walls", "ALL_MODEL_INSTANCE_COMMENTS")]
-    [Arguments("Furniture", "ALL_MODEL_INSTANCE_COMMENTS")]
-    public async Task Parameters_OptionalText_HasValueForSomeElements(string category, string parameterName)
+    [Arguments("Walls", BuiltInParameter.ALL_MODEL_MARK)]
+    [Arguments("Walls", BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)]
+    [Arguments("Furniture", BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)]
+    public async Task Parameters_OptionalText_HasValueForSomeElements(string category, BuiltInParameter identifier)
     {
         // Act
-        var texts = _document.GetElements(category).Select(element => element.Parameters.Single(parameter => parameter.BuiltInParameter == parameterName).ValueText).ToArray();
+        var texts = _document.GetElements(category).Select(element => element.Object.get_Parameter(identifier)!.AsString()).ToArray();
 
         // Assert
         using (Assert.Multiple())
@@ -112,15 +127,15 @@ internal sealed class ElementValuesTests
             .SelectMany(category => _document.GetElements(category.Name).Concat(_document.GetElementTypes(category.Name)))
             .SelectMany(static element => element.Parameters)
             .Where(static parameter => parameter.Value is SampleQuantity)
-            .Select(static parameter => (Kind: $"{((SampleQuantity)parameter.Value.Value!).Kind}", DataType: ((parameter.FindValue("Definition")!.Value.Value as SampleObject)?.FindValue("GetDataType")!.Value.Value as InspectedValue)?.Text))
+            .Select(static parameter => (((SampleQuantity)parameter.Value!).Kind, DataType: parameter.Object.Definition.GetDataType()))
             .Distinct()
             .ToArray();
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(types.Select(static type => type.Kind)).IsEquivalentTo(Enum.GetNames<QuantityKind>());
-            await Assert.That(types.Where(static type => type.DataType != type.Kind)).IsEmpty();
+            await Assert.That(types.Select(static type => type.Kind)).IsEquivalentTo(Enum.GetValues<QuantityKind>());
+            await Assert.That(types.Where(static type => type.DataType != ProjectUnits.GetSpec(type.Kind))).IsEmpty();
         }
     }
 
@@ -130,7 +145,7 @@ internal sealed class ElementValuesTests
         // Act
         var phases = _document.Elements
             .Where(static element => element.Category.HasLevel)
-            .Select(static element => (element.Text, Created: element.FindValue("CreatedPhaseId")?.Value as SampleObject, Demolished: element.FindValue("DemolishedPhaseId")?.Value as SampleObject))
+            .Select(element => (element.Title, Created: _document.FindElement(element.Object.CreatedPhaseId.Value), Demolished: _document.FindElement(element.Object.DemolishedPhaseId.Value)))
             .ToArray();
 
         // Assert
@@ -152,9 +167,9 @@ internal sealed class ElementValuesTests
         await Assert.That(pairs).IsNotEmpty();
         await Assert.That(pairs.ToHashSet().SetEquals(reversedPairs)).IsTrue();
 
-        (SampleObject Element, SampleObject Other)[] GetPairs(string category)
+        (ElementId Element, ElementId Other)[] GetPairs(string category)
         {
-            return [.. _document.GetElements(category).SelectMany(static element => ((SampleCollection)element.FindValue("GetJoinedElements")!.Value.Value!).GetItems().Select(other => ((SampleObject)element, other)))];
+            return [.. _document.GetElements(category).SelectMany(element => JoinGeometryUtils.GetJoinedElements(_document.Object, element.Object).Select(other => (element.Object.Id, other)))];
         }
     }
 
@@ -162,24 +177,34 @@ internal sealed class ElementValuesTests
     public async Task GetAllPlacedViews_EachSheet_ContainsViewsOfNoOtherSheet()
     {
         // Act
-        var viewsOfSheets = _document.GetElements("Sheets").Select(static sheet => ((SampleCollection)sheet.FindValue("GetAllPlacedViews")!.Value.Value!).GetItems().ToArray()).ToArray();
+        var viewsOfSheets = _document.GetElements("Sheets").Select(static sheet => ((ViewSheet)sheet.Object).GetAllPlacedViews()).ToArray();
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(viewsOfSheets.Where(static views => views.Length == 0)).IsEmpty();
-            await Assert.That(viewsOfSheets.SelectMany(static views => views).Select(static view => view.Text)).HasDistinctItems();
+            await Assert.That(viewsOfSheets.Where(static views => views.Count == 0)).IsEmpty();
+            await Assert.That(viewsOfSheets.SelectMany(static views => views)).HasDistinctItems();
         }
     }
 
-    private static string Describe(SampleValue value)
+    private static object? ReadMember(Element element, string memberName)
+    {
+        return element.GetType().GetMember(memberName) switch
+        {
+            [PropertyInfo property] => property.GetValue(element),
+            [MethodInfo method] => method.Invoke(element, parameters: null),
+            _ => JoinGeometryUtils.GetJoinedElements(element.Document, element)
+        };
+    }
+
+    private static string Describe(object? value)
     {
         return value switch
         {
-            SampleObject item => $"{item.Type} {item.Text} {item.Description}",
-            SampleCollection collection => $"{collection.Text}: {string.Join(';', collection.GetItems().Take(3).Select(static item => $"{item.Type} {item.Text} {item.Description}"))}",
-            SampleFailure failure => failure.Message,
-            var other => $"{other.Value}"
+            Element element => element.UniqueId,
+            string text => text,
+            IEnumerable items => string.Join(';', items.Cast<object?>().Take(3).Select(Describe)),
+            _ => $"{value}"
         };
     }
 }

@@ -12,11 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
-using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
@@ -41,7 +39,7 @@ internal sealed class OpenedValuesTests
         var doors = GetDoors(desktop);
         foreach (var door in doors.Take(5))
         {
-            GetComments(door).Value = "Hey";
+            desktop.Change(door, GetComments(door).Key, "Hey");
         }
 
         var window = await desktop.RequestWindowAsync(cancellationToken, doors);

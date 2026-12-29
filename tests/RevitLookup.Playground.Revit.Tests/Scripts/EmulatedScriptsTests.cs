@@ -125,7 +125,7 @@ internal sealed class EmulatedScriptsTests : IDisposable
     public async Task Run_RejectedTransaction_ReturnsMessageOfRevit(CancellationToken cancellationToken)
     {
         // Arrange
-        _addin.Revit.ShouldRejectTransactions = true;
+        _addin.Revit.Session.ShouldRejectTransactions = true;
         using var script = CompiledScript.Create(WriteSource);
 
         // Act

@@ -90,7 +90,7 @@ internal sealed class WindowServiceTests
         var document = desktop.Addin.Revit.Session.Document!;
 
         // Act
-        desktop.Addin.Session.RequestWindow([document]);
+        desktop.Addin.Session.RequestWindow([document.Object]);
         await ConnectedDesktop.WaitAsync(() => window.ViewModel.Section is not Section.Settings, cancellationToken);
 
         // Assert

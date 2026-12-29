@@ -12,10 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.Model.Units;
-using RevitLookup.Playground.Revit.RevitApi;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Revit.Tests.Model;
@@ -29,7 +28,7 @@ internal sealed class SampleDocumentTests
     public async Task Elements_ModelSize_ContainsExactNumberOfModelElements(ModelSize modelSize, int expectedCount)
     {
         // Act
-        var document = new SampleSession(2027, modelSize, new ApiCatalog(2027)).Document!;
+        var document = new SampleSession(2027, modelSize).Document!;
 
         // Assert
         using (Assert.Multiple())
@@ -46,7 +45,7 @@ internal sealed class SampleDocumentTests
     public async Task GetElements_EachModelSize_ContainsLevelsViewsAndMaterials(ModelSize modelSize)
     {
         // Act
-        var document = new SampleSession(2027, modelSize, new ApiCatalog(2027)).Document!;
+        var document = new SampleSession(2027, modelSize).Document!;
 
         // Assert
         using (Assert.Multiple())
@@ -61,13 +60,13 @@ internal sealed class SampleDocumentTests
     [Arguments("Views", "Floor Plan: Level 1")]
     [Arguments("Schedules", "Schedule: Room Finish Schedule")]
     [Arguments("Sheets", "Sheet: A100 - Level 1 Plan")]
-    public async Task FindValue_TitleOfView_StartsWithTypeOfView(string category, string expectedTitle)
+    public async Task Title_View_StartsWithTypeOfView(string category, string expectedTitle)
     {
         // Arrange
-        var view = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!.GetElements(category)[0];
+        var view = new SampleSession(2027, ModelSize.Medium).Document!.GetElements(category)[0];
 
         // Act
-        var title = view.FindValue("Title")?.Value;
+        var title = ((View)view.Object).Title;
 
         // Assert
         await Assert.That(title).IsEqualTo(expectedTitle);
@@ -77,8 +76,8 @@ internal sealed class SampleDocumentTests
     public async Task Elements_SecondSession_AreSame()
     {
         // Act
-        var firstDocument = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!;
-        var secondDocument = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!;
+        var firstDocument = new SampleSession(2027, ModelSize.Medium).Document!;
+        var secondDocument = new SampleSession(2027, ModelSize.Medium).Document!;
 
         // Assert
         await Assert.That(firstDocument.Elements.Select(Describe)).IsEquivalentTo(secondDocument.Elements.Select(Describe), CollectionOrdering.Matching);
@@ -88,16 +87,14 @@ internal sealed class SampleDocumentTests
     public async Task Categories_EachVersion_ExistInRevitApi()
     {
         // Arrange
-        var catalogs = Enumerable.Range(2021, 7).Select(static version => new ApiCatalog(version)).ToArray();
+        var names = Enumerable.Range(2021, 7).Select(static version => GetNames(version, "BuiltInCategory")).ToArray();
 
         // Assert
         using (Assert.Multiple())
         {
             foreach (var category in SampleCategory.All)
             {
-                await Assert.That(catalogs.All(catalog => catalog.GetEnumerationNames("Autodesk.Revit.DB.BuiltInCategory")!.Contains(category.BuiltInCategory))).IsTrue().Because(category.BuiltInCategory);
-                await Assert.That(catalogs.All(catalog => catalog.HasClass(category.ElementClass))).IsTrue().Because(category.ElementClass);
-                await Assert.That(catalogs.All(catalog => catalog.HasClass(category.TypeClass))).IsTrue().Because(category.TypeClass);
+                await Assert.That(names.All(namesOfVersion => namesOfVersion.Contains($"{category.Identifier}"))).IsTrue().Because($"{category.Identifier}");
             }
         }
     }
@@ -106,23 +103,25 @@ internal sealed class SampleDocumentTests
     public async Task Parameters_EachCategory_ExistInRevitApi()
     {
         // Arrange
-        var names = new ApiCatalog(2021).GetEnumerationNames("Autodesk.Revit.DB.BuiltInParameter")!;
-        var document = new SampleSession(2021, ModelSize.Medium, new ApiCatalog(2021)).Document!;
+        var names = GetNames(2021, "BuiltInParameter");
+        var document = new SampleSession(2021, ModelSize.Medium).Document!;
 
         // Act
         var parameters = SampleCategory.All.SelectMany(category => document.GetElements(category.Name).Take(1).Concat(document.GetElementTypes(category.Name))).SelectMany(static element => element.Parameters);
 
         // Assert
-        await Assert.That(parameters.Select(static parameter => parameter.BuiltInParameter).OfType<string>().Distinct().Except(names)).IsEmpty();
+        await Assert.That(parameters.Select(static parameter => parameter.Identifier).OfType<BuiltInParameter>().Select(static identifier => $"{identifier}").Distinct().Except(names)).IsEmpty();
     }
 
     [Test]
     public async Task Delete_Wall_DeletesItsOpenings()
     {
         // Arrange
-        var document = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!;
+        var document = new SampleSession(2027, ModelSize.Medium).Document!;
         var door = (SampleFamilyInstance)document.GetElements("Doors")[0];
         var wall = door.FindHost()!;
+        using var transaction = new SampleTransaction(document, "Delete");
+        transaction.Start();
 
         // Act
         var deletedElements = document.Delete([wall]);
@@ -136,8 +135,13 @@ internal sealed class SampleDocumentTests
         }
     }
 
+    private static string[] GetNames(int revitVersion, string className)
+    {
+        return [.. ApiIdentifiers.GetClasses(revitVersion).Single(identifierClass => identifierClass.Name == className).Identifiers.Select(static identifier => identifier.Name)];
+    }
+
     private static string Describe(SampleElement element)
     {
-        return $"{element.Text} {element.Type} {element.UniqueId} {element.Level?.Name} {element.Geometry?.Box} {(element.Category.Name == "Sheets" ? SheetLayout.CreatePreview(element, ProjectUnits.Metric) : null)} {string.Join(';', element.Parameters.Select(static parameter => $"{parameter.Name}={parameter.ValueText}"))}";
+        return $"{element.Title} {element.Object.GetType()} {element.UniqueId} {element.Level?.Name} {element.Geometry?.Box} {(element.Category.Name == "Sheets" ? string.Join(';', SheetLayout.GetViewports(element).Select(static viewport => viewport.Place! with { Sheet = null!, View = null! })) : null)} {string.Join(';', element.Parameters.Select(static parameter => $"{parameter.Name}={parameter.ValueText}"))}";
     }
 }

@@ -15,7 +15,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Media;
-using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using LookupFoundation.UI.Avalonia.Inspection;
@@ -65,7 +64,7 @@ internal sealed class ValueEdgeTests
         var events = await window.RecordEventsAsync(desktop, cancellationToken);
 
         // Act
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 2, cancellationToken);
         await window.WaitAsync(() => events.Arguments.Content?.Members.Any(member => member.Items.Any(item => !item.IsPending)) is true, cancellationToken);
 

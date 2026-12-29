@@ -29,9 +29,8 @@ using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Editing;
 using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Sessions;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -131,7 +130,7 @@ internal sealed class InspectorViewTests
         SlowDown(desktop, "GetHostWallId");
 
         // Act
-        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
+        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Object]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         await window.WaitAsync(() => !window.IsReplacing && window.Members.Count > 1 && !window.Members[1].IsUnread, cancellationToken);
@@ -149,7 +148,8 @@ internal sealed class InspectorViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         SlowDown(desktop, "Flipped");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
-        await window.WaitAsync(() => window.Members.Count > 0, cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.Revit.Session.IsWaiting, cancellationToken);
+        await Task.Delay(2 * ObjectReader.PortionTime, cancellationToken); // LookupEngine measures the time of the member by the clock of the computer
         await window.WaitAsync(() =>
         {
             timeProvider.Advance(TimeSpan.FromSeconds(10));
@@ -158,7 +158,7 @@ internal sealed class InspectorViewTests
         }, cancellationToken);
 
         // Act
-        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
+        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Object]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id && window.Members.Count(member => member.IsUnread) == 1, cancellationToken);
 
         // Assert
@@ -178,7 +178,7 @@ internal sealed class InspectorViewTests
         SlowDown(desktop, "Width");
 
         // Act
-        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
+        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Object]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         await window.WaitAsync(() => !window.IsReplacing && window.Members[0] != previousMembers[0] && window.VisibleRows.Take(window.Inspector.VisibleRowCount).OfType<MemberRow>().All(member => !member.IsUnread), cancellationToken);
@@ -199,21 +199,38 @@ internal sealed class InspectorViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var wall = GetWalls(desktop)[0];
-        wall.Write("Orientation", new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The wall has no orientation."));
+        var duct = GetRoundDuct(desktop);
 
         // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        var window = await desktop.RequestWindowAsync(cancellationToken, duct);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        var badge = window.FindListRow("Orientation").FindVisible<Badge>().Single();
+        var badge = window.FindListRow("Width").FindVisible<Badge>().Single();
 
         using (Assert.Multiple())
         {
             await Assert.That(badge.Content).IsEqualTo("InvalidOperationException");
-            await Assert.That(ToolTip.GetTip(badge)).IsEqualTo("The wall has no orientation.");
-            await Assert.That(window.FindListRow("StructuralUsage").FindVisible<TextBlock>().Select(text => text.Text)).Contains("NonBearing");
+            await Assert.That(ToolTip.GetTip(badge)).IsEqualTo("The MEP curve's shape is not rectangular.");
+            await Assert.That(window.FindListRow("DuctType").FindVisible<TextBlock>().Select(text => text.Text)).Contains($"{duct.ElementType!.Name}, ID{duct.ElementType.Id}");
+        }
+    }
+
+    [Test]
+    public async Task Open_FirstObjectOfType_ShowsMembersThatDescriptorReads(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Members.Select(member => member.Member.Name)).Contains("Geometry").And.Contains("GetDependentElements").Because("a descriptor supplies the arguments");
+            await Assert.That(window.Members.Select(member => member.Member.Name)).DoesNotContain("IsWrappingAtLocationAllowed").Because("the method requires an argument of a person");
         }
     }
 
@@ -226,14 +243,12 @@ internal sealed class InspectorViewTests
         const double listPadding = 4;
 
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var wall = GetWalls(desktop)[0];
-        wall.Write("GetDependentElements", CreateElements(itemCount));
-        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        var window = await desktop.RequestWindowAsync(cancellationToken, CreateObjectWithItems(CreateTexts(itemCount)));
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        window.GetMember("GetDependentElements()").OpenCommand.Execute(null);
-        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any() && window.VisibleRows.OfType<ItemRow>().All(item => !item.IsUnread), cancellationToken);
+        window.GetMember("Items").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep && window.VisibleRows.OfType<ItemRow>().Any() && window.VisibleRows.OfType<ItemRow>().All(item => !item.IsUnread), cancellationToken);
         var scrollViewer = window.RowList.FindVisible<ScrollViewer>().First();
         var firstNames = window.VisibleRows.Take(2).Select(row => row.Name).ToArray();
 
@@ -257,12 +272,10 @@ internal sealed class InspectorViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var wall = GetWalls(desktop)[0];
-        wall.Write("GetDependentElements", CreateElements(5_000));
-        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        var window = await desktop.RequestWindowAsync(cancellationToken, CreateObjectWithItems(CreateTexts(5_000)));
         await window.WaitForMembersAsync(cancellationToken);
-        window.GetMember("GetDependentElements()").OpenCommand.Execute(null);
-        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any(), cancellationToken);
+        window.GetMember("Items").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep && window.VisibleRows.OfType<ItemRow>().Any(), cancellationToken);
 
         // Act
         window.Inspector.CurrentStep!.SearchText = "element 5000";
@@ -282,7 +295,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        Change(desktop, wall, "Flipped", value: false);
+        desktop.Change(wall, "Flipped", value: false);
         await window.WaitAsync(() => window.Inspector.CurrentStep!.IsOutdated, cancellationToken);
         var textBeforeRefresh = window.GetMember("Flipped").Text;
 
@@ -326,7 +339,7 @@ internal sealed class InspectorViewTests
         // Arrange
         var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["CurtainGrid"] = SlowMemberDuration, ["AssemblyInstanceId"] = SlowMemberDuration };
+        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["AssemblyInstanceId"] = SlowMemberDuration, ["GetMaterialArea"] = SlowMemberDuration };
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         window.Resize(width: 1200, height: 700);
         await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
@@ -348,21 +361,22 @@ internal sealed class InspectorViewTests
         // Arrange
         var timeProvider = new DelayTimeProvider();
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var document = await desktop.GetService<ObjectReader>().OpenAsync("Document", documentId: null, cancellationToken);
         SlowDown(desktop, "AssemblyInstanceId");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitAsync(() => timeProvider.HasStarted(SlowMemberDuration), cancellationToken);
         var previousMembers = window.Members;
 
         // Act
-        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Document]);
+        window.Inspector.Open([document.ObjectId]);
         await window.WaitAsync(() => window.IsReplacing, cancellationToken);
         timeProvider.Advance(SlowMemberDuration);
-        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: MembersStep { InspectedObject.Type: "Autodesk.Revit.DB.Document" } } && window.Members.All(member => !member.IsUnread), cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.Document");
+            await Assert.That(window.Members.Select(member => member.Name)).Contains("Title");
             await Assert.That(previousMembers.Single(member => member.Name == "AssemblyInstanceId").IsUnread).IsTrue().Because("the canceled request can't change a row");
             await Assert.That(previousMembers.Single(member => member.Name == "Width").IsUnread).IsTrue();
         }
@@ -463,7 +477,7 @@ internal sealed class InspectorViewTests
         ConnectedDesktop.Settle();
         var firstRows = window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name).ToArray();
 
-        desktop.Addin.Session.RequestWindow([GetDocument(desktop).ActiveView]);
+        desktop.Addin.Session.RequestWindow([GetDocument(desktop).ActiveView.Object]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetDocument(desktop).ActiveView.Id, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
 
@@ -492,7 +506,7 @@ internal sealed class InspectorViewTests
         // Act
         GetFireCompartments(window)[position].TogglePinCommand.Execute(null);
         ConnectedDesktop.Settle();
-        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1]]);
+        desktop.Addin.Session.RequestWindow([GetWalls(desktop)[1].Object]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == GetWalls(desktop)[1].Id, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
 
@@ -595,16 +609,14 @@ internal sealed class InspectorViewTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var wall = GetWalls(desktop)[0];
-        wall.Write("Orientation", new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The wall has no orientation."));
-        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        var window = await desktop.RequestWindowAsync(cancellationToken, GetRoundDuct(desktop));
 
         // Act
         window.Resize(width, height: 800);
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
-        await Assert.That(IsCut(window.FindListRow("Orientation").FindVisible<TextBlock>().Single(text => text.Text == "InvalidOperationException"))).IsFalse();
+        await Assert.That(IsCut(window.FindListRow("Width").FindVisible<TextBlock>().Single(text => text.Text == "InvalidOperationException"))).IsFalse();
     }
 
     [Test]
@@ -732,7 +744,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        document.Delete([wall]);
+        ModelCommands.Delete(desktop.Addin.Revit, [wall]);
         window.Press(PhysicalKey.F5);
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null, cancellationToken);
 
@@ -770,7 +782,7 @@ internal sealed class InspectorViewTests
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitAsync(() => window.Members.Count > 0 && window.Inspector.IsWaiting, cancellationToken);
-        timeProvider.Advance(RequestQueue.TimeLimit);
+        timeProvider.Advance(TimeSpan.FromSeconds(30));
         ConnectedDesktop.Settle();
         var infoBar = window.FindVisible<InspectorView>().Single().FindVisible<InfoBar>().Single();
         var unreadCount = window.Members.Count(member => member.IsUnread);
@@ -844,7 +856,7 @@ internal sealed class InspectorViewTests
         for (var index = 1; index <= 3; index++)
         {
             var wall = GetWalls(desktop)[index];
-            desktop.Addin.Session.RequestWindow([wall]);
+            desktop.Addin.Session.RequestWindow([wall.Object]);
             await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == wall.Id, cancellationToken);
             await window.WaitForMembersAsync(cancellationToken);
         }
@@ -1025,7 +1037,7 @@ internal sealed class InspectorViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
 
         // Act
-        var window = await desktop.RequestWindowAsync(cancellationToken, new SampleObject("Autodesk.Revit.DB.GeometryElement", "Geometry") { Key = "Geometry" });
+        var window = await desktop.RequestWindowAsync(cancellationToken, new ItemSource(static () => throw new Autodesk.Revit.Exceptions.InvalidOperationException("The object has no items.")));
         await window.WaitForMembersAsync(cancellationToken);
 
         // Assert
@@ -1070,37 +1082,22 @@ internal sealed class InspectorViewTests
 
     private static void SlowDown(ConnectedDesktop desktop, string memberName)
     {
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { [memberName] = SlowMemberDuration };
+        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { [memberName] = SlowMemberDuration };
     }
 
-    private static void Change(ConnectedDesktop desktop, SampleElement element, string memberName, SampleValue value)
+    private static ItemSource CreateObjectWithItems(IEnumerable<object> items)
     {
-        desktop.Addin.Revit.Commit(() =>
-        {
-            element.Write(memberName, value);
-
-            return new ModelTransaction { Name = "Modify element attributes", ModifiedElements = [element] };
-        });
+        return new ItemSource(() => items);
     }
 
-    private static SampleObject CreateObjectWithItems(IEnumerable<SampleObject> items)
+    private static IEnumerable<string> CreateTexts(int count)
     {
-        var collection = items.ToArray();
-
-        return new SampleObject("Autodesk.Revit.DB.GeometryElement", "Geometry")
-        {
-            Key = "Geometry",
-            Values = memberName => memberName switch
-            {
-                "GetEnumerator" => new SampleCollection(collection.Length, () => collection),
-                _ => default(SampleValue?)
-            }
-        };
+        return Enumerable.Range(1, count).Select(static number => $"Element {number}");
     }
 
-    private static SampleCollection CreateElements(int count)
+    private static SampleElement GetRoundDuct(ConnectedDesktop desktop)
     {
-        return new SampleCollection(count, () => Enumerable.Range(1, count).Select(number => new SampleObject("Autodesk.Revit.DB.Element", $"Element {number}")));
+        return GetDocument(desktop).GetElements("Ducts").First(static duct => duct is SampleDuct { IsRound: true });
     }
 
     private static MemberRow[] GetFireCompartments(MainWindow window)

@@ -180,7 +180,7 @@ internal sealed class RunCommandTests
         // Arrange
         using var table = new TestTable();
         var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
-        revit.Addin.Revit.ShouldRejectTransactions = true;
+        revit.Addin.Revit.Session.ShouldRejectTransactions = true;
         using var script = new ScriptFile(WriteSource);
 
         // Act

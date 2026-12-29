@@ -36,7 +36,7 @@ internal sealed class InspectorFailureTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        desktop.Addin.Revit.ShouldFailReading = true;
+        desktop.Addin.Revit.Session.ShouldFailReading = true;
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
@@ -45,7 +45,7 @@ internal sealed class InspectorFailureTests
         var emptyState = window.FindVisible<EmptyState>().Single();
         var (header, description) = (emptyState.Header, emptyState.Description);
         var hasList = window.FindVisible<RowListView>().Any();
-        desktop.Addin.Revit.ShouldFailReading = false;
+        desktop.Addin.Revit.Session.ShouldFailReading = false;
         ClickTryAgain(window);
         await window.WaitForMembersAsync(cancellationToken);
 
@@ -244,7 +244,7 @@ internal sealed class InspectorFailureTests
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, element);
         await window.WaitForMembersAsync(cancellationToken);
-        EmulatedEditing.Delete(desktop.Addin.Revit, [element]);
+        ModelCommands.Delete(desktop.Addin.Revit, [element]);
         await WaitForFailureAsync(window, cancellationToken);
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows.Count == 0 && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
 

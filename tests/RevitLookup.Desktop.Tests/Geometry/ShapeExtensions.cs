@@ -20,7 +20,7 @@ using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Desktop.Tests.Geometry;
 
@@ -38,7 +38,7 @@ internal static class ShapeExtensions
         /// <summary>
         ///     Gets the first door, which has a bounding box as its picture.
         /// </summary>
-        public SampleObject Door => desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0];
+        public SampleElement Door => desktop.Addin.Revit.Session.Document!.GetElements("Doors")[0];
 
         /// <summary>
         ///     Gets the last look of each visible shape in Revit.
@@ -64,7 +64,7 @@ internal static class ShapeExtensions
         ///     A task that represents the asynchronous operation.
         ///     The task result contains the main window.
         /// </returns>
-        public async Task<MainWindow> OpenPictureAsync(SampleObject item, CancellationToken cancellationToken)
+        public async Task<MainWindow> OpenPictureAsync(object item, CancellationToken cancellationToken)
         {
             var window = await desktop.RequestWindowAsync(cancellationToken, item);
             window.Resize(width: 1400, height: 860);

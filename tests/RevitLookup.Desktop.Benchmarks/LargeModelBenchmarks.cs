@@ -13,10 +13,10 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using BenchmarkDotNet.Attributes;
+using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
-using RevitLookup.Playground.Revit.RevitApi;
 using RevitLookup.Playground.Revit.Tree;
 
 namespace RevitLookup.Desktop.Benchmarks;
@@ -47,7 +47,6 @@ public class LargeModelBenchmarks
     /// </summary>
     private const int ElementCount = 100;
 
-    private ApiCatalog _catalog = null!;
     private SampleSession _session = null!;
 
     /// <summary>
@@ -56,8 +55,7 @@ public class LargeModelBenchmarks
     [GlobalSetup]
     public void OpenModel()
     {
-        _catalog = new ApiCatalog(2027);
-        _session = new SampleSession(2027, ModelSize.Large, _catalog);
+        _session = new SampleSession(2027, ModelSize.Large) { HasSlowMembers = false };
     }
 
     /// <summary>
@@ -67,7 +65,7 @@ public class LargeModelBenchmarks
     [Benchmark]
     public int OpenDocument()
     {
-        return new SampleSession(2027, ModelSize.Large, _catalog).Document!.GetElements("Walls").Count;
+        return new SampleSession(2027, ModelSize.Large).Document!.GetElements("Walls").Count;
     }
 
     /// <summary>
@@ -77,7 +75,7 @@ public class LargeModelBenchmarks
     [Benchmark]
     public int CreateTree()
     {
-        return new ModelTree(_session, TreeGrouping.Category).Documents.Count;
+        return new ModelTree(_session, new EntryPoint("Revit", "Revit"), TreeGrouping.Category).Documents.Count;
     }
 
     /// <summary>
@@ -87,7 +85,7 @@ public class LargeModelBenchmarks
     [Benchmark]
     public int ReadRows()
     {
-        return _session.Document!.GetElements("Doors").Take(ElementCount).Sum(static door => door.Title.Length + door.Description.Length + (door.PreviewKind is null ? 0 : 1));
+        return _session.Document!.GetElements("Doors").Take(ElementCount).Sum(static door => door.Title.Length + door.Description.Length);
     }
 
     /// <summary>
@@ -104,7 +102,7 @@ public class LargeModelBenchmarks
         {
             var wall = new SampleWall(document, category, index, index);
 
-            return wall.Parameters.Count + (wall.FindValue("Location") is null ? 0 : 1) + (wall.FindValue("BoundingBox") is null ? 0 : 1);
+            return wall.Parameters.Count + (wall.Object.Location is null ? 0 : 1) + (wall.Object.get_BoundingBox(null) is null ? 0 : 1);
         });
     }
 }

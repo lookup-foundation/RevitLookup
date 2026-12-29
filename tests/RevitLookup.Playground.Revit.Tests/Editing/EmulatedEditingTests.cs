@@ -19,7 +19,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
 using RevitLookup.Playground.Revit.Editing;
-using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Model.Session;
 using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Revit.Tests.Editing;
@@ -70,16 +70,16 @@ internal sealed class EmulatedEditingTests
 
         // Act
         var result = await connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = door.ObjectId, MemberPath = "Parameters[\"Mark\"]", Value = "2" }], MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
-        var description = await connection.OpenAsync(Door, cancellationToken);
+        var mark = await connection.ReadAsync(door.ObjectId, cancellationToken, "Parameters[\"Mark\"]");
 
         // Assert
         await Assert.That(result.Warnings).IsEquivalentTo(["Elements have duplicate \"Mark\" values."]);
-        await Assert.That(description.Description).IsEqualTo("2");
+        await Assert.That(mark[0].Value!.Text).IsEqualTo("2");
     }
 
     [Test]
     [Arguments("Parameters[\"Length\"]", "100", "\"Length\" is read-only.")]
-    [Arguments("Parameters[\"Base Offset\"]", "low", "\"low\" is not a valid value of \"Base Offset\".")]
+    [Arguments("Parameters[\"Base Offset\"]", "low", "The text is not a number with a unit.")]
     [Arguments("Parameters[\"Structural\"]", "Maybe", "\"Maybe\" is not a valid value of \"Structural\".")]
     [Arguments("CrossSection", "Round", "\"Round\" is not a valid value of \"CrossSection\".")]
     public async Task Write_InvalidChange_ChangesNothing(string path, string value, string expectedMessage, CancellationToken cancellationToken)
@@ -104,7 +104,7 @@ internal sealed class EmulatedEditingTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var wall = await connection.OpenAsync(Wall, cancellationToken);
-        connection.Addin.Revit.ShouldRejectTransactions = true;
+        connection.Addin.Revit.Session.ShouldRejectTransactions = true;
 
         // Act
         var writeError = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Parameters[\"Mark\"]", Value = "W-1" }], MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken));
@@ -144,7 +144,7 @@ internal sealed class EmulatedEditingTests
         var elements = document.Elements.ToArray();
         var wall = await connection.OpenAsync(Wall, cancellationToken);
         await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
-        EmulatedEditing.Delete(revit, [document.GetElements("Walls")[0]]);
+        ModelCommands.Delete(revit, [document.GetElements("Walls")[0]]);
         var transactions = new List<ModelTransaction>();
         revit.TransactionCommitted += (_, transaction) => transactions.Add(transaction);
 
@@ -172,7 +172,7 @@ internal sealed class EmulatedEditingTests
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
         var revit = connection.Addin.Revit;
-        EmulatedEditing.Delete(revit, [revit.Session.Document!.GetElements("Walls")[0]]);
+        ModelCommands.Delete(revit, [revit.Session.Document!.GetElements("Walls")[0]]);
         var canUndoBeforeClosing = revit.CanUndo;
 
         // Act
@@ -194,7 +194,7 @@ internal sealed class EmulatedEditingTests
         var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [view.ObjectId] }, cancellationToken));
 
         // Assert
-        await Assert.That(view.Actions.Single().CanExecute).IsFalse();
+        await Assert.That(view.Actions.Single(static action => action.Id == "delete").CanExecute).IsFalse();
         await Assert.That(((RevitRejectedError)error).Messages).IsEquivalentTo(["ElementId cannot be deleted."]);
     }
 

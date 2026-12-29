@@ -27,7 +27,7 @@ internal sealed class SampleImageTests
     public async Task CreatePreview_Image_HasItsProportionsInTheLimits(int width, int height, int expectedWidth, int expectedHeight)
     {
         // Arrange
-        var image = new SampleImage("System.Drawing.Bitmap", width, height);
+        var image = new SampleImage(width, height);
 
         // Act
         var content = image.CreatePreview(maxWidth: 552, maxHeight: 316).Content;

@@ -12,15 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Playground.Revit.Model;
+using Autodesk.Revit.DB;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Constructions;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
-using RevitLookup.Playground.Revit.RevitApi;
 
 namespace RevitLookup.Playground.Revit.Tests.Model.Elements;
 
@@ -28,7 +26,7 @@ internal sealed class WallTests
 {
     private const double Tolerance = 1e-6;
 
-    private readonly SampleDocument _document = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!;
+    private readonly SampleDocument _document = new SampleSession(2027, ModelSize.Medium).Document!;
 
     [Test]
     public async Task Walls_EachPairOfNeighbors_HasDifferentLayers()
@@ -62,8 +60,8 @@ internal sealed class WallTests
         var widths = _document.Walls
             .Where(static wall => wall.Construction.Layers.Count > 0)
             .Select(static wall => (
-                Member: DisplayUnit.Millimeters.FromInternal((double)wall.FindValue("Width")!.Value.Value!),
-                Parameter: DisplayUnit.Millimeters.FromInternal(((SampleQuantity)wall.ElementType!.Parameters.Single(static parameter => parameter.BuiltInParameter == "WALL_ATTR_WIDTH_PARAM").Value.Value!).InternalValue),
+                Member: SampleUnit.Millimeters.FromInternal(((Wall)wall.Object).Width),
+                Parameter: SampleUnit.Millimeters.FromInternal(wall.ElementType!.Object.get_Parameter(BuiltInParameter.WALL_ATTR_WIDTH_PARAM)!.AsDouble()),
                 Layers: wall.Construction.Layers.Sum(static layer => layer.WidthMillimeters)))
             .ToArray();
 
@@ -77,16 +75,16 @@ internal sealed class WallTests
         // Act
         var angles = _document.Walls
             .Select(static wall => (
-                CrossSection: ((InspectedValue)wall.FindValue("CrossSection")!.Value.Value!).Text,
-                Parameter: wall.Parameters.SingleOrDefault(static parameter => parameter.BuiltInParameter == "WALL_SINGLE_SLANT_ANGLE_FROM_VERTICAL")?.Value.Value,
+                ((Wall)wall.Object).CrossSection,
+                Parameter: wall.Parameters.SingleOrDefault(static parameter => parameter.Identifier is BuiltInParameter.WALL_SINGLE_SLANT_ANGLE_FROM_VERTICAL)?.Value,
                 Slope: wall.SlantAngle))
             .ToArray();
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(angles.Where(static angle => angle.CrossSection == "SingleSlanted")).IsNotEmpty().And.ContainsOnly(static angle => angle.Parameter is SampleQuantity { Kind: QuantityKind.Angle } parameter && Math.Abs(parameter.InternalValue - angle.Slope) < Tolerance);
-            await Assert.That(angles.Where(static angle => angle.CrossSection == "Vertical")).ContainsOnly(static angle => angle.Parameter is null);
+            await Assert.That(angles.Where(static angle => angle.CrossSection is WallCrossSection.SingleSlanted)).IsNotEmpty().And.ContainsOnly(static angle => angle.Parameter is SampleQuantity { Kind: QuantityKind.Angle } parameter && Math.Abs(parameter.InternalValue - angle.Slope) < Tolerance);
+            await Assert.That(angles.Where(static angle => angle.CrossSection is WallCrossSection.Vertical)).ContainsOnly(static angle => angle.Parameter is null);
         }
     }
 
@@ -111,7 +109,7 @@ internal sealed class WallTests
             var direction = (axis.End - axis.Start).Normalize();
             var orientation = GetOrientation(wall);
             // The exterior side is at the left of the location line, and a flip exchanges the sides
-            var sign = wall.FindValue("Flipped")!.Value.Value is true ? -1 : 1;
+            var sign = ((Wall)wall.Object).Flipped ? -1 : 1;
 
             return Math.Abs(orientation.X + sign * direction.Y) < Tolerance && Math.Abs(orientation.Y - sign * direction.X) < Tolerance;
         }
@@ -123,15 +121,15 @@ internal sealed class WallTests
         // Assert
         using (Assert.Multiple())
         {
-            await AssertSameLengthsAsync("CURVE_ELEM_LENGTH", static wall => wall.Geometry!.Axis!.Length);
-            await AssertSameLengthsAsync("WALL_USER_HEIGHT_PARAM", static wall => wall.Geometry!.Box.Size.Z);
-            await AssertSameLengthsAsync("WALL_BASE_OFFSET", static wall => wall.Geometry!.Box.Minimum.Z - wall.Level!.ElevationMeters);
-            await Assert.That(_document.Walls.Where(static wall => wall.FindValue("LevelId") is not { Value: SampleElement level } || level.Name != wall.Level!.Name)).IsEmpty();
+            await AssertSameLengthsAsync(BuiltInParameter.CURVE_ELEM_LENGTH, static wall => wall.Geometry!.Axis!.Length);
+            await AssertSameLengthsAsync(BuiltInParameter.WALL_USER_HEIGHT_PARAM, static wall => wall.Geometry!.Box.Size.Z);
+            await AssertSameLengthsAsync(BuiltInParameter.WALL_BASE_OFFSET, static wall => wall.Geometry!.Box.Minimum.Z - wall.Level!.ElevationMeters);
+            await Assert.That(_document.Walls.Where(wall => _document.FindElement(wall.Object.LevelId.Value)?.Name != wall.Level!.Name)).IsEmpty();
         }
 
-        async Task AssertSameLengthsAsync(string parameterName, Func<SampleWall, double> getLength)
+        async Task AssertSameLengthsAsync(BuiltInParameter identifier, Func<SampleWall, double> getLength)
         {
-            await Assert.That(_document.Walls.Where(wall => Math.Abs(DisplayUnit.Millimeters.FromInternal(((SampleQuantity)GetParameter(wall, parameterName).Value.Value!).InternalValue) / 1000 - getLength(wall)) > Tolerance)).IsEmpty().Because(parameterName);
+            await Assert.That(_document.Walls.Where(wall => Math.Abs(SampleUnit.Millimeters.FromInternal(wall.Object.get_Parameter(identifier)!.AsDouble()) / 1000 - getLength(wall)) > Tolerance)).IsEmpty().Because($"{identifier}");
         }
     }
 
@@ -172,7 +170,7 @@ internal sealed class WallTests
     {
         // Act
         var openings = _document.Walls
-            .Select(static wall => ((SampleCollection)wall.FindValue("FindInserts")!.Value.Value!).GetItems().Cast<SampleFamilyInstance>().Select(opening => (Center: wall.Geometry!.Axis!.GetDistance(opening.Geometry!.Position!.Value), OpeningLayout.GetSize(opening.Name).Width)).OrderBy(static opening => opening.Center).ToArray())
+            .Select(wall => ((Wall)wall.Object).FindInserts(addRectOpenings: true, includeShadows: true, includeEmbeddedWalls: true, includeSharedEmbeddedInserts: true).Select(id => (SampleFamilyInstance)_document.FindElement(id.Value)!).Select(opening => (Center: wall.Geometry!.Axis!.GetDistance(opening.Geometry!.Position!.Value), OpeningLayout.GetSize(opening.Name).Width)).OrderBy(static opening => opening.Center).ToArray())
             .ToArray();
         var neighbors = openings.SelectMany(static wall => wall.Zip(wall.Skip(1))).ToArray();
 
@@ -188,7 +186,7 @@ internal sealed class WallTests
     public async Task GetStackedWallMemberIds_StackedWall_ReturnsWallsAboveEachOther()
     {
         // Act
-        var stackedWalls = _document.Walls.Where(static wall => wall.FindValue("IsStackedWall") is { Value: true }).ToArray();
+        var stackedWalls = _document.Walls.Where(static wall => ((Wall)wall.Object).IsStackedWall).ToArray();
 
         // Assert
         using (Assert.Multiple())
@@ -196,7 +194,7 @@ internal sealed class WallTests
             await Assert.That(stackedWalls).IsNotEmpty();
             foreach (var wall in stackedWalls)
             {
-                var members = ((SampleCollection)wall.FindValue("GetStackedWallMemberIds")!.Value.Value!).GetItems().Cast<SampleWall>().OrderBy(static member => member.BaseMeters).ToArray();
+                var members = ((Wall)wall.Object).GetStackedWallMemberIds().Select(id => (SampleWall)_document.FindElement(id.Value)!).OrderBy(static member => member.BaseMeters).ToArray();
 
                 await Assert.That(members.Select(static member => member.StackedOwner!)).IsEquivalentTo([wall, wall]);
                 await Assert.That((members[0].BaseMeters, members[^1].TopMeters)).IsEqualTo((wall.BaseMeters, wall.TopMeters));
@@ -210,13 +208,8 @@ internal sealed class WallTests
         return $"{wall.Construction.Kind}: {string.Join(';', wall.Construction.Layers)}";
     }
 
-    private static VectorValue GetOrientation(SampleWall wall)
+    private static XYZ GetOrientation(SampleWall wall)
     {
-        return (VectorValue)wall.FindValue("Orientation")!.Value.Value!;
-    }
-
-    private static SampleParameter GetParameter(SampleWall wall, string builtInParameter)
-    {
-        return wall.Parameters.Single(parameter => parameter.BuiltInParameter == builtInParameter);
+        return ((Wall)wall.Object).Orientation;
     }
 }

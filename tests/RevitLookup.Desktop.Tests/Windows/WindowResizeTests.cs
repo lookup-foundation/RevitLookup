@@ -333,7 +333,7 @@ internal sealed class WindowResizeTests
         window.Resize(MaxWidth, MinHeight);
         window.Press(PhysicalKey.F4);
         desktop.Addin.Events.SaveDocument(isCanceled: false);
-        DoorRenumbering.Run(desktop.Addin.Revit);
+        ModelCommands.RenumberDoors(desktop.Addin.Revit);
         await window.WaitForEventsAsync(count: 4, cancellationToken);
     }
 

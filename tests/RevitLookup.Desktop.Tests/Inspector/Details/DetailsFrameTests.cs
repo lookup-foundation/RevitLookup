@@ -21,7 +21,6 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -162,19 +161,14 @@ internal sealed class DetailsFrameTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
-        foreach (var memberName in new[] { "CrossSection", "CurtainGrid", "Flipped", "IsStackedWall" })
-        {
-            desktop.Walls[0].Write(memberName, new SampleObject("Autodesk.Revit.DB.ElementId", memberName));
-        }
-
-        var window = await OpenWallAsync(desktop, cancellationToken);
-        await SelectAsync(window, "CrossSection", cancellationToken);
+        var window = await OpenAsync(desktop, new ObjectWithElements(desktop.Walls), cancellationToken);
+        await SelectAsync(window, "Element1", cancellationToken);
         var keyInterval = InspectorViewModel.ReplacementDelay / 10;
 
         // Act
         for (var time = TimeSpan.Zero; time < InspectorViewModel.ReplacementDelay; time += keyInterval)
         {
-            window.Press(window.Inspector.CurrentStep!.SelectedRow == window.GetMember("CrossSection") ? PhysicalKey.ArrowDown : PhysicalKey.ArrowUp);
+            window.Press(window.Inspector.CurrentStep!.SelectedRow == window.GetMember("Element1") ? PhysicalKey.ArrowDown : PhysicalKey.ArrowUp);
             _timeProvider.Advance(keyInterval);
         }
 
@@ -186,7 +180,7 @@ internal sealed class DetailsFrameTests
 
     [Test]
     [Arguments("Walls", PreviewKind.Shape)]
-    [Arguments("Floors", PreviewKind.Shape)]
+    [Arguments("Casework", PreviewKind.Shape)]
     [Arguments("Rooms", PreviewKind.RoomBoundary)]
     [Arguments("Sheets", PreviewKind.Sheet)]
     [Arguments("Materials", PreviewKind.Color)]
@@ -200,8 +194,15 @@ internal sealed class DetailsFrameTests
         var previousObject = await objectReader.OpenAsync($"{elements[1].Id}", documentId: null, cancellationToken);
         var nextObject = await objectReader.OpenAsync($"{elements[0].Id}", documentId: null, cancellationToken);
         await OpenAsync(desktop, window, nextObject, cancellationToken);
-        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
+        DirectRequests.Current!.Duration = TimeSpan.FromMilliseconds(100);
         await OpenAsync(desktop, window, previousObject, cancellationToken);
+        await window.WaitAsync(() =>
+        {
+            _timeProvider.Advance(DirectRequests.Current.Duration);
+
+            return window.Inspector.Details.Picture is not PendingPicture;
+        }, cancellationToken);
+        ConnectedDesktop.Settle();
 
         // Act
         var frames = Record(window, () => window.Inspector.Open([nextObject.ObjectId])).Select(frame => frame.Content).ToArray();
@@ -270,9 +271,14 @@ internal sealed class DetailsFrameTests
         ConnectedDesktop.Settle();
     }
 
-    private async Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    private Task<MainWindow> OpenWallAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        return OpenAsync(desktop, desktop.Walls[0], cancellationToken);
+    }
+
+    private async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
+    {
+        var window = await desktop.RequestWindowAsync(cancellationToken, item);
         window.Resize(width: 1400, height: 1000);
         await window.WaitForMembersAsync(cancellationToken);
         _timeProvider.Advance(DetailsViewModel.RequestDelay);

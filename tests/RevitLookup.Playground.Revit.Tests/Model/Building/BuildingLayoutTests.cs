@@ -12,15 +12,19 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Architecture;
+using Autodesk.Revit.DB.Mechanical;
 using RevitLookup.Contracts.Inspection.Previews;
-using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Playground.Revit.Model;
+using RevitLookup.Descriptors.Previews;
+using RevitLookup.Inspection;
+using RevitLookup.Inspection.Values;
 using RevitLookup.Playground.Revit.Model.Building;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Geometry;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
-using RevitLookup.Playground.Revit.RevitApi;
+using InvalidOperationException = Autodesk.Revit.Exceptions.InvalidOperationException;
 
 namespace RevitLookup.Playground.Revit.Tests.Model.Building;
 
@@ -31,7 +35,7 @@ internal sealed class BuildingLayoutTests
     /// </summary>
     private const double Tolerance = 1e-6;
 
-    private readonly SampleDocument _document = new SampleSession(2027, ModelSize.Medium, new ApiCatalog(2027)).Document!;
+    private readonly SampleDocument _document = new SampleSession(2027, ModelSize.Medium).Document!;
 
     [Test]
     [Arguments("Walls", 15)]
@@ -78,7 +82,7 @@ internal sealed class BuildingLayoutTests
         // Act
         var differences = _document.Elements
             .Where(static element => element.Geometry?.Solid is not null)
-            .SelectMany(static element => element.Geometry!.Solid!.Faces.Where(static face => face.Circle is null).Select(face => (element.Text, face.Name, Difference: Math.Abs(GetArea(face) - face.Area))))
+            .SelectMany(static element => element.Geometry!.Solid!.Faces.Where(static face => face.Circle is null).Select(face => (element.Title, face.Name, Difference: Math.Abs(GetArea(face) - face.Area))))
             // The lines of a drawing cut the segments of an arc off a flat end
             .Where(static face => face.Difference > Tolerance && face.Name is not ("Top" or "Bottom"));
 
@@ -92,9 +96,9 @@ internal sealed class BuildingLayoutTests
         // Act
         var faces = _document.Elements
             .Where(static element => element.Geometry?.Solid is not null)
-            .SelectMany(static element => element.Geometry!.Solid!.Faces.Where(static face => face.Circle is null).Select(face => (element.Text, Face: face)))
+            .SelectMany(static element => element.Geometry!.Solid!.Faces.Where(static face => face.Circle is null).Select(face => (element.Title, Face: face)))
             .Where(static item => item.Face.Triangles.Chunk(3).Any(triangle => GetLength((triangle[1] - triangle[0]).Cross(triangle[2] - triangle[0]).Normalize() - item.Face.Normal) > Tolerance))
-            .Select(static item => (item.Text, item.Face.Name));
+            .Select(static item => (item.Title, item.Face.Name));
 
         // Assert
         await Assert.That(faces).IsEmpty();
@@ -153,9 +157,9 @@ internal sealed class BuildingLayoutTests
         var walls = _document.Walls.Where(static wall => wall.Geometry!.Axis!.Circle is null);
 
         // Assert
-        await Assert.That(walls.Where(static wall => !IsSameDirection((VectorValue)wall.FindValue("Orientation")!.Value.Value!, wall.Geometry!.Solid!.SideFaces[0].Normal))).IsEmpty();
+        await Assert.That(walls.Where(static wall => !IsSameDirection(((Wall)wall.Object).Orientation, wall.Geometry!.Solid!.SideFaces[0].Normal))).IsEmpty();
 
-        static bool IsSameDirection(VectorValue orientation, SpacePoint normal)
+        static bool IsSameDirection(XYZ orientation, SpacePoint normal)
         {
             // The faces of an inclined wall have an inclined normal
             var direction = (normal with { Z = 0 }).Normalize();
@@ -165,39 +169,39 @@ internal sealed class BuildingLayoutTests
     }
 
     [Test]
-    [Arguments("Rooms", "ROOM_AREA", "Area")]
-    [Arguments("Rooms", "ROOM_PERIMETER", "Perimeter")]
-    [Arguments("Rooms", "ROOM_VOLUME", "Volume")]
-    [Arguments("Rooms", "ROOM_HEIGHT", "UnboundedHeight")]
-    [Arguments("Ducts", "RBS_CURVE_WIDTH_PARAM", "Width")]
-    [Arguments("Ducts", "RBS_CURVE_HEIGHT_PARAM", "Height")]
-    [Arguments("Ducts", "RBS_CURVE_DIAMETER_PARAM", "Diameter")]
-    public async Task Parameters_SizeOfElement_EqualsMember(string category, string parameterName, string memberName)
+    [Arguments("Rooms", BuiltInParameter.ROOM_AREA, "Area")]
+    [Arguments("Rooms", BuiltInParameter.ROOM_PERIMETER, "Perimeter")]
+    [Arguments("Rooms", BuiltInParameter.ROOM_VOLUME, "Volume")]
+    [Arguments("Rooms", BuiltInParameter.ROOM_HEIGHT, "UnboundedHeight")]
+    [Arguments("Ducts", BuiltInParameter.RBS_CURVE_WIDTH_PARAM, "Width")]
+    [Arguments("Ducts", BuiltInParameter.RBS_CURVE_HEIGHT_PARAM, "Height")]
+    [Arguments("Ducts", BuiltInParameter.RBS_CURVE_DIAMETER_PARAM, "Diameter")]
+    public async Task Parameters_SizeOfElement_EqualsMember(string category, BuiltInParameter identifier, string memberName)
     {
         // Act
         var sizes = _document.GetElements(category)
-            .Select(element => (Parameter: element.Parameters.FirstOrDefault(parameter => parameter.BuiltInParameter == parameterName), Member: element.FindValue(memberName)))
+            .Select(element => (Parameter: element.Object.get_Parameter(identifier), element.Object))
             .Where(static size => size.Parameter is not null)
-            .Select(static size => (Parameter: size.Parameter!.Value.Value, Member: size.Member?.Value))
+            .Select(size => (Parameter: size.Parameter!.AsDouble(), Member: size.Object.GetType().GetProperty(memberName)!.GetValue(size.Object)))
             .ToArray();
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(sizes).IsNotEmpty();
-            await Assert.That(sizes.Where(static size => size is not (SampleQuantity parameter, double member) || !parameter.InternalValue.Equals(member))).IsEmpty();
+            await Assert.That(sizes.Where(static size => !size.Parameter.Equals(size.Member))).IsEmpty();
         }
     }
 
     [Test]
     [Arguments("Doors")]
     [Arguments("Windows")]
-    public async Task FindValue_HostParameter_IsPlaceOfOpeningOnWall(string category)
+    public async Task HostParameter_EachOpening_IsPlaceOnWall(string category)
     {
         // Act
         var places = _document.GetElements(category).OfType<SampleFamilyInstance>()
             .Where(static opening => opening.FindHost() is not null)
-            .Select(static opening => (Actual: DisplayUnit.Millimeters.FromInternal((double)opening.FindValue("HostParameter")!.Value.Value!) / 1000, Expected: GetPlace(opening.FindHost()!.Geometry!.Axis!, opening.Geometry!.Position!.Value)));
+            .Select(static opening => (Actual: SampleUnit.Millimeters.FromInternal(((FamilyInstance)opening.Object).HostParameter) / 1000, Expected: GetPlace(opening.FindHost()!.Geometry!.Axis!, opening.Geometry!.Position!.Value)));
 
         // Assert
         await Assert.That(places.Where(static place => Math.Abs(place.Actual - place.Expected) > Tolerance)).IsEmpty();
@@ -209,16 +213,16 @@ internal sealed class BuildingLayoutTests
     }
 
     [Test]
-    public async Task FindValue_DirectionsOfArc_LeadFromCenterToStart()
+    public async Task XDirection_Arc_LeadsFromCenterToStart()
     {
         // Arrange
         var axis = _document.Walls.Select(static wall => wall.Geometry!.Axis!).First(static axis => axis.Circle is not null);
         var circle = axis.Circle!;
 
         // Act
-        var arc = SampleGeometry.CreateCurve(axis);
-        var xDirection = GetDirection("XDirection");
-        var yDirection = GetDirection("YDirection");
+        var arc = (Arc)Curve.Create(axis, element: null);
+        var xDirection = GetDirection(arc.XDirection);
+        var yDirection = GetDirection(arc.YDirection);
 
         // Assert
         using (Assert.Multiple())
@@ -227,19 +231,19 @@ internal sealed class BuildingLayoutTests
             await Assert.That(GetLength(xDirection.Cross(yDirection) - circle.Normal)).IsLessThan(Tolerance);
         }
 
-        SpacePoint GetDirection(string memberName) => arc.FindValue(memberName)?.Value is VectorValue vector ? new SpacePoint(vector.X, vector.Y, vector.Z) : default;
+        static SpacePoint GetDirection(XYZ vector) => new(vector.X, vector.Y, vector.Z);
     }
 
     [Test]
-    public async Task FindValue_DefaultLocationOfRoom_IsInsideRoom()
+    public async Task GetDefaultLocation_EachRoom_IsInsideRoom()
     {
         // Act
-        var rooms = _document.GetElements("Rooms").OfType<SampleRoom>().Select(static room => (Location: (VectorValue)room.FindValue("GetDefaultLocation")!.Value.Value!, room.Geometry!.Box, Position: room.Geometry.Position!.Value)).ToArray();
+        var rooms = _document.GetElements("Rooms").OfType<SampleRoom>().Select(static room => (Location: ((Room)room.Object).GetDefaultLocation(), room.Geometry!.Box, Position: room.Geometry.Position!.Value)).ToArray();
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(rooms.Where(static room => room.Location != SampleGeometry.CreatePoint(room.Position))).IsEmpty();
+            await Assert.That(rooms.Where(static room => !room.Location.IsAlmostEqualTo(SampleGeometry.CreatePoint(room.Position)))).IsEmpty();
             await Assert.That(rooms.Where(static room => room.Position.X <= room.Box.Minimum.X || room.Position.X >= room.Box.Maximum.X || room.Position.Y <= room.Box.Minimum.Y || room.Position.Y >= room.Box.Maximum.Y)).IsEmpty();
         }
     }
@@ -247,15 +251,18 @@ internal sealed class BuildingLayoutTests
     [Test]
     public async Task CreatePreview_Room_HasAreaOfParameter()
     {
+        // Arrange
+        var converter = new QuantityConverter(_document.Object.GetUnits());
+
         // Act
-        var rooms = _document.GetElements("Rooms").OfType<SampleRoom>().Select(static room => (Drawing: GetArea((RoomBoundaryPreview)room.CreatePreview(ProjectUnits.Metric)), room.Solid.Section.Area));
+        var rooms = _document.GetElements("Rooms").OfType<SampleRoom>().Select(room => (Drawing: GetArea((RoomBoundaryPreview)new BoundarySource((Room)room.Object).ToContract(_document.Object, "", "", converter)!), room.Solid.Section.Area));
 
         // Assert
         await Assert.That(rooms.Where(static room => Math.Abs(room.Drawing - room.Area) > Tolerance)).IsEmpty();
     }
 
     [Test]
-    public async Task FindValue_SizeOfAnotherSection_IsFailure()
+    public async Task Width_RoundDuct_ThrowsException()
     {
         // Arrange
         var ducts = _document.GetElements("Ducts").OfType<SampleDuct>().ToArray();
@@ -263,8 +270,8 @@ internal sealed class BuildingLayoutTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(ducts.First(static duct => duct.IsRound).FindValue("Width")?.Value).IsTypeOf<SampleFailure>();
-            await Assert.That(ducts.First(static duct => !duct.IsRound).FindValue("Diameter")?.Value).IsTypeOf<SampleFailure>();
+            await Assert.That(() => ((Duct)ducts.First(static duct => duct.IsRound).Object).Width).Throws<InvalidOperationException>();
+            await Assert.That(() => ((Duct)ducts.First(static duct => !duct.IsRound).Object).Diameter).Throws<InvalidOperationException>();
         }
     }
 

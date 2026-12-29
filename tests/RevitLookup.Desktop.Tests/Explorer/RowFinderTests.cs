@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using Autodesk.Revit.DB;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Microsoft.Extensions.Time.Testing;
@@ -25,7 +26,6 @@ using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Editing;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -90,7 +90,7 @@ internal sealed class RowFinderTests
     [Test]
     [Arguments(PickKind.Face, "PlanarFace")]
     [Arguments(PickKind.Edge, "Edge")]
-    [Arguments(PickKind.Point, "Start")]
+    [Arguments(PickKind.Point, "95.21028111351706, 66.79715261384516, -0.8202099737532808")]
     public async Task Pick_PartOfWall_SelectsRowOfWall(PickKind kind, string name, CancellationToken cancellationToken)
     {
         // Arrange
@@ -339,7 +339,7 @@ internal sealed class RowFinderTests
         var rowsOfWall = window.Explorer.Tree.SelectedRows;
 
         // Act
-        await desktop.RequestWindowAsync(cancellationToken, new SampleObject("Autodesk.Revit.DB.Color", "Color") { Key = "Color" });
+        await desktop.RequestWindowAsync(cancellationToken, new Color(170, 92, 70));
         await window.WaitForObjectAsync(cancellationToken);
 
         // Assert
@@ -411,7 +411,7 @@ internal sealed class RowFinderTests
         await window.WaitAsync(() => window.Explorer.IsFindingRows, cancellationToken);
 
         // Act
-        EmulatedEditing.Delete(desktop.Addin.Revit, [levels[0]]);
+        ModelCommands.Delete(desktop.Addin.Revit, [levels[0]]);
         window.Explorer.RefreshCommand.Execute(null);
         desktop.Addin.Revit.IsDialogOpen = false;
         await window.WaitAsync(() => window.Explorer.Tree.SelectedRows is { Count: 2 } rows && rows.All(static row => row.IsLoaded), cancellationToken);
@@ -479,7 +479,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["Width"] = SlowMemberDuration };
+        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["Width"] = SlowMemberDuration };
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForObjectAsync(cancellationToken);
@@ -501,7 +501,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.MemberDurations = new Dictionary<string, TimeSpan> { ["XVector"] = SlowMemberDuration };
+        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["XVector"] = SlowMemberDuration };
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForRowsAsync(cancellationToken);
@@ -527,7 +527,7 @@ internal sealed class RowFinderTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
         var nextWall = desktop.Addin.Revit.Session.Document!.GetElements("Walls")[^1];
-        desktop.Addin.Revit.Delay = RequestDelay;
+        DirectRequests.Current!.Duration = RequestDelay;
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await AdvanceAsync(window, () => window.Members.Count > 0, cancellationToken);
         window.Inspector.Cancel();
@@ -556,7 +556,7 @@ internal sealed class RowFinderTests
         window.Explorer.Grouping = TreeGrouping.Class;
         await window.Explorer.LoadCommand.ExecutionTask!.WaitAsync(cancellationToken);
         await window.WaitForRowsAsync(cancellationToken);
-        desktop.Addin.Revit.Delay = RequestDelay;
+        DirectRequests.Current!.Duration = RequestDelay;
 
         // Act
         window.GetMember("Host").OpenCommand.Execute(null);

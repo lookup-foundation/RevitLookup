@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using Autodesk.Revit.DB;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Background;
@@ -39,6 +40,7 @@ internal sealed class TestRevit : IDisposable
     {
         ProcessId = processId;
         Addin = new EmulatedAddin(year ?? EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        Addin.Revit.Session.HasSlowMembers = false;
         Registration = new SessionRegistration(executablePath, new TestSession(Addin.CommandSession, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
         Completion = Task.Run(Registration.RunAsync);
     }
@@ -77,7 +79,7 @@ internal sealed class TestRevit : IDisposable
     {
         var wall = Walls.Single(wall => wall.Id == id);
 
-        return (wall.Name, Convert.ToString(wall.FindValue("Width")!.Value.Value, CultureInfo.InvariantCulture)!);
+        return (wall.Name, Convert.ToString(((Wall)wall.Object).Width, CultureInfo.InvariantCulture)!);
     }
 
     /// <inheritdoc />

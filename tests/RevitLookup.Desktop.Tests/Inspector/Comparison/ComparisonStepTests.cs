@@ -12,20 +12,17 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Details;
-using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model;
-using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -249,9 +246,9 @@ internal sealed class ComparisonStepTests
         window.Comparison.PropertyChanged += (_, _) => hasEmptyList |= window.Comparison.Rows.Count == 0;
 
         // Act
-        desktop.Walls[1].Write("Orientation", new SampleFailure("Autodesk.Revit.Exceptions.InvalidOperationException", "The wall has no orientation."));
+        desktop.Change(desktop.Walls[1], nameof(Element.Pinned), !desktop.Walls[1].Object.Pinned);
         window.Inspector.RefreshCommand.Execute(null);
-        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedRow>().Any(row => row.Name == "Orientation" && row.Values.Shares.Any(share => share.Member.Exception is not null)), cancellationToken);
+        await window.WaitAsync(() => window.Comparison.Rows.OfType<ComparedRow>().Any(row => row.Name == nameof(Element.Pinned) && row.Values.Shares.Count == 2), cancellationToken);
 
         // Assert
         await Assert.That(hasEmptyList).IsFalse();

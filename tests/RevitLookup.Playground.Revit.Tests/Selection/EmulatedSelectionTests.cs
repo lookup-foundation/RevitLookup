@@ -50,7 +50,7 @@ internal sealed class EmulatedSelectionTests
         // Arrange
         using var previousConnection = await EmulatedConnection.OpenAsync(cancellationToken, 2022);
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken, 2023);
-        const string facePath = $"{Wall}.GetSideFaces()[0]";
+        const string facePath = $"{Wall}.Geometry[0][0].Faces[0]";
         var previousFace = await previousConnection.OpenAsync(facePath, cancellationToken);
         var face = await connection.OpenAsync(facePath, cancellationToken);
 
@@ -74,7 +74,7 @@ internal sealed class EmulatedSelectionTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var face = await connection.OpenAsync($"{Wall}.GetSideFaces()[0]", cancellationToken);
+        var face = await connection.OpenAsync($"{Wall}.Geometry[0][0].Faces[0]", cancellationToken);
         var changedState = new TaskCompletionSource<SelectionState>(TaskCreationOptions.RunContinuationsAsynchronously);
         connection.Client.Selection.Changed += (_, state) => changedState.TrySetResult(state);
 
@@ -84,7 +84,7 @@ internal sealed class EmulatedSelectionTests
         var selection = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = state.ObjectIds }, cancellationToken);
 
         // Assert
-        await Assert.That(selection.Objects.Single().Path).IsEqualTo(face.Path);
+        await Assert.That(selection.Objects.Single().Path).IsEqualTo($"{Wall}.GetGeometryObjectFromReference()");
     }
 
     [Test]

@@ -25,6 +25,8 @@ namespace RevitLookup.Desktop.Tests.Documentation;
 
 internal sealed class DocumentationPageTests
 {
+    private const int LastRevitVersion = 2027;
+
     [Test]
     [Arguments(2021)]
     [Arguments(2022)]
@@ -32,7 +34,7 @@ internal sealed class DocumentationPageTests
     [Arguments(2024)]
     [Arguments(2025)]
     [Arguments(2026)]
-    [Arguments(2027)]
+    [Arguments(LastRevitVersion)]
     [TestExecutor<SeparateThreadTestExecutor>]
     public async Task Find_MembersOfEmulatedModel_ReturnsPagesOfDocumentedMembers(int revitVersion, CancellationToken cancellationToken)
     {
@@ -45,7 +47,8 @@ internal sealed class DocumentationPageTests
 
             return Task.CompletedTask;
         }, cancellationToken);
-        var documentedPages = new RevitApiReference(revitVersion).DocumentationPaths
+        var reference = new RevitApiReference(revitVersion);
+        var documentedPages = reference.DocumentationPaths
             .SelectMany(path => XDocument.Load(path).Descendants("member"))
             .Select(member => new Guid(MD5.HashData(Encoding.UTF8.GetBytes(member.Attribute("name")!.Value))).ToString())
             .ToHashSet();
@@ -54,6 +57,7 @@ internal sealed class DocumentationPageTests
         // The reference also has pages for these two methods, but the file with the comments doesn't contain them
         var pages = members
             .Where(member => member.Name is not (nameof(IDisposable.Dispose) or nameof(GetHashCode)))
+            .Where(member => revitVersion is LastRevitVersion || reference.HasMember(member.DeclaringType, member.Name)) // The sample classes have the members of the last version, and the previous ones lack some of them
             .Select(member => (Member: member, Address: DocumentationPage.Find(member, $"{revitVersion}")))
             .Where(page => page.Address?.Host is "www.revitapidocs.com")
             .ToArray();
@@ -61,7 +65,7 @@ internal sealed class DocumentationPageTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(pages.Length).IsGreaterThan(1000);
+            await Assert.That(pages.Length).IsGreaterThan(700);
             await Assert.That(pages.Where(page => !documentedPages.Contains(Path.GetFileNameWithoutExtension(page.Address!.AbsolutePath))).Select(page => $"{page.Member.DeclaringType}.{page.Member.Title}")).IsEmpty();
         }
     }

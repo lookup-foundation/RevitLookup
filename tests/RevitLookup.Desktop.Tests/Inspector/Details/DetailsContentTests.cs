@@ -19,9 +19,9 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
+using XYZ = Autodesk.Revit.DB.XYZ;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Details;
 
@@ -95,7 +95,7 @@ internal sealed class DetailsContentTests
     public async Task Create_Number_ShowsItsMeanings(UnitSystem unitSystem, int? decimalDigitCount, string[] conversions)
     {
         // Arrange
-        var units = ProjectUnits.Select(unitSystem, document: null);
+        var units = ProjectUnits.Get(unitSystem);
         var supplement = new DetailsSupplement
         {
             Conversions = new ConvertNumberResult
@@ -121,7 +121,7 @@ internal sealed class DetailsContentTests
     public async Task Create_Point_ShowsItsLengthsBeforeResponse(UnitSystem unitSystem, int? decimalDigitCount, string length)
     {
         // Arrange
-        var subject = CreateSubject(CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Select(unitSystem, document: null)));
+        var subject = CreateSubject(CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Get(unitSystem)));
 
         // Act
         var content = DetailsContent.Create(subject, supplement: null, decimalDigitCount);
@@ -302,7 +302,7 @@ internal sealed class DetailsContentTests
     public async Task Create_Layers_RoundsTheirThickness(UnitSystem unitSystem, int? decimalDigitCount, string expectedThickness, string[] expectedLayers)
     {
         // Arrange
-        var units = ProjectUnits.Select(unitSystem, document: null);
+        var units = ProjectUnits.Get(unitSystem);
         CompoundStructureLayer[] layers =
         [
             new() { Function = "Structure", Material = "Concrete", Color = "#808080", WidthMillimeters = 200.25, Width = units.Convert(SampleQuantity.FromMillimeters(200.25)) },
@@ -476,9 +476,7 @@ internal sealed class DetailsContentTests
 
     private static VectorValue CreateVector(double x, double y, double z, ProjectUnits units)
     {
-        var vector = SampleValues.Vector(x, y, z);
-
-        return vector with { Quantities = units.Convert(vector) };
+        return new VectorValue { X = x, Y = y, Z = z, Text = $"{x}, {y}, {z}", Quantities = units.Convert(new XYZ(x, y, z)) };
     }
 
     private static ShapePreview CreateBox(ProjectUnits units)

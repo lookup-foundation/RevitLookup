@@ -20,9 +20,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Tests.Explorer;
-using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Revit.Editing;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -36,7 +34,7 @@ internal sealed class OpenedParametersTests
     [Test]
     [Arguments("Parameters", 29)]
     [Arguments("ParametersMap", 29)]
-    [Arguments("GetOrderedParameters()", 17)]
+    [Arguments("GetOrderedParameters()", 26)]
     public async Task Open_MemberWithParameters_ShowsTheirValues(string member, int expectedCount, CancellationToken cancellationToken)
     {
         // Arrange
@@ -76,7 +74,7 @@ internal sealed class OpenedParametersTests
         };
 
         // Act
-        EmulatedEditing.Delete(desktop.Addin.Revit, [desktop.Walls[0]]);
+        ModelCommands.Delete(desktop.Addin.Revit, [desktop.Walls[0]]);
         step.Refresh();
         await window.WaitAsync(() => step.Failure is not null, cancellationToken);
         desktop.Addin.Revit.Undo();
@@ -84,8 +82,8 @@ internal sealed class OpenedParametersTests
         await window.WaitAsync(() => step is { Failure: null, IsLoading: false }, cancellationToken);
 
         // Assert
-        await Assert.That(countTexts.Distinct()).IsEquivalentTo(["", "17 parameters"], CollectionOrdering.Matching);
-        await Assert.That(step.CountText).IsEqualTo("17 parameters");
+        await Assert.That(countTexts.Distinct()).IsEquivalentTo(["", "26 parameters"], CollectionOrdering.Matching);
+        await Assert.That(step.CountText).IsEqualTo("26 parameters");
     }
 
     [Test]
@@ -225,7 +223,7 @@ internal sealed class OpenedParametersTests
         window.Inspector.GoBackCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
         var firstRowsOfWall = GetFirstRows();
-        desktop.Addin.Session.RequestWindow([nextElement]);
+        desktop.Addin.Session.RequestWindow([nextElement.Object]);
         await window.WaitAsync(() => window.OpenedObject?.Element?.ElementId == nextElement.Id, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         var firstRowsOfNextElement = GetFirstRows();
@@ -251,7 +249,7 @@ internal sealed class OpenedParametersTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.OpenParametersAsync(cancellationToken);
         window.GetMember("Mark").Find();
-        SampleParameter.Find(desktop.Walls[0].Parameters, "ALL_MODEL_MARK")!.Value = "W-1";
+        desktop.Change(desktop.Walls[0], "ALL_MODEL_MARK", "W-1");
 
         // Act
         window.Press(PhysicalKey.F5);
@@ -291,13 +289,12 @@ internal sealed class OpenedParametersTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var parameters = desktop.Walls.Take(2).Select(static SampleObject (wall) => SampleParameter.Find(wall.Parameters, "CURVE_ELEM_LENGTH")!).ToArray();
-        desktop.Walls[0].Write("Parameters", new SampleCollection(parameters.Length, () => parameters));
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        var parameters = desktop.Walls.Take(2).Select(static wall => wall.GetParameter("CURVE_ELEM_LENGTH").Object).ToArray();
+        var window = await desktop.RequestWindowAsync(cancellationToken, new ItemSource(() => parameters));
         await window.WaitForMembersAsync(cancellationToken);
 
         // Act
-        window.GetMember("Parameters").OpenCommand.Execute(null);
+        window.GetMember("Items").OpenCommand.Execute(null);
         await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep && window.VisibleRows.OfType<ItemRow>().Count(static item => !item.IsUnread) == 2, cancellationToken);
 
         // Assert
@@ -328,6 +325,6 @@ internal sealed class OpenedParametersTests
 
     private static SampleParameter GetHeight(SampleElement wall)
     {
-        return SampleParameter.Find(wall.Parameters, "WALL_USER_HEIGHT_PARAM")!;
+        return wall.GetParameter("WALL_USER_HEIGHT_PARAM");
     }
 }

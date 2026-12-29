@@ -12,14 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Headless;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.About.Updates;
@@ -28,8 +29,8 @@ using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Desktop.Windows.Placement;
+using RevitLookup.Inspection.Members;
 using RevitLookup.Playground.Revit;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Desktop.Tests;
@@ -42,6 +43,7 @@ internal sealed class ConnectedDesktop : IDisposable
     private readonly IHost _host;
     private readonly IDisposable _openHandler;
     private readonly string _path = Path.Combine(Path.GetTempPath(), "RevitLookup.Desktop.Tests", Guid.NewGuid().ToString("N"));
+    private readonly TimeProvider _timeProvider;
     private readonly List<MainWindow> _windows = [];
 
     private ConnectedDesktop(EmulatedAddin addin, TimeProvider timeProvider, ProductFolders? folders, bool isDirect)
@@ -49,6 +51,8 @@ internal sealed class ConnectedDesktop : IDisposable
         Folders = folders ?? new ProductFolders { RoamingPath = Path.Combine(_path, "Roaming"), LocalPath = Path.Combine(_path, "Local"), WpfPath = Path.Combine(_path, "Wpf") };
         ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
         Addin = addin;
+        _timeProvider = timeProvider;
+        Addin.Revit.Session.HasSlowMembers = false;
 
         var builder = DesktopHost.CreateBuilder(_ => Task.FromResult<Stream>(Requests = new RequestRecorder(Addin.Connect())), Environments.Production);
         builder.Services.Replace(ServiceDescriptor.Singleton(Folders));
@@ -57,10 +61,11 @@ internal sealed class ConnectedDesktop : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
         builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [TerminalPath])));
 
-        if (isDirect)
+        DirectRequests.Current = isDirect ? new DirectRequests(Addin, timeProvider) : null;
+        if (DirectRequests.Current is { } requests)
         {
-            builder.Services.Replace(ServiceDescriptor.Singleton<IInspection>(new DirectInspection(Addin.Contracts.Inspection!)));
-            builder.Services.Replace(ServiceDescriptor.Singleton<ITree>(new DirectTree(Addin.Contracts.Tree!)));
+            builder.Services.Replace(ServiceDescriptor.Singleton<IInspection>(new DirectInspection(Addin.Contracts.Inspection!, requests)));
+            builder.Services.Replace(ServiceDescriptor.Singleton<ITree>(new DirectTree(Addin.Contracts.Tree!, requests)));
         }
 
         _host = builder.Build();
@@ -145,19 +150,35 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     Runs a command of Revit that opens objects and waits until the visible window receives them.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <param name="items">The objects.</param>
+    /// <param name="items">The objects or their sample elements.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
     ///     The task result contains the main window.
     /// </returns>
-    public async Task<MainWindow> RequestWindowAsync(CancellationToken cancellationToken, params SampleObject[] items)
+    public async Task<MainWindow> RequestWindowAsync(CancellationToken cancellationToken, params object[] items)
     {
         var previousObjectIds = _windows.FirstOrDefault()?.ViewModel.Explorer?.ObjectIds;
-        Addin.Session.RequestWindow(items);
+        Addin.Session.RequestWindow(items.Select(static item => item switch { SampleElement element => element.Object, SampleDocument document => document.Object, _ => item }));
         await WaitAsync(() => _windows is [{ IsVisible: true } window, ..] && (items.Length == 0 || window.ViewModel.Explorer?.ObjectIds != previousObjectIds), cancellationToken);
         Settle();
 
         return _windows[0];
+    }
+
+    /// <summary>
+    ///     Changes a value of an element as a command in Revit does.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="memberName">The name of the member.</param>
+    /// <param name="value">The value.</param>
+    public void Change(SampleElement element, string memberName, object value)
+    {
+        Addin.Revit.Run(() => MemberTransaction.Run(element.Document.Object, "Modify element attributes", () =>
+        {
+            element.Set(value, memberName);
+
+            return true;
+        }));
     }
 
     /// <summary>
@@ -208,6 +229,7 @@ internal sealed class ConnectedDesktop : IDisposable
         for (var tick = 0; tick < 15; tick++)
         {
             Dispatcher.UIThread.RunJobs();
+            DirectRequests.Current?.Receive();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         }
     }
@@ -215,6 +237,10 @@ internal sealed class ConnectedDesktop : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        // A slow member blocks the emulated Revit until the end of its time
+        Addin.Revit.Session.MemberDurations = ReadOnlyDictionary<string, TimeSpan>.Empty;
+        (_timeProvider as FakeTimeProvider)?.Advance(TimeSpan.FromHours(1));
+
         _openHandler.Dispose();
         _host.Dispose();
         Addin.Dispose();

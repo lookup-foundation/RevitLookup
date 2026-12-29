@@ -27,7 +27,6 @@ using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
-using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Events;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
@@ -342,9 +341,9 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(revit.Theme).IsEqualTo(RevitTheme.Dark);
             await Assert.That(revit.IsDialogOpen).IsTrue();
             await Assert.That(revit.IsCommandActive).IsTrue();
-            await Assert.That(revit.MemberDurations["Geometry"]).IsEqualTo(TimeSpan.FromMilliseconds(100));
-            await Assert.That(revit.ShouldRejectTransactions).IsTrue();
-            await Assert.That(revit.ShouldFailReading).IsTrue();
+            await Assert.That(revit.Session.MemberDurations["Geometry"]).IsEqualTo(TimeSpan.FromMilliseconds(100));
+            await Assert.That(revit.Session.ShouldRejectTransactions).IsTrue();
+            await Assert.That(revit.Session.ShouldFailReading).IsTrue();
             await Assert.That(revit.ShouldFailDrawing).IsTrue();
         }
     }
@@ -583,7 +582,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         var rejectionMessage = document.RejectionMessage;
         document.CloseRejectionCommand.Execute(null);
         var hasRejectionAfterClosing = document.HasRejection;
-        var descriptionAfterRejection = Session.Addin.Revit.Session.Document!.FindElement(350211)!.Description;
+        var descriptionAfterRejection = Session.Addin.Revit.Session.Document!.FindElement(350211)!.Mark;
         ViewModel.Revit.ShouldRejectTransactions = false;
         document.RenumberDoorsCommand.Execute(null);
 
@@ -594,7 +593,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(descriptionAfterRejection).IsEqualTo("1");
             await Assert.That(hasRejectionAfterClosing).IsFalse();
             await Assert.That(document.HasRejection).IsFalse();
-            await Assert.That(Session.Addin.Revit.Session.Document!.FindElement(350211)!.Description).IsEqualTo("101");
+            await Assert.That(Session.Addin.Revit.Session.Document!.FindElement(350211)!.Mark).IsEqualTo("101");
         }
     }
 
@@ -660,7 +659,10 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     {
         // Arrange
         var document = ViewModel.Document;
+        var startedPick = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Session.Addin.Selection.PickChanged += (_, _) => startedPick.TrySetResult();
         var pick = Session.Addin.Contracts.Selection!.PickAsync(new PickObjectRequest { PickKind = PickKind.Face }, cancellationToken);
+        await startedPick.Task.WaitAsync(cancellationToken);
 
         // Act
         Dispatcher.UIThread.RunJobs();

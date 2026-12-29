@@ -19,18 +19,14 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Desktop.Inspector.Comparison.Table;
 using RevitLookup.Desktop.Inspector.Editing;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
-using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Playground.Revit.Model.Elements;
-using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Model.Session;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Inspector.Editing;
@@ -199,7 +195,7 @@ internal sealed class ValueEditingTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.FindListRow(Height).FindVisible<TextBlock>().Select(static text => text.VisibleText)).Contains($"\"high\" is not a valid value of \"{Height}\".");
+            await Assert.That(window.FindListRow(Height).FindVisible<TextBlock>().Select(static text => text.VisibleText)).Contains("The text is not a number with a unit.");
             await Assert.That(window.FindListRow(Height).Bounds.Height).IsGreaterThan(editedHeight);
             await Assert.That(editedHeight).IsEqualTo(height).Because("the field has the height of the row");
             await Assert.That(window.Inspector.ErrorMessage).IsNull();
@@ -340,7 +336,7 @@ internal sealed class ValueEditingTests
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(3)]);
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
         var row = window.Comparison.Rows.OfType<ComparedRow>().First(static row => row.Name == "Mark");
-        desktop.Addin.Revit.ShouldRejectTransactions = true;
+        desktop.Addin.Revit.Session.ShouldRejectTransactions = true;
 
         // Act
         await window.Inspector.EditValueCommand.ExecuteAsync(row);

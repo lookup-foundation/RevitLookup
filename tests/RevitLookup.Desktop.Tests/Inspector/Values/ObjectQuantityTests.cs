@@ -322,7 +322,7 @@ internal sealed class ObjectQuantityTests
 
     private Task<MainWindow> OpenSolidAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
-        return OpenAsync(desktop, $"{desktop.Walls[0].Id}.Geometry[\"Active view\"].GetEnumerator()[0]", cancellationToken);
+        return OpenAsync(desktop, $"{desktop.Walls[0].Id}.Geometry[\"Active view\"][0]", cancellationToken);
     }
 
     private async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, string path, CancellationToken cancellationToken)
@@ -360,7 +360,7 @@ internal sealed class ObjectQuantityTests
 
     private static string[] FormatAreas(ConnectedDesktop desktop, UnitSystem unitSystem)
     {
-        var units = ProjectUnits.Select(unitSystem, document: null);
+        var units = ProjectUnits.Get(unitSystem);
 
         return [.. desktop.Walls[0].Geometry!.Solid!.Faces.Select(face => units.Convert(SampleQuantity.FromSquareMeters(face.Area)).Text)];
     }

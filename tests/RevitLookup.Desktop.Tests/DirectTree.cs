@@ -20,36 +20,37 @@ namespace RevitLookup.Desktop.Tests;
 ///     Represents the tree of an emulated Revit without a connection between the processes.
 /// </summary>
 /// <param name="tree">The emulated tree.</param>
-/// <remarks>All requests run on the thread of the test in the order of their calls, therefore the clock of the test determines the moment of each response.</remarks>
-internal sealed class DirectTree(ITree tree) : ITree
+/// <param name="requests">The requests of the test.</param>
+/// <remarks><see cref="FrameRecorder{TContent}" /> waits for the responses, therefore the clock of the test determines the moment of each one.</remarks>
+internal sealed class DirectTree(ITree tree, DirectRequests requests) : ITree
 {
     /// <inheritdoc />
     public Task<TreeRows> GetRootsAsync(GetRootsRequest request, CancellationToken cancellationToken)
     {
-        return DirectRequest.SendAsync(() => tree.GetRootsAsync(request, cancellationToken));
+        return requests.SendAsync(() => tree.GetRootsAsync(request, cancellationToken), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<TreeRows> GetChildrenAsync(GetChildrenRequest request, CancellationToken cancellationToken)
     {
-        return DirectRequest.SendAsync(() => tree.GetChildrenAsync(request, cancellationToken));
+        return requests.SendAsync(() => tree.GetChildrenAsync(request, cancellationToken), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<GetObjectsResult> GetObjectsAsync(GetObjectsRequest request, CancellationToken cancellationToken)
     {
-        return DirectRequest.SendAsync(() => tree.GetObjectsAsync(request, cancellationToken));
+        return requests.SendAsync(() => tree.GetObjectsAsync(request, cancellationToken), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<GetBranchesResult> GetBranchesAsync(GetBranchesRequest request, CancellationToken cancellationToken)
     {
-        return DirectRequest.SendAsync(() => tree.GetBranchesAsync(request, cancellationToken));
+        return requests.SendAsync(() => tree.GetBranchesAsync(request, cancellationToken), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<TreeRows> FindAsync(FindRowsRequest request, CancellationToken cancellationToken)
     {
-        return DirectRequest.SendAsync(() => tree.FindAsync(request, cancellationToken));
+        return requests.SendAsync(() => tree.FindAsync(request, cancellationToken), cancellationToken);
     }
 }
