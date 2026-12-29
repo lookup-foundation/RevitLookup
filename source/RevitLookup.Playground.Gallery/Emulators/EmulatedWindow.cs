@@ -28,7 +28,6 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.Revit;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Updates;
 
@@ -64,6 +63,19 @@ internal sealed partial class EmulatedWindow : IDisposable
     }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether some members take the time that they take in Revit.
+    /// </summary>
+    public bool HasSlowMembers
+    {
+        get;
+        set
+        {
+            field = value;
+            _desktop?.HasSlowMembers = value;
+        }
+    } = true;
+
+    /// <summary>
     ///     Shows a section of the window.
     /// </summary>
     /// <param name="revitVersion">The year of Revit.</param>
@@ -97,7 +109,7 @@ internal sealed partial class EmulatedWindow : IDisposable
         _openHandler.Dispose();
     }
 
-    private async Task ShowAsync(int revitVersion, ModelSize modelSize, Section section, Func<SampleDocument, IEnumerable<SampleObject>> selectObjects)
+    private async Task ShowAsync(int revitVersion, ModelSize modelSize, Section section, Func<SampleDocument, IEnumerable<SampleElement>> selectElements)
     {
         if (_desktop is null || _model != (revitVersion, modelSize))
         {
@@ -105,7 +117,7 @@ internal sealed partial class EmulatedWindow : IDisposable
             _model = (revitVersion, modelSize);
             _server ??= GitHubServer.Start();
             _updates = new EmulatedUpdates(revitVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, _logger);
-            _desktop = new EmulatedDesktop(revitVersion, modelSize, _logger, _updates);
+            _desktop = new EmulatedDesktop(revitVersion, modelSize, _logger, _updates) { HasSlowMembers = HasSlowMembers };
             await _desktop.ConnectAsync();
 
             ShowTheme();
@@ -118,7 +130,7 @@ internal sealed partial class EmulatedWindow : IDisposable
             ShowSection(window);
         }
 
-        _desktop.Addin.Session.RequestWindow(selectObjects(_desktop.Addin.Revit.Session.Document!));
+        _desktop.Addin.Session.RequestWindow(selectElements(_desktop.Addin.Revit.Session.Document!).Select(static element => element.Object));
     }
 
     private async Task RunWindowsAsync(IServiceProvider services)

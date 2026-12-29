@@ -17,7 +17,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Gallery.Emulators;
@@ -64,18 +63,18 @@ internal sealed partial class EmulatedInspector(EmulatedDesktop desktop) : Obser
     /// <returns>A task that represents the request.</returns>
     public Task OpenCategoryAsync(string category, ComparisonLayout layout, CancellationToken cancellationToken)
     {
-        return OpenAsync(Document.GetElements(category), layout, cancellationToken);
+        return OpenAsync(Document.GetElements(category).Select(static element => $"{element.Id}"), layout, cancellationToken);
     }
 
     /// <summary>
     ///     Opens an object with its members.
     /// </summary>
-    /// <param name="item">The object of the emulated Revit.</param>
+    /// <param name="path">The path of the object.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> of a later request, which replaces this one.</param>
     /// <returns>A task that represents the request.</returns>
-    public Task OpenAsync(SampleObject item, CancellationToken cancellationToken)
+    public Task OpenAsync(string path, CancellationToken cancellationToken)
     {
-        return OpenAsync([item], ComparisonLayout.List, cancellationToken);
+        return OpenAsync([path], ComparisonLayout.List, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -84,12 +83,9 @@ internal sealed partial class EmulatedInspector(EmulatedDesktop desktop) : Obser
         _scope?.Dispose();
     }
 
-    private async Task OpenAsync(IEnumerable<SampleObject> objects, ComparisonLayout layout, CancellationToken cancellationToken)
+    private async Task OpenAsync(IEnumerable<string> paths, ComparisonLayout layout, CancellationToken cancellationToken)
     {
-        await desktop.ConnectAsync();
-
-        var reader = desktop.Services.GetRequiredService<ObjectReader>();
-        var openObjects = await Task.WhenAll(objects.Select(item => reader.OpenAsync(item.Key!, documentId: null, CancellationToken.None)));
+        var openObjects = await Task.WhenAll(paths.Select(desktop.OpenAsync));
 
         if (cancellationToken.IsCancellationRequested)
         {

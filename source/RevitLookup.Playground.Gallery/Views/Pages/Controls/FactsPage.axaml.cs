@@ -38,5 +38,6 @@ internal sealed partial class FactsPage : UserControl
     public FactsPage(FactsPageViewModel viewModel) : this()
     {
         DataContext = viewModel;
+        viewModel.LoadCommand.Execute(null);
     }
 }

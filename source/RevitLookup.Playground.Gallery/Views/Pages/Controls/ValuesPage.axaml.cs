@@ -40,5 +40,6 @@ internal sealed partial class ValuesPage : UserControl
     public ValuesPage(ValuesPageViewModel viewModel) : this()
     {
         DataContext = viewModel;
+        viewModel.LoadCommand.Execute(null);
     }
 }

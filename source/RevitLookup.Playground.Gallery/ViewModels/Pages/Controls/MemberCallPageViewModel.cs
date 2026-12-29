@@ -19,7 +19,6 @@ using LookupFoundation.UI.Avalonia.Playground.Markup;
 using RevitLookup.Desktop.Inspector.Calls;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Playground.Gallery.Emulators;
-using RevitLookup.Playground.Revit.Model;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
@@ -34,7 +33,7 @@ internal sealed partial class MemberCallPageViewModel : ObservableObject, IDispo
     public const double MaximumWidth = 304;
 
     private readonly EmulatedInspector _inspector;
-    private readonly IReadOnlyDictionary<string, SampleObject> _objects;
+    private readonly IReadOnlyDictionary<string, string> _paths;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="MemberCallPageViewModel" /> class.
@@ -46,20 +45,27 @@ internal sealed partial class MemberCallPageViewModel : ObservableObject, IDispo
         _inspector = inspector;
         _inspector.PropertyChanged += OnInspectorPropertyChanged;
 
-        var session = desktop.Addin.Revit.Session;
-        _objects = new[] { session.Document!, session.Document!.Walls[0], session.Application, session.UiApplication }.ToDictionary(static item => item.Type);
+        var document = desktop.Addin.Revit.Session.Document!;
+        _paths = new Dictionary<string, string>
+        {
+            ["Autodesk.Revit.DB.Wall"] = $"{document.Walls[0].Id}",
+            ["Autodesk.Revit.DB.Document"] = "Document",
+            ["Autodesk.Revit.DB.Level"] = $"{document.GetElements("Levels")[0].Id}",
+            ["Autodesk.Revit.DB.Architecture.Room"] = $"{document.GetElements("Rooms")[0].Id}",
+            ["Autodesk.Revit.UI.UIApplication"] = "UIApplication"
+        };
     }
 
     /// <summary>
     ///     Gets the classes of the objects.
     /// </summary>
-    public IReadOnlyList<string> Types => [.. _objects.Keys];
+    public IReadOnlyList<string> Types => [.. _paths.Keys];
 
     /// <summary>
     ///     Gets or sets the class whose members the page lists.
     /// </summary>
     [ObservableProperty]
-    public partial string Type { get; set; } = "Autodesk.Revit.DB.Document";
+    public partial string Type { get; set; } = "Autodesk.Revit.DB.Wall";
 
     /// <summary>
     ///     Gets the members that a person evaluates.
@@ -99,7 +105,7 @@ internal sealed partial class MemberCallPageViewModel : ObservableObject, IDispo
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task LoadAsync(CancellationToken cancellationToken)
     {
-        return _inspector.OpenAsync(_objects[Type], cancellationToken);
+        return _inspector.OpenAsync(_paths[Type], cancellationToken);
     }
 
     private void OnInspectorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

@@ -16,7 +16,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop;
+using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows.Placement;
@@ -63,9 +65,23 @@ internal sealed class EmulatedDesktop : IDisposable
     public EmulatedAddin Addin { get; }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether some members take the time that they take in Revit.
+    /// </summary>
+    public bool HasSlowMembers
+    {
+        get => Addin.Revit.Session.HasSlowMembers;
+        set => Addin.Revit.Session.HasSlowMembers = value;
+    }
+
+    /// <summary>
     ///     Gets the services of the window.
     /// </summary>
     public IServiceProvider Services => _host.Services;
+
+    /// <summary>
+    ///     Gets the reader of the objects.
+    /// </summary>
+    public ObjectReader Reader => Services.GetRequiredService<ObjectReader>();
 
     /// <summary>
     ///     Connects the services to the emulated add-in.
@@ -74,6 +90,18 @@ internal sealed class EmulatedDesktop : IDisposable
     public Task ConnectAsync()
     {
         return _connection ??= _host.StartAsync();
+    }
+
+    /// <summary>
+    ///     Connects the services to the emulated add-in and opens an object.
+    /// </summary>
+    /// <param name="path">The path of the object.</param>
+    /// <returns>A task whose result contains the object.</returns>
+    public async Task<InspectedObject> OpenAsync(string path)
+    {
+        await ConnectAsync();
+
+        return await Reader.OpenAsync(path, documentId: null, CancellationToken.None);
     }
 
     /// <inheritdoc />

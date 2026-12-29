@@ -32,7 +32,7 @@
                             Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
                             Maximum="{Binding MaximumWidth}"
                             SmallChange="4"
-                            TickFrequency="24"
+                            TickFrequency="20"
                             Value="{Binding Width}" />
                         <controls:OptionSlider
                             Header="Rows"

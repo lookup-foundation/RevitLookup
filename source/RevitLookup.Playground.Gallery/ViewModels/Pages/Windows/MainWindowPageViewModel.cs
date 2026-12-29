@@ -78,6 +78,15 @@ internal sealed partial class MainWindowPageViewModel(EmulatedWindow window) : O
     [ObservableProperty]
     public partial bool HasAllElements { get; set; }
 
+    /// <summary>
+    ///     Gets or sets a value indicating whether some members take the time that they take in Revit.
+    /// </summary>
+    public bool HasSlowMembers
+    {
+        get => window.HasSlowMembers;
+        set => SetProperty(window.HasSlowMembers, value, window, static (window, hasSlowMembers) => window.HasSlowMembers = hasSlowMembers);
+    }
+
     [RelayCommand]
     private Task ShowSectionAsync()
     {

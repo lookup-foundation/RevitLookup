@@ -15,9 +15,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Controls;
-using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Deletion;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Revit.Model.Elements;
 
@@ -72,9 +70,7 @@ internal sealed partial class DeletionDialogPageViewModel : ObservableObject
     [RelayCommand]
     private async Task ShowAsync()
     {
-        await _desktop.ConnectAsync();
-
-        var element = await _desktop.Services.GetRequiredService<ObjectReader>().OpenAsync(Element.Key!, documentId: null, CancellationToken.None);
+        var element = await _desktop.OpenAsync($"{Element.Id}");
         IsConfirmed = await _dialog.ConfirmAsync([.. Enumerable.Repeat(element, ElementCount)]);
     }
 }

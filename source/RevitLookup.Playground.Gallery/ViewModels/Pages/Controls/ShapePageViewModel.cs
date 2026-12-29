@@ -21,7 +21,6 @@ using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Geometry.Options;
-using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Playground.Gallery.Emulators;
 
@@ -39,17 +38,18 @@ internal sealed partial class ShapePageViewModel(EmulatedDesktop desktop, ILogge
     /// </summary>
     public const double MaximumWidth = 216;
 
-    private const string FacePath = "GetSideFaces()[0]";
+    private const string SolidPath = "Geometry[0][0]";
+    private const string FacePath = $"{SolidPath}.Faces[0]";
 
     private static readonly Dictionary<ShapeKind, string> Paths = new()
     {
-        [ShapeKind.Solid] = "Geometry[0].GetEnumerator()[0]",
+        [ShapeKind.Solid] = SolidPath,
         [ShapeKind.Face] = FacePath,
         [ShapeKind.Mesh] = $"{FacePath}.Triangulate()",
         [ShapeKind.Curve] = "Location.Curve",
         [ShapeKind.CurveLoop] = $"{FacePath}.GetEdgesAsCurveLoops()[0]",
         [ShapeKind.BoundingBox] = "BoundingBox[0]",
-        [ShapeKind.Point] = "Location.Curve.GetEndPoint()[1]"
+        [ShapeKind.Point] = "Location.Curve.Origin"
     };
 
     /// <summary>
@@ -104,12 +104,9 @@ internal sealed partial class ShapePageViewModel(EmulatedDesktop desktop, ILogge
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        await desktop.ConnectAsync();
-
         var wall = desktop.Addin.Revit.Session.Document!.Walls[0];
-        var reader = desktop.Services.GetRequiredService<ObjectReader>();
-        var item = await reader.OpenAsync($"{wall.Key}.{Paths[Kind]}", documentId: null, CancellationToken.None);
-        var preview = await reader.GetPreviewAsync(item.ObjectId, maxImageSize: default, CancellationToken.None);
+        var item = await desktop.OpenAsync($"{wall.Id}.{Paths[Kind]}");
+        var preview = await desktop.Reader.GetPreviewAsync(item.ObjectId, maxImageSize: default, CancellationToken.None);
 
         if (cancellationToken.IsCancellationRequested || ShapePicture.Create((ShapePreview)preview, item) is not { } picture)
         {

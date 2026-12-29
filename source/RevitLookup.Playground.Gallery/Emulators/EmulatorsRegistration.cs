@@ -34,10 +34,10 @@ internal static class EmulatorsRegistration
         ///     Adds the emulated Revit to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>The first page that requests a value of the model starts it.</remarks>
+        /// <remarks>The first page that requests a value of the model starts it. The pages of the controls show the values without the time of the slow members.</remarks>
         public IServiceCollection AddEmulators()
         {
-            services.AddSingleton(static provider => new EmulatedDesktop(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, provider.GetRequiredService<ILogger<EmulatedAddin>>()));
+            services.AddSingleton(static provider => new EmulatedDesktop(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, provider.GetRequiredService<ILogger<EmulatedAddin>>()) { HasSlowMembers = false });
             services.AddTransient<EmulatedInspector>();
             services.AddScoped<EmulatedWindow>();
 

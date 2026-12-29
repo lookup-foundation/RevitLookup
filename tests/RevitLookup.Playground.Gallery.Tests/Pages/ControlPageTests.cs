@@ -27,6 +27,7 @@ using RevitLookup.Desktop.Tests;
 using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 using RevitLookup.Playground.Gallery.Views.Pages.Controls;
+using RevitLookup.Playground.Revit.Model.Elements;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Gallery.Tests.Pages;
@@ -69,21 +70,23 @@ public sealed class ControlPageTests
     }
 
     [Test]
-    public async Task Construction_EachConstruction_ShowsRowForEachLayer()
+    public async Task Construction_EachConstruction_ShowsRowForEachLayer(CancellationToken cancellationToken)
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
         var page = await gallery.OpenAsync<LayersPage>();
         var viewModel = (LayersPageViewModel)page.DataContext!;
 
-        foreach (var construction in viewModel.Constructions)
+        foreach (var construction in LayersPageViewModel.Constructions.Reverse())
         {
+            var previousPicture = viewModel.Picture;
+
             // Act
             viewModel.Construction = construction;
-            GalleryWindow.Settle();
+            await GalleryWindow.WaitAsync(() => viewModel.Picture != previousPicture, cancellationToken);
 
             // Assert
-            await Assert.That(page.GetVisualDescendants().OfType<Button>().Count(static button => button.DataContext is LayerItem)).IsEqualTo(viewModel.Picture.Layers.Count).Because(construction);
+            await Assert.That(page.GetVisualDescendants().OfType<Button>().Count(static button => button.DataContext is LayerItem)).IsEqualTo(WallStructure.GetLayers(construction).Count).Because(construction);
         }
     }
 
@@ -171,11 +174,13 @@ public sealed class ControlPageTests
         using var gallery = GalleryWindow.Open();
         var viewModel = (MemberCallPageViewModel)(await gallery.OpenAsync<MemberCallPage>()).DataContext!;
 
-        foreach (var type in viewModel.Types)
+        foreach (var type in viewModel.Types.Reverse())
         {
+            var previousMembers = viewModel.Members;
+
             // Act
             viewModel.Type = type;
-            await GalleryWindow.WaitAsync(() => viewModel.Member is { HasArguments: true } member && type.EndsWith(member.Declaration.DeclaringType, StringComparison.Ordinal), cancellationToken);
+            await GalleryWindow.WaitAsync(() => viewModel.Member is { HasArguments: true } member && !previousMembers.Contains(member), cancellationToken);
 
             // Assert
             await Assert.That(viewModel.Member!.Call!.Arguments.Count).IsEqualTo(viewModel.Members.Max(static member => member.Call!.Arguments.Count));

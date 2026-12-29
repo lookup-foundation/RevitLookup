@@ -38,5 +38,6 @@ internal sealed partial class LayersPage : UserControl
     public LayersPage(LayersPageViewModel viewModel) : this()
     {
         DataContext = viewModel;
+        viewModel.LoadCommand.Execute(null);
     }
 }

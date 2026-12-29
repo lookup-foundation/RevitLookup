@@ -18,6 +18,7 @@ using Avalonia.Headless;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Navigation;
 using LookupFoundation.UI.Avalonia.Playground;
 using LookupFoundation.UI.Avalonia.Playground.ViewModels;
@@ -80,7 +81,7 @@ internal sealed class GalleryWindow : IDisposable
     }
 
     /// <summary>
-    ///     Opens a page.
+    ///     Opens a page and waits for the values that it reads from the emulated Revit.
     /// </summary>
     /// <param name="item">The item of the page in the menu.</param>
     /// <returns>A task whose result contains the page.</returns>
@@ -89,7 +90,15 @@ internal sealed class GalleryWindow : IDisposable
         await _scope.ServiceProvider.GetRequiredService<INavigationService>().SetRootAsync(item.PageType!, item.Header as string);
         Settle();
 
-        return Window.GetVisualDescendants().OfType<Control>().Last(control => control.GetType() == item.PageType);
+        var page = Window.GetVisualDescendants().OfType<Control>().Last(control => control.GetType() == item.PageType);
+
+        if (page.DataContext?.GetType().GetProperty("LoadCommand")?.GetValue(page.DataContext) is IAsyncRelayCommand { ExecutionTask: { } loading })
+        {
+            await loading;
+            Settle();
+        }
+
+        return page;
     }
 
     /// <summary>

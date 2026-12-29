@@ -19,14 +19,14 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Playground.Gallery.Emulators;
-using RevitLookup.Playground.Revit.Model;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
 ///     Represents the values of the members with a template of RevitLookup.
 /// </summary>
-internal sealed partial class ValuesPageViewModel : ObservableObject
+/// <param name="desktop">The emulated Revit with the objects.</param>
+internal sealed partial class ValuesPageViewModel(EmulatedDesktop desktop) : ObservableObject
 {
     /// <summary>
     ///     The width of the values beside the names in the narrowest list.
@@ -34,46 +34,17 @@ internal sealed partial class ValuesPageViewModel : ObservableObject
     public const double MinimumWidth = 80;
 
     /// <summary>
-    ///     The place beside the names in the gallery window with its initial size.
+    ///     The width where the longest value fits.
     /// </summary>
-    public const double MaximumWidth = 424;
+    public const double MaximumWidth = 362;
 
     private static readonly RelayCommand OpenCommand = new(static () => { });
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ValuesPageViewModel" /> class.
-    /// </summary>
-    /// <param name="desktop">The emulated Revit with the identifiers.</param>
-    public ValuesPageViewModel(EmulatedDesktop desktop)
-    {
-        var typeIds = desktop.Addin.Revit.Session.Identifiers.Classes
-            .Where(static identifierClass => identifierClass.Name.EndsWith("TypeId", StringComparison.Ordinal))
-            .SelectMany(static identifierClass => identifierClass.Identifiers)
-            .Where(static identifier => identifier is { Label.Length: > 0, Value.Length: > 0 })
-            .OrderBy(static identifier => identifier.Label!.Length + identifier.Value!.Length)
-            .Select(static identifier => SampleValues.ForgeTypeId(identifier.Value!, identifier.Label!))
-            .ToArray();
-
-        Members =
-        [
-            Create(new BooleanValue { Value = true, Text = "true" }),
-            Create(new BooleanValue { Value = false, Text = "false" }),
-            Create(typeIds[0]),
-            Create(typeIds[^1]),
-            Create(SampleValues.InvalidElementId),
-            Create(new CollectionValue { ObjectId = string.Empty, ItemCount = 0, FirstItems = [], Text = "0 items" }),
-            Create(SampleValues.NoReturnValue),
-            Create(new ImageValue { ObjectId = string.Empty, WidthPixels = 128, HeightPixels = 128, Text = "128 x 128" }),
-            Create(value: null, MemberState.Disabled),
-            Create(value: null, MemberState.ArgumentsRequired),
-            Create(value: null, MemberState.UnknownFutureValue)
-        ];
-    }
-
-    /// <summary>
     ///     Gets the values of the members.
     /// </summary>
-    public IReadOnlyList<MemberContent> Members { get; }
+    [ObservableProperty]
+    public partial IReadOnlyList<MemberContent> Members { get; private set; } = [];
 
     /// <summary>
     ///     Gets or sets the width of the column with the values.
@@ -87,19 +58,36 @@ internal sealed partial class ValuesPageViewModel : ObservableObject
     /// </summary>
     public string Xaml => XamlSnippet.WriteElement("ContentControl", [("Width", $"{Width}"), ("Content", "{Binding Converter={x:Static values:ContentConverters.Member}}")]);
 
-    private static MemberContent Create(InspectedValue? value, MemberState state = MemberState.Evaluated)
+    [RelayCommand]
+    private async Task LoadAsync()
     {
-        var member = new InspectedMember
-        {
-            Kind = MemberKind.Property,
-            Name = value?.GetType().Name ?? $"{state}",
-            DeclaringType = string.Empty,
-            ReturnType = string.Empty,
-            CanWrite = false,
-            State = state,
-            Value = value
-        };
+        var document = await desktop.OpenAsync("Document");
+        var wall = $"{desktop.Addin.Revit.Session.Document!.Walls[0].Id}";
+        var definition = $"{wall}.GetOrderedParameters()[19].Definition";
 
-        return new MemberContent(member, OpenCommand, DecimalDigitCount: null);
+        InspectedMember[] members =
+        [
+            await ReadAsync(wall, "IsValidObject"),
+            await ReadAsync(wall, "Pinned"),
+            await ReadAsync(definition, "GetDataType"),
+            await ReadAsync(definition, "GetGroupTypeId"),
+            await ReadAsync(wall, "GroupId"),
+            await ReadAsync(wall, "GetStackedWallMemberIds"),
+            await desktop.Reader.EvaluateAsync(document.ObjectId, "Regenerate", [], isInTransaction: true, CancellationToken.None),
+            await ReadAsync("Ribbon[\"Architecture\"][\"Build\"][\"Wall\"]", "Image"),
+            await ReadAsync(wall, "Dispose"),
+            await ReadAsync(wall, "Rotate")
+        ];
+
+        // A state of a later protocol
+        Members = [.. members.Append(members[0] with { State = MemberState.UnknownFutureValue }).Select(static member => new MemberContent(member, OpenCommand, DecimalDigitCount: null))];
+    }
+
+    private async Task<InspectedMember> ReadAsync(string path, string memberName)
+    {
+        var item = await desktop.OpenAsync(path);
+        var member = (await desktop.Reader.GetMembersAsync(item.ObjectId, CancellationToken.None)).First(member => member.Name == memberName);
+
+        return member.State is MemberState.Pending ? (await desktop.Reader.ReadAsync(item.ObjectId, [member.Path], CancellationToken.None))[0] : member;
     }
 }
