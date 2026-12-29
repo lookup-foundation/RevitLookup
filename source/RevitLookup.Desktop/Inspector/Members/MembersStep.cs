@@ -160,7 +160,10 @@ internal sealed partial class MembersStep : InspectorStep
     public override bool HasOutdatedQuantities => _items.HasOutdatedQuantities || ListedMembers.Any(static member => member.HasOutdatedQuantity);
 
     /// <inheritdoc />
-    protected override string? DocumentId => InspectedObject?.Element?.DocumentId ?? base.DocumentId;
+    public override string? DocumentId => InspectedObject?.Element?.DocumentId ?? base.DocumentId;
+
+    /// <inheritdoc />
+    public override string? ContentPath => base.ContentPath ?? (_parameters is null ? GetSource()?.Path : null);
 
     /// <inheritdoc />
     protected override bool HasUnreadVisibleRows => _memberReader.HasUnreadVisibleRows || _items.HasUnreadVisibleRows || _isPreparingHiddenRows && _memberReader.HasUnreadRows;
@@ -315,7 +318,7 @@ internal sealed partial class MembersStep : InspectorStep
 
         if (InspectorTarget.Create(member.Member, GetCode(member), GetSource()) is { } target)
         {
-            OpenTarget(target with { HasPath = HasPath(member) }, isNewWindow);
+            OpenTarget(target with { Path = GetPath(member) }, isNewWindow);
         }
         else if (member.HasValueWithPath)
         {
@@ -695,7 +698,7 @@ internal sealed partial class MembersStep : InspectorStep
     private void Open(ItemRow item, bool isNewWindow)
     {
         SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = GetSource()?.Code?.CreateItem(item.Index, InspectedObject), HasPath = GetSource()?.Path is not null }, isNewWindow);
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = GetSource()?.Code?.CreateItem(item.Index, InspectedObject), Path = item.GetPath(GetSource()?.Path) }, isNewWindow);
     }
 
     private async Task OpenPathAsync(MemberRow member, bool isNewWindow)
@@ -708,7 +711,7 @@ internal sealed partial class MembersStep : InspectorStep
             var owner = _parameters?.Element.Content ?? InspectedObject ?? (await _objectReader.DescribeAsync([_objectId], cancellationToken))[0];
             var value = await _objectReader.OpenAsync($"{owner.Path}.{member.Path}", DocumentId, cancellationToken);
 
-            OpenTarget(new ObjectTarget { ObjectId = value.ObjectId, Name = member.Name, Code = GetCode(member), HasPath = HasPath(member) }, isNewWindow);
+            OpenTarget(new ObjectTarget { ObjectId = value.ObjectId, Name = member.Name, Code = GetCode(member), Path = GetPath(member) }, isNewWindow);
             Release(value.ObjectId);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -767,7 +770,7 @@ internal sealed partial class MembersStep : InspectorStep
     private CopiedObject? GetSource()
     {
         return _parameters is not null ? _parameters.Element
-            : InspectedObject is { } inspectedObject ? CopiedObject.Create(inspectedObject, _session, DocumentId, Target.HasPath, Target.Code) : null;
+            : InspectedObject is { } inspectedObject ? CopiedObject.Create(inspectedObject, _session, DocumentId, Target.Path is not null, Target.Code) : null;
     }
 
     private MemberCopier? CreateMemberCopier()
@@ -787,9 +790,9 @@ internal sealed partial class MembersStep : InspectorStep
         return CreateMemberCopier()?.GetCode(member);
     }
 
-    private bool HasPath(MemberRow member)
+    private string? GetPath(MemberRow member)
     {
-        return member.Declaration.State is MemberState.Pending && CreateMemberCopier()?.GetPath(member) is not null;
+        return member.Declaration.State is MemberState.Pending ? CreateMemberCopier()?.GetPath(member) : null;
     }
 
     private IEnumerable<InspectorRow> CreateItemRows()

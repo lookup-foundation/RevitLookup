@@ -45,6 +45,12 @@ internal sealed record InspectorFailure
     public static InspectorFailure ObjectsDeleted { get; } = new() { Title = "The objects are deleted", Reason = "Undo the deletion in Revit or select other objects." };
 
     /// <summary>
+    ///     Gets the <see cref="InspectorFailure" /> of an object whose identifier the add-in doesn't know.
+    /// </summary>
+    /// <remarks>If the object has a path, <see cref="InspectorViewModel.Refresh" /> opens it again.</remarks>
+    public static InspectorFailure ObjectUnknown { get; } = new() { Title = "The reading of the object failed", Reason = "Select the object again." };
+
+    /// <summary>
     ///     Gets the statement of the problem.
     /// </summary>
     public required string Title { get; init; }
@@ -69,6 +75,7 @@ internal sealed record InspectorFailure
         return (exception as RemoteRpcException)?.DeserializedErrorData switch
         {
             ObjectDeletedError => ObjectDeleted,
+            NotFoundError => ObjectUnknown,
             DocumentClosedError => new InspectorFailure { Title = "The document is closed", Reason = "Open the document in Revit and select the object again." },
             CommonErrorData { TypeName: { } typeName } error => Create(new ErrorValue(TypeName.Shorten(typeName), error.Message ?? string.Empty)),
             _ => new InspectorFailure { Title = "The reading of the object failed", Reason = exception.Message }

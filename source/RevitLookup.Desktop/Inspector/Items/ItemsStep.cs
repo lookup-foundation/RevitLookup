@@ -188,12 +188,12 @@ internal sealed class ItemsStep : InspectorStep
     private void Open(ItemRow item, bool isNewWindow)
     {
         SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = Target.Code?.CreateItem(item.Index, collection: null), HasPath = Target.HasPath }, isNewWindow);
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = Target.Code?.CreateItem(item.Index, collection: null), Path = item.GetPath(Target.Path) }, isNewWindow);
     }
 
     private IReadOnlyList<CopiedObject> CreateCopiedItems()
     {
-        return ItemList.CreateCopiedObjects(GetSelectedRows<ItemRow>(), _session, DocumentId, Target.HasPath, Target.Code, collection: null);
+        return ItemList.CreateCopiedObjects(GetSelectedRows<ItemRow>(), _session, DocumentId, Target.Path is not null, Target.Code, collection: null);
     }
 
     private void UpdateStatus()

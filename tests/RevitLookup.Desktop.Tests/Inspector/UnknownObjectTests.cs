@@ -1,0 +1,277 @@
+// Copyright (c) Lookup Foundation and Contributors
+// 
+// Permission to use, copy, modify, and distribute this software in
+// object code form for any purpose and without fee is hereby granted,
+// provided that the above copyright notice appears in all copies and
+// that both that copyright notice and the limited warranty and
+// restricted rights notice below appear in all supporting
+// documentation.
+// 
+// THIS PROGRAM IS PROVIDED "AS IS" AND WITH ALL FAULTS.
+// NO IMPLIED WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR USE IS PROVIDED.
+// THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
+// UNINTERRUPTED OR ERROR FREE.
+
+using Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Tests.Events;
+using RevitLookup.Desktop.Tests.Explorer;
+using RevitLookup.Desktop.Windows;
+using RevitLookup.Desktop.Workspace;
+using RevitLookup.Playground.Revit.Editing;
+using TUnit.Assertions.Enums;
+using TUnit.Core.Executors;
+
+namespace RevitLookup.Desktop.Tests.Inspector;
+
+[NotInParallel("headless")]
+[TestExecutor<HeadlessTestExecutor>]
+internal sealed class UnknownObjectTests
+{
+    [Test]
+    public async Task TryAgain_ElementOfTree_OpensItByItsPath(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        var previousId = window.Inspector.ObjectIds.Single();
+
+        // Act
+        await ForgetAsync(desktop, [previousId], cancellationToken);
+        window.Inspector.RefreshCommand.Execute(null);
+        var message = await ReadMessageAsync(window, cancellationToken);
+        ClickTryAgain(window);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitForRowsAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
+            await Assert.That(window.Inspector.ObjectIds.Single()).IsNotEqualTo(previousId);
+            await Assert.That(window.SelectedElementIds).IsEquivalentTo(new long?[] { desktop.Walls[0].Id });
+            await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();
+            await Assert.That(window.Inspector.ErrorMessage).IsNull();
+            await Assert.That(window.Explorer.ErrorMessage).IsNull();
+        }
+    }
+
+    [Test]
+    public async Task TryAgain_ItemOfCollection_OpensItByItsPath(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.SearchAsync("Commands", cancellationToken);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any(static item => !item.IsUnread), cancellationToken);
+        var item = window.VisibleRows.OfType<ItemRow>().First();
+
+        // Act
+        await ForgetAsync(desktop, [item.ObjectId], cancellationToken);
+        item.OpenCommand.Execute(null);
+        var message = await ReadMessageAsync(window, cancellationToken);
+        var names = window.Inspector.Path.Select(static step => step.Target.Name).ToArray();
+        ClickTryAgain(window);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: MembersStep { InspectedObject: not null, Failure: null } }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
+            await Assert.That(((MembersStep)window.Inspector.CurrentStep!).InspectedObject!.Path).IsEqualTo(item.Item!.Path);
+            await Assert.That(window.Inspector.Path.Select(static step => step.Target.Name)).IsEquivalentTo(names, CollectionOrdering.Matching);
+            await Assert.That(names).Count().IsEqualTo(2);
+        }
+    }
+
+    [Test]
+    public async Task TryAgain_CollectionOfMember_OpensItByItsPath(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.GetMember("GetValidWrappingLocationIndices()").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { Rows.Count: 3 } }, cancellationToken);
+
+        // Act
+        await ForgetAsync(desktop, window.Inspector.CurrentStep!.Target.ObjectIds, cancellationToken);
+        window.Inspector.RefreshCommand.Execute(null);
+        var message = await ReadMessageAsync(window, cancellationToken);
+        ClickTryAgain(window);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { Rows.Count: 3, Failure: null } }, cancellationToken);
+
+        // Assert
+        await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
+        await Assert.That(window.Inspector.Path).Count().IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task TryAgain_DeletedElement_ShowsSameMessage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await ForgetAsync(desktop, window.Inspector.ObjectIds, cancellationToken);
+        window.Inspector.RefreshCommand.Execute(null);
+        var message = await ReadMessageAsync(window, cancellationToken);
+        var openedCount = desktop.Requests!.Count("inspection/open");
+
+        // Act
+        ModelCommands.Delete(desktop.Addin.Revit, [desktop.Walls[0]]);
+        ClickTryAgain(window);
+        await window.WaitAsync(() => desktop.Requests.Count("inspection/open") > openedCount && !window.IsReplacing, cancellationToken);
+        var nextMessage = await ReadMessageAsync(window, cancellationToken);
+
+        // Assert
+        await Assert.That(nextMessage).IsEqualTo(message);
+    }
+
+    [Test]
+    public async Task Read_ItemOfCollection_ShowsNoDeletion(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.SearchAsync("Commands", cancellationToken);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any(static item => !item.IsUnread), cancellationToken);
+        var lastItem = (ItemRow)window.Inspector.CurrentStep!.Rows[^1];
+
+        // Act
+        await ForgetAsync(desktop, [lastItem.ObjectId], cancellationToken);
+        window.RowList.ScrollIntoView(lastItem);
+        await window.WaitAsync(() => !lastItem.IsUnread, cancellationToken);
+
+        // Assert
+        await Assert.That(lastItem.Failure!.Title).IsEqualTo("The reading of the object failed");
+        await Assert.That(lastItem.Failure.Reason).IsEqualTo("Select the object again.");
+    }
+
+    [Test]
+    public async Task RunAction_ObjectOfDetails_ShowsNoIdentifier(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        window.Resize(width: 1400, height: 860);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.SearchAsync("Commands", cancellationToken);
+        await window.WaitAsync(() => window.VisibleRows.OfType<ItemRow>().Any(static item => !item.IsUnread), cancellationToken);
+        var item = window.VisibleRows.OfType<ItemRow>().First();
+        window.Select(item.Name);
+        var details = window.Inspector.Details;
+        await window.WaitAsync(() => details.Content?.ObjectId == item.ObjectId && details.Content.Actions.Count > 0, cancellationToken);
+
+        // Act
+        await ForgetAsync(desktop, [item.ObjectId], cancellationToken);
+        await details.RunActionCommand.ExecuteAsync(details.Content!.Actions[0]);
+
+        // Assert
+        await Assert.That(details.ActionFailure).IsEqualTo("Select the object again.");
+    }
+
+    [Test]
+    public async Task TryAgain_ArgumentsOfEvent_ShowsSameMessage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+        window.ClickTableRow(events.Rows[0], count: 2);
+        await window.WaitAsync(() => window.Members.Count > 0 && window.Members.All(static member => !member.IsUnread), cancellationToken);
+        await ForgetAsync(desktop, window.Inspector.ObjectIds, cancellationToken);
+        window.Inspector.RefreshCommand.Execute(null);
+        var message = await ReadMessageAsync(window, cancellationToken);
+        var openedCount = desktop.Requests!.Count("inspection/open");
+
+        // Act
+        ClickTryAgain(window);
+        await window.WaitAsync(() => desktop.Requests.Count("inspection/open") > openedCount && !window.IsReplacing, cancellationToken);
+        var nextMessage = await ReadMessageAsync(window, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(message).IsEqualTo(("The reading of the object failed", "Select the object again."));
+            await Assert.That(nextMessage).IsEqualTo(message);
+        }
+    }
+
+    [Test]
+    public async Task TryAgain_PreviousStepOfPath_OpensItByItsPath(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.GetMember("GetValidWrappingLocationIndices()").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: ItemsStep { Rows.Count: 3 } }, cancellationToken);
+        var previousStep = window.Inspector.Path[0];
+
+        // Act
+        await ForgetAsync(desktop, previousStep.Target.ObjectIds, cancellationToken);
+        window.Inspector.GoBackCommand.Execute(null);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.Path.Count: 1 }, cancellationToken);
+        window.Inspector.RefreshCommand.Execute(null);
+        await ReadMessageAsync(window, cancellationToken);
+        ClickTryAgain(window);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(window.Inspector.ObjectIds).IsNotEquivalentTo(previousStep.Target.ObjectIds);
+        await Assert.That(window.Inspector.CurrentStep!.Failure).IsNull();
+    }
+
+    [Test]
+    public async Task Read_ArgumentsOfEvent_ShowsNoIdentifier(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        var events = await window.RecordEventsAsync(desktop, cancellationToken);
+        window.BottomPanel.OpenTab = null;
+        desktop.Addin.Events.SaveDocument(isCanceled: false);
+        await window.WaitAsync(() => events.Rows.Count == 2, cancellationToken);
+
+        // Act
+        await ForgetAsync(desktop, [..events.Rows.Select(static row => row.Event.ObjectId)], cancellationToken);
+        window.BottomPanel.OpenTab = BottomPanelTab.Events;
+        await window.WaitForEventsAsync(count: 2, cancellationToken);
+
+        // Assert
+        await Assert.That(events.Rows).All(static row => row.Failure == "Revit released the arguments");
+    }
+
+    /// <summary>
+    ///     Releases objects that the window shows.
+    /// </summary>
+    private static Task ForgetAsync(ConnectedDesktop desktop, IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    {
+        return desktop.GetService<IInspection>().ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = objectIds }, cancellationToken);
+    }
+
+    private static async Task<(string? Header, string? Description)> ReadMessageAsync(MainWindow window, CancellationToken cancellationToken)
+    {
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep.Failure: not null }, cancellationToken);
+        ConnectedDesktop.Settle();
+        var emptyState = window.FindVisible<EmptyState>().Single();
+
+        return (emptyState.Header as string, emptyState.Description as string);
+    }
+
+    private static void ClickTryAgain(MainWindow window)
+    {
+        window.Click(window.FindVisible<EmptyState>().Single().FindVisible<Button>().Single());
+    }
+}
