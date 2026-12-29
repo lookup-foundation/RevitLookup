@@ -40,7 +40,7 @@ internal static class RevitVersions
     ///     Finds the versions by the names of the pipes.
     /// </summary>
     /// <returns>The years, the latest one first.</returns>
-    /// <remarks>A crashed process on Linux and macOS leaves the file of its pipe in the folder.</remarks>
+    /// <remarks>On Linux and macOS, the result can contain the version of a crashed process, because the file of its pipe still exists.</remarks>
     public static IReadOnlyList<string> Find()
     {
         // .NET creates a pipe as a file, on Linux and macOS in the temporary folder
