@@ -29,6 +29,7 @@ namespace RevitLookup.Playground.Sessions;
 internal sealed class EmulatedRevit
 {
     private readonly Lock _lock = new();
+    private readonly Stack<ModelTransaction> _transactions = [];
     private TaskCompletionSource _ready = CreateReadySource(isReady: true);
 
     /// <summary>
@@ -190,6 +191,20 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
+    ///     Gets a value indicating whether <see cref="Undo" /> restores the document.
+    /// </summary>
+    public bool CanUndo
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _transactions.Count > 0;
+            }
+        }
+    }
+
+    /// <summary>
     ///     Gets what blocks the requests, or <see langword="null" /> if Revit processes them.
     /// </summary>
     public WaitReason? WaitReason => IsDialogOpen ? Contracts.Sessions.WaitReason.DialogOpen : IsCommandActive ? Contracts.Sessions.WaitReason.CommandActive : null;
@@ -238,9 +253,38 @@ internal sealed class EmulatedRevit
             }
 
             var transaction = change();
+
+            // The previous transactions restore only the document that they changed
+            if (transaction.Undo is null)
+            {
+                _transactions.Clear();
+            }
+            else
+            {
+                _transactions.Push(transaction);
+            }
+
             ReportChange(transaction);
 
             return transaction;
+        }
+    }
+
+    /// <summary>
+    ///     Undoes the last transaction.
+    /// </summary>
+    /// <remarks>The method does nothing if a person can't undo the last change.</remarks>
+    public void Undo()
+    {
+        lock (_lock)
+        {
+            if (!_transactions.TryPop(out var transaction))
+            {
+                return;
+            }
+
+            transaction.Undo!.Invoke();
+            ReportChange(new ModelTransaction { Name = transaction.Name, AddedElements = transaction.DeletedElements, ModifiedElements = transaction.ModifiedElements, IsUndone = true });
         }
     }
 
@@ -263,6 +307,7 @@ internal sealed class EmulatedRevit
             }
 
             (shouldBeOpen ? open : close).Invoke();
+            _transactions.Clear();
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
     }

@@ -14,8 +14,11 @@
 
 using RevitLookup.Contracts.Editing;
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Contracts.Search;
+using RevitLookup.Playground.Sessions;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Tests.Editing;
 
@@ -157,5 +160,97 @@ internal sealed class EmulatedEditingTests
 
         // Assert
         await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(new TextValue { Text = new string('a', 80), Length = 2000 });
+    }
+
+    [Test]
+    [Arguments("3000", 3000)]
+    [Arguments("3000 mm", 3000)]
+    [Arguments("10'", 3048)]
+    public async Task Write_LengthWithUnit_ConvertsToUnitOfProject(string text, double expectedMillimeters, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+
+        // Act
+        var result = await WriteAsync(connection, wall.ObjectId, "Parameters[\"Unconnected Height\"]", text, cancellationToken);
+
+        // Assert
+        await Assert.That(((QuantityValue)result.Objects[0].Members[0].Value!).Value).IsEqualTo(expectedMillimeters).Within(0.001);
+    }
+
+    [Test]
+    public async Task Write_ObjectsOfTwoDocuments_ChangesNothing(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.IsNewProjectOpen = true;
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var element = connection.Addin.Revit.Session.NewProject!.Elements.First();
+        var otherElement = await connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = $"{element.Id}", DocumentId = element.Document.Id }, cancellationToken);
+        var request = new WriteMembersRequest { Changes = [new MemberChange { ObjectId = wall.ObjectId, MemberPath = "Pinned", Value = "true" }, new MemberChange { ObjectId = otherElement.ObjectId, MemberPath = "Pinned", Value = "true" }], MaxItemCount = 3, MaxTextLength = 1000 };
+
+        // Act
+        var writeError = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.WriteAsync(request, cancellationToken));
+        var deletionError = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId, otherElement.ObjectId] }, cancellationToken));
+
+        // Assert
+        await Assert.That(((RevitRejectedError)writeError).Messages).IsEquivalentTo(["The objects belong to different documents. Change the objects of one document at a time."]);
+        await Assert.That(((RevitRejectedError)deletionError).Messages).IsEquivalentTo(((RevitRejectedError)writeError).Messages);
+        await Assert.That(connection.Addin.Revit.CanUndo).IsFalse();
+    }
+
+    [Test]
+    public async Task Undo_DeletedWall_ReturnsElementsToTheirPlaces(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var document = connection.Addin.Revit.Session.Document!;
+        var elementIds = document.Elements.Select(static element => element.Id).ToArray();
+        var transactions = new List<ModelTransaction>();
+        connection.Addin.Revit.TransactionCommitted += (_, transaction) => transactions.Add(transaction);
+
+        // Act
+        await connection.Client.Editing.DeleteAsync(new DeleteElementsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+        connection.Addin.Revit.Undo();
+        var description = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(document.Elements.Select(static element => element.Id)).IsEquivalentTo(elementIds, CollectionOrdering.Matching);
+            await Assert.That(description.Objects[0].Name).IsEqualTo(wall.Name);
+            await Assert.That(transactions.Select(static transaction => (transaction.Name, transaction.IsUndone))).IsEquivalentTo([($"Delete {wall.Name}", false), ($"Delete {wall.Name}", true)], CollectionOrdering.Matching);
+            await Assert.That(transactions[1].AddedElements.Count).IsEqualTo(transactions[0].DeletedElements.Count);
+            await Assert.That(connection.Addin.Revit.CanUndo).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task Undo_ChangedDoors_RestoresPreviousValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var doors = connection.Addin.Revit.Session.Document!.GetElements("Doors").Take(10).ToArray();
+        var objects = new List<string>();
+        foreach (var door in doors)
+        {
+            objects.Add((await connection.OpenAsync($"{door.Id}", cancellationToken)).ObjectId);
+        }
+
+        // Act
+        await connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [..objects.Select(static objectId => new MemberChange { ObjectId = objectId, MemberPath = "Parameters[\"Mark\"]", Value = "D" })], MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
+        var changedMarks = doors.Select(static door => door.Mark).Distinct().ToArray();
+        connection.Addin.Revit.Undo();
+
+        // Assert
+        await Assert.That(changedMarks.Single()).IsEqualTo("D");
+        await Assert.That(doors.Select(static door => door.Mark)).IsEquivalentTo(doors.Select(static door => door.OriginalMark), CollectionOrdering.Matching);
+    }
+
+    private static Task<WriteMembersResult> WriteAsync(EmulatedConnection connection, string objectId, string path, string value, CancellationToken cancellationToken)
+    {
+        return connection.Client.Editing.WriteAsync(new WriteMembersRequest { Changes = [new MemberChange { ObjectId = objectId, MemberPath = path, Value = value }], MaxItemCount = 3, MaxTextLength = 1000 }, cancellationToken);
     }
 }

@@ -437,6 +437,33 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    public async Task Document_UndoDeletion_ReturnsElement()
+    {
+        // Arrange
+        var document = ViewModel.Document;
+        document.SelectNextElementCommand.Execute(null);
+        document.SelectNextElementCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        var couldUndo = document.UndoCommand.CanExecute(null);
+
+        // Act
+        document.DeleteSelectionCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        var canUndoDeletion = document.UndoCommand.CanExecute(null);
+        document.UndoCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(couldUndo).IsFalse();
+            await Assert.That(canUndoDeletion).IsTrue();
+            await Assert.That(document.UndoCommand.CanExecute(null)).IsFalse();
+            await Assert.That(Session.Addin.Revit.Session.Document!.FindElement(350211)).IsNotNull();
+        }
+    }
+
+    [Test]
     public async Task Document_SelectDoors_SelectsDoorsOfOneLevel()
     {
         // Arrange

@@ -119,10 +119,24 @@ internal class SampleObject(string type, string name)
     /// </summary>
     /// <param name="memberName">The name of the member.</param>
     /// <param name="value">The new value.</param>
-    public void Write(string memberName, SampleValue value)
+    /// <returns>The function that restores the previous value.</returns>
+    public Action Write(string memberName, SampleValue value)
     {
-        _writtenValues ??= [];
-        _writtenValues[memberName] = value;
+        var writtenValues = _writtenValues ??= [];
+        var hasPreviousValue = writtenValues.TryGetValue(memberName, out var previousValue);
+        writtenValues[memberName] = value;
+
+        return () =>
+        {
+            if (hasPreviousValue)
+            {
+                writtenValues[memberName] = previousValue;
+            }
+            else
+            {
+                writtenValues.Remove(memberName);
+            }
+        };
     }
 
     /// <summary>

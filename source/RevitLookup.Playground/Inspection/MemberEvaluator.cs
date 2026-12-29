@@ -57,9 +57,9 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
         {
             revit.Commit(() =>
             {
-                Change(element, member.Declaration.Name);
+                var restore = Change(element, member.Declaration.Name);
 
-                return new ModelTransaction { Name = $"Evaluate {member.Declaration.Name}", ModifiedElements = [element] };
+                return new ModelTransaction { Name = $"Evaluate {member.Declaration.Name}", ModifiedElements = [element], Undo = restore };
             });
         }
 
@@ -76,19 +76,15 @@ internal sealed class MemberEvaluator(EmulatedRevit revit, ObjectMembers members
     /// <summary>
     ///     Applies the changes that other members of the element show.
     /// </summary>
-    private static void Change(SampleElement element, string memberName)
+    /// <returns>The function that undoes the changes.</returns>
+    private static Action Change(SampleElement element, string memberName)
     {
-        switch (memberName)
+        return memberName switch
         {
-            case "Flip" when element.FindValue("Flipped") is bool isFlipped:
-                element.Write("Flipped", !isFlipped);
-                break;
-            case "flipHand" when element.FindValue("HandFlipped") is bool isHandFlipped:
-                element.Write("HandFlipped", !isHandFlipped);
-                break;
-            case "flipFacing" when element.FindValue("FacingFlipped") is bool isFacingFlipped:
-                element.Write("FacingFlipped", !isFacingFlipped);
-                break;
-        }
+            "Flip" when element.FindValue("Flipped") is bool isFlipped => element.Write("Flipped", !isFlipped),
+            "flipHand" when element.FindValue("HandFlipped") is bool isHandFlipped => element.Write("HandFlipped", !isHandFlipped),
+            "flipFacing" when element.FindValue("FacingFlipped") is bool isFacingFlipped => element.Write("FacingFlipped", !isFacingFlipped),
+            _ => static () => { }
+        };
     }
 }
