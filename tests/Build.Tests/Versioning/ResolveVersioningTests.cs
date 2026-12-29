@@ -56,4 +56,22 @@ internal sealed class ResolveVersioningTests
         await Assert.That(versioning.IsPrerelease).IsEqualTo(isPrerelease);
         await Assert.That(versioning.Addins.Select(addin => addin.RevitVersion)).IsEquivalentTo([2021, 2022, 2023, 2024, 2025, 2026, 2027]);
     }
+    [Test]
+    [Arguments("2027.0.4", "2026.1.4", "2026.1.4")]
+    [Arguments("2027.0.4-preview.1", "2026.1.4", "2026.1.4-preview.1")]
+    [Arguments("2027.0.5-529-publish-package.3", "2026.1.4", "2026.1.4-529-publish-package.3")]
+    [Arguments("2027.1.0-preview.2", "2026.2.0-preview.1", "2026.2.0-preview.1")]
+    [Arguments("2027.0.4", "2026.2.0-preview.1", "2026.2.0-preview.1")]
+    public async Task GetPackageVersion_VersionOfRelease_AddsItsLabel(string releaseVersion, string addinVersion, string expectedVersion)
+    {
+        // Arrange
+        var addin = new AddinVersion { Configuration = "Release.R26", RevitVersion = 2026, Version = addinVersion };
+        var versioning = new ResolveVersioningResult { Version = releaseVersion, PreviousVersion = null, Addins = [addin] };
+
+        // Act
+        var packageVersion = versioning.GetPackageVersion(addin);
+
+        // Assert
+        await Assert.That(packageVersion).IsEqualTo(expectedVersion);
+    }
 }

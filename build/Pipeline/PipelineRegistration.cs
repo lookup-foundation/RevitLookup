@@ -1,5 +1,6 @@
 using Build.Pipeline.Compilation;
 using Build.Pipeline.Packaging;
+using Build.Pipeline.Packaging.NuGet;
 using Build.Pipeline.Publishing;
 using Build.Pipeline.Signing;
 using Build.Pipeline.Signing.Vault;
@@ -54,6 +55,8 @@ public static class PipelineRegistration
                 builder.AddModule<CreateInstallersModule>();
                 builder.AddModule<SignInstallersModule>();
                 builder.AddModule<CreateBundleModule>();
+                builder.AddModule<PackNuGetPackageModule>();
+                builder.AddModule<TestNuGetPackageModule>();
             }
 
             if (stages.Contains(PublishStage))

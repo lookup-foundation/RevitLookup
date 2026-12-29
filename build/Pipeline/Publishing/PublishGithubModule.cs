@@ -19,6 +19,7 @@ namespace Build.Pipeline.Publishing;
 [DependsOn<ResolveVersioningModule>]
 [DependsOn<TestProjectsModule>]
 [DependsOn<TestInstallersModule>]
+[DependsOn<TestNuGetPackageModule>]
 [DependsOn<SignAssembliesModule>]
 [DependsOn<CreateInstallersModule>]
 [DependsOn<SignInstallersModule>]

@@ -48,7 +48,10 @@ public sealed class PublishAddinModule : Module<PublishedAddin[]>
     /// <summary>
     ///     Creates the options of the command that publishes the add-in of a release in the specified configuration.
     /// </summary>
-    /// <remarks>The command builds the target of the add-in in the solution. The solution selects the <c>Release</c> configuration for the contracts.</remarks>
+    /// <remarks>
+    ///     <para>The command builds the target of the add-in in the solution. The solution selects the <c>Release</c> configuration for the contracts.</para>
+    ///     <para>A continuous integration build replaces the local paths of the sources in the symbols. The NuGet package of the descriptors contains these symbols.</para>
+    /// </remarks>
     internal static DotNetBuildOptions CreateOptions(FilePath project, AddinVersion addin)
     {
         return new DotNetBuildOptions
@@ -63,6 +66,7 @@ public sealed class PublishAddinModule : Module<PublishedAddin[]>
                 ("DeployAddin", "false"),
                 ("BuildExecutables", "false"),
                 ("IncludeExecutables", "false"),
+                ("ContinuousIntegrationBuild", "true"),
                 ("Version", addin.Version)
             ]
         };
