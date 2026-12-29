@@ -38,7 +38,7 @@ internal sealed class ValueConversionTests
         yield return () => (@"C:\Models\a.rvt", new FileValue { Path = @"C:\Models\a.rvt", Text = @"C:\Models\a.rvt" });
         yield return () => (@"\\server\a.rvt", new FileValue { Path = @"\\server\a.rvt", Text = @"\\server\a.rvt" });
         yield return () => ("Width: 5", new TextValue { Text = "Width: 5" });
-        yield return () => (new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), new TextValue { Text = "2026-01-02T03:04:05.", Length = 28 });
+        yield return () => (new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), new TextValue { Text = "2026-01-02T03:04:05Z" });
         yield return () => (new SampleColor(), new ColorValue { Hex = "#336699", Text = "#336699" });
     }
 
@@ -101,6 +101,22 @@ internal sealed class ValueConversionTests
             await Assert.That(collection.FirstItems).IsEquivalentTo(["1", "null", "Brick"], CollectionOrdering.Matching);
             await Assert.That(collection.Text).IsEqualTo("4 items");
         }
+    }
+
+    [Test]
+    [Arguments(0, "0 items")]
+    [Arguments(1, "1 item")]
+    [Arguments(100_000, "100,000 items")]
+    public async Task Read_List_HasCountWithGroupSeparator(int count, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+
+        // Act
+        var member = await ReadExtensionAsync(Enumerable.Range(1, count).ToList(), cancellationToken);
+
+        // Assert
+        await Assert.That(member.Value!.Text).IsEqualTo(expectedText);
     }
 
     public static IEnumerable<Func<(IVariant, string, string[])>> GetVariants()

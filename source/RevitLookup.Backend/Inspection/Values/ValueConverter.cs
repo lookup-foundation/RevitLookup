@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
+using System.Globalization;
 using System.Reflection;
 using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Configuration;
@@ -186,7 +187,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             ItemCount = itemCount,
             FirstItems = firstItems,
             FirstQuantities = firstQuantities.Exists(static quantity => quantity is not null) ? firstQuantities : null,
-            Text = itemCount == 1 ? $"1 {noun}" : $"{ValueText.Format(itemCount)} {noun}s"
+            Text = itemCount == 1 ? $"1 {noun}" : $"{itemCount.ToString("N0", CultureInfo.InvariantCulture)} {noun}s"
         };
     }
 

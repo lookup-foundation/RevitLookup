@@ -12,7 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupEngine.Descriptors;
+using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Backend.Tests.Inspection.Model;
 
 namespace RevitLookup.Backend.Tests.Inspection;
 
@@ -29,6 +32,43 @@ internal sealed class ValueTextTests
     {
         // Act
         var text = ValueText.FormatQuantity(number, symbol);
+
+        // Assert
+        await Assert.That(text).IsEqualTo(expectedText);
+    }
+
+    [Test]
+    [Arguments(0, DateTimeKind.Unspecified, "2027-02-08T10:10:00")]
+    [Arguments(0, DateTimeKind.Utc, "2027-02-08T10:10:00Z")]
+    [Arguments(5_000_000, DateTimeKind.Utc, "2027-02-08T10:10:00.5Z")]
+    [Arguments(1, DateTimeKind.Unspecified, "2027-02-08T10:10:00.0000001")]
+    public async Task Format_Date_HasNoZerosAtEndAndIsArgument(long ticks, DateTimeKind kind, string expectedText)
+    {
+        // Arrange
+        var date = new DateTime(2027, 2, 8, 10, 10, 0, kind).AddTicks(ticks);
+        var parser = new ArgumentParser<SampleDocument>(new FakeRevitModel(SystemDescriptors.Default));
+
+        // Act
+        var text = ValueText.Format(date);
+        var isParsed = parser.TryParse(text, typeof(DateTime), document: null, out var argument);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(text).IsEqualTo(expectedText);
+            await Assert.That(isParsed).IsTrue();
+            await Assert.That((DateTime)argument!).IsEqualTo(date);
+            await Assert.That(((DateTime)argument!).Kind).IsEqualTo(kind);
+        }
+    }
+
+    [Test]
+    [Arguments(0, "2027-02-08T10:10:00+00:00")]
+    [Arguments(3, "2027-02-08T10:10:00+03:00")]
+    public async Task Format_DateWithOffset_HasOffset(int hours, string expectedText)
+    {
+        // Act
+        var text = ValueText.Format(new DateTimeOffset(2027, 2, 8, 10, 10, 0, TimeSpan.FromHours(hours)));
 
         // Assert
         await Assert.That(text).IsEqualTo(expectedText);

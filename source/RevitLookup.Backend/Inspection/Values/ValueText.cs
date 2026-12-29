@@ -33,6 +33,11 @@ internal static class ValueText
     private const int MaxDigitCount = 15;
 
     /// <summary>
+    ///     The format of a date without the zeros at the end of its fraction.
+    /// </summary>
+    private const string DateFormat = "yyyy-MM-ddTHH:mm:ss.FFFFFFFK";
+
+    /// <summary>
     ///     Formats a value.
     /// </summary>
     /// <param name="value">The value.</param>
@@ -46,7 +51,7 @@ internal static class ValueText
             false => "false",
             double number => FormatNumber(number),
             float number => number.ToString("R", CultureInfo.InvariantCulture),
-            DateTime or DateTimeOffset => ((IFormattable)value).ToString("O", CultureInfo.InvariantCulture),
+            DateTime or DateTimeOffset => ((IFormattable)value).ToString(DateFormat, CultureInfo.InvariantCulture),
             IFormattable formattable => formattable.ToString(format: null, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? string.Empty
         };

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -76,7 +77,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the text with the number of the visible shapes.
     /// </summary>
-    public string Summary => Shapes.Count(static shape => shape.ErrorMessage is null) is var count and not 1 ? $"{count} shapes in Revit" : "1 shape in Revit";
+    public string Summary => Shapes.Count(static shape => shape.ErrorMessage is null) is var count and not 1 ? string.Create(CultureInfo.InvariantCulture, $"{count:N0} shapes in Revit") : "1 shape in Revit";
 
     /// <summary>
     ///     Gets a value indicating whether a request waits for the end of a dialog or a command in Revit.
