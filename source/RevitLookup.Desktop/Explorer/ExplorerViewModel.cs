@@ -62,6 +62,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly TimeProvider _timeProvider;
     private readonly TreeUpdates _updates;
 
+    /// <summary>
+    ///     The search for the open objects after a deletion from this window. The task result contains the place of their row if Revit deleted all of them.
+    /// </summary>
+    private Task<IReadOnlyList<RowPlace>>? _deletionCheck;
+
     private IReadOnlyList<string> _documentIds;
 
     /// <summary>
@@ -106,6 +111,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     ///     The number of the selected rows that mark an open object.
     /// </summary>
     private int _markedRowCount;
+
+    /// <summary>
+    ///     The place whose row the tree selects when it has the content after a deletion, or an empty list.
+    /// </summary>
+    private IReadOnlyList<RowPlace> _nextPath = [];
 
     /// <summary>
     ///     The objects on each step of the open path. The last step contains <see cref="ObjectIds" />.
@@ -414,6 +424,23 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     }
 
     /// <summary>
+    ///     Selects the next row if a deletion from this window removes all open objects.
+    /// </summary>
+    /// <param name="deletion">The running deletion.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result is <see langword="true" /> if the tree opens the objects of another row together with its update; otherwise, <see langword="false" />.
+    /// </returns>
+    /// <remarks>If Revit rejects the deletion or no row marks the open objects, the selection is unchanged.</remarks>
+    public async Task<bool> SelectNextRowAsync(Task deletion)
+    {
+        var check = CheckDeletionAsync(deletion);
+        _deletionCheck = check;
+
+        return (await check).Count > 0;
+    }
+
+    /// <summary>
     ///     Copies the grouping, the search, and the expanded branches of another window. The new window doesn't follow the selection of Revit.
     /// </summary>
     /// <param name="source">The same section of the other window.</param>
@@ -649,6 +676,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             _hasMissingRows |= isReplaced || hasOtherDocuments || _markedRowCount == 0;
         }
 
+        SelectNextRow();
+
         return isReplaced && !isSearch;
     }
 
@@ -766,6 +795,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         Tree.Apply(parent, page);
         _rowFinder.Describe(SelectedObjects);
+        SelectNextRow();
     }
 
     /// <summary>
@@ -1023,7 +1053,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             return;
         }
 
-        await CheckObjectsAsync();
+        var objectCancellation = _objectCancellation;
+        var deletedPath = await FindDeletedPathAsync();
+
+        if (deletedPath.Count == 0)
+        {
+            await CheckObjectsAsync();
+        }
 
         // A person waits for the rows of the last grouping or search
         while (LoadCommand is { IsRunning: true, ExecutionTask: { } loading })
@@ -1032,7 +1068,113 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
 
         Tree.Invalidate();
+        // A person can open other objects during the requests
+        _nextPath = _objectCancellation == objectCancellation ? deletedPath : [];
         await LoadCommand.ExecuteAsync(TimeSpan.Zero);
+        await RunAsync(LoadNextRowAsync, _objectCancellation.Token);
+    }
+
+    /// <summary>
+    ///     Waits for the running deletion from this window.
+    /// </summary>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the place of the deleted row once for each deletion, or an empty list.
+    /// </returns>
+    private async Task<IReadOnlyList<RowPlace>> FindDeletedPathAsync()
+    {
+        IReadOnlyList<RowPlace> path = [];
+
+        while (_deletionCheck is { } check)
+        {
+            path = await check;
+            _deletionCheck = _deletionCheck == check ? null : _deletionCheck;
+        }
+
+        return path;
+    }
+
+    /// <summary>
+    ///     Determines whether a deletion removed all open objects.
+    /// </summary>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the place of the first selected row before the deletion, or an empty list if the tree doesn't select the next row.
+    /// </returns>
+    private async Task<IReadOnlyList<RowPlace>> CheckDeletionAsync(Task deletion)
+    {
+        var path = Tree.GetSelectedPath();
+        var objectCancellation = _objectCancellation;
+        var hasObjects = true;
+
+        await Task.WhenAny(deletion);
+
+        if (deletion.IsCompletedSuccessfully && path.Count > 0 && _section is Section.Model && IsWindowVisible)
+        {
+            await RunAsync(async token => hasObjects = await HasOpenObjectsAsync(token), objectCancellation.Token);
+        }
+
+        return hasObjects ? [] : path;
+    }
+
+    private async Task<bool> HasOpenObjectsAsync(CancellationToken cancellationToken)
+    {
+        if (Branch is { } branch)
+        {
+            foreach (var rowId in branch.RowIds)
+            {
+                if (await _reader.HasChildrenAsync(rowId, cancellationToken))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // One request finds all elements. An object without a place in the tree requires its description
+        return (await _reader.FindBranchesAsync(ObjectIds, Grouping, cancellationToken)).Any(static branch => branch.Rows.Count > 0) || (await ReadObjectsAsync([..ObjectIds.Take(1)], cancellationToken)).Count > 0;
+    }
+
+    /// <summary>
+    ///     Loads the rows that <see cref="SelectNextRow" /> requires and that can be outside the visible part of the tree.
+    /// </summary>
+    private async Task LoadNextRowAsync(CancellationToken cancellationToken)
+    {
+        // Only the loading of the first level replaces its rows, except in the pages of a search
+        while (_nextPath.Count > 0 && FindOutdatedRow() is { } row && (row.Parent != Tree.Root || _loadedText.Length > 0))
+        {
+            await LoadPageAsync(row, cancellationToken);
+        }
+
+        SelectNextRow();
+    }
+
+    /// <summary>
+    ///     Selects the row at the place of the deleted one when the tree has the content after the deletion.
+    /// </summary>
+    private void SelectNextRow()
+    {
+        if (_nextPath.Count == 0 || FindOutdatedRow() is not null)
+        {
+            return;
+        }
+
+        // The tree marks the owner of an object without a row, and this owner can remain in the model
+        if (Tree.SelectedRows.Count == 0 && Tree.FindRow(_nextPath) is { } row)
+        {
+            Tree.Select([row]);
+        }
+
+        OpenSelectedRowsCommand.Execute(null);
+    }
+
+    /// <summary>
+    ///     Finds a selected row or the next row whose content was read before the deletion.
+    /// </summary>
+    private ExplorerRow? FindOutdatedRow()
+    {
+        return Tree.SelectedRows.Append(Tree.FindRow(_nextPath)).FirstOrDefault(static row => row is { IsLoaded: false } or { IsOutdated: true });
     }
 
     /// <summary>
@@ -1180,7 +1322,15 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
 
         return RunAsync(async token =>
         {
-            if (await _deletion.DeleteAsync(await DescribeSelectionAsync(), token) && !IsObservingObjects)
+            if (await _deletion.StartAsync(await DescribeSelectionAsync(), token) is not { } deletion)
+            {
+                return;
+            }
+
+            var hasNextRow = await SelectNextRowAsync(deletion);
+            await deletion;
+
+            if (!hasNextRow && !IsObservingObjects)
             {
                 RefreshObjects();
             }
@@ -1220,6 +1370,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     {
         _objectCancellation.Cancel();
         _objectCancellation = new CancellationTokenSource();
+        _deletionCheck = null;
+        _nextPath = [];
         DiscardFoundRows();
         _objectChange = ChangeObjectsAsync(change, _objectCancellation.Token);
 
@@ -1354,10 +1506,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     Selects the rows of the open objects after a change of the tree.
     /// </summary>
-    /// <remarks>A change of the objects cancels the requests, because it finds the rows of the next objects itself.</remarks>
+    /// <remarks>
+    ///     A change of the objects cancels the requests, because it finds the rows of the next objects itself.
+    ///     After a deletion from this window, <see cref="SelectNextRow" /> replaces the open objects.
+    /// </remarks>
     private async Task SelectAppearedRowsAsync(bool shouldReveal, CancellationToken cancellationToken)
     {
-        if (!_hasMissingRows && Tree.SelectedRows.Count >= _markedRowCount)
+        if (_nextPath.Count > 0 || (!_hasMissingRows && Tree.SelectedRows.Count >= _markedRowCount))
         {
             return;
         }

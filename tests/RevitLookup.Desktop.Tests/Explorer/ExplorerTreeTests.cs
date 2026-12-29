@@ -86,6 +86,60 @@ internal sealed class ExplorerTreeTests : IDisposable
         await Assert.That(_tree.Root.Children.Where(static row => row.IsLoaded).Select(static row => row.Name!)).IsEquivalentTo(names.Take(ExplorerReader.PageSize), CollectionOrdering.Matching);
     }
 
+    [Test]
+    [Arguments(1, 1, "Wall 2")]
+    [Arguments(1, 3, "Wall 0")]
+    [Arguments(0, 4, "Walls")]
+    public async Task FindRow_DeletedRows_ReturnsRowAtSamePlaceOrRowAbove(int start, int count, string expectedName)
+    {
+        // Arrange
+        string[] names = [..Enumerable.Range(0, 4).Select(static index => $"Wall {index}")];
+        Load(["Walls", "Windows"], skip: 0);
+        var branch = _tree.Root.Children[0];
+        _tree.Apply(branch, CreatePage(names, skip: 0));
+        _tree.Select([branch.Children[start]]);
+        var path = _tree.GetSelectedPath();
+
+        // Act
+        _tree.Apply(branch, CreatePage([..names.Take(start), ..names.Skip(start + count)], skip: 0));
+
+        // Assert
+        await Assert.That(_tree.SelectedRows).IsEmpty();
+        await Assert.That(_tree.FindRow(path)!.Name).IsEqualTo(expectedName);
+    }
+
+    [Test]
+    public async Task FindRow_DeletedBranch_ReturnsNextBranch()
+    {
+        // Arrange
+        Load(["Doors", "Walls", "Windows"], skip: 0);
+        var branch = _tree.Root.Children[1];
+        _tree.Apply(branch, CreatePage(["Wall 0"], skip: 0));
+        _tree.Select([branch.Children[0]]);
+        var path = _tree.GetSelectedPath();
+
+        // Act
+        Load(["Doors", "Windows"], skip: 0);
+
+        // Assert
+        await Assert.That(_tree.FindRow(path)!.Name).IsEqualTo("Windows");
+    }
+
+    [Test]
+    public async Task FindRow_EmptyTree_ReturnsNull()
+    {
+        // Arrange
+        Load(["Walls"], skip: 0);
+        _tree.Select([_tree.Root.Children[0]]);
+        var path = _tree.GetSelectedPath();
+
+        // Act
+        Load([], skip: 0);
+
+        // Assert
+        await Assert.That(_tree.FindRow(path)).IsNull();
+    }
+
     public void Dispose()
     {
         _tree.Dispose();

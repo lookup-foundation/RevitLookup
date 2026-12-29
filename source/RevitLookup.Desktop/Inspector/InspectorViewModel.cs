@@ -142,9 +142,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public event EventHandler<ObjectGroup>? BranchOpened;
 
     /// <summary>
-    ///     An event that is raised when Revit deleted elements by the command of a person.
+    ///     An event that is raised when a person confirmed the deletion of elements.
     /// </summary>
-    public event EventHandler? ElementsDeleted;
+    /// <remarks>The argument is the running deletion. The task fails if Revit rejects it, and the view model shows the reason.</remarks>
+    public event EventHandler<Task>? DeletionStarted;
 
     /// <summary>
     ///     An event that is raised when a person opens a value or returns to a step of the path.
@@ -642,9 +643,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return RunAsync(async () =>
         {
-            if (await _deletion.DeleteAsync(await DescribeSourcesAsync(static inspectedObject => inspectedObject.Element is not null), CancellationToken.None))
+            if (await _deletion.StartAsync(await DescribeSourcesAsync(static inspectedObject => inspectedObject.Element is not null), CancellationToken.None) is { } deletion)
             {
-                ElementsDeleted?.Invoke(this, EventArgs.Empty);
+                DeletionStarted?.Invoke(this, deletion);
+                await deletion;
             }
         });
     }

@@ -93,6 +93,23 @@ internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescript
     }
 
     /// <summary>
+    ///     Determines whether a branch has rows.
+    /// </summary>
+    /// <param name="rowId">The identifier of the branch.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result is <see langword="false" /> if the branch is empty or the model doesn't contain it; otherwise, <see langword="true" />.
+    /// </returns>
+    public async Task<bool> HasChildrenAsync(string rowId, CancellationToken cancellationToken)
+    {
+        var page = await ReadChildrenAsync(rowId, skip: 0, cancellationToken);
+        openObjects.Release(GetObjectIds(page.Rows));
+
+        return page.TotalCount > 0;
+    }
+
+    /// <summary>
     ///     Reads the objects of branches.
     /// </summary>
     /// <param name="rows">The rows of the branches. A row with an object represents only this object.</param>

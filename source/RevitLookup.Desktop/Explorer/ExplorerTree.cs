@@ -341,6 +341,47 @@ internal sealed class ExplorerTree : IDisposable
     }
 
     /// <summary>
+    ///     Gets the place of the first selected row.
+    /// </summary>
+    /// <returns>The rows from the first level to the selected one, or an empty list if no row is selected.</returns>
+    public IReadOnlyList<RowPlace> GetSelectedPath()
+    {
+        var path = new Stack<RowPlace>();
+
+        for (var row = SelectedRows.FirstOrDefault(); row?.Parent is { } parent; row = parent)
+        {
+            path.Push(new RowPlace(row, Array.IndexOf(parent.Children, row)));
+        }
+
+        return [..path];
+    }
+
+    /// <summary>
+    ///     Finds the row that a person sees at a place after a change of the tree.
+    /// </summary>
+    /// <param name="path">The rows from the first level to the place.</param>
+    /// <returns>
+    ///     The last row of the path if the tree contains it; otherwise, the row at the same place of the first changed level or the last row of this level.
+    ///     If the level has no rows, the method returns the row above it, or <see langword="null" /> for an empty tree.
+    /// </returns>
+    public ExplorerRow? FindRow(IReadOnlyList<RowPlace> path)
+    {
+        var parent = Root;
+
+        foreach (var (row, index) in path)
+        {
+            if (!parent.Children.Contains(row))
+            {
+                return parent.Children.Length > 0 ? parent.Children[Math.Min(index, parent.Children.Length - 1)] : parent == Root ? null : parent;
+            }
+
+            parent = row;
+        }
+
+        return parent;
+    }
+
+    /// <summary>
     ///     Expands the branches above rows.
     /// </summary>
     /// <param name="rows">At least one row.</param>
@@ -535,12 +576,14 @@ internal sealed class ExplorerTree : IDisposable
         }
     }
 
-    // The control clears the selection if a level has other rows
+    // The control clears the selection if a level has other rows, and it preserves a removed row of a collapsed branch
     private void RestoreSelection(IReadOnlyList<ExplorerRow> selectedRows)
     {
-        if (selectedRows.Count > 0 && !SelectedRows.SequenceEqual(selectedRows))
+        ExplorerRow[] remainingRows = [..selectedRows.Where(Contains)];
+
+        if (!SelectedRows.SequenceEqual(remainingRows))
         {
-            Select(selectedRows.Where(Contains));
+            Select(remainingRows);
         }
     }
 

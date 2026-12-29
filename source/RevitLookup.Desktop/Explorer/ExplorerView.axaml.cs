@@ -149,7 +149,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
         }
     }
 
-    // The row with the focus can move or disappear, and the next key acts on the same place
+    // The row with the focus can move or disappear, and the next key acts on the selected row or on the same place
     private void RestoreFocus()
     {
         var focusedRow = _focusedRow!;
@@ -157,7 +157,8 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
 
         if (_viewModel is { } viewModel && (Tree.IsKeyboardFocusWithin || _window?.FocusManager?.GetFocusedElement() is null))
         {
-            var place = viewModel.Tree.FindPlace(focusedRow.Row) ?? Math.Min(focusedRow.Place, viewModel.Tree.Source.Rows.Count - 1);
+            var selectedPlace = viewModel.Tree.SelectedRows is [var selectedRow, ..] ? viewModel.Tree.FindPlace(selectedRow) : null;
+            var place = viewModel.Tree.FindPlace(focusedRow.Row) ?? selectedPlace ?? Math.Min(focusedRow.Place, viewModel.Tree.Source.Rows.Count - 1);
             Tree.TryGetCell(columnIndex: 0, place)?.Focus(NavigationMethod.Directional);
         }
     }
