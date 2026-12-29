@@ -152,6 +152,10 @@ internal sealed partial class UpdateStore(string folder, ILogger logger)
         {
             File.Delete(Path.Combine(folder, fileName));
         }
+        catch (DirectoryNotFoundException)
+        {
+            // The first write creates the folder
+        }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             LogDeleteFailed(fileName, exception);
