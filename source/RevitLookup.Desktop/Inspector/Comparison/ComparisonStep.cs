@@ -1000,7 +1000,15 @@ internal sealed partial class ComparisonStep : InspectorStep
         var unreadCount = Failure is null ? _rows.Count(row => row.IsUnread) : 0;
         IsReading = CanCancel;
         CanReadAll = !IsReading && unreadCount > 0;
-        Status = unreadCount == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{_rows.Length - unreadCount:N0} of {_rows.Length:N0} objects read");
+
+        if (unreadCount > 0)
+        {
+            ShowReadCount(_rows.Length - unreadCount - UnreadableCount, _rows.Length);
+        }
+        else
+        {
+            Status = Failure is null && UnreadableCount > 0 ? string.Create(CultureInfo.InvariantCulture, $"{UnreadableCount:N0} of {_rows.Length:N0} objects not read") : string.Empty;
+        }
     }
 
     private void OnReaderRowsRead(object? sender, EventArgs eventArgs)

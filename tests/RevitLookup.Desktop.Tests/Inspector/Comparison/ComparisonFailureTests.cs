@@ -160,7 +160,7 @@ internal sealed class ComparisonFailureTests
         using (Assert.Multiple())
         {
             await Assert.That(window.Comparison.Failure).IsNull();
-            await Assert.That(window.Comparison.Status).IsEmpty().Because("Revit read each object");
+            await Assert.That(window.Comparison.Status).IsEqualTo($"1 of {ObjectCount} objects not read");
             await Assert.That(window.FindVisible<EmptyState>()).IsEmpty();
         }
     }
