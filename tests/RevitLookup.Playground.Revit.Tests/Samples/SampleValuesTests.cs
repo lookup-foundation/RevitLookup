@@ -148,6 +148,22 @@ internal sealed class SampleValuesTests
         }
     }
 
+    [Test]
+    [Arguments(SamplePath)]
+    [Arguments($"{SamplePath}.{nameof(CollectionSample.Dictionary)}")]
+    [Arguments("Application.Documents")]
+    public async Task GetMembers_Collection_DisablesEnumerator(string path, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var members = await GetMembersAsync(connection, await connection.OpenAsync(path, cancellationToken), cancellationToken);
+
+        // Assert
+        await Assert.That(members.Where(static member => member.Name is "GetEnumerator").Select(static member => member.State)).IsEquivalentTo([MemberState.Disabled]);
+    }
+
     /// <summary>
     ///     Returns the declarations before the reading and the members after it.
     /// </summary>

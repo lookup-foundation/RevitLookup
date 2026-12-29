@@ -38,6 +38,7 @@ internal static class ValueFormatter
     private static readonly StateValue TransactionRequired = new("Transaction required", "The call changes the model. Evaluate it in a transaction.");
     private static readonly StateValue ArgumentsRequired = new("Not evaluated", "The method requires the values of its parameters.");
     private static readonly AbsentValue Disabled = new() { Name = "disabled", Detail = "The call breaks the object or Revit." };
+    private static readonly AbsentValue DisabledEnumerator = new() { Name = "disabled", Detail = "The method returns only the items of the collection." };
     private static readonly AbsentValue Void = new() { Name = "no return value", Detail = "The method returned nothing." };
     private static readonly AbsentValue Unknown = new() { Name = "unknown", Detail = "Update RevitLookup to see this value." };
 
@@ -56,7 +57,7 @@ internal static class ValueFormatter
             MemberState.Evaluated when member.Value is not null => Format(member.Value, content),
             MemberState.Deferred => content.IsTransactionRequired ? TransactionRequired : Deferred,
             MemberState.ArgumentsRequired => FormatRequirement(member),
-            MemberState.Disabled => Disabled,
+            MemberState.Disabled => FormatDisabled(member),
             MemberState.Failed when member.Exception is not null => new ErrorValue(TypeName.Shorten(member.Exception.Type), member.Exception.Message),
             _ => Unknown
         };
@@ -92,7 +93,7 @@ internal static class ValueFormatter
             MemberState.Evaluated when member.Value is not (null or UnknownValue) => null,
             MemberState.Deferred => isTransactionRequired ? TransactionRequired : Deferred,
             MemberState.ArgumentsRequired => FormatRequirement(member),
-            MemberState.Disabled => Disabled,
+            MemberState.Disabled => FormatDisabled(member),
             _ => Unknown
         };
 
@@ -107,6 +108,11 @@ internal static class ValueFormatter
     private static FormattedValue FormatRequirement(InspectedMember member)
     {
         return member.Limitation is { } limitation ? new AbsentValue { Name = member is { Kind: MemberKind.Property, HasParameters: false } ? "write-only" : "not supported", Detail = limitation } : ArgumentsRequired;
+    }
+
+    private static AbsentValue FormatDisabled(InspectedMember member)
+    {
+        return member.IsEnumerator ? DisabledEnumerator : Disabled;
     }
 
     private static FormattedValue Format(InspectedValue value, MemberContent content)

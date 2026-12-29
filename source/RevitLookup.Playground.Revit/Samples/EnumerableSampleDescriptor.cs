@@ -39,6 +39,6 @@ internal sealed class EnumerableSampleDescriptor : Descriptor, IDescriptorEnumer
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {
-        configuration.Member(nameof(IEnumerable.GetEnumerator)).Resolve(Variants.Empty<IEnumerator>);
+        configuration.Member(nameof(IEnumerable.GetEnumerator)).Disable();
     }
 }
