@@ -55,17 +55,19 @@
                                     TextWrapping="Wrap" />
                                 <!-- The card has the same height before, during, and after a check -->
                                 <Panel>
+                                    <Panel.Resources>
+                                        <!-- The result of the previous check is visible during the delay of the bar -->
+                                        <x:TimeSpan x:Key="SkeletonDelay">0:0:0</x:TimeSpan>
+                                    </Panel.Resources>
                                     <TextBlock
                                         x:Name="UpdateDescription"
                                         Classes="secondary"
                                         Theme="{StaticResource CaptionTextBlockStyle}"
                                         Text="{Binding Update.Description}"
                                         TextWrapping="Wrap" />
-                                    <ProgressBar
-                                        x:Name="CheckProgress"
+                                    <ui:Skeleton
+                                        x:Name="CheckSkeleton"
                                         VerticalAlignment="Center"
-                                        AutomationProperties.Name="{Binding Update.Title}"
-                                        IsIndeterminate="True"
                                         IsVisible="{Binding Update.IsChecking}" />
                                 </Panel>
                             </StackPanel>

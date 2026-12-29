@@ -87,7 +87,7 @@ internal sealed class AboutViewTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(FindPositions(window)).IsEqualTo(positionsBeforeCheck);
-            await Assert.That(Find<ProgressBar>(window, "CheckProgress").IsEffectivelyVisible).IsTrue();
+            await Assert.That(Find<Skeleton>(window, "CheckSkeleton").IsEffectivelyVisible).IsTrue();
             await Assert.That(Find<Button>(window, "UpdateButton").IsEffectivelyEnabled).IsFalse();
         }
     }
