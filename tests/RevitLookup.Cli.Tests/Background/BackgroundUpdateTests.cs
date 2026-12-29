@@ -17,7 +17,10 @@ using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
-using RevitLookup.Playground.Revit.Updates;
+using RevitLookup.Contracts.Updates.Releases;
+using RevitLookup.Playground.GitHub;
+using RevitLookup.Playground.GitHub.Releases;
+using RevitLookup.Playground.GitHub.Settings;
 
 namespace RevitLookup.Cli.Tests.Background;
 
@@ -25,7 +28,16 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
 {
     private readonly TaskCompletionSource _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
+    private readonly GitHubServer _server = GitHubServer.Start();
     private int _startCount;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="BackgroundUpdateTests" /> class.
+    /// </summary>
+    public BackgroundUpdateTests()
+    {
+        _server.Settings = new GitHubSettings { HasNewVersion = true };
+    }
 
     [Test]
     public async Task Run_FirstRegistration_ReportsUpdateToAddin(CancellationToken cancellationToken)
@@ -117,14 +129,13 @@ internal sealed class BackgroundUpdateTests : ISignatureVerifier, IRevitProcesse
     /// <inheritdoc />
     public void Dispose()
     {
+        _server.Dispose();
         _folder.Delete(recursive: true);
     }
 
     private UpdateService CreateService()
     {
-        var releases = new EmulatedReleases(TimeProvider.System) { HasNewVersion = true };
-
-        return new UpdateService(new InstalledProduct(EmulatedReleases.FirstVersion, InstallationKind.SingleUser), new UpdateStore(_folder.FullName, NullLogger.Instance), releases, this, this, this, TimeProvider.System, NullLogger.Instance);
+        return new UpdateService(new InstalledProduct(ReleaseCatalog.FirstVersion, InstallationKind.SingleUser), new UpdateStore(_folder.FullName, NullLogger.Instance), GitHubReleases.Create(_server.Address), this, this, this, TimeProvider.System, NullLogger.Instance);
     }
 
     private static async Task<UpdateState> WaitForStageAsync(IUpdates updates, UpdateStage stage, CancellationToken cancellationToken, DateTimeOffset? checkedAfter = null)

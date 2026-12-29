@@ -101,7 +101,7 @@ internal sealed class AboutViewModelTests : IDisposable
 
         // Act
         Report(UpdateStage.Latest, [.. InstalledReleases.Select(static release => release with { })]);
-        Report(UpdateStage.Failed, releases: null);
+        Report(UpdateStage.Failed, InstalledReleases);
 
         // Assert
         using (Assert.Multiple())
@@ -111,6 +111,22 @@ internal sealed class AboutViewModelTests : IDisposable
             await Assert.That(statusesDuringCheck).IsEquivalentTo(["2027.0.4 Installed"]);
             await Assert.That(FindStatuses(about)).IsEquivalentTo(statusesDuringCheck);
         }
+    }
+
+    [Test]
+    public async Task Releases_ClearedCache_AreLoading(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var about = CreateAbout("2026.1.4");
+        await _monitor.RunAsync(cancellationToken);
+        Report(UpdateStage.Latest, InstalledReleases);
+
+        // Act
+        Report(UpdateStage.Checking, releases: null);
+
+        // Assert
+        await Assert.That(about.Releases).IsEmpty();
+        await Assert.That(about.IsLoading).IsTrue();
     }
 
     [Test]

@@ -22,6 +22,7 @@ using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Logging.Abstractions;
 using ProMarkdown.Controls;
 using RevitLookup.Contracts.Updates;
+using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Desktop.About;
 using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.Appearance;
@@ -30,6 +31,8 @@ using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.GitHub;
+using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Updates;
@@ -42,7 +45,16 @@ namespace RevitLookup.Desktop.Tests.About;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class AboutViewTests : IDisposable
 {
-    private readonly EmulatedUpdates _updates = new(revitVersion: 2027, TimeProvider.System, NullLogger.Instance);
+    private readonly GitHubServer _server = GitHubServer.Start();
+    private readonly EmulatedUpdates _updates;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="AboutViewTests" /> class.
+    /// </summary>
+    public AboutViewTests()
+    {
+        _updates = new EmulatedUpdates(revitVersion: 2027, GitHubReleases.Create(_server.Address), TimeProvider.System, NullLogger.Instance);
+    }
 
     [Test]
     public async Task UpdateButton_EachStep_InstallsUpdateAfterRevitCloses(CancellationToken cancellationToken)
@@ -62,7 +74,7 @@ internal sealed class AboutViewTests : IDisposable
             await WaitForStageAsync(window, stage, cancellationToken);
         }
 
-        var versionBeforeRestart = _updates.InstalledVersion;
+        var versionBeforeRestart = $"{_updates.InstalledProduct.Version}";
         _updates.Restart(revitVersion: 2027);
 
         // Assert
@@ -70,7 +82,7 @@ internal sealed class AboutViewTests : IDisposable
         {
             await Assert.That(actions).IsEquivalentTo(["Download", "Install"], CollectionOrdering.Matching);
             await Assert.That(versionBeforeRestart).IsEqualTo("1.0.0");
-            await Assert.That(_updates.InstalledVersion).IsEqualTo("1.1.0");
+            await Assert.That($"{_updates.InstalledProduct.Version}").IsEqualTo("1.1.0");
         }
     }
 
@@ -82,7 +94,7 @@ internal sealed class AboutViewTests : IDisposable
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
         var positionsBeforeCheck = FindPositions(window);
-        _updates.Delay = TimeSpan.FromHours(1);
+        _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
 
         // Act
         Click(window, "UpdateButton");
@@ -105,11 +117,11 @@ internal sealed class AboutViewTests : IDisposable
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        _updates.Error = UpdateErrorOption.Connection;
+        _server.Settings = _server.Settings with { Error = ResponseError.Connection };
         Click(window, "UpdateButton");
         await WaitForStageAsync(window, UpdateStage.Failed, cancellationToken);
         var positionsBeforeCheck = FindPositions(window);
-        _updates.Delay = TimeSpan.FromHours(1);
+        _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
 
         // Act
         Click(window, "UpdateButton");
@@ -125,7 +137,7 @@ internal sealed class AboutViewTests : IDisposable
     {
         // Arrange
         await OfferUpdateAsync(cancellationToken);
-        _updates.Error = UpdateErrorOption.DamagedFile;
+        _server.Settings = _server.Settings with { Error = ResponseError.DamagedFile };
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Available, cancellationToken);
@@ -134,12 +146,13 @@ internal sealed class AboutViewTests : IDisposable
         var failure = (Find<TextBlock>(window, "UpdateTitle").Text, Find<TextBlock>(window, "UpdateDescription").Text);
 
         // Act
-        _updates.Error = UpdateErrorOption.None;
+        _server.Settings = _server.Settings with { Error = ResponseError.None };
         Click(window, "UpdateButton");
         await WaitForStageAsync(window, UpdateStage.Ready, cancellationToken);
 
         // Assert
-        await Assert.That(failure).IsEqualTo(("Failed to download version 1.1.0", "The file is damaged. Download it again."));
+        await Assert.That(failure.Item1).IsEqualTo("Failed to download version 1.1.0");
+        await Assert.That(failure.Item2).StartsWith("The file is damaged. Download it again.");
         await Assert.That(Find<TextBlock>(window, "UpdateTitle").Text).IsEqualTo("Version 1.1.0 is ready to install");
     }
 
@@ -150,13 +163,13 @@ internal sealed class AboutViewTests : IDisposable
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        _updates.Error = UpdateErrorOption.Connection;
+        _server.Settings = _server.Settings with { Error = ResponseError.Connection };
         Click(window, "UpdateButton");
         await WaitForStageAsync(window, UpdateStage.Failed, cancellationToken);
         var failure = (Find<TextBlock>(window, "UpdateTitle").Text, Find<Button>(window, "UpdateButton").Content);
 
         // Act
-        _updates.Error = UpdateErrorOption.None;
+        _server.Settings = _server.Settings with { Error = ResponseError.None };
         Click(window, "UpdateButton");
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
 
@@ -175,7 +188,8 @@ internal sealed class AboutViewTests : IDisposable
         var releasesBefore = FindReleases(window);
 
         // Act
-        _updates.HasNewVersion = true;
+        _server.Settings = new GitHubSettings { HasNewVersion = true };
+        Click(window, "UpdateButton");
         await WaitForStageAsync(window, UpdateStage.Available, cancellationToken);
         ConnectedDesktop.Settle();
 
@@ -304,7 +318,7 @@ internal sealed class AboutViewTests : IDisposable
     {
         // Arrange
         await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
-        _updates.Delay = TimeSpan.FromHours(1);
+        _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
 
         // Another version of Revit has no stored releases
         _updates.Restart(revitVersion: 2026);
@@ -328,7 +342,7 @@ internal sealed class AboutViewTests : IDisposable
     {
         // Arrange
         await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
-        _updates.Delay = TimeSpan.FromHours(1);
+        _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
         _updates.Restart(revitVersion: 2027);
         using var desktop = await StartAsync(cancellationToken);
 
@@ -351,7 +365,7 @@ internal sealed class AboutViewTests : IDisposable
     {
         // Arrange
         await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
-        _updates.Error = UpdateErrorOption.Connection;
+        _server.Settings = _server.Settings with { Error = ResponseError.Connection };
         _updates.Restart(revitVersion: 2026);
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
@@ -364,7 +378,7 @@ internal sealed class AboutViewTests : IDisposable
         var buttonText = button.Content;
 
         // Act
-        _updates.Error = UpdateErrorOption.None;
+        _server.Settings = _server.Settings with { Error = ResponseError.None };
         window.Click(button);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
 
@@ -377,6 +391,84 @@ internal sealed class AboutViewTests : IDisposable
             await Assert.That(page).IsEqualTo(new Uri("https://github.com/lookup-foundation/RevitLookup/releases"));
             await Assert.That(emptyState.IsEffectivelyVisible).IsFalse();
             await Assert.That(FindReleases(window)).IsNotEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Releases_FailedCheck_ShowStoredNotesWithTime(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
+        var releasesBefore = FindReleases(window);
+        var lastCheck = Find<TextBlock>(window, "UpdateDescription").Text;
+        _server.Settings = new GitHubSettings { Error = ResponseError.Connection };
+
+        // Act
+        Click(window, "UpdateButton");
+        await WaitForStageAsync(window, UpdateStage.Failed, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(lastCheck).StartsWith("Last check: ");
+            await Assert.That(Find<TextBlock>(window, "UpdateDescription").Text).IsEqualTo($"The connection to GitHub failed. Check your network and try again.{Environment.NewLine}{lastCheck}");
+            await Assert.That(FindReleases(window)).IsEquivalentTo(releasesBefore, CollectionOrdering.Matching);
+            await Assert.That(Find<EmptyState>(window, "NoReleases").IsEffectivelyVisible).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task Releases_SameListAfterCheck_PreserveControlsAndScroll(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
+        await window.WaitAsync(() => FindNotes(window) is { Count: > 0 } notes && notes.All(static text => !text.IsRendering), cancellationToken);
+        var view = Find<ScrollViewer>(window, "NotesView");
+        view.Offset = new Vector(0, 300);
+        ConnectedDesktop.Settle();
+        var notes = FindNotes(window);
+        var about = (AboutViewModel)window.ViewModel.GetSection(Section.About);
+        var checkedAt = about.Update.State.CheckedAt;
+
+        // Act
+        Click(window, "UpdateButton");
+        await window.WaitAsync(() => about.Update.State.CheckedAt > checkedAt, cancellationToken);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(FindNotes(window)).IsEquivalentTo(notes, CollectionOrdering.Matching);
+        await Assert.That(view.Offset).IsEqualTo(new Vector(0, 300));
+    }
+
+    [Test]
+    public async Task Releases_ClearedCache_ShowSkeletonUntilResponse(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
+        _server.Settings = new GitHubSettings { Delay = TimeSpan.FromHours(1) };
+
+        // Act
+        _updates.ClearCache();
+        await WaitForStageAsync(window, UpdateStage.Checking, cancellationToken);
+        var isSkeletonVisible = Find<Control>(window, "ReleaseSkeleton").IsEffectivelyVisible;
+        var releasesDuringCheck = FindReleases(window);
+        _server.Settings = new GitHubSettings();
+        _updates.ClearCache();
+        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isSkeletonVisible).IsTrue();
+            await Assert.That(releasesDuringCheck).IsEmpty();
+            await Assert.That(FindReleases(window)).IsEquivalentTo(["1.0.0 Installed"]);
+            await Assert.That(Find<Control>(window, "ReleaseSkeleton").IsEffectivelyVisible).IsFalse();
         }
     }
 
@@ -500,6 +592,7 @@ internal sealed class AboutViewTests : IDisposable
     public void Dispose()
     {
         _updates.Dispose();
+        _server.Dispose();
     }
 
     private Task<ConnectedDesktop> StartAsync(CancellationToken cancellationToken)
@@ -516,7 +609,8 @@ internal sealed class AboutViewTests : IDisposable
     {
         // A running check ignores the next one
         await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
-        _updates.HasNewVersion = true;
+        _server.Settings = new GitHubSettings { HasNewVersion = true };
+        await _updates.Contract.CheckAsync(cancellationToken);
         await WaitForServiceAsync(UpdateStage.Available, cancellationToken);
     }
 

@@ -61,19 +61,22 @@ internal sealed class WindowPlacer(SettingsFile<GeneralSettings> generalSettings
     /// </summary>
     /// <param name="window">The hidden new window.</param>
     /// <param name="source">The visible window.</param>
-    /// <remarks>A maximized window opens a maximized one.</remarks>
-    public static void PlaceBeside(Window window, Window source)
+    /// <remarks>The new window has the size of the visible one only if the settings request to remember the size.</remarks>
+    public void PlaceBeside(Window window, Window source)
     {
-        var offset = PixelPoint.FromPoint(new Point(NewWindowOffset, NewWindowOffset), source.DesktopScaling);
-        var requestedPlacement = source.WindowState is WindowState.Maximized
-            ? new WindowPlacement { IsMaximized = true }
-            : new WindowPlacement
-            {
-                X = source.Position.X + offset.X,
-                Y = source.Position.Y + offset.Y,
-                Width = source.ClientSize.Width,
-                Height = source.ClientSize.Height
-            };
+        var requestedPlacement = new WindowPlacement();
+        if (source.WindowState is not WindowState.Maximized)
+        {
+            var offset = PixelPoint.FromPoint(new Point(NewWindowOffset, NewWindowOffset), source.DesktopScaling);
+            requestedPlacement = requestedPlacement with { X = source.Position.X + offset.X, Y = source.Position.Y + offset.Y };
+        }
+
+        if (generalSettings.Current.IsWindowSizeRemembered)
+        {
+            requestedPlacement = source.WindowState is WindowState.Maximized
+                ? requestedPlacement with { IsMaximized = true }
+                : requestedPlacement with { Width = source.ClientSize.Width, Height = source.ClientSize.Height };
+        }
 
         Apply(window, requestedPlacement, source.Screens.ScreenFromWindow(source)?.WorkingArea.Center);
     }

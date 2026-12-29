@@ -119,7 +119,6 @@ internal sealed class WindowServiceTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        window.Resize(width: 1000, height: 700);
         window.Open(Section.Reference);
 
         // Act
@@ -133,7 +132,6 @@ internal sealed class WindowServiceTests
         {
             await Assert.That(newWindow.ViewModel.Section).IsEqualTo(Section.Reference);
             await Assert.That(newWindow.ViewModel).IsNotSameReferenceAs(window.ViewModel);
-            await Assert.That(newWindow.ClientSize).IsEqualTo(window.ClientSize);
             await Assert.That(newWindow.Position).IsEqualTo(window.Position + new PixelVector(32, 32));
         }
     }

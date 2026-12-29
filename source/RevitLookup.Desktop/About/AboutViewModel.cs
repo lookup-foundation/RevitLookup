@@ -97,7 +97,7 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     /// <summary>
     ///     Gets the visible part of the published releases, from the latest one.
     /// </summary>
-    /// <remarks>The releases come from GitHub. Until a response, they are those of the last successful search.</remarks>
+    /// <remarks>The releases come from GitHub. During a search and after a failed one, they are those of the last successful search.</remarks>
     public ObservableCollection<Release> Releases { get; } = [];
 
     /// <summary>
@@ -149,13 +149,9 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
         return RuntimeFeature.IsDynamicCodeSupported ? runtime : $"{runtime}, Native AOT";
     }
 
-    // A state without releases preserves the visible ones
     private void UpdateReleases()
     {
-        if (Update.State.Releases is not { Count: > 0 } publishedReleases)
-        {
-            return;
-        }
+        var publishedReleases = Update.State.Releases ?? [];
 
         // The view draws a new entry again
         Release[] releases = [.. publishedReleases.Select(publishedRelease => _releases.FirstOrDefault(release => release.Name == publishedRelease.Name && release.Notes == publishedRelease.Notes) ?? new Release(publishedRelease))];

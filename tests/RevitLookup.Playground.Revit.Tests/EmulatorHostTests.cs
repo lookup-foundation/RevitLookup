@@ -19,7 +19,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using RevitLookup.Contracts.Folders;
+using RevitLookup.Contracts.Updates.Releases;
+using RevitLookup.Playground.GitHub;
+using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.ControlPanel;
+using RevitLookup.Playground.Revit.Updates;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Playground.Revit.Tests;
@@ -54,6 +58,23 @@ internal sealed class EmulatorHostTests
         // Assert
         await Assert.That(defaultName).IsEqualTo("RevitLookup.Playground");
         await Assert.That(customName).IsEqualTo("RevitLookup.Custom");
+    }
+
+    [Test]
+    public async Task CreateBuilder_AddressOfServer_ReplacesServerInProcess(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var server = GitHubServer.Start();
+        server.Settings = new GitHubSettings { HasNewVersion = true };
+        await using var services = EmulatorHost.CreateBuilder([$"--GitHub:Address={server.Address}"]).Services.BuildServiceProvider();
+
+        // Act
+        var page = await services.GetRequiredService<IReleaseSource>().ReadPagesAsync(cancellationToken).FirstAsync(cancellationToken);
+        var settings = await services.GetRequiredService<GitHubSettingsClient>().ReadAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(page[0].Name).IsEqualTo("1.1.0");
+        await Assert.That(settings.HasNewVersion).IsTrue();
     }
 
     [Test]

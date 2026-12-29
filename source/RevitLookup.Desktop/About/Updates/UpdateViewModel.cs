@@ -87,7 +87,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     };
 
     /// <summary>
-    ///     Gets the progress, the cause of the failure with the next step, or the time of the last search.
+    ///     Gets the progress, the cause of the failure, or the next step, and the time of the last successful search.
     /// </summary>
     /// <remarks>During a search, the text is the one of the previous state. The view hides it and shows the progress in its place.</remarks>
     public string? Description => State switch
@@ -95,11 +95,11 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
         { Stage: UpdateStage.Checking } => _descriptionBeforeCheck,
         _ when IsInstalledForNextStart => "Restart Revit to use it",
         { Stage: UpdateStage.Downloading, DownloadedSize: { } downloadedSize, Release.Size: { } size } => $"{FormatSize(downloadedSize)} of {FormatSize(size)}",
-        { Stage: UpdateStage.Ready } => $"The installation starts after the last Revit {_session.RevitVersion} closes",
-        { Stage: UpdateStage.Waiting } => $"Close each open Revit {_session.RevitVersion} to start the installation",
+        { Stage: UpdateStage.Ready } => AppendLastCheck($"The installation starts after the last Revit {_session.RevitVersion} closes"),
+        { Stage: UpdateStage.Waiting } => AppendLastCheck($"Close each open Revit {_session.RevitVersion} to start the installation"),
         { Stage: UpdateStage.Installing } => "Restart Revit after the installation",
-        { Failure: { } failure } => DescribeFailure(failure),
-        { CheckedAt: { } checkedAt } => $"Last check: {FormatTime(checkedAt)}",
+        { Failure: { } failure } => AppendLastCheck(DescribeFailure(failure)),
+        { CheckedAt: not null } => $"Last check: {LastCheck}",
         _ => null
     };
 
@@ -192,6 +192,12 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
             { Stage: UpdateStage.Ready } or { Failure.Step: UpdateStep.Installation } => _monitor.InstallAsync(cancellationToken),
             _ => _monitor.CheckAsync(cancellationToken)
         };
+    }
+
+    // The releases of a failed search are those of the last successful one
+    private string AppendLastCheck(string description)
+    {
+        return LastCheck is null ? description : $"{description}{Environment.NewLine}Last check: {LastCheck}";
     }
 
     private string FormatTime(DateTimeOffset time)

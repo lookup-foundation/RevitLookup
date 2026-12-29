@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Desktop;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Sessions;
+using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.Revit.Model;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
@@ -42,10 +43,11 @@ internal sealed class DesktopSession : IDisposable
     /// <param name="executablePath">The path of <c>RevitLookup.Desktop</c>.</param>
     /// <param name="productFolderName">The name of the folder of the settings and the logs.</param>
     /// <param name="windowSettings">The settings in this folder.</param>
+    /// <param name="releases">The releases on the server.</param>
     /// <param name="timeProvider">The clock of the emulated Revit.</param>
     /// <param name="loggerFactory">The factory of the loggers.</param>
     /// <remarks>The session starts with the last version of Revit and the medium project.</remarks>
-    public DesktopSession(string executablePath, string productFolderName, WindowSettings windowSettings, TimeProvider timeProvider, ILoggerFactory loggerFactory)
+    public DesktopSession(string executablePath, string productFolderName, WindowSettings windowSettings, IReleaseSource releases, TimeProvider timeProvider, ILoggerFactory loggerFactory)
     {
         _executablePath = executablePath;
         _productFolderName = productFolderName;
@@ -53,7 +55,7 @@ internal sealed class DesktopSession : IDisposable
         _windowSettings = windowSettings;
         _loggerFactory = loggerFactory;
 
-        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], timeProvider, loggerFactory.CreateLogger<EmulatedUpdates>());
+        Updates = new EmulatedUpdates(EmulatedAddin.RevitVersions[^1], releases, timeProvider, loggerFactory.CreateLogger<EmulatedUpdates>());
         Addin = CreateAddin(EmulatedAddin.RevitVersions[^1], ModelSize.Medium);
         _launcher = CreateLauncher();
     }
