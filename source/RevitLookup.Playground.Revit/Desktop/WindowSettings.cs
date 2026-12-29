@@ -30,7 +30,8 @@ internal sealed class WindowSettings(string folderPath)
     ///     Replaces the theme that a developer selected in the window with the option that follows Revit.
     /// </summary>
     /// <remarks>
-    ///     The method changes the settings of each version of Revit, because the first start of a version copies the settings of an earlier one.
+    ///     The method changes the settings of each version of Revit, because the first start of a version copies the settings of another one.
+    ///     The method preserves the write time of a file, because this time determines the version whose settings the window copies.
     ///     The window follows Revit without a file. It also replaces a damaged file with the defaults.
     /// </remarks>
     public void FollowTheme()
@@ -58,6 +59,7 @@ internal sealed class WindowSettings(string folderPath)
         // The window can read the file during the write
         var temporaryPath = $"{path}.{Environment.ProcessId}.tmp";
         File.WriteAllText(temporaryPath, fields.ToJsonString());
+        File.SetLastWriteTimeUtc(temporaryPath, File.GetLastWriteTimeUtc(path));
         File.Move(temporaryPath, path, overwrite: true);
     }
 
