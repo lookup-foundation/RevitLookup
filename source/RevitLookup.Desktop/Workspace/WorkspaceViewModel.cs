@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Sections;
@@ -87,9 +88,22 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     /// <remarks>During a pick, the requests of the list wait for the person, and the tree shows the pick.</remarks>
     public bool IsWaiting => Explorer.IsWaiting || (Inspector.IsWaiting && Explorer.ActivePick is null);
 
-    private bool HasMissingObjects => Explorer.Branch is null && Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count;
+    private bool IsReadingList => Inspector.CurrentStep is { IsLoading: true } or ComparisonStep { IsReading: true };
 
-    private bool HasFailedReading => Inspector.CurrentStep is { IsLoading: false, Failure: { } failure } && failure != InspectorFailure.Canceled;
+    /// <summary>
+    ///     Gets the number of the open objects that Revit didn't return to the tree.
+    /// </summary>
+    private int MissingCount => Explorer.Branch is null ? Explorer.ObjectIds.Count - Explorer.SelectedObjects.Count : 0;
+
+    /// <summary>
+    ///     Gets the number of the open objects that the list shows without their values.
+    /// </summary>
+    private int UnreadableCount => Inspector.CurrentStep switch
+    {
+        { Failure: { } failure } => failure == InspectorFailure.Canceled ? 0 : Explorer.ObjectIds.Count,
+        ComparisonStep set => set.DeletedCount,
+        _ => 0
+    };
 
     /// <inheritdoc />
     public override void CopyFrom(SectionViewModel source)
@@ -187,8 +201,8 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
             case nameof(ExplorerViewModel.ObjectIds):
                 OpenSelectedObjects();
                 break;
-            case nameof(ExplorerViewModel.SelectedObjects) when HasMissingObjects || HasFailedReading:
-                // The list shows why Revit didn't return an object, or its members after the undo of a deletion
+            case nameof(ExplorerViewModel.SelectedObjects) when !IsReadingList && MissingCount != UnreadableCount:
+                // The list shows why Revit didn't return an object, or its values after the undo of a deletion
                 _isRefreshingList = true;
                 Inspector.Refresh();
                 _isRefreshingList = false;
@@ -262,7 +276,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     // After a successful reading, the commands of the tree require the objects that Revit didn't return before
     private void OnInspectorRefreshed(object? sender, EventArgs eventArgs)
     {
-        if (HasMissingObjects && !_isRefreshingList)
+        if (MissingCount > 0 && !_isRefreshingList)
         {
             Explorer.ReloadObjects();
         }

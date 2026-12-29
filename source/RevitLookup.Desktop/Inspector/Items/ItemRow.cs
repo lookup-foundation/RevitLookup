@@ -75,6 +75,11 @@ internal sealed partial class ItemRow : InspectorRow
     public partial ItemContent? Content { get; private set; }
 
     /// <summary>
+    ///     Gets a value indicating whether the last reading found that the model doesn't contain the object.
+    /// </summary>
+    public bool IsDeleted => !IsUnread && Content is { IsDeleted: true };
+
+    /// <summary>
     ///     Gets a value indicating whether the object opens.
     /// </summary>
     public bool CanOpen => Content is { IsDeleted: false };

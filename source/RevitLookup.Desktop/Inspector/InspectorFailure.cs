@@ -34,6 +34,11 @@ internal sealed record InspectorFailure
     public static InspectorFailure Canceled { get; } = new() { Title = "The reading was canceled" };
 
     /// <summary>
+    ///     Gets the <see cref="InspectorFailure" /> of a set whose objects are all deleted.
+    /// </summary>
+    public static InspectorFailure ObjectsDeleted { get; } = new() { Title = "The objects are deleted", Reason = "Undo the deletion in Revit or select other objects." };
+
+    /// <summary>
     ///     Gets the statement of the problem.
     /// </summary>
     public required string Title { get; init; }

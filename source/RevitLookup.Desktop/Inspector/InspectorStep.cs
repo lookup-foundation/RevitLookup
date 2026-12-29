@@ -549,16 +549,25 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <remarks>The method ignores the end of the connection, because the window closes together with it.</remarks>
     protected void Fail(Exception exception)
     {
-        Stop();
-
         if (exception is ConnectionLostException or ObjectDisposedException)
         {
+            Stop();
             return;
         }
 
+        Fail(InspectorFailure.Create(exception));
+    }
+
+    /// <summary>
+    ///     Shows a reason in place of the list.
+    /// </summary>
+    /// <param name="failure">The reason.</param>
+    protected void Fail(InspectorFailure failure)
+    {
+        Stop();
         Status = string.Empty;
         _isFailureOutdated = false;
-        Failure = InspectorFailure.Create(exception);
+        Failure = failure;
         CompletePreparation();
     }
 
