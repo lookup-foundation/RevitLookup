@@ -199,6 +199,7 @@ The `publish` folder of each project contains a native executable for your opera
 ### Running the window without Revit
 
 The playground is an emulated Revit with a generated model.
+Its classes have the names and the members of the Revit API, for example `Autodesk.Revit.DB.Wall`, and the code of the add-in reads them.
 It starts the same window process as the add-in and exchanges data with it through the same contracts.
 
 1. Start the `RevitLookup.Playground.Revit` project.
@@ -290,12 +291,13 @@ You can change the state of Revit while the window runs:
 | Document | Changes         | Save, Canceled save    | Raises the events `DocumentSaving` and `DocumentSaved`. After a canceled save, `DocumentSaved` has the status `Cancelled`.                                                                                                                                                 |
 | Document | Changes         | Failed export          | Raises the event `FileExported` with the status `Failed`.                                                                                                                                                                                                                  |
 | Document | Events          | Random events          | Raises 1 to 10,000 random events that the window records. After a restart of the playground, the events follow in the same order.                                                                                                                                          |
-| Revit    | Application     | Version                | Starts Revit again with the API and the functions of the selected version.                                                                                                                                                                                                 |
+| Revit    | Application     | Version                | Starts Revit again with the functions, the events, and the identifiers of the selected version. The classes have the members of the latest version.                                                                                                                        |
 | Revit    | Application     | Model                  | Starts Revit again with an empty, a medium, or a large project. The card shows the number of the model elements. Every project also contains levels, views, and materials. An element has the same sizes after each start.                                                 |
 | Revit    | Application     | Theme                  | Selects the theme of Revit: the theme of the system, light, or dark. The panel and the window have the same theme. The change replaces the theme that is selected in the settings of the window. Before Revit 2024, the panel and the window have the theme of the system. |
 | Revit    | Application     | Restart Revit          | Starts Revit again. If a person selected **Install** in **About**, the update is installed before the start.                                                                                                                                                               |
 | Revit    | Performance     | Response delay         | Delays each response, from 0 ms to 1 second.                                                                                                                                                                                                                               |
-| Revit    | Performance     | Geometry delay         | Sets the time in which Revit reads the geometry of one element, from 0 ms to 1 second. The next requests wait.                                                                                                                                                             |
+| Revit    | Performance     | Slow members           | Reads the geometry, the dependent elements, and nine other members as long as Revit does. The profiler shows these times.                                                                                                                                                  |
+| Revit    | Performance     | Geometry delay         | Adds a time from 0 ms to 1 second to the reading of the geometry of one element. The next requests wait.                                                                                                                                                                   |
 | Revit    | Request timeout | Modal dialog           | Blocks the requests of the window. The window shows the time of the waiting. A request fails after 30 seconds.                                                                                                                                                             |
 | Revit    | Request timeout | Active command         | Blocks the requests of the window. The window shows the time of the waiting. A request fails after 30 seconds.                                                                                                                                                             |
 | Revit    | Failures        | Roll back changes      | Rolls back each transaction.                                                                                                                                                                                                                                               |
@@ -635,10 +637,10 @@ To add a version of Revit:
 3. Add the versions of `Nice3point.Revit.Toolkit` and `Nice3point.TUnit.Revit` to [Directory.Packages.props](Directory.Packages.props).
 4. Add the version of the add-in to `Build:Versions` and a new GUID to `Installer:UpgradeCodes` in [build/appsettings.json](build/appsettings.json).
 5. Add the version to `RevitVersions` in [EmulatedAddin.cs](source/RevitLookup.Playground.Revit/EmulatedAddin.cs) and to `GetRevitVersions` in [RevitModules.cs](source/RevitLookup.Playground.Revit/Tools/RevitModules.cs).
-6. Change `lastVersion` in [ExportRevitApi.cs](source/RevitLookup.Playground.Revit/RevitApi/ExportRevitApi.cs), compile the solution for each version of Revit, and write the API of the playground again:
+6. Change `lastVersion` in [ExportRevitIdentifiers.cs](source/RevitLookup.Playground.Revit/RevitApi/ExportRevitIdentifiers.cs), compile the solution for each version of Revit, and write the parameters, the categories, the units, and the specifications of the playground again:
 
    ```shell
-   dotnet run source/RevitLookup.Playground.Revit/RevitApi/ExportRevitApi.cs
+   dotnet run source/RevitLookup.Playground.Revit/RevitApi/ExportRevitIdentifiers.cs
    ```
 
 7. After the first release for this version of Revit, [register its WinGet package](.agents/skills/revitlookup-winget-publishing/SKILL.md).
