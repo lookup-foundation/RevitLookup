@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.Frozen;
 using System.Globalization;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
@@ -32,9 +33,23 @@ internal sealed class EmulatedEvent(string name)
     public const string DocumentChanged = "Autodesk.Revit.ApplicationServices.Application.DocumentChanged";
 
     /// <summary>
+    ///     The events that a handler can cancel, according to the documentation of the Revit API.
+    /// </summary>
+    private static readonly FrozenSet<string> CancellableEvents =
+    [
+        "DocumentClosing", "DocumentCreating", "DocumentOpening", "DocumentPrinting", "DocumentReloadingLatest", "DocumentSaving", "DocumentSavingAs", "DocumentSynchronizingWithCentral",
+        "ElementTypeDuplicating", "FamilyLoadingIntoDocument", "FileExporting", "FileImporting", "ViewsExportingByContext"
+    ];
+
+    /// <summary>
     ///     Gets the full name of the event.
     /// </summary>
     public string Name => name;
+
+    /// <summary>
+    ///     Gets the name of the event without its class.
+    /// </summary>
+    public string ShortName => GetShortName(name);
 
     /// <summary>
     ///     Gets or initializes the function that returns the value of a member, or <see langword="null" /> for a member without a specific value.
@@ -50,6 +65,16 @@ internal sealed class EmulatedEvent(string name)
     ///     Gets or initializes the method of the add-in that caused the event, or <see langword="null" /> for Revit.
     /// </summary>
     public string? CalledFrom { get; init; }
+
+    /// <summary>
+    ///     Determines whether a handler can cancel the action of an event.
+    /// </summary>
+    /// <param name="eventName">The full name of the event.</param>
+    /// <returns><see langword="true" /> if a handler can cancel the action; otherwise, <see langword="false" />.</returns>
+    public static bool IsCancellable(string eventName)
+    {
+        return CancellableEvents.Contains(GetShortName(eventName));
+    }
 
     /// <summary>
     ///     Creates the <see cref="EmulatedEvent" /> that reports a transaction.
@@ -76,5 +101,10 @@ internal sealed class EmulatedEvent(string name)
                 _ => null
             }
         };
+    }
+
+    private static string GetShortName(string eventName)
+    {
+        return eventName[(eventName.LastIndexOf('.') + 1)..];
     }
 }
