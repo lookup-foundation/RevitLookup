@@ -87,13 +87,14 @@ internal sealed class InspectorFailureTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenDeletedElementAsync(desktop, desktop.Walls[0], cancellationToken);
         window.Explorer.RefreshCommand.Execute(null);
-        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count == 0, cancellationToken);
+        await window.WaitAsync(() => window.Explorer.SelectedObjects.Count == 0 && window.Explorer.Tree.SelectedRows.Count == 0, cancellationToken);
 
         // Act
         desktop.Addin.Revit.UndoDeletion();
         window.Explorer.RefreshCommand.Execute(null);
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is null && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        await window.Explorer.DescribeSelectionAsync();
         ConnectedDesktop.Settle();
 
         // Assert
