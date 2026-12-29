@@ -232,6 +232,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public event EventHandler<OpenedPath>? PathOpened;
 
     /// <summary>
+    ///     An event that is raised when the view model knows the section with the objects of a command, or when another section contains the first object of a path.
+    /// </summary>
+    /// <remarks>The handlers retain the objects, because the view model releases them after the event.</remarks>
+    public event EventHandler<SectionContent>? SectionFound;
+
+    /// <summary>
     ///     Gets the rows of the tree.
     /// </summary>
     public ExplorerTree Tree { get; }
@@ -390,6 +396,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// </summary>
     /// <remarks>One request describes the objects. A larger set and a branch show the changes after a refresh.</remarks>
     public bool IsObservingObjects => Branch is null && ObjectIds.Count <= ExplorerReader.PageSize;
+
+    /// <summary>
+    ///     Gets a value indicating whether the view model opens objects that Revit returned.
+    /// </summary>
+    private bool IsOpeningObjects => OpenCommand.IsRunning || OpenRequestedCommand.IsRunning;
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="SelectedObjects" /> describes <see cref="ObjectIds" />.
@@ -800,10 +811,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <summary>
     ///     Finds the path in the text of the search.
     /// </summary>
-    /// <remarks>A row with the same name or ID has priority over a path without members.</remarks>
+    /// <remarks>A row with the same name or ID has priority over a path without members and keys.</remarks>
     private async Task<ValuePath?> FindPathAsync(string searchText, TreeRows rows, CancellationToken cancellationToken)
     {
-        var isPath = ValuePath.TryParse(searchText, out var path) && (path.Steps.Count > 0 || rows.Rows.Count == 0);
+        var isPath = ValuePath.TryParse(searchText, out var path) && (!path.IsName || rows.Rows.Count == 0);
 
         return isPath && await _pathReader.HasStartAsync(path!, cancellationToken) ? path : null;
     }
@@ -862,6 +873,61 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         _openObjects.Release(objectIds);
 
         return change;
+    }
+
+    /// <summary>
+    ///     Opens the objects that a command of Revit requested, or finds the other section that contains them.
+    /// </summary>
+    /// <remarks>
+    ///     The section reads the objects before Revit describes the first of them.
+    ///     If another section contains this object, the section returns to its open path.
+    /// </remarks>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task OpenRequestedAsync(IReadOnlyList<string> objectIds)
+    {
+        _openObjects.Add(objectIds);
+
+        await ChangeObjectsAsync(token => FindRowsAsync(async () =>
+        {
+            var previousPath = _openPath;
+            var retainedIds = _openObjects.Retain(ObjectIds);
+            var section = _section;
+
+            try
+            {
+                IsFindingObjects = true;
+                SetPath([objectIds]);
+
+                if (await ReadObjectsAsync([objectIds[0]], token) is [var firstObject])
+                {
+                    section = await _reader.FindSectionAsync(firstObject, token);
+                    token.ThrowIfCancellationRequested();
+
+                    if (section != _section)
+                    {
+                        SetPath(previousPath);
+                    }
+                    else if (objectIds.Count == 1)
+                    {
+                        SelectedObjects = [firstObject];
+                    }
+                }
+            }
+            finally
+            {
+                if (!token.IsCancellationRequested)
+                {
+                    SectionFound?.Invoke(this, new SectionContent(section) { ObjectIds = objectIds });
+                }
+
+                _openObjects.Release(retainedIds);
+            }
+
+            IsFindingObjects = false;
+            await SelectRowsAsync(static () => { }, shouldReveal: section == _section, token);
+        }));
+
+        _openObjects.Release(objectIds);
     }
 
     /// <summary>
@@ -1097,7 +1163,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     public void ReloadObjects()
     {
         // The objects of a running command replace the selected ones
-        if (IsWindowVisible && ObjectIds.Count > 0 && Branch is null && !OpenCommand.IsRunning && !ShowCommand.IsRunning)
+        if (IsWindowVisible && ObjectIds.Count > 0 && Branch is null && !IsOpeningObjects && !ShowCommand.IsRunning)
         {
             ReloadObjectsCommand.Execute(null);
         }
@@ -1336,7 +1402,18 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
                 return;
             }
 
-            PathOpened?.Invoke(this, openedPath);
+            var section = await _reader.FindSectionAsync(openedPath.Start, token);
+            token.ThrowIfCancellationRequested();
+
+            if (section == _section)
+            {
+                PathOpened?.Invoke(this, openedPath);
+            }
+            else
+            {
+                SectionFound?.Invoke(this, new SectionContent(section) { Path = openedPath });
+            }
+
             IsSearchOpen = false;
         }, cancellationToken);
 
@@ -1866,7 +1943,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         }
 
         // A command of Revit opened the window for its own objects
-        if (_isSelectionPending && !OpenCommand.IsRunning)
+        if (_isSelectionPending && !IsOpeningObjects)
         {
             FollowRevit();
         }

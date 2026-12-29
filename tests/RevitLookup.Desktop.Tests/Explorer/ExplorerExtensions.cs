@@ -167,10 +167,11 @@ internal static class ExplorerExtensions
         /// <returns>A task that represents the asynchronous operation.</returns>
         public async Task SearchAsync(string text, CancellationToken cancellationToken)
         {
+            var explorer = window.Explorer;
             window.Press(PhysicalKey.K, RawInputModifiers.Control);
             window.KeyTextInput(text);
             window.Press(PhysicalKey.Enter);
-            await window.Explorer.OpenMatchCommand.ExecutionTask!.WaitAsync(cancellationToken);
+            await explorer.OpenMatchCommand.ExecutionTask!.WaitAsync(cancellationToken);
             ConnectedDesktop.Settle();
         }
     }

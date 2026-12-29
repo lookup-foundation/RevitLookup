@@ -15,6 +15,7 @@
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
+using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;
@@ -200,6 +201,28 @@ internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescript
         {
             return [..objectIds.Select(static _ => new ObjectBranch { Rows = [] })];
         }
+    }
+
+    /// <summary>
+    ///     Finds the section whose tree contains an object.
+    /// </summary>
+    /// <param name="inspectedObject">The object of a command, or the first object of a path.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous search operation.
+    ///     The task result contains the section, or the section of this reader if neither tree contains the object.
+    /// </returns>
+    /// <remarks>The path of an element and of a document states the section without a request.</remarks>
+    public async Task<Section> FindSectionAsync(InspectedObject inspectedObject, CancellationToken cancellationToken)
+    {
+        if (ValuePath.TryParse(inspectedObject.Path, out var path) && path.IsInDocument)
+        {
+            return Section.Model;
+        }
+
+        var branches = await FindBranchesAsync([inspectedObject.ObjectId], default, cancellationToken);
+
+        return branches is [{ Rows.Count: > 0 }] ? Section.Revit : section;
     }
 
     /// <summary>
