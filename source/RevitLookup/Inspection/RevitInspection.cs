@@ -21,6 +21,7 @@ using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Objects;
 using RevitLookup.Inspection.Values;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Inspection;
 
@@ -129,7 +130,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     {
         foreach (var source in _objects.Find(request.Path, request.DocumentId))
         {
-            yield return source is null ? null : DescribeSelectedObject(batch.Add(source), source);
+            yield return source is null ? null : DescribeSelectedObject(batch.Add(source), source, request.Units);
         }
     }
 
@@ -142,7 +143,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
             var source = _objects.Registry.Resolve(objectId);
 
             // A person selects one object, and a list describes several ones
-            objects.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source) : _objects.Describe(objectId, source));
+            objects.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source, request.Units) : _objects.Describe(objectId, source, request.Units));
             yield return null;
         }
 
@@ -193,11 +194,11 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         yield return _model.ConvertNumber(request.Value, _objects.Registry.Resolve(request.ObjectId).Document, request.Units);
     }
 
-    private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source)
+    private InspectedObject DescribeSelectedObject(string objectId, InspectedSource<TDocument> source, UnitSystem units)
     {
         FindParameters(objectId, source);
 
-        return _objects.Describe(objectId, source) with { Actions = _model.GetActions(source.Value, source.Document) };
+        return _objects.Describe(objectId, source, units) with { Actions = _model.GetActions(source.Value, source.Document) };
     }
 
     private void FindParameters(string objectId, InspectedSource<TDocument> source)

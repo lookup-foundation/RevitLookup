@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine;
+using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Decomposition;
 using LookupEngine.Options;
 
@@ -40,11 +41,20 @@ internal static class ElementReader
         };
 
         var decomposition = LookupComposer.Decompose(element, options);
+        var units = element.Document.GetUnits();
+
         yield return $"{decomposition.TypeName}: {decomposition.Name}";
 
         foreach (var member in decomposition.Members)
         {
-            yield return $"{member.DeclaringTypeName}.{member.Name}: {member.Value.Name}";
+            yield return $"{member.DeclaringTypeName}.{member.Name}: {GetText(member.Value, units)}";
         }
+    }
+
+    private static string GetText(DecomposedValue value, Units units)
+    {
+        return value.Descriptor is IDescriptorMeasurer { Quantity: var (number, specTypeId) }
+            ? $"{value.Name}, {UnitFormatUtils.Format(units, specTypeId, number, forEditing: false)}"
+            : value.Name;
     }
 }

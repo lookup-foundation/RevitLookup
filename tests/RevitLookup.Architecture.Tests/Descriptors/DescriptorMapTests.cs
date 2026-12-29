@@ -65,7 +65,7 @@ internal sealed class DescriptorMapTests
 
     [Test]
     [MethodDataSource<CompiledProject>(nameof(CompiledProject.FindRevitVersions))]
-    public async Task RevitDescriptors_CompiledLibrary_IsOnlyPublicType(int revitVersion)
+    public async Task PublicApi_CompiledLibrary_ContainsOnlyMapAndQuantity(int revitVersion)
     {
         // Arrange
         using var metadata = new AssemblyMetadata(CompiledProject.Read("RevitLookup.Descriptors", revitVersion).AssemblyPath);
@@ -74,7 +74,7 @@ internal sealed class DescriptorMapTests
         var publicApi = metadata.ReadPublicApi();
 
         // Assert
-        await Assert.That(publicApi).IsEquivalentTo(["RevitLookup.Descriptors.RevitDescriptors", "RevitLookup.Descriptors.RevitDescriptors.get_Default"]).Because("each public member of the package remains compatible in the next releases");
+        await Assert.That(publicApi).IsEquivalentTo(["RevitLookup.Descriptors.IDescriptorMeasurer", "RevitLookup.Descriptors.IDescriptorMeasurer.get_Quantity", "RevitLookup.Descriptors.RevitDescriptors", "RevitLookup.Descriptors.RevitDescriptors.get_Default"]).Because("each public member of the package remains compatible in the next releases");
     }
 
     [Test]

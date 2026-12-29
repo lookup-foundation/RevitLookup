@@ -29,7 +29,7 @@ The window and the command line are separate processes that exchange data with t
 * The launcher starts the command lines of other releases. It exchanges with them only their commands, their exit codes, and the JSON of `session list`.
 * Add a command or an option in the commit that implements its behavior.
 * Every type of the add-in and the descriptors compiles for every supported version of Revit.
-* `RevitDescriptors` is the only public type of `RevitLookup.Descriptors`. Every other type is internal.
+* `RevitDescriptors` and `IDescriptorMeasurer` are the only public types of `RevitLookup.Descriptors`. Every other type is internal.
 * Each C# example in the readme of `RevitLookup.Descriptors` is code of `RevitLookup.Descriptors.Sample`.
 
 ## Code

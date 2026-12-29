@@ -83,11 +83,14 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             };
         }
 
+        var objectQuantity = model.ConvertQuantity(value.Descriptor, owner.Document, format.Units);
+
         return new ObjectValue
         {
             ObjectId = batch.Add(source),
-            Text = ValueText.Limit(value.Name, format.MaxTextLength),
-            Identity = model.GetIdentity(rawValue, owner.Document)
+            Text = ValueText.Join(ValueText.Limit(value.Name, format.MaxTextLength), objectQuantity?.Text),
+            Identity = model.GetIdentity(rawValue, owner.Document),
+            Quantity = objectQuantity
         };
     }
 
@@ -145,6 +148,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     {
         int itemCount;
         var firstItems = new List<string>();
+        var firstQuantities = new List<QuantityValue?>();
 
         if (source.Value is ICollection collection)
         {
@@ -164,6 +168,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             ObjectId = batch.Add(source),
             ItemCount = itemCount,
             FirstItems = firstItems,
+            FirstQuantities = firstQuantities.Exists(static quantity => quantity is not null) ? firstQuantities : null,
             Text = itemCount == 1 ? "1 item" : $"{ValueText.Format(itemCount)} items"
         };
 
@@ -172,18 +177,30 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             // The name of an item can change the collection, so its enumeration ends before them
             foreach (var item in items.Take(format.MaxItemCount).ToList())
             {
-                firstItems.Add(GetItemText(item, source.Document, format.MaxTextLength));
+                var (text, quantity) = ReadItem(item, source.Document, format);
+                firstItems.Add(text);
+                firstQuantities.Add(quantity);
             }
         }
     }
 
-    private string GetItemText(object? item, TDocument? document, int maxLength)
+    private (string Text, QuantityValue? Quantity) ReadItem(object? item, TDocument? document, ValueFormat format)
     {
         var value = item is IVariant variant ? variant.Value : item;
+        if (value is null)
+        {
+            return (ValueText.Null, null);
+        }
 
-        return value is null
-            ? ValueText.Null
-            : ConvertPlainValue(value, maxLength)?.Text ?? ValueText.Limit(composer.ReadObject(item!, document).Name, maxLength);
+        if (ConvertPlainValue(value, format.MaxTextLength) is { } plainValue)
+        {
+            return (plainValue.Text, null);
+        }
+
+        var itemObject = composer.ReadObject(item!, document);
+        var quantity = model.ConvertQuantity(itemObject.Descriptor, document, format.Units);
+
+        return (ValueText.Join(ValueText.Limit(itemObject.Name, format.MaxTextLength), quantity?.Text), quantity);
     }
 
     private InspectedValue ConvertNull(MemberInfo? member)

@@ -12,20 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using RevitLookup.Descriptors.Previews;
 
 namespace RevitLookup.Descriptors.Geometry.Solids;
 
-internal sealed class EdgeDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
+internal sealed class EdgeDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorMeasurer, IDescriptorPreviewer
 {
     private readonly Edge _edge;
 
     public EdgeDescriptor(Edge edge)
     {
         _edge = edge;
-        Name = $"{edge.ApproximateLength.ToString(CultureInfo.InvariantCulture)} ft";
+        Quantity = (edge.ApproximateLength, SpecTypeId.Length);
     }
+
+    /// <inheritdoc />
+    public (double InternalValue, ForgeTypeId SpecTypeId)? Quantity { get; }
 
     /// <inheritdoc />
     public PreviewSource? GetPreviewSource()

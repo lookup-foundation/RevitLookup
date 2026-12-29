@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Tests.Inspection.Model;
+using TUnit.Assertions.Enums;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Tests.Inspection;
@@ -26,6 +27,7 @@ internal sealed class UnitSystemTests : IDisposable
 {
     private readonly InspectionClient _client = new(new DescriptorMapBuilder()
         .Add<SampleWallType>(static wallType => new SampleWallTypeDescriptor(wallType))
+        .Add<SampleEdge>(static edge => new SampleEdgeDescriptor(edge))
         .Build());
 
     public UnitSystemTests()
@@ -34,6 +36,7 @@ internal sealed class UnitSystemTests : IDisposable
         wall.OrderedParameters.Add(new SampleParameter("Length", static () => new SampleLength(10)));
         _client.Document.Add(new SampleWallType { Id = 7, Layers = { new SampleLayer("Brick", 0.5) } });
         _client.Model.PathStarts["Height"] = new SampleLength(10);
+        _client.Model.PathStarts["Box"] = new SampleBox();
     }
 
     public void Dispose()
@@ -108,6 +111,78 @@ internal sealed class UnitSystemTests : IDisposable
             await Assert.That(structure.Layers[0].WidthMillimeters).IsEqualTo(152.4);
             await Assert.That(structure.Width.Text).IsEqualTo("0.5 ft");
         }
+    }
+
+    [Test]
+    [Arguments(UnitSystem.Project, "SampleEdge, 304.8 mm", new[] { "SampleEdge, 304.8 mm", "SampleEdge, 609.6 mm", "SampleEdge, 3048 mm" })]
+    [Arguments(UnitSystem.Metric, "SampleEdge, 304.8 mm", new[] { "SampleEdge, 304.8 mm", "SampleEdge, 609.6 mm", "SampleEdge, 3048 mm" })]
+    [Arguments(UnitSystem.Imperial, "SampleEdge, 1 ft", new[] { "SampleEdge, 1 ft", "SampleEdge, 2 ft", "SampleEdge, 10 ft" })]
+    public async Task Read_ObjectsWithQuantity_HaveTheUnitsOfTheRequest(UnitSystem units, string expectedText, string[] expectedItems, CancellationToken cancellationToken)
+    {
+        // Arrange
+        var box = await _client.OpenAsync("Box", cancellationToken);
+        var request = InspectionClient.CreateReadRequest([box.ObjectId], [nameof(SampleBox.ShortestEdge), nameof(SampleBox.Edges)]) with { Units = units };
+
+        // Act
+        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+
+        // Assert
+        var edge = (ObjectValue)result.Objects[0].Members[0].Value!;
+        var edges = (CollectionValue)result.Objects[0].Members[1].Value!;
+        using (Assert.Multiple())
+        {
+            await Assert.That(edge.Text).IsEqualTo(expectedText);
+            await Assert.That(edge.Quantity!.InternalValue).IsEqualTo(1);
+            await Assert.That(edges.FirstItems).IsEquivalentTo(expectedItems, CollectionOrdering.Matching);
+            await Assert.That(edges.FirstQuantities!.Select(quantity => quantity!.InternalValue)).IsEquivalentTo([1d, 2d, 10d], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Read_CollectionWithoutQuantities_HasNoList(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var wallType = await _client.OpenAsync("7", cancellationToken);
+        var request = InspectionClient.CreateReadRequest([wallType.ObjectId], [nameof(SampleWallType.Layers)]);
+
+        // Act
+        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+
+        // Assert
+        await Assert.That(((CollectionValue)result.Objects[0].Members[0].Value!).FirstQuantities).IsNull();
+    }
+
+    [Test]
+    [Arguments(UnitSystem.Project, "3048 mm")]
+    [Arguments(UnitSystem.Metric, "3048 mm")]
+    [Arguments(UnitSystem.Imperial, "10 ft")]
+    public async Task Describe_ObjectWithQuantity_HasTheUnitsOfTheRequest(UnitSystem units, string expectedDescription, CancellationToken cancellationToken)
+    {
+        // Act
+        var edge = await _client.SendAsync(inspection => inspection.OpenAsync(new OpenObjectRequest { Path = "Box.Edges[2]", Units = units }, cancellationToken));
+        var description = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [edge.ObjectId], Units = units }, cancellationToken));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(edge.Name).IsEqualTo("SampleEdge");
+            await Assert.That(edge.Description).IsEqualTo(expectedDescription);
+            await Assert.That(edge.Quantity!.InternalValue).IsEqualTo(10);
+            await Assert.That(description.Objects[0].Description).IsEqualTo(expectedDescription);
+        }
+    }
+
+    [Test]
+    public async Task Open_ObjectWithoutDocument_HasItsQuantity(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Model.CloseDocument(_client.Document);
+
+        // Act
+        var edge = await _client.OpenAsync("Box.ShortestEdge", cancellationToken);
+
+        // Assert
+        await Assert.That(edge.Description).IsEqualTo("304.8 mm");
     }
 
     [Test]

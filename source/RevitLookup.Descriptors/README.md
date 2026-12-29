@@ -47,6 +47,23 @@ With `EnableRedirection`, an element replaces its ID in the values.
 > Read the objects of Revit only on the Revit thread, for example in an external command or an external event.
 > `DecomposedMember.Evaluate` also calls the Revit API.
 
+## Show a quantity
+
+The name of a face, an edge, a curve, or a solid is its class.
+Its descriptor implements `IDescriptorMeasurer` and returns the area, the length, or the volume in the internal units of Revit.
+In the following code, `units` is the result of `Document.GetUnits()`, and Revit formats the quantity:
+
+```csharp
+private static string GetText(DecomposedValue value, Units units)
+{
+    return value.Descriptor is IDescriptorMeasurer { Quantity: var (number, specTypeId) }
+        ? $"{value.Name}, {UnitFormatUtils.Format(units, specTypeId, number, forEditing: false)}"
+        : value.Name;
+}
+```
+
+The text of a face is, for example, `PlanarFace, 12.5 m²`.
+
 ## Add a descriptor
 
 A descriptor names an object and configures the members that its type declares.

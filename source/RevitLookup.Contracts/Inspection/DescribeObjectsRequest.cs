@@ -23,4 +23,12 @@ public sealed record DescribeObjectsRequest
     ///     Gets or initializes the identifiers of the objects.
     /// </summary>
     public required IReadOnlyList<string> ObjectIds { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the units of the quantities.
+    /// </summary>
+    /// <value>
+    ///     Defaults to <see cref="UnitSystem.Project" />.
+    /// </value>
+    public UnitSystem Units { get; init; }
 }

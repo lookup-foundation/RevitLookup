@@ -312,6 +312,12 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
+    public QuantityValue? ConvertQuantity(Descriptor? descriptor, Document? document, UnitSystem unitSystem)
+    {
+        return descriptor is IDescriptorMeasurer { Quantity: var (value, specTypeId) } ? units.CreateConverter(unitSystem, document).Convert(value, specTypeId) : null;
+    }
+
+    /// <inheritdoc />
     public ConvertNumberResult ConvertNumber(double value, Document? document, UnitSystem unitSystem)
     {
         var converter = units.CreateConverter(unitSystem, document);

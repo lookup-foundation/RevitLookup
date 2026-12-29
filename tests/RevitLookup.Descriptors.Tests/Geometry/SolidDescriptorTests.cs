@@ -12,14 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
-
 namespace RevitLookup.Descriptors.Tests.Geometry;
 
 internal sealed class SolidDescriptorTests : DocumentTest
 {
     [Test]
-    public async Task Decompose_Solid_HasVolumeInCubicFeetAsName()
+    public async Task Decompose_Solid_HasNameOfClassAndVolume()
     {
         // Arrange
         var profile = CurveLoop.Create(
@@ -36,6 +34,10 @@ internal sealed class SolidDescriptorTests : DocumentTest
         var decomposition = Decompose(solid);
 
         // Assert
-        await Assert.That(decomposition.Name).IsEqualTo($"{solid.Volume.ToString(CultureInfo.InvariantCulture)} ft³");
+        using (Assert.Multiple())
+        {
+            await Assert.That(decomposition.Name).IsEqualTo(nameof(Solid));
+            await Assert.That((decomposition.Descriptor as IDescriptorMeasurer)?.Quantity).IsEqualTo((solid.Volume, SpecTypeId.Volume));
+        }
     }
 }

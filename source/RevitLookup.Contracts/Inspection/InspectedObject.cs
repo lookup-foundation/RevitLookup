@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection.Previews;
+using RevitLookup.Contracts.Inspection.Values;
 
 namespace RevitLookup.Contracts.Inspection;
 
@@ -40,7 +41,13 @@ public sealed record InspectedObject
     /// <summary>
     ///     Gets or initializes the text that distinguishes the object from its neighbors.
     /// </summary>
+    /// <remarks>If the object has a <see cref="Quantity" />, its text is the end of the description.</remarks>
     public string? Description { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the quantity that describes the object, for example the area of a face, or <see langword="null" /> if the object has none.
+    /// </summary>
+    public QuantityValue? Quantity { get; init; }
 
     /// <summary>
     ///     Gets or initializes the explanation of a rule, an updater, a service, or a schema, or <see langword="null" /> if the object has none.

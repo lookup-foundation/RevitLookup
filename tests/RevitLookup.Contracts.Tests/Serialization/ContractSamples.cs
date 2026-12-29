@@ -97,10 +97,10 @@ internal static class ContractSamples
         yield return (new FindRowsRequest { Text = "wall", Skip = 0, Take = 50 }, """{"text":"wall","skip":0,"take":50}""");
         yield return (new TreeRows { Rows = [new TreeRow { RowId = "r:8", Name = "Interior - Partition", Description = "850211", ObjectId = "o:41", ChildCount = 0 }], Skip = 100, TotalCount = 101 }, """{"rows":[{"rowId":"r:8","name":"Interior - Partition","description":"850211","objectId":"o:41","childCount":0}],"skip":100,"totalCount":101}""");
 
-        yield return (new OpenObjectRequest { Path = "850211.WallType", DocumentId = "d:1" }, """{"path":"850211.WallType","documentId":"d:1"}""");
+        yield return (new OpenObjectRequest { Path = "850211.WallType", DocumentId = "d:1", Units = UnitSystem.Metric }, """{"path":"850211.WallType","documentId":"d:1","units":"metric"}""");
         yield return (Wall, WallJson);
         yield return (new InspectedObject { ObjectId = "o:60", Path = "PerformanceAdviser.GetAllRuleIds()", Name = "Rules", Summary = "The rules of the performance adviser.", ItemCount = 16, Type = "System.Collections.Generic.List`1", BaseTypes = [], Actions = [] }, """{"objectId":"o:60","path":"PerformanceAdviser.GetAllRuleIds()","name":"Rules","summary":"The rules of the performance adviser.","type":"System.Collections.Generic.List\u00601","baseTypes":[],"itemCount":16,"actions":[]}""");
-        yield return (new DescribeObjectsRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
+        yield return (new DescribeObjectsRequest { ObjectIds = ["o:41"], Units = UnitSystem.Imperial }, """{"objectIds":["o:41"],"units":"imperial"}""");
         yield return (new DescribeObjectsResult { Objects = [Wall] }, $$"""{"objects":[{{WallJson}}]}""");
         yield return (new GetItemsRequest { ObjectId = "o:50" }, """{"objectId":"o:50"}""");
         yield return (new GetItemsResult { ObjectIds = ["o:51", "o:52"] }, """{"objectIds":["o:51","o:52"]}""");
@@ -222,6 +222,8 @@ internal static class ContractSamples
         yield return (new ImageValue { ObjectId = "o:43", WidthPixels = 32, HeightPixels = 32, Text = "32 × 32 pixels" }, """{"kind":"image","objectId":"o:43","widthPixels":32,"heightPixels":32,"text":"32 \u00D7 32 pixels"}""");
         yield return (new ObjectValue { ObjectId = "o:42", Text = "Interior - Partition, ID6515" }, """{"kind":"object","objectId":"o:42","text":"Interior - Partition, ID6515"}""");
         yield return (new ObjectValue { ObjectId = "o:42", Text = "Interior - Partition, ID6515", Identity = "d:1/6515" }, """{"kind":"object","objectId":"o:42","identity":"d:1/6515","text":"Interior - Partition, ID6515"}""");
+        yield return (new ObjectValue { ObjectId = "o:44", Text = "Line, 3048 mm", Quantity = Quantity }, $$"""{"kind":"object","objectId":"o:44","quantity":{{QuantityJson}},"text":"Line, 3048 mm"}""");
+        yield return (new CollectionValue { ObjectId = "o:45", ItemCount = 5, FirstItems = ["Line, 3048 mm", "850211"], FirstQuantities = [Quantity, null], Text = "5 items" }, $$"""{"kind":"collection","objectId":"o:45","itemCount":5,"firstItems":["Line, 3048 mm","850211"],"firstQuantities":[{{QuantityJson}},null],"text":"5 items"}""");
         yield return (new CollectionValue { ObjectId = "o:43", ItemCount = 35, FirstItems = ["850211", "850212"], Text = "35 items" }, """{"kind":"collection","objectId":"o:43","itemCount":35,"firstItems":["850211","850212"],"text":"35 items"}""");
         yield return (new UnknownValue { Text = "Hologram" }, """{"kind":"unknown","text":"Hologram"}""");
     }

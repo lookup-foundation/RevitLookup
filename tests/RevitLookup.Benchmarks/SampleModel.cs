@@ -208,6 +208,9 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, SampleDocument? document, UnitSystem unitSystem) => null;
 
     /// <inheritdoc />
+    public QuantityValue? ConvertQuantity(Descriptor? descriptor, SampleDocument? document, UnitSystem unitSystem) => null;
+
+    /// <inheritdoc />
     public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem) => throw new NotSupportedException();
 
     /// <inheritdoc />

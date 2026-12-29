@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace RevitLookup.Inspection.Values;
@@ -102,6 +103,18 @@ internal static class ValueText
     public static string FormatQuantity(double number, string symbol)
     {
         return symbol is "°" or "'" or "\"" ? $"{FormatConvertedNumber(number)}{symbol}" : $"{FormatConvertedNumber(number)} {symbol}";
+    }
+
+    /// <summary>
+    ///     Joins the texts of an object.
+    /// </summary>
+    /// <param name="text">The name or the description, or <see langword="null" /> if the object has none.</param>
+    /// <param name="quantityText">The text of the quantity, or <see langword="null" /> if the object has none.</param>
+    /// <returns>Both texts with a comma between them, one of them, or <see langword="null" />.</returns>
+    [return: NotNullIfNotNull(nameof(text))]
+    public static string? Join(string? text, string? quantityText)
+    {
+        return text is null || quantityText is null ? text ?? quantityText : $"{text}, {quantityText}";
     }
 
     /// <summary>

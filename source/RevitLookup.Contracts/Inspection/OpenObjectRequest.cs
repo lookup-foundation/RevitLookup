@@ -29,4 +29,12 @@ public sealed record OpenObjectRequest
     /// </summary>
     /// <remarks>With the identifier of a linked document, the path starts in this document or with the ID of its link.</remarks>
     public string? DocumentId { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the units of the quantities.
+    /// </summary>
+    /// <value>
+    ///     Defaults to <see cref="UnitSystem.Project" />.
+    /// </value>
+    public UnitSystem Units { get; init; }
 }

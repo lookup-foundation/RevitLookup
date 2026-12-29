@@ -21,6 +21,7 @@ using RevitLookup.Inspection.Members;
 using RevitLookup.Inspection.Paths;
 using RevitLookup.Inspection.Values;
 using RevitLookup.Threading;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Inspection.Objects;
 
@@ -185,9 +186,10 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
     /// <param name="source">The object.</param>
+    /// <param name="units">The units of the quantity.</param>
     /// <returns>The description without the commands of the object.</returns>
     /// <remarks>Only the Revit thread calls the method.</remarks>
-    public InspectedObject Describe(string objectId, InspectedSource<TDocument> source)
+    public InspectedObject Describe(string objectId, InspectedSource<TDocument> source, UnitSystem units = UnitSystem.Project)
     {
         var type = ObjectType.FromValue(source.Value);
         var decomposedObject = Composer.ReadObject(source.Value, source.Document);
@@ -197,12 +199,14 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             Catalog.Add(type, Composer.ListMembers(source.Value, source.Document, MemberCatalog.CompleteFilter));
         }
 
+        var quantity = Model.ConvertQuantity(decomposedObject.Descriptor, source.Document, units);
         var description = new InspectedObject
         {
             ObjectId = objectId,
             Path = source.Path,
             Name = source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, int.MaxValue),
-            Description = decomposedObject.Description ?? source.Description,
+            Description = ValueText.Join(decomposedObject.Description ?? source.Description, quantity?.Text),
+            Quantity = quantity,
             Summary = Model.GetSummary(decomposedObject.Descriptor),
             Type = type.Type.ToString(),
             BaseTypes = [..type.GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],

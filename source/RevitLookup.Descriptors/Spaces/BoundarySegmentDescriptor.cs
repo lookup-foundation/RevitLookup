@@ -12,18 +12,18 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
-
 namespace RevitLookup.Descriptors.Spaces;
 
-internal sealed class BoundarySegmentDescriptor : Descriptor, IDescriptorConfigurator
+internal sealed class BoundarySegmentDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorMeasurer
 {
     public BoundarySegmentDescriptor(BoundarySegment boundarySegment)
     {
-        Name = boundarySegment.GetCurve() is { } curve
-            ? $"ID{boundarySegment.ElementId}, {curve.Length.ToString(CultureInfo.InvariantCulture)} ft"
-            : $"ID{boundarySegment.ElementId}";
+        Name = $"ID{boundarySegment.ElementId}";
+        Quantity = boundarySegment.GetCurve() is { } curve ? (curve.Length, SpecTypeId.Length) : null;
     }
+
+    /// <inheritdoc />
+    public (double InternalValue, ForgeTypeId SpecTypeId)? Quantity { get; }
 
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)

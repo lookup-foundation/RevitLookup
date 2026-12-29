@@ -12,20 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using RevitLookup.Descriptors.Previews;
 
 namespace RevitLookup.Descriptors.Geometry.Solids;
 
-internal class FaceDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
+internal class FaceDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorMeasurer, IDescriptorPreviewer
 {
     private readonly Face _face;
 
     public FaceDescriptor(Face face)
     {
         _face = face;
-        Name = $"{face.Area.ToString(CultureInfo.InvariantCulture)} ft²";
+        Quantity = (face.Area, SpecTypeId.Area);
     }
+
+    /// <inheritdoc />
+    public (double InternalValue, ForgeTypeId SpecTypeId)? Quantity { get; }
 
     /// <inheritdoc />
     public PreviewSource? GetPreviewSource()

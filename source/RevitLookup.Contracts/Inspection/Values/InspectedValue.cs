@@ -233,6 +233,12 @@ public sealed record ObjectValue : InspectedValue
     /// </summary>
     /// <remarks>Each value with the same element has a different <see cref="ObjectId" />.</remarks>
     public string? Identity { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the quantity that describes the object, for example the area of a face, or <see langword="null" /> if the object has none.
+    /// </summary>
+    /// <remarks>The text of the quantity is the end of <see cref="InspectedValue.Text" />.</remarks>
+    public QuantityValue? Quantity { get; init; }
 }
 
 /// <summary>
@@ -254,6 +260,12 @@ public sealed record CollectionValue : InspectedValue
     ///     Gets or initializes the texts of the first elements.
     /// </summary>
     public required IReadOnlyList<string> FirstItems { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the quantities at the ends of <see cref="FirstItems" />, or <see langword="null" /> if no quantity describes the first elements.
+    /// </summary>
+    /// <remarks>The list has the length of <see cref="FirstItems" />. An element without a quantity has the value <see langword="null" />.</remarks>
+    public IReadOnlyList<QuantityValue?>? FirstQuantities { get; init; }
 }
 
 /// <summary>

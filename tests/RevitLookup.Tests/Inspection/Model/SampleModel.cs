@@ -361,6 +361,34 @@ internal sealed class SampleLength(double feet)
 }
 
 /// <summary>
+///     Represents a box, whose edges have different lengths.
+/// </summary>
+internal sealed class SampleBox
+{
+    /// <summary>
+    ///     Gets the shortest edge.
+    /// </summary>
+    public SampleEdge ShortestEdge => Edges[0];
+
+    /// <summary>
+    ///     Gets the edges from the shortest to the longest one.
+    /// </summary>
+    public IReadOnlyList<SampleEdge> Edges { get; } = [new(1), new(2), new(10)];
+}
+
+/// <summary>
+///     Represents an edge, which its length describes.
+/// </summary>
+/// <param name="feet">The length in the internal unit.</param>
+internal sealed class SampleEdge(double feet)
+{
+    /// <summary>
+    ///     Gets the length in the internal unit.
+    /// </summary>
+    internal double Feet { get; } = feet;
+}
+
+/// <summary>
 ///     Represents a color.
 /// </summary>
 internal sealed class SampleColor;

@@ -350,6 +350,12 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
+    public QuantityValue? ConvertQuantity(Descriptor? descriptor, SampleDocument? document, UnitSystem unitSystem)
+    {
+        return descriptor is SampleEdgeDescriptor edge ? ConvertLength(edge.Feet, unitSystem) : null;
+    }
+
+    /// <inheritdoc />
     /// <remarks>Each quantity is a length. The text of the angle is the name of the document.</remarks>
     public ConvertNumberResult ConvertNumber(double value, SampleDocument? document, UnitSystem unitSystem)
     {
@@ -505,6 +511,18 @@ internal sealed class SampleWallTypeDescriptor(SampleWallType wallType) : Descri
     ///     Gets the type of walls.
     /// </summary>
     public SampleWallType WallType { get; } = wallType;
+}
+
+/// <summary>
+///     Describes an edge by its length.
+/// </summary>
+/// <param name="edge">The edge.</param>
+internal sealed class SampleEdgeDescriptor(SampleEdge edge) : Descriptor
+{
+    /// <summary>
+    ///     Gets the length in the internal unit.
+    /// </summary>
+    public double Feet => edge.Feet;
 }
 
 /// <summary>

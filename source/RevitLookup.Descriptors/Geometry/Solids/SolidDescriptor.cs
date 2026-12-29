@@ -12,20 +12,22 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using RevitLookup.Descriptors.Previews;
 
 namespace RevitLookup.Descriptors.Geometry.Solids;
 
-internal sealed class SolidDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
+internal sealed class SolidDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorMeasurer, IDescriptorPreviewer
 {
     private readonly Solid _solid;
 
     public SolidDescriptor(Solid solid)
     {
         _solid = solid;
-        Name = $"{solid.Volume.ToString(CultureInfo.InvariantCulture)} ft³";
+        Quantity = (solid.Volume, SpecTypeId.Volume);
     }
+
+    /// <inheritdoc />
+    public (double InternalValue, ForgeTypeId SpecTypeId)? Quantity { get; }
 
     /// <inheritdoc />
     public PreviewSource? GetPreviewSource()

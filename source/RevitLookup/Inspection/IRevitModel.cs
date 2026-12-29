@@ -254,6 +254,15 @@ internal interface IRevitModel<TDocument> where TDocument : class
     QuantityValue? ConvertQuantity(double value, object owner, MemberInfo? member, TDocument? document, UnitSystem unitSystem);
 
     /// <summary>
+    ///     Converts the quantity that describes an object to a unit.
+    /// </summary>
+    /// <param name="descriptor">The descriptor of the object, or <see langword="null" /> if it has none.</param>
+    /// <param name="document">The document of the object, or <see langword="null" /> if the object has none.</param>
+    /// <param name="unitSystem">The units of the quantity.</param>
+    /// <returns>The converted quantity, or <see langword="null" /> if the descriptor defines none.</returns>
+    QuantityValue? ConvertQuantity(Descriptor? descriptor, TDocument? document, UnitSystem unitSystem);
+
+    /// <summary>
     ///     Converts a number without a specification to the quantities that it can mean.
     /// </summary>
     /// <param name="value">The finite number in an internal unit.</param>
