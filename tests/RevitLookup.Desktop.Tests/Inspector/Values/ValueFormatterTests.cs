@@ -44,17 +44,15 @@ internal sealed class ValueFormatterTests
     }
 
     [Test]
-    [Arguments(MemberState.Deferred, "Not evaluated")]
-    [Arguments(MemberState.ArgumentsRequired, "Not evaluated")]
-    [Arguments(MemberState.Disabled, "Disabled")]
-    public async Task Format_MemberWithoutValue_ReturnsStateWithReason(MemberState state, string expectedText)
+    [MethodDataSource(nameof(GetMembersWithoutValue))]
+    public async Task Format_MemberWithoutValue_ReturnsStateWithReason(InspectedMember member, FormattedValue expectedValue)
     {
         // Act
-        var formattedValue = (StateValue)ValueFormatter.Format(new MemberContent(CreateMember(state), OpenCommand, DecimalDigitCount: null));
+        var formattedValue = ValueFormatter.Format(new MemberContent(member, OpenCommand, DecimalDigitCount: null));
 
         // Assert
-        await Assert.That(formattedValue.State).IsEqualTo(expectedText);
-        await Assert.That(formattedValue.Reason).IsNotNull();
+        await Assert.That(formattedValue).IsEqualTo(expectedValue);
+        await Assert.That(ValueFormatter.Explain(member, isTransactionRequired: false)).IsEqualTo((formattedValue as StateValue)?.Reason ?? ((AbsentValue)formattedValue).Detail);
     }
 
     [Test]
@@ -92,6 +90,19 @@ internal sealed class ValueFormatterTests
         yield return () => (new CollectionValue { ObjectId = "o:2", ItemCount = 0, FirstItems = [], Text = "0 items" }, new AbsentValue { Name = "0 items" });
         yield return () => (new CollectionValue { ObjectId = "o:2", ItemCount = 2, FirstItems = ["Comments", "Mark"], Text = "2 items" }, new LinkValue("2 items", "Comments, Mark", OpenCommand));
         yield return () => (new UnknownValue { Text = "Snow" }, new TextValue("Snow"));
+    }
+
+    public static IEnumerable<Func<(InspectedMember Member, FormattedValue ExpectedValue)>> GetMembersWithoutValue()
+    {
+        var argumentsRequired = CreateMember(MemberState.ArgumentsRequired);
+
+        yield return () => (CreateMember(MemberState.Deferred), new StateValue("Not evaluated", "The call can change the model or take a long time. Revit rejects a change outside a transaction."));
+        yield return () => (CreateMember(MemberState.Disabled), new AbsentValue { Name = "disabled", Detail = "The call breaks the object or Revit." });
+        yield return () => (argumentsRequired, new AbsentValue { Name = "write-only", Detail = "The property has only a setter." });
+        yield return () => (argumentsRequired with { Kind = MemberKind.Extension }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can call an extension with parameters." });
+        yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Name = "index", Type = "System.Int32" }] }, new StateValue("Not evaluated", "The method requires the values of its parameters."));
+        yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Name = "curves", Type = "System.Collections.Generic.IList`1[Autodesk.Revit.DB.Curve]", Options = [] }] }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can pass an argument of the type IList<Curve>." });
+        yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Name = "size", Type = "System.Double&", Options = [] }] }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can pass an argument by reference." });
     }
 
     private static InspectedMember CreateMember(MemberState state)

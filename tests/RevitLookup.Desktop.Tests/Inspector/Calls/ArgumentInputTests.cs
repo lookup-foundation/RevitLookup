@@ -38,6 +38,10 @@ internal sealed class ArgumentInputTests
     [Arguments("Autodesk.Revit.DB.UV", "0, 1", true)]
     [Arguments("Autodesk.Revit.DB.View", "311", true)]
     [Arguments("Autodesk.Revit.DB.View", "", false)]
+    [Arguments("Autodesk.Revit.DB.Category", "-2000011", true)]
+    [Arguments("Autodesk.Revit.DB.Category", "Walls", false)]
+    [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "1001, 1002", true)]
+    [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "", true)]
     public async Task Validate_Text_RequiresNotationOfType(string type, string? text, bool expectedResult)
     {
         // Arrange
@@ -50,6 +54,41 @@ internal sealed class ArgumentInputTests
         // Assert
         await Assert.That(isValid).IsEqualTo(expectedResult);
         await Assert.That(input.HasErrors).IsEqualTo(!expectedResult);
+    }
+
+    [Test]
+    [Arguments("Autodesk.Revit.DB.ElementId", "Element ID")]
+    [Arguments("Autodesk.Revit.DB.Category", "Category ID")]
+    [Arguments("Autodesk.Revit.DB.XYZ", "0, 0, 1")]
+    [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "1001, 1002")]
+    [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.XYZ]", "(0, 0, 1), (1, 0, 0)")]
+    [Arguments("System.Collections.Generic.IList`1[System.Double]", "double, double")]
+    public async Task Create_Type_ShowsNotation(string type, string expectedPlaceholder)
+    {
+        // Act
+        var input = ArgumentInput.Create(new MemberParameter { Name = "value", Type = type });
+
+        // Assert
+        await Assert.That(input.Placeholder).IsEqualTo(expectedPlaceholder);
+        await Assert.That(input.IsSupported).IsTrue();
+    }
+
+    [Test]
+    [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.Curve]", "Only a C# script can pass an argument of the type IList<Curve>.")]
+    [Arguments("Autodesk.Revit.DB.XYZ&", "Only a C# script can pass an argument by reference.")]
+    public async Task Create_TypeWithoutNotation_StatesReason(string type, string expectedLimitation)
+    {
+        // Act
+        var input = ArgumentInput.Create(new MemberParameter { Name = "value", Type = type, Options = [] });
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(input.IsSupported).IsFalse();
+            await Assert.That(input.Limitation).IsEqualTo(expectedLimitation);
+            await Assert.That(input.Placeholder).IsEqualTo("Not supported");
+            await Assert.That(input.Options).IsNull();
+        }
     }
 
     [Test]

@@ -63,7 +63,11 @@ internal sealed partial class MemberCallView : UserControl
         switch (eventArgs.Key)
         {
             case Key.Enter:
-                _call.EvaluateCommand.Execute(null);
+                if (_call.IsSupported)
+                {
+                    _call.EvaluateCommand.Execute(null);
+                }
+
                 break;
             case Key.Escape:
                 _call.ReturnToRow();

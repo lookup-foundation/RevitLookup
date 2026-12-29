@@ -712,7 +712,7 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(stateBefore).IsEqualTo(MemberState.Deferred);
-            await Assert.That(window.FindListRow("Flip()").FindVisible<TextBlock>().Select(text => text.Text)).Contains("No return value");
+            await Assert.That(window.FindListRow("Flip()").FindVisible<TextBlock>().Select(text => text.Text)).Contains("no return value");
         }
     }
 

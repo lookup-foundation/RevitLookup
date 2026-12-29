@@ -37,9 +37,9 @@ internal static class ValueFormatter
     private static readonly StateValue Deferred = new("Not evaluated", "The call can change the model or take a long time. Revit rejects a change outside a transaction.");
     private static readonly StateValue TransactionRequired = new("Transaction required", "The call changes the model. Evaluate it in a transaction.");
     private static readonly StateValue ArgumentsRequired = new("Not evaluated", "The method requires the values of its parameters.");
-    private static readonly StateValue Disabled = new("Disabled", "The call breaks the object or Revit.");
-    private static readonly StateValue Void = new("No return value", "The method returned nothing.");
-    private static readonly StateValue Unknown = new("Unknown", "Update RevitLookup to see this value.");
+    private static readonly AbsentValue Disabled = new() { Name = "disabled", Detail = "The call breaks the object or Revit." };
+    private static readonly AbsentValue Void = new() { Name = "no return value", Detail = "The method returned nothing." };
+    private static readonly AbsentValue Unknown = new() { Name = "unknown", Detail = "Update RevitLookup to see this value." };
 
     /// <summary>
     ///     Converts a member to the value that its row shows.
@@ -55,7 +55,7 @@ internal static class ValueFormatter
             MemberState.Pending => Pending,
             MemberState.Evaluated when member.Value is not null => Format(member.Value, content),
             MemberState.Deferred => content.IsTransactionRequired ? TransactionRequired : Deferred,
-            MemberState.ArgumentsRequired => ArgumentsRequired,
+            MemberState.ArgumentsRequired => FormatRequirement(member),
             MemberState.Disabled => Disabled,
             MemberState.Failed when member.Exception is not null => new ErrorValue(TypeName.Shorten(member.Exception.Type), member.Exception.Message),
             _ => Unknown
@@ -85,18 +85,28 @@ internal static class ValueFormatter
     /// <returns>The explanation, or <see langword="null" /> if the member has a value or an exception.</returns>
     public static string? Explain(InspectedMember member, bool isTransactionRequired)
     {
-        var state = member.State switch
+        FormattedValue? state = member.State switch
         {
             MemberState.Pending or MemberState.Failed => null,
             MemberState.Evaluated when member.Value is VoidValue => Void,
             MemberState.Evaluated when member.Value is not (null or UnknownValue) => null,
             MemberState.Deferred => isTransactionRequired ? TransactionRequired : Deferred,
-            MemberState.ArgumentsRequired => ArgumentsRequired,
+            MemberState.ArgumentsRequired => FormatRequirement(member),
             MemberState.Disabled => Disabled,
             _ => Unknown
         };
 
-        return state?.Reason;
+        return state switch
+        {
+            StateValue stateValue => stateValue.Reason,
+            AbsentValue absentValue => absentValue.Detail,
+            _ => null
+        };
+    }
+
+    private static FormattedValue FormatRequirement(InspectedMember member)
+    {
+        return member.Limitation is { } limitation ? new AbsentValue { Name = member is { Kind: MemberKind.Property, HasParameters: false } ? "write-only" : "not supported", Detail = limitation } : ArgumentsRequired;
     }
 
     private static FormattedValue Format(InspectedValue value, MemberContent content)

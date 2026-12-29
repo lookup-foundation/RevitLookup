@@ -70,6 +70,21 @@ internal static class TypeName
         return hasTypeParameter;
     }
 
+    /// <summary>
+    ///     Finds the type of the items of an array or of a generic collection.
+    /// </summary>
+    /// <param name="fullName">The name in the format of <see cref="Type.ToString" />.</param>
+    /// <returns>The name of the type with its namespace, or <see langword="null" /> if the type has no single type of the items.</returns>
+    public static string? FindItemType(string fullName)
+    {
+        if (fullName.EndsWith("[]", StringComparison.Ordinal))
+        {
+            return fullName[..^2];
+        }
+
+        return fullName.StartsWith("System.Collections.Generic.", StringComparison.Ordinal) && fullName.IndexOf("`1[", StringComparison.Ordinal) is var arity and > 0 ? fullName[(arity + 3)..^1] : null;
+    }
+
     private static string Convert(string fullName, Func<ReadOnlySpan<char>, string> convertIdentifier)
     {
         var name = new StringBuilder();
