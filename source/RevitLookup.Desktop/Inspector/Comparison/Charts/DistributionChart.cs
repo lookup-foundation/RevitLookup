@@ -31,7 +31,7 @@ internal sealed partial class DistributionChart : Decorator
     /// </summary>
     private const int MinCapacity = 2;
 
-    private readonly ProChartView _chart = new() { IsItemClickEnabled = true };
+    private readonly ProChartView _chart = new();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="DistributionChart" /> class.
@@ -71,6 +71,7 @@ internal sealed partial class DistributionChart : Decorator
         _chart.Height = Content is { HasColumns: true } ? ColumnHeight : double.NaN;
         _chart.StartText = Content?.StartText;
         _chart.EndText = Content?.EndText;
+        _chart.IsItemClickEnabled = Content?.Bars.Any(static bar => bar.Open is not null) is true;
         _chart.ChartModel = Content is null ? null : CreateModel(Content);
         previousModel?.Dispose();
     }
@@ -94,7 +95,7 @@ internal sealed partial class DistributionChart : Decorator
     {
         if (Content is { } content && eventArgs.Hit.PointIndex < content.Bars.Count && content.Bars[eventArgs.Hit.PointIndex].Value > 0)
         {
-            content.Bars[eventArgs.Hit.PointIndex].Open(eventArgs.KeyModifiers is KeyModifiers.Control);
+            content.Bars[eventArgs.Hit.PointIndex].Open?.Invoke(eventArgs.KeyModifiers is KeyModifiers.Control);
         }
     }
 }

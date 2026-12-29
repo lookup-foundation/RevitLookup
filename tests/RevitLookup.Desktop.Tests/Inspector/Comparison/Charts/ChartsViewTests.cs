@@ -59,6 +59,36 @@ internal sealed class ChartsViewTests
     }
 
     [Test]
+    public async Task Click_BarWithCompleteSet_PreservesPath(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenChartsAsync(desktop, cancellationToken);
+        var bar = ClickFirstEmptyParameter();
+        await window.WaitForSetAsync((int)bar.Value, cancellationToken);
+        var path = window.Inspector.Path;
+
+        // Act
+        var nextBar = ClickFirstEmptyParameter();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(bar.Value).IsLessThan(desktop.Walls.Count);
+            await Assert.That(nextBar.Value).IsEqualTo(bar.Value);
+            await Assert.That(window.Inspector.RequestedPath).IsEquivalentTo(path, CollectionOrdering.Matching);
+        }
+
+        ChartBar ClickFirstEmptyParameter()
+        {
+            var card = window.FindCard("Empty parameters");
+            window.Click(card.FindVisible<DistributionChart>().Single(), horizontalPart: 0.05, verticalPart: 0.05);
+
+            return ((ChartCard)card.DataContext!).Summary.Content.Bars[0];
+        }
+    }
+
+    [Test]
     public async Task Click_BranchInContents_SelectsBranchOfTree(CancellationToken cancellationToken)
     {
         // Arrange

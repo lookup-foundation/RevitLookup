@@ -507,7 +507,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
                 FollowRow();
                 Update();
                 break;
-            case nameof(InspectorStep.Failure) or nameof(InspectorStep.Target) or nameof(MembersStep.InspectedObject) or nameof(MembersStep.Failures) or nameof(ComparisonStep.Comparison):
+            case nameof(InspectorStep.Failure) or nameof(InspectorStep.Target) or nameof(MembersStep.InspectedObject) or nameof(MembersStep.Failures) or nameof(ComparisonStep.Comparison) or nameof(ComparisonStep.Layout):
                 Update();
                 break;
         }

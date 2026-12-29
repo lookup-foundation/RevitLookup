@@ -538,6 +538,17 @@ internal sealed partial class ComparisonStep : InspectorStep
     }
 
     /// <summary>
+    ///     Creates the function that opens the objects with one of several values.
+    /// </summary>
+    /// <param name="member">The member with the values.</param>
+    /// <param name="values">The values.</param>
+    /// <returns>The function, or <see langword="null" /> if every object of the set has one of the values. The argument is <see langword="true" /> for a new window.</returns>
+    public Action<bool>? CreateFilter(ComparedRow member, ValueGroup values)
+    {
+        return values.ObjectCount < Comparison.ObjectCount ? isNewWindow => Filter(member, values, isNewWindow) : null;
+    }
+
+    /// <summary>
     ///     Opens the objects that have the same value as an object.
     /// </summary>
     /// <param name="member">The member with the value.</param>
