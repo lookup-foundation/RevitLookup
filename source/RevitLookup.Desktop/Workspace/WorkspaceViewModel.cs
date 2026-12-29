@@ -30,6 +30,7 @@ namespace RevitLookup.Desktop.Workspace;
 internal abstract partial class WorkspaceViewModel : SectionViewModel
 {
     private readonly IWindowService _windowService;
+    private bool _isRefreshingList;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="WorkspaceViewModel" /> class.
@@ -52,6 +53,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         explorer.PathOpened += OnExplorerPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
+        inspector.Refreshed += OnInspectorRefreshed;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
         bottomPanel.PropertyChanged += OnBottomPanelPropertyChanged;
     }
@@ -82,6 +84,10 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     /// </summary>
     /// <remarks>During a pick, the requests of the list wait for the person, and the tree shows the pick.</remarks>
     public bool IsWaiting => Explorer.IsWaiting || (Inspector.IsWaiting && Explorer.ActivePick is null);
+
+    private bool HasMissingObjects => Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count;
+
+    private bool HasFailedReading => Inspector.CurrentStep is { IsLoading: false, Failure: { } failure } && failure != InspectorFailure.Canceled;
 
     /// <inheritdoc />
     public override void CopyFrom(SectionViewModel source)
@@ -179,9 +185,11 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
             case nameof(ExplorerViewModel.ObjectIds):
                 OpenSelectedObjects();
                 break;
-            case nameof(ExplorerViewModel.SelectedObjects) when Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count:
-                // The list shows why Revit didn't return an object
+            case nameof(ExplorerViewModel.SelectedObjects) when HasMissingObjects || HasFailedReading:
+                // The list shows why Revit didn't return an object, or its members after the undo of a deletion
+                _isRefreshingList = true;
                 Inspector.Refresh();
+                _isRefreshingList = false;
                 break;
             case nameof(ExplorerViewModel.IsFindingObjects) when Explorer.IsFindingObjects:
                 Inspector.Pause();
@@ -237,6 +245,15 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         {
             (BottomContent as ProfilerViewModel)?.Dispose();
             BottomContent = CreateBottomContent();
+        }
+    }
+
+    // After a successful reading, the commands of the tree require the objects that Revit didn't return before
+    private void OnInspectorRefreshed(object? sender, EventArgs eventArgs)
+    {
+        if (HasMissingObjects && !_isRefreshingList)
+        {
+            Explorer.ReloadObjects();
         }
     }
 

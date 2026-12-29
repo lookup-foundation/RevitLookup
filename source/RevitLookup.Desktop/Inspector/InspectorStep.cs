@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Sessions;
+using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -34,7 +35,9 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
 
     private readonly OpenObjects _openObjects;
     private readonly IReadOnlyList<string> _retainedIds;
+    private readonly TimeProvider _timeProvider;
     private bool _isComplete;
+    private bool _isFailureOutdated;
     private CancellationTokenSource? _loading;
     private TaskCompletionSource? _preparation;
     private Range _visibleRange;
@@ -44,9 +47,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// </summary>
     /// <param name="target">The content of the step.</param>
     /// <param name="openObjects">The objects that the windows opened.</param>
-    protected InspectorStep(InspectorTarget target, OpenObjects openObjects)
+    /// <param name="timeProvider">The clock that measures the delays.</param>
+    protected InspectorStep(InspectorTarget target, OpenObjects openObjects, TimeProvider timeProvider)
     {
         _openObjects = openObjects;
+        _timeProvider = timeProvider;
         _retainedIds = openObjects.Retain(target.ObjectIds);
         Target = target;
     }
@@ -83,7 +88,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Gets or sets the text that filters the rows by their names and values.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    [NotifyPropertyChangedFor(nameof(IsEmpty), nameof(CanShowAll))]
     public partial string SearchText { get; set; } = string.Empty;
 
     /// <summary>
@@ -122,6 +127,11 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Gets a value indicating whether the content is known and no row corresponds to the filter.
     /// </summary>
     public bool IsEmpty => IsLoaded && Failure is null && Rows.Count == 0;
+
+    /// <summary>
+    ///     Gets a value indicating whether <see cref="ShowAll" /> can add rows to an empty list.
+    /// </summary>
+    public virtual bool CanShowAll => SearchText.Length > 0;
 
     /// <summary>
     ///     Gets a value indicating whether the list waits for its first rows.
@@ -272,12 +282,15 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     Reads the content again.
     /// </summary>
-    /// <remarks>The rows show their previous values until Revit returns the current ones.</remarks>
+    /// <remarks>
+    ///     The rows show their previous values until Revit returns the current ones.
+    ///     The previous <see cref="Failure" /> remains until the response, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.
+    /// </remarks>
     public void Refresh()
     {
         Stop();
         _isComplete = false;
-        Failure = null;
+        _isFailureOutdated = Failure is not null;
         IsOutdated = false;
         MarkUnread();
         _ = LoadAsync();
@@ -450,6 +463,21 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     }
 
     /// <summary>
+    ///     Cancels the requests by the decision of a person.
+    /// </summary>
+    /// <remarks>If the content is unknown, <see cref="Failure" /> replaces the list.</remarks>
+    protected void CancelReading()
+    {
+        Stop();
+
+        if (!IsLoaded)
+        {
+            Failure ??= InspectorFailure.Canceled;
+            CompletePreparation();
+        }
+    }
+
+    /// <summary>
     ///     Marks the content as known.
     /// </summary>
     protected void CompleteLoading()
@@ -495,10 +523,18 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     ///     Shows an error in place of the list.
     /// </summary>
     /// <param name="exception">The error of the request.</param>
+    /// <remarks>The method ignores the end of the connection, because the window closes together with it.</remarks>
     protected void Fail(Exception exception)
     {
         Stop();
+
+        if (exception is ConnectionLostException or ObjectDisposedException)
+        {
+            return;
+        }
+
         Status = string.Empty;
+        _isFailureOutdated = false;
         Failure = InspectorFailure.Create(exception);
         CompletePreparation();
     }
@@ -515,6 +551,8 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         }
 
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(CanShowAll));
+        OnPropertyChanged(nameof(EmptyText));
     }
 
     /// <summary>
@@ -588,7 +626,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     {
         Arrange();
 
-        if (!_isComplete && Failure is null && !IsLoading)
+        if (!_isComplete && (Failure is null || _isFailureOutdated) && !IsLoading)
         {
             _ = LoadAsync();
         }
@@ -604,10 +642,20 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         using var loading = new CancellationTokenSource();
         SetLoading(loading);
 
+        if (_isFailureOutdated)
+        {
+            _ = RemoveOutdatedFailureAsync(loading.Token);
+        }
+
         try
         {
             await LoadAsync(loading.Token);
             _isComplete = !loading.IsCancellationRequested;
+
+            if (_isComplete)
+            {
+                RemoveOutdatedFailure();
+            }
         }
         catch (OperationCanceledException) when (loading.IsCancellationRequested)
         {
@@ -625,6 +673,25 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
         {
             SetLoading(null);
             CompletePreparation();
+        }
+    }
+
+    private async Task RemoveOutdatedFailureAsync(CancellationToken cancellationToken)
+    {
+        await Task.Delay(InspectorViewModel.ReplacementDelay, _timeProvider, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            RemoveOutdatedFailure();
+        }
+    }
+
+    private void RemoveOutdatedFailure()
+    {
+        if (_isFailureOutdated)
+        {
+            _isFailureOutdated = false;
+            Failure = null;
         }
     }
 

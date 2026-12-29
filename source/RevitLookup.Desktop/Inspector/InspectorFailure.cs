@@ -13,7 +13,9 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Errors;
+using RevitLookup.Desktop.Inspector.Members;
 using StreamJsonRpc;
+using StreamJsonRpc.Protocol;
 
 namespace RevitLookup.Desktop.Inspector;
 
@@ -27,14 +29,19 @@ internal sealed record InspectorFailure
     }
 
     /// <summary>
+    ///     Gets the <see cref="InspectorFailure" /> of a reading that a person canceled before the first response.
+    /// </summary>
+    public static InspectorFailure Canceled { get; } = new() { Title = "The reading was canceled" };
+
+    /// <summary>
     ///     Gets the statement of the problem.
     /// </summary>
     public required string Title { get; init; }
 
     /// <summary>
-    ///     Gets the text that explains the problem.
+    ///     Gets the text that explains the problem, or an empty text if <see cref="Title" /> is sufficient.
     /// </summary>
-    public required string Reason { get; init; }
+    public string Reason { get; private init; } = string.Empty;
 
     /// <summary>
     ///     Creates an <see cref="InspectorFailure" /> from the error of a request.
@@ -47,6 +54,7 @@ internal sealed record InspectorFailure
         {
             ObjectDeletedError => new InspectorFailure { Title = "The object is deleted", Reason = "Undo the deletion in Revit or select another object." },
             DocumentClosedError => new InspectorFailure { Title = "The document is closed", Reason = "Open the document in Revit and select the object again." },
+            CommonErrorData { TypeName: { } typeName } error => new InspectorFailure { Title = "The reading of the object failed", Reason = $"{TypeName.Shorten(typeName)}: {error.Message}" },
             _ => new InspectorFailure { Title = "The reading of the object failed", Reason = exception.Message }
         };
     }

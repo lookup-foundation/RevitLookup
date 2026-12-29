@@ -131,6 +131,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public event EventHandler? Navigated;
 
     /// <summary>
+    ///     An event that is raised when the open object is read again.
+    /// </summary>
+    public event EventHandler? Refreshed;
+
+    /// <summary>
     ///     Gets the filter and the order of the members.
     /// </summary>
     public MemberListOptions Options { get; } = new();
@@ -406,6 +411,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (!IsReplacing)
         {
             CurrentStep?.Refresh();
+            Refreshed?.Invoke(this, EventArgs.Empty);
         }
     }
 

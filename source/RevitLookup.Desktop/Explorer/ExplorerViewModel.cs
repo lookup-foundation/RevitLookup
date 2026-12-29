@@ -575,7 +575,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         else
         {
             _rowFinder.Forget();
-            _hasMissingRows |= isReplaced || hasOtherDocuments;
+            // After the undo of a deletion, the tree contains the row of the open element again
+            _hasMissingRows |= isReplaced || hasOtherDocuments || _markedRowCount == 0;
         }
 
         return isReplaced && !isSearch;
@@ -818,7 +819,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
         ReloadObjects();
     }
 
-    private void ReloadObjects()
+    /// <summary>
+    ///     Reads the open objects again without the rows of the tree.
+    /// </summary>
+    /// <remarks>The method does nothing while the tree opens other objects.</remarks>
+    public void ReloadObjects()
     {
         // The objects of a running command replace the selected ones
         if (IsWindowVisible && ObjectIds.Count > 0 && !OpenCommand.IsRunning && !ShowCommand.IsRunning)

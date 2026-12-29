@@ -65,7 +65,10 @@
             <ui:EmptyState.Icon>
                 <ui:SymbolIcon Symbol="Search" />
             </ui:EmptyState.Icon>
-            <Button Command="{Binding ShowAllCommand}" Content="Show All" />
+            <Button
+                Command="{Binding ShowAllCommand}"
+                Content="Show All"
+                IsVisible="{Binding CurrentStep.CanShowAll, FallbackValue=False}" />
         </ui:EmptyState>
         <ui:EmptyState
             Grid.Row="2"
