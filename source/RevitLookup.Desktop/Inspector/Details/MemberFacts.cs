@@ -240,7 +240,7 @@ internal static class MemberFacts
     private static IEnumerable<Fact> CreateDeclaration(InspectedMember member)
     {
         return member.Kind is MemberKind.Parameter
-            ? [.. CreateText("Group", member.Group), .. CreateText("Access", member.CanWrite ? "Can be changed" : "Read-only")]
+            ? [.. CreateText("Group", member.Group), .. CreateText("Access", member.CanWrite ? "Writable" : "Read-only")]
             : CreateText("Declared in", TypeName.Format(member.DeclaringType));
     }
 

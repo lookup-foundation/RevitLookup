@@ -60,9 +60,9 @@
                 </Button>
                 <Button
                     Classes="subtle icon"
-                    AutomationProperties.Name="Pin"
+                    AutomationProperties.Name="{Binding PinCommandName}"
                     Command="{Binding TogglePinCommand}"
-                    ToolTip.Tip="Pin or unpin for each object">
+                    ToolTip.Tip="{Binding PinCommandName}">
                     <Panel>
                         <ui:SymbolIcon IsVisible="{Binding !IsPinned}" Symbol="Pin" />
                         <ui:SymbolIcon IsVisible="{Binding IsPinned}" Symbol="PinOff" />

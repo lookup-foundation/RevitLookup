@@ -551,10 +551,15 @@ internal sealed class InspectorViewTests
 
         // Act
         window.Select("Flipped");
-        window.Click(window.FindListRow("Flipped").FindVisible<Button>().Single());
+        var pin = window.FindListRow("Flipped").FindVisible<Button>().Single();
+        var tip = ToolTip.GetTip(pin);
+        window.Click(pin);
+        window.Select("Flipped");
 
         // Assert
         await Assert.That(buttonsBefore).IsEqualTo(0);
+        await Assert.That(tip).IsEqualTo("Pin to Top");
+        await Assert.That(ToolTip.GetTip(window.FindListRow("Flipped").FindVisible<Button>().Single())).IsEqualTo("Unpin");
         await Assert.That(window.Inspector.CurrentStep!.Rows.Take(2).Select(row => row.Name)).IsEquivalentTo(["Pinned", "Flipped"], CollectionOrdering.Matching);
     }
 

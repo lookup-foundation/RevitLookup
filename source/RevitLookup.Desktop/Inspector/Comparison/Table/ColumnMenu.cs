@@ -31,7 +31,7 @@ internal static class ColumnMenu
     /// <returns>The commands, which a line separates between the groups.</returns>
     public static IEnumerable<IReadOnlyList<Control>> CreateGroups(ComparedRow member, ComparisonOptions options)
     {
-        yield return [CommandMenu.CreateItem(member.IsPinned ? "Unpin" : "Pin", gesture: null, () => member.TogglePinCommand.Execute(null), member.IsPinned ? Symbol.PinOff : Symbol.Pin)];
+        yield return [CommandMenu.CreateItem(member.PinCommandName, gesture: null, () => member.TogglePinCommand.Execute(null), member.IsPinned ? Symbol.PinOff : Symbol.Pin)];
 
         yield return
         [
