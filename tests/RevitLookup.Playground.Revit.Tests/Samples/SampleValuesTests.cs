@@ -73,7 +73,7 @@ internal sealed class SampleValuesTests
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        string[] members = [nameof(NumberSample.Length), nameof(ObjectSample.Image)];
+        string[] members = [nameof(NumberSample.Line), nameof(ObjectSample.Image)];
 
         // Act
         var kinds = new List<PreviewKind>();

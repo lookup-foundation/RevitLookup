@@ -28,7 +28,7 @@ public class NumberSample : TextSample
         Integer = faker.Random.Int(1, 10_000);
         Fraction = faker.Random.Double() * 100;
         NegativeNumber = -faker.Random.Decimal(1, 1_000);
-        Length = Curve.Create(SpaceCurve.CreateLine(new SpacePoint(0, 0, 0), new SpacePoint(length, 0, 0), length), element: null);
+        Line = Curve.Create(SpaceCurve.CreateLine(new SpacePoint(0, 0, 0), new SpacePoint(length, 0, 0), length), element: null);
     }
 
     public int Integer { get; }
@@ -41,5 +41,5 @@ public class NumberSample : TextSample
     public int? MissingNumber => null;
     public bool TrueValue => true;
     public bool FalseValue => false;
-    public Curve Length { get; }
+    public Curve Line { get; }
 }
