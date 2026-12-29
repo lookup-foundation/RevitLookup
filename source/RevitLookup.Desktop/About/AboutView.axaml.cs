@@ -14,6 +14,8 @@
 
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.About.Software;
 using RevitLookup.Desktop.Menus;
@@ -43,10 +45,32 @@ internal sealed partial class AboutView : UserControl
     /// <param name="dialogService">The dialogs of the window.</param>
     public AboutView(AboutViewModel viewModel, IContentDialogService dialogService) : this()
     {
-        // The window creates the view when a person opens the section
-        viewModel.ExpandLatestRelease();
         DataContext = viewModel;
         _dialogService = dialogService;
+    }
+
+    private bool CanShowNextRelease()
+    {
+        return DataContext is AboutViewModel { HasNextRelease: true };
+    }
+
+    // The text of a release can take longer than a frame, therefore the input of the person and the visible text precede it
+    [RelayCommand(CanExecute = nameof(CanShowNextRelease))]
+    private async Task ShowNextReleaseAsync()
+    {
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        ((AboutViewModel)DataContext!).ShowNextRelease();
+    }
+
+    // A new release above the viewport doesn't move the text that the person reads
+    private void OnReleasePrepared(object? sender, ContainerPreparedEventArgs eventArgs)
+    {
+        NotesView.RegisterAnchorCandidate(eventArgs.Container);
+    }
+
+    private void OnReleaseClearing(object? sender, ContainerClearingEventArgs eventArgs)
+    {
+        NotesView.UnregisterAnchorCandidate(eventArgs.Container);
     }
 
     private void OnCopyClick(object? sender, RoutedEventArgs eventArgs)

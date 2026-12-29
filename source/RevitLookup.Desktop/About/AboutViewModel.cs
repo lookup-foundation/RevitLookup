@@ -36,6 +36,7 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
 
     private readonly IReadOnlyList<Release> _changelog = ReleaseNotes.ReadChangelog();
     private readonly RevitSession _session;
+    private IReadOnlyList<Release> _releases;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="AboutViewModel" /> class.
@@ -47,7 +48,7 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
         _session = session;
         Update = update;
         Facts = [new AboutFact("Revit", session.RevitBuild is null ? session.RevitVersion : $"{session.RevitVersion}, build {session.RevitBuild}"), new AboutFact("Runtime", DescribeRuntime())];
-        Releases = new ObservableCollection<Release>(_changelog);
+        _releases = _changelog;
 
         // The name of a release is its version for the latest Revit
         if (_changelog.FirstOrDefault(release => release.Name == session.ProductVersion) is { } installedRelease)
@@ -102,10 +103,15 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     ];
 
     /// <summary>
-    ///     Gets the published releases from the latest one.
+    ///     Gets the visible part of the published releases, from the latest one.
     /// </summary>
-    /// <remarks>Until the first response of GitHub, the list contains the releases of the last year in the changelog.</remarks>
-    public ObservableCollection<Release> Releases { get; }
+    /// <remarks>Until the first response of GitHub, the releases are those of the last year in the changelog.</remarks>
+    public ObservableCollection<Release> Releases { get; } = [];
+
+    /// <summary>
+    ///     Gets a value indicating whether a release after the last visible one exists.
+    /// </summary>
+    public bool HasNextRelease => Releases.Count < _releases.Count;
 
     /// <inheritdoc />
     public void Dispose()
@@ -114,11 +120,14 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     }
 
     /// <summary>
-    ///     Shows the notes of the latest release.
+    ///     Adds the next release to <see cref="Releases" />, if there is one.
     /// </summary>
-    public void ExpandLatestRelease()
+    public void ShowNextRelease()
     {
-        Releases[0].IsExpanded = true;
+        if (HasNextRelease)
+        {
+            Releases.Add(_releases[Releases.Count]);
+        }
     }
 
     private static string DescribeRuntime()
@@ -146,26 +155,24 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
                 : null;
         }
 
-        // A list without a common release is a new list for the person
-        if (Releases.Any(static release => release.IsExpanded) && !releases.IntersectBy(Releases.Select(static release => release.Name), static release => release.Name).Any())
+        var visibleCount = Math.Max(Releases.Count, Array.FindLastIndex(releases, release => Releases.Any(visibleRelease => visibleRelease.Name == release.Name)) + 1);
+
+        // The view requests a release only after a change of its layout
+        if (!HasNextRelease)
         {
-            releases[0].IsExpanded = true;
+            visibleCount++;
         }
 
-        ShowReleases(releases);
+        _releases = releases;
+        ShowReleases([.. releases.Take(visibleCount)]);
     }
 
     // The published text of a release has another layout than the same text in the changelog
     private Release FindRelease(UpdateRelease publishedRelease)
     {
-        if (_changelog.FirstOrDefault(release => release.Name == publishedRelease.Name) is { } changelogRelease)
-        {
-            return changelogRelease;
-        }
-
-        var visibleRelease = Releases.FirstOrDefault(release => release.Name == publishedRelease.Name);
-
-        return visibleRelease?.Notes == publishedRelease.Notes ? visibleRelease : new Release(publishedRelease.Name, publishedRelease.Notes) { IsExpanded = visibleRelease is { IsExpanded: true } };
+        return _changelog.FirstOrDefault(release => release.Name == publishedRelease.Name)
+               ?? _releases.FirstOrDefault(release => release.Name == publishedRelease.Name && release.Notes == publishedRelease.Notes)
+               ?? new Release(publishedRelease.Name, publishedRelease.Notes);
     }
 
     // The view draws only the changed entries again
