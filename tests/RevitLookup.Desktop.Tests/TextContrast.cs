@@ -59,7 +59,7 @@ internal sealed record TextContrast(string Text, bool IsIcon, double Ratio, Colo
 
         bool IsScrolledOut(TextBlock text)
         {
-            return text.GetVisualAncestors().OfType<ScrollContentPresenter>().Any(viewport => window.GetPlace(text).Top >= window.GetPlace(viewport).Bottom);
+            return text.GetVisualAncestors().OfType<ScrollContentPresenter>().Any(viewport => window.GetPlace(text).Top >= window.GetPlace(viewport).Bottom || window.GetPlace(text).Left >= window.GetPlace(viewport).Right);
         }
     }
 

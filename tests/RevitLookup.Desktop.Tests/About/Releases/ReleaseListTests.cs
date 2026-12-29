@@ -170,7 +170,7 @@ internal sealed class ReleaseListTests
 
     private static UpdateRelease CreateRelease(string name, int paragraphCount)
     {
-        return new UpdateRelease { Name = name, Version = name, Notes = string.Join("\n\n", Enumerable.Range(1, paragraphCount).Select(number => $"Paragraph {number} of {name}")), PageUrl = $"https://example.com/{name}" };
+        return new UpdateRelease { Name = name, Version = name, Notes = string.Join("\n\n", Enumerable.Range(1, paragraphCount).Select(number => $"Paragraph {number} of {name}")), PublishedAt = DateTimeOffset.UnixEpoch, PageUrl = $"https://example.com/{name}" };
     }
 
     /// <summary>

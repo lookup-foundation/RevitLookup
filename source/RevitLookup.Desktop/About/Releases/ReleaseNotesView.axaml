@@ -22,7 +22,7 @@
                         HyperlinkForeground="{StaticResource AccentTextFillColorPrimaryBrush}"
                         InlineCodeBackground="{StaticResource ControlAltFillColorTertiaryBrush}"
                         MutedForeground="{StaticResource TextFillColorSecondaryBrush}"
-                        NoteAccent="{StaticResource SystemFillColorAttentionBrush}"
+                        NoteAccent="{StaticResource AccentTextFillColorPrimaryBrush}"
                         NoteBackground="{StaticResource SystemFillColorAttentionBackgroundBrush}"
                         QuoteBorder="{StaticResource ControlStrongStrokeColorDefaultBrush}"
                         Surface="{StaticResource CardBackgroundFillColorDefaultBrush}"
@@ -47,7 +47,7 @@
                         HyperlinkForeground="{StaticResource AccentTextFillColorPrimaryBrush}"
                         InlineCodeBackground="{StaticResource ControlAltFillColorTertiaryBrush}"
                         MutedForeground="{StaticResource TextFillColorSecondaryBrush}"
-                        NoteAccent="{StaticResource SystemFillColorAttentionBrush}"
+                        NoteAccent="{StaticResource AccentTextFillColorPrimaryBrush}"
                         NoteBackground="{StaticResource SystemFillColorAttentionBackgroundBrush}"
                         QuoteBorder="{StaticResource ControlStrongStrokeColorDefaultBrush}"
                         Surface="{StaticResource CardBackgroundFillColorDefaultBrush}"
@@ -60,6 +60,11 @@
                         WarningBackground="{StaticResource SystemFillColorCautionBackgroundBrush}" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+
+            <!-- The check box of a task has the height of a text line -->
+            <x:Double x:Key="CheckBoxMinHeight">16</x:Double>
+            <x:Double x:Key="CheckBoxSize">16</x:Double>
+            <x:Double x:Key="CheckBoxGlyphSize">10</x:Double>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -81,6 +86,9 @@
             <md:MarkdownTextBlock.RenderController>
                 <releases:ReleaseNotesRenderController />
             </md:MarkdownTextBlock.RenderController>
+            <md:MarkdownTextBlock.ImageLoader>
+                <releases:ReleasePictureLoader />
+            </md:MarkdownTextBlock.ImageLoader>
             <md:MarkdownTextBlock.ContextFlyout>
                 <MenuFlyout Placement="Bottom">
                     <MenuItem Command="{Binding #NotesText.CopySelectionCommand}" Header="{DynamicResource StringTextFlyoutCopyText}" InputGesture="{x:Static TextBox.CopyGesture}" />

@@ -25,6 +25,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ProMarkdown.Controls;
 using ProMarkdown.Services;
+using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Playground.Revit.Updates;
 using TUnit.Assertions.Enums;
@@ -40,7 +41,7 @@ internal sealed class ReleaseNotesViewTests
     public async Task Notes_EmulatedNotes_ShowsEachElement(CancellationToken cancellationToken)
     {
         // Act
-        using var notes = new OpenNotes(EmulatedNotes.Create("1.1.0"));
+        using var notes = new OpenNotes(EmulatedNotes.CreateComplete("1.1.0"));
         await notes.WaitAsync(() => !notes.Text.IsRendering, cancellationToken);
 
         // Assert
@@ -48,8 +49,8 @@ internal sealed class ReleaseNotesViewTests
         using (Assert.Multiple())
         {
             await Assert.That(notes.Find<TextBlock>().Where(static text => text is { FontWeight: FontWeight.SemiBold, FontSize: not 13 }).Select(static text => text.FontSize)).IsEquivalentTo([20.0, 18, 16, 14, 12], CollectionOrdering.Matching).Because("the fifth level has the size of the text");
-            await Assert.That(texts.Count(static text => text.TrimStart().StartsWith('•'))).IsEqualTo(7);
-            await Assert.That(notes.Find<CheckBox>().Select(static checkBox => checkBox.IsChecked)).IsEquivalentTo(new bool?[] { true, false }, CollectionOrdering.Matching);
+            await Assert.That(texts.Count(static text => text.TrimStart().StartsWith('•'))).IsEqualTo(8);
+            await Assert.That(notes.Find<CheckBox>().Select(static checkBox => checkBox.IsChecked)).IsEquivalentTo(new bool?[] { true, true, false }, CollectionOrdering.Matching);
             await Assert.That(texts).Contains("Warning").And.Contains("C#");
             await Assert.That(notes.Find<Image>()).Count().IsEqualTo(2).Because("the tests have no network for the third picture");
             await Assert.That(texts.Where(static text => text.Contains('<', StringComparison.Ordinal))).IsEmpty();
@@ -71,6 +72,116 @@ internal sealed class ReleaseNotesViewTests
         var lines = notes.Find<SelectableTextBlock>().Where(static line => line.Inlines is { Count: > 0 }).ToArray();
         await Assert.That(lines.Select(OpenNotes.ReadText)).IsEquivalentTo(["First", "Second"], CollectionOrdering.Matching);
         await Assert.That(notes.GetPlace(lines[1]).Top).IsGreaterThan(notes.GetPlace(lines[0]).Top);
+    }
+
+    [Test]
+    [Arguments("- {0}\n- {0}")]
+    [Arguments("9. {0}\n10. {0}")]
+    [Arguments("- [ ] {0}\n- [x] {0}")]
+    [Arguments("- Parent\n  - {0}")]
+    [Arguments("- First<br>{0}")]
+    public async Task Notes_LongListItem_StartsEachLineAtSamePlace(string format)
+    {
+        // Act
+        using var notes = new OpenNotes(string.Format(CultureInfo.InvariantCulture, format, string.Join(' ', Enumerable.Repeat("[text](https://example.com)", 100))));
+
+        // Assert
+        var text = notes.Find<SelectableTextBlock>().Last(static text => text.TextLayout.TextLines.Count > 1);
+        var place = notes.GetPlace(text);
+        using (Assert.Multiple())
+        {
+            await Assert.That(text.Padding.Left).IsGreaterThan(0).Because("the marker is in the padding of the text");
+            await Assert.That(text.TextLayout.TextLines.Select(static line => line.Start).Distinct()).IsEquivalentTo([0.0]);
+            await Assert.That(place.Right).IsLessThanOrEqualTo(notes.GetPlace(notes.Text).Right);
+
+            notes.Window.MouseMove(new Point(place.Left + text.Padding.Left + 4, place.Bottom - 4));
+            await Assert.That($"{notes.Text.Cursor}").IsEqualTo(nameof(StandardCursorType.Hand)).Because("the last line starts with a link");
+        }
+    }
+
+    [Test]
+    [Arguments("- Text<br>![Picture]({0})")]
+    [Arguments("- Text\n\n  ![Picture]({0})")]
+    [Arguments("1. Parent\n   - Text<br>![Picture]({0})")]
+    public async Task Notes_PictureInListItem_IsBelowText(string format, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var server = new PictureServer();
+
+        // Act
+        using var notes = new OpenNotes(string.Format(CultureInfo.InvariantCulture, format, server.Address), MarkdownImageOptions.Default);
+        await notes.WaitAsync(() => notes.Find<Image>().Any(static image => image.Source is not null), cancellationToken);
+
+        // Assert
+        var text = notes.Find<SelectableTextBlock>().Single(static text => OpenNotes.ReadText(text).Trim() is "Text");
+        var card = notes.Find<Image>().Single().FindAncestorOfType<Border>()!;
+        await Assert.That(notes.GetPlace(card).Left).IsEqualTo(notes.GetPlace(text).Left + text.Padding.Left).Within(1);
+        await Assert.That(notes.GetPlace(card).Right).IsLessThanOrEqualTo(notes.GetPlace(notes.Text).Right);
+    }
+
+    [Test]
+    public async Task Notes_Task_AlignsCheckBoxWithFirstLine()
+    {
+        // Act
+        using var notes = new OpenNotes("- [x] Text");
+
+        // Assert
+        var box = notes.GetPlace(notes.Find<Border>().Single(static border => border.Name is "NormalRectangle"));
+        var text = notes.Find<SelectableTextBlock>().Single(static text => OpenNotes.ReadText(text) is "Text");
+        using (Assert.Multiple())
+        {
+            await Assert.That(box.Center.Y).IsEqualTo(notes.GetPlace(text).Top + (text.TextLayout.TextLines[0].Height / 2)).Within(1);
+            await Assert.That(notes.GetPlace(text).Left + text.Padding.Left - box.Right).IsBetween(4, 8);
+        }
+    }
+
+    [Test]
+    public async Task Notes_LineBreak_HasDistanceOfWrappedLine()
+    {
+        // Act
+        using var notes = new OpenNotes($"First<br>Second<br>{string.Join(' ', Enumerable.Repeat("text", 100))}");
+
+        // Assert
+        var places = notes.Find<SelectableTextBlock>().Where(static text => text.Inlines is { Count: > 0 } && text is not MarkdownTextBlock).Select(notes.GetPlace).ToArray();
+        var wrappedText = notes.Find<SelectableTextBlock>().Single(static text => text is not MarkdownTextBlock && text.TextLayout.TextLines.Count > 1);
+        await Assert.That(places[1].Top - places[0].Top).IsEqualTo(wrappedText.TextLayout.TextLines[0].Height).Within(0.5);
+    }
+
+    [Test]
+    [Arguments(2, false)]
+    [Arguments(12, true)]
+    public async Task Notes_Table_PreservesWordsOfNarrowColumn(int columnCount, bool isScrollable)
+    {
+        // Arrange
+        var row = $"|{string.Concat(Enumerable.Repeat("Parameter value|", columnCount))}";
+
+        // Act
+        using var notes = new OpenNotes($"{row}\n|{string.Concat(Enumerable.Repeat("---|", columnCount))}\n{row}");
+
+        // Assert
+        var view = notes.Find<ScrollViewer>().Single();
+        var cells = notes.Find<SelectableTextBlock>().Where(static text => OpenNotes.ReadText(text) is "Parameter value").ToArray();
+        using (Assert.Multiple())
+        {
+            await Assert.That(cells).Count().IsEqualTo(columnCount * 2);
+            await Assert.That(cells.Max(static cell => cell.TextLayout.TextLines.Count)).IsLessThanOrEqualTo(2);
+            await Assert.That(view.Extent.Width > view.Viewport.Width).IsEqualTo(isScrollable);
+            await Assert.That(notes.GetPlace(view).Right).IsLessThanOrEqualTo(notes.GetPlace(notes.Text).Right);
+        }
+    }
+
+    [Test]
+    public async Task Copy_List_PutsMarkersOnClipboard()
+    {
+        // Arrange
+        using var notes = new OpenNotes("- First\n- Second\n  1. Third\n\n- [x] Fourth");
+
+        // Act
+        await notes.CopyAsync();
+
+        // Assert
+        var lines = (await notes.Window.Clipboard!.TryGetTextAsync())!.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        await Assert.That(lines.Select(static line => line.Trim())).IsEquivalentTo(["• First", "• Second", "1. Third", "☑ Fourth"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -164,6 +275,27 @@ internal sealed class ReleaseNotesViewTests
     }
 
     [Test]
+    [Arguments(true, "Unable to load image (the server returned error 404).")]
+    [Arguments(false, "Unable to load image (the connection failed).")]
+    public async Task Notes_FailedPicture_ShowsReadableCause(bool isServerRunning, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var server = new PictureServer();
+        var address = $"{server.Address}/missing";
+        if (!isServerRunning)
+        {
+            server.Dispose();
+        }
+
+        // Act
+        using var notes = new OpenNotes($"![Picture]({address})", MarkdownImageOptions.Default);
+        await notes.WaitAsync(() => notes.ReadTexts().Any(static text => text.StartsWith("Unable", StringComparison.Ordinal)), cancellationToken);
+
+        // Assert
+        await Assert.That(notes.ReadTexts()).Contains(expectedText);
+    }
+
+    [Test]
     public async Task Notes_Heading_HasFontOfWindow()
     {
         // Act
@@ -208,7 +340,7 @@ internal sealed class ReleaseNotesViewTests
 
         public OpenNotes(string text, MarkdownImageOptions? imageOptions = null)
         {
-            _view = new ReleaseNotesView { DataContext = new Release("1.0.0", text) };
+            _view = new ReleaseNotesView { DataContext = new Release(new UpdateRelease { Name = "1.0.0", Notes = text, PublishedAt = DateTimeOffset.UnixEpoch, PageUrl = "https://example.com/1.0.0" }) };
             if (imageOptions is not null)
             {
                 Text.ImageOptions = imageOptions;
