@@ -77,6 +77,12 @@
         <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1"/>
         <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0"/>
 
+        <!-- Local run -->
+        <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2"/>
+        <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2"/>
+        <!-- Aspire depends on 18.1.0, which has the vulnerability GHSA-r5w3-c3gf-w53h -->
+        <PackageVersion Include="YamlDotNet" Version="18.1.2"/>
+
         <!-- Build automation -->
         <PackageVersion Include="Sourcy.DotNet" Version="1.1.1"/>
         <PackageVersion Include="ModularPipelines" Version="4.2.1"/>

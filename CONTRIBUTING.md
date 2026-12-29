@@ -223,6 +223,7 @@ Its window stores the files in the folder `RevitLookup.Playground`:
 
 To select another folder for the playground or for your build of the add-in, set its name in the `ProductFolder__Name` environment variable before the start.
 A released RevitLookup ignores this variable.
+To run the emulated and the installed Revit from one place, use the [dashboard](#running-revit-from-the-dashboard).
 
 At the first start for a version of Revit, the window reads the settings of RevitLookup with WPF windows, or it copies the settings of an earlier version.
 To check the transfer in the playground:
@@ -412,6 +413,38 @@ You need Windows and an installed Revit.
 The build copies the add-in to `%APPDATA%\Autodesk\Revit\Addins\<version of Revit>`, and the debugger starts Revit.
 To remove the add-in, select **Build | Clean Solution**.
 
+### Running Revit from the dashboard
+
+`RevitLookup.Playground` is an [Aspire](https://aspire.dev) host.
+Its dashboard starts the emulated Revit and each installed Revit and shows the logs of the add-in, the window, and the background process.
+
+1. Start the `RevitLookup.Playground` project.
+   From the terminal:
+
+   ```shell
+   dotnet run --project source/RevitLookup.Playground
+   ```
+
+   The first build downloads the tools of Aspire, about 180 MB.
+   The dashboard opens in the browser, and the emulated Revit starts.
+
+2. To start an installed Revit, close every Revit of the same version and select **Start** for its resource.
+   The build copies the add-in for this version, and then Revit starts.
+   Start one version at a time: the builds write the same files.
+
+The dashboard lists the following resources:
+
+| Resource             | Starts                                                                                                                             |
+|----------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `revit`              | The [emulated Revit](#running-the-window-without-revit), together with the dashboard.                                              |
+| `revit-addin-<year>` | An installed Revit from 2021 to 2027 with [your build of the add-in](#running-the-add-in). The dashboard lists it only on Windows. |
+
+The page **Structured logs** has a separate source for each process, for example `revit`, `revit-desktop`, and `revit-cli`.
+Only a development build sends its log to the dashboard.
+
+Every Revit from the dashboard stores the settings and the logs in the folder `RevitLookup.Playground`.
+The settings of an installed RevitLookup don't change.
+
 ## Tests
 
 In Rider, select **Tests | Run All Tests from Solution**.
@@ -451,6 +484,9 @@ dotnet test --project tests/RevitLookup.Descriptors.Tests -c Release.R27
 
 `RevitLookup.Contracts.Tests` checks the names and the JSON of the [contracts](source/RevitLookup.Contracts) and starts the real window process.
 On Windows, the tests run a second time on .NET Framework, which Revit 2021–2024 use.
+
+`RevitLookup.Playground.Tests` checks the resources of the dashboard and starts none of them.
+A folder with empty files replaces the installed versions of Revit.
 
 `RevitLookup.Playground.Revit.Tests` checks the emulated Revit through a real client of the contracts.
 A test of the window connects to the emulated Revit in the same process:
