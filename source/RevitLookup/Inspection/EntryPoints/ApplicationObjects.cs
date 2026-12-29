@@ -23,7 +23,7 @@ using RibbonPanel = Autodesk.Windows.RibbonPanel;
 namespace RevitLookup.Inspection.EntryPoints;
 
 /// <summary>
-///     Provides the classes whose objects belong to the application and to no document.
+///     Contains the classes whose objects belong to the application and to no document.
 /// </summary>
 internal static class ApplicationObjects
 {
