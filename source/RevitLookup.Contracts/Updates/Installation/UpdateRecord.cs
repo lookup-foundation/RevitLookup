@@ -22,9 +22,14 @@ namespace RevitLookup.Contracts.Updates.Installation;
 internal sealed record UpdateRecord
 {
     /// <summary>
-    ///     Gets or initializes the update that RevitLookup offers, or <see langword="null" /> if the installed version is the latest one.
+    ///     Gets or initializes the releases from the last successful search, or <see langword="null" /> if it found none.
     /// </summary>
-    public AvailableUpdate? Update { get; init; }
+    public IReadOnlyList<UpdateRelease>? Releases { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the installer that RevitLookup offers, or <see langword="null" /> for a bundle and for the latest version.
+    /// </summary>
+    public PublishedFile? File { get; init; }
 
     /// <summary>
     ///     Gets or initializes a value indicating whether a person requested the installation.
@@ -37,7 +42,7 @@ internal sealed record UpdateRecord
     public bool IsInstallationStarted { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the number of the failed installations of <see cref="Update" />.
+    ///     Gets or initializes the number of the failed installations of <see cref="File" />.
     /// </summary>
     public int FailureCount { get; init; }
 

@@ -17,6 +17,7 @@ using RevitLookup.Contracts.Updates;
 using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Desktop.Tests;
 using RevitLookup.Playground.Revit.Updates;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Revit.Tests.Updates;
 
@@ -44,9 +45,9 @@ internal sealed class EmulatedUpdatesTests : IDisposable
         var lastState = await WaitForStageAsync(UpdateStage.Latest, cancellationToken);
 
         // Assert
-        await Assert.That(firstState.Release?.Version).IsEqualTo("1.0.0");
-        await Assert.That(offeredState.Release?.Version).IsEqualTo("1.1.0");
-        await Assert.That(lastState.Release?.Version).IsEqualTo("1.0.0");
+        await Assert.That(firstState.Releases!.Select(static release => release.Name)).IsEquivalentTo(["1.0.0", "0.9.0"], CollectionOrdering.Matching);
+        await Assert.That(offeredState.Releases!.Select(static release => release.Name)).IsEquivalentTo(["1.1.0", "1.0.0", "0.9.0"], CollectionOrdering.Matching);
+        await Assert.That(lastState.Releases!.Select(static release => release.Name)).IsEquivalentTo(["1.0.0", "0.9.0"], CollectionOrdering.Matching);
     }
 
     [Test]

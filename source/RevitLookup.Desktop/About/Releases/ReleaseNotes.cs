@@ -88,7 +88,7 @@ internal static partial class ReleaseNotes
                 return false;
             }
 
-            releases.Add(new Release(name) { Notes = string.Join('\n', lines) });
+            releases.Add(new Release(name, string.Join('\n', lines)));
 
             return true;
         }

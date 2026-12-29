@@ -12,21 +12,30 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace RevitLookup.Desktop.About.Releases;
 
 /// <summary>
 ///     Represents a release with its notes.
 /// </summary>
-/// <param name="Name">The name of the release, which all versions of Revit share.</param>
-internal sealed record Release(string Name)
+/// <param name="name">The name of the release, which all versions of Revit share.</param>
+/// <param name="notes">The notes in Markdown.</param>
+internal sealed partial class Release(string name, string notes) : ObservableObject
 {
     /// <summary>
-    ///     Gets or initializes the notes in Markdown.
+    ///     Gets the name of the release.
     /// </summary>
-    public required string Notes { get; init; }
+    public string Name => name;
 
     /// <summary>
-    ///     Gets or initializes the word below the name, or <see langword="null" /> for an earlier release.
+    ///     Gets the notes in Markdown.
     /// </summary>
-    public string? Status { get; init; }
+    public string Notes => notes;
+
+    /// <summary>
+    ///     Gets or sets the word below the name, or <see langword="null" /> for a release that is neither installed nor offered.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? Status { get; set; }
 }

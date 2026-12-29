@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json.Serialization;
+
 namespace RevitLookup.Contracts.Updates;
 
 /// <summary>
@@ -25,10 +27,20 @@ public sealed record UpdateState
     public required UpdateStage Stage { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the latest release for this version of Revit, or <see langword="null" /> if RevitLookup hasn't found one.
+    ///     Gets or initializes the published releases from the latest one, or <see langword="null" /> if RevitLookup hasn't found one.
+    /// </summary>
+    /// <remarks>
+    ///     <para>The first release has an installer for this version of Revit.</para>
+    ///     <para>The list ends with the first release in the year of the installed one.</para>
+    /// </remarks>
+    public IReadOnlyList<UpdateRelease>? Releases { get; init; }
+
+    /// <summary>
+    ///     Gets the first release of <see cref="Releases" />.
     /// </summary>
     /// <remarks>In the stage <see cref="UpdateStage.Latest" />, the release is not later than the installed version.</remarks>
-    public UpdateRelease? Release { get; init; }
+    [JsonIgnore]
+    public UpdateRelease? Release => Releases?.FirstOrDefault();
 
     /// <summary>
     ///     Gets or initializes the number of downloaded bytes in the stage <see cref="UpdateStage.Downloading" />.

@@ -138,13 +138,13 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
-    public async Task Releases_NewVersion_ShowsItsNotesAboveChangelog(CancellationToken cancellationToken)
+    public async Task Releases_NewVersion_ShowsNotesOfEachRelease(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        var badgesBefore = FindStatuses(window);
+        var releasesBefore = FindReleases(window);
 
         // Act
         _updates.HasNewVersion = true;
@@ -154,14 +154,16 @@ internal sealed class AboutViewTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(badgesBefore).IsEquivalentTo(["Installed"]);
+            await Assert.That(releasesBefore).IsEquivalentTo(["1.0.0 Installed", "0.9.0 "], CollectionOrdering.Matching);
+            await Assert.That(FindReleases(window)).IsEquivalentTo(["1.1.0 Available", "1.0.0 Installed", "0.9.0 "], CollectionOrdering.Matching);
             await Assert.That(FindStatuses(window)).IsEquivalentTo(["Available", "Installed"], CollectionOrdering.Matching);
-            await Assert.That(window.FindVisible<ReleaseNotesView>().First().Text).IsEqualTo(EmulatedNotes.Create("1.1.0"));
+            await Assert.That(window.FindVisible<ReleaseNotesView>().Select(static view => $"{view.Text}")).IsEquivalentTo([EmulatedNotes.Create("1.1.0"), EmulatedNotes.CreateShort("1.0.0")], CollectionOrdering.Matching);
+            await Assert.That(window.FindVisible<TextBlock>().Count(static textBlock => textBlock.Text is "No release notes")).IsEqualTo(1);
         }
     }
 
     [Test]
-    public async Task Releases_InstalledVersion_IsFirst(CancellationToken cancellationToken)
+    public async Task Releases_InstalledUpdate_HasStatus(CancellationToken cancellationToken)
     {
         // Arrange
         await OfferUpdateAsync(cancellationToken);
@@ -176,9 +178,7 @@ internal sealed class AboutViewTests : IDisposable
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
 
         // Assert
-        var releases = Find<ItemsControl>(window, "ReleaseList").Items.OfType<Release>().ToArray();
-        await Assert.That((releases[0].Name, releases[0].Status)).IsEqualTo(("1.1.0", "Installed"));
-        await Assert.That(releases.Count(release => release.Status is not null)).IsEqualTo(1);
+        await Assert.That(FindReleases(window)).IsEquivalentTo(["1.1.0 Installed", "1.0.0 ", "0.9.0 "], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -288,6 +288,11 @@ internal sealed class AboutViewTests : IDisposable
         var about = (AboutViewModel)window.ViewModel.GetSection(Section.About);
         await window.WaitAsync(() => about.Update.State.Stage == stage, cancellationToken);
         ConnectedDesktop.Settle();
+    }
+
+    private static IReadOnlyList<string> FindReleases(MainWindow window)
+    {
+        return [.. Find<ItemsControl>(window, "ReleaseList").Items.OfType<Release>().Select(static release => $"{release.Name} {release.Status}")];
     }
 
     private static IReadOnlyList<string> FindStatuses(MainWindow window)

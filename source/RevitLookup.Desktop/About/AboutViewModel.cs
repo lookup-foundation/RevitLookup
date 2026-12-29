@@ -12,10 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using CommunityToolkit.Mvvm.ComponentModel;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About.Releases;
@@ -36,8 +36,6 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
 
     private readonly IReadOnlyList<Release> _changelog = ReleaseNotes.ReadChangelog();
     private readonly RevitSession _session;
-    private UpdateRelease? _publishedRelease;
-    private string? _publishedStatus;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="AboutViewModel" /> class.
@@ -49,7 +47,13 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
         _session = session;
         Update = update;
         Facts = [new AboutFact("Revit", session.RevitBuild is null ? session.RevitVersion : $"{session.RevitVersion}, build {session.RevitBuild}"), new AboutFact("Runtime", DescribeRuntime())];
-        Releases = MarkInstalled(_changelog);
+        Releases = new ObservableCollection<Release>(_changelog);
+
+        // The name of a release is its version for the latest Revit
+        if (_changelog.FirstOrDefault(release => release.Name == session.ProductVersion) is { } installedRelease)
+        {
+            installedRelease.Status = InstalledStatus;
+        }
 
         UpdateReleases();
         update.PropertyChanged += OnUpdatePropertyChanged;
@@ -98,10 +102,10 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     ];
 
     /// <summary>
-    ///     Gets the published release and the releases of the last year in the changelog, from the latest one.
+    ///     Gets the published releases from the latest one.
     /// </summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<Release> Releases { get; private set; }
+    /// <remarks>Until the first response of GitHub, the list contains the releases of the last year in the changelog.</remarks>
+    public ObservableCollection<Release> Releases { get; }
 
     /// <inheritdoc />
     public void Dispose()
@@ -116,40 +120,55 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
         return RuntimeFeature.IsDynamicCodeSupported ? runtime : $"{runtime}, Native AOT";
     }
 
-    private static IReadOnlyList<Release> MarkInstalled(IReadOnlyList<Release> releases)
-    {
-        return [.. releases.Take(1).Select(release => release with { Status = InstalledStatus }), .. releases.Skip(1)];
-    }
-
-    // A search and an installation have no release
+    // A search and an installation have no releases
     private void UpdateReleases()
     {
-        var state = Update.State;
-        if (state.Stage is UpdateStage.Checking or UpdateStage.Installing)
+        if (Update.State.Releases is not { } publishedReleases)
         {
             return;
         }
 
-        // The changelog of the running version already contains an earlier release
-        var release = _changelog.Any(entry => entry.Name == state.Release?.Name) ? null : state.Release;
-        var status = state.Stage is UpdateStage.Latest ? InstalledStatus : AvailableStatus;
-        if (release == _publishedRelease && (release is null || status == _publishedStatus))
+        Release[] releases = [.. publishedReleases.Select(FindRelease)];
+        var installedRelease = publishedReleases.FirstOrDefault(release => release.Version == _session.ProductVersion);
+
+        foreach (var (release, publishedRelease) in releases.Zip(publishedReleases))
         {
-            return;
+            release.Status = publishedRelease == installedRelease ? InstalledStatus
+                : publishedRelease == Update.State.Release && Update.State.Stage is not UpdateStage.Latest ? AvailableStatus
+                : null;
         }
 
-        _publishedRelease = release;
-        _publishedStatus = status;
+        ShowReleases(releases);
+    }
 
-        if (release is null)
+    // The published text of a release has another layout than the same text in the changelog
+    private Release FindRelease(UpdateRelease publishedRelease)
+    {
+        return _changelog.FirstOrDefault(release => release.Name == publishedRelease.Name)
+            ?? Releases.FirstOrDefault(release => release.Name == publishedRelease.Name && release.Notes == publishedRelease.Notes)
+            ?? new Release(publishedRelease.Name, publishedRelease.Notes);
+    }
+
+    // The view draws only the changed entries again
+    private void ShowReleases(Release[] releases)
+    {
+        foreach (var release in Releases.Except(releases).ToArray())
         {
-            Releases = MarkInstalled(_changelog);
-
-            return;
+            Releases.Remove(release);
         }
 
-        var publishedRelease = new Release(release.Name) { Notes = release.Notes, Status = status };
-        Releases = [publishedRelease, .. status is InstalledStatus ? _changelog : MarkInstalled(_changelog)];
+        for (var index = 0; index < releases.Length; index++)
+        {
+            var currentIndex = Releases.IndexOf(releases[index]);
+            if (currentIndex < 0)
+            {
+                Releases.Insert(index, releases[index]);
+            }
+            else if (currentIndex != index)
+            {
+                Releases.Move(currentIndex, index);
+            }
+        }
     }
 
     private void OnUpdatePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
