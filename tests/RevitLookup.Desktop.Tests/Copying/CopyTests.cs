@@ -393,6 +393,28 @@ internal sealed class CopyTests
     }
 
     [Test]
+    public async Task Copy_ItemOfEnumerator_CopiesCodeOfItsCollection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var room = desktop.Addin.Revit.Session.Document!.GetElements("Rooms")[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, room);
+        await window.SearchAsync($"{room.Id}.ClosedShell.GetEnumerator()", cancellationToken);
+        await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep { Rows.Count: > 0 }, cancellationToken);
+        window.Inspector.CurrentStep!.SelectedRow = window.Inspector.CurrentStep!.Rows[0];
+
+        // Act
+        var code = await window.Inspector.CreateCopyTextAsync(CopyFormat.Code);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(code).IsEqualTo($"((Solid)((Autodesk.Revit.DB.Architecture.Room)doc.GetElement(new ElementId({room.Id}))).ClosedShell.Cast<object>().ElementAt(0))");
+            await Assert.That(new RevitApiReference(2027).Compile([code!])).IsEmpty();
+        }
+    }
+
+    [Test]
     [Arguments(Section.Model)]
     [Arguments(Section.Revit)]
     public async Task Paste_PathOfApplication_OpensValue(Section section, CancellationToken cancellationToken)

@@ -63,6 +63,7 @@ internal sealed class SampleRoom(SampleDocument document, SampleCategory categor
             "GetDefaultLocation" => SampleGeometry.CreatePoint(Geometry!.Position!.Value),
             "SpatialElementType" => Enumeration("Room"),
             "UnboundedHeight" => SampleGeometry.ToFeet(Solid.Length),
+            "ClosedShell" => SampleGeometry.CreateGeometryElement(this, Solid, "GeometryElement"),
             "GetBoundarySegments" => new SampleCollection(1, () => [new SampleObject("System.Collections.Generic.IList`1[Autodesk.Revit.DB.BoundarySegment]", "Finish") { Description = $"{Solid.Section.Outline.Count} segments" }]) { Unit = "variants" },
             _ => base.GetValue(memberName)
         };
