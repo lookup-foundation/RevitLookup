@@ -34,6 +34,7 @@ internal sealed partial class ArgumentInput : TextInput
     private const string ElementIdType = "Autodesk.Revit.DB.ElementId";
     private const string ForgeTypeIdType = "Autodesk.Revit.DB.ForgeTypeId";
     private const string NullableType = "System.Nullable`1[";
+    private const string ClosedDocumentError = "Revit closed the document. Select another one.";
     private const string NullText = "null";
     private const string PointType = "Autodesk.Revit.DB.XYZ";
     private const string RevitNamespace = "Autodesk.";
@@ -119,6 +120,7 @@ internal sealed partial class ArgumentInput : TextInput
     /// <param name="documentId">The identifier of the document of the object, or <see langword="null" /> if it is unknown.</param>
     /// <remarks>
     ///     The field selects the default value or the document of the object until a person selects another one.
+    ///     If Revit closes the selected document, the field is empty and shows the reason.
     ///     A document with the name of an earlier one receives a number, for example <c>Project1 (2)</c>.
     /// </remarks>
     public void ShowDocuments(IReadOnlyList<OpenDocument> openDocuments, string? documentId)
@@ -128,7 +130,7 @@ internal sealed partial class ArgumentInput : TextInput
             return;
         }
 
-        var namedDocuments = openDocuments.Select((document, index) => NumberName(document, openDocuments.Take(index))).ToArray();
+        var namedDocuments = NumberNames(openDocuments);
 
         // An empty text selects the document of the object
         var ownDocument = Array.Find(namedDocuments, document => document.Id == documentId) ?? new OpenDocument { Id = string.Empty, Name = "Document of the object" };
@@ -144,11 +146,16 @@ internal sealed partial class ArgumentInput : TextInput
             return;
         }
 
-        var selectedId = Argument;
-        var selectedDocument = Array.Find(documents, document => document.Id == selectedId) ?? documents[0];
+        var previousDocument = _documents.FirstOrDefault(document => document.Name == Text);
+        var selectedDocument = _documents.Count == 0 ? documents[0] : Array.Find(documents, document => document.Id == previousDocument?.Id);
         _documents = documents;
         Options = [..documents.Select(static document => document.Name)];
-        Text = selectedDocument.Name;
+        Text = selectedDocument?.Name;
+
+        if (selectedDocument is null)
+        {
+            ShowError(ClosedDocumentError);
+        }
     }
 
     /// <summary>
@@ -167,7 +174,7 @@ internal sealed partial class ArgumentInput : TextInput
         ShowError(type switch
         {
             DocumentType when missingText.Length == 0 => "The object belongs to no document. Select one of the open documents.",
-            DocumentType => "Revit closed the document. Select another one.",
+            DocumentType => ClosedDocumentError,
             _ => $"The document doesn't contain an object of the class {TypeName.Shorten(type)} with the ID {missingText}."
         });
 
@@ -185,11 +192,23 @@ internal sealed partial class ArgumentInput : TextInput
         return !HasErrors;
     }
 
-    private static OpenDocument NumberName(OpenDocument document, IEnumerable<OpenDocument> previousDocuments)
+    private static OpenDocument[] NumberNames(IReadOnlyList<OpenDocument> documents)
     {
-        var count = previousDocuments.Count(previousDocument => previousDocument.Name == document.Name);
+        var names = documents.Select(static document => document.Name).ToHashSet();
+        var previousNames = new HashSet<string>();
 
-        return count == 0 ? document : document with { Name = $"{document.Name} ({count + 1})" };
+        return [..documents.Select(document => previousNames.Add(document.Name) ? document : document with { Name = NumberName(document.Name, names) })];
+    }
+
+    private static string NumberName(string name, HashSet<string> names)
+    {
+        var number = 2;
+        while (!names.Add($"{name} ({number})"))
+        {
+            number++;
+        }
+
+        return $"{name} ({number})";
     }
 
     private static string DescribeValue(string type)
@@ -197,6 +216,7 @@ internal sealed partial class ArgumentInput : TextInput
         return type switch
         {
             CategoryType => "Category ID",
+            DocumentType => "Document",
             PointType => "0, 0, 1",
             SurfacePointType => "0.5, 0.5",
             ForgeTypeIdType => "ForgeTypeId",
