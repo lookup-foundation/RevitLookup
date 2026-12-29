@@ -6,6 +6,7 @@
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:table="using:RevitLookup.Desktop.Inspector.Comparison.Table"
     xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:windows="using:RevitLookup.Desktop.Windows"
     x:Name="View"
     x:DataType="inspector:InspectorViewModel">
 
@@ -28,7 +29,7 @@
                 IsClosable="False"
                 IsOpen="{Binding #View.IsWaiting, Mode=OneWay}"
                 IsVisible="{Binding #View.IsWaiting}"
-                Message="Revit responds after the active tool or dialog closes."
+                Message="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).WaitTime.Message}"
                 Severity="Warning"
                 Title="Waiting for Revit" />
             <ui:InfoBar

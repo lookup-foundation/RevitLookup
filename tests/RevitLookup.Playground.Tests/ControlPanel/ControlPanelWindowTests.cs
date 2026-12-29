@@ -327,6 +327,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         settings.IsCommandActive = true;
         settings.GeometryDuration = TimeSpan.FromMilliseconds(100);
         settings.ShouldRejectTransactions = true;
+        settings.ShouldFailReading = true;
         settings.ShouldFailDrawing = true;
         Dispatcher.UIThread.RunJobs();
 
@@ -340,6 +341,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(revit.IsCommandActive).IsTrue();
             await Assert.That(revit.MemberDurations["Geometry"]).IsEqualTo(TimeSpan.FromMilliseconds(100));
             await Assert.That(revit.ShouldRejectTransactions).IsTrue();
+            await Assert.That(revit.ShouldFailReading).IsTrue();
             await Assert.That(revit.ShouldFailDrawing).IsTrue();
         }
     }
@@ -437,29 +439,29 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
-    public async Task Document_UndoDeletion_ReturnsElement()
+    public async Task Document_UndoDeletion_ReturnsElementOnce()
     {
         // Arrange
         var document = ViewModel.Document;
-        document.SelectNextElementCommand.Execute(null);
+        var canUndoBeforeDeletion = document.UndoCommand.CanExecute(null);
         document.SelectNextElementCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        var couldUndo = document.UndoCommand.CanExecute(null);
-
-        // Act
+        var elementId = document.SelectedElements.Single().Id;
         document.DeleteSelectionCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        var canUndoDeletion = document.UndoCommand.CanExecute(null);
+        var canUndoAfterDeletion = document.UndoCommand.CanExecute(null);
+
+        // Act
         document.UndoCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(couldUndo).IsFalse();
-            await Assert.That(canUndoDeletion).IsTrue();
+            await Assert.That(canUndoBeforeDeletion).IsFalse();
+            await Assert.That(canUndoAfterDeletion).IsTrue();
             await Assert.That(document.UndoCommand.CanExecute(null)).IsFalse();
-            await Assert.That(Session.Addin.Revit.Session.Document!.FindElement(350211)).IsNotNull();
+            await Assert.That(Session.Addin.Revit.Session.Document!.FindElement(elementId)).IsNotNull();
         }
     }
 

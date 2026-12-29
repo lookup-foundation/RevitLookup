@@ -17,7 +17,7 @@ using RevitLookup.Playground.Model.Elements;
 namespace RevitLookup.Playground.Sessions;
 
 /// <summary>
-///     Represents a committed change of the document.
+///     Represents a committed or an undone change of the document.
 /// </summary>
 internal sealed record ModelTransaction
 {

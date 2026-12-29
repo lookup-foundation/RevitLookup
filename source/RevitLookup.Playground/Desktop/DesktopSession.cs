@@ -104,6 +104,7 @@ internal sealed class DesktopSession : IDisposable
         Addin.Revit.SystemTheme = previousRevit.SystemTheme;
         Addin.Revit.Units = previousRevit.Units;
         Addin.Revit.ShouldRejectTransactions = previousRevit.ShouldRejectTransactions;
+        Addin.Revit.ShouldFailReading = previousRevit.ShouldFailReading;
         Addin.Revit.ShouldFailDrawing = previousRevit.ShouldFailDrawing;
         _launcher = CreateLauncher();
 

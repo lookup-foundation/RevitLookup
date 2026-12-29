@@ -307,7 +307,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         _synchronizationContext.Post(_ => Refresh(), state: null);
     }
 
-    private void OnTransactionCommitted(object? sender, ModelTransaction transaction)
+    private void OnRevitTransactionCommitted(object? sender, ModelTransaction transaction)
     {
         _synchronizationContext.Post(_ => Refresh(), state: null);
     }
@@ -320,7 +320,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     private void Subscribe()
     {
         _addin.Revit.StateChanged += OnRevitChanged;
-        _addin.Revit.TransactionCommitted += OnTransactionCommitted;
+        _addin.Revit.TransactionCommitted += OnRevitTransactionCommitted;
         _addin.Selection.Changed += OnSelectionChanged;
         _addin.Selection.PickChanged += OnRevitChanged;
     }
@@ -328,7 +328,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     private void Unsubscribe()
     {
         _addin.Revit.StateChanged -= OnRevitChanged;
-        _addin.Revit.TransactionCommitted -= OnTransactionCommitted;
+        _addin.Revit.TransactionCommitted -= OnRevitTransactionCommitted;
         _addin.Selection.Changed -= OnSelectionChanged;
         _addin.Selection.PickChanged -= OnRevitChanged;
     }

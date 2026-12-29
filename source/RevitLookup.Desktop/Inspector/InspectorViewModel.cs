@@ -23,6 +23,7 @@ using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Deletion;
 using RevitLookup.Desktop.Documentation;
 using RevitLookup.Desktop.Explorer;
+using RevitLookup.Desktop.Geometry;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Items;
@@ -123,6 +124,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         session.ModelChanged += OnSessionModelChanged;
         session.UnitsChanged += OnSessionUnitsChanged;
         objectReader.IsWaitingChanged += OnObjectReaderIsWaitingChanged;
+        details.Shapes.PropertyChanged += OnShapesPropertyChanged;
         Options.PropertyChanged += OnOptionsPropertyChanged;
         pinnedMembers.Changed += OnPinnedMembersChanged;
         generalSettings.Changed += OnGeneralSettingsChanged;
@@ -140,14 +142,20 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public event EventHandler<ObjectGroup>? BranchOpened;
 
     /// <summary>
-    ///     An event that is raised when Revit deleted elements by the command of a person.
+    ///     An event that is raised when a person confirmed the deletion of elements.
     /// </summary>
-    public event EventHandler? ElementsDeleted;
+    /// <remarks>The argument is the running deletion. The task fails if Revit rejects it, and the view model shows the reason.</remarks>
+    public event EventHandler<Task>? DeletionStarted;
 
     /// <summary>
     ///     An event that is raised when a person opens a value or returns to a step of the path.
     /// </summary>
     public event EventHandler? Navigated;
+
+    /// <summary>
+    ///     An event that is raised when the open object is read again.
+    /// </summary>
+    public event EventHandler? Refreshed;
 
     /// <summary>
     ///     Gets the filter and the order of the members.
@@ -294,9 +302,9 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public partial string? ErrorMessage { get; private set; }
 
     /// <summary>
-    ///     Gets a value indicating whether Revit waits for the end of a dialog or a command.
+    ///     Gets a value indicating whether a request of the list, the details, or the shapes waits for the end of a dialog or a command in Revit.
     /// </summary>
-    public bool IsWaiting => _objectReader.IsWaiting;
+    public bool IsWaiting => _objectReader.IsWaiting || Details.Shapes.IsWaiting;
 
     /// <summary>
     ///     Opens objects in place of the current ones.
@@ -463,6 +471,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         if (!IsReplacing)
         {
             CurrentStep?.Refresh();
+            Refreshed?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -531,6 +540,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _session.ModelChanged -= OnSessionModelChanged;
         _session.UnitsChanged -= OnSessionUnitsChanged;
         _objectReader.IsWaitingChanged -= OnObjectReaderIsWaitingChanged;
+        Details.Shapes.PropertyChanged -= OnShapesPropertyChanged;
         Options.PropertyChanged -= OnOptionsPropertyChanged;
         _pinnedMembers.Changed -= OnPinnedMembersChanged;
         _copying.TryCancel();
@@ -633,9 +643,10 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     {
         return RunAsync(async () =>
         {
-            if (await _deletion.DeleteAsync(await DescribeSourcesAsync(static inspectedObject => inspectedObject.Element is not null), CancellationToken.None))
+            if (await _deletion.StartAsync(await DescribeSourcesAsync(static inspectedObject => inspectedObject.Element is not null), CancellationToken.None) is { } deletion)
             {
-                ElementsDeleted?.Invoke(this, EventArgs.Empty);
+                DeletionStarted?.Invoke(this, deletion);
+                await deletion;
             }
         });
     }
@@ -956,6 +967,14 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private void OnObjectReaderIsWaitingChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(nameof(IsWaiting));
+    }
+
+    private void OnShapesPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(DrawnShapes.IsWaiting))
+        {
+            OnPropertyChanged(nameof(IsWaiting));
+        }
     }
 
     private void OnOptionsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

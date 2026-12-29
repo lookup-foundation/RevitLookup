@@ -22,6 +22,8 @@ using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Playground.Model;
 using RevitLookup.Playground.Model.Elements;
+using StreamJsonRpc;
+using StreamJsonRpc.Protocol;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -117,6 +119,30 @@ internal sealed class EmulatedInspectionTests
 
         // Assert
         await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = expectedPart });
+    }
+
+    [Test]
+    public async Task Describe_ShouldFailReading_ThrowsExceptionOnlyForElements(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var wall = await connection.OpenAsync(Wall, cancellationToken);
+        var document = await connection.OpenAsync("Document", cancellationToken);
+        connection.Addin.Revit.ShouldFailReading = true;
+
+        // Act
+        var exception = await Assert.That(() => connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [wall.ObjectId] }, cancellationToken)).Throws<RemoteInvocationException>();
+        var result = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [document.ObjectId] }, cancellationToken);
+
+        // Assert
+        var error = exception!.DeserializedErrorData as CommonErrorData;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(error?.TypeName).IsEqualTo("Autodesk.Revit.Exceptions.InternalException");
+            await Assert.That(error?.Message).IsEqualTo(exception.Message);
+            await Assert.That(result.Objects.Single().Name).IsEqualTo(document.Name);
+        }
     }
 
     [Test]

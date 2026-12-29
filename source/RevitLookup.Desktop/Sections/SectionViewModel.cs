@@ -64,6 +64,20 @@ internal abstract class SectionViewModel(Section section) : ObservableObject
     }
 
     /// <summary>
+    ///     Reads the missing description of the selected row in a half and finds its documentation.
+    /// </summary>
+    /// <param name="part">The half with the focus.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    ///     The task result contains the address of the page, or <see langword="null" /> if the documentation has none.
+    /// </returns>
+    /// <remarks>If the row is described, the method returns a completed task.</remarks>
+    public virtual Task<Uri?> FindDocumentationAsync(SectionPart part)
+    {
+        return Task.FromResult(FindDocumentation(part));
+    }
+
+    /// <summary>
     ///     Returns to the previous content of a half.
     /// </summary>
     /// <param name="part">The half with the focus.</param>

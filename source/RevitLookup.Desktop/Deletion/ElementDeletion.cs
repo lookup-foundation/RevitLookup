@@ -26,26 +26,24 @@ namespace RevitLookup.Desktop.Deletion;
 internal sealed class ElementDeletion(IDeletionDialog dialog, ObjectReader objectReader)
 {
     /// <summary>
-    ///     Asks a person and deletes the elements in one transaction.
+    ///     Asks a person and starts the deletion of the elements in one transaction.
     /// </summary>
     /// <param name="objects">The objects of the selected rows. The method ignores the objects that Revit can't delete.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
-    ///     A task that represents the asynchronous operation.
-    ///     The task result is <see langword="true" /> if Revit deleted the elements; otherwise, <see langword="false" />.
+    ///     A task that represents the asynchronous question.
+    ///     The task result contains the running deletion, or <see langword="null" /> if the objects have no element or the person canceled the dialog.
     /// </returns>
     /// <remarks>If Revit rejects the deletion of one element, the model has all of them.</remarks>
-    public async Task<bool> DeleteAsync(IReadOnlyList<InspectedObject> objects, CancellationToken cancellationToken)
+    public async Task<Task?> StartAsync(IReadOnlyList<InspectedObject> objects, CancellationToken cancellationToken)
     {
         InspectedObject[] elements = [..objects.Where(static inspectedObject => inspectedObject.IsDeletable).DistinctBy(static inspectedObject => inspectedObject.Element)];
 
         if (elements.Length == 0 || !await dialog.ConfirmAsync(elements))
         {
-            return false;
+            return null;
         }
 
-        await objectReader.DeleteAsync([..elements.Select(static element => element.ObjectId)], cancellationToken);
-
-        return true;
+        return objectReader.DeleteAsync([..elements.Select(static element => element.ObjectId)], cancellationToken);
     }
 }

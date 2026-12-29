@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Sections;
@@ -31,11 +32,7 @@ namespace RevitLookup.Desktop.Workspace;
 internal abstract partial class WorkspaceViewModel : SectionViewModel
 {
     private readonly IWindowService _windowService;
-
-    /// <summary>
-    ///     A value indicating whether Revit deleted an open object.
-    /// </summary>
-    private bool _hasDeletedObjects;
+    private bool _isRefreshingList;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="WorkspaceViewModel" /> class.
@@ -58,7 +55,8 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         explorer.PathOpened += OnExplorerPathOpened;
         inspector.PropertyChanged += OnInspectorPropertyChanged;
         inspector.Navigated += OnInspectorNavigated;
-        inspector.ElementsDeleted += OnInspectorElementsDeleted;
+        inspector.DeletionStarted += OnInspectorDeletionStarted;
+        inspector.Refreshed += OnInspectorRefreshed;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
         inspector.BranchOpened += OnInspectorBranchOpened;
         bottomPanel.PropertyChanged += OnBottomPanelPropertyChanged;
@@ -90,6 +88,23 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     /// </summary>
     /// <remarks>During a pick, the requests of the list wait for the person, and the tree shows the pick.</remarks>
     public bool IsWaiting => Explorer.IsWaiting || (Inspector.IsWaiting && Explorer.ActivePick is null);
+
+    private bool IsReadingList => Inspector.CurrentStep is { IsLoading: true } or ComparisonStep { IsReading: true };
+
+    /// <summary>
+    ///     Gets the number of the open objects that Revit didn't return to the tree.
+    /// </summary>
+    private int MissingCount => Explorer.Branch is null ? Explorer.ObjectIds.Count - Explorer.SelectedObjects.Count : 0;
+
+    /// <summary>
+    ///     Gets the number of the open objects that the list shows without their values.
+    /// </summary>
+    private int UnreadableCount => Inspector.CurrentStep switch
+    {
+        { Failure: { } failure } => failure == InspectorFailure.Canceled ? 0 : Explorer.ObjectIds.Count,
+        ComparisonStep set => set.DeletedCount,
+        _ => 0
+    };
 
     /// <inheritdoc />
     public override void CopyFrom(SectionViewModel source)
@@ -155,6 +170,12 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     }
 
     /// <inheritdoc />
+    public override Task<Uri?> FindDocumentationAsync(SectionPart part)
+    {
+        return part is SectionPart.Side ? Explorer.FindDocumentationAsync() : base.FindDocumentationAsync(part);
+    }
+
+    /// <inheritdoc />
     public override void GoBack(SectionPart part)
     {
         if (part is SectionPart.Content && Inspector.GoBackCommand.CanExecute(null))
@@ -185,11 +206,13 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         switch (eventArgs.PropertyName)
         {
             case nameof(ExplorerViewModel.ObjectIds):
-                _hasDeletedObjects = false;
                 OpenSelectedObjects();
                 break;
-            case nameof(ExplorerViewModel.SelectedObjects) when Explorer.Branch is null:
-                ShowDeletedObjects();
+            case nameof(ExplorerViewModel.SelectedObjects) when !IsReadingList && MissingCount != UnreadableCount:
+                // The list shows why Revit didn't return an object, or its values after the undo of a deletion
+                _isRefreshingList = true;
+                Inspector.Refresh();
+                _isRefreshingList = false;
                 break;
             case nameof(ExplorerViewModel.IsFindingObjects) when Explorer.IsFindingObjects:
                 Inspector.Pause();
@@ -221,18 +244,6 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         else
         {
             Inspector.Open(Explorer.ObjectIds);
-        }
-    }
-
-    // The list shows why Revit didn't return an object, and it shows the values again after an undo
-    private void ShowDeletedObjects()
-    {
-        var hadDeletedObjects = _hasDeletedObjects;
-        _hasDeletedObjects = Explorer.SelectedObjects.Count < Explorer.ObjectIds.Count;
-
-        if (_hasDeletedObjects || hadDeletedObjects)
-        {
-            Inspector.Refresh();
         }
     }
 
@@ -269,15 +280,34 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         }
     }
 
+    // After a successful reading, the commands of the tree require the objects that Revit didn't return before
+    private void OnInspectorRefreshed(object? sender, EventArgs eventArgs)
+    {
+        if (MissingCount > 0 && !_isRefreshingList)
+        {
+            Explorer.ReloadObjects();
+        }
+    }
+
     private void OnInspectorNavigated(object? sender, EventArgs eventArgs)
     {
         Explorer.ShowCommand.Execute(Inspector.ObjectPath);
     }
 
-    // The tree finds only a deletion of its selected objects. The items of a collection and a large set require a refresh
-    private void OnInspectorElementsDeleted(object? sender, EventArgs eventArgs)
+    private void OnInspectorDeletionStarted(object? sender, Task deletion)
     {
-        if (!Explorer.IsObservingObjects || Inspector.CurrentStep?.Target.ObjectIds.SequenceEqual(Explorer.ObjectIds) is not true)
+        _ = ShowDeletionAsync(deletion);
+    }
+
+    /// <summary>
+    ///     Shows the next objects or the remaining ones after a deletion from the list.
+    /// </summary>
+    private async Task ShowDeletionAsync(Task deletion)
+    {
+        var hasNextRow = await Explorer.SelectNextRowAsync(deletion);
+
+        // The tree finds only a deletion of its selected objects. The items of a collection and a large set require a refresh
+        if (deletion.IsCompletedSuccessfully && !hasNextRow && (!Explorer.IsObservingObjects || Inspector.CurrentStep?.Target.ObjectIds.SequenceEqual(Explorer.ObjectIds) is not true))
         {
             Inspector.Refresh();
         }

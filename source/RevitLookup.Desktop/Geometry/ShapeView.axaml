@@ -41,13 +41,6 @@
         </Grid>
         <ui:InfoBar
             IsClosable="False"
-            IsOpen="{Binding IsWaiting, Mode=OneWay}"
-            IsVisible="{Binding IsWaiting}"
-            Message="Revit responds after the active tool or dialog closes."
-            Severity="Warning"
-            Title="Waiting for Revit" />
-        <ui:InfoBar
-            IsClosable="False"
             IsOpen="{Binding ErrorMessage, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}"
             IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
             Message="{Binding ErrorMessage}"

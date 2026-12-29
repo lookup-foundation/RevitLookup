@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using StreamJsonRpc;
+using StreamJsonRpc.Protocol;
 
 namespace RevitLookup.Desktop.Explorer;
 
@@ -89,6 +90,23 @@ internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescript
         {
             return new TreeRows { Rows = [], Skip = 0, TotalCount = 0 };
         }
+    }
+
+    /// <summary>
+    ///     Determines whether a branch has rows.
+    /// </summary>
+    /// <param name="rowId">The identifier of the branch.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous read operation.
+    ///     The task result is <see langword="false" /> if the branch is empty or the model doesn't contain it; otherwise, <see langword="true" />.
+    /// </returns>
+    public async Task<bool> HasChildrenAsync(string rowId, CancellationToken cancellationToken)
+    {
+        var page = await ReadChildrenAsync(rowId, skip: 0, cancellationToken);
+        openObjects.Release(GetObjectIds(page.Rows));
+
+        return page.TotalCount > 0;
     }
 
     /// <summary>
@@ -222,7 +240,7 @@ internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescript
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous read operation.
-    ///     The task result contains the objects of the open documents in the order of the identifiers.
+    ///     The task result contains the objects that Revit can read in the order of the identifiers.
     /// </returns>
     public async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
     {
@@ -242,7 +260,7 @@ internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescript
         {
             return await requests.SendAsync(token => descriptions.ReadAsync(objectIds, token), cancellationToken);
         }
-        catch (RemoteRpcException exception) when (IsMissing(exception))
+        catch (RemoteRpcException exception) when (IsMissing(exception) || exception.DeserializedErrorData is CommonErrorData)
         {
             if (objectIds.Count == 1)
             {
@@ -250,7 +268,7 @@ internal sealed class ExplorerReader(Section section, ITree tree, ObjectDescript
             }
         }
 
-        // One deleted element fails the whole request
+        // One element that Revit can't read fails the whole request
         var objects = new List<InspectedObject>();
 
         foreach (var objectId in objectIds)
