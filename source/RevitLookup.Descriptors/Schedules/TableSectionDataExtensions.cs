@@ -28,7 +28,7 @@ internal static class TableSectionDataExtensions
         /// <summary>
         ///     Returns the numbers of the rows.
         /// </summary>
-        /// <returns>The numbers from <see cref="TableSectionData.FirstRowNumber" />.</returns>
+        /// <returns>The numbers from <c>TableSectionData.FirstRowNumber</c>.</returns>
         /// <remarks>The first row of a section has the number 0 or 1.</remarks>
         public int[] GetRowNumbers()
         {
@@ -38,7 +38,7 @@ internal static class TableSectionDataExtensions
         /// <summary>
         ///     Returns the numbers of the columns.
         /// </summary>
-        /// <returns>The numbers from <see cref="TableSectionData.FirstColumnNumber" />.</returns>
+        /// <returns>The numbers from <c>TableSectionData.FirstColumnNumber</c>.</returns>
         /// <remarks>The first column of a section has the number 0 or 1.</remarks>
         public int[] GetColumnNumbers()
         {
