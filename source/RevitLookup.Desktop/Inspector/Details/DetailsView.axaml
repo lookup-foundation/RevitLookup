@@ -2,7 +2,6 @@
     x:Class="RevitLookup.Desktop.Inspector.Details.DetailsView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:calls="using:RevitLookup.Desktop.Inspector.Calls"
     xmlns:charts="using:RevitLookup.Desktop.Inspector.Comparison.Charts"
     xmlns:contracts="using:RevitLookup.Contracts.Inspection"
@@ -43,7 +42,7 @@
                 </Button>
                 <SelectableTextBlock
                     Classes="caption muted inset"
-                    Text="{Binding Member.Exception.Message}"
+                    Text="{Binding Member.Exception?.Message}"
                     TextWrapping="Wrap" />
             </StackPanel>
         </DataTemplate>
@@ -111,71 +110,7 @@
             <geometry:ShapeView Classes="inset" />
         </DataTemplate>
         <DataTemplate DataType="pictures:LayersPicture">
-            <StackPanel Spacing="8">
-                <Border Classes="picture inset" Height="160">
-                    <inspection:MaterialLayersView
-                        AutomationProperties.Name="Layers"
-                        EndText="Interior"
-                        Layers="{Binding CrossSection}"
-                        StartText="Exterior"
-                        TotalText="{Binding Thickness}" />
-                </Border>
-                <ItemsControl ItemsSource="{Binding Layers}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="pictures:LayerItem">
-                            <Grid
-                                Height="{x:Static pictures:LayersPicture.LayerHeight}"
-                                Margin="0,0,9,0"
-                                Background="Transparent"
-                                ColumnDefinitions="*,Auto"
-                                ColumnSpacing="8"
-                                ToolTip.Tip="{Binding Function}">
-                                <Button
-                                    Classes="subtle"
-                                    Padding="8,4"
-                                    HorizontalAlignment="Stretch"
-                                    VerticalAlignment="Stretch"
-                                    HorizontalContentAlignment="Stretch"
-                                    Command="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).OpenMaterialCommand}"
-                                    CommandParameter="{Binding}"
-                                    IsVisible="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                    <Button.ContextFlyout>
-                                        <MenuFlyout>
-                                            <MenuItem Click="OnCopyMaterialClick" Header="Copy" />
-                                        </MenuFlyout>
-                                    </Button.ContextFlyout>
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                        <ui:ColorSwatch Color="{Binding Color}" />
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            VerticalAlignment="Center"
-                                            appearance:TrimmedText.HasToolTip="True"
-                                            Text="{Binding Material}"
-                                            TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                </Button>
-                                <Grid
-                                    Margin="9,0,0,0"
-                                    ColumnDefinitions="Auto,*"
-                                    ColumnSpacing="8"
-                                    IsVisible="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNull}}">
-                                    <ui:ColorSwatch Color="{Binding Color}" />
-                                    <SelectableTextBlock
-                                        Grid.Column="1"
-                                        VerticalAlignment="Center"
-                                        Text="{Binding Material}"
-                                        TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                                <SelectableTextBlock
-                                    Classes="muted"
-                                    Grid.Column="1"
-                                    VerticalAlignment="Center"
-                                    Text="{Binding Detail}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+            <pictures:LayersView MaterialCommand="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).OpenMaterialCommand}" />
         </DataTemplate>
         <DataTemplate DataType="pictures:DistributionPicture">
             <charts:DistributionChart
@@ -229,18 +164,18 @@
             <StackPanel Classes="inset" Spacing="4">
                 <SelectableTextBlock
                     Classes="title"
-                    Text="{Binding Content.Title, Converter={x:Static details:DetailsConverters.BreakableText}}"
+                    Text="{Binding Content?.Title, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
                 <SelectableTextBlock
                     Classes="caption muted"
-                    IsVisible="{Binding Content.Subtitle.Length}"
-                    Text="{Binding Content.Subtitle, Converter={x:Static details:DetailsConverters.BreakableText}}"
+                    IsVisible="{Binding Content?.Subtitle.Length, TargetNullValue=False}"
+                    Text="{Binding Content?.Subtitle, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
             </StackPanel>
             <SelectableTextBlock
                 Classes="inset"
-                IsVisible="{Binding Content.Summary, Converter={x:Static ObjectConverters.IsNotNull}}"
-                Text="{Binding Content.Summary}"
+                IsVisible="{Binding Content?.Summary, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Text="{Binding Content?.Summary}"
                 TextWrapping="Wrap" />
             <!-- The fields precede the texts that change after the evaluation -->
             <ContentControl
@@ -250,8 +185,8 @@
                 IsVisible="{Binding Call, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <SelectableTextBlock
                 Classes="muted inset"
-                IsVisible="{Binding Content.Explanation, Converter={x:Static ObjectConverters.IsNotNull}}"
-                Text="{Binding Content.Explanation}"
+                IsVisible="{Binding Content?.Explanation, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Text="{Binding Content?.Explanation}"
                 TextWrapping="Wrap" />
             <ContentControl
                 HorizontalContentAlignment="Stretch"
@@ -259,9 +194,9 @@
                 IsVisible="{Binding Picture, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <StackPanel
                 Classes="inset"
-                IsVisible="{Binding Content.Actions.Count}"
+                IsVisible="{Binding Content?.Actions.Count, TargetNullValue=False}"
                 Spacing="8">
-                <ItemsControl ItemsSource="{Binding Content.Actions}">
+                <ItemsControl ItemsSource="{Binding Content?.Actions}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Spacing="8" />
@@ -279,24 +214,24 @@
             <ContentPresenter
                 Classes="inset"
                 Content="{Binding #View.ObjectCommand}"
-                IsVisible="{Binding #View.ObjectCommand.IsVisible, FallbackValue=False}" />
+                IsVisible="{Binding #View.ObjectCommand?.IsVisible, TargetNullValue=False}" />
             <details:FactsView
                 Classes="inset"
-                IsVisible="{Binding Content.Facts.Count}"
-                Facts="{Binding Content.Facts}" />
+                IsVisible="{Binding Content?.Facts.Count, TargetNullValue=False}"
+                Facts="{Binding Content?.Facts}" />
             <StackPanel
                 Classes="inset"
-                IsVisible="{Binding Content.Conversions.Count}"
+                IsVisible="{Binding Content?.Conversions.Count, TargetNullValue=False}"
                 Spacing="4">
                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Converter" />
-                <details:FactsView Facts="{Binding Content.Conversions}" />
+                <details:FactsView Facts="{Binding Content?.Conversions}" />
             </StackPanel>
             <StackPanel
                 Classes="inset"
-                IsVisible="{Binding Content.Performance.Count}"
+                IsVisible="{Binding Content?.Performance.Count, TargetNullValue=False}"
                 Spacing="4">
                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Performance" />
-                <details:FactsView Facts="{Binding Content.Performance}" />
+                <details:FactsView Facts="{Binding Content?.Performance}" />
             </StackPanel>
             <StackPanel IsVisible="{Binding Failures.Count}" Spacing="4">
                 <TextBlock
@@ -307,8 +242,8 @@
             </StackPanel>
             <ItemsControl
                 Classes="inset"
-                IsVisible="{Binding Content.Charts.Count}"
-                ItemsSource="{Binding Content.Charts}">
+                IsVisible="{Binding Content?.Charts.Count, TargetNullValue=False}"
+                ItemsSource="{Binding Content?.Charts}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Spacing="16" />
@@ -322,9 +257,9 @@
             </ItemsControl>
             <Button
                 Classes="inset"
-                Command="{Binding Content.ShowChartsCommand}"
+                Command="{Binding Content?.ShowChartsCommand}"
                 Content="Show All Charts"
-                IsVisible="{Binding Content.ShowChartsCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                IsVisible="{Binding Content?.ShowChartsCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </StackPanel>
     </ScrollViewer>
 

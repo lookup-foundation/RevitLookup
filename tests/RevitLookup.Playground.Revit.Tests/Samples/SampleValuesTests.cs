@@ -242,6 +242,43 @@ internal sealed class SampleValuesTests
         }
     }
 
+    [Test]
+    [Arguments(nameof(EventSample.HandledEvent), "EventHandler")]
+    [Arguments(nameof(EventSample.StaticEvent), "EventHandler")]
+    public async Task Read_EventOfSample_ReturnsEvent(string name, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var sample = await connection.OpenAsync(SamplePath, cancellationToken);
+
+        // Act
+        var member = (await connection.ReadAsync(sample.ObjectId, cancellationToken, name))[0];
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(member.Kind).IsEqualTo(MemberKind.Event);
+            await Assert.That(member.State).IsEqualTo(MemberState.Evaluated);
+            await Assert.That(member.Value!.Text).IsEqualTo(expectedText);
+        }
+    }
+
+    [Test]
+    [Arguments(SamplePath)]
+    [Arguments($"{SamplePath}.{nameof(CollectionSample.Dictionary)}")]
+    [Arguments("Application.Documents")]
+    public async Task GetMembers_Collection_DisablesEnumerator(string path, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+
+        // Act
+        var members = await GetMembersAsync(connection, await connection.OpenAsync(path, cancellationToken), cancellationToken);
+
+        // Assert
+        await Assert.That(members.Where(static member => member.Name is "GetEnumerator").Select(static member => member.State)).IsEquivalentTo([MemberState.Disabled]);
+    }
+
     /// <summary>
     ///     Returns the declarations before the reading and the members after it.
     /// </summary>

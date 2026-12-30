@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Headless"/>
+        <PackageReference Include="TUnit"/>
+    </ItemGroup>
+
+    <!-- The linked executor starts the application of this project -->
+    <ItemGroup>
+        <Compile Include="..\RevitLookup.Desktop.Tests\BindingErrorSink.cs" Link="BindingErrorSink.cs"/>
+        <Compile Include="..\RevitLookup.Desktop.Tests\HeadlessTestExecutor.cs" Link="HeadlessTestExecutor.cs"/>
+        <Using Include="RevitLookup.Playground.Gallery.Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\source\RevitLookup.Playground.Gallery\RevitLookup.Playground.Gallery.csproj"/>
+    </ItemGroup>
+
+</Project>

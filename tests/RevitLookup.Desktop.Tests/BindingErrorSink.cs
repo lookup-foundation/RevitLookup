@@ -17,21 +17,18 @@ using Avalonia.Logging;
 namespace RevitLookup.Desktop.Tests;
 
 /// <summary>
-///     Records the exceptions that Avalonia catches in the bindings of the window.
+///     Records the warnings of Avalonia about the bindings of a window.
 /// </summary>
-/// <remarks>Avalonia writes such an exception only to its log and assigns the default value to the property.</remarks>
+/// <remarks>
+///     Avalonia writes an exception or a path through <see langword="null" /> only to its log and assigns the default value to the property.
+///     A path that can be <see langword="null" /> contains the null-conditional operator, for example <c>Content?.Failure</c>.
+/// </remarks>
 internal sealed class BindingErrorSink : ILogSink
 {
-    /// <summary>
-    ///     The message for a path through a property without a value.
-    /// </summary>
-    /// <remarks>Such a binding has no exception.</remarks>
-    private const string EmptyPathMessage = "Value is null.";
-
     private readonly List<string> _errors = [];
 
     /// <summary>
-    ///     Gets the exceptions in the order of the log.
+    ///     Gets the warnings in the order of the log.
     /// </summary>
     public IReadOnlyList<string> Errors => _errors;
 
@@ -50,7 +47,7 @@ internal sealed class BindingErrorSink : ILogSink
     /// <inheritdoc />
     public void Log(LogEventLevel level, string area, object? source, string messageTemplate, params object?[] propertyValues)
     {
-        if (IsEnabled(level, area) && propertyValues is not [.., EmptyPathMessage])
+        if (IsEnabled(level, area))
         {
             _errors.Add($"{source}: {messageTemplate} ({string.Join(", ", propertyValues)})");
         }

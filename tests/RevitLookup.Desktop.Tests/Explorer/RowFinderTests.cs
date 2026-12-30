@@ -398,6 +398,40 @@ internal sealed class RowFinderTests
     }
 
     [Test]
+    public async Task ReloadObjects_RequestForRowIsRunning_ScrollsToRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var wall = desktop.Walls[2];
+        desktop.Addin.Revit.Delay = RequestDelay;
+        var opening = desktop.RequestWindowAsync(cancellationToken, wall);
+
+        await ConnectedDesktop.WaitAsync(() =>
+        {
+            _timeProvider.Advance(RequestDelay);
+            ConnectedDesktop.Settle();
+
+            return desktop.Windows is [{ ViewModel.Explorer: { IsFindingRows: true, Tree.HasFirstLevel: true } }];
+        }, cancellationToken);
+
+        var window = desktop.Windows[0];
+        var rowsBeforeReload = window.Explorer.Tree.SelectedRows;
+
+        // Act
+        window.Explorer.ReloadObjects();
+        desktop.Addin.Revit.Delay = TimeSpan.Zero;
+        _timeProvider.Advance(RequestDelay);
+        await opening;
+        await window.WaitForObjectAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(rowsBeforeReload).IsEmpty();
+        await Assert.That(window.Explorer.SelectedObjects.Select(static selectedObject => selectedObject.Element?.ElementId)).IsEquivalentTo(new long?[] { wall.Id });
+        await Assert.That(window.Explorer.Tree.SelectedRows).HasSingleItem();
+        await Assert.That(window.FindRows()).Contains(window.Explorer.Tree.SelectedRows[0]);
+    }
+
+    [Test]
     public async Task Refresh_RowsDuringRequest_SelectsCurrentRows(CancellationToken cancellationToken)
     {
         // Arrange
@@ -479,7 +513,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["Width"] = SlowMemberDuration };
+        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "Width");
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.Revit.Session.Document!);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForObjectAsync(cancellationToken);
@@ -501,7 +535,7 @@ internal sealed class RowFinderTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
-        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["XVector"] = SlowMemberDuration };
+        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(SlowMemberDuration, "XVector");
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(window.MinWidth, window.MinHeight);
         await window.WaitForRowsAsync(cancellationToken);

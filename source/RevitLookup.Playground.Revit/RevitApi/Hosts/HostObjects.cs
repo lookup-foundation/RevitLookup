@@ -26,7 +26,7 @@ public abstract class HostObject : Element
     {
     }
 
-    public IList<ElementId> FindInserts(bool addRectOpenings, bool includeShadows, bool includeEmbeddedWalls, bool includeSharedEmbeddedInserts) => m_proxy.Wait(() => m_proxy.Document.GetOpenings(m_proxy).Select(static opening => opening.ObjectId).ToList());
+    public IList<ElementId> FindInserts(bool addRectOpenings, bool includeShadows, bool includeEmbeddedWalls, bool includeSharedEmbeddedInserts) => m_proxy.Document.GetOpenings(m_proxy).Select(static opening => opening.ObjectId).ToList();
 }
 
 /// <summary>The faces of the hosts.</summary>

@@ -191,34 +191,6 @@ internal class SampleElement(SampleDocument document, SampleCategory category, i
     }
 
     /// <summary>
-    ///     Reads a value during the time that Revit needs for the member.
-    /// </summary>
-    /// <typeparam name="T">The type of the value.</typeparam>
-    /// <param name="original">The value before the first change.</param>
-    /// <param name="memberName">The name of the member.</param>
-    /// <returns>The last written value, or <paramref name="original" />.</returns>
-    public T Get<T>(T original, [CallerMemberName] string memberName = "")
-    {
-        document.Session.Wait(memberName);
-
-        return Read(original, memberName);
-    }
-
-    /// <summary>
-    ///     Calculates a value during the time that Revit needs for the member.
-    /// </summary>
-    /// <typeparam name="T">The type of the value.</typeparam>
-    /// <param name="calculate">The function that returns the value.</param>
-    /// <param name="memberName">The name of the member.</param>
-    /// <returns>The value.</returns>
-    public T Wait<T>(Func<T> calculate, [CallerMemberName] string memberName = "")
-    {
-        document.Session.Wait(memberName);
-
-        return calculate.Invoke();
-    }
-
-    /// <summary>
     ///     Writes a value in the open transaction of the document.
     /// </summary>
     /// <typeparam name="T">The type of the value.</typeparam>

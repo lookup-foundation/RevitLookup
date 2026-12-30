@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Collections.ObjectModel;
 using Autodesk.Revit.DB;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -28,6 +27,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows;
@@ -35,6 +35,8 @@ using RevitLookup.Desktop.Windows.Placement;
 using RevitLookup.Inspection.Members;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
+using RevitLookup.Playground.Revit.Model.Units;
 
 namespace RevitLookup.Desktop.Tests;
 
@@ -58,7 +60,6 @@ internal sealed class ConnectedDesktop : IDisposable
         ClientFolders = AiClientFolders.Create(Path.Combine(_path, "Profile"), Path.Combine(_path, "Roaming"), Path.Combine(_path, "Local"));
         Addin = addin;
         _timeProvider = timeProvider;
-        Addin.Revit.Session.HasSlowMembers = false;
 
         _contracts = Addin.CreateWindowContracts();
         _contracts.Session.WindowRequested += (_, _) => Interlocked.Exchange(ref _objectsAction, null)?.Invoke();
@@ -194,6 +195,33 @@ internal sealed class ConnectedDesktop : IDisposable
     }
 
     /// <summary>
+    ///     Changes the units of the project and waits until the windows receive the notification about them.
+    /// </summary>
+    /// <param name="units">The units.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>The notification about the units follows the event of the changed document as a separate message.</remarks>
+    public async Task ChangeUnitsAsync(ProjectUnits units, CancellationToken cancellationToken)
+    {
+        var session = GetService<RevitSession>();
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.UnitsChanged += OnUnitsChanged;
+
+        try
+        {
+            Addin.Revit.Units = units;
+            await completion.Task.WaitAsync(cancellationToken);
+            Settle();
+        }
+        finally
+        {
+            session.UnitsChanged -= OnUnitsChanged;
+        }
+
+        void OnUnitsChanged(object? sender, EventArgs eventArgs) => completion.TrySetResult();
+    }
+
+    /// <summary>
     ///     Selects elements in Revit.
     /// </summary>
     /// <param name="elements">The elements.</param>
@@ -279,7 +307,7 @@ internal sealed class ConnectedDesktop : IDisposable
     public void Dispose()
     {
         // A slow member blocks the emulated Revit until the end of its time
-        Addin.Revit.Session.MemberDurations = ReadOnlyDictionary<string, TimeSpan>.Empty;
+        Addin.Revit.Session.MemberDelay = new MemberDelay();
         (_timeProvider as FakeTimeProvider)?.Advance(TimeSpan.FromHours(1));
 
         _openHandler.Dispose();

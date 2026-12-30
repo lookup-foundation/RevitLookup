@@ -141,7 +141,7 @@ public class PlanarFace : Face
 
     public XYZ Origin => SampleGeometry.CreatePoint(m_proxy.Face.Loops[0][0].Start);
     public XYZ FaceNormal => SampleGeometry.CreateDirection(m_proxy.Face.Normal);
-    public XYZ XVector => m_proxy.Element.Wait(() => SampleGeometry.CreateDirection(m_proxy.Face.XVector));
+    public XYZ XVector => SampleGeometry.CreateDirection(m_proxy.Face.XVector);
     public XYZ YVector => SampleGeometry.CreateDirection(m_proxy.Face.YVector);
 }
 

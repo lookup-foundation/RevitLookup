@@ -36,10 +36,6 @@ internal sealed class CategoryDescriptor : Descriptor, IDescriptorConfigurator, 
     /// <inheritdoc />
     public void Configure(IMemberConfigurator<Document> configuration)
     {
-        configuration.Extension("GetElements").Register(context =>
-        {
-            context.m_proxy.Session.Wait("GetElements");
-            return new FilteredElementCollector(context).WhereElementIsNotElementType().OfCategoryId(_category.Id).ToElements();
-        });
+        configuration.Extension("GetElements").Register(context => new FilteredElementCollector(context).WhereElementIsNotElementType().OfCategoryId(_category.Id).ToElements());
     }
 }

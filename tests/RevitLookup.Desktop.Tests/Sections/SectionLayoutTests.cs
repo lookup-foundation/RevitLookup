@@ -14,8 +14,12 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
+using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -216,6 +220,57 @@ internal sealed class SectionLayoutTests
 
         // Assert
         await Assert.That(searchBox.IsFocused).IsTrue();
+    }
+
+    [Test]
+    public async Task Header_WidthOfSide_IsCompleteOrAbsent(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 800, height: 560);
+        var header = FindSideHeader(window);
+
+        // Act
+        var completeWidth = header.Bounds.Width;
+        window.Press(PhysicalKey.F4);
+        var isVisibleBesideDetails = window.GetPlace(header.FindAncestorOfType<ContentPresenter>()!).Width > 0;
+        window.Press(PhysicalKey.F4);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(completeWidth).IsGreaterThan(0);
+            await Assert.That(isVisibleBesideDetails).IsFalse();
+            await Assert.That(window.GetPlace(header.FindAncestorOfType<ContentPresenter>()!).Width).IsGreaterThanOrEqualTo(completeWidth);
+        }
+    }
+
+    [Test]
+    [Arguments(Section.Model)]
+    [Arguments(Section.Revit)]
+    [Arguments(Section.Reference)]
+    [Arguments(Section.Settings)]
+    [Arguments(Section.About)]
+    public async Task Header_NarrowWindow_IsComplete(Section section, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+
+        // Act
+        window.Open(section);
+        window.Resize(width: 800, height: 560);
+
+        // Assert
+        var header = FindSideHeader(window);
+        await Assert.That(header.Bounds.Width).IsGreaterThan(0);
+        await Assert.That(window.GetPlace(header.FindAncestorOfType<ContentPresenter>()!).Width).IsEqualTo(header.DesiredSize.Width);
+    }
+
+    private static TextBlock FindSideHeader(MainWindow window)
+    {
+        return (TextBlock)window.Layout.GetVisualDescendants().OfType<SearchToolbar>().Single(static toolbar => toolbar.Name is "PART_SideToolbar").Header!;
     }
 
     private static string GetSettingsPath(ConnectedDesktop desktop)

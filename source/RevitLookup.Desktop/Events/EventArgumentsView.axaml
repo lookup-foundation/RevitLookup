@@ -42,7 +42,7 @@
 
     <Panel Container.Name="Arguments" Container.Sizing="Width">
         <ScrollViewer>
-            <ItemsControl Margin="16,8" ItemsSource="{Binding Content.Members}">
+            <ItemsControl Margin="16,8" ItemsSource="{Binding Content?.Members}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="events:EventMember">
                         <DockPanel MinHeight="32" HorizontalSpacing="16">
@@ -101,13 +101,13 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Text="No arguments"
-            IsVisible="{Binding Content.IsEmpty, FallbackValue=False}" />
+            IsVisible="{Binding Content?.IsEmpty, TargetNullValue=False}" />
         <TextBlock
             Classes="muted"
             Margin="16"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
-            Text="{Binding Content.Row.Failure, FallbackValue={x:Null}}"
+            Text="{Binding Content?.Row.Failure}"
             TextAlignment="Center"
             TextWrapping="Wrap" />
     </Panel>

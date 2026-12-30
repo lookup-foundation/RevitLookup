@@ -12,26 +12,77 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Updates.Releases;
+using System.Text.RegularExpressions;
 using RevitLookup.Playground.GitHub.Releases;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.GitHub.Tests.Releases;
 
-internal sealed class ReleaseNotesTests
+internal sealed partial class ReleaseNotesTests
 {
     [Test]
-    [MethodDataSource(nameof(EnumerateKinds))]
-    public async Task Create_SameVersion_ReturnsSameNotes(Func<ReleaseVersion, string> createNotes)
+    public async Task CreateLarge_SameVersion_ReturnsSameNotes()
     {
-        await Assert.That(createNotes(ReleaseCatalog.NewVersion)).IsEqualTo(createNotes(ReleaseCatalog.NewVersion));
-        await Assert.That(createNotes(ReleaseCatalog.NewVersion)).IsNotEqualTo(createNotes(ReleaseCatalog.FirstVersion));
+        // Act
+        var notes = ReleaseNotes.CreateLarge(new ReleaseChanges(), ReleaseCatalog.FirstVersion, ReleaseCatalog.NewVersion);
+
+        // Assert
+        await Assert.That(notes).IsEqualTo(ReleaseNotes.CreateLarge(new ReleaseChanges(), ReleaseCatalog.FirstVersion, ReleaseCatalog.NewVersion));
     }
 
-    public static IEnumerable<Func<Func<ReleaseVersion, string>>> EnumerateKinds()
+    [Test]
+    public async Task Catalog_AllReleases_NameEachChangeOnce()
     {
-        yield return static () => ReleaseNotes.CreateComplete;
-        yield return static () => ReleaseNotes.CreateWide;
-        yield return static () => ReleaseNotes.CreateGroups;
-        yield return static () => ReleaseNotes.CreateList;
+        // Act
+        var changes = ReleaseCatalog.CreateReleases(address: string.Empty, hasNewVersion: true).SelectMany(static release => ReadChanges(release.Body ?? string.Empty)).ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(changes.Distinct()).Count().IsEqualTo(changes.Length);
+            await Assert.That(changes).All(static change => Verb.IsMatch(change));
+        }
     }
+
+    [Test]
+    public async Task Catalog_EachRelease_HasNotesOfItsSize()
+    {
+        // Act
+        var notes = ReleaseCatalog.CreateReleases(address: string.Empty, hasNewVersion: true).Select(static release => release.Body ?? string.Empty).ToArray();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(notes.Select(static text => ReadLines(text, "## ").Length)).IsEquivalentTo([0, 3, 2, 0, 2, 0], CollectionOrdering.Matching);
+            await Assert.That(notes.Select(static text => ReadLines(text, "![").Length)).IsEquivalentTo([0, 1, 0, 0, 0, 0], CollectionOrdering.Matching);
+            await Assert.That(ReadChanges(notes[1]).Length).IsGreaterThan(notes.Except([notes[1]]).Max(static text => ReadChanges(text).Length));
+            await Assert.That(notes[^1]).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Catalog_EachReleaseWithNotes_EndsWithComparison()
+    {
+        // Act
+        var releases = ReleaseCatalog.CreateReleases(address: string.Empty, hasNewVersion: true);
+
+        // Assert
+        foreach (var (release, previousRelease) in releases.Zip(releases.Skip(1)))
+        {
+            await Assert.That(release.Body!).EndsWith($"**Full changelog**: https://github.com/octocat/Hello-World/compare/{previousRelease.TagName}...{release.TagName}");
+        }
+    }
+
+    private static string[] ReadChanges(string notes)
+    {
+        return [.. ReadLines(notes, "- ").Select(static line => line.Split(" https://")[0].TrimEnd('.'))];
+    }
+
+    private static string[] ReadLines(string notes, string start)
+    {
+        return [.. notes.Split('\n').Where(line => line.StartsWith(start, StringComparison.Ordinal))];
+    }
+
+    [GeneratedRegex(@"^- (Added|Changed|Fixed|Improved|Updated|\*\*.+?\*\*\.) ")]
+    private static partial Regex Verb { get; }
 }

@@ -136,6 +136,34 @@ internal sealed class RevitSelectionTests : IDisposable
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Changed_RequestOfClient_ContainsPathOfRequest(bool isShown, CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string path = "101.Layers[0]";
+        ((SampleWallType)_client.Document.Elements[101]).Layers.Add(new SampleLayer("Brick", width: 0.4));
+        var layerId = await OpenAsync(path, "d:1", cancellationToken);
+        var state = WaitForChangeAsync();
+
+        // Act
+        await RunAsync(isShown ? _selection.ShowAsync(new ShowObjectsRequest { ObjectIds = [layerId] }, cancellationToken) : _selection.SelectAsync(new SelectObjectsRequest { ObjectIds = [layerId] }, cancellationToken));
+        _client.RevitThread.RunAll();
+        var sentPaths = await DescribePathsAsync((await state.WaitAsync(cancellationToken)).ObjectIds, cancellationToken);
+        var nextState = WaitForChangeAsync();
+        _window.Change(_client.Document, 202);
+        _client.RevitThread.RunAll();
+        var nextPaths = await DescribePathsAsync((await nextState.WaitAsync(cancellationToken)).ObjectIds, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(sentPaths).IsEquivalentTo([path]).Because("the client recognizes its own selection by the path");
+            await Assert.That(nextPaths).IsEquivalentTo(["202"]);
+        }
+    }
+
+    [Test]
     public async Task Changed_WaitingRequest_ReadsSelectionBeforeIt(CancellationToken cancellationToken)
     {
         // Arrange
@@ -251,6 +279,13 @@ internal sealed class RevitSelectionTests : IDisposable
         var description = await _client.OpenAsync(path, cancellationToken, documentId);
 
         return description.ObjectId;
+    }
+
+    private async Task<IReadOnlyList<string>> DescribePathsAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    {
+        var description = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = objectIds }, cancellationToken));
+
+        return [..description.Objects.Select(static selectedObject => selectedObject.Path)];
     }
 
     private async Task RunAsync(Task response)

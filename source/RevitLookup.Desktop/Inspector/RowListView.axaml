@@ -52,7 +52,7 @@
                 <Button
                     Classes="subtle icon"
                     AutomationProperties.Name="Edit"
-                    Command="{Binding $parent[inspector:RowListView].Inspector.EditValueCommand}"
+                    Command="{Binding $parent[inspector:RowListView].Inspector?.EditValueCommand}"
                     CommandParameter="{Binding}"
                     IsVisible="{Binding CanEdit}"
                     ToolTip.Tip="Edit (F2)">

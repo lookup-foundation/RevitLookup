@@ -94,7 +94,7 @@
                 IsChecked="{Binding Options.HasStaticMembers}"
                 IsVisible="{Binding !HasLayouts}" />
         </StackPanel>
-        <table:ColumnListView DataContext="{Binding TableStep}" IsVisible="{Binding $parent[members:MemberFilterView].((inspector:InspectorViewModel)DataContext).TableStep, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <table:ColumnListView DataContext="{Binding TableStep}" IsVisible="{Binding $parent[members:MemberFilterView].((inspector:InspectorViewModel)DataContext)?.TableStep, Converter={x:Static ObjectConverters.IsNotNull}}" />
     </StackPanel>
 
 </UserControl>

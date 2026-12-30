@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using System.Windows.Media.Imaging;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.DB.ExtensibleStorage;
@@ -54,6 +55,7 @@ internal static class AddinDescriptors
         // Common base types
         .Add<APIObject>(static _ => new ApiObjectDescriptor())
         .Add<IDisposable>(static _ => new DisposableDescriptor())
+        .Add<IEnumerable>(static collection => new EnumerableDescriptor(collection))
         // Elements
         .Add<Element>(static element => new ElementDescriptor(element))
         .Add<ElementId>(static elementId => new ElementIdDescriptor(elementId))

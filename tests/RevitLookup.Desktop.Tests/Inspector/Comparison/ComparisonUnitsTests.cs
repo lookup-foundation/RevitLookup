@@ -144,7 +144,7 @@ internal sealed partial class ComparisonUnitsTests
         var window = await OpenAsync(desktop, ComparisonLayout.List, cancellationToken);
 
         // Act
-        desktop.Addin.Revit.Units = ProjectUnits.Imperial;
+        await desktop.ChangeUnitsAsync(ProjectUnits.Imperial, cancellationToken);
         await window.WaitAsync(() => window.Comparison.IsOutdated, cancellationToken);
         await window.WaitForSetAsync(ObjectCount, cancellationToken);
 

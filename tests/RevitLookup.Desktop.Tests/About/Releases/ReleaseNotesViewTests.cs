@@ -27,7 +27,6 @@ using ProMarkdown.Controls;
 using ProMarkdown.Services;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About.Releases;
-using RevitLookup.Playground.GitHub.Releases;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -37,11 +36,60 @@ namespace RevitLookup.Desktop.Tests.About.Releases;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class ReleaseNotesViewTests
 {
+    /// <summary>
+    ///     The notes with every Markdown element that they can contain.
+    /// </summary>
+    public const string EachElement = """
+                                      # First level
+
+                                      Text with **bold**, *italic*, ~~removed~~ words, and `code`.<br>Second line
+
+                                      ![Large picture](LargePicture)
+
+                                      ## Second level
+
+                                      - Item
+                                          - Nested item
+                                      - [Link](https://example.com)
+
+                                      ### Third level
+
+                                      1. First
+                                      2. Second
+
+                                      #### Fourth level
+
+                                      - [x] First
+                                      - [x] Second
+                                      - [ ] Third
+
+                                      ##### Fifth level
+
+                                      | Left | Right |
+                                      |:-----|------:|
+                                      | Text | 10    |
+
+                                      ###### Sixth level
+
+                                      > Quote
+
+                                      > [!WARNING]
+                                      > Text
+
+                                      ```csharp
+                                      var names = walls.Select(wall => wall.Name);
+                                      ```
+
+                                      ![Small picture](SmallPicture)
+
+                                      ---
+                                      """;
+
     [Test]
-    public async Task Notes_EmulatedNotes_ShowsEachElement(CancellationToken cancellationToken)
+    public async Task Notes_EachElement_ShowsIt(CancellationToken cancellationToken)
     {
         // Act
-        using var notes = new OpenNotes(ReleaseNotes.CreateComplete(ReleaseCatalog.NewVersion));
+        using var notes = new OpenNotes(EachElement.Replace("(LargePicture)", $"({CreatePictureAddress(width: 1600, height: 900)})", StringComparison.Ordinal).Replace("(SmallPicture)", $"({CreatePictureAddress(width: 96, height: 48)})", StringComparison.Ordinal));
         await notes.WaitAsync(() => !notes.Text.IsRendering, cancellationToken);
 
         // Assert
@@ -49,10 +97,10 @@ internal sealed class ReleaseNotesViewTests
         using (Assert.Multiple())
         {
             await Assert.That(notes.Find<TextBlock>().Where(static text => text is { FontWeight: FontWeight.SemiBold, FontSize: not 13 }).Select(static text => text.FontSize)).IsEquivalentTo([20.0, 18, 16, 14, 12], CollectionOrdering.Matching).Because("the fifth level has the size of the text");
-            await Assert.That(texts.Count(static text => text.TrimStart().StartsWith('•'))).IsEqualTo(8);
+            await Assert.That(texts.Count(static text => text.TrimStart().StartsWith('•'))).IsEqualTo(3);
             await Assert.That(notes.Find<CheckBox>().Select(static checkBox => checkBox.IsChecked)).IsEquivalentTo(new bool?[] { true, true, false }, CollectionOrdering.Matching);
             await Assert.That(texts).Contains("Warning").And.Contains("C#");
-            await Assert.That(notes.Find<Image>()).Count().IsEqualTo(2).Because("the tests have no network for the third picture");
+            await Assert.That(notes.Find<Image>()).Count().IsEqualTo(2);
             await Assert.That(texts.Where(static text => text.Contains('<', StringComparison.Ordinal))).IsEmpty();
         }
     }
@@ -240,7 +288,7 @@ internal sealed class ReleaseNotesViewTests
     public async Task Notes_SmallPicture_HasItsSize(CancellationToken cancellationToken)
     {
         // Act
-        using var notes = new OpenNotes(CreatePicture(width: 96, height: 48));
+        using var notes = new OpenNotes($"![Picture]({CreatePictureAddress(width: 96, height: 48)})");
         await notes.WaitAsync(() => notes.Find<Image>().Any(), cancellationToken);
 
         // Assert
@@ -251,7 +299,7 @@ internal sealed class ReleaseNotesViewTests
     public async Task Notes_LargePicture_FitsWidth(CancellationToken cancellationToken)
     {
         // Act
-        using var notes = new OpenNotes(CreatePicture(width: 1600, height: 200));
+        using var notes = new OpenNotes($"![Picture]({CreatePictureAddress(width: 1600, height: 200)})");
         await notes.WaitAsync(() => notes.Find<Image>().Any(), cancellationToken);
 
         // Assert
@@ -323,13 +371,13 @@ internal sealed class ReleaseNotesViewTests
         await Assert.That(await notes.Window.Clipboard!.TryGetTextAsync()).Contains("First paragraph").And.Contains("Second paragraph");
     }
 
-    private static string CreatePicture(int width, int height)
+    private static string CreatePictureAddress(int width, int height)
     {
         using var bitmap = new RenderTargetBitmap(new PixelSize(width, height));
         using var stream = new MemoryStream();
         bitmap.Save(stream, new PngBitmapEncoderOptions());
 
-        return $"![Picture](data:image/png;base64,{Convert.ToBase64String(stream.ToArray())})";
+        return $"data:image/png;base64,{Convert.ToBase64String(stream.ToArray())}";
     }
 
     /// <summary>

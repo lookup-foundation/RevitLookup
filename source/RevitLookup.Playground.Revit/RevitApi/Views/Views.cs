@@ -28,15 +28,15 @@ public abstract class View : Element
 
     public string Title => m_proxy.Title;
     public ViewType ViewType => this switch { ViewPlan => ViewType.FloorPlan, ViewSchedule => ViewType.Schedule, _ => ViewType.DrawingSheet };
-    public int Scale { get => m_proxy.Get(this is ViewPlan ? ViewValues.GetScale(m_proxy) : 1); set => m_proxy.Set(value); }
-    public ViewDetailLevel DetailLevel { get => m_proxy.Get(ViewValues.GetDetailLevel(m_proxy)); set => m_proxy.Set(value); }
-    public ViewDiscipline Discipline { get => m_proxy.Get(m_proxy.CreateRandom("Discipline").WeightedRandom([ViewDiscipline.Architectural, ViewDiscipline.Coordination, ViewDiscipline.Mechanical], [0.7f, 0.2f, 0.1f])); set => m_proxy.Set(value); }
-    public ElementId ViewTemplateId { get => m_proxy.Get(ViewValues.FindTemplate(m_proxy).ObjectId); set => m_proxy.Set(value); }
+    public int Scale { get => m_proxy.Read(this is ViewPlan ? ViewValues.GetScale(m_proxy) : 1); set => m_proxy.Set(value); }
+    public ViewDetailLevel DetailLevel { get => m_proxy.Read(ViewValues.GetDetailLevel(m_proxy)); set => m_proxy.Set(value); }
+    public ViewDiscipline Discipline { get => m_proxy.Read(m_proxy.CreateRandom("Discipline").WeightedRandom([ViewDiscipline.Architectural, ViewDiscipline.Coordination, ViewDiscipline.Mechanical], [0.7f, 0.2f, 0.1f])); set => m_proxy.Set(value); }
+    public ElementId ViewTemplateId { get => m_proxy.Read(ViewValues.FindTemplate(m_proxy).ObjectId); set => m_proxy.Set(value); }
     public Level? GenLevel => ViewValues.FindLevel(m_proxy)?.Object as Level;
     public SketchPlane? SketchPlane => GenLevel is { } level ? new SketchPlane(level.m_proxy) : null;
     public SunAndShadowSettings? SunAndShadowSettings => this is ViewPlan ? (SunAndShadowSettings)ProjectElement.GetSunSettings(m_proxy.Document).Object : null;
     public BoundingBoxXYZ? CropBox => this is ViewPlan ? new BoundingBoxXYZ(ViewValues.CreateCropBox(m_proxy)) : null;
-    public bool CropBoxActive { get => m_proxy.Get(this is ViewPlan && m_proxy.CreateRandom("CropBoxActive").Bool(0.4f)); set => m_proxy.Set(value); }
+    public bool CropBoxActive { get => m_proxy.Read(this is ViewPlan && m_proxy.CreateRandom("CropBoxActive").Bool(0.4f)); set => m_proxy.Set(value); }
     public BoundingBoxUV Outline => new(ViewValues.GetPaperSize(m_proxy).Width, ViewValues.GetPaperSize(m_proxy).Height);
     public bool IsTemplate => false;
     public virtual XYZ Origin => new(0, 0, ViewValues.GetElevation(m_proxy));
@@ -97,8 +97,8 @@ public class ViewSchedule : View
 
     public string KeyScheduleParameterName => throw new InvalidOperationException("The schedule is not a key schedule.");
     public double RowHeight => SampleQuantity.FromMillimeters(m_proxy.CreateRandom("RowHeight").Int(4, 8)).InternalValue;
-    public ElementId BodyTextTypeId { get => m_proxy.Get(ProjectElement.GetTextType(m_proxy.Document, 2).ObjectId); set => m_proxy.Set(value); }
-    public bool HasStripedRows { get => m_proxy.Get(m_proxy.CreateRandom("HasStripedRows").Bool(0.35f)); set => m_proxy.Set(value); }
+    public ElementId BodyTextTypeId { get => m_proxy.Read(ProjectElement.GetTextType(m_proxy.Document, 2).ObjectId); set => m_proxy.Set(value); }
+    public bool HasStripedRows { get => m_proxy.Read(m_proxy.CreateRandom("HasStripedRows").Bool(0.35f)); set => m_proxy.Set(value); }
     public int GetSegmentCount() => ViewValues.GetSegmentCount(m_proxy);
 }
 
@@ -109,7 +109,7 @@ public class ViewSheet : View
     {
     }
 
-    public string SheetNumber { get => m_proxy.Get(SheetLayout.GetNumber(m_proxy.Index)); set => m_proxy.Set(value); }
+    public string SheetNumber { get => m_proxy.Read(SheetLayout.GetNumber(m_proxy.Index)); set => m_proxy.Set(value); }
     public bool IsPlaceholder => false;
     public ISet<ElementId> GetAllPlacedViews() => SheetLayout.GetViews(m_proxy).Select(static view => view.ObjectId).ToHashSet();
     public ICollection<ElementId> GetAllViewports() => [.. SheetLayout.GetViewports(m_proxy).Select(static viewport => viewport.ObjectId)];

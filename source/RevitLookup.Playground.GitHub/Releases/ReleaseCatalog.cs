@@ -36,15 +36,7 @@ internal static class ReleaseCatalog
     // The content of an installer is zeros
     private static readonly string InstallerDigest = $"sha256:{Convert.ToHexStringLower(SHA256.HashData(new byte[InstallerSize]))}";
 
-    private static readonly IReadOnlyList<(ReleaseVersion Version, DateOnly Date, string Notes)> Releases =
-    [
-        (NewVersion, new DateOnly(2026, 12, 14), ReleaseNotes.CreateList(NewVersion)),
-        (FirstVersion, new DateOnly(2026, 11, 9), ReleaseNotes.CreateComplete(FirstVersion)),
-        CreatePreviousRelease(minor: 9, new DateOnly(2026, 9, 28), ReleaseNotes.CreateWide),
-        CreatePreviousRelease(minor: 8, new DateOnly(2026, 7, 6), ReleaseNotes.CreateGroups),
-        CreatePreviousRelease(minor: 7, new DateOnly(2026, 5, 18), ReleaseNotes.CreateList),
-        CreatePreviousRelease(minor: 6, new DateOnly(2026, 3, 2), static _ => string.Empty)
-    ];
+    private static readonly IReadOnlyList<(ReleaseVersion Version, DateOnly Date, string Notes)> Releases = CreateHistory();
 
     /// <summary>
     ///     Gets the version of the first installation.
@@ -68,11 +60,20 @@ internal static class ReleaseCatalog
         return [.. Releases.Where(release => hasNewVersion || release.Version != NewVersion).Select(release => CreateRelease(address, release.Version, release.Date, release.Notes))];
     }
 
-    private static (ReleaseVersion Version, DateOnly Date, string Notes) CreatePreviousRelease(int minor, DateOnly date, Func<ReleaseVersion, string> createNotes)
+    private static IReadOnlyList<(ReleaseVersion Version, DateOnly Date, string Notes)> CreateHistory()
     {
-        var version = new ReleaseVersion(Major: 0, minor, Patch: 0, IsPreview: false);
+        var changes = new ReleaseChanges();
+        var versions = Enumerable.Range(start: 6, count: 4).Select(static minor => new ReleaseVersion(Major: 0, minor, Patch: 0, IsPreview: false)).ToArray();
 
-        return (version, date, createNotes(version));
+        return
+        [
+            (NewVersion, new DateOnly(2026, 12, 14), ReleaseNotes.CreateList(changes, NewVersion, FirstVersion)),
+            (FirstVersion, new DateOnly(2026, 11, 9), ReleaseNotes.CreateLarge(changes, FirstVersion, versions[3])),
+            (versions[3], new DateOnly(2026, 9, 28), ReleaseNotes.CreateGroups(changes, versions[3], versions[2])),
+            (versions[2], new DateOnly(2026, 7, 6), ReleaseNotes.CreateList(changes, versions[2], versions[1])),
+            (versions[1], new DateOnly(2026, 5, 18), ReleaseNotes.CreateGroups(changes, versions[1], versions[0])),
+            (versions[0], new DateOnly(2026, 3, 2), string.Empty)
+        ];
     }
 
     private static GitHubRelease CreateRelease(string address, ReleaseVersion version, DateOnly date, string notes)

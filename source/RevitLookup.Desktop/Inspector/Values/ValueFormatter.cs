@@ -40,6 +40,7 @@ internal static class ValueFormatter
     private static readonly StateValue TransactionRequired = new("Transaction required", "The call changes the model. Evaluate it in a transaction.");
     private static readonly StateValue ArgumentsRequired = new("Not evaluated", "The method requires the values of its parameters.");
     private static readonly AbsentValue Disabled = new() { Name = "disabled", Detail = "The call breaks the object or Revit." };
+    private static readonly AbsentValue DisabledEnumerator = new() { Name = "disabled", Detail = "The method returns only the items of the collection." };
     private static readonly AbsentValue Void = new() { Name = "no return value", Detail = "The method returned nothing." };
     private static readonly AbsentValue Unknown = new() { Name = "unknown", Detail = "Update RevitLookup to see this value." };
 
@@ -58,7 +59,7 @@ internal static class ValueFormatter
             MemberState.Evaluated when member.Value is not null => Format(member.Value, content.OpenCommand, content.DecimalDigitCount),
             MemberState.Deferred => content.IsTransactionRequired ? TransactionRequired : Deferred,
             MemberState.ArgumentsRequired => FormatRequirement(member),
-            MemberState.Disabled => Disabled,
+            MemberState.Disabled => FormatDisabled(member),
             MemberState.Failed when member.Exception is not null => new ErrorValue(TypeName.Shorten(member.Exception.Type), member.Exception.Message),
             _ => Unknown
         };
@@ -77,7 +78,7 @@ internal static class ValueFormatter
         {
             Contracts.Inspection.Values.NullValue nullValue => new NullValue(ConvertShape(nullValue.Shape)),
             VoidValue => Void,
-            Contracts.Inspection.Values.TextValue text => new TextValue(text.Length > text.Text.Length ? $"{text.Text}…" : text.Text),
+            Contracts.Inspection.Values.TextValue text => ConvertText(text),
             BooleanValue boolean => new FlagValue(boolean.Value),
             NumberValue number => new TextValue(NumberText.Round(number, number.Text, decimalDigitCount)),
             Contracts.Inspection.Values.QuantityValue quantity => FormatQuantity(quantity, NumberText.Round(quantity, quantity.Text, decimalDigitCount)),
@@ -133,7 +134,7 @@ internal static class ValueFormatter
             MemberState.Evaluated when member.Value is not (null or UnknownValue) => null,
             MemberState.Deferred => isTransactionRequired ? TransactionRequired : Deferred,
             MemberState.ArgumentsRequired => FormatRequirement(member),
-            MemberState.Disabled => Disabled,
+            MemberState.Disabled => FormatDisabled(member),
             _ => Unknown
         };
 
@@ -148,6 +149,19 @@ internal static class ValueFormatter
     private static FormattedValue FormatRequirement(InspectedMember member)
     {
         return member.Limitation is { } limitation ? new AbsentValue { Name = member is { Kind: MemberKind.Property, HasParameters: false } ? "write-only" : "not supported", Detail = limitation } : ArgumentsRequired;
+    }
+
+    private static AbsentValue FormatDisabled(InspectedMember member)
+    {
+        return member.IsEnumerator ? DisabledEnumerator : Disabled;
+    }
+
+    // A text of spaces without quotation marks looks like an empty cell
+    private static TextValue ConvertText(Contracts.Inspection.Values.TextValue value)
+    {
+        var text = value.Length > value.Text.Length ? $"{value.Text}…" : value.Text;
+
+        return new TextValue(value.Text.Length > 0 && string.IsNullOrWhiteSpace(value.Text) ? $"\"{text}\"" : text);
     }
 
     private static NullValueKind ConvertShape(NullShape shape)

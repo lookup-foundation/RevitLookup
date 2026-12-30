@@ -13,6 +13,8 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Headless;
+using Avalonia.Logging;
+using RevitLookup.Desktop.Tests;
 using TUnit.Core.Interfaces;
 
 namespace RevitLookup.Playground.Revit.Tests;
@@ -27,11 +29,15 @@ internal sealed class HeadlessTestExecutor : ITestExecutor
     /// <inheritdoc />
     public async ValueTask ExecuteTest(TestContext context, Func<ValueTask> action)
     {
+        // The session blocks its thread when it receives a canceled token before the end of the test, and the test has the same token
         await Session.Dispatch(async () =>
         {
+            var bindingErrors = new BindingErrorSink();
+            Logger.Sink = bindingErrors;
             await action();
+            await Assert.That(bindingErrors.Errors).IsEmpty().Because("the property has no value after an error of its binding");
 
             return true;
-        }, context.Execution.CancellationToken);
+        }, CancellationToken.None);
     }
 }

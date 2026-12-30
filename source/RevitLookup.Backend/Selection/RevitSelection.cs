@@ -29,6 +29,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     private readonly IRevitSelection<TDocument> _selection;
 
     private CancellationTokenSource _lastChange = new();
+    private IReadOnlyList<InspectedSource<TDocument>> _sentSources = [];
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitSelection{TDocument}" /> class.
@@ -43,7 +44,10 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     }
 
     /// <inheritdoc />
-    /// <remarks>The thread pool raises the event. If the selection changes again before Revit reads the selected objects, the event contains only the last selection.</remarks>
+    /// <remarks>
+    ///     <para>The thread pool raises the event. If the selection changes again before Revit reads the selected objects, the event contains only the last selection.</para>
+    ///     <para>After a request of this client, the event contains the objects of the request with their paths. The path of a face, an edge, or a curve that a reference returns differs from the path in the request.</para>
+    /// </remarks>
     public event EventHandler<SelectionState>? Changed;
 
     /// <inheritdoc />
@@ -87,14 +91,14 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     {
         _lastChange.Cancel();
         _lastChange = new CancellationTokenSource();
-        _ = RaiseChangedAsync(selection, _lastChange.Token);
+        _ = RaiseChangedAsync(selection, _sentSources, _lastChange.Token);
     }
 
-    private async Task RaiseChangedAsync(SelectedReferences<TDocument> selection, CancellationToken cancellationToken)
+    private async Task RaiseChangedAsync(SelectedReferences<TDocument> selection, IReadOnlyList<InspectedSource<TDocument>> sentSources, CancellationToken cancellationToken)
     {
         try
         {
-            var state = await _objects.RunFirstAsync(batch => Read(selection, batch), cancellationToken).ConfigureAwait(false);
+            var state = await _objects.RunFirstAsync(batch => sentSources.Count > 0 ? Open(sentSources, batch) : Read(selection, batch), cancellationToken).ConfigureAwait(false);
             Changed?.Invoke(this, state);
         }
         catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException or ContractException)
@@ -108,6 +112,16 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
         _objects.Model.EnsureExists(source);
 
         yield return new PickObjectResult { ObjectId = batch.Add(source) };
+    }
+
+    private IEnumerable<SelectionState?> Open(IReadOnlyList<InspectedSource<TDocument>> sources, ObjectBatch<TDocument> batch)
+    {
+        foreach (var source in sources)
+        {
+            _objects.Model.EnsureExists(source);
+        }
+
+        yield return new SelectionState { ObjectIds = [..sources.Select(batch.Add)] };
     }
 
     private IEnumerable<SelectionState?> Read(SelectedReferences<TDocument> selection, ObjectBatch<TDocument> batch)
@@ -136,6 +150,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     /// <exception cref="ContractException">Revit can't select or show one of the objects. The selection doesn't change.</exception>
     private IEnumerable<IReadOnlyList<string>?> Apply(IReadOnlyList<string> objectIds, Func<InspectedSource<TDocument>, bool> canApply, Action<SelectedReferences<TDocument>> apply)
     {
+        var sources = new List<InspectedSource<TDocument>>();
         var selections = new List<SelectedReferences<TDocument>>();
 
         foreach (var objectId in objectIds)
@@ -143,6 +158,7 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
             var source = _objects.Registry.Resolve(objectId);
             var selection = canApply.Invoke(source) ? _selection.FindReferences(source) : null;
             selections.Add(selection ?? throw new ContractException(new NotFoundError { MissingPart = objectId }));
+            sources.Add(source);
             yield return null;
         }
 
@@ -151,10 +167,19 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
             selections.Add(new SelectedReferences<TDocument>(activeDocument, []));
         }
 
-        foreach (var documentSelections in selections.GroupBy(static selection => selection.Document))
+        _sentSources = sources;
+
+        try
         {
-            _objects.Model.EnsureOpen(documentSelections.Key);
-            apply.Invoke(new SelectedReferences<TDocument>(documentSelections.Key, [..documentSelections.SelectMany(static selection => selection.References)]));
+            foreach (var documentSelections in selections.GroupBy(static selection => selection.Document))
+            {
+                _objects.Model.EnsureOpen(documentSelections.Key);
+                apply.Invoke(new SelectedReferences<TDocument>(documentSelections.Key, [..documentSelections.SelectMany(static selection => selection.References)]));
+            }
+        }
+        finally
+        {
+            _sentSources = [];
         }
 
         yield return objectIds;

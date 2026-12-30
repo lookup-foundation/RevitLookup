@@ -93,7 +93,7 @@ internal sealed class DesktopSession : IDisposable
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <param name="modelSize">The size of the document.</param>
-    /// <remarks>The next Revit has the delay, the times of the members, the theme, the units, and the rejection of the transactions of the previous one. A requested update installs between them.</remarks>
+    /// <remarks>The next Revit has the delays, the theme, the units, and the rejection of the transactions of the previous one. A requested update installs between them.</remarks>
     public void Restart(int revitVersion, ModelSize modelSize)
     {
         _launcher.Dispose();
@@ -103,8 +103,7 @@ internal sealed class DesktopSession : IDisposable
         Updates.Restart(revitVersion);
         (Addin, _launcher) = StartRevit(revitVersion, modelSize);
         Addin.Revit.Delay = previousRevit.Delay;
-        Addin.Revit.Session.HasSlowMembers = previousRevit.Session.HasSlowMembers;
-        Addin.Revit.Session.MemberDurations = previousRevit.Session.MemberDurations;
+        Addin.Revit.Session.MemberDelay = previousRevit.Session.MemberDelay;
         Addin.Revit.ThemeOption = previousRevit.ThemeOption;
         Addin.Revit.SystemTheme = previousRevit.SystemTheme;
         Addin.Revit.Units = previousRevit.Units;

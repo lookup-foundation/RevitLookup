@@ -34,7 +34,7 @@ internal sealed class EnumerableDescriptor(IEnumerable collection) : Descriptor,
     public void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(IDisposable.Dispose)).Disable();
-        configuration.Member(nameof(IEnumerable.GetEnumerator)).Resolve(Variants.Empty<IEnumerator>);
+        configuration.Member(nameof(IEnumerable.GetEnumerator)).Disable();
     }
 
     /// <summary>

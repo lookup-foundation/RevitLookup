@@ -13,6 +13,12 @@
     d:DesignWidth="560"
     mc:Ignorable="d">
 
+    <UserControl.Resources>
+        <DataTemplate x:Key="DurationTemplate" x:DataType="system:TimeSpan">
+            <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DurationToText}}" />
+        </DataTemplate>
+    </UserControl.Resources>
+
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="16,24" Spacing="24">
             <ui:SettingsGroup Header="Application">
@@ -75,36 +81,29 @@
                     <ComboBox
                         MinWidth="160"
                         AutomationProperties.Name="Response delay"
+                        ItemTemplate="{StaticResource DurationTemplate}"
                         ItemsSource="{Binding Durations}"
-                        SelectedItem="{Binding Delay}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="system:TimeSpan">
-                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DurationToText}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                        SelectedItem="{Binding Delay}" />
                 </ui:SettingsCard>
-                <ui:SettingsCard Header="Slow members" Description="The geometry and ten other members take the same time as in Revit.">
+                <ui:SettingsCard Header="Member delay" Description="Each reading of a member takes a random time in this range.">
                     <ui:SettingsCard.HeaderIcon>
                         <ui:SymbolIcon Symbol="Timer" />
                     </ui:SettingsCard.HeaderIcon>
-                    <ToggleSwitch AutomationProperties.Name="Slow members" IsChecked="{Binding HasSlowMembers}" />
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Geometry delay" Description="Delays the reading of element geometry.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="Cube" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ComboBox
-                        MinWidth="160"
-                        AutomationProperties.Name="Geometry delay"
-                        ItemsSource="{Binding Durations}"
-                        SelectedItem="{Binding GeometryDuration}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="system:TimeSpan">
-                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DurationToText}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ComboBox
+                            MinWidth="100"
+                            AutomationProperties.Name="Minimum member delay"
+                            ItemTemplate="{StaticResource DurationTemplate}"
+                            ItemsSource="{Binding Durations}"
+                            SelectedItem="{Binding MinimumMemberDelay}" />
+                        <TextBlock VerticalAlignment="Center" Text="–" />
+                        <ComboBox
+                            MinWidth="100"
+                            AutomationProperties.Name="Maximum member delay"
+                            ItemTemplate="{StaticResource DurationTemplate}"
+                            ItemsSource="{Binding Durations}"
+                            SelectedItem="{Binding MaximumMemberDelay}" />
+                    </StackPanel>
                 </ui:SettingsCard>
             </ui:SettingsGroup>
 

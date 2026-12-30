@@ -41,7 +41,7 @@ public class FamilySymbol : ElementType
     }
 
     public Family Family => (Family)ProjectElement.GetFamily(m_proxy).Object;
-    public bool IsActive => m_proxy.Get(true);
+    public bool IsActive => m_proxy.Read(true);
     public void Activate() => m_proxy.Set(true, nameof(IsActive));
 }
 

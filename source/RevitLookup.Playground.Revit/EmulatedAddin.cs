@@ -168,7 +168,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>The implementations with separate identifiers of the objects.</returns>
     public AddinContracts CreateWindowContracts()
     {
-        var objects = new OpenObjects<Document>(_queue, Model);
+        var objects = CreateObjects();
         var contracts = CreateContracts(objects, Window.CreateSession(new EmulatedSession(Revit, _productVersion) { ShouldReportWait = true }, objects), new RevitGeometry<Document>(objects, _views, _logger), _updates);
         WindowConnected?.Invoke(this, contracts);
 
@@ -181,7 +181,7 @@ internal sealed class EmulatedAddin : IDisposable
     /// <returns>The implementations with separate identifiers of the objects.</returns>
     public AddinContracts CreateCommandContracts()
     {
-        return CreateContracts(new OpenObjects<Document>(_queue, Model), Session, geometry: null, updates: null);
+        return CreateContracts(CreateObjects(), Session, geometry: null, updates: null);
     }
 
     /// <summary>
@@ -217,6 +217,11 @@ internal sealed class EmulatedAddin : IDisposable
         Selection.CompletePick(isCanceled: true);
         _queue.Dispose();
         _folders.Dispose();
+    }
+
+    private OpenObjects<Document> CreateObjects()
+    {
+        return new OpenObjects<Document>(_queue, Model, Revit.Session.WaitForMember);
     }
 
     private AddinContracts CreateContracts(OpenObjects<Document> objects, ISession session, IGeometry? geometry, IUpdates? updates)

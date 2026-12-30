@@ -8,29 +8,8 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="/Appearance/Palette.axaml" />
-                <ResourceInclude Source="/Sections/SearchStrip.axaml" />
-                <ResourceInclude Source="/Sections/SectionLayout.axaml" />
+                <ResourceInclude Source="/Appearance/Resources.axaml" />
             </ResourceDictionary.MergedDictionaries>
-
-            <FontFamily x:Key="ContentControlThemeFontFamily">fonts:Inter#Inter, $Default</FontFamily>
-
-            <!--
-                The header and the closed navigation pane have one size.
-                The button in the corner of the window is a square, and its distance to each edge of the header is 4.
-            -->
-            <x:Double x:Key="WindowBarSize">48</x:Double>
-            <x:Double x:Key="PaneToggleButtonHeight">40</x:Double>
-
-            <!-- The focus rectangle of a compact button fits into the status bar: the button is 28 high, and the rectangle adds 2 on each side -->
-            <x:Double x:Key="StatusBarHeight">34</x:Double>
-
-            <!-- An icon is as high as a line of text -->
-            <x:Double x:Key="IconElementThemeHeight">16</x:Double>
-
-            <!-- A card with one line of text is as high as a card with a description -->
-            <x:Double x:Key="SettingsCardMinHeight">56</x:Double>
-            <Thickness x:Key="SettingsCardPadding">16,8</Thickness>
         </ResourceDictionary>
     </Application.Resources>
 

@@ -189,7 +189,7 @@ internal sealed class UnitSystemTests
         var inspector = window.Inspector;
 
         // Act
-        desktop.Addin.Revit.Units = ProjectUnits.Imperial;
+        await desktop.ChangeUnitsAsync(ProjectUnits.Imperial, cancellationToken);
         await window.WaitAsync(() => inspector.CurrentStep!.IsOutdated, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);

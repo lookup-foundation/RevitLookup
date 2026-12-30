@@ -16,6 +16,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
@@ -393,6 +394,42 @@ internal sealed class ShapeViewTests
         // Assert
         await Assert.That(window.Inspector.Details.Picture).IsTypeOf<ShapeViewModel>();
         await Assert.That(desktop.Requests.Count("inspection/getPreview") - previewCount).IsEqualTo(1).Because("the window doesn't read the shape of the first face");
+    }
+
+    [Test]
+    public async Task ShowInRevit_NarrowestDetails_EndsTextWithEllipsis(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var text = window.ShowButton.FindVisible<TextBlock>().Single(static text => text.Text is "Show in Revit");
+        var isTrimmedInWideDetails = text.TextLayout.TextLines[0].HasCollapsed;
+
+        // Act
+        window.MoveSplitter(window.Layout.FindVisible<GridSplitter>().Last(static splitter => splitter.ResizeDirection is GridResizeDirection.Columns), new Vector(1200, 0), hasKeyboard: false);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isTrimmedInWideDetails).IsFalse();
+            await Assert.That(text.TextLayout.TextLines[0].HasCollapsed).IsTrue();
+            await Assert.That(ToolTip.GetTip(text)).IsEqualTo("Show in Revit");
+        }
+    }
+
+    [Test]
+    public async Task ShowInRevit_Details_StartsOnLineOfOtherTexts(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+
+        // Assert
+        var icon = window.ShowButton.FindVisible<SymbolIcon>().Single();
+        var title = window.FindVisible<DetailsView>().Single().FindVisible<SelectableTextBlock>().First();
+        await Assert.That(window.GetPlace(icon).X).IsEqualTo(window.GetPlace(title).X);
     }
 
     private static async Task<MainWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

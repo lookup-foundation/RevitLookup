@@ -74,6 +74,8 @@ internal sealed class ValueFormatterTests
         yield return () => (new Contracts.Inspection.Values.NullValue { Shape = NullShape.Text, Text = "null" }, new NullValue(NullValueKind.Text));
         yield return () => (new Contracts.Inspection.Values.NullValue { Shape = NullShape.Color, Text = "null" }, new NullValue(NullValueKind.Color));
         yield return () => (new Contracts.Inspection.Values.TextValue { Text = "" }, new TextValue(""));
+        yield return () => (new Contracts.Inspection.Values.TextValue { Text = "    " }, new TextValue("\"    \""));
+        yield return () => (new Contracts.Inspection.Values.TextValue { Text = "\t ", Length = 1_200 }, new TextValue("\"\t …\""));
         yield return () => (new Contracts.Inspection.Values.TextValue { Text = "Snow", Length = 1_200 }, new TextValue("Snow…"));
         yield return () => (new BooleanValue { Value = false, Text = "false" }, new FlagValue(false));
         yield return () => (new NumberValue { Value = 0.41, Text = "0.41" }, new TextValue("0.41"));
@@ -99,6 +101,7 @@ internal sealed class ValueFormatterTests
 
         yield return () => (CreateMember(MemberState.Deferred), new StateValue("Not evaluated", "The call can change the model or take a long time. Revit rejects a change outside a transaction."));
         yield return () => (CreateMember(MemberState.Disabled), new AbsentValue { Name = "disabled", Detail = "The call breaks the object or Revit." });
+        yield return () => (CreateMember(MemberState.Disabled) with { Kind = MemberKind.Method, Name = "GetEnumerator" }, new AbsentValue { Name = "disabled", Detail = "The method returns only the items of the collection." });
         yield return () => (argumentsRequired, new AbsentValue { Name = "write-only", Detail = "The property has only a setter." });
         yield return () => (argumentsRequired with { Kind = MemberKind.Extension }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can call an extension with parameters." });
         yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Name = "index", Type = "System.Int32" }] }, new StateValue("Not evaluated", "The method requires the values of its parameters."));

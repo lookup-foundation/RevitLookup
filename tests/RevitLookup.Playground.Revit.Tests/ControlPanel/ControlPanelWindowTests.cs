@@ -12,7 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Net;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -37,8 +40,10 @@ using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.ControlPanel;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
 using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Updates;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -64,7 +69,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     [Test]
     [Arguments(0, "Process ID")]
     [Arguments(1, "Random events")]
-    [Arguments(2, "Geometry delay")]
+    [Arguments(2, "Member delay")]
     [Arguments(3, "New version")]
     public async Task Show_EachTab_ContainsItsCards(int tabIndex, string expectedHeader)
     {
@@ -303,6 +308,38 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    [Arguments(1_000, 100, 1_000, 1_000)]
+    [Arguments(0, 1, 0, 1)]
+    public async Task MinimumMemberDelay_Change_RaisesSmallerMaximum(int minimum, int previousMaximum, int expectedMinimum, int expectedMaximum)
+    {
+        // Arrange
+        var settings = ViewModel.Revit;
+        settings.MaximumMemberDelay = TimeSpan.FromMilliseconds(previousMaximum);
+
+        // Act
+        settings.MinimumMemberDelay = TimeSpan.FromMilliseconds(minimum);
+
+        // Assert
+        await AssertMemberDelayAsync(expectedMinimum, expectedMaximum);
+    }
+
+    [Test]
+    [Arguments(10, 100, 10, 10)]
+    [Arguments(1_000, 100, 100, 1_000)]
+    public async Task MaximumMemberDelay_Change_LowersLargerMinimum(int maximum, int previousMinimum, int expectedMinimum, int expectedMaximum)
+    {
+        // Arrange
+        var settings = ViewModel.Revit;
+        settings.MinimumMemberDelay = TimeSpan.FromMilliseconds(previousMinimum);
+
+        // Act
+        settings.MaximumMemberDelay = TimeSpan.FromMilliseconds(maximum);
+
+        // Assert
+        await AssertMemberDelayAsync(expectedMinimum, expectedMaximum);
+    }
+
+    [Test]
     [Arguments(ModelSize.Empty, "0 model elements")]
     [Arguments(ModelSize.Medium, "5,000 model elements")]
     [Arguments(ModelSize.Large, "300,000 model elements")]
@@ -327,7 +364,8 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         settings.Theme = ThemeOption.Dark;
         settings.IsDialogOpen = true;
         settings.IsCommandActive = true;
-        settings.GeometryDuration = TimeSpan.FromMilliseconds(100);
+        settings.MaximumMemberDelay = TimeSpan.FromMilliseconds(100);
+        settings.MinimumMemberDelay = TimeSpan.FromMilliseconds(10);
         settings.ShouldRejectTransactions = true;
         settings.ShouldFailReading = true;
         settings.ShouldFailDrawing = true;
@@ -341,7 +379,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(revit.Theme).IsEqualTo(RevitTheme.Dark);
             await Assert.That(revit.IsDialogOpen).IsTrue();
             await Assert.That(revit.IsCommandActive).IsTrue();
-            await Assert.That(revit.Session.MemberDurations["Geometry"]).IsEqualTo(TimeSpan.FromMilliseconds(100));
+            await Assert.That(revit.Session.MemberDelay).IsEqualTo(new MemberDelay { Minimum = TimeSpan.FromMilliseconds(10), Maximum = TimeSpan.FromMilliseconds(100) });
             await Assert.That(revit.Session.ShouldRejectTransactions).IsTrue();
             await Assert.That(revit.Session.ShouldFailReading).IsTrue();
             await Assert.That(revit.ShouldFailDrawing).IsTrue();
@@ -378,6 +416,36 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
 
         // Assert
         await WaitAsync(() => settings.IsDisconnected, cancellationToken);
+    }
+
+    [Test]
+    public async Task GitHubSettings_ServerStopsDuringResponse_ShowsMessageUntilNextResponse(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var listener = new TcpListener(IPAddress.Loopback, port: 0);
+        listener.Start();
+        using var client = new GitHubSettingsClient(new Uri($"http://{listener.LocalEndpoint}"));
+        using var settings = new GitHubViewModel(Session, client);
+
+        // Act
+        await RespondAsync("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{");
+        await WaitAsync(() => settings.IsDisconnected, cancellationToken);
+        settings.HasNewVersion = true;
+        await RespondAsync("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
+
+        // Assert
+        await WaitAsync(() => !settings.IsDisconnected, cancellationToken);
+
+        async Task RespondAsync(string response)
+        {
+            using var connection = await listener.AcceptTcpClientAsync(cancellationToken);
+            await using var stream = connection.GetStream();
+            await stream.WriteAsync(Encoding.ASCII.GetBytes(response), cancellationToken);
+            connection.Client.Shutdown(SocketShutdown.Send);
+
+            // The client closes the connection when it receives the end of the response
+            await stream.CopyToAsync(Stream.Null, cancellationToken);
+        }
     }
 
     [Test]
@@ -847,6 +915,17 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         Marshal.Copy(buffer.Address, pixels, startIndex: 0, pixels.Length);
 
         return pixels;
+    }
+
+    private async Task AssertMemberDelayAsync(int expectedMinimum, int expectedMaximum)
+    {
+        var expectedDelay = new MemberDelay { Minimum = TimeSpan.FromMilliseconds(expectedMinimum), Maximum = TimeSpan.FromMilliseconds(expectedMaximum) };
+
+        using (Assert.Multiple())
+        {
+            await Assert.That((ViewModel.Revit.MinimumMemberDelay, ViewModel.Revit.MaximumMemberDelay)).IsEqualTo((expectedDelay.Minimum, expectedDelay.Maximum));
+            await Assert.That(Session.Addin.Revit.Session.MemberDelay).IsEqualTo(expectedDelay);
+        }
     }
 
     private static async Task WaitAsync(Func<bool> condition, CancellationToken cancellationToken)

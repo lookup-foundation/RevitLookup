@@ -15,11 +15,15 @@
                             VerticalAlignment="Center"
                             Content="{Binding Name}"
                             IsChecked="{Binding IsVisible}" />
-                        <options:ColorField
+                        <ColorPicker
+                            Classes="shades"
                             Grid.Column="1"
+                            HorizontalAlignment="Stretch"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="{Binding Name}"
                             Color="{Binding Color}"
+                            IsAlphaEnabled="False"
+                            IsAlphaVisible="False"
                             IsEnabled="{Binding IsVisible}"
                             IsVisible="{Binding HasColor}" />
                         <TextBlock

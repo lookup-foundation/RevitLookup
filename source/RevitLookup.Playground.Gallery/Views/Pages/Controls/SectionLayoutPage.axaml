@@ -1,0 +1,63 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.SectionLayoutPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
+    xmlns:sections="using:RevitLookup.Desktop.Sections"
+    xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
+    x:DataType="viewModels:SectionLayoutPageViewModel"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16">
+            <controls:ControlExample
+                Header="Section layout"
+                Description="The islands at the sides become narrower together with the section. The details hide below a width of 1048. Drag a gap to change the width of an island."
+                XamlCode="{Binding Xaml}">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <sections:SectionLayout
+                        Width="{Binding Width}"
+                        Height="400"
+                        Header="Header"
+                        Side="{Binding Side}"
+                        Tools="Tools"
+                        Details="{Binding Details}"
+                        Bottom="Bottom"
+                        BottomHeight="120"
+                        Footer="{Binding Footer}"
+                        Content="Content"
+                        IsBottomVisible="{Binding IsBottomVisible}"
+                        IsDetailsVisible="{Binding IsDetailsVisible}">
+                        <sections:SectionLayout.DataTemplates>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Margin="12,6" Text="{Binding}" />
+                            </DataTemplate>
+                        </sections:SectionLayout.DataTemplates>
+                    </sections:SectionLayout>
+                </ScrollViewer>
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <controls:OptionSlider
+                            Header="Width"
+                            Minimum="{x:Static viewModels:SectionLayoutPageViewModel.MinimumWidth}"
+                            Maximum="{x:Static viewModels:SectionLayoutPageViewModel.MaximumWidth}"
+                            SmallChange="4"
+                            TickFrequency="66"
+                            Value="{Binding Width}" />
+                        <CheckBox Content="Side" IsChecked="{Binding HasSide}" />
+                        <CheckBox Content="Details" IsChecked="{Binding HasDetails}" />
+                        <CheckBox Content="Footer" IsChecked="{Binding HasFooter}" />
+                        <CheckBox Content="IsDetailsVisible" IsChecked="{Binding IsDetailsVisible}" />
+                        <CheckBox Content="IsBottomVisible" IsChecked="{Binding IsBottomVisible}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

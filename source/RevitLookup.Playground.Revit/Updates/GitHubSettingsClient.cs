@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using RevitLookup.Playground.GitHub.Settings;
 
 namespace RevitLookup.Playground.Revit.Updates;
@@ -34,6 +35,8 @@ internal sealed class GitHubSettingsClient(Uri address) : IDisposable
     ///     The task result contains the settings.
     /// </returns>
     /// <exception cref="HttpRequestException">The server isn't available.</exception>
+    /// <exception cref="IOException">The server closed the connection before the end of the response.</exception>
+    /// <exception cref="SocketException">The server closed the connection immediately after it accepted it.</exception>
     public async Task<GitHubSettings> ReadAsync(CancellationToken cancellationToken)
     {
         return (await _client.GetFromJsonAsync(GitHubSettingsEndpoints.Path, GitHubSettingsJsonContext.Default.GitHubSettings, cancellationToken))!;
@@ -46,6 +49,7 @@ internal sealed class GitHubSettingsClient(Uri address) : IDisposable
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous write operation.</returns>
     /// <exception cref="HttpRequestException">The server isn't available.</exception>
+    /// <exception cref="SocketException">The server closed the connection immediately after it accepted it.</exception>
     public async Task WriteAsync(GitHubSettings settings, CancellationToken cancellationToken)
     {
         using var response = await _client.PutAsJsonAsync(GitHubSettingsEndpoints.Path, settings, GitHubSettingsJsonContext.Default.GitHubSettings, cancellationToken);

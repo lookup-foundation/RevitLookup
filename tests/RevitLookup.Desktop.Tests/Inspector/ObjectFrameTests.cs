@@ -266,7 +266,7 @@ internal sealed class ObjectFrameTests
         ConnectedDesktop.Settle();
         var firstRow = FindFirstVisibleRow(window);
         profiler.SelectedMember = profiler.Members.Single(member => member.Name is "Width");
-        desktop.Addin.Revit.Session.MemberDurations = new Dictionary<string, TimeSpan> { ["Width"] = TimeSpan.FromMilliseconds(40) };
+        desktop.Addin.Revit.Session.MemberDelay = new SlowMembers(TimeSpan.FromMilliseconds(40), "Width");
 
         // Act
         CreateRecorder(window, profiler).Record(RecordingDuration, () => window.Inspector.Refresh());

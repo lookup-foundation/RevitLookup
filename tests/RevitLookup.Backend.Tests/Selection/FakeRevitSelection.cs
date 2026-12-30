@@ -20,8 +20,9 @@ using RevitLookup.Contracts.Selection;
 namespace RevitLookup.Backend.Tests.Selection;
 
 /// <summary>
-///     Represents the selection of a window whose references are the IDs of elements.
+///     Represents the selection of a window whose references are the IDs of elements and the layers of walls.
 /// </summary>
+/// <remarks>A layer represents a part of an element, for example a face. The path of a selected layer differs from the path that opened it, as in Revit.</remarks>
 internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
 {
     /// <inheritdoc />
@@ -66,13 +67,23 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
     /// <inheritdoc />
     public InspectedSource<SampleDocument>? FindObject(SampleDocument document, object reference)
     {
+        if (reference is SampleLayer layer)
+        {
+            return new InspectedSource<SampleDocument>(layer, document, "101.GetGeometryObjectFromReference()");
+        }
+
         return document.Elements.TryGetValue((long)reference, out var element) ? new InspectedSource<SampleDocument>(element, document, $"{reference}") : null;
     }
 
     /// <inheritdoc />
     public SelectedReferences<SampleDocument>? FindReferences(InspectedSource<SampleDocument> source)
     {
-        return source.Value is SampleElement element ? new SelectedReferences<SampleDocument>(element.Document, [element.Id]) : null;
+        return source.Value switch
+        {
+            SampleElement element => new SelectedReferences<SampleDocument>(element.Document, [element.Id]),
+            SampleLayer layer => new SelectedReferences<SampleDocument>(source.Document!, [layer]),
+            _ => null
+        };
     }
 
     /// <inheritdoc />

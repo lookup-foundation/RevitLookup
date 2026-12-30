@@ -17,7 +17,7 @@
             Classes="subtle"
             VerticalAlignment="Center"
             Command="{Binding RefreshCommand}"
-            IsVisible="{Binding CurrentStep.IsOutdated, FallbackValue=False}"
+            IsVisible="{Binding CurrentStep?.IsOutdated, TargetNullValue=False}"
             ToolTip.Tip="Refresh (F5)">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <ui:SymbolIcon Symbol="ArrowClockwise" />
@@ -28,7 +28,7 @@
         <TextBlock
             VerticalAlignment="Center"
             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-            Text="{Binding CurrentStep.Status}" />
+            Text="{Binding CurrentStep?.Status}" />
         <ContentControl VerticalAlignment="Center" Content="{Binding CurrentStep}">
             <ContentControl.DataTemplates>
                 <DataTemplate DataType="comparison:ComparisonStep">

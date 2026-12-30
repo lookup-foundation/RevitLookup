@@ -17,6 +17,7 @@ using System.Text.Json.Nodes;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Desktop;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Sessions;
 
 namespace RevitLookup.Playground.Revit.Tests.Desktop;
@@ -70,9 +71,9 @@ internal sealed class DesktopSessionTests
         // Arrange
         await using var emulator = new TestEmulator();
         var session = emulator.Session;
-        var memberDurations = new Dictionary<string, TimeSpan> { ["Geometry"] = TimeSpan.FromMilliseconds(100) };
+        var memberDelay = new MemberDelay { Minimum = TimeSpan.FromMilliseconds(10), Maximum = TimeSpan.FromMilliseconds(100) };
         session.Addin.Revit.Delay = TimeSpan.FromMilliseconds(1);
-        session.Addin.Revit.Session.MemberDurations = memberDurations;
+        session.Addin.Revit.Session.MemberDelay = memberDelay;
         session.Addin.Revit.ThemeOption = ThemeOption.Light;
         session.Addin.Revit.SystemTheme = RevitTheme.Dark;
         session.Addin.Revit.Session.ShouldRejectTransactions = true;
@@ -93,7 +94,7 @@ internal sealed class DesktopSessionTests
             await Assert.That(session.Addin.Revit.Session.RevitVersion).IsEqualTo(2023);
             await Assert.That(session.Addin.Revit.ModelSize).IsEqualTo(ModelSize.Empty);
             await Assert.That(session.Addin.Revit.Delay).IsEqualTo(TimeSpan.FromMilliseconds(1));
-            await Assert.That(session.Addin.Revit.Session.MemberDurations).IsSameReferenceAs(memberDurations);
+            await Assert.That(session.Addin.Revit.Session.MemberDelay).IsEqualTo(memberDelay);
             await Assert.That(session.Addin.Revit.ThemeOption).IsEqualTo(ThemeOption.Light);
             await Assert.That(session.Addin.Revit.SystemTheme).IsEqualTo(RevitTheme.Dark);
             await Assert.That(session.Addin.Revit.Session.ShouldRejectTransactions).IsTrue();

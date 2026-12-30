@@ -45,7 +45,7 @@ public abstract class MEPCurveType : HostObjAttributes
     }
 
     public ConnectorProfileType Shape => m_proxy.Name == DuctLayout.RoundType ? ConnectorProfileType.Round : ConnectorProfileType.Rectangular;
-    public double Roughness { get => m_proxy.Get(0.0003); set => m_proxy.Set(value); }
+    public double Roughness { get => m_proxy.Read(0.0003); set => m_proxy.Set(value); }
     public FamilySymbol? Elbow => null;
 }
 

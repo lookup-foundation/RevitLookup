@@ -35,7 +35,7 @@ public class Level : DatumPlane
     {
     }
 
-    public double Elevation { get => m_proxy.Get(SampleGeometry.ToFeet(BuildingLayout.Levels[m_proxy.Index].ElevationMeters)); set => m_proxy.Set(value); }
+    public double Elevation { get => m_proxy.Read(SampleGeometry.ToFeet(BuildingLayout.Levels[m_proxy.Index].ElevationMeters)); set => m_proxy.Set(value); }
     public ElementId FindAssociatedPlanViewId() => m_proxy.Document.GetElements("Views").FirstOrDefault(view => view.Name == m_proxy.Name).ObjectId;
 }
 

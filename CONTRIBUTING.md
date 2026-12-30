@@ -297,8 +297,7 @@ You can change the state of Revit while the window runs:
 | Revit    | Application     | Theme                  | Selects the theme of Revit: the theme of the system, light, or dark. The panel and the window have the same theme. The change replaces the theme that is selected in the settings of the window. Before Revit 2024, the panel and the window have the theme of the system. |
 | Revit    | Application     | Restart Revit          | Starts Revit again. If a person selected **Install** in **About**, the update is installed before the start.                                                                                                                                                               |
 | Revit    | Performance     | Response delay         | Delays each response, from 0 ms to 1 second.                                                                                                                                                                                                                               |
-| Revit    | Performance     | Slow members           | The geometry and ten other members take the same time as in Revit. The profiler shows these times.                                                                                                                                                                         |
-| Revit    | Performance     | Geometry delay         | Adds a time from 0 ms to 1 second to the reading of the geometry of one element. The next requests wait.                                                                                                                                                                   |
+| Revit    | Performance     | Member delay           | Selects the range, from 0 ms to 1 second, in which Revit reads each property, method, and parameter. Each reading takes a random time in this range. The profiler shows these times.                                                                                       |
 | Revit    | Request timeout | Modal dialog           | Blocks the requests of the window. The window shows the time of the waiting. A request fails after 30 seconds.                                                                                                                                                             |
 | Revit    | Request timeout | Active command         | Blocks the requests of the window. The window shows the time of the waiting. A request fails after 30 seconds.                                                                                                                                                             |
 | Revit    | Failures        | Roll back changes      | Rolls back each transaction.                                                                                                                                                                                                                                               |
@@ -312,6 +311,23 @@ You can change the state of Revit while the window runs:
 | GitHub   | RevitLookup     | Installation time      | Sets the time of an installation after **Restart Revit**, from 0 ms to 10 seconds.                                                                                                                                                                                         |
 | GitHub   | RevitLookup     | Installation error     | Fails the update with the selected error. **About** shows an error of the installation after **Restart Revit**. After the third failed installation, **About** shows only the link to the file.                                                                            |
 | GitHub   | RevitLookup     | Release cache          | **Clear** deletes the stored releases and the downloaded file and starts the first check of a new computer.                                                                                                                                                                |
+
+### Checking a control in the gallery
+
+The gallery shows the controls and the dialogs of the window on separate pages.
+The options of a page select the extreme cases: a long name, an empty value, many values, or a narrow width.
+
+1. Start the `RevitLookup.Playground.Gallery` project.
+   From the terminal:
+
+   ```shell
+   dotnet run --project source/RevitLookup.Playground.Gallery
+   ```
+
+2. Open a page in the group **Project controls** or **Project windows**.
+   The other groups contain the pages of LookupFoundation UI.
+
+The gallery stores the settings of the window in a temporary folder and deletes this folder when you close the gallery.
 
 ### Running a command without Revit
 
