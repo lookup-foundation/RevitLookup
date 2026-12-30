@@ -16,6 +16,14 @@
         <Style Selector="TextBlock.replaced">
             <Setter Property="Opacity" Value="0" />
         </Style>
+        <!-- A row has the height 32 of the links below, and the text of a line has the height 17 -->
+        <Style Selector="ui|KeyValueItem">
+            <Setter Property="Padding" Value="0,7.5" />
+        </Style>
+        <!-- The menu of the list also opens over a value. The theme sets the menu of the text with the same condition -->
+        <Style Selector="ui|KeyValueItem /template/ SelectableTextBlock#PART_ValueText[IsEnabled=True]">
+            <Setter Property="ContextFlyout" Value="{x:Null}" />
+        </Style>
         <Style Selector="Button.link">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -118,8 +126,9 @@
                         </StackPanel>
                     </Border>
 
-                    <ItemsControl x:Name="FactList" Background="Transparent" ItemsSource="{Binding Facts}">
-                        <ItemsControl.ContextMenu>
+                    <!-- The values start at 96: the names have the width 84, and the space after them is 12 -->
+                    <ui:KeyValueList x:Name="EnvironmentList" MinKeyWidth="84" Background="Transparent">
+                        <ui:KeyValueList.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="Copy" Click="OnCopyClick">
                                     <MenuItem.Icon>
@@ -127,20 +136,10 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                             </ContextMenu>
-                        </ItemsControl.ContextMenu>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="about:AboutFact">
-                                <Grid ColumnDefinitions="96,*" MinHeight="32">
-                                    <TextBlock Classes="secondary" VerticalAlignment="Center" Text="{Binding Name}" />
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        VerticalAlignment="Center"
-                                        Text="{Binding Value}"
-                                        TextWrapping="Wrap" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        </ui:KeyValueList.ContextMenu>
+                        <ui:KeyValueItem Key="Revit" Value="{Binding RevitVersion}" />
+                        <ui:KeyValueItem Key="Runtime" Value="{Binding Runtime}" />
+                    </ui:KeyValueList>
 
                     <!-- The texts of the buttons start at the same place as the texts above. The list clips its content, therefore the margin is outside it -->
                     <StackPanel x:Name="LinkList" Margin="-12,0">

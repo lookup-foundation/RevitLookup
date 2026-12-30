@@ -31,6 +31,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.GitHub.Settings;
@@ -679,16 +680,17 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
-    public async Task Copy_Facts_PutsReportOnClipboard(CancellationToken cancellationToken)
+    public async Task Copy_ContextMenuOfValue_PutsReportOnClipboard(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        var copyItem = (MenuItem)Find<ItemsControl>(window, "FactList").ContextMenu!.Items.Single()!;
+        var value = window.FindVisible<SelectableTextBlock>().Single(static text => text.Text is "2027, build 27.4.0.32");
 
         // Act
-        copyItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await window.OpenMenuAsync(value, cancellationToken);
+        window.FindVisible<MenuItem>().Single().RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         ConnectedDesktop.Settle();
 
         // Assert
@@ -804,9 +806,9 @@ internal sealed class AboutViewTests : IDisposable
         return [.. Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<Badge>().Where(badge => badge.IsEffectivelyVisible).Select(badge => $"{badge.Content}")];
     }
 
-    private static (double Button, double Facts, double Links) FindPositions(MainWindow window)
+    private static (double Button, double Environment, double Links) FindPositions(MainWindow window)
     {
-        return (FindTop(window, "UpdateButton"), FindTop(window, "FactList"), FindTop(window, "SoftwareButton"));
+        return (FindTop(window, "UpdateButton"), FindTop(window, "EnvironmentList"), FindTop(window, "SoftwareButton"));
     }
 
     private static double FindTop(MainWindow window, string name)

@@ -46,7 +46,6 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     {
         _session = session;
         Update = update;
-        Facts = [new AboutFact("Revit", session.RevitBuild is null ? session.RevitVersion : $"{session.RevitVersion}, build {session.RevitBuild}"), new AboutFact("Runtime", DescribeRuntime())];
 
         UpdateReleases();
         update.PropertyChanged += OnUpdatePropertyChanged;
@@ -63,9 +62,14 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     public string VersionText => $"Version {_session.ProductVersion}";
 
     /// <summary>
-    ///     Gets the environment of RevitLookup.
+    ///     Gets the version and the build of Revit.
     /// </summary>
-    public IReadOnlyList<AboutFact> Facts { get; }
+    public string RevitVersion => _session.RevitBuild is null ? _session.RevitVersion : $"{_session.RevitVersion}, build {_session.RevitBuild}";
+
+    /// <summary>
+    ///     Gets the version of .NET that runs RevitLookup and the architecture of the process.
+    /// </summary>
+    public string Runtime { get; } = DescribeRuntime();
 
     /// <summary>
     ///     Gets the text for a report about a problem.
@@ -74,13 +78,13 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     {
         get
         {
-            IEnumerable<AboutFact> facts = [new("Version", _session.ProductVersion), .. Facts];
+            List<string> lines = [$"Version: {_session.ProductVersion}", $"Revit: {RevitVersion}", $"Runtime: {Runtime}"];
             if (Update.LastCheck is { } lastCheck)
             {
-                facts = facts.Append(new AboutFact("Last check", lastCheck));
+                lines.Add($"Last check: {lastCheck}");
             }
 
-            return string.Join(Environment.NewLine, facts.Select(fact => $"{fact.Name}: {fact.Value}"));
+            return string.Join(Environment.NewLine, lines);
         }
     }
 
