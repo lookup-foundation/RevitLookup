@@ -18,25 +18,26 @@ using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 namespace RevitLookup.Playground.Gallery.Views.Pages.Controls;
 
 /// <summary>
-///     Represents the page of <see cref="RevitLookup.Desktop.Settings.General.WindowSample" />.
+///     Represents the page of <see cref="RevitLookup.Desktop.Inspector.Comparison.Shares.ValueSummaryView" /> and <see cref="RevitLookup.Desktop.Inspector.Comparison.Table.ObjectTableView" />.
 /// </summary>
-internal sealed partial class WindowSamplePage : UserControl
+internal sealed partial class ValueSummaryPage : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="WindowSamplePage" /> class.
+    ///     Initializes a new instance of the <see cref="ValueSummaryPage" /> class.
     /// </summary>
     [UsedImplicitly(Reason = "Avalonia previewer")]
-    public WindowSamplePage()
+    public ValueSummaryPage()
     {
         InitializeComponent();
     }
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="WindowSamplePage" /> class with a view model.
+    ///     Initializes a new instance of the <see cref="ValueSummaryPage" /> class with a view model.
     /// </summary>
     /// <param name="viewModel">The options of the examples.</param>
-    public WindowSamplePage(WindowSamplePageViewModel viewModel) : this()
+    public ValueSummaryPage(ValueSummaryPageViewModel viewModel) : this()
     {
         DataContext = viewModel;
+        viewModel.LoadCommand.Execute(null);
     }
 }

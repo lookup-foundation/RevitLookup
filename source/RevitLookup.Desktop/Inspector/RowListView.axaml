@@ -226,7 +226,7 @@
                     VerticalContentAlignment="Center"
                     Content="{Binding CommonValue, Converter={x:Static values:ContentConverters.Member}}"
                     IsVisible="{Binding HasCommonValue}" />
-                <shares:SharesView Grid.Column="2" IsVisible="{Binding !HasCommonValue}" />
+                <shares:ValueSummaryView Grid.Column="2" IsVisible="{Binding !HasCommonValue}" />
                 <ContentControl
                     Classes="actions"
                     Grid.Column="3"

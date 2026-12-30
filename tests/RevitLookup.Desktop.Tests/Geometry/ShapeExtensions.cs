@@ -102,7 +102,7 @@ internal static class ShapeExtensions
         {
             var shapes = desktop.GetService<DrawnShapes>();
 
-            await ConnectedDesktop.WaitAsync(() => desktop.VisibleShapes.Count == count && shapes.Shapes.Count(static shape => shape.ErrorMessage is null) == count && desktop.Windows.All(static window => window.Inspector.Details.Picture is not ShapeViewModel { ApplyCommand.IsRunning: true }), cancellationToken);
+            await ConnectedDesktop.WaitAsync(() => desktop.VisibleShapes.Count == count && shapes.Shapes.Count(static shape => shape.ErrorMessage is null) == count && desktop.Windows.All(static window => window.Inspector.Details.Picture is not GeometryPreviewViewModel { ApplyCommand.IsRunning: true }), cancellationToken);
             ConnectedDesktop.Settle();
         }
     }
@@ -116,7 +116,7 @@ internal static class ShapeExtensions
         /// <summary>
         ///     Gets the button that draws the geometry in Revit.
         /// </summary>
-        public ToggleButton ShowButton => window.FindVisible<ShapeView>().Single().FindVisible<ToggleButton>().Single();
+        public ToggleButton ShowButton => window.FindVisible<GeometryPreview>().Single().FindVisible<ToggleButton>().Single();
 
         /// <summary>
         ///     Gets the button with the number of the shapes, or <see langword="null" /> if Revit draws no shape.

@@ -23,7 +23,7 @@
             <explorer:ExplorerTools DataContext="{Binding Explorer}" />
         </sections:SectionLayout.SideTools>
         <sections:SectionLayout.SideSearchBox>
-            <explorer:ExplorerSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Explorer}" />
+            <explorer:TreeSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Explorer}" />
         </sections:SectionLayout.SideSearchBox>
         <sections:SectionLayout.Side>
             <explorer:ExplorerView

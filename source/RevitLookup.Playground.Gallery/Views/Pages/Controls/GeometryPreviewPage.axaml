@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.ShapePage"
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.GeometryPreviewPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -8,7 +8,7 @@
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
     xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
-    x:DataType="viewModels:ShapePageViewModel"
+    x:DataType="viewModels:GeometryPreviewPageViewModel"
     d:DesignHeight="800"
     d:DesignWidth="800"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -20,9 +20,9 @@
                 Header="Shape with its commands"
                 Description="Turn the shape with the left mouse button and move it with the right one. The button Show in Revit draws the shape in the emulated Revit."
                 XamlCode="{Binding Xaml}">
-                <Panel Width="{x:Static viewModels:ShapePageViewModel.MaximumWidth}">
+                <Panel Width="{x:Static viewModels:GeometryPreviewPageViewModel.MaximumWidth}">
                     <Panel Width="{Binding Width}">
-                        <geometry:ShapeView DataContext="{Binding Shape}" />
+                        <geometry:GeometryPreview DataContext="{Binding Shape}" />
                     </Panel>
                 </Panel>
                 <controls:ControlExample.Options>
@@ -38,7 +38,7 @@
                         <controls:OptionSlider
                             Header="Width"
                             Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
-                            Maximum="{x:Static viewModels:ShapePageViewModel.MaximumWidth}"
+                            Maximum="{x:Static viewModels:GeometryPreviewPageViewModel.MaximumWidth}"
                             SmallChange="2"
                             TickFrequency="8"
                             Value="{Binding Width}" />

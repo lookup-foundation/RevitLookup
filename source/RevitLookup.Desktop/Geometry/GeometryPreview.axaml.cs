@@ -13,31 +13,19 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
-using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
-namespace RevitLookup.Playground.Gallery.Views.Pages.Controls;
+namespace RevitLookup.Desktop.Geometry;
 
 /// <summary>
-///     Represents the page of <see cref="RevitLookup.Desktop.Geometry.ShapeView" />.
+///     Represents the view of a geometry with the command that draws it in Revit.
 /// </summary>
-internal sealed partial class ShapePage : UserControl
+internal sealed partial class GeometryPreview : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ShapePage" /> class.
+    ///     Initializes a new instance of the <see cref="GeometryPreview" /> class.
     /// </summary>
-    [UsedImplicitly(Reason = "Avalonia previewer")]
-    public ShapePage()
+    public GeometryPreview()
     {
         InitializeComponent();
-    }
-
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="ShapePage" /> class with a view model.
-    /// </summary>
-    /// <param name="viewModel">The options of the examples.</param>
-    public ShapePage(ShapePageViewModel viewModel) : this()
-    {
-        DataContext = viewModel;
-        viewModel.LoadCommand.Execute(null);
     }
 }

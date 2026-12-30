@@ -18,24 +18,24 @@ using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 namespace RevitLookup.Playground.Gallery.Views.Pages.Controls;
 
 /// <summary>
-///     Represents the page of <see cref="RevitLookup.Desktop.Inspector.Comparison.Shares.SharesView" /> and <see cref="RevitLookup.Desktop.Inspector.Comparison.Table.ObjectTableView" />.
+///     Represents the page of <see cref="RevitLookup.Desktop.Geometry.GeometryPreview" />.
 /// </summary>
-internal sealed partial class SharesPage : UserControl
+internal sealed partial class GeometryPreviewPage : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="SharesPage" /> class.
+    ///     Initializes a new instance of the <see cref="GeometryPreviewPage" /> class.
     /// </summary>
     [UsedImplicitly(Reason = "Avalonia previewer")]
-    public SharesPage()
+    public GeometryPreviewPage()
     {
         InitializeComponent();
     }
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="SharesPage" /> class with a view model.
+    ///     Initializes a new instance of the <see cref="GeometryPreviewPage" /> class with a view model.
     /// </summary>
     /// <param name="viewModel">The options of the examples.</param>
-    public SharesPage(SharesPageViewModel viewModel) : this()
+    public GeometryPreviewPage(GeometryPreviewPageViewModel viewModel) : this()
     {
         DataContext = viewModel;
         viewModel.LoadCommand.Execute(null);

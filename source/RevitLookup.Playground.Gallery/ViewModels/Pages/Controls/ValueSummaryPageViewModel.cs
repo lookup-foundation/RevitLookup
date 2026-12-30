@@ -24,9 +24,9 @@ using RevitLookup.Playground.Gallery.Emulators;
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
-///     Represents the options of <see cref="SharesView" /> and <see cref="ObjectTableView" />.
+///     Represents the options of <see cref="ValueSummaryView" /> and <see cref="ObjectTableView" />.
 /// </summary>
-internal sealed partial class SharesPageViewModel : ObservableObject, IDisposable
+internal sealed partial class ValueSummaryPageViewModel : ObservableObject, IDisposable
 {
     /// <summary>
     ///     The width of the values beside the names in the narrowest list.
@@ -36,11 +36,11 @@ internal sealed partial class SharesPageViewModel : ObservableObject, IDisposabl
     private readonly EmulatedInspector _inspector;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="SharesPageViewModel" /> class.
+    ///     Initializes a new instance of the <see cref="ValueSummaryPageViewModel" /> class.
     /// </summary>
     /// <param name="inspector">The comparison with a row for each member.</param>
     /// <param name="table">The comparison with a column for each member.</param>
-    public SharesPageViewModel(EmulatedInspector inspector, EmulatedInspector table)
+    public ValueSummaryPageViewModel(EmulatedInspector inspector, EmulatedInspector table)
     {
         Table = table;
         _inspector = inspector;
@@ -79,7 +79,7 @@ internal sealed partial class SharesPageViewModel : ObservableObject, IDisposabl
     /// <summary>
     ///     Gets the XAML of the shares with the selected width.
     /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("shares:SharesView", [("Width", $"{Width}"), ("DataContext", "{Binding Member}")]);
+    public string Xaml => XamlSnippet.WriteElement("shares:ValueSummaryView", [("Width", $"{Width}"), ("DataContext", "{Binding Member}")]);
 
     /// <inheritdoc />
     public void Dispose()

@@ -23,10 +23,10 @@ using RevitLookup.Playground.Revit.Model.Constructions;
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
-///     Represents the options of <see cref="LayersView" />.
+///     Represents the options of <see cref="CompoundStructureView" />.
 /// </summary>
 /// <param name="desktop">The emulated Revit with the types of the walls and the floors.</param>
-internal sealed partial class LayersPageViewModel(EmulatedDesktop desktop) : ObservableObject
+internal sealed partial class CompoundStructurePageViewModel(EmulatedDesktop desktop) : ObservableObject
 {
     /// <summary>
     ///     The width where the longest name of a material fits.
@@ -73,7 +73,7 @@ internal sealed partial class LayersPageViewModel(EmulatedDesktop desktop) : Obs
     /// <summary>
     ///     Gets the XAML of the layers with the selected width.
     /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("pictures:LayersView", [("Width", $"{Width}"), ("DataContext", "{Binding Picture}"), ("MaterialCommand", "{Binding OpenCommand}")]);
+    public string Xaml => XamlSnippet.WriteElement("pictures:CompoundStructureView", [("Width", $"{Width}"), ("DataContext", "{Binding Picture}"), ("MaterialCommand", "{Binding OpenCommand}")]);
 
     partial void OnConstructionChanged(string value)
     {

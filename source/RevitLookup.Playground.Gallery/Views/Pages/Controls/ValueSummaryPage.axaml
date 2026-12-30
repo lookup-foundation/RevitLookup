@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.SharesPage"
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.ValueSummaryPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -9,7 +9,7 @@
     xmlns:shares="using:RevitLookup.Desktop.Inspector.Comparison.Shares"
     xmlns:table="using:RevitLookup.Desktop.Inspector.Comparison.Table"
     xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
-    x:DataType="viewModels:SharesPageViewModel"
+    x:DataType="viewModels:ValueSummaryPageViewModel"
     d:DesignHeight="800"
     d:DesignWidth="800"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -32,7 +32,7 @@
                             <DataTemplate x:DataType="comparison:ComparedRow">
                                 <StackPanel Margin="0,4" Spacing="2">
                                     <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Name}" />
-                                    <shares:SharesView Width="{Binding $parent[UserControl].((viewModels:SharesPageViewModel)DataContext).Width}" HorizontalAlignment="Left" />
+                                    <shares:ValueSummaryView Width="{Binding $parent[UserControl].((viewModels:ValueSummaryPageViewModel)DataContext).Width}" HorizontalAlignment="Left" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -50,7 +50,7 @@
                         </StackPanel>
                         <controls:OptionSlider
                             Header="Width"
-                            Minimum="{x:Static viewModels:SharesPageViewModel.MinimumWidth}"
+                            Minimum="{x:Static viewModels:ValueSummaryPageViewModel.MinimumWidth}"
                             Maximum="{x:Static viewModels:ExampleWidth.Available}"
                             SmallChange="4"
                             TickFrequency="62"
@@ -64,7 +64,7 @@
                 <table:ObjectTableView
                     Height="320"
                     DataContext="{Binding Table.Inspector?.TableStep}"
-                    Inspector="{Binding $parent[UserControl].((viewModels:SharesPageViewModel)DataContext).Table.Inspector}" />
+                    Inspector="{Binding $parent[UserControl].((viewModels:ValueSummaryPageViewModel)DataContext).Table.Inspector}" />
             </controls:ControlExample>
         </StackPanel>
     </ScrollViewer>

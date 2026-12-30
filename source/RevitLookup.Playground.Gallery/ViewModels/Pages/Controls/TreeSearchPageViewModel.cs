@@ -23,7 +23,7 @@ using RevitLookup.Playground.Gallery.Emulators;
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
-///     Represents the options of <see cref="ExplorerSearchBox" />.
+///     Represents the options of <see cref="TreeSearchBox" />.
 /// </summary>
 /// <param name="desktop">The services of the window with the elements of the model.</param>
 internal sealed partial class TreeSearchPageViewModel(EmulatedDesktop desktop) : ObservableObject, IDisposable
@@ -56,7 +56,7 @@ internal sealed partial class TreeSearchPageViewModel(EmulatedDesktop desktop) :
     /// <summary>
     ///     Gets the XAML of the search with the selected width.
     /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("explorer:ExplorerSearchBox", [("Width", $"{Width}"), ("DataContext", "{Binding Explorer}"), ("Tree", "{Binding #Tree}")]);
+    public string Xaml => XamlSnippet.WriteElement("explorer:TreeSearchBox", [("Width", $"{Width}"), ("DataContext", "{Binding Explorer}"), ("Tree", "{Binding #Tree}")]);
 
     /// <inheritdoc />
     public void Dispose()

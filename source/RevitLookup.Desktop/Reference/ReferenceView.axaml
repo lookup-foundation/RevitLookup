@@ -21,7 +21,7 @@
         IsDetailsVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
         IsSideSearchOpen="{Binding Tree.IsSearchOpen}">
         <sections:SectionLayout.SideSearchBox>
-            <explorer:ExplorerSearchBox DataContext="{Binding Tree}" Tree="{Binding #Tree}" />
+            <explorer:TreeSearchBox DataContext="{Binding Tree}" Tree="{Binding #Tree}" />
         </sections:SectionLayout.SideSearchBox>
         <sections:SectionLayout.Side>
             <tree:IdentifierTreeView

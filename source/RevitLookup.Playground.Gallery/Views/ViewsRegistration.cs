@@ -40,12 +40,12 @@ internal static class ViewsRegistration
             services.AddScoped<ValuesPage>();
             services.AddScoped<ValueEditorPage>();
             services.AddScoped<ReleaseNotesPage>();
-            services.AddScoped<WindowSamplePage>();
-            services.AddScoped<ShapePage>();
-            services.AddScoped<LayersPage>();
+            services.AddScoped<ThemePreviewPage>();
+            services.AddScoped<GeometryPreviewPage>();
+            services.AddScoped<CompoundStructurePage>();
             services.AddScoped<TreeSearchPage>();
             services.AddScoped<ChartCardPage>();
-            services.AddScoped<SharesPage>();
+            services.AddScoped<ValueSummaryPage>();
             services.AddScoped<MemberCallPage>();
 
             services.AddScoped<MainWindowPage>();

@@ -26,7 +26,7 @@ namespace RevitLookup.Desktop.Tests.Inspector.Comparison.Shares;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class SharesViewTests
+internal sealed class ValueSummaryViewTests
 {
     private const int ObjectCount = 40;
 
@@ -39,7 +39,7 @@ internal sealed class SharesViewTests
         var share = GetMember(window, "Orientation").Shares[1];
 
         // Act
-        window.Click(window.FindListRow("Orientation").FindVisible<SharesView>().Single().FindVisible<Button>().ElementAt(1));
+        window.Click(window.FindListRow("Orientation").FindVisible<ValueSummaryView>().Single().FindVisible<Button>().ElementAt(1));
         await window.WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
         var names = window.Inspector.Path.Select(step => step.Target.Name).ToArray();
         window.Press(PhysicalKey.Backspace);
@@ -59,7 +59,7 @@ internal sealed class SharesViewTests
         var share = GetMember(window, "Orientation").Shares[0];
 
         // Act
-        window.Click(window.FindListRow("Orientation").FindVisible<SharesView>().Single().FindVisible<Button>().First(), RawInputModifiers.Control);
+        window.Click(window.FindListRow("Orientation").FindVisible<ValueSummaryView>().Single().FindVisible<Button>().First(), RawInputModifiers.Control);
         await ConnectedDesktop.WaitAsync(() => desktop.Windows.Count == 2, cancellationToken);
         await desktop.Windows[1].WaitForSetAsync(share.Values.ObjectCount, cancellationToken);
 
@@ -95,7 +95,7 @@ internal sealed class SharesViewTests
         ConnectedDesktop.Settle();
 
         // Act
-        window.Click(window.FindListRow("Mark").FindVisible<SharesView>().Single().FindVisible<Button>().Last());
+        window.Click(window.FindListRow("Mark").FindVisible<ValueSummaryView>().Single().FindVisible<Button>().Last());
         await window.WaitForSetAsync(mark.Shares[^1].Values.ObjectCount, cancellationToken);
 
         // Assert

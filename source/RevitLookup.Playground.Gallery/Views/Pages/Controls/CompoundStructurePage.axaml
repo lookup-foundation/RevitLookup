@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.LayersPage"
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.CompoundStructurePage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -7,7 +7,7 @@
     xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
     xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
     xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
-    x:DataType="viewModels:LayersPageViewModel"
+    x:DataType="viewModels:CompoundStructurePageViewModel"
     d:DesignHeight="800"
     d:DesignWidth="800"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -19,9 +19,9 @@
                 Header="Layers"
                 Description="A compound structure shows its cross section and a row for each layer. Select a row to open its material."
                 XamlCode="{Binding Xaml}">
-                <Panel Width="{x:Static viewModels:LayersPageViewModel.MaximumWidth}">
+                <Panel Width="{x:Static viewModels:CompoundStructurePageViewModel.MaximumWidth}">
                     <Panel Width="{Binding Width}">
-                        <pictures:LayersView DataContext="{Binding Picture}" MaterialCommand="{Binding $parent[UserControl].((viewModels:LayersPageViewModel)DataContext).OpenCommand}" />
+                        <pictures:CompoundStructureView DataContext="{Binding Picture}" MaterialCommand="{Binding $parent[UserControl].((viewModels:CompoundStructurePageViewModel)DataContext).OpenCommand}" />
                     </Panel>
                 </Panel>
                 <controls:ControlExample.Options>
@@ -37,7 +37,7 @@
                         <controls:OptionSlider
                             Header="Width"
                             Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
-                            Maximum="{x:Static viewModels:LayersPageViewModel.MaximumWidth}"
+                            Maximum="{x:Static viewModels:CompoundStructurePageViewModel.MaximumWidth}"
                             SmallChange="2"
                             TickFrequency="27"
                             Value="{Binding Width}" />

@@ -740,7 +740,7 @@ internal sealed class ExplorerViewTests
         window.KeyTextInput("w");
         window.KeyTextInput("a");
         var text = window.Explorer.SearchText;
-        var isSearchFocused = window.FocusManager!.GetFocusedElement() is ExplorerSearchBox;
+        var isSearchFocused = window.FocusManager!.GetFocusedElement() is TreeSearchBox;
         window.Press(PhysicalKey.Escape);
 
         // Assert

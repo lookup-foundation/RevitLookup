@@ -14,17 +14,17 @@
 
 using Avalonia.Controls;
 
-namespace RevitLookup.Desktop.Geometry;
+namespace RevitLookup.Desktop.Inspector.Comparison.Shares;
 
 /// <summary>
-///     Represents the view of a geometry with the command that draws it in Revit.
+///     Represents the view of the different values of a member with their shares.
 /// </summary>
-internal sealed partial class ShapeView : UserControl
+internal sealed partial class ValueSummaryView : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ShapeView" /> class.
+    ///     Initializes a new instance of the <see cref="ValueSummaryView" /> class.
     /// </summary>
-    public ShapeView()
+    public ValueSummaryView()
     {
         InitializeComponent();
     }

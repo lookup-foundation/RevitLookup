@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="RevitLookup.Desktop.Inspector.Details.Pictures.LayersView"
+    x:Class="RevitLookup.Desktop.Inspector.Details.Pictures.CompoundStructureView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
@@ -35,7 +35,7 @@
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Stretch"
                             HorizontalContentAlignment="Stretch"
-                            Command="{Binding $parent[pictures:LayersView].MaterialCommand}"
+                            Command="{Binding $parent[pictures:CompoundStructureView].MaterialCommand}"
                             CommandParameter="{Binding}"
                             IsVisible="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <Button.ContextFlyout>

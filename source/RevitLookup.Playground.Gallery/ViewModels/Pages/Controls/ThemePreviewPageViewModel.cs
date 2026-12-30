@@ -20,9 +20,9 @@ using RevitLookup.Desktop.Settings.General;
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
-///     Represents the options of <see cref="WindowSample" />.
+///     Represents the options of <see cref="ThemePreview" />.
 /// </summary>
-internal sealed partial class WindowSamplePageViewModel : ObservableObject
+internal sealed partial class ThemePreviewPageViewModel : ObservableObject
 {
     /// <summary>
     ///     Gets the themes.
@@ -46,5 +46,5 @@ internal sealed partial class WindowSamplePageViewModel : ObservableObject
     /// </summary>
     public string Xaml => XamlSnippet.WriteElement("ThemeVariantScope",
         [("RequestedThemeVariant", $"{RequestedThemeVariant}")],
-        XamlSnippet.WriteElement("general:WindowSample", [("Classes", IsDark ? "dark" : null)]));
+        XamlSnippet.WriteElement("general:ThemePreview", [("Classes", IsDark ? "dark" : null)]));
 }

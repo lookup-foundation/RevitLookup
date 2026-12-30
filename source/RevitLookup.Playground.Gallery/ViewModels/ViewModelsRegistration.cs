@@ -40,12 +40,12 @@ internal static class ViewModelsRegistration
             services.AddScoped<ValuesPageViewModel>();
             services.AddScoped<ValueEditorPageViewModel>();
             services.AddScoped<ReleaseNotesPageViewModel>();
-            services.AddScoped<WindowSamplePageViewModel>();
-            services.AddScoped<ShapePageViewModel>();
-            services.AddScoped<LayersPageViewModel>();
+            services.AddScoped<ThemePreviewPageViewModel>();
+            services.AddScoped<GeometryPreviewPageViewModel>();
+            services.AddScoped<CompoundStructurePageViewModel>();
             services.AddScoped<TreeSearchPageViewModel>();
             services.AddScoped<ChartCardPageViewModel>();
-            services.AddScoped<SharesPageViewModel>();
+            services.AddScoped<ValueSummaryPageViewModel>();
             services.AddScoped<MemberCallPageViewModel>();
 
             services.AddScoped<MainWindowPageViewModel>();

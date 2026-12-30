@@ -27,11 +27,11 @@ using RevitLookup.Playground.Gallery.Emulators;
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
-///     Represents the options of <see cref="ShapeView" /> and of <see cref="ShapeOptionsView" />.
+///     Represents the options of <see cref="GeometryPreview" /> and of <see cref="ShapeOptionsView" />.
 /// </summary>
 /// <param name="desktop">The services of the window with the geometry of a wall.</param>
 /// <param name="logger">The <see cref="ILogger{TCategoryName}" /> of the shape.</param>
-internal sealed partial class ShapePageViewModel(EmulatedDesktop desktop, ILogger<ShapeViewModel> logger) : ObservableObject, IDisposable
+internal sealed partial class GeometryPreviewPageViewModel(EmulatedDesktop desktop, ILogger<GeometryPreviewViewModel> logger) : ObservableObject, IDisposable
 {
     /// <summary>
     ///     The width where the height of the picture limits the size of each shape.
@@ -67,7 +67,7 @@ internal sealed partial class ShapePageViewModel(EmulatedDesktop desktop, ILogge
     ///     Gets the shape, or <see langword="null" /> until Revit returns it.
     /// </summary>
     [ObservableProperty]
-    public partial ShapeViewModel? Shape { get; private set; }
+    public partial GeometryPreviewViewModel? Shape { get; private set; }
 
     /// <summary>
     ///     Gets or sets the width of the picture.
@@ -88,7 +88,7 @@ internal sealed partial class ShapePageViewModel(EmulatedDesktop desktop, ILogge
     /// <summary>
     ///     Gets the XAML of the shape with the selected width.
     /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("geometry:ShapeView", [("Width", $"{Width}"), ("DataContext", "{Binding Shape}")]);
+    public string Xaml => XamlSnippet.WriteElement("geometry:GeometryPreview", [("Width", $"{Width}"), ("DataContext", "{Binding Shape}")]);
 
     /// <inheritdoc />
     public void Dispose()
@@ -114,7 +114,7 @@ internal sealed partial class ShapePageViewModel(EmulatedDesktop desktop, ILogge
         }
 
         var previousShape = Shape;
-        Shape = new ShapeViewModel(picture, desktop.Services.GetRequiredService<GeometryOptions>().Find(picture.Kind)!, desktop.Services.GetRequiredService<DrawnShapes>(), logger);
+        Shape = new GeometryPreviewViewModel(picture, desktop.Services.GetRequiredService<GeometryOptions>().Find(picture.Kind)!, desktop.Services.GetRequiredService<DrawnShapes>(), logger);
         previousShape?.Dispose();
     }
 }

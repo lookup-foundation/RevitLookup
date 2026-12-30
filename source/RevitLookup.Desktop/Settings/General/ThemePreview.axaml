@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="RevitLookup.Desktop.Settings.General.WindowSample"
+    x:Class="RevitLookup.Desktop.Settings.General.ThemePreview"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:general="using:RevitLookup.Desktop.Settings.General"
@@ -25,10 +25,10 @@
             <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
             <Setter Property="CornerRadius" Value="4" />
         </Style>
-        <Style Selector="general|WindowSample.dark Border.frame">
+        <Style Selector="general|ThemePreview.dark Border.frame">
             <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
         </Style>
-        <Style Selector="general|WindowSample.dark Border.island">
+        <Style Selector="general|ThemePreview.dark Border.island">
             <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" />
         </Style>
     </UserControl.Styles>

@@ -106,11 +106,11 @@
                     StretchDirection="DownOnly" />
             </Border>
         </DataTemplate>
-        <DataTemplate DataType="geometry:ShapeViewModel">
-            <geometry:ShapeView Classes="inset" />
+        <DataTemplate DataType="geometry:GeometryPreviewViewModel">
+            <geometry:GeometryPreview Classes="inset" />
         </DataTemplate>
         <DataTemplate DataType="pictures:LayersPicture">
-            <pictures:LayersView MaterialCommand="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).OpenMaterialCommand}" />
+            <pictures:CompoundStructureView MaterialCommand="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).OpenMaterialCommand}" />
         </DataTemplate>
         <DataTemplate DataType="pictures:DistributionPicture">
             <charts:DistributionChart

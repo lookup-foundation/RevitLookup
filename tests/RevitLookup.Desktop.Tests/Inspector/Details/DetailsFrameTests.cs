@@ -57,7 +57,7 @@ internal sealed class DetailsFrameTests
             await Assert.That(frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
             await Assert.That(frames[^1].Content.Step).IsEqualTo($"Wall {nextWall.Id}");
             await Assert.That(frames[^1].Content.Title).IsEqualTo(nextWall.Name);
-            await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(ShapeViewModel));
+            await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(GeometryPreviewViewModel));
         }
     }
 
@@ -104,7 +104,7 @@ internal sealed class DetailsFrameTests
         using (Assert.Multiple())
         {
             await Assert.That(frames[^1].Content.Title).IsEqualTo(GetCurtainWall(desktop).Name);
-            await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(ShapeViewModel));
+            await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(GeometryPreviewViewModel));
             await Assert.That(frames[^1].Time).IsLessThan(InspectorViewModel.ReplacementDelay);
         }
     }
@@ -239,7 +239,7 @@ internal sealed class DetailsFrameTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(ShapeViewModel));
+            await Assert.That(frames[^1].Content.Picture).IsEqualTo(typeof(GeometryPreviewViewModel));
             await Assert.That(inspection.PreviewRequestCount - previousCount).IsEqualTo(1);
         }
     }

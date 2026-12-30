@@ -27,7 +27,7 @@ namespace RevitLookup.Desktop.Geometry;
 /// <summary>
 ///     Represents the picture of a geometry with the command that draws it in the views of Revit.
 /// </summary>
-internal sealed partial class ShapeViewModel : ObservableObject, IDisposable
+internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisposable
 {
     private readonly ILogger _logger;
     private readonly DrawnShapes _shapes;
@@ -35,13 +35,13 @@ internal sealed partial class ShapeViewModel : ObservableObject, IDisposable
     private bool? _requestedState;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ShapeViewModel" /> class.
+    ///     Initializes a new instance of the <see cref="GeometryPreviewViewModel" /> class.
     /// </summary>
     /// <param name="picture">The picture.</param>
     /// <param name="options">The look of the kind.</param>
     /// <param name="shapes">The shapes in the views of Revit.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public ShapeViewModel(ShapePicture picture, ShapeOptions options, DrawnShapes shapes, ILogger logger)
+    public GeometryPreviewViewModel(ShapePicture picture, ShapeOptions options, DrawnShapes shapes, ILogger logger)
     {
         _shapes = shapes;
         _logger = logger;

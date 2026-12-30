@@ -36,7 +36,7 @@ namespace RevitLookup.Desktop.Tests.Geometry;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class ShapeViewTests
+internal sealed class GeometryPreviewTests
 {
     [Test]
     public async Task ShowInRevit_Door_DrawsBoxWithLookOfSettings(CancellationToken cancellationToken)
@@ -146,7 +146,7 @@ internal sealed class ShapeViewTests
         await window.WaitForMembersAsync(cancellationToken);
         await window.ShowMemberAsync("Point", cancellationToken);
         window.Press(PhysicalKey.Enter);
-        await window.WaitAsync(() => window.Inspector.Details.Picture is ShapeViewModel, cancellationToken);
+        await window.WaitAsync(() => window.Inspector.Details.Picture is GeometryPreviewViewModel, cancellationToken);
         window.Click(window.ShowButton);
         await desktop.WaitForShapesAsync(2, cancellationToken);
         var textBefore = window.ShapesText;
@@ -340,8 +340,8 @@ internal sealed class ShapeViewTests
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
-        await Assert.That(previousPicture).IsTypeOf<ShapeViewModel>();
-        await Assert.That(pictures.Single()).IsTypeOf<ShapeViewModel>();
+        await Assert.That(previousPicture).IsTypeOf<GeometryPreviewViewModel>();
+        await Assert.That(pictures.Single()).IsTypeOf<GeometryPreviewViewModel>();
     }
 
     [Test]
@@ -367,10 +367,10 @@ internal sealed class ShapeViewTests
         await window.WaitAsync(() => details.Picture is PendingPicture, cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = false;
         timeProvider.Advance(InspectorViewModel.ReplacementDelay);
-        await window.WaitAsync(() => details.Picture is ShapeViewModel, cancellationToken);
+        await window.WaitAsync(() => details.Picture is GeometryPreviewViewModel, cancellationToken);
 
         // Assert
-        await Assert.That(previousPicture).IsTypeOf<ShapeViewModel>();
+        await Assert.That(previousPicture).IsTypeOf<GeometryPreviewViewModel>();
         await Assert.That(pictureBeforeDelay).IsSameReferenceAs(previousPicture);
     }
 
@@ -392,7 +392,7 @@ internal sealed class ShapeViewTests
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Assert
-        await Assert.That(window.Inspector.Details.Picture).IsTypeOf<ShapeViewModel>();
+        await Assert.That(window.Inspector.Details.Picture).IsTypeOf<GeometryPreviewViewModel>();
         await Assert.That(desktop.Requests.Count("inspection/getPreview") - previewCount).IsEqualTo(1).Because("the window doesn't read the shape of the first face");
     }
 

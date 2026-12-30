@@ -57,9 +57,9 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var viewModel = (ShapePageViewModel)(await gallery.OpenAsync<ShapePage>()).DataContext!;
+        var viewModel = (GeometryPreviewPageViewModel)(await gallery.OpenAsync<GeometryPreviewPage>()).DataContext!;
 
-        foreach (var kind in ShapePageViewModel.Kinds)
+        foreach (var kind in GeometryPreviewPageViewModel.Kinds)
         {
             // Act
             viewModel.Kind = kind;
@@ -69,7 +69,7 @@ internal sealed class ControlPageTests
             await Assert.That(viewModel.Shape!.Options.Kind).IsEqualTo(kind);
         }
 
-        await Assert.That(ShapePageViewModel.Kinds).IsEquivalentTo(gallery.Services.GetRequiredService<EmulatedDesktop>().Services.GetRequiredService<GeometryOptions>().Shapes.Select(shape => shape.Kind));
+        await Assert.That(GeometryPreviewPageViewModel.Kinds).IsEquivalentTo(gallery.Services.GetRequiredService<EmulatedDesktop>().Services.GetRequiredService<GeometryOptions>().Shapes.Select(shape => shape.Kind));
     }
 
     [Test]
@@ -77,10 +77,10 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var page = await gallery.OpenAsync<LayersPage>();
-        var viewModel = (LayersPageViewModel)page.DataContext!;
+        var page = await gallery.OpenAsync<CompoundStructurePage>();
+        var viewModel = (CompoundStructurePageViewModel)page.DataContext!;
 
-        foreach (var construction in LayersPageViewModel.Constructions.Reverse())
+        foreach (var construction in CompoundStructurePageViewModel.Constructions.Reverse())
         {
             var previousPicture = viewModel.Picture;
 
@@ -185,18 +185,18 @@ internal sealed class ControlPageTests
     }
 
     [Test]
-    public async Task Open_SharesPage_ShowsSharesAndTable(CancellationToken cancellationToken)
+    public async Task Open_ValueSummaryPage_ShowsValuesAndTable(CancellationToken cancellationToken)
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
 
         // Act
-        var page = await gallery.OpenAsync<SharesPage>();
-        var viewModel = (SharesPageViewModel)page.DataContext!;
+        var page = await gallery.OpenAsync<ValueSummaryPage>();
+        var viewModel = (ValueSummaryPageViewModel)page.DataContext!;
         await GalleryWindow.WaitAsync(() => viewModel.Members.Count > 0 && page.GetVisualDescendants().OfType<ComparedCell>().Any(static cell => cell.Value is not null), cancellationToken);
 
         // Assert
-        var views = page.GetVisualDescendants().OfType<SharesView>().ToArray();
+        var views = page.GetVisualDescendants().OfType<ValueSummaryView>().ToArray();
         using (Assert.Multiple())
         {
             await Assert.That(views.Any(static view => view.DataContext is ComparedRow { Shares.Count: > 0 })).IsTrue();

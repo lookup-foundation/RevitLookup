@@ -23,12 +23,12 @@ namespace RevitLookup.Desktop.Explorer;
 /// <summary>
 ///     Represents the search of a tree.
 /// </summary>
-internal sealed partial class ExplorerSearchBox : TextBox
+internal sealed partial class TreeSearchBox : TextBox
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ExplorerSearchBox" /> class.
+    ///     Initializes a new instance of the <see cref="TreeSearchBox" /> class.
     /// </summary>
-    public ExplorerSearchBox()
+    public TreeSearchBox()
     {
         InitializeComponent();
         PastingFromClipboard += OnPastingFromClipboard;

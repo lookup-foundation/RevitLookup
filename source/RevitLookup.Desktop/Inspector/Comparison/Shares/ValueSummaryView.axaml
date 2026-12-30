@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="RevitLookup.Desktop.Inspector.Comparison.Shares.SharesView"
+    x:Class="RevitLookup.Desktop.Inspector.Comparison.Shares.ValueSummaryView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"

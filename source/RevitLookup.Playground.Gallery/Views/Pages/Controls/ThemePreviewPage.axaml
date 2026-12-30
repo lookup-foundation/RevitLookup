@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.WindowSamplePage"
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.ThemePreviewPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -7,7 +7,7 @@
     xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
     xmlns:general="using:RevitLookup.Desktop.Settings.General"
     xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
-    x:DataType="viewModels:WindowSamplePageViewModel"
+    x:DataType="viewModels:ThemePreviewPageViewModel"
     d:DesignHeight="800"
     d:DesignWidth="800"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -20,7 +20,7 @@
                 Description="A small picture of the window represents a theme in the settings."
                 XamlCode="{Binding Xaml}">
                 <ThemeVariantScope RequestedThemeVariant="{Binding RequestedThemeVariant}">
-                    <general:WindowSample Classes.dark="{Binding IsDark}" />
+                    <general:ThemePreview Classes.dark="{Binding IsDark}" />
                 </ThemeVariantScope>
                 <controls:ControlExample.Options>
                     <StackPanel Spacing="12">

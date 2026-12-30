@@ -19,12 +19,12 @@ namespace RevitLookup.Desktop.Settings.General;
 /// <summary>
 ///     Represents a picture of the window in the colors of the surrounding theme.
 /// </summary>
-internal sealed partial class WindowSample : UserControl
+internal sealed partial class ThemePreview : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="WindowSample" /> class.
+    ///     Initializes a new instance of the <see cref="ThemePreview" /> class.
     /// </summary>
-    public WindowSample()
+    public ThemePreview()
     {
         InitializeComponent();
     }

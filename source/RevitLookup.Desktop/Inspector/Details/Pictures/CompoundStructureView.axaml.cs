@@ -12,32 +12,35 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Windows.Input;
+using Avalonia;
 using Avalonia.Controls;
-using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
+using Avalonia.Interactivity;
+using RevitLookup.Desktop.Menus;
 
-namespace RevitLookup.Playground.Gallery.Views.Pages.Controls;
+namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 
 /// <summary>
-///     Represents the page of <see cref="RevitLookup.Desktop.Inspector.Details.Pictures.LayersView" />.
+///     Represents the view of the layers of a compound structure: the section and a row for each layer.
 /// </summary>
-internal sealed partial class LayersPage : UserControl
+internal sealed partial class CompoundStructureView : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="LayersPage" /> class.
+    ///     Initializes a new instance of the <see cref="CompoundStructureView" /> class.
     /// </summary>
-    [UsedImplicitly(Reason = "Avalonia previewer")]
-    public LayersPage()
+    public CompoundStructureView()
     {
         InitializeComponent();
     }
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="LayersPage" /> class with a view model.
+    ///     Gets or sets the command that opens the material of a layer. Its parameter is the <see cref="LayerItem" />.
     /// </summary>
-    /// <param name="viewModel">The options of the examples.</param>
-    public LayersPage(LayersPageViewModel viewModel) : this()
+    [GeneratedStyledProperty]
+    public partial ICommand? MaterialCommand { get; set; }
+
+    private void OnCopyMaterialClick(object? sender, RoutedEventArgs eventArgs)
     {
-        DataContext = viewModel;
-        viewModel.LoadCommand.Execute(null);
+        _ = this.CopyAsync(((sender as Control)?.DataContext as LayerItem)?.Material);
     }
 }
