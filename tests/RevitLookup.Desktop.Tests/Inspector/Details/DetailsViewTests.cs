@@ -668,7 +668,7 @@ internal sealed class DetailsViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, GetWall(desktop), cancellationToken);
-        var countBefore = desktop.Requests!.Count("inspection/describe") + desktop.Requests.Count("inspection/getPreview") + desktop.Requests.Count("inspection/read");
+        var countBefore = desktop.Requests!.Count("inspection/describe") + desktop.Requests.Count("inspection/getPreview") + desktop.Requests.Count("inspection/readMembers");
 
         // Act
         await window.ShowMemberAsync("Width", cancellationToken);
@@ -676,7 +676,7 @@ internal sealed class DetailsViewTests
         await window.ShowMemberAsync("GetSideFaces()", cancellationToken);
 
         // Assert
-        await Assert.That(desktop.Requests.Count("inspection/describe") + desktop.Requests.Count("inspection/getPreview") + desktop.Requests.Count("inspection/read")).IsEqualTo(countBefore);
+        await Assert.That(desktop.Requests.Count("inspection/describe") + desktop.Requests.Count("inspection/getPreview") + desktop.Requests.Count("inspection/readMembers")).IsEqualTo(countBefore);
     }
 
     [Test]

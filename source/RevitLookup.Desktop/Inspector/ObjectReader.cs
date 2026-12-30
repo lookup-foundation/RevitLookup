@@ -454,7 +454,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
             TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds,
             Units = generalSettings.Current.UnitSystem
         };
-        var result = await requests.SendAsync(token => inspection.ReadAsync(request, token), cancellationToken);
+        var result = await requests.SendAsync(token => inspection.ReadMembersAsync(request, token), cancellationToken);
         Receive(GetValueIds(result.Objects), cancellationToken);
 
         return result.Objects;
@@ -476,7 +476,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
             TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds,
             Units = generalSettings.Current.UnitSystem
         };
-        var result = await requests.SendAsync(token => inspection.ReadAsync(request, token), cancellationToken);
+        var result = await requests.SendAsync(token => inspection.ReadMembersAsync(request, token), cancellationToken);
         var members = result.Objects[0].Members;
         Receive(members.Select(member => member.Value?.ObjectId).OfType<string>().ToArray(), cancellationToken);
 

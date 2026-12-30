@@ -58,9 +58,9 @@ internal sealed class DirectInspection(IInspection inspection, DirectRequests re
 
     /// <inheritdoc />
     /// <remarks>The result has the times of the members by the clock of the test. LookupEngine measures them by the clock of the computer.</remarks>
-    public async Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken)
+    public async Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken)
     {
-        var result = await requests.SendAsync(() => inspection.ReadAsync(request with { TimeLimitMilliseconds = int.MaxValue }, cancellationToken), cancellationToken);
+        var result = await requests.SendAsync(() => inspection.ReadMembersAsync(request with { TimeLimitMilliseconds = int.MaxValue }, cancellationToken), cancellationToken);
 
         return new ReadMembersResult { Objects = [..result.Objects.Select(inspectedObject => inspectedObject with { Members = [..inspectedObject.Members.Select(ReplaceTime)] })] };
     }

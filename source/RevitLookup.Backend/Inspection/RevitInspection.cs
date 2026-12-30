@@ -87,7 +87,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     }
 
     /// <inheritdoc />
-    public Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken)
+    public Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken)
     {
         return _objects.RunAsync(request.ObjectIds, batch => _memberReader.Read(request, batch), cancellationToken);
     }

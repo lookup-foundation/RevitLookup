@@ -149,7 +149,7 @@ internal sealed class UpdateServiceTests
         await using var update = new TestUpdate();
         await update.RunAsync(service => service.CheckAsync(cancellationToken), UpdateStage.Available, cancellationToken);
         var sizes = new List<long?>();
-        update.Service.StateChanged += (_, state) => sizes.Add(state.DownloadedSize);
+        update.Service.StateChanged += (_, state) => sizes.Add(state.DownloadedBytes);
 
         // Act
         await update.RunAsync(service => service.DownloadAsync(cancellationToken), UpdateStage.Ready, cancellationToken);

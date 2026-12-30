@@ -62,7 +62,7 @@ internal sealed class ProfilerViewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenWallAsync(desktop, cancellationToken);
-        var readCount = desktop.Requests!.Count("inspection/read");
+        var readCount = desktop.Requests!.Count("inspection/readMembers");
         var evaluationCount = desktop.Requests.Count("inspection/evaluate");
 
         // Act
@@ -74,7 +74,7 @@ internal sealed class ProfilerViewTests
         {
             await Assert.That(profiler.Members).IsNotEmpty();
             await Assert.That(readCount).IsGreaterThan(0);
-            await Assert.That(desktop.Requests.Count("inspection/read")).IsEqualTo(readCount);
+            await Assert.That(desktop.Requests.Count("inspection/readMembers")).IsEqualTo(readCount);
             await Assert.That(desktop.Requests.Count("inspection/evaluate")).IsEqualTo(evaluationCount);
         }
     }

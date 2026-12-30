@@ -152,7 +152,7 @@ internal sealed class ComparisonStepTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(20)]);
         await window.WaitForSetAsync(objectCount: 20, cancellationToken);
-        var requestCount = desktop.Requests!.Count("inspection/read");
+        var requestCount = desktop.Requests!.Count("inspection/readMembers");
 
         // Act
         var rowTypes = new List<Type>();
@@ -165,7 +165,7 @@ internal sealed class ComparisonStepTests
 
         // Assert
         await Assert.That(rowTypes.Distinct()).Count().IsEqualTo(3);
-        await Assert.That(desktop.Requests.Count("inspection/read")).IsEqualTo(requestCount);
+        await Assert.That(desktop.Requests.Count("inspection/readMembers")).IsEqualTo(requestCount);
     }
 
     [Test]
@@ -283,7 +283,7 @@ internal sealed class ComparisonStepTests
         var walls = desktop.Walls.GroupBy(wall => wall.Parameters.Count).MaxBy(group => group.Count())!.Take(20);
         var window = await desktop.RequestWindowAsync(cancellationToken, [.. walls]);
         await window.WaitForSetAsync(objectCount: 20, cancellationToken);
-        var requestCount = desktop.Requests!.Count("inspection/read");
+        var requestCount = desktop.Requests!.Count("inspection/readMembers");
         var orientation = GetMember(window, "Orientation");
         var share = orientation.Shares[0];
 
@@ -300,7 +300,7 @@ internal sealed class ComparisonStepTests
         {
             await Assert.That(names).IsEquivalentTo(["20 objects", $"Orientation: {share.Text}"], CollectionOrdering.Matching);
             await Assert.That(isDifferent).IsFalse();
-            await Assert.That(desktop.Requests.Count("inspection/read")).IsEqualTo(requestCount);
+            await Assert.That(desktop.Requests.Count("inspection/readMembers")).IsEqualTo(requestCount);
         }
     }
 

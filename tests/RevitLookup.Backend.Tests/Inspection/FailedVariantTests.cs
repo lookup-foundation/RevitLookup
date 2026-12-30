@@ -54,7 +54,7 @@ internal sealed class FailedVariantTests : IDisposable
         var wall = await _client.OpenAsync("42", cancellationToken);
 
         // Act
-        var result = await _client.SendAsync(inspection => inspection.ReadAsync(InspectionClient.CreateReadRequest([wall.ObjectId], ["Materials"]) with { MaxTextLength = 1000 }, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(InspectionClient.CreateReadRequest([wall.ObjectId], ["Materials"]) with { MaxTextLength = 1000 }, cancellationToken));
 
         // Assert
         var member = result.Objects[0].Members[0];

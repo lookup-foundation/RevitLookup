@@ -58,7 +58,7 @@ internal sealed class SampleInspection(int memberCount) : IInspection
     }
 
     /// <inheritdoc />
-    public Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken)
+    public Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken)
     {
         var members = request.MemberPaths!.Select(path => Evaluate(path, GetIndex(path) + 1)).ToArray();
 

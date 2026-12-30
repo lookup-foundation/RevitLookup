@@ -52,7 +52,7 @@ internal sealed class ReadMembersTests : IDisposable
         var portions = new List<TimeSpan>();
 
         // Act
-        var request = _client.Inspection.ReadAsync(InspectionClient.CreateReadRequest(objectIds), cancellationToken);
+        var request = _client.Inspection.ReadMembersAsync(InspectionClient.CreateReadRequest(objectIds), cancellationToken);
 
         while (_client.RevitThread.HasPostedAction)
         {
@@ -81,7 +81,7 @@ internal sealed class ReadMembersTests : IDisposable
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // Act
-        var request = _client.Inspection.ReadAsync(InspectionClient.CreateReadRequest(objectIds), cancellation.Token);
+        var request = _client.Inspection.ReadMembersAsync(InspectionClient.CreateReadRequest(objectIds), cancellation.Token);
         _client.RevitThread.RunIdle();
         var callCount = _calls.Count;
         await cancellation.CancelAsync();
@@ -106,8 +106,8 @@ internal sealed class ReadMembersTests : IDisposable
         var objectIds = await OpenLayersAsync(count: 1, cancellationToken);
 
         // Act
-        var visibleRequest = _client.Inspection.ReadAsync(InspectionClient.CreateReadRequest(objectIds, ["Value150", "Value151"]), cancellationToken);
-        var remainingRequest = _client.Inspection.ReadAsync(InspectionClient.CreateReadRequest(objectIds), cancellationToken);
+        var visibleRequest = _client.Inspection.ReadMembersAsync(InspectionClient.CreateReadRequest(objectIds, ["Value150", "Value151"]), cancellationToken);
+        var remainingRequest = _client.Inspection.ReadMembersAsync(InspectionClient.CreateReadRequest(objectIds), cancellationToken);
         _client.RevitThread.RunAll();
         await Task.WhenAll(visibleRequest, remainingRequest);
 
@@ -125,7 +125,7 @@ internal sealed class ReadMembersTests : IDisposable
         var request = InspectionClient.CreateReadRequest(objectIds) with { TimeLimitMilliseconds = timeLimitMilliseconds };
 
         // Act
-        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
 
         // Assert
         using (Assert.Multiple())
@@ -145,7 +145,7 @@ internal sealed class ReadMembersTests : IDisposable
         var request = InspectionClient.CreateReadRequest(objectIds, ["Value1", "Value2", "Name.Length"]) with { TimeLimitMilliseconds = 1 };
 
         // Act
-        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
 
         // Assert
         var members = result.Objects[0].Members;
@@ -284,7 +284,7 @@ internal sealed class ReadMembersTests : IDisposable
         var paths = hasPaths ? Enumerable.Range(0, MemberCount).Select(static number => $"Value{number}").ToList() : null;
 
         // Act
-        var request = _client.Inspection.ReadAsync(InspectionClient.CreateReadRequest(objectIds, paths), cancellationToken);
+        var request = _client.Inspection.ReadMembersAsync(InspectionClient.CreateReadRequest(objectIds, paths), cancellationToken);
         _client.RevitThread.RunIdle();
         var callCount = _calls.Count;
         layer.IsValid = false;

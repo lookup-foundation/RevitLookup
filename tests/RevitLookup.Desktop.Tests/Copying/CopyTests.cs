@@ -155,7 +155,7 @@ internal sealed class CopyTests
         var window = await desktop.RequestWindowAsync(cancellationToken, project);
         window.Resize(1400, 2400);
         await window.WaitForMembersAsync(cancellationToken);
-        var requestCount = desktop.Requests!.Count("inspection/read");
+        var requestCount = desktop.Requests!.Count("inspection/readMembers");
         window.Select("Address");
 
         // Act
@@ -168,7 +168,7 @@ internal sealed class CopyTests
             await Assert.That(window.GetMember("Address").Text!.Length).IsLessThan(completeText.Length);
             await Assert.That(firstText).IsEqualTo(completeText);
             await Assert.That(secondText).IsEqualTo(completeText);
-            await Assert.That(desktop.Requests!.Count("inspection/read") - requestCount).IsEqualTo(1).Because("the pane at the right and both copies use one reading");
+            await Assert.That(desktop.Requests!.Count("inspection/readMembers") - requestCount).IsEqualTo(1).Because("the pane at the right and both copies use one reading");
         }
     }
 

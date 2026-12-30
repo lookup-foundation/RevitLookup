@@ -51,7 +51,7 @@ internal sealed class ModelServerTests
         await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
 
         var doors = await window.Search.FindAsync(new FindElementsRequest { Category = "Doors", Conditions = [], Skip = 0, Take = 1 }, cancellationToken);
-        var members = await window.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [doors.Objects[0].ObjectId], MaxItemCount = 0, MaxTextLength = int.MaxValue, TimeLimitMilliseconds = int.MaxValue }, cancellationToken);
+        var members = await window.Inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [doors.Objects[0].ObjectId], MaxItemCount = 0, MaxTextLength = int.MaxValue, TimeLimitMilliseconds = int.MaxValue }, cancellationToken);
         var parameters = members.Objects[0].Members.Where(static member => member.Kind is MemberKind.Parameter).ToArray();
 
         // Act

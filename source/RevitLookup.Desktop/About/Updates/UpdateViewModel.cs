@@ -94,7 +94,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     {
         { Stage: UpdateStage.Checking } => _descriptionBeforeCheck,
         _ when IsInstalledForNextStart => "Restart Revit to use it",
-        { Stage: UpdateStage.Downloading, DownloadedSize: { } downloadedSize, Release.Size: { } size } => $"{FormatSize(downloadedSize)} of {FormatSize(size)}",
+        { Stage: UpdateStage.Downloading, DownloadedBytes: { } downloadedBytes, Release.SizeBytes: { } sizeBytes } => $"{FormatSize(downloadedBytes)} of {FormatSize(sizeBytes)}",
         { Stage: UpdateStage.Ready } => AppendLastCheck($"The installation starts after the last Revit {_session.RevitVersion} closes"),
         { Stage: UpdateStage.Waiting } => AppendLastCheck($"Close each open Revit {_session.RevitVersion} to start the installation"),
         { Stage: UpdateStage.Installing } => "Restart Revit after the installation",
@@ -126,7 +126,7 @@ internal sealed partial class UpdateViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the downloaded part of the installer from 0 to 1.
     /// </summary>
-    public double Progress => State is { DownloadedSize: { } downloadedSize, Release.Size: > 0 and var size } ? (double)downloadedSize / size : 0;
+    public double Progress => State is { DownloadedBytes: { } downloadedBytes, Release.SizeBytes: > 0 and var sizeBytes } ? (double)downloadedBytes / sizeBytes : 0;
 
     /// <summary>
     ///     Gets a value indicating whether the first published release is later than the running version.

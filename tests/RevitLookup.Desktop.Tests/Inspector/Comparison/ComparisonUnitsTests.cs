@@ -254,7 +254,7 @@ internal sealed partial class ComparisonUnitsTests
         await window.WaitForSetAsync(objectCount: 3, cancellationToken);
         var comparison = window.Comparison.Comparison;
         var hasQuantities = comparison.HasQuantities;
-        var requestCount = desktop.Requests!.Count("inspection/read");
+        var requestCount = desktop.Requests!.Count("inspection/readMembers");
 
         // Act
         SelectUnits(desktop, UnitSystem.Imperial);
@@ -263,7 +263,7 @@ internal sealed partial class ComparisonUnitsTests
         // Assert
         await Assert.That(hasQuantities).IsFalse();
         await Assert.That(window.Comparison.Comparison).IsEqualTo(comparison);
-        await Assert.That(desktop.Requests.Count("inspection/read")).IsEqualTo(requestCount);
+        await Assert.That(desktop.Requests.Count("inspection/readMembers")).IsEqualTo(requestCount);
     }
 
     private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, ComparisonLayout layout, CancellationToken cancellationToken, int objectCount = ObjectCount)

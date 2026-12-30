@@ -202,7 +202,7 @@ internal sealed class ElementParametersTests : IDisposable
         var wall = await _client.OpenAsync("42", cancellationToken);
 
         // Act
-        var result = await _client.SendAsync(inspection => inspection.ReadAsync(InspectionClient.CreateReadRequest([wall.ObjectId], paths) with { TimeLimitMilliseconds = 1 }, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(InspectionClient.CreateReadRequest([wall.ObjectId], paths) with { TimeLimitMilliseconds = 1 }, cancellationToken));
 
         // Assert
         var members = result.Objects[0].Members;
@@ -302,7 +302,7 @@ internal sealed class ElementParametersTests : IDisposable
         var request = InspectionClient.CreateReadRequest([wall.ObjectId]) with { TimeLimitMilliseconds = 2 * ReadMilliseconds };
 
         // Act
-        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
 
         // Assert
         using (Assert.Multiple())
@@ -322,7 +322,7 @@ internal sealed class ElementParametersTests : IDisposable
         var request = InspectionClient.CreateReadRequest([wall.ObjectId], paths) with { TimeLimitMilliseconds = 1 };
 
         // Act
-        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
 
         // Assert
         await Assert.That(result.Objects[0].Members.Select(static member => (member.Kind, member.Name, member.Group, member.State))).IsEquivalentTo(new (MemberKind, string, string?, MemberState)[]

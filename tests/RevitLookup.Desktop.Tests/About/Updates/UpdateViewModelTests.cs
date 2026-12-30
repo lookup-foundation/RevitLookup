@@ -34,7 +34,7 @@ internal sealed class UpdateViewModelTests : IDisposable
         PublishedAt = DateTimeOffset.UnixEpoch,
         PageUrl = "https://example.com/page",
         DownloadUrl = "https://example.com/package.msi",
-        Size = 5 * 1024 * 1024
+        SizeBytes = 5 * 1024 * 1024
     };
 
     private readonly UpdateMonitor _monitor;
@@ -235,11 +235,11 @@ internal sealed class UpdateViewModelTests : IDisposable
     {
         // Arrange
         await _monitor.RunAsync(cancellationToken);
-        _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedSize = 0 });
+        _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedBytes = 0 });
         _timeProvider.Advance(InspectorViewModel.ReplacementDelay);
 
         // Act
-        _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedSize = Release.Size / 2 });
+        _updates.Report(new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedBytes = Release.SizeBytes / 2 });
 
         // Assert
         using (Assert.Multiple())
@@ -279,7 +279,7 @@ internal sealed class UpdateViewModelTests : IDisposable
         yield return () => (new UpdateState { Stage = UpdateStage.Failed, CheckedAt = checkedAt, Failure = new UpdateFailure { Step = UpdateStep.Check, Cause = UpdateFailureCause.Connection, CanRetry = true } }, "Failed to check for updates", $"The connection to GitHub failed. Check your network and try again.{Environment.NewLine}Last check: today, 09:12", "Try Again");
         yield return () => (new UpdateState { Stage = UpdateStage.Ready, Releases = [Release], CheckedAt = checkedAt }, "Version 2027.1.0 is ready to install", $"The installation starts after the last Revit 2027 closes{Environment.NewLine}Last check: today, 09:12", "Install");
         yield return () => (new UpdateState { Stage = UpdateStage.Available, Releases = [Release], CheckedAt = checkedAt }, "Version 2027.1.0 is available", "Last check: today, 09:12", "Download");
-        yield return () => (new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedSize = 0 }, "Downloading version 2027.1.0", "0.0 MB of 5.0 MB", "Cancel");
+        yield return () => (new UpdateState { Stage = UpdateStage.Downloading, Releases = [Release], DownloadedBytes = 0 }, "Downloading version 2027.1.0", "0.0 MB of 5.0 MB", "Cancel");
         yield return () => (new UpdateState { Stage = UpdateStage.Ready, Releases = [Release] }, "Version 2027.1.0 is ready to install", "The installation starts after the last Revit 2027 closes", "Install");
         yield return () => (new UpdateState { Stage = UpdateStage.Waiting, Releases = [Release] }, "Version 2027.1.0 installs when Revit closes", "Close each open Revit 2027 to start the installation", "Cancel");
         yield return () => (new UpdateState { Stage = UpdateStage.Installing, Releases = [Release] }, "Installing version 2027.1.0", "Restart Revit after the installation", null);

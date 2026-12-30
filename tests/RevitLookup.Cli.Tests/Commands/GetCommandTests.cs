@@ -201,7 +201,7 @@ internal sealed class GetCommandTests
 
         // Assert
         var color = await window.Inspection.OpenAsync(new OpenObjectRequest { Path = "575211.Color" }, cancellationToken);
-        var members = await window.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [color.ObjectId], MemberPaths = ["HEX", "RGB"], MaxItemCount = 0, MaxTextLength = int.MaxValue, TimeLimitMilliseconds = int.MaxValue }, cancellationToken);
+        var members = await window.Inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [color.ObjectId], MemberPaths = ["HEX", "RGB"], MaxItemCount = 0, MaxTextLength = int.MaxValue, TimeLimitMilliseconds = int.MaxValue }, cancellationToken);
         var (hex, rgb) = (members.Objects[0].Members[0].Value!.Text, members.Objects[0].Members[1].Value!.Text);
 
         using (Assert.Multiple())

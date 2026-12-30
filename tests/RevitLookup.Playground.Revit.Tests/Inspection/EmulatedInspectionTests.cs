@@ -331,7 +331,7 @@ internal sealed class EmulatedInspectionTests
         var requestCount = 0;
         while (pendingNames.Length > 0)
         {
-            var result = await connection.Client.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId], MemberPaths = pendingNames, MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = timeLimitMilliseconds }, cancellationToken);
+            var result = await connection.Client.Inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId], MemberPaths = pendingNames, MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = timeLimitMilliseconds }, cancellationToken);
             pendingNames = result.Objects[0].Members.Where(static member => member.State is MemberState.Pending).Select(static member => member.Name).ToArray();
             requestCount++;
         }
@@ -350,7 +350,7 @@ internal sealed class EmulatedInspectionTests
         var wall = await inspection.OpenAsync(new OpenObjectRequest { Path = Wall }, cancellationToken);
 
         // Act
-        var request = inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId], MemberPaths = ["Flipped", "Width"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 50 }, cancellationToken);
+        var request = inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId], MemberPaths = ["Flipped", "Width"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 50 }, cancellationToken);
         var isCompletedBefore = request.IsCompleted;
         var members = (await request).Objects[0].Members;
 
@@ -477,7 +477,7 @@ internal sealed class EmulatedInspectionTests
         var typeName = connection.Addin.Revit.Session.Document!.Walls[0].Name;
 
         // Act
-        var result = await connection.Client.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId, door.ObjectId], MemberPaths = ["Id", "WallType.Name"], MaxItemCount = 0, MaxTextLength = 8, TimeLimitMilliseconds = 1000 }, cancellationToken);
+        var result = await connection.Client.Inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [wall.ObjectId, door.ObjectId], MemberPaths = ["Id", "WallType.Name"], MaxItemCount = 0, MaxTextLength = 8, TimeLimitMilliseconds = 1000 }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())
@@ -498,7 +498,7 @@ internal sealed class EmulatedInspectionTests
         var category = await connection.OpenAsync($"{walls[0].Id}.Category", cancellationToken);
 
         // Act
-        var result = await connection.Client.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [category.ObjectId], MemberPaths = ["GetElements[1]", $"GetElements[{walls.Count}]"], MaxItemCount = 0, MaxTextLength = 80, TimeLimitMilliseconds = 1000 }, cancellationToken);
+        var result = await connection.Client.Inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [category.ObjectId], MemberPaths = ["GetElements[1]", $"GetElements[{walls.Count}]"], MaxItemCount = 0, MaxTextLength = 80, TimeLimitMilliseconds = 1000 }, cancellationToken);
 
         // Assert
         var members = result.Objects[0].Members;

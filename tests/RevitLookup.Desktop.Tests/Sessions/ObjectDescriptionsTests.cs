@@ -192,7 +192,7 @@ internal sealed class ObjectDescriptionsTests
         }
 
         /// <inheritdoc />
-        public Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken)
+        public Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken)
         {
             throw new NotSupportedException();
         }
