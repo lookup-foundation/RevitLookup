@@ -2,10 +2,23 @@
     x:Class="RevitLookup.Desktop.Geometry.Options.ShapeOptionsView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:geometry="using:RevitLookup.Desktop.Geometry"
+    xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
     x:DataType="options:ShapeOptions">
 
     <StackPanel Spacing="4">
+        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Preview" />
+        <Border
+            Classes="picture"
+            Height="160"
+            Margin="0,0,0,8">
+            <inspection:GeometryView
+                AutomationProperties.Name="Preview"
+                geometry:ShapeAppearance.Style="{Binding Style}"
+                Frame="{Binding PreviewFrame}"
+                Geometry="{Binding Preview}" />
+        </Border>
         <ItemsControl ItemsSource="{Binding Parts}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="options:PartOption">

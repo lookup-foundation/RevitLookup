@@ -86,7 +86,7 @@ internal closed record Picture
         {
             CompoundStructurePreview { Layers.Count: > 0 } structure => LayersPicture.Create(structure, decimalDigitCount),
             RoomBoundaryPreview boundary => BoundaryPicture.Create(boundary),
-            ShapePreview shape => ShapePicture.Create(shape, inspectedObject),
+            ShapePreview shape => ShapePicture.Create(shape, inspectedObject, decimalDigitCount),
             SheetPreview { WidthMillimeters: > 0, HeightMillimeters: > 0 } sheet => SheetPicture.Create(sheet),
             ColorPreview value when Color.TryParse(value.Color, out var color) => new ColorPicture(color),
             ImagePreview image => ImagePicture.Create(image),

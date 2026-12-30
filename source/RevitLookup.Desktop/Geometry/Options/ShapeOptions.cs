@@ -88,7 +88,7 @@ internal sealed partial class ShapeOptions : ObservableObject
     public ShapeSettings Settings { get; private set; }
 
     /// <summary>
-    ///     Gets the current look for Revit and for the pictures.
+    ///     Gets the current look for Revit and for <see cref="Preview" />.
     /// </summary>
     [ObservableProperty]
     public partial ShapeStyle Style { get; private set; }

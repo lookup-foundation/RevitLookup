@@ -12,11 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
+using LookupFoundation.UI.Avalonia.Inspection;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Geometry;
@@ -25,12 +27,17 @@ using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
+using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Details;
 using RevitLookup.Desktop.Windows;
+using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
+using Color = Avalonia.Media.Color;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Desktop.Tests.Geometry;
 
@@ -44,7 +51,7 @@ internal sealed class GeometryPreviewTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var options = desktop.GetOptions(ShapeKind.BoundingBox);
-        options.Parts[0].Color = Avalonia.Media.Color.Parse("#123456");
+        options.Parts[0].Color = Color.Parse("#123456");
         var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
         var textBefore = window.ShapesText;
 
@@ -288,12 +295,14 @@ internal sealed class GeometryPreviewTests
     }
 
     [Test]
-    public async Task Options_FlyoutBesidePicture_ChangesSettingsAndPicture(CancellationToken cancellationToken)
+    public async Task Options_FlyoutBesidePicture_ChangesSettingsAndPreview(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
         var button = window.FindVisible<Button>().Single(static button => ToolTip.GetTip(button) is "Graphic Display Options");
+        var picture = window.FindVisible<GeometryPreview>().Single().FindVisible<GeometryView>().Single();
+        var edgeColor = picture.EdgeColor;
         window.Click(button);
 
         // Act
@@ -304,13 +313,82 @@ internal sealed class GeometryPreviewTests
 
         // Assert
         var style = desktop.GetOptions(ShapeKind.BoundingBox).Style;
+        var preview = options.FindVisible<GeometryView>().Single();
 
         using (Assert.Multiple())
         {
+            await Assert.That((preview.SurfaceOpacity, preview.EdgeColor)).IsEqualTo((0.7, (Color?)null));
+            await Assert.That((picture.SurfaceOpacity, picture.EdgeColor)).IsEqualTo((1, edgeColor)).Because("the picture has the colors of the theme");
             await Assert.That(style.TransparencyPercent).IsEqualTo(30);
             await Assert.That(style.Parts!.Where(static part => !part.IsVisible).Select(static part => part.Part)).IsEquivalentTo([ShapePart.Edges]);
             await Assert.That(options.FindVisible<TextBlock>().Select(static text => text.Text)).Contains("30 %");
         }
+    }
+
+    [Test]
+    public async Task Picture_ChangedColorsOfSettings_HasColorsOfTheme(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var picture = window.FindVisible<GeometryView>().Single();
+        var colors = (picture.SurfaceColor, picture.EdgeColor, picture.AxisColor, picture.SurfaceOpacity);
+
+        // Act
+        var options = desktop.GetOptions(ShapeKind.BoundingBox);
+        foreach (var part in options.Parts)
+        {
+            part.Color = Color.Parse("#123456");
+        }
+
+        options.Sizes[0].Value = 90;
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That((picture.SurfaceColor, picture.EdgeColor, picture.AxisColor, picture.SurfaceOpacity)).IsEqualTo(colors);
+        await Assert.That(picture.SurfaceOpacity).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Picture_VertexOfBox_ShowsCoordinatesInSelectedUnits(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenVertexAsync(desktop, cancellationToken);
+        var metricTexts = ReadCoordinates();
+
+        // Act
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { UnitSystem = UnitSystem.Imperial });
+        await window.WaitAsync(() => ReadCoordinates().All(static text => !text.EndsWith("mm", StringComparison.Ordinal)), cancellationToken);
+        var imperialTexts = ReadCoordinates();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(metricTexts).IsEquivalentTo(["29000 mm", "17500 mm", "-250 mm"], CollectionOrdering.Matching);
+            await Assert.That(imperialTexts).IsEquivalentTo(ProjectUnits.Imperial.Convert(new XYZ(29000 / 304.8, 17500 / 304.8, -250 / 304.8))!.Select(static coordinate => coordinate.Text), CollectionOrdering.Matching);
+            await Assert.That(window.FindVisible<GeometryView>()).IsEmpty();
+        }
+
+        string[] ReadCoordinates() => window.FindVisible<PointView>().SingleOrDefault() is { } point ? [point.XText!, point.YText!, point.ZText!] : ["mm"];
+    }
+
+    [Test]
+    public async Task ShowInRevit_VertexOfBox_DrawsAxesWithLookOfSettings(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.GetOptions(ShapeKind.Point).Parts.Single(static part => part.Name is "X axis").Color = Color.Parse("#123456");
+        var window = await OpenVertexAsync(desktop, cancellationToken);
+
+        // Act
+        window.Click(window.ShowButton);
+        await desktop.WaitForShapesAsync(1, cancellationToken);
+
+        // Assert
+        var look = desktop.VisibleShapes.Single().First(static layer => layer.Part is ShapePart.XAxis).Look;
+        await Assert.That($"#{look.Red:X2}{look.Green:X2}{look.Blue:X2}").IsEqualTo("#123456");
+        await Assert.That(window.ShapesText).IsEqualTo("1 shape in Revit");
     }
 
     [Test]
@@ -432,12 +510,45 @@ internal sealed class GeometryPreviewTests
         await Assert.That(window.GetPlace(icon).X).IsEqualTo(window.GetPlace(title).X);
     }
 
-    private static async Task<MainWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    [Test]
+    [Arguments(0)]
+    [Arguments(1200)]
+    public async Task ShowInRevit_AnyWidthOfDetails_HasCompleteBackground(double narrowing, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+
+        // Act
+        window.MoveSplitter(window.Layout.FindVisible<GridSplitter>().Last(static splitter => splitter.ResizeDirection is GridResizeDirection.Columns), new Vector(narrowing, 0), hasKeyboard: false);
+
+        // Assert
+        foreach (var button in window.FindVisible<GeometryPreview>().Single().FindVisible<Button>())
+        {
+            await Assert.That(window.GetVisiblePlace(button)).IsEqualTo(window.GetPlace(button));
+        }
+    }
+
+    private static async Task<MainWindow> OpenVertexAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    {
+        var window = await OpenItemsAsync(desktop, "BoundingBox[0].Vertices()", cancellationToken);
+        window.RowList.SelectedItem = window.RowList.Items.OfType<ItemRow>().First();
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        return window;
+    }
+
+    private static Task<MainWindow> OpenFacesAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    {
+        return OpenItemsAsync(desktop, "Geometry[0][0].Faces", cancellationToken);
+    }
+
+    private static async Task<MainWindow> OpenItemsAsync(ConnectedDesktop desktop, string path, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         window.Resize(width: 1400, height: 860);
         await window.WaitForMembersAsync(cancellationToken);
-        await window.SearchAsync($"{desktop.Walls[0].Id}.Geometry[0][0].Faces", cancellationToken);
+        await window.SearchAsync($"{desktop.Walls[0].Id}.{path}", cancellationToken);
         await window.WaitAsync(() => window.RowList.Items.OfType<ItemRow>().Any(static row => row.Item is not null), cancellationToken);
 
         return window;

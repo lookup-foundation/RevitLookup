@@ -17,7 +17,7 @@ using Avalonia.Controls;
 namespace RevitLookup.Desktop.Geometry.Options;
 
 /// <summary>
-///     Represents the view of the colors, the parts, and the sizes beside a picture.
+///     Represents the view of the preview, the parts with their colors, and the sizes beside a picture.
 /// </summary>
 internal sealed partial class ShapeOptionsView : UserControl
 {

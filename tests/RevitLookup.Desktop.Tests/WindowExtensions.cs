@@ -117,6 +117,16 @@ internal static class WindowExtensions
         }
 
         /// <summary>
+        ///     Finds the part of a control that its containers draw.
+        /// </summary>
+        /// <param name="control">The control.</param>
+        /// <returns>The bounds without the parts outside the containers that clip their content, in the coordinates of the window.</returns>
+        public Rect GetVisiblePlace(Control control)
+        {
+            return control.GetVisualAncestors().OfType<Control>().Where(static container => container.ClipToBounds).Aggregate(window.GetPlace(control), (place, container) => place.Intersect(window.GetPlace(container)));
+        }
+
+        /// <summary>
         ///     Opens a section and runs its layout.
         /// </summary>
         /// <param name="section">The section.</param>

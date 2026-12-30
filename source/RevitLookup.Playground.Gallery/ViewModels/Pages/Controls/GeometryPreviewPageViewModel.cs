@@ -36,7 +36,7 @@ internal sealed partial class GeometryPreviewPageViewModel(EmulatedDesktop deskt
     /// <summary>
     ///     The width where the height of the picture limits the size of each shape.
     /// </summary>
-    public const double MaximumWidth = 216;
+    public const double MaximumWidth = 234;
 
     private const string SolidPath = "Geometry[0][0]";
     private const string FacePath = $"{SolidPath}.Faces[0]";
@@ -108,7 +108,7 @@ internal sealed partial class GeometryPreviewPageViewModel(EmulatedDesktop deskt
         var item = await desktop.OpenAsync($"{wall.Id}.{Paths[Kind]}");
         var preview = await desktop.Reader.GetPreviewAsync(item.ObjectId, maxImageSize: default, CancellationToken.None);
 
-        if (cancellationToken.IsCancellationRequested || ShapePicture.Create((ShapePreview)preview, item) is not { } picture)
+        if (cancellationToken.IsCancellationRequested || ShapePicture.Create((ShapePreview)preview, item, decimalDigitCount: null) is not { } picture)
         {
             return;
         }
