@@ -214,15 +214,15 @@ It starts the same window process as the add-in and exchanges data with it throu
    The **Process ID** card then shows the identifier of the process.
 3. To debug the window, attach the debugger to the process with this identifier.
 
-The playground doesn't change the settings of an installed RevitLookup.
-Its window stores the files in the folder `RevitLookup.Playground`:
+Every development build uses the folder `RevitLookup.Playground` and doesn't change the settings of an installed RevitLookup:
 
 | Files    | Windows                                                  | Linux                                                    |
 |----------|----------------------------------------------------------|----------------------------------------------------------|
 | Settings | `%AppData%\LookupFoundation\RevitLookup.Playground`      | `~/.config/LookupFoundation/RevitLookup.Playground`      |
 | Logs     | `%LocalAppData%\LookupFoundation\RevitLookup.Playground` | `~/.local/share/LookupFoundation/RevitLookup.Playground` |
 
-To select another folder for the playground or for your build of the add-in, set its name in the `ProductFolder__Name` environment variable before the start.
+To select another folder, set its name in the `ProductFolder__Name` environment variable before you start the playground, your build of the add-in, or the command line.
+They find each other only if they have the same folder.
 A released RevitLookup ignores this variable.
 To run the emulated and the installed Revit from one place, use the [dashboard](#running-revit-from-the-dashboard).
 
@@ -335,20 +335,7 @@ The gallery stores the settings of the window in a temporary folder and deletes 
 The playground registers its emulated Revit for the command line in the same way as the add-in.
 
 1. Start the `RevitLookup.Playground.Revit` project.
-2. Select the product folder of the playground.
-   In bash:
-
-   ```shell
-   export ProductFolder__Name=RevitLookup.Playground
-   ```
-
-   In PowerShell:
-
-   ```powershell
-   $env:ProductFolder__Name = "RevitLookup.Playground"
-   ```
-
-3. Run a command:
+2. Run a command in a terminal:
 
    ```shell
    dotnet run --project source/RevitLookup.Cli -- session list
@@ -361,7 +348,8 @@ The second one prints the identifiers of the walls, which you can pass to `get` 
 The playground and the add-in start `RevitLookup.Cli` as a background process.
 It contains the table of the open Revit processes and ends five minutes after the last connection.
 Each version of Revit and each product folder have a separate background process.
-Without `ProductFolder__Name`, the command line finds only the Revit processes of an installed RevitLookup.
+By default, a development build of the command line finds the playground and your build of the add-in.
+To find the Revit processes of an installed RevitLookup, set `ProductFolder__Name` to `RevitLookup`.
 
 The command line finds the background process of each version by the name of its pipe.
 
@@ -381,13 +369,12 @@ In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
    dotnet build source/RevitLookup.Launcher
    ```
 
-3. Write the year and the path of the command line of each version to the variable and select the product folder of the playground.
+3. Write the year and the path of the command line of each version to the variable.
    In bash:
 
    ```shell
    cli="$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli"
    export REVITLOOKUP_VERSIONS="2026=$cli:2027=$cli"
-   export ProductFolder__Name=RevitLookup.Playground
    ```
 
    In PowerShell:
@@ -395,7 +382,6 @@ In a development build, the `REVITLOOKUP_VERSIONS` variable replaces them:
    ```powershell
    $cli = "$PWD\source\RevitLookup.Cli\bin\Debug\net11.0\RevitLookup.Cli.exe"
    $env:REVITLOOKUP_VERSIONS = "2026=$cli;2027=$cli"
-   $env:ProductFolder__Name = "RevitLookup.Playground"
    ```
 
 4. Run a command:
@@ -411,7 +397,7 @@ The command prints the open Revit of each version.
 The command `run` compiles a C# file with the .NET SDK and runs it inside Revit 2025 or later.
 In the playground, a script reads and changes the generated model through the `EmulatedModel` class.
 
-1. Start the `RevitLookup.Playground.Revit` project and select its product folder for the [command line](#running-a-command-without-revit).
+1. Start the `RevitLookup.Playground.Revit` project.
 2. Save the following script as `check-walls.cs`:
 
    ```csharp
@@ -451,7 +437,7 @@ The client starts this command and exchanges messages with it through the standa
 3. Add the server to a project of Claude Code, for example in bash:
 
    ```shell
-   claude mcp add revitlookup --env ProductFolder__Name=RevitLookup.Playground -- "$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli" mcp
+   claude mcp add revitlookup -- "$PWD/source/RevitLookup.Cli/bin/Debug/net11.0/RevitLookup.Cli" mcp
    ```
 
 4. Ask the client for the walls of the open model.
@@ -479,7 +465,7 @@ To remove the add-in, select **Build | Clean Solution**.
 ### Running Revit from the dashboard
 
 `RevitLookup.Playground` is an [Aspire](https://aspire.dev) host.
-Its dashboard starts the emulated Revit, the emulated GitHub, and each installed Revit and shows the logs of the add-in, the window, and the background process.
+Its dashboard starts the emulated Revit, the emulated GitHub, the gallery, and each installed Revit and shows the logs of the add-in, the window, and the background process.
 
 1. Start the `RevitLookup.Playground` project.
    From the terminal:
@@ -495,6 +481,8 @@ Its dashboard starts the emulated Revit, the emulated GitHub, and each installed
    The build copies the add-in for this version, and then Revit starts.
    Start one version at a time: the builds write the same files.
 
+3. To open the gallery, select **Start** for its resource.
+
 The dashboard lists the following resources:
 
 | Resource             | Starts                                                                                                                             |
@@ -502,13 +490,13 @@ The dashboard lists the following resources:
 | `github`             | The emulated GitHub with the releases, together with the dashboard. The tab **GitHub** of the emulated Revit controls it.          |
 | `revit`              | The [emulated Revit](#running-the-window-without-revit), after the start of `github`.                                              |
 | `revit-addin-<year>` | An installed Revit from 2021 to 2027 with [your build of the add-in](#running-the-add-in). The dashboard lists it only on Windows. |
+| `gallery`            | The [gallery](#checking-a-control-in-the-gallery) with the controls and the dialogs of the window.                                 |
 
 The page **Structured logs** has a separate source for each process, for example `github`, `revit`, `revit-desktop`, and `revit-cli`.
 Only a development build sends its log to the dashboard.
 
-Every Revit from the dashboard stores the settings and the logs in the folder `RevitLookup.Playground`.
-The settings of an installed RevitLookup don't change.
-Its background process is separate from the one of the dashboard.
+Every Revit from the dashboard stores the settings and the logs in the folder of a [development build](#running-the-window-without-revit).
+The background process of an installed RevitLookup is separate from the one of the dashboard.
 
 ## Tests
 

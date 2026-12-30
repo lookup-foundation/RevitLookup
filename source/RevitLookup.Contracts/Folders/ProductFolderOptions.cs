@@ -37,6 +37,11 @@ public sealed class ProductFolderOptions
     public const string DefaultName = "RevitLookup";
 
     /// <summary>
+    ///     The name of the folder of a development build.
+    /// </summary>
+    internal const string DevelopmentName = "RevitLookup.Playground";
+
+    /// <summary>
     ///     The environment variable with the name of the folder.
     /// </summary>
     /// <remarks>A release ignores this variable.</remarks>
@@ -66,11 +71,21 @@ public sealed class ProductFolderOptions
     ///     Reads the options in a process without a host.
     /// </summary>
     /// <param name="environmentName">The name of the environment from <see cref="BuildEnvironment.Name" />.</param>
-    /// <returns>The options with the name from <see cref="NameVariable" />, or with <see cref="DefaultName" /> if the variable has no value or the environment is <c>Production</c>.</returns>
+    /// <returns>The options with the name from <see cref="NameVariable" />, or with the name from <see cref="GetName" /> if the variable has no value or the environment is <c>Production</c>.</returns>
     internal static ProductFolderOptions FromEnvironment(string environmentName)
     {
         var name = environmentName == "Production" ? null : Environment.GetEnvironmentVariable(NameVariable);
 
-        return new ProductFolderOptions { Name = name ?? DefaultName };
+        return new ProductFolderOptions { Name = name ?? GetName(environmentName) };
+    }
+
+    /// <summary>
+    ///     Gets the name of the folder in an environment without a configured name.
+    /// </summary>
+    /// <param name="environmentName">The name of the environment from <see cref="BuildEnvironment.Name" />.</param>
+    /// <returns><see cref="DefaultName" /> for <c>Production</c> and <see cref="DevelopmentName" /> for every other environment.</returns>
+    internal static string GetName(string environmentName)
+    {
+        return environmentName == "Production" ? DefaultName : DevelopmentName;
     }
 }

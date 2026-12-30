@@ -14,10 +14,12 @@
 
 using RevitLookup.Playground.Addins;
 using RevitLookup.Playground.Emulator;
+using RevitLookup.Playground.Gallery;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 builder.AddRevitEmulator().WithGitHubEmulator(builder.AddGitHubEmulator());
 builder.AddRevitAddins(RevitInstallation.FindAll());
+builder.AddGallery();
 
 await builder.Build().RunAsync();

@@ -100,7 +100,7 @@ internal static class DesktopHost
             builder.Logging.AddTelemetry("desktop");
         }
 
-        builder.Services.AddProductFolder(builder.Configuration);
+        builder.Services.AddProductFolder(builder.Configuration, environmentName);
         builder.Services.AddSingleton(static provider => ProductFolders.Create(provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value));
         builder.AddFileLogging();
 

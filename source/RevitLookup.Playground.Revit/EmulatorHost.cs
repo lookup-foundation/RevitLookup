@@ -30,8 +30,6 @@ namespace RevitLookup.Playground.Revit;
 /// </summary>
 internal static class EmulatorHost
 {
-    private const string ProductFolderName = "RevitLookup.Playground";
-
     private static IHost? _host;
 
     /// <summary>
@@ -80,15 +78,13 @@ internal static class EmulatorHost
             DisableDefaults = true
         });
 
-        // The window of the emulator doesn't change the settings of an installed RevitLookup
-        builder.Configuration.AddInMemoryCollection([new KeyValuePair<string, string?>(ConfigurationPath.Combine(ProductFolderOptions.ConfigurationSectionName, nameof(ProductFolderOptions.Name)), ProductFolderName)]);
         builder.Configuration.AddEnvironmentVariables();
         builder.Configuration.AddCommandLine(args);
 
         builder.Logging.AddSimpleConsole();
         builder.Logging.AddTelemetry();
 
-        builder.Services.AddProductFolder(builder.Configuration);
+        builder.Services.AddProductFolder(builder.Configuration, builder.Environment.EnvironmentName);
         builder.Services.AddEmulatedGitHub(builder.Configuration);
         builder.Services.AddDesktopSession();
         builder.Services.AddEmulatedRegistration();

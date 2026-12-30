@@ -18,6 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using RevitLookup.Contracts;
 using RevitLookup.Contracts.Folders;
 using RevitLookup.Contracts.Updates.Releases;
 using RevitLookup.Playground.GitHub;
@@ -47,17 +48,21 @@ internal sealed class EmulatorHostTests
     }
 
     [Test]
-    public async Task CreateBuilder_EnvironmentVariable_ReplacesFolderOfEmulator()
+    [Arguments(null, "RevitLookup.Playground")]
+    [Arguments("RevitLookup.Custom", "RevitLookup.Custom")]
+    public async Task CreateBuilder_EnvironmentVariable_SelectsFolderOfEmulatorAndCommandLine(string? variable, string expectedName)
     {
+        // Arrange
+        Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, variable);
+
         // Act
-        var defaultName = GetProductFolderName();
-        Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, "RevitLookup.Custom");
-        var customName = GetProductFolderName();
+        var emulatorName = GetProductFolderName();
+        var commandLineName = ProductFolderOptions.FromEnvironment(BuildEnvironment.Name).Name;
         Environment.SetEnvironmentVariable(ProductFolderOptions.NameVariable, null);
 
         // Assert
-        await Assert.That(defaultName).IsEqualTo("RevitLookup.Playground");
-        await Assert.That(customName).IsEqualTo("RevitLookup.Custom");
+        await Assert.That(emulatorName).IsEqualTo(expectedName);
+        await Assert.That(commandLineName).IsEqualTo(expectedName).Because("the pipe of the background process contains the name of the folder");
     }
 
     [Test]

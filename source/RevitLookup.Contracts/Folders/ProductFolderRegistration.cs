@@ -33,10 +33,13 @@ public static class ProductFolderRegistration
         ///     Adds the validated <see cref="ProductFolderOptions" /> to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <param name="configuration">The configuration with the section of the options.</param>
+        /// <param name="environmentName">The name of the environment, which selects the folder without a configured name.</param>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        public IServiceCollection AddProductFolder(IConfiguration configuration)
+        public IServiceCollection AddProductFolder(IConfiguration configuration, string environmentName)
         {
-            services.AddOptionsWithValidateOnStart<ProductFolderOptions>().Bind(configuration.GetSection(ProductFolderOptions.ConfigurationSectionName));
+            services.AddOptionsWithValidateOnStart<ProductFolderOptions>()
+                .Configure(options => options.Name = ProductFolderOptions.GetName(environmentName))
+                .Bind(configuration.GetSection(ProductFolderOptions.ConfigurationSectionName));
 
             return services.AddSingleton<IValidateOptions<ProductFolderOptions>, ProductFolderOptionsValidator>();
         }

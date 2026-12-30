@@ -30,7 +30,7 @@ public static class BackgroundPipe
     /// <returns>The name of the pipe.</returns>
     /// <exception cref="ArgumentException"><paramref name="revitVersion" /> is <see langword="null" /> or empty.</exception>
     /// <remarks>
-    ///     The name also contains the name from <see cref="ProductFolderOptions.NameVariable" /> if it differs from <see cref="ProductFolderOptions.DefaultName" />.
+    ///     The name also contains the name of the product folder if it differs from <see cref="ProductFolderOptions.DefaultName" />.
     ///     On Linux and macOS, the name doesn't contain the session, because each terminal has a separate one.
     /// </remarks>
     public static string CreateName(string revitVersion)

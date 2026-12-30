@@ -48,7 +48,7 @@ public sealed partial class DesktopLauncher(string executablePath, Func<AddinCon
     /// <summary>
     ///     Gets the name of the folder of the settings and the logs, or <see langword="null" /> if the process inherits the environment variable.
     /// </summary>
-    /// <remarks>An emulator has its default name in the configuration, which the process doesn't inherit.</remarks>
+    /// <remarks>An emulator can receive the name from its command line, which the process doesn't inherit.</remarks>
     internal string? ProductFolderName { get; init; }
 
     /// <summary>

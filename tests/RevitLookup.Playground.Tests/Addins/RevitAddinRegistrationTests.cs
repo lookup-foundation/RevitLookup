@@ -58,7 +58,6 @@ internal sealed class RevitAddinRegistrationTests
         {
             await Assert.That(addin.Command).IsEqualTo("dotnet");
             await Assert.That(arguments).IsEquivalentTo(["run", "--project", Path.Combine(addin.WorkingDirectory, "RevitLookup.csproj"), "--configuration", "Debug.R24"], CollectionOrdering.Matching);
-            await Assert.That(environment["ProductFolder__Name"]).IsEqualTo("RevitLookup.Playground");
             await Assert.That(environment["OTEL_EXPORTER_OTLP_ENDPOINT"]).IsEqualTo(TestPlayground.TelemetryEndpoint);
             await Assert.That(environment["OTEL_EXPORTER_OTLP_PROTOCOL"]).IsEqualTo("http/protobuf").Because("Revit 2021-2024 run on .NET Framework, whose default HTTP client can't use gRPC");
         }

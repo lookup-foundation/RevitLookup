@@ -37,7 +37,6 @@ internal static class RevitEmulatorRegistration
         public IResourceBuilder<DotnetProjectResource> AddRevitEmulator()
         {
             return builder.AddDotnetProject(ResourceName, Sourcy.DotNet.Projects.RevitLookup_Playground_Revit.FullName)
-                .WithPlaygroundFolder()
                 .WithOtlpExporter(OtlpProtocol.HttpProtobuf);
         }
     }

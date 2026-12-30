@@ -20,16 +20,18 @@ namespace RevitLookup.Contracts.Tests.Folders;
 internal sealed class ProductFolderOptionsTests
 {
     [Test]
-    public async Task FromEnvironment_WithoutVariable_IsFolderOfInstalledProduct()
+    [Arguments("Production", "RevitLookup")]
+    [Arguments("Development", "RevitLookup.Playground")]
+    public async Task FromEnvironment_WithoutVariable_IsFolderOfEnvironment(string environmentName, string expectedName)
     {
         // Act
-        var options = ProductFolderOptions.FromEnvironment("Development");
+        var options = ProductFolderOptions.FromEnvironment(environmentName);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(options.RoamingDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LookupFoundation", "RevitLookup"));
-            await Assert.That(options.LocalDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LookupFoundation", "RevitLookup"));
+            await Assert.That(options.RoamingDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LookupFoundation", expectedName));
+            await Assert.That(options.LocalDataPath).IsEqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LookupFoundation", expectedName));
         }
     }
 
