@@ -22,7 +22,7 @@
                 XamlCode="{Binding Xaml}">
                 <Panel Width="{x:Static viewModels:MemberCallPageViewModel.MaximumWidth}">
                     <Panel Width="{Binding Width}">
-                        <calls:MemberCallView DataContext="{Binding Member.Call}" />
+                        <calls:MemberCallView DataContext="{Binding Member?.Call}" />
                     </Panel>
                 </Panel>
                 <controls:ControlExample.Options>
@@ -59,7 +59,7 @@
                     </StackPanel>
                 </controls:ControlExample.Options>
                 <controls:ControlExample.Output>
-                    <TextBlock Text="{Binding Member.Text}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Member?.Text}" TextWrapping="Wrap" />
                 </controls:ControlExample.Output>
             </controls:ControlExample>
         </StackPanel>

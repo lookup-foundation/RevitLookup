@@ -63,7 +63,7 @@
                 Description="The header of a column shows the distribution of its values. Each cell shows the value of one element.">
                 <table:ObjectTableView
                     Height="320"
-                    DataContext="{Binding Table.Inspector.TableStep}"
+                    DataContext="{Binding Table.Inspector?.TableStep}"
                     Inspector="{Binding $parent[UserControl].((viewModels:SharesPageViewModel)DataContext).Table.Inspector}" />
             </controls:ControlExample>
         </StackPanel>

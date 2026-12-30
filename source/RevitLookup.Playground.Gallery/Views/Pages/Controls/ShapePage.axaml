@@ -49,7 +49,7 @@
             <controls:ControlExample
                 Header="Graphic display options"
                 Description="The options change the shape above. Each kind of a shape has its own parts and sizes.">
-                <options:ShapeOptionsView Width="320" DataContext="{Binding Shape.Options}" />
+                <options:ShapeOptionsView Width="320" DataContext="{Binding Shape?.Options}" />
             </controls:ControlExample>
         </StackPanel>
     </ScrollViewer>
