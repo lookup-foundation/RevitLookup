@@ -16,6 +16,7 @@ using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Model;
+using RevitLookup.Cli.Scripts;
 
 namespace RevitLookup.Cli.Mcp;
 
@@ -36,6 +37,9 @@ internal sealed class RunTool(OpenModel model) : ModelTool(Definition)
     /// </summary>
     public const string CommitArgument = "commit";
 
+    private const string CodeArgument = "code";
+    private const string ScriptArgument = "script";
+
     private static readonly Tool Definition = new()
     {
         Name = Name,
@@ -44,12 +48,12 @@ internal sealed class RunTool(OpenModel model) : ModelTool(Definition)
             {
                 "type": "object",
                 "properties": {
-                    "script": { "type": "string", "description": "Absolute path of the .cs file" },
+                    "{{ScriptArgument}}": { "type": "string", "description": "Absolute path of a .cs file. A call has either '{{ScriptArgument}}' or '{{CodeArgument}}'" },
+                    "{{CodeArgument}}": { "type": "string", "description": "C# code of the script, without a file" },
                     "arguments": { "type": "array", "items": { "type": "string" }, "description": "Values of 'args'" },
                     "{{CommitArgument}}": { "type": "boolean", "description": "Commit the changes of the script. Revit undoes them by default" },
                     {{SelectionProperties}}
-                },
-                "required": ["script"]
+                }
             }
             """),
         Annotations = new ToolAnnotations { ReadOnlyHint = false, DestructiveHint = true, IdempotentHint = false, OpenWorldHint = true }
@@ -61,12 +65,46 @@ internal sealed class RunTool(OpenModel model) : ModelTool(Definition)
     /// <inheritdoc />
     protected override async Task<ModelResponse> RunAsync(ToolArguments arguments, CancellationToken cancellationToken)
     {
+        switch (arguments.GetText(ScriptArgument), arguments.GetText(CodeArgument))
+        {
+            case ({ } path, null):
+                return await RunAsync(path, arguments, cancellationToken);
+            case (null, { } code):
+                using (var file = await CodeFile.CreateAsync(code, cancellationToken))
+                {
+                    return await RunCodeAsync(file.Path, arguments, cancellationToken);
+                }
+            default:
+                throw new CommandException($"The tool requires one of the arguments '{ScriptArgument}' and '{CodeArgument}'.");
+        }
+    }
+
+    /// <summary>
+    ///     Runs the temporary file with the code of a call.
+    /// </summary>
+    /// <remarks>The call contains no path, therefore the position of an error contains the name of the argument.</remarks>
+    private async Task<ModelResponse> RunCodeAsync(string path, ToolArguments arguments, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await RunAsync(path, arguments, cancellationToken);
+
+            return response with { Messages = [..response.Messages.Select(message => message.Replace(path, CodeArgument))] };
+        }
+        catch (CommandException exception)
+        {
+            throw new CommandException(exception.Message.Replace(path, CodeArgument));
+        }
+    }
+
+    private async Task<ModelResponse> RunAsync(string path, ToolArguments arguments, CancellationToken cancellationToken)
+    {
         var output = new OutputWriter();
 
         var result = await model.RunAsync(new ScriptCall
         {
             Selection = GetSelection(arguments),
-            Path = arguments.GetText("script")!,
+            Path = path,
             Arguments = arguments.GetTexts("arguments") ?? [],
             ShouldCommit = arguments.IsSet(CommitArgument)
         }, output, output, cancellationToken);
