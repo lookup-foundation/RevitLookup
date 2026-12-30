@@ -106,6 +106,35 @@ internal sealed class SampleViewTests
         }
     }
 
+    [Test]
+    [Arguments("SolidBrush", 255)]
+    [Arguments("TranslucentBrush", 128)]
+    [Arguments("FrozenBrush", 255)]
+    public async Task Open_BrushOfSample_ShowsSwatchWithOpacityAndBrush(string name, int expectedAlpha, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenSampleAsync(desktop, cancellationToken);
+        await window.WaitAsync(() => !window.GetMember(name).IsUnread, cancellationToken);
+
+        // Act
+        window.Select(name);
+        await window.WaitAsync(() => window.Details.FindVisible<ColorSwatch>().Any(), cancellationToken);
+        var rowColor = window.FindListRow(name).FindVisible<ColorSwatch>().Single().Color;
+        var pictureColor = window.Details.FindVisible<ColorSwatch>().Single().Color;
+        window.GetMember(name).OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.Inspector.Path.Count is 2, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((int)rowColor!.Value.A).IsEqualTo(expectedAlpha);
+            await Assert.That(pictureColor).IsEqualTo(rowColor);
+            await Assert.That(window.OpenedObject!.Type).IsEqualTo("System.Windows.Media.SolidColorBrush");
+        }
+    }
+
     private static async Task<MainWindow> OpenSampleAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken);

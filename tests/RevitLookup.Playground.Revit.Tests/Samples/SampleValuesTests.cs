@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
+using System.Windows.Media;
 using Autodesk.RevitSamples;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -112,6 +113,59 @@ internal sealed class SampleValuesTests
             await Assert.That((color.Type, color.Name)).IsEqualTo((expectedType, expectedText));
             await Assert.That(notations.Select(static notation => notation.Value!.Text)).IsEquivalentTo(expectedNotations, CollectionOrdering.Matching);
         }
+    }
+
+    [Test]
+    [Arguments(nameof(ColorSample.SolidBrush), "#EFA7AE", "1")]
+    [Arguments(nameof(ColorSample.TranslucentBrush), "#80EFA7AE", "0.5")]
+    [Arguments(nameof(ColorSample.FrozenBrush), "#EFA7AE", "1")]
+    public async Task Read_BrushWithOneColor_HasColorWithOpacityAndOpensBrush(string member, string expectedText, string expectedOpacity, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var sample = await connection.OpenAsync(SamplePath, cancellationToken);
+
+        // Act
+        var value = (await connection.ReadAsync(sample.ObjectId, cancellationToken, member)).Single().Value;
+        var brush = await connection.OpenAsync($"{SamplePath}.{member}", cancellationToken);
+        var members = await connection.ReadAsync(brush.ObjectId, cancellationToken, "Color", "Opacity");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(value).IsEqualTo(new ColorValue { Hex = expectedText, Text = expectedText });
+            await Assert.That(brush.Type).IsEqualTo("System.Windows.Media.SolidColorBrush");
+            await Assert.That(members.Select(static brushMember => brushMember.Value!.Text)).IsEquivalentTo(["#EFA7AE", expectedOpacity], CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Read_GradientBrush_OpensBrushWithoutColor(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var sample = await connection.OpenAsync(SamplePath, cancellationToken);
+
+        // Act
+        var member = (await connection.ReadAsync(sample.ObjectId, cancellationToken, nameof(ColorSample.GradientBrush))).Single();
+
+        // Assert
+        await Assert.That(member.Value).IsTypeOf<ObjectValue>();
+    }
+
+    [Test]
+    [Arguments(-1, "#00EFA7AE")]
+    [Arguments(2, "#EFA7AE")]
+    public async Task Convert_BrushWithOpacityOutOfRange_HasNearestAlpha(double opacity, string expectedText)
+    {
+        // Arrange
+        var brush = new SolidColorBrush(Color.FromArgb(255, 239, 167, 174)) { Opacity = opacity };
+
+        // Act
+        var value = RevitValues.Convert(brush);
+
+        // Assert
+        await Assert.That(value).IsEqualTo(new ColorValue { Hex = expectedText, Text = expectedText });
     }
 
     [Test]
