@@ -25,7 +25,7 @@ internal enum AiClientState
     NotConfigured,
 
     /// <summary>
-    ///     The settings have an entry that starts the command <c>revitlookup</c>, or the installed program if a new terminal doesn't find the command.
+    ///     The settings have an entry that starts the launcher <c>revitlookup</c>, or the program next to the window if no launcher is installed.
     /// </summary>
     Configured,
 

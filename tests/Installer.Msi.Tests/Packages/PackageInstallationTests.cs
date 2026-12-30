@@ -191,12 +191,42 @@ internal sealed class PackageInstallationTests
             await Assert.That(backgroundProcess.HasExited).IsTrue();
             await Assert.That(otherProcess.HasExited).IsFalse().Because("the process runs an executable of another folder");
             await Assert.That(await File.ReadAllTextAsync(products.GetAddinPath(2027, "RevitLookup", "RevitLookup.dll"), cancellationToken)).IsEqualTo("2027.1.0");
-            await Assert.That(File.Exists(products.LauncherPath)).IsFalse();
+            await Assert.That(File.Exists(products.LauncherPath)).IsTrue();
             await Assert.That(products.LauncherPathEntries).IsEqualTo(0);
         }
 
         otherProcess.Kill();
         await otherProcess.WaitForExitAsync(cancellationToken);
+    }
+
+    [Test]
+    [Arguments(InstallationMode.SingleUser)]
+    [Arguments(InstallationMode.MultiUser)]
+    public async Task Uninstall_OnlyVersionWithCommandLine_RemovesPathAndPreservesLauncher(InstallationMode mode, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var products = InstalledProducts.Create(mode);
+        var package2026 = (await _content.CreatePackagesAsync("2026.1.4", cancellationToken))[mode];
+        var package2027 = (await _content.CreatePackagesAsync("2027.0.4", cancellationToken))[mode];
+
+        await products.InstallAsync(package2026, cancellationToken, features: "RevitLookup");
+        await products.InstallAsync(package2027, cancellationToken);
+        var pathEntries = products.LauncherPathEntries;
+
+        // Act
+        await products.UninstallAsync(package2027, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(pathEntries).IsEqualTo(1);
+            await Assert.That(File.Exists(products.LauncherPath)).IsTrue();
+            await Assert.That(products.LauncherPathEntries).IsEqualTo(0);
+        }
+
+        await products.UninstallAsync(package2026, cancellationToken);
+
+        await Assert.That(Directory.Exists(products.CompanyFolder)).IsFalse();
     }
 
     [Test]

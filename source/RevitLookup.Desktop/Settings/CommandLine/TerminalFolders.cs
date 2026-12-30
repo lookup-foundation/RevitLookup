@@ -39,12 +39,22 @@ internal sealed class TerminalFolders(Func<IEnumerable<string?>> readPaths)
     /// <returns><see langword="true" /> if a folder contains the program; otherwise, <see langword="false" />.</returns>
     public bool Contains(string programName)
     {
-        var fileName = OperatingSystem.IsWindows() ? $"{programName}.exe" : programName;
+        var fileName = GetFileName(programName);
 
         return readPaths()
             .OfType<string>()
             .SelectMany(static path => path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .Any(folder => File.Exists(Path.Combine(folder.Trim('"'), fileName)));
+    }
+
+    /// <summary>
+    ///     Gets the name of the file of a program on the current operating system.
+    /// </summary>
+    /// <param name="programName">The name of the program without an extension.</param>
+    /// <returns>The name with the extension of the operating system.</returns>
+    public static string GetFileName(string programName)
+    {
+        return OperatingSystem.IsWindows() ? $"{programName}.exe" : programName;
     }
 
     // The process has the variable of the moment when Revit started. An installer changes the values of the computer and the user.

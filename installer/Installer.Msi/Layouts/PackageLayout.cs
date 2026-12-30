@@ -25,8 +25,15 @@ public static class PackageLayout
         /// <exception cref="DirectoryNotFoundException">The base directory of a file set doesn't exist.</exception>
         /// <exception cref="InvalidDataException">A file set matches no files.</exception>
         /// <remarks>
-        ///     A prerelease and its release have the same product version, therefore the package also replaces a product with the same version.
-        ///     The package turns off the <see href="https://learn.microsoft.com/windows/win32/msi/using-windows-installer-with-restart-manager">Restart Manager</see>, which closes an open Revit in a quiet installation. The custom actions check the open Revit.
+        ///     <para>
+        ///         A prerelease and its release have the same product version, therefore the package also replaces a product with the same version.
+        ///     </para>
+        ///     <para>
+        ///         The package turns off the <see href="https://learn.microsoft.com/windows/win32/msi/using-windows-installer-with-restart-manager">Restart Manager</see>, which closes an open Revit in a quiet installation. The custom actions check the open Revit.
+        ///     </para>
+        ///     <para>
+        ///         The package suppresses the <see href="https://learn.microsoft.com/windows/win32/msi/reboot">request to restart Windows</see>. An AI client can run the launcher during an update, and Windows only deletes the previous file of the launcher after a restart.
+        ///     </para>
         /// </remarks>
         public Project CreatePackageLayout(DirectoryInfo contentRoot, InstallationMode mode)
         {
@@ -57,7 +64,7 @@ public static class PackageLayout
                     AllowSameVersionUpgrades = true,
                     DowngradeErrorMessage = MajorUpgrade.Default.DowngradeErrorMessage
                 },
-                Properties = [new Property("MSIRESTARTMANAGERCONTROL", "Disable")],
+                Properties = [new Property("MSIRESTARTMANAGERCONTROL", "Disable"), new Property("REBOOT", "ReallySuppress")],
                 ControlPanelInfo =
                 {
                     Manufacturer = "Lookup Foundation",

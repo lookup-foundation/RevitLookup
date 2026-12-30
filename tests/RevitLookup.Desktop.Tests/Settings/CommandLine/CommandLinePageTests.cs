@@ -42,7 +42,7 @@ internal sealed class CommandLinePageTests
             .ToArray();
 
         // Act
-        var pageCommands = new CommandLinePageViewModel(new TerminalFolders(static () => [])).Commands;
+        var pageCommands = new CommandLinePageViewModel(new LauncherFolders([]), new TerminalFolders(static () => [])).Commands;
 
         // Assert
         await Assert.That(pageCommands.Select(static command => command.Purpose)).IsEquivalentTo(commands.Select(static command => command.Command.Description!));
@@ -57,13 +57,22 @@ internal sealed class CommandLinePageTests
     }
 
     [Test]
-    public async Task Page_ProgramOutsidePath_CopiesItsFullPath(CancellationToken cancellationToken)
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Page_ProgramOutsidePath_CopiesItsFullPath(bool isInstalled, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var launcherPath = Path.Combine(desktop.LauncherPath, OperatingSystem.IsWindows() ? "revitlookup.exe" : "revitlookup");
+        if (isInstalled)
+        {
+            Directory.CreateDirectory(desktop.LauncherPath);
+            await File.WriteAllTextAsync(launcherPath, string.Empty, cancellationToken);
+        }
+
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.OpenPage("Command Line");
-        var programPath = ServerEntry.Installed.Command!;
+        var programPath = isInstalled ? launcherPath : ServerEntry.Installed.Command!;
 
         // Act
         window.FindVisible<Button>().Single(static button => button.Content is "Copy Path").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -79,7 +88,7 @@ internal sealed class CommandLinePageTests
     {
         // Arrange
         var folder = Directory.CreateTempSubdirectory("RevitLookup.Desktop.Tests");
-        var page = new CommandLinePageViewModel(new TerminalFolders(() => [null, string.Join(Path.PathSeparator, "missing", $"\"{folder.FullName}\"")]));
+        var page = new CommandLinePageViewModel(new LauncherFolders([]), new TerminalFolders(() => [null, string.Join(Path.PathSeparator, "missing", $"\"{folder.FullName}\"")]));
         page.Refresh();
         var availabilityBefore = page.IsInPath;
 

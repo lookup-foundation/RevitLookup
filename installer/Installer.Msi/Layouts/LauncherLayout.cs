@@ -21,8 +21,10 @@ public static class LauncherLayout
 
     private const string PathVariableId = "LauncherPath";
 
-    private static readonly Guid SingleUserComponentCode = new("D68AE2C7-0823-4093-B0A8-BC4BCDD55C5F");
-    private static readonly Guid MultiUserComponentCode = new("C8C638D8-48D9-4A18-BC1C-80D93C9C6BD1");
+    private static readonly Guid SingleUserProgramCode = new("D68AE2C7-0823-4093-B0A8-BC4BCDD55C5F");
+    private static readonly Guid MultiUserProgramCode = new("C8C638D8-48D9-4A18-BC1C-80D93C9C6BD1");
+    private static readonly Guid SingleUserPathCode = new("FE4331CB-871E-477E-A3C6-189FA65350C6");
+    private static readonly Guid MultiUserPathCode = new("B2975464-29C0-43E9-8DAC-B4EE9533A0A8");
 
     /// <summary>
     ///     Defines extensions for <see cref="Project" />.
@@ -31,10 +33,13 @@ public static class LauncherLayout
     extension(Project project)
     {
         /// <summary>
-        ///     Assigns the shared identifier to the component of the launcher and adds the directory of the launcher to <c>PATH</c>.
+        ///     Assigns the shared identifier to the component of the launcher and adds the component of its entry in <c>PATH</c> to the feature of the command line.
         /// </summary>
         /// <param name="scope">The installation scope of the package.</param>
-        /// <remarks>The method changes nothing in a package without the launcher.</remarks>
+        /// <remarks>
+        ///     Windows Installer removes a component together with the last version of Revit that installed it.
+        ///     The method changes nothing in a package without the launcher.
+        /// </remarks>
         public void ShareLauncher(InstallScope scope)
         {
             project.WixSourceGenerated += document => WriteLauncherToWixSource(document, scope);
@@ -44,6 +49,7 @@ public static class LauncherLayout
     /// <summary>
     ///     Gets the directory of the launcher for the specified installation scope.
     /// </summary>
+    /// <remarks>The window finds the launcher in the same folders and writes its path to the settings of the AI clients.</remarks>
     internal static string ResolveDirectory(InstallScope scope)
     {
         return scope is InstallScope.perUser
@@ -52,31 +58,40 @@ public static class LauncherLayout
     }
 
     /// <summary>
-    ///     Writes the shared identifier and the entry in <c>PATH</c> to the component of the launcher in the generated WiX source.
+    ///     Writes the shared identifier of the launcher and the component of its entry in <c>PATH</c> to the generated WiX source.
     /// </summary>
     /// <remarks>
-    ///     WixSharp creates a separate component for an environment variable, and its identifier differs between the versions of Revit.
+    ///     WixSharp also creates a component for an environment variable, but its identifier differs between the versions of Revit.
     ///     The removal of one version would remove the entry that the other versions use.
     /// </remarks>
     private static void WriteLauncherToWixSource(XDocument document, InstallScope scope)
     {
-        var component = document
+        var program = document
             .FindAll("Component")
             .SingleOrDefault(static element => element.Parent?.Attribute("Id")?.Value == DirectoryId && element.Elements().Any(static child => child.Name.LocalName == "File"));
 
-        if (component is null)
+        if (program is null)
         {
             return;
         }
 
-        component.SetAttributeValue("Guid", scope is InstallScope.perUser ? SingleUserComponentCode : MultiUserComponentCode);
-        component.Add(new XElement(component.Name.Namespace + "Environment",
+        program.SetAttributeValue("Guid", scope is InstallScope.perUser ? SingleUserProgramCode : MultiUserProgramCode);
+        program.AddAfterSelf(new XElement(program.Name,
             new XAttribute("Id", PathVariableId),
-            new XAttribute("Name", "PATH"),
-            new XAttribute("Value", $"[{DirectoryId}]"),
-            new XAttribute("Action", "set"),
-            new XAttribute("Part", "last"),
-            new XAttribute("Permanent", "no"),
-            new XAttribute("System", scope is InstallScope.perUser ? "no" : "yes")));
+            new XAttribute("Guid", scope is InstallScope.perUser ? SingleUserPathCode : MultiUserPathCode),
+            new XAttribute("Bitness", program.Attribute("Bitness")!.Value),
+            new XElement(program.Name.Namespace + "Environment",
+                new XAttribute("Id", PathVariableId),
+                new XAttribute("Name", "PATH"),
+                new XAttribute("Value", $"[{DirectoryId}]"),
+                new XAttribute("Action", "set"),
+                new XAttribute("Part", "last"),
+                new XAttribute("Permanent", "no"),
+                new XAttribute("System", scope is InstallScope.perUser ? "no" : "yes"))));
+
+        document
+            .FindAll("Feature")
+            .Single(static element => element.Attribute("Id")!.Value == FeatureLayout.CommandLineFeatureId)
+            .Add(new XElement(program.Name.Namespace + "ComponentRef", new XAttribute("Id", PathVariableId)));
     }
 }

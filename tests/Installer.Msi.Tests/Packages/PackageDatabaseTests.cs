@@ -32,6 +32,7 @@ internal sealed class PackageDatabaseTests(CreatedPackages packages)
     private const int MigrateFeatures = 1;
 
     private const string LauncherComponentQuery = "SELECT `Component`.`Component`, `Component`.`ComponentId` FROM `Component`, `File` WHERE `Component`.`Component` = `File`.`Component_` AND `Component`.`Directory_` = 'LAUNCHERFOLDER'";
+    private const string PathComponentQuery = "SELECT `Component`.`Component`, `Component`.`ComponentId` FROM `Component`, `Environment` WHERE `Component`.`Component` = `Environment`.`Component_`";
 
     [Test]
     [Arguments(InstallationMode.SingleUser)]
@@ -48,31 +49,33 @@ internal sealed class PackageDatabaseTests(CreatedPackages packages)
         {
             await Assert.That(features.Keys).IsEquivalentTo(["RevitLookup", "CommandLine"]);
             await Assert.That(features["RevitLookup"][1..5]).IsEquivalentTo(["", "RevitLookup for Revit 2027", "Installs the add-in and its window", "1"]);
-            await Assert.That(features["CommandLine"][1..5]).IsEquivalentTo(["RevitLookup", "Command line and MCP server", "Adds the revitlookup command to PATH", "1"]);
+            await Assert.That(features["CommandLine"][1..5]).IsEquivalentTo(["RevitLookup", "Command line", "Adds the revitlookup command to PATH", "1"]);
             await Assert.That(int.Parse(features["RevitLookup"][5]) & DisallowAbsent).IsEqualTo(DisallowAbsent);
             await Assert.That(int.Parse(features["CommandLine"][5]) & DisallowAbsent).IsEqualTo(0);
         }
     }
 
     [Test]
-    [Arguments(InstallationMode.SingleUser)]
-    [Arguments(InstallationMode.MultiUser)]
-    public async Task FeatureComponents_Launcher_BelongsOnlyToCommandLine(InstallationMode mode)
+    [Arguments(InstallationMode.SingleUser, LauncherComponentQuery, "RevitLookup")]
+    [Arguments(InstallationMode.MultiUser, LauncherComponentQuery, "RevitLookup")]
+    [Arguments(InstallationMode.SingleUser, PathComponentQuery, "CommandLine")]
+    [Arguments(InstallationMode.MultiUser, PathComponentQuery, "CommandLine")]
+    public async Task FeatureComponents_LauncherAndPath_BelongToSeparateFeatures(InstallationMode mode, string componentQuery, string expectedFeature)
     {
         // Arrange
-        var launcher = packages.Read(2027, mode, LauncherComponentQuery).Single()[0];
+        var component = packages.Read(2027, mode, componentQuery).Single()[0];
 
         // Act
-        var features = packages.Read(2027, mode, $"SELECT `Feature_` FROM `FeatureComponents` WHERE `Component_` = '{launcher}'");
+        var features = packages.Read(2027, mode, $"SELECT `Feature_` FROM `FeatureComponents` WHERE `Component_` = '{component}'");
 
         // Assert
-        await Assert.That(features.Select(row => row[0])).IsEquivalentTo(["CommandLine"]);
+        await Assert.That(features.Select(row => row[0])).IsEquivalentTo([expectedFeature]);
     }
 
     [Test]
     [Arguments(InstallationMode.SingleUser)]
     [Arguments(InstallationMode.MultiUser)]
-    public async Task Component_TwoVersionsOfRevit_ShareOnlyLauncher(InstallationMode mode)
+    public async Task Component_TwoVersionsOfRevit_ShareOnlyLauncherAndPath(InstallationMode mode)
     {
         // Act
         var components2026 = packages.Read(2026, mode, "SELECT `ComponentId` FROM `Component`").Select(row => row[0]);
@@ -80,16 +83,19 @@ internal sealed class PackageDatabaseTests(CreatedPackages packages)
 
         // Assert
         var launcher = packages.Read(2027, mode, LauncherComponentQuery).Single()[1];
+        var path = packages.Read(2027, mode, PathComponentQuery).Single()[1];
 
-        await Assert.That(components2026.Intersect(components2027)).IsEquivalentTo([launcher]);
+        await Assert.That(components2026.Intersect(components2027)).IsEquivalentTo([launcher, path]);
     }
 
     [Test]
-    public async Task Component_TwoInstallationModes_HaveDifferentLaunchers()
+    [Arguments(LauncherComponentQuery)]
+    [Arguments(PathComponentQuery)]
+    public async Task Component_TwoInstallationModes_HaveDifferentLaunchers(string componentQuery)
     {
         // Act
-        var singleUser = packages.Read(2027, InstallationMode.SingleUser, LauncherComponentQuery).Single()[1];
-        var multiUser = packages.Read(2027, InstallationMode.MultiUser, LauncherComponentQuery).Single()[1];
+        var singleUser = packages.Read(2027, InstallationMode.SingleUser, componentQuery).Single()[1];
+        var multiUser = packages.Read(2027, InstallationMode.MultiUser, componentQuery).Single()[1];
 
         // Assert
         await Assert.That(singleUser).IsNotEqualTo(multiUser).Because("the launchers are in different folders, and a component has one folder");
@@ -157,6 +163,18 @@ internal sealed class PackageDatabaseTests(CreatedPackages packages)
     }
 
     [Test]
+    [Arguments(InstallationMode.SingleUser)]
+    [Arguments(InstallationMode.MultiUser)]
+    public async Task Property_Package_SuppressesRestart(InstallationMode mode)
+    {
+        // Act
+        var values = packages.Read(2027, mode, "SELECT `Value` FROM `Property` WHERE `Property` = 'REBOOT'");
+
+        // Assert
+        await Assert.That(values.Select(row => row[0])).IsEquivalentTo(["ReallySuppress"]);
+    }
+
+    [Test]
     [Arguments(InstallationMode.SingleUser, "=-PATH")]
     [Arguments(InstallationMode.MultiUser, "=-*PATH")]
     public async Task Environment_Launcher_AddsFolderToPathUntilRemoval(InstallationMode mode, string name)
@@ -165,10 +183,10 @@ internal sealed class PackageDatabaseTests(CreatedPackages packages)
         var variables = packages.Read(2027, mode, "SELECT `Name`, `Value`, `Component_` FROM `Environment`");
 
         // Assert
-        var launcher = packages.Read(2027, mode, LauncherComponentQuery).Single()[0];
+        var component = packages.Read(2027, mode, PathComponentQuery).Single()[0];
 
         await Assert.That(variables).HasSingleItem();
-        await Assert.That(variables[0]).IsEquivalentTo([name, "[~];[LAUNCHERFOLDER]", launcher]).Because("'=' sets the variable, '-' removes it with the component, and '*' selects the variable of the computer");
+        await Assert.That(variables[0]).IsEquivalentTo([name, "[~];[LAUNCHERFOLDER]", component]).Because("'=' sets the variable, '-' removes it with the component, and '*' selects the variable of the computer");
     }
 
     [Test]

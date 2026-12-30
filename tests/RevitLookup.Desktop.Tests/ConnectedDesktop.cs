@@ -69,6 +69,7 @@ internal sealed class ConnectedDesktop : IDisposable
         builder.Services.Replace(ServiceDescriptor.Singleton<IRevitWindow>(RevitWindow));
         builder.Services.Replace(ServiceDescriptor.Singleton(timeProvider));
         builder.Services.Replace(ServiceDescriptor.Singleton(ClientFolders));
+        builder.Services.Replace(ServiceDescriptor.Singleton(new LauncherFolders([LauncherPath])));
         builder.Services.Replace(ServiceDescriptor.Singleton(new TerminalFolders(() => [TerminalPath])));
 
         DirectRequests.Current = isDirect ? new DirectRequests(Addin, timeProvider) : null;
@@ -96,6 +97,11 @@ internal sealed class ConnectedDesktop : IDisposable
     ///     Gets the folders with the settings of the AI clients of the test.
     /// </summary>
     public AiClientFolders ClientFolders { get; }
+
+    /// <summary>
+    ///     Gets the folder with the launcher of the test.
+    /// </summary>
+    public string LauncherPath => Path.Combine(_path, "Launcher");
 
     /// <summary>
     ///     Gets the folder in which a new terminal of the test finds programs.

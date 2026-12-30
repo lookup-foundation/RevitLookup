@@ -23,9 +23,10 @@ namespace RevitLookup.Desktop.Settings.Mcp.Clients;
 ///     Represents the settings files of the AI clients on this computer.
 /// </summary>
 /// <param name="folders">The folders with the settings of the clients.</param>
+/// <param name="launcherFolders">The folders in which the installer puts the launcher.</param>
 /// <param name="terminalFolders">The folders in which a client finds the command <c>revitlookup</c>.</param>
 /// <param name="logger">The logger of the changes.</param>
-internal sealed partial class AiClientSettings(AiClientFolders folders, TerminalFolders terminalFolders, ILogger<AiClientSettings> logger)
+internal sealed partial class AiClientSettings(AiClientFolders folders, LauncherFolders launcherFolders, TerminalFolders terminalFolders, ILogger<AiClientSettings> logger)
 {
     // A replacement of invalid bytes changes the settings of another server
     private static readonly UTF8Encoding StrictEncoding = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
@@ -38,8 +39,9 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Terminal
     /// <summary>
     ///     Gets the entry for the settings of each client.
     /// </summary>
-    /// <value>The command <c>revitlookup</c>, or the full path of the installed program if a new terminal doesn't find the command.</value>
-    public ServerEntry Entry => terminalFolders.Contains(TerminalFolders.ProgramName) ? ServerEntry.Shared : ServerEntry.Installed;
+    /// <value>The full path of the launcher, or the full path of the program next to the window if no launcher is installed.</value>
+    /// <remarks>The launcher starts the server of any installed version.</remarks>
+    public ServerEntry Entry => launcherFolders.FindLauncher() is { } launcherPath ? ServerEntry.Installed with { Command = launcherPath } : ServerEntry.Installed;
 
     /// <summary>
     ///     Reads the state of a client.
@@ -52,7 +54,7 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Terminal
         return Run(client, path => client.Format.Read(ReadText(path).Text) switch
         {
             null => AiClientState.NotConfigured,
-            { } entry when entry.IsSameServer(Entry) || IsCommand(entry) => AiClientState.Configured,
+            { } entry when entry.IsSameServer(Entry) || IsLauncher(entry) => AiClientState.Configured,
             _ => AiClientState.Outdated
         });
     }
@@ -80,9 +82,9 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Terminal
     }
 
     /// <summary>
-    ///     Determines whether an entry starts the server with the command that all installed versions share.
+    ///     Determines whether an entry starts the server with a launcher, by its name or by the path of an existing file.
     /// </summary>
-    private bool IsCommand(ServerEntry entry)
+    private bool IsLauncher(ServerEntry entry)
     {
         if (!TerminalFolders.ProgramName.Equals(Path.GetFileNameWithoutExtension(entry.Command), StringComparison.OrdinalIgnoreCase) || !entry.Arguments.SequenceEqual(ServerEntry.Installed.Arguments))
         {
