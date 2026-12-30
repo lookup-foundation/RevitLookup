@@ -15,6 +15,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
@@ -266,6 +267,38 @@ internal sealed class SectionLayoutTests
         var header = FindLeftPaneHeader(window);
         await Assert.That(header.Bounds.Width).IsGreaterThan(0);
         await Assert.That(window.GetPlace(header.FindAncestorOfType<ContentPresenter>()!).Width).IsEqualTo(header.DesiredSize.Width);
+    }
+
+    [Test]
+    public async Task Template_EachRegion_RendersContent(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1200, height: 800);
+        var template = new FuncDataTemplate<string>(static (name, _) => new Border { Tag = name });
+
+        // Act
+        window.Content = new SectionLayout
+        {
+            LeftPane = "LeftPane",
+            LeftPaneTemplate = template,
+            LeftPaneTools = "LeftPaneTools",
+            LeftPaneToolsTemplate = template,
+            Tools = "Tools",
+            ToolsTemplate = template,
+            RightPane = "RightPane",
+            RightPaneTemplate = template,
+            BottomPane = "BottomPane",
+            BottomPaneTemplate = template,
+            IsBottomPaneVisible = true,
+            Footer = "Footer",
+            FooterTemplate = template
+        };
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(window.FindVisible<Border>().Select(static border => border.Tag).OfType<string>()).IsEquivalentTo(["LeftPane", "LeftPaneTools", "Tools", "RightPane", "BottomPane", "Footer"]);
     }
 
     private static TextBlock FindLeftPaneHeader(MainWindow window)
