@@ -28,5 +28,6 @@
     <!-- A card with one line of text is as high as a card with a description -->
     <x:Double x:Key="SettingsCardMinHeight">56</x:Double>
     <Thickness x:Key="SettingsCardPadding">16,8</Thickness>
+    <Thickness x:Key="SettingsExpanderHeaderPadding">16,8,4,8</Thickness>
 
 </ResourceDictionary>

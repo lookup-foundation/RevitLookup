@@ -14,6 +14,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -43,7 +44,7 @@ internal sealed partial class McpPage : UserControl
     {
         base.OnAttachedToVisualTree(eventArgs);
 
-        ViewModel.Refresh();
+        ViewModel.Open();
         _window = TopLevel.GetTopLevel(this) as Window;
         _window?.Activated += OnWindowActivated;
     }
@@ -60,6 +61,13 @@ internal sealed partial class McpPage : UserControl
     private void OnWindowActivated(object? sender, EventArgs eventArgs)
     {
         ViewModel.Refresh();
+    }
+
+    private void OnAutoConfigureClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        // The configuration hides the focused button, and the focus returns to the start of the window
+        var button = (Button)sender!;
+        _window!.FocusManager.FindNextElement(NavigationDirection.Next)?.Focus(button.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Pointer);
     }
 
     private async void OnCopyConfigurationClick(object? sender, RoutedEventArgs eventArgs)

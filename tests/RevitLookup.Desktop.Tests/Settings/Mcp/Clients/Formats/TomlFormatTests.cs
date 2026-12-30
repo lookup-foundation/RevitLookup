@@ -118,8 +118,8 @@ internal sealed class TomlFormatTests
     }
 
     [Test]
-    [Arguments("model = \"large\"\nservers = \n", "The settings file has an error in line 2. Correct the file and configure the client again.")]
-    [Arguments("mcp_servers = { files = { command = \"x\" } }\n", "The settings file defines 'mcp_servers' in one line. Replace the line with a table for each server and configure the client again.")]
+    [Arguments("model = \"large\"\nservers = \n", "Can't read the settings file: error in line 2")]
+    [Arguments("mcp_servers = { files = { command = \"x\" } }\n", "Can't change the settings file: mcp_servers must have a table for each server")]
     public async Task Write_FileWithError_ThrowsMessageWithNextAction(string content, string message)
     {
         // Assert

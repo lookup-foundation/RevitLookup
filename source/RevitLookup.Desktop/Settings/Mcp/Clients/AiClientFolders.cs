@@ -22,8 +22,14 @@ internal sealed record AiClientFolders
     /// <summary>
     ///     Gets the folders of the current user.
     /// </summary>
-    /// <remarks>Claude Code, Codex, and the agent of Visual Studio Code read their folders from environment variables.</remarks>
+    /// <remarks>Claude Code, Codex, Gemini CLI, and GitHub Copilot read their folders from environment variables.</remarks>
     public static AiClientFolders CurrentUser { get; } = CreateForCurrentUser();
+
+    /// <summary>
+    ///     Gets or initializes the folder with the folders of Google Antigravity.
+    /// </summary>
+    /// <remarks>The default folder of Gemini CLI has the same path.</remarks>
+    public required string Antigravity { get; init; }
 
     /// <summary>
     ///     Gets or initializes the folder of Claude Code.
@@ -46,19 +52,52 @@ internal sealed record AiClientFolders
     public required string Cursor { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the folder of Gemini CLI.
+    /// </summary>
+    public required string Gemini { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the folder of GitHub Copilot CLI.
+    /// </summary>
+    /// <remarks>The agent of Visual Studio Code reads the same folder.</remarks>
+    public required string GitHubCopilot { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the folder of the plugin GitHub Copilot for JetBrains IDEs.
+    /// </summary>
+    /// <remarks>All JetBrains IDEs share the folder.</remarks>
+    public required string GitHubCopilotJetBrains { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the folder of JetBrains Air.
+    /// </summary>
+    public required string JetBrainsAir { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the folder of Junie.
     /// </summary>
     public required string Junie { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the folder of Kiro.
+    /// </summary>
+    public required string Kiro { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the folder of the user.
+    /// </summary>
+    /// <remarks>Visual Studio reads the MCP servers from a file in this folder.</remarks>
+    public required string Profile { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the folder with a separate folder for each installed Visual Studio.
+    /// </summary>
+    public required string VisualStudio { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the folder of the user settings of Visual Studio Code.
     /// </summary>
     public required string VisualStudioCode { get; init; }
-
-    /// <summary>
-    ///     Gets or initializes the folder of the agent of Visual Studio Code.
-    /// </summary>
-    public required string VisualStudioCodeAgent { get; init; }
 
     /// <summary>
     ///     Creates the default folders of a user.
@@ -74,13 +113,20 @@ internal sealed record AiClientFolders
 
         return new AiClientFolders
         {
+            Antigravity = Path.Combine(profilePath, ".gemini"),
             ClaudeCode = profilePath,
             ClaudeDesktop = Directory.Exists(claudePackagePath) ? claudePackagePath : Path.Combine(roamingPath, "Claude"),
             Codex = Path.Combine(profilePath, ".codex"),
             Cursor = Path.Combine(profilePath, ".cursor"),
+            Gemini = Path.Combine(profilePath, ".gemini"),
+            GitHubCopilot = Path.Combine(profilePath, ".copilot"),
+            GitHubCopilotJetBrains = Path.Combine(localPath, "github-copilot", "intellij"),
+            JetBrainsAir = Path.Combine(profilePath, ".jetbrains"),
             Junie = Path.Combine(profilePath, ".junie"),
-            VisualStudioCode = Path.Combine(roamingPath, "Code", "User"),
-            VisualStudioCodeAgent = Path.Combine(profilePath, ".copilot")
+            Kiro = Path.Combine(profilePath, ".kiro"),
+            Profile = profilePath,
+            VisualStudio = Path.Combine(localPath, "Microsoft", "VisualStudio"),
+            VisualStudioCode = Path.Combine(roamingPath, "Code", "User")
         };
     }
 
@@ -95,7 +141,8 @@ internal sealed record AiClientFolders
         {
             ClaudeCode = GetPath("CLAUDE_CONFIG_DIR", folders.ClaudeCode),
             Codex = GetPath("CODEX_HOME", folders.Codex),
-            VisualStudioCodeAgent = GetPath("COPILOT_HOME", folders.VisualStudioCodeAgent)
+            Gemini = Environment.GetEnvironmentVariable("GEMINI_CLI_HOME") is { Length: > 0 } geminiHome ? Path.Combine(geminiHome, ".gemini") : folders.Gemini,
+            GitHubCopilot = GetPath("COPILOT_HOME", folders.GitHubCopilot)
         };
     }
 

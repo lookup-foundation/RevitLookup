@@ -40,16 +40,22 @@ internal sealed class AiClientSettingsTests : IDisposable
     [Arguments("Claude Desktop", "Roaming/Claude/claude_desktop_config.json")]
     [Arguments("Codex", "Profile/.codex/config.toml")]
     [Arguments("Cursor", "Profile/.cursor/mcp.json")]
+    [Arguments("Gemini CLI", "Profile/.gemini/settings.json")]
+    [Arguments("GitHub Copilot in JetBrains IDEs", "Local/github-copilot/intellij/mcp.json", "servers")]
+    [Arguments("Google Antigravity", "Profile/.gemini/config/mcp_config.json")]
+    [Arguments("JetBrains Air", "Profile/.jetbrains/mcp/mcp.json")]
     [Arguments("Junie", "Profile/.junie/mcp/mcp.json")]
-    [Arguments("Visual Studio Code", "Profile/.copilot/mcp-config.json")]
-    public async Task Configure_ForeignContent_ChangesOnlyEntry(string name, string path, CancellationToken cancellationToken)
+    [Arguments("Kiro", "Profile/.kiro/settings/mcp.json")]
+    [Arguments("Visual Studio", "Profile/.mcp.json", "servers")]
+    [Arguments("Visual Studio Code and GitHub Copilot CLI", "Profile/.copilot/mcp-config.json")]
+    public async Task Configure_ForeignContent_ChangesOnlyEntry(string name, string path, string serversProperty = "mcpServers", CancellationToken cancellationToken = default)
     {
         // Arrange
         var client = _settings.Clients.Single(client => client.Name == name);
         var settingsPath = Path.Combine(_path, path);
         var content = path.EndsWith(".toml", StringComparison.Ordinal)
             ? "# the servers\n[mcp_servers.files]\ncommand = \"npx\"\n"
-            : "{\n  // the servers\n  \"mcpServers\": {\n    \"files\": { \"command\": \"npx\" }\n  },\n  \"theme\": \"dark\"\n}\n";
+            : $"{{\n  // the servers\n  \"{serversProperty}\": {{\n    \"files\": {{ \"command\": \"npx\" }}\n  }},\n  \"theme\": \"dark\"\n}}\n";
         Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
         await File.WriteAllTextAsync(settingsPath, content, cancellationToken);
         var stateBefore = _settings.Read(client);
@@ -59,12 +65,14 @@ internal sealed class AiClientSettingsTests : IDisposable
 
         // Assert
         var configuredState = _settings.Read(client);
+        var configuredText = await File.ReadAllTextAsync(settingsPath, cancellationToken);
         _settings.Remove(client);
         using (Assert.Multiple())
         {
             await Assert.That(client.SettingsPath).IsEqualTo(Path.GetFullPath(settingsPath));
             await Assert.That(stateBefore).IsEqualTo(AiClientState.NotConfigured);
             await Assert.That(configuredState).IsEqualTo(AiClientState.Configured);
+            await Assert.That(configuredText.StartsWith(content[..content.IndexOf("npx", StringComparison.Ordinal)], StringComparison.Ordinal)).IsTrue().Because(configuredText);
             await Assert.That(await File.ReadAllTextAsync(settingsPath, cancellationToken)).IsEqualTo(content);
             await Assert.That(Directory.GetFiles(Path.GetDirectoryName(settingsPath)!)).HasSingleItem().Because("the temporary file is removed");
         }
@@ -209,24 +217,25 @@ internal sealed class AiClientSettingsTests : IDisposable
     }
 
     [Test]
-    [Arguments("Claude Code")]
-    [Arguments("Claude Desktop")]
-    [Arguments("Codex")]
-    [Arguments("Cursor")]
-    [Arguments("Junie")]
-    [Arguments("Visual Studio Code")]
-    public async Task Configure_BrokenFile_ThrowsAndPreservesFile(string name, CancellationToken cancellationToken)
+    public async Task Configure_BrokenFile_ThrowsAndPreservesFile(CancellationToken cancellationToken)
     {
         // Arrange
-        const string content = "{\n  \"mcpServers\" = {\n";
-        var client = _settings.Clients.Single(client => client.Name == name);
-        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
-        await File.WriteAllTextAsync(client.SettingsPath, content, cancellationToken);
+        const string content = "{\n  \"servers\" = {\n";
 
-        // Assert
-        await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessageContaining("The settings file has an error in line ");
-        await Assert.That(() => _settings.Read(client)).Throws<AiClientException>();
-        await Assert.That(await File.ReadAllTextAsync(client.SettingsPath, cancellationToken)).IsEqualTo(content);
+        using (Assert.Multiple())
+        {
+            foreach (var client in _settings.Clients)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+                await File.WriteAllTextAsync(client.SettingsPath, content, cancellationToken);
+
+                // Assert
+                await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessageContaining("Can't read the settings file: error in line ").Because(client.Name);
+                await Assert.That(() => _settings.Remove(client)).Throws<AiClientException>().Because(client.Name);
+                await Assert.That(() => _settings.Read(client)).Throws<AiClientException>().Because(client.Name);
+                await Assert.That(await File.ReadAllTextAsync(client.SettingsPath, cancellationToken)).IsEqualTo(content).Because(client.Name);
+            }
+        }
     }
 
     [Test]
@@ -256,7 +265,7 @@ internal sealed class AiClientSettingsTests : IDisposable
         await File.WriteAllBytesAsync(client.SettingsPath, content, cancellationToken);
 
         // Assert
-        await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessageContaining("UTF-8");
+        await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessage("Can't read the settings file: save it in the encoding UTF-8");
         await Assert.That(await File.ReadAllBytesAsync(client.SettingsPath, cancellationToken)).IsEquivalentTo(content);
     }
 
@@ -270,9 +279,40 @@ internal sealed class AiClientSettingsTests : IDisposable
         var file = new FileInfo(client.SettingsPath) { IsReadOnly = true };
 
         // Assert
-        await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessageContaining("read-only");
+        await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessage("Can't open the settings file: it is read-only, or access is denied");
         await Assert.That(await File.ReadAllTextAsync(client.SettingsPath, cancellationToken)).IsEqualTo("{}");
         file.IsReadOnly = false;
+    }
+
+    [Test]
+    public async Task Configure_OpenFile_ThrowsAndPreservesFile(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var client = _settings.Clients.Single(client => client.Name == "Cursor");
+        Directory.CreateDirectory(Path.GetDirectoryName(client.SettingsPath)!);
+        await File.WriteAllTextAsync(client.SettingsPath, "{}", cancellationToken);
+
+        // Act
+        await using (new FileStream(client.SettingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            await Assert.That(() => _settings.Configure(client)).Throws<AiClientException>().WithMessageContaining("Can't open the settings file: ");
+        }
+
+        // Assert
+        await Assert.That(await File.ReadAllTextAsync(client.SettingsPath, cancellationToken)).IsEqualTo("{}");
+        await Assert.That(_settings.Read(client)).IsEqualTo(AiClientState.NotConfigured);
+    }
+
+    [Test]
+    [Arguments(unchecked((int)0x80070020), "Can't open the settings file: it is open in another program")]
+    [Arguments(unchecked((int)0x80070021), "Can't open the settings file: it is open in another program")]
+    [Arguments(unchecked((int)0x80070027), "Can't save the settings file: the disk is full")]
+    [Arguments(unchecked((int)0x80070070), "Can't save the settings file: the disk is full")]
+    [Arguments(unchecked((int)0x80070035), "Can't open the settings file: The network path was not found.")]
+    public async Task DescribeFailure_ErrorOfWindows_StatesReason(int code, string expectedText)
+    {
+        // Assert
+        await Assert.That(AiClientSettings.DescribeFailure(new IOException("The network path was not found.", code))).IsEqualTo(expectedText);
     }
 
     [Test]

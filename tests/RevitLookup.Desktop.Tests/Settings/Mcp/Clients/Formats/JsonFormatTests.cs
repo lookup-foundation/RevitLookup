@@ -194,9 +194,9 @@ internal sealed class JsonFormatTests
     }
 
     [Test]
-    [Arguments("{\n  \"theme\": \"dark\",\n  \"mcpServers\": [\n}", "The settings file has an error in line 4. Correct the file and configure the client again.")]
-    [Arguments("[]", "The settings file requires an object at its root. Correct the file and configure the client again.")]
-    [Arguments("""{ "mcpServers": [] }""", "The property 'mcpServers' of the settings file requires an object. Correct the file and configure the client again.")]
+    [Arguments("{\n  \"theme\": \"dark\",\n  \"mcpServers\": [\n}", "Can't read the settings file: error in line 4")]
+    [Arguments("[]", "Can't read the settings file: it must contain a JSON object")]
+    [Arguments("""{ "mcpServers": [] }""", "Can't read the settings file: mcpServers must be an object")]
     public async Task Write_FileWithError_ThrowsMessageWithNextAction(string content, string message)
     {
         // Arrange
