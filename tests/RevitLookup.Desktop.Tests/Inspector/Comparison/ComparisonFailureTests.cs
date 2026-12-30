@@ -243,11 +243,12 @@ internal sealed class ComparisonFailureTests
     public async Task Press_EscapeBeforeFirstResponse_ShowsMessage(ComparisonLayout layout, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Inspector.Comparison.Layout = layout;
         desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
         await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(ObjectCount)]);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector is { IsWaiting: true, CurrentStep: ComparisonStep }, cancellationToken);
 
         // Act
@@ -270,11 +271,12 @@ internal sealed class ComparisonFailureTests
     public async Task Press_EscapeDuringRefresh_PreservesValuesAfterDialog(ComparisonLayout layout, CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await OpenSetAsync(desktop, layout, cancellationToken);
         var rowCount = window.Comparison.Rows.Count;
         desktop.Addin.Revit.IsDialogOpen = true;
         window.Press(PhysicalKey.F5);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
 
         // Act
@@ -353,6 +355,7 @@ internal sealed class ComparisonFailureTests
 
         // Act
         await OpenCollectionAsync(desktop, window, "GetValidWrappingLocationIndices()", cancellationToken, () => desktop.Addin.Revit.IsDialogOpen = true);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
         timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         ConnectedDesktop.Settle();
@@ -380,6 +383,7 @@ internal sealed class ComparisonFailureTests
 
         // Act
         window.Press(PhysicalKey.F5);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(5));
         await window.WaitAsync(() => window.FindVisible<InfoBar>().Single().Message!.EndsWith("Waiting time: 5 seconds.", StringComparison.Ordinal), cancellationToken);

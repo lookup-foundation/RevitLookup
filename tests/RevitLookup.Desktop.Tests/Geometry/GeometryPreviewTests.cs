@@ -243,13 +243,16 @@ internal sealed class GeometryPreviewTests
     public async Task ShowInRevit_OpenDialog_ShowsThatRequestWaits(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Door);
+        window.Resize(width: 1400, height: 860);
+        await desktop.WaitForNextObjectAsync(window, timeProvider, cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = true;
 
         // Act
         window.Click(window.ShowButton);
-        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        await desktop.ReportWaitAsync(cancellationToken);
         var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
         desktop.Addin.Revit.IsDialogOpen = false;
         await desktop.WaitForShapesAsync(1, cancellationToken);
@@ -263,14 +266,17 @@ internal sealed class GeometryPreviewTests
     public async Task ShowInRevit_RefreshDuringDialog_ShowsOneMessageWithoutChangeOfPane(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.OpenPictureAsync(desktop.Door, cancellationToken);
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Door);
+        window.Resize(width: 1400, height: 860);
+        await desktop.WaitForNextObjectAsync(window, timeProvider, cancellationToken);
         var places = GetPlaces();
         desktop.Addin.Revit.IsDialogOpen = true;
 
         // Act
         window.Click(window.ShowButton);
-        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        await desktop.ReportWaitAsync(cancellationToken);
         var titlesOfShape = GetTitles();
         var placesOfShape = GetPlaces();
         window.Inspector.Refresh();

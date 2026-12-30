@@ -20,6 +20,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Reference;
 using RevitLookup.Desktop.Sections;
@@ -97,13 +98,14 @@ internal sealed class IdentifierTableTests
     public async Task Open_BlockedRevit_ShowsNamesBeforeLabels(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(1200, 800);
         desktop.Addin.Revit.IsDialogOpen = true;
 
         // Act
         window.Open(Section.Reference);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Reference is { Rows.Count: > 0, IsWaiting: true }, cancellationToken);
         window.Reference.SearchText = "ALL_MODEL_MARK, YesNo, Mark";
         ConnectedDesktop.Settle();

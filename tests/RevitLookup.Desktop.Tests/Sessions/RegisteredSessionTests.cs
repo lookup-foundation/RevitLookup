@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Background;
 using RevitLookup.Cli.Tests;
 using RevitLookup.Contracts.Background;
@@ -39,7 +40,7 @@ internal sealed class RegisteredSessionTests
         background.Start();
         await ConnectedDesktop.WaitAsync(() => BackgroundInstance.Exists(BackgroundPipe.CreateName(revitVersion)), cancellationToken);
 
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var session = new TestSession(desktop.Addin.CreateCommandContracts().Session!, revitVersion);
         using var registration = new SessionRegistration("RevitLookup.Missing", session, desktop.Addin.CreateCommandContracts, TimeProvider.System, NullLogger.Instance);
         _ = Task.Run(registration.RunAsync, cancellationToken);
@@ -54,11 +55,12 @@ internal sealed class RegisteredSessionTests
         // Act
         await window.OpenMenuAsync(window.FindListRow(window.VisibleRows.OfType<ItemRow>().First().Name), cancellationToken);
         window.ClickMenu("Run in Revit");
-        await window.WaitAsync(() => desktop.Addin.Revit.IsCommandActive && session.InitializationCount >= 3, cancellationToken);
-        desktop.Addin.Revit.IsCommandActive = false;
-        await window.WaitAsync(() => session.InitializationCount >= 4, cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.Revit.IsCommandActive && !desktop.Addin.IsWaiting(requestCount: 1), cancellationToken);
         window.Inspector.RefreshCommand.Execute(null);
-        await window.WaitAsync(() => step is { IsLoading: false }, cancellationToken);
+        await desktop.ReportWaitAsync(cancellationToken);
+        await window.WaitAsync(() => session.InitializationCount >= 3, cancellationToken);
+        desktop.Addin.Revit.IsCommandActive = false;
+        await window.WaitAsync(() => session.InitializationCount >= 4 && step is { IsLoading: false }, cancellationToken);
         await stop.CancelAsync();
         background.Join();
 

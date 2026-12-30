@@ -18,6 +18,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Calls;
@@ -68,17 +69,18 @@ internal sealed class MemberCallTests
     public async Task Evaluate_OpenDialogInRevit_ShowsOneMessage(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
         var member = await SelectAsync(window, "GetAttachmentIds", cancellationToken);
         window.Press(PhysicalKey.Enter);
-        await window.WaitForDetailsAsync(cancellationToken);
+        await desktop.WaitForNextObjectAsync(window, timeProvider, cancellationToken);
         window.Details.FindVisible<ComboBox>().Single().SelectedItem = "Base";
         desktop.Addin.Revit.IsDialogOpen = true;
 
         // Act
         window.Click(FindButton(window));
-        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        await desktop.ReportWaitAsync(cancellationToken);
         var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
         desktop.Addin.Revit.IsDialogOpen = false;
         await window.WaitAsync(() => member is { IsPending: false, RequiresArguments: false } && !window.FindVisible<InfoBar>().Any(), cancellationToken);

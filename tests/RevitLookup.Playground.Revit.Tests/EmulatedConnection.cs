@@ -85,6 +85,19 @@ internal sealed class EmulatedConnection : IDisposable
     }
 
     /// <summary>
+    ///     Waits until the add-in has a request that waits for the clock, a dialog, or a command.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task WaitForRequestAsync(CancellationToken cancellationToken)
+    {
+        while (!Addin.IsWaiting(requestCount: 1))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), cancellationToken);
+        }
+    }
+
+    /// <summary>
     ///     Reads the members of an object without a time limit.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>

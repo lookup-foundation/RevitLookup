@@ -14,6 +14,7 @@
 
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging.Abstractions;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
@@ -21,6 +22,7 @@ using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Sessions;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Revit.Tests.Sessions;
 
@@ -53,24 +55,6 @@ internal sealed class EmulatedSessionTests
     }
 
     [Test]
-    public async Task Initialize_OpenDialog_ReportsReasonOfWaiting(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
-        addin.Revit.IsDialogOpen = true;
-        using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
-        var changedState = new TaskCompletionSource<SessionState>(TaskCreationOptions.RunContinuationsAsynchronously);
-        client.Session.StateChanged += (_, state) => changedState.TrySetResult(state);
-
-        // Act
-        await client.InitializeAsync(cancellationToken);
-        var state = await changedState.Task.WaitAsync(cancellationToken);
-
-        // Assert
-        await Assert.That(state.WaitReason).IsEqualTo(WaitReason.DialogOpen);
-    }
-
-    [Test]
     public async Task Initialize_NextConnection_ReleasesPreviousObjects(CancellationToken cancellationToken)
     {
         // Arrange
@@ -84,22 +68,6 @@ internal sealed class EmulatedSessionTests
 
         // Assert
         await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = document.ObjectId });
-    }
-
-    [Test]
-    public async Task Initialize_OpenDialogDuringRegistration_RaisesNoChange(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
-        addin.Revit.IsDialogOpen = true;
-        var changedStates = new List<SessionState>();
-        addin.Session.StateChanged += (_, state) => changedStates.Add(state);
-
-        // Act
-        await addin.Session.InitializeAsync(new InitializeRequest { ProtocolVersion = ProtocolVersion.Current, ProductVersion = "2027.0.0" }, cancellationToken);
-
-        // Assert
-        await Assert.That(changedStates).IsEmpty().Because("the registration initializes the session after each change");
     }
 
     [Test]
@@ -118,10 +86,34 @@ internal sealed class EmulatedSessionTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(state.WaitReason).IsEqualTo(expectedState.WaitReason);
             await Assert.That(state.Theme).IsEqualTo(expectedState.Theme);
             await Assert.That(state.Documents).IsEquivalentTo(expectedState.Documents);
         }
+    }
+
+    [Test]
+    [Arguments(true, WaitReason.DialogOpen)]
+    [Arguments(false, WaitReason.CommandActive)]
+    public async Task StateChanged_BlockedRevit_NamesReasonForWaitingRequest(bool isDialogOpen, WaitReason expectedReason, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var reasons = new List<WaitReason?>();
+        connection.Addin.Session.StateChanged += (_, state) => reasons.Add(state.WaitReason);
+
+        // Act
+        (connection.Addin.Revit.IsDialogOpen, connection.Addin.Revit.IsCommandActive) = (isDialogOpen, !isDialogOpen);
+        connection.TimeProvider.Advance(RevitQueue.WaitNoticeTime);
+        var changeCountWithoutRequest = reasons.Count;
+        var request = connection.OpenAsync("Application", cancellationToken);
+        await connection.WaitForRequestAsync(cancellationToken);
+        connection.TimeProvider.Advance(RevitQueue.WaitNoticeTime);
+        (connection.Addin.Revit.IsDialogOpen, connection.Addin.Revit.IsCommandActive) = (false, false);
+        await request;
+
+        // Assert
+        await Assert.That(changeCountWithoutRequest).IsEqualTo(0);
+        await Assert.That(reasons).IsEquivalentTo([expectedReason, (WaitReason?)null], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -223,8 +215,6 @@ internal sealed class EmulatedSessionTests
     {
         OpenDocument[] documents = [new() { Id = "d:1", Name = "Snowdon Towers Sample Architectural.rvt", IsActive = true }];
 
-        yield return () => (static revit => revit.IsDialogOpen = true, new SessionState { Documents = documents, WaitReason = WaitReason.DialogOpen, Theme = RevitTheme.Light });
-        yield return () => (static revit => revit.IsCommandActive = true, new SessionState { Documents = documents, WaitReason = WaitReason.CommandActive, Theme = RevitTheme.Light });
         yield return () => (static revit => revit.IsDocumentOpen = false, new SessionState { Documents = [], Theme = RevitTheme.Light });
         yield return () => (static revit => revit.IsNewProjectOpen = true, new SessionState { Documents = [..documents, new OpenDocument { Id = "d:2", Name = "Project1", IsActive = false }], Theme = RevitTheme.Light });
         yield return () => (static revit => revit.ThemeOption = ThemeOption.Dark, new SessionState { Documents = documents, Theme = RevitTheme.Dark });

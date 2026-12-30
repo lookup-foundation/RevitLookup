@@ -165,6 +165,7 @@ internal sealed class InspectorFailureTests
         await window.WaitForMembersAsync(cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = true;
         window.GetMember("GetValidWrappingLocationIndices()").OpenCommand.Execute(null);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
         timeProvider.Advance(InspectorViewModel.ReplacementDelay);
         ConnectedDesktop.Settle();

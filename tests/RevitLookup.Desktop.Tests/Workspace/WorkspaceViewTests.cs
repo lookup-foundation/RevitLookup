@@ -416,7 +416,7 @@ internal sealed class WorkspaceViewTests
     public async Task IsWaiting_OpenDialog_ShowsOneMessageForBothHalves(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = true;
@@ -424,6 +424,7 @@ internal sealed class WorkspaceViewTests
         // Act
         window.Explorer.RefreshCommand.Execute(null);
         window.Inspector.Refresh();
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Explorer.IsWaiting && window.Inspector.IsWaiting, cancellationToken);
 
         // Assert

@@ -21,6 +21,7 @@ using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Contracts.Tree;
 using RevitLookup.Desktop.Explorer;
@@ -261,12 +262,15 @@ internal sealed class ExplorerViewTests
     public async Task Pick_ObjectInRevit_OpensObject(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var timeProvider = new FakeTimeProvider();
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken);
 
         // Act
         window.Explorer.PickCommand.Execute(PickKind.Face);
         await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is not null, cancellationToken);
+        timeProvider.Advance(RevitQueue.WaitNoticeTime);
+        ConnectedDesktop.Settle();
         var isWaiting = window.Explorer.IsWaiting;
         desktop.Addin.Selection.CompletePick(isCanceled: false);
         await window.WaitAsync(() => window.Explorer.SelectedObjects.Count > 0, cancellationToken);
@@ -510,7 +514,7 @@ internal sealed class ExplorerViewTests
         await window.WaitForRowsAsync(cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = true;
         window.Explorer.Tree.Toggle(window.FindRow("Materials"));
-        await window.WaitAsync(() => window.Explorer.IsWaiting, cancellationToken);
+        await desktop.ReportWaitAsync(cancellationToken);
         var titles = window.FindVisible<InfoBar>().Select(infoBar => infoBar.Title).ToArray();
 
         // Act

@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Windows;
@@ -33,10 +34,11 @@ internal sealed class MemberCountTests
     public async Task Press_EscapeBeforeFirstResponse_ShowsNoNumberUntilTryAgain(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await desktop.RequestWindowAsync(cancellationToken);
         desktop.AfterNextObjects(() => desktop.Addin.Revit.IsDialogOpen = true);
         await desktop.RequestWindowAsync(cancellationToken, [.. desktop.Walls.Take(SetSize)]);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector is { IsWaiting: true, CurrentStep: ComparisonStep }, cancellationToken);
         var countDuringReading = GetCountText(window);
 

@@ -22,6 +22,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Backend.Sessions;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Tree;
@@ -198,6 +199,20 @@ internal sealed class ConnectedDesktop : IDisposable
     public void AfterNextObjects(Action action)
     {
         _objectsAction = action;
+    }
+
+    /// <summary>
+    ///     Waits for a request that Revit can't start, advances the clock to the report of its wait, and waits until the window receives the reason.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>The test must start the window process with a <see cref="FakeTimeProvider" />.</remarks>
+    public async Task ReportWaitAsync(CancellationToken cancellationToken)
+    {
+        await WaitAsync(() => Addin.IsWaiting(requestCount: 1), cancellationToken);
+        ((FakeTimeProvider)_timeProvider).Advance(RevitQueue.WaitNoticeTime);
+        await WaitAsync(() => GetService<RevitSession>().State.WaitReason is not null, cancellationToken);
+        Settle();
     }
 
     /// <summary>

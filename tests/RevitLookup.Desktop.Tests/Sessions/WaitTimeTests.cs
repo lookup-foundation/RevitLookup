@@ -51,7 +51,7 @@ internal sealed class WaitTimeTests
         var waitTime = desktop.GetService<WaitTime>();
 
         // Act
-        await ChangeAsync(desktop, static revit => revit.IsDialogOpen = true, WaitReason.DialogOpen, cancellationToken);
+        Report(desktop, WaitReason.DialogOpen);
         Advance(seconds);
 
         // Assert
@@ -66,9 +66,9 @@ internal sealed class WaitTimeTests
         var waitTime = desktop.GetService<WaitTime>();
 
         // Act
-        await ChangeAsync(desktop, static revit => revit.IsCommandActive = true, WaitReason.CommandActive, cancellationToken);
+        Report(desktop, WaitReason.CommandActive);
         Advance(3);
-        await ChangeAsync(desktop, static revit => revit.IsDialogOpen = true, WaitReason.DialogOpen, cancellationToken);
+        Report(desktop, WaitReason.DialogOpen);
         Advance(4);
 
         // Assert
@@ -81,13 +81,11 @@ internal sealed class WaitTimeTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var waitTime = desktop.GetService<WaitTime>();
-        var session = desktop.GetService<RevitSession>();
-        await ChangeAsync(desktop, static revit => revit.IsCommandActive = true, WaitReason.CommandActive, cancellationToken);
+        Report(desktop, WaitReason.CommandActive);
         Advance(3);
 
         // Act
-        session.Update(session.State with { WaitReason = WaitReason.ScriptActive });
-        ConnectedDesktop.Settle();
+        Report(desktop, WaitReason.ScriptActive);
 
         // Assert
         await Assert.That(waitTime.Message).IsEqualTo("Revit responds after the active script ends. Waiting time: 3 seconds.");
@@ -99,14 +97,14 @@ internal sealed class WaitTimeTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var waitTime = desktop.GetService<WaitTime>();
-        await ChangeAsync(desktop, static revit => revit.IsDialogOpen = true, WaitReason.DialogOpen, cancellationToken);
+        Report(desktop, WaitReason.DialogOpen);
         Advance(30);
 
         // Act
-        await ChangeAsync(desktop, static revit => revit.IsDialogOpen = false, expectedReason: null, cancellationToken);
+        Report(desktop, reason: null);
         Advance(30);
         var messageBetweenDialogs = waitTime.Message;
-        await ChangeAsync(desktop, static revit => revit.IsDialogOpen = true, WaitReason.DialogOpen, cancellationToken);
+        Report(desktop, WaitReason.DialogOpen);
         Advance(2);
 
         // Assert
@@ -122,6 +120,7 @@ internal sealed class WaitTimeTests
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Explorer.IsWaiting, cancellationToken);
         Advance(5);
 
@@ -135,10 +134,11 @@ internal sealed class WaitTimeTests
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        await ChangeAsync(desktop, static revit => revit.IsDialogOpen = true, WaitReason.DialogOpen, cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = true;
 
         // Act
         window.Open(Section.Reference);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Reference.IsWaiting, cancellationToken);
         Advance(5);
 
@@ -154,11 +154,11 @@ internal sealed class WaitTimeTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Door);
         window.Resize(width: 1400, height: 860);
         await desktop.WaitForNextObjectAsync(window, _timeProvider, cancellationToken);
-        await ChangeAsync(desktop, static revit => revit.IsDialogOpen = true, WaitReason.DialogOpen, cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = true;
 
         // Act
         window.Click(window.ShowButton);
-        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        await desktop.ReportWaitAsync(cancellationToken);
         Advance(5);
 
         // Assert
@@ -176,10 +176,11 @@ internal sealed class WaitTimeTests
         await window.WaitForMembersAsync(cancellationToken);
         var texts = window.Members.ToDictionary(static member => member.Key, static member => member.Text);
         var firstRows = window.VisibleRows;
-        await ChangeAsync(desktop, revit => (revit.IsDialogOpen, revit.IsCommandActive) = (reason is WaitReason.DialogOpen, reason is WaitReason.CommandActive), reason, cancellationToken);
+        (desktop.Addin.Revit.IsDialogOpen, desktop.Addin.Revit.IsCommandActive) = (reason is WaitReason.DialogOpen, reason is WaitReason.CommandActive);
 
         // Act
         window.Press(PhysicalKey.F5);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
         Advance(TimeSpan.FromSeconds(30).TotalSeconds * 2);
         window.MouseWheel(window.GetPlace(window.RowList).Center, new Vector(0, -20));
@@ -197,6 +198,28 @@ internal sealed class WaitTimeTests
     }
 
     [Test]
+    public async Task Press_EscapeBeforeReport_ShowsNoBar(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.IsWaiting(requestCount: 0) && !window.Explorer.LoadCommand.IsRunning, cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = true;
+        window.Press(PhysicalKey.F5);
+        await window.WaitAsync(() => desktop.Addin.IsWaiting(requestCount: 1), cancellationToken);
+
+        // Act
+        window.Press(PhysicalKey.Escape);
+        await window.WaitAsync(() => !desktop.Addin.IsWaiting(requestCount: 1), cancellationToken);
+        Advance(5);
+
+        // Assert
+        await Assert.That(desktop.GetService<RevitSession>().State.WaitReason).IsNull();
+        await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
+    }
+
+    [Test]
     public async Task Press_EscapeDuringWaiting_PreservesValues(CancellationToken cancellationToken)
     {
         // Arrange
@@ -204,8 +227,9 @@ internal sealed class WaitTimeTests
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.WaitForMembersAsync(cancellationToken);
         var texts = window.Members.Select(static member => member.Text).ToArray();
-        await ChangeAsync(desktop, static revit => revit.IsDialogOpen = true, WaitReason.DialogOpen, cancellationToken);
+        desktop.Addin.Revit.IsDialogOpen = true;
         window.Press(PhysicalKey.F5);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Inspector.IsWaiting, cancellationToken);
 
         // Act
@@ -218,12 +242,12 @@ internal sealed class WaitTimeTests
     }
 
     /// <summary>
-    ///     Changes the state of Revit and waits until the window receives it.
+    ///     Changes the reason in the last state of Revit as a notification of the add-in does.
     /// </summary>
-    private static async Task ChangeAsync(ConnectedDesktop desktop, Action<EmulatedRevit> change, WaitReason? expectedReason, CancellationToken cancellationToken)
+    private static void Report(ConnectedDesktop desktop, WaitReason? reason)
     {
-        change(desktop.Addin.Revit);
-        await ConnectedDesktop.WaitAsync(() => desktop.GetService<RevitSession>().State.WaitReason == expectedReason, cancellationToken);
+        var session = desktop.GetService<RevitSession>();
+        session.Update(session.State with { WaitReason = reason });
         ConnectedDesktop.Settle();
     }
 
