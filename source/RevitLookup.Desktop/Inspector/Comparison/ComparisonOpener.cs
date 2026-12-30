@@ -46,7 +46,7 @@ internal sealed class ComparisonOpener(ItemsTarget set, ObjectReader objectReade
             Name = row.Item is { } item ? InspectorTarget.GetName(item) : row.Name,
             DocumentId = row.Item?.Element?.DocumentId,
             Code = isCollection ? set.Code?.CreateItem(row.Index, collection: null) : null,
-            HasPath = isCollection && set.HasPath
+            Path = isCollection ? row.GetPath(set.Path) : null
         };
     }
 

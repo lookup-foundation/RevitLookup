@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Inspection;
@@ -52,6 +53,11 @@ internal sealed partial class ItemRow : InspectorRow
     ///     Gets the identifier of the object.
     /// </summary>
     public string ObjectId { get; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether the object is a variant: the value of a member for one of several arguments.
+    /// </summary>
+    public bool IsVariant { get; init; }
 
     /// <inheritdoc />
     public override string Name => Content?.Name ?? string.Empty;
@@ -95,6 +101,16 @@ internal sealed partial class ItemRow : InspectorRow
 
     /// <inheritdoc />
     protected override IEnumerable<string?> HiddenTexts => [Item?.Quantity?.CompleteText];
+
+    /// <summary>
+    ///     Creates the path that opens the object again.
+    /// </summary>
+    /// <param name="collectionPath">The path of the collection, or <see langword="null" /> if Revit doesn't find the collection by a path.</param>
+    /// <returns>The path, or <see langword="null" /> if the collection has none.</returns>
+    public string? GetPath(string? collectionPath)
+    {
+        return collectionPath is null ? null : Item?.Path ?? string.Create(CultureInfo.InvariantCulture, $"{collectionPath}[{Index}]");
+    }
 
     /// <summary>
     ///     Shows the object after a reading.

@@ -47,10 +47,9 @@ internal closed record InspectorTarget
     public CodeExpression? Code { get; init; }
 
     /// <summary>
-    ///     Gets a value indicating whether Revit finds the content by its path.
+    ///     Gets the path that opens the content again, or <see langword="null" /> if Revit doesn't find the content by a path, for example an argument of an event and the result of a member that a person evaluated.
     /// </summary>
-    /// <value>Defaults to <see langword="false" />, for example for an argument of an event and for the result of a member that a person evaluated.</value>
-    public bool HasPath { get; init; }
+    public string? Path { get; init; }
 
     /// <summary>
     ///     Gets the identifiers of the objects that the step reads.
@@ -62,6 +61,21 @@ internal closed record InspectorTarget
         SelectionTarget selection => selection.SelectedIds,
         ValuesTarget values => values.OwnerIds
     };
+
+    /// <summary>
+    ///     Creates an <see cref="InspectorTarget" /> with the same content and its current identifier.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object that Revit opened again.</param>
+    /// <returns>The <see cref="InspectorTarget" />. A set of several objects doesn't change.</returns>
+    public InspectorTarget WithObject(string objectId)
+    {
+        return this switch
+        {
+            MembersTarget item => item with { ObjectId = objectId },
+            CollectionTarget collection => collection with { ObjectId = objectId },
+            SelectionTarget or ValuesTarget => this
+        };
+    }
 
     /// <summary>
     ///     Returns the name of the first step.
@@ -164,7 +178,7 @@ internal sealed record CollectionTarget : ItemsTarget
     /// <returns>The <see cref="ParametersTarget" />, or <see langword="null" /> if the collection contains other objects.</returns>
     public ParametersTarget? CreateParameters(IReadOnlyList<InspectedMember> parameters)
     {
-        return Element is null || parameters.Count == 0 ? null : new ParametersTarget { ObjectId = ObjectId, Name = Name, DocumentId = DocumentId, Code = Code, HasPath = HasPath, Element = Element, Parameters = parameters };
+        return Element is null || parameters.Count == 0 ? null : new ParametersTarget { ObjectId = ObjectId, Name = Name, DocumentId = DocumentId, Code = Code, Path = Path, Element = Element, Parameters = parameters };
     }
 }
 

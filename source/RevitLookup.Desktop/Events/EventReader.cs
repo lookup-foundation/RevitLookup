@@ -67,7 +67,7 @@ internal sealed class EventReader(EventArgumentsReader argumentsReader, RevitSes
         {
             row.ShowFailure(exception.DeserializedErrorData switch
             {
-                ObjectDeletedError => "Revit released the arguments",
+                ObjectDeletedError or NotFoundError => "Revit released the arguments",
                 DocumentClosedError => "The document is closed",
                 _ => exception.Message
             });

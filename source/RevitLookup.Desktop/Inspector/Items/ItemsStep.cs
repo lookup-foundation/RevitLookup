@@ -14,7 +14,9 @@
 
 using System.Globalization;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Copying;
+using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;
@@ -152,9 +154,10 @@ internal sealed class ItemsStep : InspectorStep
     protected override async Task LoadAsync(CancellationToken cancellationToken)
     {
         var itemIds = _valueReader is null ? await _objectReader.GetItemsAsync(_target.ObjectIds[0], cancellationToken) : await _valueReader.ReadAsync(ShowReadCount, cancellationToken);
-        await _items.LoadAsync(itemIds, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
+        var members = _valueReader is null ? await _objectReader.GetMembersAsync(_target.ObjectIds[0], cancellationToken) : [];
+        await _items.LoadAsync(itemIds, _valueReader?.HasVariants ?? members.HasVariants, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
 
-        if (!IsLoaded && _target is CollectionTarget { Element: not null } collection && collection.CreateParameters(await _objectReader.GetParametersAsync(collection.ObjectId, cancellationToken)) is { } target)
+        if (!IsLoaded && _target is CollectionTarget { Element: not null } collection && collection.CreateParameters([..members.Where(static member => member.Kind is MemberKind.Parameter)]) is { } target)
         {
             ParametersFound?.Invoke(this, target);
             return;
@@ -188,12 +191,12 @@ internal sealed class ItemsStep : InspectorStep
     private void Open(ItemRow item, bool isNewWindow)
     {
         SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = Target.Code?.CreateItem(item.Index, collection: null), HasPath = Target.HasPath }, isNewWindow);
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = Target.Code?.CreateItem(item.Index, collection: null), Path = item.GetPath(Target.Path) }, isNewWindow);
     }
 
     private IReadOnlyList<CopiedObject> CreateCopiedItems()
     {
-        return ItemList.CreateCopiedObjects(GetSelectedRows<ItemRow>(), _session, DocumentId, Target.HasPath, Target.Code, collection: null);
+        return ItemList.CreateCopiedObjects(GetSelectedRows<ItemRow>(), _session, DocumentId, Target.Path is not null, Target.Code, collection: null);
     }
 
     private void UpdateStatus()

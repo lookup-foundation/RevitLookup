@@ -48,11 +48,6 @@ internal sealed partial class RowListView : UserControl
     public static readonly DirectProperty<RowListView, double> NameWidthProperty = AvaloniaProperty.RegisterDirect<RowListView, double>(nameof(NameWidth), view => view.NameWidth);
 
     /// <summary>
-    ///     Identifies the <see cref="HasIcons" /> property.
-    /// </summary>
-    public static readonly StyledProperty<bool> HasIconsProperty = AvaloniaProperty.Register<RowListView, bool>(nameof(HasIcons), defaultValue: true);
-
-    /// <summary>
     ///     The width of the first column for short names.
     /// </summary>
     /// <remarks>Almost three of four public members of the Revit API without parameters are narrower.</remarks>
@@ -117,15 +112,6 @@ internal sealed partial class RowListView : UserControl
     public double NameWidth { get; private set => SetAndRaise(NameWidthProperty, ref field, value); } = MinNameWidth;
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the rows show the kinds of the members.
-    /// </summary>
-    public bool HasIcons
-    {
-        get => GetValue(HasIconsProperty);
-        set => SetValue(HasIconsProperty, value);
-    }
-
-    /// <summary>
     ///     Gets or sets the open object, whose commands act on the selected rows.
     /// </summary>
     [GeneratedStyledProperty]
@@ -166,7 +152,7 @@ internal sealed partial class RowListView : UserControl
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == BoundsProperty || change.Property == HasIconsProperty)
+        if (change.Property == BoundsProperty)
         {
             UpdateNameWidth();
         }
@@ -273,7 +259,7 @@ internal sealed partial class RowListView : UserControl
 
     private void UpdateNameWidth()
     {
-        var nameStart = RowStart + (HasIcons ? IconWidth : 0);
+        var nameStart = RowStart + IconWidth;
         var textWidth = Bounds.Width - nameStart - GapWidth - RowEnd;
 
         // A narrower list gives the names and the values the same share as the list with a sufficient width

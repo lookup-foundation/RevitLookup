@@ -18,6 +18,7 @@ using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Desktop.Geometry;
@@ -29,6 +30,7 @@ using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using StreamJsonRpc;
 
 namespace RevitLookup.Desktop.Inspector.Details;
 
@@ -297,8 +299,13 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
         catch (Exception exception)
         {
             LogRequestFailed(_logger, exception);
-            ActionFailure = step == _step ? exception.Message : null;
+            ActionFailure = step == _step ? GetActionFailure(exception) : null;
         }
+    }
+
+    private static string GetActionFailure(Exception exception)
+    {
+        return exception is RemoteRpcException { DeserializedErrorData: NotFoundError } ? InspectorFailure.ObjectUnknown.Reason : exception.Message;
     }
 
     [RelayCommand]

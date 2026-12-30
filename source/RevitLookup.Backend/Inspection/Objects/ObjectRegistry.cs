@@ -193,17 +193,6 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
         }
     }
 
-    /// <summary>
-    ///     Releases every object.
-    /// </summary>
-    public void Clear()
-    {
-        lock (_lock)
-        {
-            _objects.Clear();
-        }
-    }
-
     /// <inheritdoc />
     /// <remarks>The registry releases every object and stores no further one.</remarks>
     public void Dispose()

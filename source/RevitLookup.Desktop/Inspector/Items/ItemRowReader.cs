@@ -54,7 +54,7 @@ internal abstract class ItemRowReader : RowReader<ItemRow>
         {
             if (rows.Count == 1)
             {
-                rows[0].Show(exception.DeserializedErrorData is CommonErrorData ? InspectorFailure.Create(exception) : InspectorFailure.ObjectDeleted);
+                rows[0].Show(InspectorFailure.Create(exception));
                 return;
             }
 
