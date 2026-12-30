@@ -109,6 +109,34 @@ internal sealed class AddinConnectionTests
     }
 
     [Test]
+    public async Task StateChanged_BrokenPipe_LeavesNoUnobservedException(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string message = "The window process ended during the notification.";
+        var logger = new RecordingLogger();
+
+        // Act
+        var exceptions = await UnobservedExceptions.CollectAsync(message, () =>
+        {
+            var exception = new IOException(message);
+            var stream = new MonitoringStream(FullDuplexStream.CreatePair().Item1);
+            stream.WillWriteMemory += (_, _) => throw exception;
+            var session = new FakeSession();
+            using var server = AddinServer.Open(stream, new AddinContracts { Session = session }, logger);
+            session.ChangeState(new SessionState { Documents = [] });
+
+            return Task.FromResult(new WeakReference(exception));
+        }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(exceptions).IsEmpty();
+            await Assert.That(logger.Messages.Where(entry => entry.Contains(message))).IsNotEmpty().Because("the log of the connection contains the exception");
+        }
+    }
+
+    [Test]
     [MethodDataSource(nameof(Errors))]
     public async Task Request_RejectedByAddin_FailsWithTypedError(ContractError error, int code, CancellationToken cancellationToken)
     {
