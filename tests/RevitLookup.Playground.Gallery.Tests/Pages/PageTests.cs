@@ -51,6 +51,21 @@ internal sealed class PageTests
     }
 
     [Test]
+    public async Task Open_HomePage_ShowsNameOfProduct()
+    {
+        // Act
+        using var gallery = GalleryWindow.Open();
+
+        // Assert
+        var titles = gallery.Window.GetVisualDescendants().OfType<TextBlock>().Where(static text => text.Text is "RevitLookup UI");
+        using (Assert.Multiple())
+        {
+            await Assert.That(gallery.Window.Title).IsEqualTo("RevitLookup UI");
+            await Assert.That(titles.Count()).IsEqualTo(2).Because("the title bar and the home page show the name");
+        }
+    }
+
+    [Test]
     public async Task Open_EachControlPage_ShowsWidthSliderOnlyForGeometry()
     {
         // Arrange

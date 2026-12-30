@@ -33,6 +33,9 @@ internal sealed class GalleryViewModel(INavigationService navigationService) : P
     private const int CategoryIndex = 2;
 
     /// <inheritdoc />
+    public override string Title => "RevitLookup UI";
+
+    /// <inheritdoc />
     protected override List<NavigationItem> BuildMenu()
     {
         var items = base.BuildMenu();
