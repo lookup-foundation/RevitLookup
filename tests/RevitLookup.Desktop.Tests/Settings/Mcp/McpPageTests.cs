@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Runtime.Versioning;
 using System.Text.Json.Nodes;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -32,6 +33,7 @@ using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
+using TUnit.Core.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Settings.Mcp;
@@ -232,6 +234,33 @@ internal sealed class McpPageTests
             await Assert.That(failedTools).IsEquivalentTo(["sessions", "find", "get"]);
             await Assert.That(failureText).StartsWith("Can't open the settings file");
             await Assert.That(FindTool(window, "find").FailureText).IsNull();
+            await Assert.That(McpServerSettings.Read(settingsPath).DisabledTools).IsEquivalentTo(["find"]);
+        }
+    }
+
+    [Test]
+    [ExcludeOn(OS.Windows)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Switch_FileThatCannotBeRead_PreservesChoicesAndShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var settingsPath = Path.Combine(desktop.Folders.RoamingPath, McpServerSettings.FileName);
+        Directory.CreateDirectory(desktop.Folders.RoamingPath);
+        await File.WriteAllTextAsync(settingsPath, """{ "disabledTools": ["find"] }""", cancellationToken);
+        var window = await OpenPageAsync(desktop, cancellationToken);
+        File.SetUnixFileMode(settingsPath, UnixFileMode.None);
+
+        // Act
+        ClickSwitch(window, "get");
+        var (enabledTools, failureText) = (ReadEnabledTools(window), FindTool(window, "get").FailureText);
+        File.SetUnixFileMode(settingsPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(enabledTools).IsEquivalentTo(["sessions", "get", "set", "run"]);
+            await Assert.That(failureText).StartsWith("Can't open the settings file");
             await Assert.That(McpServerSettings.Read(settingsPath).DisabledTools).IsEquivalentTo(["find"]);
         }
     }

@@ -46,19 +46,32 @@ internal sealed partial class McpServerSettingsFile(ProductFolders folders, ILog
     /// <remarks>The method also corrects a damaged file.</remarks>
     public void SetEnabled(string toolName, bool isEnabled)
     {
-        // A window of another version of Revit changes the same file
-        var settings = McpServerSettings.Read(_path);
-        var disabledTools = settings.DisabledTools.Where(name => name != toolName);
-        var changedSettings = settings with { DisabledTools = isEnabled ? [..disabledTools] : [..disabledTools, toolName] };
-
         try
         {
+            // A window of another version of Revit changes the same file
+            var settings = ReadForChange();
+            var disabledTools = settings.DisabledTools.Where(name => name != toolName);
+            var changedSettings = settings with { DisabledTools = isEnabled ? [..disabledTools] : [..disabledTools, toolName] };
+
             JsonObjectFile.Write(_path, JsonSerializer.SerializeToNode(changedSettings, SettingsJsonContext.Default.McpServerSettings)!.AsObject(), overwrite: true);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             LogWriteFailed(logger, exception, toolName, _path);
             throw;
+        }
+    }
+
+    // The choices in an unavailable file are unknown, therefore only a missing and a damaged file have a replacement
+    private McpServerSettings ReadForChange()
+    {
+        try
+        {
+            return JsonObjectFile.Read(_path).Deserialize(SettingsJsonContext.Default.McpServerSettings)!;
+        }
+        catch (Exception exception) when (exception is JsonException or FileNotFoundException or DirectoryNotFoundException)
+        {
+            return McpServerSettings.Read(_path);
         }
     }
 
