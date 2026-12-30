@@ -60,7 +60,7 @@ internal sealed class PointPictureTests
         var pixels = frame.ReadPixels().Index().Where(pixel => place.Contains(new Point(pixel.Index % frame.PixelSize.Width, pixel.Index / frame.PixelSize.Width))).Select(static pixel => pixel.Item);
         using (Assert.Multiple())
         {
-            await Assert.That(pixels).Contains(((ISolidColorBrush)point.AccentBrush!).Color);
+            await Assert.That(pixels).Contains(((ISolidColorBrush)point.PointBrush!).Color);
             await Assert.That(window.Details.FindVisible<DirectionView>()).IsEmpty();
         }
     }

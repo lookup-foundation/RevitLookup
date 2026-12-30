@@ -13,7 +13,7 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="ItemsPanel">
                 <ItemsPanelTemplate>
-                    <general:TilePanel Rows="1" ColumnSpacing="8" />
+                    <ui:EqualPanel Spacing="8" />
                 </ItemsPanelTemplate>
             </Setter>
         </Style>
@@ -44,7 +44,7 @@
                 AutomationProperties.Name="Theme"
                 SelectedIndex="{Binding ThemeIndex}">
                 <ListBoxItem AutomationProperties.Name="{Binding SystemThemeName}">
-                    <StackPanel Spacing="8">
+                    <Grid RowDefinitions="*,Auto" RowSpacing="8">
                         <Border Classes="tile">
                             <Viewbox>
                                 <Panel>
@@ -57,11 +57,11 @@
                                 </Panel>
                             </Viewbox>
                         </Border>
-                        <TextBlock HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding SystemThemeName}" />
-                    </StackPanel>
+                        <TextBlock Grid.Row="1" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding SystemThemeName}" />
+                    </Grid>
                 </ListBoxItem>
                 <ListBoxItem AutomationProperties.Name="Light">
-                    <StackPanel Spacing="8">
+                    <Grid RowDefinitions="*,Auto" RowSpacing="8">
                         <Border Classes="tile">
                             <Viewbox>
                                 <ThemeVariantScope RequestedThemeVariant="Light">
@@ -69,11 +69,11 @@
                                 </ThemeVariantScope>
                             </Viewbox>
                         </Border>
-                        <TextBlock HorizontalAlignment="Center" Text="Light" />
-                    </StackPanel>
+                        <TextBlock Grid.Row="1" HorizontalAlignment="Center" Text="Light" />
+                    </Grid>
                 </ListBoxItem>
                 <ListBoxItem AutomationProperties.Name="Dark">
-                    <StackPanel Spacing="8">
+                    <Grid RowDefinitions="*,Auto" RowSpacing="8">
                         <Border Classes="tile">
                             <Viewbox>
                                 <ThemeVariantScope RequestedThemeVariant="Dark">
@@ -81,8 +81,8 @@
                                 </ThemeVariantScope>
                             </Viewbox>
                         </Border>
-                        <TextBlock HorizontalAlignment="Center" Text="Dark" />
-                    </StackPanel>
+                        <TextBlock Grid.Row="1" HorizontalAlignment="Center" Text="Dark" />
+                    </Grid>
                 </ListBoxItem>
             </ListBox>
         </ui:SettingsGroup>
