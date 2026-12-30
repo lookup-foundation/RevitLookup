@@ -39,7 +39,7 @@ internal static class ViewsRegistration
             services.AddScoped<FactsPage>();
             services.AddScoped<ValuesPage>();
             services.AddScoped<ValueEditorPage>();
-            services.AddScoped<ReleaseNotesPage>();
+            services.AddScoped<ChangelogPage>();
             services.AddScoped<ThemePreviewPage>();
             services.AddScoped<GeometryPreviewPage>();
             services.AddScoped<CompoundStructurePage>();

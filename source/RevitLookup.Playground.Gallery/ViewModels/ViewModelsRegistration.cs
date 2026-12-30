@@ -39,7 +39,7 @@ internal static class ViewModelsRegistration
             services.AddScoped<FactsPageViewModel>();
             services.AddScoped<ValuesPageViewModel>();
             services.AddScoped<ValueEditorPageViewModel>();
-            services.AddScoped<ReleaseNotesPageViewModel>();
+            services.AddScoped<ChangelogPageViewModel>();
             services.AddScoped<ThemePreviewPageViewModel>();
             services.AddScoped<GeometryPreviewPageViewModel>();
             services.AddScoped<CompoundStructurePageViewModel>();

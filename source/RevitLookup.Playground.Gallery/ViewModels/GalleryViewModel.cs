@@ -77,9 +77,9 @@ internal sealed class GalleryViewModel(INavigationService navigationService) : P
                 },
                 new NavigationItem
                 {
-                    Header = "ReleaseNotesView",
-                    Description = "The notes of a release in the Markdown format.",
-                    PageType = typeof(ReleaseNotesPage)
+                    Header = "Changelog",
+                    Description = "The notes of a release in the section About.",
+                    PageType = typeof(ChangelogPage)
                 },
                 new NavigationItem
                 {

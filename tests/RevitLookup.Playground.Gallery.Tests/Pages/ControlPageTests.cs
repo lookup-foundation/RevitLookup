@@ -15,8 +15,8 @@
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Inspection;
+using LookupFoundation.UI.Avalonia.Markdown;
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
@@ -124,17 +124,17 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var page = await gallery.OpenAsync<ReleaseNotesPage>();
-        var viewModel = (ReleaseNotesPageViewModel)page.DataContext!;
+        var page = await gallery.OpenAsync<ChangelogPage>();
+        var viewModel = (ChangelogPageViewModel)page.DataContext!;
 
-        foreach (var release in ReleaseNotesPageViewModel.Releases)
+        foreach (var release in ChangelogPageViewModel.Releases)
         {
             // Act
             viewModel.Release = release;
             GalleryWindow.Settle();
 
             // Assert
-            await Assert.That(((Release)page.GetVisualDescendants().OfType<ReleaseNotesView>().Single().DataContext!).Notes).IsEqualTo(release.Body);
+            await Assert.That(page.GetVisualDescendants().OfType<MarkdownView>().Single().Markdown).IsEqualTo(release.Body);
         }
     }
 

@@ -12,27 +12,31 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia;
 using Avalonia.Controls;
+using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
-namespace RevitLookup.Desktop.About.Releases;
+namespace RevitLookup.Playground.Gallery.Views.Pages.Controls;
 
 /// <summary>
-///     Shows the notes of a release.
+///     Represents the page with the release notes of the emulated GitHub.
 /// </summary>
-internal sealed partial class ReleaseNotesView : UserControl
+internal sealed partial class ChangelogPage : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ReleaseNotesView" /> class.
+    ///     Initializes a new instance of the <see cref="ChangelogPage" /> class.
     /// </summary>
-    public ReleaseNotesView()
+    [UsedImplicitly(Reason = "Avalonia previewer")]
+    public ChangelogPage()
     {
         InitializeComponent();
     }
 
-    // The control draws the complete text again after a change of its font, colors, or parent, therefore it receives the text last
-    private void OnTextAttached(object? sender, VisualTreeAttachmentEventArgs eventArgs)
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="ChangelogPage" /> class with a view model.
+    /// </summary>
+    /// <param name="viewModel">The release whose notes the page shows.</param>
+    public ChangelogPage(ChangelogPageViewModel viewModel) : this()
     {
-        NotesText.Markdown = ((Release)DataContext!).Notes;
+        DataContext = viewModel;
     }
 }
