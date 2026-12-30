@@ -17,9 +17,11 @@ using Avalonia.Input.Platform;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Tests.Inspector;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 using CliCommandLine = RevitLookup.Cli.Commands.CommandLine;
 using CliRevitConnector = RevitLookup.Cli.Sessions.RevitConnector;
@@ -70,6 +72,23 @@ internal sealed class CommandLinePageTests
         // Assert
         var program = isInPath ? "revitlookup" : ServerEntry.Installed.Command;
         await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo($"{program} session list");
+    }
+
+    [Test]
+    public async Task Card_Click_ShowsCheckMarkOnlyInItsRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.OpenPage("Command Line");
+        var cards = window.FindVisible<SettingsCard>().Where(static card => card.IsClickEnabled).ToArray();
+
+        // Act
+        window.Click(cards[1]);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(cards.Select(static card => card.FindVisible<SymbolIcon>().Last().Symbol)).IsEquivalentTo([Symbol.Copy, Symbol.Checkmark, Symbol.Copy, Symbol.Copy, Symbol.Copy, Symbol.Copy], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -134,6 +153,6 @@ internal sealed class CommandLinePageTests
 
     private static CommandLinePageViewModel CreatePage(TerminalFolders folders)
     {
-        return new CommandLinePageViewModel(new TerminalProgram(new LauncherFolders([]), folders), new Terminal(folders, static _ => { }, NullLogger<Terminal>.Instance));
+        return new CommandLinePageViewModel(new TerminalProgram(new LauncherFolders([]), folders), new Terminal(folders, static _ => { }, NullLogger<Terminal>.Instance), TimeProvider.System);
     }
 }

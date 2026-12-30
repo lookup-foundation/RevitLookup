@@ -61,11 +61,21 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     /// <summary>
     ///     Gets or sets the index of the theme in the order system, light, dark.
     /// </summary>
-    /// <remarks>A list without a selected item sends -1, and the theme is unchanged.</remarks>
+    /// <remarks>A click with the Ctrl key on the selected tile sends -1. This value selects the tile again.</remarks>
     public int ThemeIndex
     {
         get => (int)_settings.Current.Theme;
-        set => _settings.Update(settings => value < 0 ? settings : settings with { Theme = (WindowTheme)value });
+        set
+        {
+            if (value >= 0)
+            {
+                _settings.Update(settings => settings with { Theme = (WindowTheme)value });
+            }
+            else
+            {
+                OnPropertyChanged();
+            }
+        }
     }
 
     /// <summary>
@@ -79,12 +89,13 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the accent color comes from the personalization of Windows.
+    ///     Gets or sets the index of the accent color in the order RevitLookup, Windows.
     /// </summary>
-    public bool HasWindowsAccentColor
+    /// <remarks>A control without a selected item sends -1, and the color is unchanged.</remarks>
+    public int AccentColorIndex
     {
-        get => _settings.Current.HasWindowsAccentColor;
-        set => _settings.Update(settings => settings with { HasWindowsAccentColor = value });
+        get => _settings.Current.HasWindowsAccentColor ? 1 : 0;
+        set => _settings.Update(settings => value < 0 ? settings : settings with { HasWindowsAccentColor = value is 1 });
     }
 
     /// <summary>
@@ -135,17 +146,11 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     }
 
     /// <summary>
-    ///     Gets a number with the selected digits.
+    ///     Gets the effect of the selected number of digits with an example.
     /// </summary>
-    public string RoundingExample
-    {
-        get
-        {
-            var number = NumberText.Round(ExampleNumber, _settings.Current.DecimalDigitCount);
-
-            return number == ExampleNumber ? $"Example: {number}" : $"Example: {number}. A copied value has all digits: {ExampleNumber}.";
-        }
-    }
+    public string RoundingDescription => _settings.Current.DecimalDigitCount is { } digitCount
+        ? $"Digits after the decimal point, for example {NumberText.Round(ExampleNumber, digitCount)}"
+        : $"Full precision, for example {ExampleNumber}";
 
     /// <inheritdoc />
     public void Dispose()

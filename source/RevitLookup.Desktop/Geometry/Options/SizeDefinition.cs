@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupFoundation.UI.Avalonia.Icons;
+
 namespace RevitLookup.Desktop.Geometry.Options;
 
 /// <summary>
@@ -25,6 +27,8 @@ internal sealed record SizeDefinition
     public static SizeDefinition Transparency { get; } = new()
     {
         Name = "Transparency",
+        Icon = Symbol.TransparencySquare,
+        Description = "Higher values reveal the model behind the shape",
         Unit = "%",
         Minimum = 0,
         Maximum = 100,
@@ -40,6 +44,8 @@ internal sealed record SizeDefinition
     public static SizeDefinition Extrusion { get; } = new()
     {
         Name = "Extrusion",
+        Icon = Symbol.ArrowAutofitUp,
+        Description = "Lifts the shape off the surface to make it easier to see",
         Unit = "mm",
         Minimum = 0,
         Maximum = 600,
@@ -55,6 +61,8 @@ internal sealed record SizeDefinition
     public static SizeDefinition Diameter { get; } = new()
     {
         Name = "Diameter",
+        Icon = Symbol.CircleLine,
+        Description = "Thickness of the line in the model",
         Unit = "mm",
         Minimum = 5,
         Maximum = 150,
@@ -70,6 +78,8 @@ internal sealed record SizeDefinition
     public static SizeDefinition AxisLength { get; } = new()
     {
         Name = "Axis length",
+        Icon = Symbol.AutoFitWidth,
+        Description = "Size of the axes and planes around the point",
         Unit = "mm",
         Minimum = 50,
         Maximum = 600,
@@ -86,6 +96,8 @@ internal sealed record SizeDefinition
     public static SizeDefinition Scale { get; } = new()
     {
         Name = "Scale",
+        Icon = Symbol.ArrowMaximize,
+        Description = "Enlarges a shape that is too small to see",
         Unit = "%",
         Minimum = 100,
         Maximum = 400,
@@ -100,6 +112,16 @@ internal sealed record SizeDefinition
     ///     Gets the name for a person.
     /// </summary>
     public required string Name { get; init; }
+
+    /// <summary>
+    ///     Gets the icon.
+    /// </summary>
+    public required Symbol Icon { get; init; }
+
+    /// <summary>
+    ///     Gets the effect of a larger value.
+    /// </summary>
+    public required string Description { get; init; }
 
     /// <summary>
     ///     Gets the unit after the number.

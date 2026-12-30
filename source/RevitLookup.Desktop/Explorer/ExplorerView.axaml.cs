@@ -22,7 +22,6 @@ using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Desktop.Copying;
@@ -279,7 +278,7 @@ internal sealed partial class ExplorerView : UserControl, ITreeView
 
         return
         [
-            [CommandMenu.CreateItem("Open in New Window", new KeyGesture(Key.Enter, KeyModifiers.Shift), () => OpenNewWindowCommand?.Execute(null), Symbol.WindowNew)],
+            [CommandMenu.CreateItem(MenuCommand.OpenInNewWindow, () => OpenNewWindowCommand?.Execute(null))],
             CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => viewModel.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => viewModel.SelectInRevitCommand.Execute(null), () => viewModel.ShowInRevitCommand.Execute(null), () => viewModel.DeleteCommand.Execute(null)),
             CommandMenu.CreateCopyItems(viewModel.GetCopyOptions(), format => Copy(format)),
             CommandMenu.CreateDocumentationItems(viewModel.FindDocumentation(), this.OpenPage)

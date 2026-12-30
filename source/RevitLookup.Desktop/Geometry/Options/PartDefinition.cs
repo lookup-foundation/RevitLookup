@@ -14,6 +14,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media;
+using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Geometry;
 
 namespace RevitLookup.Desktop.Geometry.Options;
@@ -26,6 +27,29 @@ namespace RevitLookup.Desktop.Geometry.Options;
 /// <param name="DefaultColor">The color before a change, or <see langword="null" /> if other parts determine the color.</param>
 internal sealed record PartDefinition(ShapePart Part, string Name, Color? DefaultColor)
 {
+    /// <summary>
+    ///     Gets the explanation of the name, or <see langword="null" /> if the name is enough.
+    /// </summary>
+    public string? Description { get; init; }
+
+    /// <summary>
+    ///     Gets the icon.
+    /// </summary>
+    public Symbol Icon => Part switch
+    {
+        ShapePart.Surface => Symbol.Rhombus,
+        ShapePart.Mesh => Symbol.Triangle,
+        ShapePart.Normals => Symbol.ArrowExport,
+        ShapePart.Edges => Symbol.BorderOutsideThick,
+        ShapePart.Axes => Symbol.ArrowMove,
+        ShapePart.Curve => Symbol.Line,
+        ShapePart.Direction => Symbol.ArrowRouting,
+        ShapePart.Planes => Symbol.SquaresNested,
+        ShapePart.XAxis => Symbol.ArrowRight,
+        ShapePart.YAxis => Symbol.ArrowUpRight,
+        _ => Symbol.ArrowUp
+    };
+
     /// <summary>
     ///     Gets a value indicating whether a person can select the color of the part.
     /// </summary>

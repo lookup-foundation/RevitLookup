@@ -20,11 +20,13 @@
 
     <UserControl.Styles>
         <Style Selector="ui|SymbolIcon.state">
-            <Setter Property="FontSize" Value="16" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
         <Style Selector="ui|SymbolIcon.state.success">
             <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.state.caution">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
         </Style>
         <Style Selector="ui|SymbolIcon.state.critical">
             <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
@@ -39,7 +41,11 @@
             Header="Clients Auto-Configuration"
             Description="Set up the AI clients installed on this computer"
             IsVisible="{Binding !HasClients}">
-            <ui:SettingsCard Header="No supported clients detected" Description="Install Claude Code, Codex, Cursor, or another supported client, or set up a client manually" />
+            <ui:SettingsCard Header="No supported clients detected" Description="Install Claude Code, Codex, Cursor, or another supported client, or set up a client manually">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="PlugDisconnected" />
+                </ui:SettingsCard.HeaderIcon>
+            </ui:SettingsCard>
         </ui:SettingsGroup>
 
         <ui:SettingsGroup
@@ -50,21 +56,16 @@
             <ui:SettingsGroup.ItemTemplate>
                 <DataTemplate x:DataType="mcp:AiClientViewModel">
                     <ui:SettingsCard Classes="inline" Header="{Binding Name}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon
+                                Classes="state"
+                                Classes.success="{Binding IsConfigured}"
+                                Classes.caution="{Binding IsOutdated}"
+                                Classes.critical="{Binding HasFileError}"
+                                Symbol="{Binding StateIcon}" />
+                        </ui:SettingsCard.HeaderIcon>
                         <ui:SettingsCard.Description>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" Margin="0,2,0,0">
-                                <ui:SymbolIcon
-                                    Classes="state"
-                                    Classes.success="{Binding IsConfigured}"
-                                    Classes.critical="{Binding HasProblem}"
-                                    VerticalAlignment="Top"
-                                    Symbol="{Binding StateIcon}" />
-                                <TextBlock
-                                    Classes.critical="{Binding HasProblem}"
-                                    Grid.Column="1"
-                                    VerticalAlignment="Center"
-                                    Text="{Binding StateText}"
-                                    TextWrapping="Wrap" />
-                            </Grid>
+                            <TextBlock Classes.critical="{Binding HasFileError}" Text="{Binding StateText}" TextWrapping="Wrap" />
                         </ui:SettingsCard.Description>
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <Button
@@ -94,7 +95,15 @@
                 Header="Stdio configuration"
                 Description="Paste it into the settings of the client"
                 IsExpanded="{Binding !HasClients, Mode=OneWay}">
-                <Button Content="Copy Stdio Config" Click="OnCopyConfigurationClick" />
+                <ui:SettingsExpander.HeaderIcon>
+                    <ui:SymbolIcon Symbol="Braces" />
+                </ui:SettingsExpander.HeaderIcon>
+                <Button AutomationProperties.Name="Copy Stdio Config" Click="OnCopyConfigurationClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ui:SymbolIcon Symbol="{Binding Confirmation.Icon}" />
+                        <TextBlock VerticalAlignment="Center" Text="Copy Stdio Config" />
+                    </StackPanel>
+                </Button>
                 <ui:SettingsExpander.ItemsHeader>
                     <SelectableTextBlock
                         Classes="caption"

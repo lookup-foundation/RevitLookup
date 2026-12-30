@@ -21,7 +21,6 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Menus;
 
@@ -112,7 +111,7 @@ internal sealed partial class IdentifierTreeView : UserControl, ITreeView
     {
         return
         [
-            [CommandMenu.CreateItem("Open in New Window", new KeyGesture(Key.Enter, KeyModifiers.Shift), () => OpenNewWindowCommand?.Execute(null), Symbol.WindowNew)],
+            [CommandMenu.CreateItem(MenuCommand.OpenInNewWindow, () => OpenNewWindowCommand?.Execute(null))],
             node.Identifier is { } identifier ? IdentifierMenu.CreateCopyItems([identifier], Copy) : [CommandMenu.CreateItem("Copy Name", new KeyGesture(Key.C, KeyModifiers.Control), () => Copy(node.Name))],
             CommandMenu.CreateDocumentationItems(_viewModel!.FindDocumentation(), this.OpenPage)
         ];

@@ -12,15 +12,32 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Desktop.Menus;
+
 namespace RevitLookup.Desktop.Settings.Shortcuts;
 
 /// <summary>
 ///     Represents an action with its keys.
 /// </summary>
-/// <param name="Action">The action.</param>
+/// <param name="Name">The name of the action.</param>
 /// <param name="Keys">The combinations, for example <c>Ctrl+1 to Ctrl+7</c>.</param>
-internal sealed record Shortcut(string Action, string Keys)
+/// <param name="Icon">The icon that the action has on a button, or the default value for an empty place.</param>
+internal sealed record Shortcut(string Name, string Keys, Symbol Icon = default)
 {
+    // Enter and Return are one key in the enumeration, and its default name is Return
+    private static readonly KeyGestureFormatInfo KeyNames = new(new Dictionary<Key, string> { [Key.Enter] = "Enter" });
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="Shortcut" /> class for a command of the context menus.
+    /// </summary>
+    /// <param name="command">The command.</param>
+    public Shortcut(MenuCommand command) : this(command.Name, command.Gesture.ToString("p", KeyNames), command.Icon ?? default)
+    {
+    }
+
     /// <summary>
     ///     Gets the keys and the words between the combinations.
     /// </summary>

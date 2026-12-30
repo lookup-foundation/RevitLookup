@@ -67,6 +67,11 @@
             </Style>
         </Style>
 
+        <!-- Three segments with equal widths fit into the smallest window -->
+        <Style Selector="ui|SettingsCard:wrapped ui|SegmentedItem">
+            <Setter Property="Padding" Value="8,0" />
+        </Style>
+
         <!-- The icon of a button and the chevron of an expander have one center line -->
         <Style Selector="ui|SettingsCard Button.icon">
             <Setter Property="Margin" Value="0,0,-8,0" />
@@ -116,7 +121,7 @@
         <ScrollViewer>
             <ContentControl
                 MaxWidth="708"
-                Margin="12,32"
+                Margin="12,24,12,32"
                 HorizontalContentAlignment="Stretch"
                 Content="{Binding SelectedPage}" />
         </ScrollViewer>

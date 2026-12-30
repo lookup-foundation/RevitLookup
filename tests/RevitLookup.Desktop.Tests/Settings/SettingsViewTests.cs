@@ -19,6 +19,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
+using LookupFoundation.UI.Avalonia.Inspection;
 using LookupFoundation.UI.Avalonia.Navigation;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Geometry.Options;
@@ -43,6 +44,12 @@ internal sealed class SettingsViewTests
     ///     The largest difference of the width of four tiles that have whole pixels.
     /// </summary>
     private const double TileRounding = 4 * 0.5;
+
+    /// <summary>
+    ///     The longest description of a setting.
+    /// </summary>
+    /// <remarks>The value is the limit of the <see href="https://plugins.jetbrains.com/docs/intellij/inline-help-text.html">inline help</see> of JetBrains.</remarks>
+    private const int MaxDescriptionLength = 70;
 
     [Test]
     public async Task Pages_Section_HaveOrderOfDesign(CancellationToken cancellationToken)
@@ -213,6 +220,55 @@ internal sealed class SettingsViewTests
                 await Assert.That(page.GetVisualDescendants().OfType<Control>().Where(static control => control.IsEffectivelyVisible && control.FindAncestorOfType<Viewbox>() is null).Select(window.GetPlace)).All(place => place.Right <= pagePlace.Right + TileRounding).Because(name);
             }
         }
+    }
+
+    [Test]
+    [Arguments(800)]
+    [Arguments(1400)]
+    public async Task Page_Cards_HavePictureAndNameInOneColumn(int width, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        Directory.CreateDirectory(desktop.ClientFolders.Codex);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width, height: 3000);
+
+        using (Assert.Multiple())
+        {
+            foreach (var name in PageNames.Concat(ShapePageNames))
+            {
+                // Act
+                window.OpenPage(name);
+
+                // Assert
+                var cards = FindPage(window).FindVisible<SettingsCard>().ToArray();
+                var names = cards.Select(static card => card.FindVisible<TextBlock>().First(static text => text.TemplatedParent is not SymbolIcon)).ToArray();
+
+                await Assert.That(cards).All(static card => card.HeaderIcon is not null || card.FindVisible<GeometryView>().Any()).Because(name);
+                await Assert.That(names.Select(text => Math.Round(window.GetPlace(text).Left)).Distinct().Count()).IsEqualTo(1).Because(name);
+            }
+        }
+    }
+
+    [Test]
+    [Arguments("General")]
+    [Arguments("Geometry")]
+    [Arguments("Face")]
+    [Arguments("Mesh")]
+    [Arguments("Curve")]
+    [Arguments("Point")]
+    public async Task Description_Setting_FitsInlineHelp(string name, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width: 1400, height: 3000);
+
+        // Act
+        window.OpenPage(name);
+
+        // Assert
+        await Assert.That(FindPage(window).FindVisible<TextBlock>().Select(static text => text.Text)).All(static text => text is not { Length: > MaxDescriptionLength });
     }
 
     [Test]

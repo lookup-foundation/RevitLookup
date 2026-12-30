@@ -12,14 +12,19 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Selection;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings.Shortcuts;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -69,10 +74,62 @@ internal sealed class ShortcutsPageTests
     }
 
     [Test]
+    public async Task Groups_CommandOfMenu_HaveNameKeysAndIconOfMenu(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        var commandsOfMenu = new List<(string Name, string Keys, Symbol Icon)>();
+        foreach (var member in new[] { "WallType", "Flip()" })
+        {
+            window.Select(member);
+            await window.OpenMenuAsync(window.FindListRow(member), cancellationToken);
+            commandsOfMenu.AddRange(ReadMenu(window));
+            window.Press(PhysicalKey.Escape);
+        }
+
+        // Assert
+        // One key opens a value or evaluates a method, and the page has one row for it
+        var shortcuts = new ShortcutsPageViewModel().Groups.SelectMany(static group => group.Shortcuts).Select(static shortcut => (shortcut.Name, shortcut.Keys, shortcut.Icon)).ToArray();
+
+        await Assert.That(commandsOfMenu.Where(static command => command.Keys is not "Enter").Except(shortcuts)).IsEmpty();
+        await Assert.That(commandsOfMenu.Where(static command => command.Keys is "Enter").Select(static command => command.Name)).IsEquivalentTo(["Open Value", "Evaluate"]);
+    }
+
+    [Test]
+    public async Task Groups_CommandOfButton_HaveIconOfButton(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("WallType");
+
+        // Act
+        var icons = window.GetVisualDescendants().OfType<Button>()
+            .Select(static button => (Keys: ReadKeys(button), Icon: button.GetLogicalDescendants().OfType<SymbolIcon>().FirstOrDefault()?.Symbol))
+            .Where(static button => button is { Keys: not null and not "Enter", Icon: not null })
+            .Distinct()
+            .ToArray();
+
+        // Assert
+        var shortcuts = new ShortcutsPageViewModel().Groups.SelectMany(static group => group.Shortcuts).ToArray();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(icons.Select(static button => button.Keys)).IsEquivalentTo(new string?[] { "Ctrl+K", "Ctrl+F", "F2", "F4", "F5" });
+            await Assert.That(icons).All(button => shortcuts.Any(shortcut => shortcut.Keys == button.Keys && shortcut.Icon == button.Icon));
+        }
+    }
+
+    [Test]
     public async Task Parts_TwoCombinations_SeparateKeysAndWord()
     {
         // Act
-        var shortcut = new Shortcut("Open a section", "Ctrl+1 to Ctrl+7");
+        var shortcut = new Shortcut("Go to Section", "Ctrl+1 to Ctrl+7");
 
         // Assert
         await Assert.That(shortcut.Parts).IsEquivalentTo(
@@ -107,6 +164,18 @@ internal sealed class ShortcutsPageTests
         // Assert
         await Assert.That(isFocused).IsTrue();
         await Assert.That(window.GetPlace(page).Bottom).IsLessThan(600);
+    }
+
+    private static IEnumerable<(string Name, string Keys, Symbol Icon)> ReadMenu(MainWindow window)
+    {
+        return window.FindVisible<MenuItem>()
+            .Where(static item => item.InputGesture is not null)
+            .Select(static item => ((string)item.Header!, item.FindVisible<TextBlock>().Single(static text => text.Name is "PART_InputGestureText").Text!, (item.Icon as SymbolIcon)?.Symbol ?? default));
+    }
+
+    private static string? ReadKeys(Button button)
+    {
+        return ToolTip.GetTip(button) is string text && text.EndsWith(')') ? text[(text.LastIndexOf('(') + 1)..^1] : null;
     }
 
     private static async Task<IReadOnlyCollection<KeyGesture>> PressAsync(Func<ConnectedDesktop, MainWindow, CancellationToken, Task> focusAsync, CancellationToken cancellationToken, params (PhysicalKey Key, RawInputModifiers Modifiers)[] keys)

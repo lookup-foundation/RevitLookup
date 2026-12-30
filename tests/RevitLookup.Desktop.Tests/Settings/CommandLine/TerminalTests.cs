@@ -58,7 +58,7 @@ internal sealed class TerminalTests
                 throw new Win32Exception(accessDenied, "The start of the program failed");
             }
         }, NullLogger<Terminal>.Instance);
-        var page = new CommandLinePageViewModel(new TerminalProgram(new LauncherFolders([]), new TerminalFolders(static () => [])), terminal);
+        var page = new CommandLinePageViewModel(new TerminalProgram(new LauncherFolders([]), new TerminalFolders(static () => [])), terminal, TimeProvider.System);
 
         // Act
         page.OpenTerminalCommand.Execute(null);

@@ -64,7 +64,7 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
             CommandMenu.CreateObjectItems(objects, (inspectedObject, action) => inspector.RunActionCommand.Execute(new ObjectCommand(inspectedObject.ObjectId, action)), () => inspector.SelectInRevitCommand.Execute(null), () => inspector.ShowInRevitCommand.Execute(null), () => inspector.DeleteCommand.Execute(null)),
             [
                 ..row is DeclaredRow pinnedMember ? [CommandMenu.CreateItem(pinnedMember.PinCommandName, gesture: null, () => pinnedMember.TogglePinCommand.Execute(null), pinnedMember.IsPinned ? Symbol.PinOff : Symbol.Pin)] : Array.Empty<Control>(),
-                CommandMenu.CreateItem("Refresh", new KeyGesture(Key.F5), () => inspector.RefreshCommand.Execute(null), Symbol.ArrowClockwise)
+                CommandMenu.CreateItem(MenuCommand.Refresh, () => inspector.RefreshCommand.Execute(null))
             ],
             CommandMenu.CreateCopyItems(step.GetCopyOptions(objects), copy),
             CommandMenu.CreateDocumentationItems(row is null ? null : inspector.FindDocumentation(), openPage)
@@ -121,12 +121,12 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
         if (member.CanRepeat)
         {
             var isEvaluated = member is { CanEvaluate: false, RequiresArguments: false };
-            items.Add(CommandMenu.CreateItem(isEvaluated ? "Evaluate Again" : "Evaluate", new KeyGesture(isEvaluated ? Key.F8 : Key.Enter), () => member.EvaluateCommand.Execute(null), Symbol.Play));
+            items.Add(CommandMenu.CreateItem(isEvaluated ? MenuCommand.EvaluateAgain : MenuCommand.Evaluate, () => member.EvaluateCommand.Execute(null)));
         }
 
         if (member is { CanRepeat: true, Declaration.Kind: MemberKind.Method } or { CanRepeat: true, Member.State: MemberState.Failed })
         {
-            items.Add(CommandMenu.CreateItem("Evaluate in a Transaction", new KeyGesture(Key.F8, KeyModifiers.Alt), member.EvaluateInTransaction));
+            items.Add(CommandMenu.CreateItem(MenuCommand.EvaluateInTransaction, member.EvaluateInTransaction));
         }
 
         items.AddRange(CreateEditItems(member, member.CanEdit));
@@ -138,7 +138,7 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
     {
         if (canEdit)
         {
-            yield return CommandMenu.CreateItem("Edit", new KeyGesture(Key.F2), () => inspector.EditValueCommand.Execute(member), Symbol.Edit);
+            yield return CommandMenu.CreateItem(MenuCommand.Edit, () => inspector.EditValueCommand.Execute(member));
         }
 
         if (member.CanRestore)
@@ -152,7 +152,7 @@ internal sealed class RowMenu(InspectorViewModel inspector, InspectorStep step, 
         return
         [
             CommandMenu.CreateItem(header, new KeyGesture(Key.Enter), open),
-            CommandMenu.CreateItem("Open in New Window", new KeyGesture(Key.Enter, KeyModifiers.Shift), openInNewWindow, Symbol.WindowNew)
+            CommandMenu.CreateItem(MenuCommand.OpenInNewWindow, openInNewWindow)
         ];
     }
 }

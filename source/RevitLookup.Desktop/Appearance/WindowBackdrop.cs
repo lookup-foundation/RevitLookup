@@ -33,9 +33,16 @@ internal static partial class WindowBackdrop
     }
 
     /// <summary>
-    ///     Gets the converter from <see cref="GetIsReplacedProperty" /> to the text under the setting.
+    ///     Gets the converter from <see cref="GetBackgroundProperty" /> and <see cref="GetIsReplacedProperty" /> to the text under the setting.
     /// </summary>
-    public static IValueConverter ToNote { get; } = new FuncValueConverter<bool, string>(isReplaced => isReplaced ? "This system shows a solid background" : "Fills the space around the panels");
+    public static IMultiValueConverter ToDescription { get; } = new FuncMultiValueConverter<object?, string>(static values => values.ToArray() switch
+    {
+        [WindowBackground background, true] => $"{background} isn't available on this computer",
+        [WindowBackground.Blur, _] => "Blurred desktop behind the window",
+        [WindowBackground.Acrylic, _] => "Translucent, like frosted glass",
+        [WindowBackground.Mica, _] => "Light tint of the desktop wallpaper",
+        _ => "Plain color"
+    });
 
     /// <summary>
     ///     Gets the background that the window requests from the system.

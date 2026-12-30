@@ -16,6 +16,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Desktop.Copying;
 
 namespace RevitLookup.Desktop.Settings.CommandLine;
 
@@ -24,7 +25,8 @@ namespace RevitLookup.Desktop.Settings.CommandLine;
 /// </summary>
 /// <param name="program">The program for a terminal.</param>
 /// <param name="terminal">The terminal of the current user.</param>
-internal sealed partial class CommandLinePageViewModel(TerminalProgram program, Terminal terminal) : SettingsPageViewModel
+/// <param name="timeProvider">The clock.</param>
+internal sealed partial class CommandLinePageViewModel(TerminalProgram program, Terminal terminal, TimeProvider timeProvider) : SettingsPageViewModel
 {
     /// <inheritdoc />
     public override string Name => "Command Line";
@@ -52,17 +54,17 @@ internal sealed partial class CommandLinePageViewModel(TerminalProgram program, 
     /// </summary>
     public IReadOnlyList<CommandExample> Commands { get; } =
     [
-        new(Symbol.WindowMultiple, "List open models", "revitlookup session list"),
-        new(Symbol.Search, "Find elements", "revitlookup find --category Walls"),
-        new(Symbol.TextBulletListSquare, "Read the selected elements", "revitlookup get Selection"),
-        new(Symbol.Edit, "Change a parameter", "revitlookup set 850211 --parameter Comments=Checked"),
-        new(Symbol.Script, "Run a C# script", "revitlookup run check-walls.cs")
+        new(Symbol.WindowMultiple, "List open models", "revitlookup session list", new CopyConfirmation(timeProvider)),
+        new(Symbol.Search, "Find elements", "revitlookup find --category Walls", new CopyConfirmation(timeProvider)),
+        new(Symbol.TextBulletListSquare, "Read the selected elements", "revitlookup get Selection", new CopyConfirmation(timeProvider)),
+        new(Symbol.Edit, "Change a parameter", "revitlookup set 850211 --parameter Comments=Checked", new CopyConfirmation(timeProvider)),
+        new(Symbol.Script, "Run a C# script", "revitlookup run check-walls.cs", new CopyConfirmation(timeProvider))
     ];
 
     /// <summary>
     ///     Gets the task that shows the other commands.
     /// </summary>
-    public IReadOnlyList<CommandExample> HelpCommands { get; } = [new(Symbol.QuestionCircle, "Show all commands", "revitlookup --help")];
+    public IReadOnlyList<CommandExample> HelpCommands { get; } = [new(Symbol.QuestionCircle, "Show all commands", "revitlookup --help", new CopyConfirmation(timeProvider))];
 
     /// <summary>
     ///     Searches for the program in the folders of a new terminal.

@@ -14,6 +14,7 @@
 
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LookupFoundation.UI.Avalonia.Icons;
 
 namespace RevitLookup.Desktop.Geometry.Options;
 
@@ -28,6 +29,16 @@ internal sealed class PartOption(PartDefinition definition, ShapeOptions shape) 
     ///     Gets the name of the part.
     /// </summary>
     public string Name => definition.Name;
+
+    /// <summary>
+    ///     Gets the icon.
+    /// </summary>
+    public Symbol Icon => definition.Icon;
+
+    /// <summary>
+    ///     Gets the explanation of the name, or <see langword="null" /> if the name is enough.
+    /// </summary>
+    public string? Description => definition.Description;
 
     /// <summary>
     ///     Gets a value indicating whether a person can select the color of the part.

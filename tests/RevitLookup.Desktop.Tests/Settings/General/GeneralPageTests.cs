@@ -14,6 +14,7 @@
 
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
@@ -22,6 +23,7 @@ using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -43,6 +45,7 @@ internal sealed class GeneralPageTests
         // Act
         window.FindVisible<ListBox>().Single(list => list.Classes.Contains("tiles")).SelectedIndex = 2;
         FindSegmented(window, "Background").SelectedIndex = 3;
+        FindSegmented(window, "Accent color").SelectedIndex = 0;
         FindSegmented(window, "Unit system").SelectedIndex = 2;
         FindSegmented(window, "Rounding").SelectedIndex = 2;
         foreach (var toggle in window.FindVisible<ToggleSwitch>())
@@ -81,20 +84,62 @@ internal sealed class GeneralPageTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(groups.Keys).IsEquivalentTo(["Window", "Ribbon", "Values"], CollectionOrdering.Matching);
-            await Assert.That(groups["Window"]).IsEquivalentTo(["Background", "Windows accent color", "Always on top", "Remember the window size and position"], CollectionOrdering.Matching);
+            await Assert.That(groups.Keys).IsEquivalentTo(["Theme", "Window", "Ribbon", "Values"], CollectionOrdering.Matching);
+            await Assert.That(groups["Window"]).IsEquivalentTo(["Background", "Accent color", "Always on top", "Remember the window size and position"], CollectionOrdering.Matching);
             await Assert.That(groups["Ribbon"]).IsEquivalentTo(["Button on the Modify tab"]);
             await Assert.That(groups["Values"]).IsEquivalentTo(["Unit system", "Rounding"], CollectionOrdering.Matching);
-            await Assert.That(topmostCard.Description).IsEqualTo("The window remains in front of Revit when you click in Revit");
+            await Assert.That(topmostCard.Description).IsEqualTo("Stays above the Revit window");
             await Assert.That(toggles).All(static toggle => AutomationProperties.GetName(toggle) == (string?)toggle.FindAncestorOfType<SettingsCard>()!.Header);
         }
     }
 
     [Test]
-    [Arguments(0, "Example: 0.4101049869")]
-    [Arguments(1, "Example: 0.41. A copied value has all digits: 0.4101049869.")]
-    [Arguments(3, "Example: 0.410105. A copied value has all digits: 0.4101049869.")]
-    public async Task Rounding_Item_ShowsExample(int index, string expectedDescription, CancellationToken cancellationToken)
+    [Arguments(PhysicalKey.ArrowRight, WindowTheme.Dark)]
+    [Arguments(PhysicalKey.ArrowDown, WindowTheme.Dark)]
+    [Arguments(PhysicalKey.ArrowLeft, WindowTheme.System)]
+    [Arguments(PhysicalKey.ArrowUp, WindowTheme.System)]
+    [Arguments(PhysicalKey.Home, WindowTheme.System)]
+    [Arguments(PhysicalKey.End, WindowTheme.Dark)]
+    public async Task ThemeTiles_Key_SelectsOtherTile(PhysicalKey key, WindowTheme expectedTheme, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Settings);
+        window.Click(FindThemeTile(window, WindowTheme.Light));
+
+        // Act
+        window.Press(key);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current.Theme).IsEqualTo(expectedTheme);
+        await Assert.That(FindThemeTile(window, expectedTheme).IsSelected).IsTrue();
+    }
+
+    [Test]
+    public async Task ThemeTiles_ClickWithControlOnSelectedTile_PreservesSelection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Settings);
+        window.Click(FindThemeTile(window, WindowTheme.Dark));
+
+        // Act
+        window.Click(FindThemeTile(window, WindowTheme.Dark), RawInputModifiers.Control);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current.Theme).IsEqualTo(WindowTheme.Dark);
+        await Assert.That(FindThemeTile(window, WindowTheme.Dark).IsSelected).IsTrue();
+    }
+
+    [Test]
+    [Arguments(0, "Full precision, for example 0.4101049869")]
+    [Arguments(1, "Digits after the decimal point, for example 0.41")]
+    [Arguments(3, "Digits after the decimal point, for example 0.410105")]
+    public async Task Rounding_Item_ShowsEffectWithExample(int index, string expectedDescription, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -130,6 +175,11 @@ internal sealed class GeneralPageTests
         await Assert.That(indexesBefore).All(indexes => indexes is (2, 1));
         await Assert.That(desktop.Windows.Select(GetIndexes)).All(indexes => indexes is (0, 0));
         await Assert.That(settings.Current).IsEqualTo(new GeneralSettings());
+    }
+
+    private static ListBoxItem FindThemeTile(MainWindow window, WindowTheme theme)
+    {
+        return window.FindVisible<ListBox>().Single(static list => list.Classes.Contains("tiles")).FindVisible<ListBoxItem>().ElementAt((int)theme);
     }
 
     private static Segmented FindSegmented(MainWindow window, string name)
