@@ -202,7 +202,12 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <summary>
     ///     Gets the identifier of the document with the content, or <see langword="null" /> if the content belongs to the application.
     /// </summary>
-    protected virtual string? DocumentId => Target.DocumentId;
+    public virtual string? DocumentId => Target.DocumentId;
+
+    /// <summary>
+    ///     Gets the path that opens the content again, or <see langword="null" /> if the content has none.
+    /// </summary>
+    public virtual string? ContentPath => Target.Path;
 
     /// <summary>
     ///     Gets a value indicating whether Revit returned the content.
@@ -408,7 +413,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// <param name="element">The element. The step releases it after the opening.</param>
     public void OpenElement(InspectedObject element)
     {
-        OpenTarget(new ObjectTarget { ObjectId = element.ObjectId, Name = element.Name, HasPath = true }, isNewWindow: false);
+        OpenTarget(new ObjectTarget { ObjectId = element.ObjectId, Name = element.Name, Path = element.Path }, isNewWindow: false);
         _openObjects.Release([element.ObjectId]);
     }
 
@@ -585,7 +590,7 @@ internal abstract partial class InspectorStep : ObservableObject, IDisposable
     /// </summary>
     /// <param name="exception">The error of the request.</param>
     /// <remarks>The method ignores the end of the connection, because the window closes together with it.</remarks>
-    protected void Fail(Exception exception)
+    public void Fail(Exception exception)
     {
         if (exception is ConnectionLostException or ObjectDisposedException)
         {

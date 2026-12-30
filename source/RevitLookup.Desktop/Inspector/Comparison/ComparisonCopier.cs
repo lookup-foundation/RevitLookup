@@ -131,7 +131,7 @@ internal sealed class ComparisonCopier(ItemsTarget set, ObjectTable table, Compa
     {
         var isCollection = set is CollectionTarget;
 
-        return ItemList.CreateCopiedObjects(rows, session, set.DocumentId, isCollection && set.HasPath, isCollection ? set.Code : null, collection: null);
+        return ItemList.CreateCopiedObjects(rows, session, set.DocumentId, isCollection && set.Path is not null, isCollection ? set.Code : null, collection: null);
     }
 
     private static string GetText(ComparedRow member)

@@ -86,6 +86,22 @@ internal sealed class EmulatedSessionTests
     }
 
     [Test]
+    public async Task Initialize_OpenDialogDuringRegistration_RaisesNoChange(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var addin = new EmulatedAddin(2027, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        addin.Revit.IsDialogOpen = true;
+        var changedStates = new List<SessionState>();
+        addin.Session.StateChanged += (_, state) => changedStates.Add(state);
+
+        // Act
+        await addin.Session.InitializeAsync(new InitializeRequest { ProtocolVersion = ProtocolVersion.Current, ProductVersion = "2027.0.0" }, cancellationToken);
+
+        // Assert
+        await Assert.That(changedStates).IsEmpty().Because("the registration initializes the session after each change");
+    }
+
+    [Test]
     [MethodDataSource(nameof(StateChanges))]
     public async Task StateChanged_SettingChanges_DescribesRevit(Action<EmulatedRevit> change, SessionState expectedState, CancellationToken cancellationToken)
     {

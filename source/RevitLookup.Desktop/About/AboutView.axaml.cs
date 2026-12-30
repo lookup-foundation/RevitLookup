@@ -73,6 +73,20 @@ internal sealed partial class AboutView : UserControl
         NotesView.UnregisterAnchorCandidate(eventArgs.Container);
     }
 
+    // The placeholders of all releases have the same height, and the list clips the last one
+    private void OnReleaseSkeletonSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
+    {
+        if (ReleaseSkeleton.ContainerFromIndex(0) is not { Bounds.Height: > 0 and var releaseHeight })
+        {
+            return;
+        }
+
+        for (var index = ReleaseSkeleton.ItemCount; index * releaseHeight < eventArgs.NewSize.Height; index++)
+        {
+            ReleaseSkeleton.Items.Add(index);
+        }
+    }
+
     private void OnCopyClick(object? sender, RoutedEventArgs eventArgs)
     {
         _ = this.CopyAsync(((AboutViewModel)DataContext!).Report);

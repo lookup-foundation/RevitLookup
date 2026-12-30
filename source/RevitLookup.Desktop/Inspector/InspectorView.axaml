@@ -45,7 +45,6 @@
             x:Name="RowList"
             Grid.Row="2"
             DataContext="{Binding ListStep}"
-            HasIcons="{Binding $parent[inspector:InspectorView].((inspector:InspectorViewModel)DataContext).HasMembers}"
             Inspector="{Binding $parent[inspector:InspectorView].((inspector:InspectorViewModel)DataContext)}"
             IsVisible="{Binding Failure, Converter={x:Static ObjectConverters.IsNull}, FallbackValue=False}" />
         <table:ObjectTableView

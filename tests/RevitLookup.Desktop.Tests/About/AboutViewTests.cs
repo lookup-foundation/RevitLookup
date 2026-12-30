@@ -338,6 +338,87 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
+    [Arguments(720, 480)]
+    [Arguments(1200, 800)]
+    [Arguments(1920, 1080)]
+    [Arguments(3840, 2160)]
+    public async Task Releases_FirstRequest_FillVisibleHeightWithSkeleton(double width, double height, CancellationToken cancellationToken)
+    {
+        // Arrange
+        await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
+        _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
+        _updates.Restart(revitVersion: 2026);
+        using var desktop = await StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+
+        // Act
+        window.Resize(width, height);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        var view = Find<ScrollViewer>(window, "NotesView");
+        using (Assert.Multiple())
+        {
+            await Assert.That(FindSkeletonBottom(window)).IsGreaterThanOrEqualTo(window.GetPlace(view).Bottom);
+            await Assert.That(view.Extent.Height).IsEqualTo(view.Viewport.Height).Because("a list that is loading has no scroll bar");
+        }
+    }
+
+    [Test]
+    public async Task Releases_ResizeDuringRequest_FillVisibleHeightWithSkeleton(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await WaitForServiceAsync(UpdateStage.Latest, cancellationToken);
+        _server.Settings = _server.Settings with { Delay = TimeSpan.FromHours(1) };
+        _updates.Restart(revitVersion: 2026);
+        using var desktop = await StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        var view = Find<ScrollViewer>(window, "NotesView");
+        List<(double Missing, double Hidden)> heights = [];
+
+        // Act
+        foreach (var (width, height) in new[] { (1200, 480), (1200, 1600), (720, 1600), (1200, 600) })
+        {
+            window.Resize(width, height);
+            ConnectedDesktop.Settle();
+            heights.Add((Math.Max(0, window.GetPlace(view).Bottom - FindSkeletonBottom(window)), view.Extent.Height - view.Viewport.Height));
+        }
+
+        // Assert
+        await Assert.That(heights).IsEquivalentTo(Enumerable.Repeat((0d, 0d), 4));
+    }
+
+    [Test]
+    [Arguments(720)]
+    [Arguments(1200)]
+    public async Task Releases_Response_AppearInPlaceOfSkeleton(double width, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        window.Resize(width, height: 800);
+        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
+        _server.Settings = new GitHubSettings { Delay = TimeSpan.FromHours(1) };
+        _updates.ClearCache();
+        await WaitForStageAsync(window, UpdateStage.Checking, cancellationToken);
+        var skeletonPlace = FindFirstPlace(window, "ReleaseSkeleton");
+
+        // Act
+        _server.Settings = new GitHubSettings();
+        _updates.ClearCache();
+        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
+
+        // Assert
+        var releasePlace = FindFirstPlace(window, "ReleaseList");
+        using (Assert.Multiple())
+        {
+            await Assert.That(releasePlace.Position).IsEqualTo(skeletonPlace.Position);
+            await Assert.That(releasePlace.Width).IsEqualTo(skeletonPlace.Width);
+            await Assert.That(Find<ScrollViewer>(window, "NotesView").Offset).IsEqualTo(default(Vector));
+        }
+    }
+
+    [Test]
     public async Task Releases_RequestAfterRestart_ShowStoredNotes(CancellationToken cancellationToken)
     {
         // Arrange
@@ -635,6 +716,16 @@ internal sealed class AboutViewTests : IDisposable
         var about = (AboutViewModel)window.ViewModel.GetSection(Section.About);
         await window.WaitAsync(() => about.Update.State.Stage == stage, cancellationToken);
         ConnectedDesktop.Settle();
+    }
+
+    private static double FindSkeletonBottom(MainWindow window)
+    {
+        return Find<Control>(window, "ReleaseSkeleton").GetSelfAndVisualDescendants().OfType<DockPanel>().Max(release => window.GetPlace(release).Bottom);
+    }
+
+    private static Rect FindFirstPlace(MainWindow window, string name)
+    {
+        return window.GetPlace(Find<Control>(window, name).GetVisualDescendants().OfType<StickyDecorator>().First());
     }
 
     private static IReadOnlyList<string> FindReleases(MainWindow window)

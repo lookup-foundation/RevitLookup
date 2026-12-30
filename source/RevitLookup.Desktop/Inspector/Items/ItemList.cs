@@ -91,13 +91,14 @@ internal sealed class ItemList : IDisposable
     ///     Replaces the objects.
     /// </summary>
     /// <param name="itemIds">The identifiers of the next objects. The list releases them.</param>
+    /// <param name="areVariants"><see langword="true" /> if the next objects are variants; otherwise, <see langword="false" />.</param>
     /// <param name="rowCount">The number of the rows that fit into the list, or <see langword="null" /> if a search requires the texts of all objects.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous read operation.</returns>
     /// <remarks>If the number of the objects changed, <see cref="Rows" /> contains the previous objects until Revit returns the texts of the next ones, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.</remarks>
-    public async Task LoadAsync(IReadOnlyList<string> itemIds, int? rowCount, CancellationToken cancellationToken)
+    public async Task LoadAsync(IReadOnlyList<string> itemIds, bool areVariants, int? rowCount, CancellationToken cancellationToken)
     {
-        var rows = CreateRows(itemIds);
+        var rows = CreateRows(itemIds, areVariants);
 
         try
         {
@@ -276,11 +277,11 @@ internal sealed class ItemList : IDisposable
         _openObjects.Release(_receivedIds);
     }
 
-    private ItemRow[] CreateRows(IReadOnlyList<string> itemIds)
+    private ItemRow[] CreateRows(IReadOnlyList<string> itemIds, bool areVariants)
     {
         var previousRows = Rows.Count == itemIds.Count ? Rows : [];
 
-        return itemIds.Select((itemId, index) => new ItemRow(index, itemId, index < previousRows.Count ? previousRows[index].Content : null, _open)).ToArray();
+        return itemIds.Select((itemId, index) => new ItemRow(index, itemId, index < previousRows.Count ? previousRows[index].Content : null, _open) { IsVariant = areVariants }).ToArray();
     }
 
     private void Show(ItemRow[] rows)

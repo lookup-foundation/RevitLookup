@@ -472,15 +472,28 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <summary>
     ///     Reads the open object again.
     /// </summary>
-    /// <remarks>The method does nothing while Revit reads the next object for the first time.</remarks>
+    /// <remarks>
+    ///     The method does nothing while Revit reads the next object for the first time.
+    ///     If the add-in doesn't know the object, the method opens it by its path.
+    /// </remarks>
     [RelayCommand]
     public void Refresh()
     {
-        if (!IsReplacing)
+        if (IsReplacing)
+        {
+            return;
+        }
+
+        if (CurrentStep is { ContentPath: { } path } step && step.Failure == InspectorFailure.ObjectUnknown)
+        {
+            _ = OpenAgainAsync(step, path);
+        }
+        else
         {
             CurrentStep?.Refresh();
-            Refreshed?.Invoke(this, EventArgs.Empty);
         }
+
+        Refreshed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -698,6 +711,28 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         {
             LogRequestFailed(_logger, exception);
             ErrorMessage = exception.UserMessage;
+        }
+    }
+
+    private async Task OpenAgainAsync(InspectorStep step, string path)
+    {
+        try
+        {
+            var openedObject = await _objectReader.OpenAsync(path, step.DocumentId, CancellationToken.None);
+
+            if (CurrentStep == step && !IsReplacing)
+            {
+                var nextStep = CreateStep(step.Target.WithObject(openedObject.ObjectId));
+                nextStep.SearchText = step.SearchText;
+                Navigate([..Path.SkipLast(1), nextStep]);
+            }
+
+            _openObjects.Release([openedObject.ObjectId]);
+        }
+        catch (Exception exception)
+        {
+            LogRequestFailed(_logger, exception);
+            step.Fail(exception);
         }
     }
 
