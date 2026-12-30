@@ -118,7 +118,7 @@ internal sealed class EmulatedRevit
     public ThemeOption ThemeOption
     {
         get;
-        set => ChangeState(ref field, value);
+        set => ChangeState(ref field, value, UpdateBackground);
     }
 
     /// <summary>
@@ -127,7 +127,7 @@ internal sealed class EmulatedRevit
     public RevitTheme SystemTheme
     {
         get;
-        set => ChangeState(ref field, value);
+        set => ChangeState(ref field, value, UpdateBackground);
     }
 
     /// <summary>
@@ -332,7 +332,15 @@ internal sealed class EmulatedRevit
         });
     }
 
-    private void ChangeState<TValue>(ref TValue field, TValue value)
+    // Revit has separate options for the theme of the window and for the theme of the views. The emulated Revit has one option for both
+    private void UpdateBackground()
+    {
+        var hasTheme = EmulatedSession.GetCapabilities(Session.RevitVersion).Contains(RevitCapability.Theme);
+
+        Session.BackgroundColor = hasTheme && Theme is RevitTheme.Dark ? "#000000" : "#FFFFFF";
+    }
+
+    private void ChangeState<TValue>(ref TValue field, TValue value, Action? update = null)
     {
         lock (_lock)
         {
@@ -354,6 +362,7 @@ internal sealed class EmulatedRevit
 
             Run(() =>
             {
+                update?.Invoke();
                 StateChanged?.Invoke(this, EventArgs.Empty);
 
                 return _ready;

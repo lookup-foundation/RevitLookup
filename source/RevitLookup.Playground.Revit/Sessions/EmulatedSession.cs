@@ -93,7 +93,8 @@ internal sealed class EmulatedSession : ISession
             Language = "en-US",
             Capabilities = GetCapabilities(_revit.Session.RevitVersion),
             Documents = state.Documents,
-            Theme = state.Theme
+            Theme = state.Theme,
+            BackgroundColor = state.BackgroundColor
         });
     }
 
@@ -149,7 +150,8 @@ internal sealed class EmulatedSession : ISession
         {
             Documents = [.._revit.Session.Documents.Select(CreateDocument)],
             WaitReason = _revit.WaitReason,
-            Theme = GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.Theme) ? _revit.Theme : null
+            Theme = GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.Theme) ? _revit.Theme : null,
+            BackgroundColor = _revit.Session.BackgroundColor
         };
     }
 }

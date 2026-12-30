@@ -53,6 +53,25 @@ internal sealed class EmulatedSessionTests
     }
 
     [Test]
+    [Arguments(2023, ThemeOption.Light, "#FFFFFF")]
+    [Arguments(2023, ThemeOption.Dark, "#FFFFFF")]
+    [Arguments(2024, ThemeOption.Light, "#FFFFFF")]
+    [Arguments(2024, ThemeOption.Dark, "#000000")]
+    public async Task Initialize_Theme_ReturnsBackgroundOfViews(int revitVersion, ThemeOption theme, string expectedColor, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var addin = new EmulatedAddin(revitVersion, ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        addin.Revit.ThemeOption = theme;
+        using var client = AddinClient.Open(addin.Connect(), NullLogger.Instance);
+
+        // Act
+        var result = await client.InitializeAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(result.BackgroundColor).IsEqualTo(expectedColor);
+    }
+
+    [Test]
     public async Task Initialize_OpenDialog_ReportsReasonOfWaiting(CancellationToken cancellationToken)
     {
         // Arrange
@@ -120,6 +139,7 @@ internal sealed class EmulatedSessionTests
         {
             await Assert.That(state.WaitReason).IsEqualTo(expectedState.WaitReason);
             await Assert.That(state.Theme).IsEqualTo(expectedState.Theme);
+            await Assert.That(state.BackgroundColor).IsEqualTo(expectedState.BackgroundColor);
             await Assert.That(state.Documents).IsEquivalentTo(expectedState.Documents);
         }
     }
@@ -223,11 +243,11 @@ internal sealed class EmulatedSessionTests
     {
         OpenDocument[] documents = [new() { Id = "d:1", Name = "Snowdon Towers Sample Architectural.rvt", IsActive = true }];
 
-        yield return () => (static revit => revit.IsDialogOpen = true, new SessionState { Documents = documents, WaitReason = WaitReason.DialogOpen, Theme = RevitTheme.Light });
-        yield return () => (static revit => revit.IsCommandActive = true, new SessionState { Documents = documents, WaitReason = WaitReason.CommandActive, Theme = RevitTheme.Light });
-        yield return () => (static revit => revit.IsDocumentOpen = false, new SessionState { Documents = [], Theme = RevitTheme.Light });
-        yield return () => (static revit => revit.IsNewProjectOpen = true, new SessionState { Documents = [..documents, new OpenDocument { Id = "d:2", Name = "Project1", IsActive = false }], Theme = RevitTheme.Light });
-        yield return () => (static revit => revit.ThemeOption = ThemeOption.Dark, new SessionState { Documents = documents, Theme = RevitTheme.Dark });
-        yield return () => (static revit => revit.SystemTheme = RevitTheme.Dark, new SessionState { Documents = documents, Theme = RevitTheme.Dark });
+        yield return () => (static revit => revit.IsDialogOpen = true, new SessionState { Documents = documents, WaitReason = WaitReason.DialogOpen, Theme = RevitTheme.Light, BackgroundColor = "#FFFFFF" });
+        yield return () => (static revit => revit.IsCommandActive = true, new SessionState { Documents = documents, WaitReason = WaitReason.CommandActive, Theme = RevitTheme.Light, BackgroundColor = "#FFFFFF" });
+        yield return () => (static revit => revit.IsDocumentOpen = false, new SessionState { Documents = [], Theme = RevitTheme.Light, BackgroundColor = "#FFFFFF" });
+        yield return () => (static revit => revit.IsNewProjectOpen = true, new SessionState { Documents = [..documents, new OpenDocument { Id = "d:2", Name = "Project1", IsActive = false }], Theme = RevitTheme.Light, BackgroundColor = "#FFFFFF" });
+        yield return () => (static revit => revit.ThemeOption = ThemeOption.Dark, new SessionState { Documents = documents, Theme = RevitTheme.Dark, BackgroundColor = "#000000" });
+        yield return () => (static revit => revit.SystemTheme = RevitTheme.Dark, new SessionState { Documents = documents, Theme = RevitTheme.Dark, BackgroundColor = "#000000" });
     }
 }

@@ -185,7 +185,7 @@ internal sealed class ReleaseListTests
         private OpenList(FakeUpdates updates, UpdateMonitor monitor)
         {
             var session = new RevitSession();
-            session.Initialize(new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "1.1.0", RevitVersion = "2027", Language = "en-US", Capabilities = [], Documents = [] }, processId: null);
+            session.Initialize(new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "1.1.0", RevitVersion = "2027", Language = "en-US", Capabilities = [], Documents = [], BackgroundColor = "#FFFFFF" }, processId: null);
 
             _updates = updates;
             _update = new UpdateViewModel(monitor, session, _timeProvider);

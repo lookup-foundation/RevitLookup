@@ -42,7 +42,7 @@ internal static class RevitIni
             Unused("AutoCam", "ViewCubeOrientation", "TopRight"),
             Unused("AutoCam", "ViewCubeSize", "0"),
             Unused("AutoCam", "SteeringWheelsOpacity", "50"),
-            Used("Colors", "BackgroundColor", "2171169", "16777215"),
+            Used("Colors", "BackgroundColor", "0", "16777215"),
             Used("Colors", "SelectionColor", "15132390", "15132390"),
             Unused("Colors", "PreselectionColor", "15132390"),
             Unused("Colors", "AlertColor", "39423"),

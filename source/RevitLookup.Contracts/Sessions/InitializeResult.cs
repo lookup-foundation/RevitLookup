@@ -59,4 +59,9 @@ public sealed record InitializeResult
     ///     Gets or initializes the theme of Revit, or <see langword="null" /> if Revit doesn't have the capability <see cref="RevitCapability.Theme" />.
     /// </summary>
     public RevitTheme? Theme { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the color behind the model in the views of Revit in the form <c>#RRGGBB</c>.
+    /// </summary>
+    public required string BackgroundColor { get; init; }
 }

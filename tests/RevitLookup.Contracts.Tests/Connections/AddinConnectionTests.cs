@@ -227,7 +227,7 @@ internal sealed class AddinConnectionTests
         connection.Client.Session.StateChanged += (_, state) => received.TrySetResult(state);
 
         // Act
-        session.ChangeState(new SessionState { Documents = [], WaitReason = WaitReason.DialogOpen });
+        session.ChangeState(new SessionState { Documents = [], WaitReason = WaitReason.DialogOpen, BackgroundColor = "#FFFFFF" });
 
         // Assert
         var state = await received.Task.WaitAsync(cancellationToken);
