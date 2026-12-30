@@ -56,6 +56,7 @@ internal static class SettingsRegistration
 
             services.AddSingleton(AiClientFolders.CurrentUser);
             services.AddSingleton<AiClientSettings>();
+            services.AddSingleton<McpServerSettingsFile>();
             services.AddScoped<SettingsPageViewModel, McpPageViewModel>();
 
             services.AddSingleton(static provider => LauncherFolders.Create(provider.GetRequiredService<IOptions<ProductFolderOptions>>().Value));

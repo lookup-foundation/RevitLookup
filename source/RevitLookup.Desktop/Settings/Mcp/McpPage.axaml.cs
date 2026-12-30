@@ -22,9 +22,9 @@ using Avalonia.Platform.Storage;
 namespace RevitLookup.Desktop.Settings.Mcp;
 
 /// <summary>
-///     Represents the view of the page that adds the MCP server to the AI clients.
+///     Represents the view of the page that adds the MCP server to the AI clients and selects its tools.
 /// </summary>
-/// <remarks>The view reads the settings of the clients when it opens and when the window becomes active.</remarks>
+/// <remarks>The view reads the settings of the clients and the server when it opens and when the window becomes active.</remarks>
 internal sealed partial class McpPage : UserControl
 {
     private Window? _window;

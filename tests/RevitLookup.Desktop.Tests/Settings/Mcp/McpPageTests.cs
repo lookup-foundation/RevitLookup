@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json.Nodes;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -22,6 +23,7 @@ using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Cli.Mcp;
 using RevitLookup.Cli.Model;
 using RevitLookup.Cli.Sessions;
+using RevitLookup.Contracts.Mcp;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
@@ -159,10 +161,98 @@ internal sealed class McpPageTests
 
         // Act
         var window = await OpenPageAsync(desktop, cancellationToken);
-        var pageTools = window.FindVisible<SettingsCard>().Select(static card => card.DataContext).OfType<McpTool>();
+        var pageTools = window.FindVisible<SettingsCard>().Select(static card => card.DataContext).OfType<McpToolViewModel>();
 
         // Assert
         await Assert.That(pageTools.Select(static tool => (tool.Name, tool.ChangesModel))).IsEquivalentTo(serverTools.Select(static tool => (tool.Name, tool.Annotations!.DestructiveHint is true)));
+    }
+
+    [Test]
+    public async Task Switch_Tool_ChangesOnlyItsNameInFileOfServer(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var settingsPath = Path.Combine(desktop.Folders.RoamingPath, McpServerSettings.FileName);
+        Directory.CreateDirectory(desktop.Folders.RoamingPath);
+        await File.WriteAllTextAsync(settingsPath, """{ "disabledTools": ["run", "future"], "futureField": 1 }""", cancellationToken);
+        var window = await OpenPageAsync(desktop, cancellationToken);
+        var initialTools = ReadEnabledTools(window);
+
+        // Act
+        ClickSwitch(window, "set");
+        ClickSwitch(window, "run");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(initialTools).IsEquivalentTo(["sessions", "find", "get", "set"]);
+            await Assert.That(ReadEnabledTools(window)).IsEquivalentTo(["sessions", "find", "get", "run"]);
+            await Assert.That(JsonNode.DeepEquals(JsonNode.Parse(await File.ReadAllTextAsync(settingsPath, cancellationToken)), JsonNode.Parse("""{ "disabledTools": ["future", "set"], "futureField": 1 }"""))).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Switch_DamagedFile_CorrectsFile(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var settingsPath = Path.Combine(desktop.Folders.RoamingPath, McpServerSettings.FileName);
+        Directory.CreateDirectory(desktop.Folders.RoamingPath);
+        await File.WriteAllTextAsync(settingsPath, """{ "disabledTools": [""", cancellationToken);
+        var window = await OpenPageAsync(desktop, cancellationToken);
+        var initialTools = ReadEnabledTools(window);
+
+        // Act
+        ClickSwitch(window, "set");
+
+        // Assert
+        await Assert.That(initialTools).IsEquivalentTo(["sessions", "find", "get"]);
+        await Assert.That(ReadEnabledTools(window)).IsEquivalentTo(["sessions", "find", "get", "set"]);
+        await Assert.That(McpServerSettings.Read(settingsPath).DisabledTools).IsEquivalentTo(["run"]);
+    }
+
+    [Test]
+    public async Task Switch_FileThatCannotChange_ReturnsAndShowsReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var settingsPath = Path.Combine(desktop.Folders.RoamingPath, McpServerSettings.FileName);
+        Directory.CreateDirectory(settingsPath);
+        var window = await OpenPageAsync(desktop, cancellationToken);
+
+        // Act
+        ClickSwitch(window, "find");
+        var (failedTools, failureText) = (ReadEnabledTools(window), FindTool(window, "find").FailureText);
+        Directory.Delete(settingsPath);
+        ClickSwitch(window, "find");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(failedTools).IsEquivalentTo(["sessions", "find", "get"]);
+            await Assert.That(failureText).StartsWith("Can't open the settings file");
+            await Assert.That(FindTool(window, "find").FailureText).IsNull();
+            await Assert.That(McpServerSettings.Read(settingsPath).DisabledTools).IsEquivalentTo(["find"]);
+        }
+    }
+
+    [Test]
+    public async Task Refresh_ToolTurnedOffInOtherWindow_ChangesSwitch(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenPageAsync(desktop, cancellationToken);
+        var initialTools = ReadEnabledTools(window);
+
+        // Act
+        await File.WriteAllTextAsync(Path.Combine(desktop.Folders.RoamingPath, McpServerSettings.FileName), """{ "disabledTools": ["run"] }""", cancellationToken);
+        window.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        window.Activate();
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(initialTools).IsEquivalentTo(["sessions", "find", "get", "set", "run"]);
+        await Assert.That(ReadEnabledTools(window)).IsEquivalentTo(["sessions", "find", "get", "set"]);
     }
 
     [Test]
@@ -387,6 +477,27 @@ internal sealed class McpPageTests
         window.OpenPage("MCP Server");
 
         return window;
+    }
+
+    private static void ClickSwitch(MainWindow window, string toolName)
+    {
+        window.Drag(window.GetPlace(FindSwitches(window).Single(toggle => AutomationProperties.GetName(toggle) == toolName)).Center, default);
+        ConnectedDesktop.Settle();
+    }
+
+    private static string[] ReadEnabledTools(MainWindow window)
+    {
+        return [..FindSwitches(window).Where(static toggle => toggle.IsChecked is true).Select(static toggle => AutomationProperties.GetName(toggle)!)];
+    }
+
+    private static IEnumerable<ToggleSwitch> FindSwitches(MainWindow window)
+    {
+        return window.FindVisible<ToggleSwitch>().Where(static toggle => toggle.DataContext is McpToolViewModel);
+    }
+
+    private static McpToolViewModel FindTool(MainWindow window, string toolName)
+    {
+        return FindSwitches(window).Select(static toggle => (McpToolViewModel)toggle.DataContext!).Single(tool => tool.Name == toolName);
     }
 
     private static string[] ReadActions(MainWindow window, string clientName)

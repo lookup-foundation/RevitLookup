@@ -12,12 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Desktop.Settings.Mcp;
+using System.Text.Json.Serialization;
+
+namespace RevitLookup.Contracts.Mcp;
 
 /// <summary>
-///     Represents a tool of the MCP server.
+///     Contains the JSON contract of the settings of the MCP server.
 /// </summary>
-/// <param name="Name">The name of the tool.</param>
-/// <param name="Description">The action of the tool.</param>
-/// <param name="ChangesModel">A value indicating whether the tool changes the model.</param>
-internal sealed record McpTool(string Name, string Description, bool ChangesModel = false);
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, AllowDuplicateProperties = false, GenerationMode = JsonSourceGenerationMode.Metadata)]
+[JsonSerializable(typeof(McpServerSettings))]
+internal sealed partial class McpServerSettingsJsonContext : JsonSerializerContext;

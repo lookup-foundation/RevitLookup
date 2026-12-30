@@ -47,17 +47,19 @@ internal static class ModelServer
     /// </summary>
     /// <param name="transport">The transport of the messages.</param>
     /// <param name="connector">The connector to the open Revit processes.</param>
+    /// <param name="settingsFolder">The folder of the settings for all versions of Revit.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous run of the server.</returns>
-    public static async Task RunAsync(ITransport transport, RevitConnector connector, CancellationToken cancellationToken)
+    public static async Task RunAsync(ITransport transport, RevitConnector connector, string settingsFolder, CancellationToken cancellationToken)
     {
-        var model = new OpenModel(connector, Style);
+        using var tools = new ExposedTools(CreateTools(new OpenModel(connector, Style)), settingsFolder);
 
         await using var server = McpServer.Create(transport, new McpServerOptions
         {
             ServerInfo = new Implementation { Name = HelpAction.ProgramName, Title = "RevitLookup", Version = typeof(ModelServer).Assembly.GetName().Version!.ToString(fieldCount: 3) },
             ServerInstructions = Instructions,
-            ToolCollection = [..CreateTools(model)]
+            ToolCollection = tools.Collection,
+            Filters = { Request = { CallToolFilters = { tools.RejectDisabled } } }
         });
 
         await server.RunAsync(cancellationToken);

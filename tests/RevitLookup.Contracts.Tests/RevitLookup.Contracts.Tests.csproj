@@ -9,7 +9,7 @@
 
     <!-- The contracts for .NET Framework contain no service of the update -->
     <ItemGroup>
-        <Compile Remove="Updates\**" Condition="'$(TargetFramework)' == 'net48'"/>
+        <Compile Remove="Mcp\**;Updates\**" Condition="'$(TargetFramework)' == 'net48'"/>
     </ItemGroup>
 
     <ItemGroup>

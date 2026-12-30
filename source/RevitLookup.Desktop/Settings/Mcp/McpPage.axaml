@@ -106,15 +106,35 @@
             </ui:SettingsExpander>
         </ui:SettingsGroup>
 
-        <ui:SettingsGroup Header="Exposed Tools" ItemsSource="{Binding Tools}">
+        <ui:SettingsGroup
+            Header="Exposed Tools"
+            Description="Choose what AI clients can do"
+            ItemsSource="{Binding Tools}">
             <ui:SettingsGroup.ItemTemplate>
-                <DataTemplate x:DataType="mcp:McpTool">
-                    <ui:SettingsCard Header="{Binding Name}" Description="{Binding Description}">
-                        <TextBlock
-                            Theme="{StaticResource CaptionTextBlockStyle}"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            IsVisible="{Binding ChangesModel}"
-                            Text="Changes the model" />
+                <DataTemplate x:DataType="mcp:McpToolViewModel">
+                    <ui:SettingsCard Classes="inline" Header="{Binding Name}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="{Binding Icon}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:SettingsCard.Description>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                <TextBlock
+                                    Classes="critical"
+                                    IsVisible="{Binding FailureText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    Text="{Binding FailureText}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ui:SettingsCard.Description>
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <TextBlock
+                                Theme="{StaticResource CaptionTextBlockStyle}"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                IsVisible="{Binding ChangesModel}"
+                                Text="Changes the model" />
+                            <ToggleSwitch AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsEnabled}" />
+                        </StackPanel>
                     </ui:SettingsCard>
                 </DataTemplate>
             </ui:SettingsGroup.ItemTemplate>

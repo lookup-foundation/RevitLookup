@@ -20,10 +20,11 @@ using RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
 namespace RevitLookup.Desktop.Settings.Mcp;
 
 /// <summary>
-///     Represents the page that adds the MCP server to the AI clients.
+///     Represents the page that adds the MCP server to the AI clients and selects its tools.
 /// </summary>
 /// <param name="settings">The settings files of the clients.</param>
-internal sealed partial class McpPageViewModel(AiClientSettings settings) : SettingsPageViewModel
+/// <param name="serverSettings">The settings file of the server.</param>
+internal sealed partial class McpPageViewModel(AiClientSettings settings, McpServerSettingsFile serverSettings) : SettingsPageViewModel
 {
     private readonly AiClientViewModel[] _supportedClients = [.. settings.Clients.Select(client => new AiClientViewModel(client, settings))];
 
@@ -56,17 +57,17 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings) : Sett
     /// <summary>
     ///     Gets the tools of the server.
     /// </summary>
-    public IReadOnlyList<McpTool> Tools { get; } =
+    public IReadOnlyList<McpToolViewModel> Tools { get; } =
     [
-        new("sessions", "Lists the running Revit sessions and their open documents"),
-        new("find", "Finds elements by category, class, or the value of a parameter"),
-        new("get", "Reads elements, their parameters, and the members of the Revit API"),
-        new("set", "Changes parameters of elements in one transaction", ChangesModel: true),
-        new("run", "Runs a C# script inside Revit", ChangesModel: true)
+        new(serverSettings) { Name = "sessions", Icon = Symbol.WindowMultiple, Description = "List the running Revit sessions and open documents" },
+        new(serverSettings) { Name = "find", Icon = Symbol.Search, Description = "Find elements by category, class, or parameter" },
+        new(serverSettings) { Name = "get", Icon = Symbol.TextBulletListSquare, Description = "Read elements, their parameters, and API members" },
+        new(serverSettings) { Name = "set", Icon = Symbol.Edit, Description = "Change parameters", ChangesModel = true },
+        new(serverSettings) { Name = "run", Icon = Symbol.Script, Description = "Run C# scripts in Revit", ChangesModel = true }
     ];
 
     /// <summary>
-    ///     Finds the clients on this computer and reads their settings for a page that the user opens.
+    ///     Finds the clients on this computer and reads all settings for a page that the user opens.
     /// </summary>
     public void Open()
     {
@@ -74,7 +75,7 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings) : Sett
     }
 
     /// <summary>
-    ///     Finds the clients on this computer and reads their settings again.
+    ///     Finds the clients on this computer and reads all settings again.
     /// </summary>
     public void Refresh()
     {
@@ -87,6 +88,12 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings) : Sett
         foreach (var client in clients)
         {
             read(client);
+        }
+
+        var disabledTools = serverSettings.ReadDisabledTools();
+        foreach (var tool in Tools)
+        {
+            tool.Refresh(disabledTools);
         }
 
         // An installation or a removal of RevitLookup changes the path of the program
