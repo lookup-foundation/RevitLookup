@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Background;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Cli.Model;
 
@@ -26,7 +27,7 @@ internal static class SessionFields
     {
         ["id"] = static session => $"{session.ProcessId}",
         ["revitVersion"] = static session => InspectionJson.FormatText(session.RevitVersion),
-        ["documents"] = static session => InspectionJson.FormatTexts(session.Documents.Select(static document => document.Name))
+        ["documents"] = static session => $"[{string.Join(", ", session.Documents.Select(FormatDocument))}]"
     };
 
     /// <summary>
@@ -43,5 +44,10 @@ internal static class SessionFields
     public static string Format(IReadOnlyCollection<OpenSession> sessions, IReadOnlyCollection<string> fields)
     {
         return InspectionJson.FormatArray([..sessions.Select(session => InspectionJson.FormatObject(fields.Select(field => (field, Values[field](session)))))]);
+    }
+
+    private static string FormatDocument(OpenDocument document)
+    {
+        return InspectionJson.FormatObject(("name", InspectionJson.FormatText(document.Name)), ("isActive", document.IsActive ? "true" : "false"));
     }
 }

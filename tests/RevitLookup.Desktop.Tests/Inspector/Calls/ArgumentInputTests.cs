@@ -146,6 +146,22 @@ internal sealed class ArgumentInputTests
     }
 
     [Test]
+    public async Task ShowDocuments_OtherDocumentActive_PreservesOptions()
+    {
+        // Arrange
+        OpenDocument[] documents = [CreateDocument("d:1", "Tower.rvt"), CreateDocument("d:2", "House.rvt")];
+        var input = ArgumentInput.Create(DocumentParameter);
+        input.ShowDocuments(documents, "d:1");
+        var options = input.Options;
+
+        // Act
+        input.ShowDocuments([documents[0], documents[1] with { IsActive = true }], "d:1");
+
+        // Assert
+        await Assert.That(input.Options).IsSameReferenceAs(options);
+    }
+
+    [Test]
     [Arguments("d:3", "Tower.rvt (2)", null)]
     [Arguments("d:2", null, "Revit closed the document. Select another one.")]
     public async Task ShowDocuments_ClosedDocument_PreservesSelectionOfOpenDocument(string selectedId, string? expectedText, string? expectedError)
@@ -227,6 +243,6 @@ internal sealed class ArgumentInputTests
 
     private static OpenDocument CreateDocument(string id, string name)
     {
-        return new OpenDocument { Id = id, Name = name };
+        return new OpenDocument { Id = id, Name = name, IsActive = false };
     }
 }

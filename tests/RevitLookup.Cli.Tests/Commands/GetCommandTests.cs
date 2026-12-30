@@ -66,6 +66,33 @@ internal sealed class GetCommandTests
     }
 
     [Test]
+    public async Task Get_Selection_PrintsSelectedWalls(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        var emptyResult = await table.RunAsync(["get", "Selection"], cancellationToken);
+        revit.Addin.Selection.Select(revit.Walls.Take(2));
+
+        // Act
+        var result = await table.RunAsync(["get", "Selection"], cancellationToken);
+        var limitedResult = await table.RunAsync(["get", "Selection", "--limit", "1"], cancellationToken);
+        var jsonResult = await table.RunAsync(["get", "Selection", "--json", "Name"], cancellationToken);
+        var widthResult = await table.RunAsync(["get", "Selection[1].Width"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(emptyResult).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", $"Selection: 0 items found.{Environment.NewLine}"));
+            await Assert.That(result.Error).IsEmpty();
+            await Assert.That(result.Output.Split(Environment.NewLine).Select(static line => line.Split(' ')[0])).IsEquivalentTo(["PATH", $"{revit.Walls[0].Id}", $"{revit.Walls[1].Id}", ""], CollectionOrdering.Matching);
+            await Assert.That(limitedResult.Error).Contains("Selection: Showing 1 of 2 items.");
+            await Assert.That(jsonResult.Output).Contains($$"""{ "$path": "{{revit.Walls[1].Id}}", "Name": "{{revit.Walls[1].Name}}" }""");
+            await Assert.That(widthResult.Output).IsEqualTo($"{revit.GetWall(revit.Walls[1].Id).Width}{Environment.NewLine}");
+        }
+    }
+
+    [Test]
     public async Task Get_VariantsAndOneOfThem_PrintsArgumentsAndValue(CancellationToken cancellationToken)
     {
         // Arrange

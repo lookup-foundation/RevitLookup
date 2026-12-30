@@ -54,13 +54,13 @@ internal sealed class RevitSelection<TDocument> : ISelection, IDisposable where 
     /// <remarks>If the list is empty, Revit clears the selection of the active document.</remarks>
     public Task SelectAsync(SelectObjectsRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(_ => Apply(request.ObjectIds, static _ => true, _selection.Select), cancellationToken);
+        return _objects.RunAsync(request.ObjectIds, _ => Apply(request.ObjectIds, static _ => true, _selection.Select), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task ShowAsync(ShowObjectsRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(_ => Apply(request.ObjectIds, _selection.CanShow, _selection.Show), cancellationToken);
+        return _objects.RunAsync(request.ObjectIds, _ => Apply(request.ObjectIds, _selection.CanShow, _selection.Show), cancellationToken);
     }
 
     /// <inheritdoc />

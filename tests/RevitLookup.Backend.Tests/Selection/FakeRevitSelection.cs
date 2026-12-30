@@ -29,7 +29,7 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
     public event EventHandler<SelectedReferences<SampleDocument>>? Changed;
 
     /// <summary>
-    ///     Gets or sets the selection of the active document, or <see langword="null" /> if no document is open.
+    ///     Gets or sets the last selection, or <see langword="null" /> if a person selected nothing.
     /// </summary>
     public SelectedReferences<SampleDocument>? Current { get; set; }
 
@@ -59,9 +59,9 @@ internal sealed class FakeRevitSelection : IRevitSelection<SampleDocument>
     }
 
     /// <inheritdoc />
-    public SelectedReferences<SampleDocument>? GetSelection()
+    public SelectedReferences<SampleDocument>? GetSelection(SampleDocument document)
     {
-        return Current;
+        return Current is { } current && current.Document == document ? current : new SelectedReferences<SampleDocument>(document, []);
     }
 
     /// <inheritdoc />

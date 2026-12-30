@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Backend.Tests.Inspection;
 
@@ -46,7 +47,7 @@ internal sealed class ObjectReleaseTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(exception!.Error).IsEqualTo(new ObjectDeletedError());
+            await Assert.That((exception!.Error as ObjectDeletedError)?.ObjectIds).IsEquivalentTo([description.ObjectId]);
             await Assert.That(members[0].Value).IsEqualTo(new TextValue { Text = "Restored" });
         }
     }
@@ -64,7 +65,29 @@ internal sealed class ObjectReleaseTests : IDisposable
         var exception = await Assert.That(async () => await _client.ReadAsync(description.ObjectId, ["Name"], cancellationToken)).Throws<ContractException>();
 
         // Assert
-        await Assert.That(exception!.Error).IsEqualTo(new ObjectDeletedError());
+        await Assert.That((exception!.Error as ObjectDeletedError)?.ObjectIds).IsEquivalentTo([description.ObjectId]);
+    }
+
+    [Test]
+    public async Task Describe_SeveralDeletedElements_NamesAllOfThem(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var objectIds = new List<string>();
+
+        for (var elementId = 1; elementId <= 5; elementId++)
+        {
+            _client.Document.Add(new SampleWall { Id = elementId });
+            objectIds.Add((await _client.OpenAsync($"{elementId}", cancellationToken)).ObjectId);
+        }
+
+        _client.Document.Elements.Remove(2);
+        _client.Document.Elements.Remove(4);
+
+        // Act
+        var exception = await Assert.That(async () => await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = objectIds }, cancellationToken))).Throws<ContractException>();
+
+        // Assert
+        await Assert.That((exception!.Error as ObjectDeletedError)?.ObjectIds).IsEquivalentTo([objectIds[1], objectIds[3]], CollectionOrdering.Matching);
     }
 
     [Test]

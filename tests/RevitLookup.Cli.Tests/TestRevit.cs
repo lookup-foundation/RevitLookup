@@ -36,10 +36,11 @@ internal sealed class TestRevit : IDisposable
     /// <param name="timeProvider">The clock of the attempts.</param>
     /// <param name="logger">The logger of the registration.</param>
     /// <param name="year">The year of the emulated Revit, or <see langword="null" /> for the latest one.</param>
-    public TestRevit(string revitVersion, int processId, string executablePath, TimeProvider timeProvider, ILogger logger, int? year = null)
+    /// <param name="revitClock">The clock of the emulated Revit, or <see langword="null" /> for the clock of the operating system.</param>
+    public TestRevit(string revitVersion, int processId, string executablePath, TimeProvider timeProvider, ILogger logger, int? year = null, TimeProvider? revitClock = null)
     {
         ProcessId = processId;
-        Addin = new EmulatedAddin(year ?? EmulatedAddin.RevitVersions[^1], ModelSize.Medium, TimeProvider.System, NullLogger.Instance);
+        Addin = new EmulatedAddin(year ?? EmulatedAddin.RevitVersions[^1], ModelSize.Medium, revitClock ?? TimeProvider.System, NullLogger.Instance);
         Registration = new SessionRegistration(executablePath, new TestSession(Addin.Session, revitVersion), Addin.CreateCommandContracts, timeProvider, logger) { ProcessId = processId };
         Completion = Task.Run(Registration.RunAsync);
     }

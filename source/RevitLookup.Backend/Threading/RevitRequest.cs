@@ -26,6 +26,11 @@ internal abstract class RevitRequest(long arrivalTime)
     public long ArrivalTime { get; } = arrivalTime;
 
     /// <summary>
+    ///     Gets a value indicating whether the request runs a script.
+    /// </summary>
+    public bool IsScript { get; init; }
+
+    /// <summary>
     ///     Runs the next step on the Revit thread.
     /// </summary>
     /// <returns><see langword="true" /> if the request is complete; otherwise, <see langword="false" />.</returns>

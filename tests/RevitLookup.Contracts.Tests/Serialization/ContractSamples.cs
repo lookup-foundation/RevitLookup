@@ -37,11 +37,11 @@ namespace RevitLookup.Contracts.Tests.Serialization;
 /// <remarks>.NET Framework writes 17 digits of a number that isn't a sum of powers of two, for example <c>0.021000000000000001</c>.</remarks>
 internal static class ContractSamples
 {
-    private static readonly OpenDocument Tower = new() { Id = "d:1", Name = "Tower.rvt" };
+    private static readonly OpenDocument Tower = new() { Id = "d:1", Name = "Tower.rvt", IsActive = true };
 
     private static readonly OpenSession Revit = new() { ProcessId = 13924, RevitVersion = "2027", Documents = [Tower] };
 
-    private const string RevitJson = """{"processId":13924,"revitVersion":"2027","documents":[{"id":"d:1","name":"Tower.rvt"}]}""";
+    private const string RevitJson = """{"processId":13924,"revitVersion":"2027","documents":[{"id":"d:1","name":"Tower.rvt","isActive":true}]}""";
 
     private static readonly QuantityValue Quantity = new() { Value = 3048, Unit = "mm", InternalValue = 10, Text = "3048 mm" };
 
@@ -83,9 +83,9 @@ internal static class ContractSamples
     public static IEnumerable<(object Contract, string Json)> Messages()
     {
         yield return (new InitializeRequest { ProtocolVersion = "1.0", ProductVersion = "2027.1.0" }, """{"protocolVersion":"1.0","productVersion":"2027.1.0"}""");
-        yield return (new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "2027.1.0", RevitVersion = "2027", Language = "en-US", Capabilities = [RevitCapability.UserInterface, RevitCapability.Theme, RevitCapability.GeometrySelection, RevitCapability.Scripts], Documents = [Tower], Theme = RevitTheme.Dark }, """{"protocolVersion":"1.0","productVersion":"2027.1.0","revitVersion":"2027","language":"en-US","capabilities":["userInterface","theme","geometrySelection","scripts"],"documents":[{"id":"d:1","name":"Tower.rvt"}],"theme":"dark"}""");
-        yield return (new SessionState { Documents = [Tower], WaitReason = WaitReason.DialogOpen, Theme = RevitTheme.Light }, """{"documents":[{"id":"d:1","name":"Tower.rvt"}],"waitReason":"dialogOpen","theme":"light"}""");
-        yield return (Tower, """{"id":"d:1","name":"Tower.rvt"}""");
+        yield return (new InitializeResult { ProtocolVersion = "1.0", ProductVersion = "2027.1.0", RevitVersion = "2027", Language = "en-US", Capabilities = [RevitCapability.UserInterface, RevitCapability.Theme, RevitCapability.GeometrySelection, RevitCapability.Scripts], Documents = [Tower], Theme = RevitTheme.Dark }, """{"protocolVersion":"1.0","productVersion":"2027.1.0","revitVersion":"2027","language":"en-US","capabilities":["userInterface","theme","geometrySelection","scripts"],"documents":[{"id":"d:1","name":"Tower.rvt","isActive":true}],"theme":"dark"}""");
+        yield return (new SessionState { Documents = [Tower], WaitReason = WaitReason.DialogOpen, Theme = RevitTheme.Light }, """{"documents":[{"id":"d:1","name":"Tower.rvt","isActive":true}],"waitReason":"dialogOpen","theme":"light"}""");
+        yield return (Tower, """{"id":"d:1","name":"Tower.rvt","isActive":true}""");
         yield return (new WindowRequest { ObjectIds = ["o:41"] }, """{"objectIds":["o:41"]}""");
 
         yield return (new GetRootsRequest { Grouping = TreeGrouping.Category }, """{"grouping":"category"}""");
@@ -170,7 +170,8 @@ internal static class ContractSamples
 
         yield return (new ProtocolMismatchError { ProtocolVersion = "1.0", ProductVersion = "2027.1.0" }, """{"protocolVersion":"1.0","productVersion":"2027.1.0"}""");
         yield return (new RequestTimeoutError { WaitReason = WaitReason.CommandActive }, """{"waitReason":"commandActive"}""");
-        yield return (new ObjectDeletedError(), "{}");
+        yield return (new RequestTimeoutError { WaitReason = WaitReason.ScriptActive }, """{"waitReason":"scriptActive"}""");
+        yield return (new ObjectDeletedError { ObjectIds = ["o:42"] }, """{"objectIds":["o:42"]}""");
         yield return (new DocumentClosedError(), "{}");
         yield return (new NotFoundError { MissingPart = "WallTypes" }, """{"missingPart":"WallTypes"}""");
         yield return (new InvalidArgumentError { ParameterName = "index", Message = "Enter a GUID." }, """{"parameterName":"index","message":"Enter a GUID."}""");

@@ -262,6 +262,54 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    public async Task Run_Code_RunsIt(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+        const string code = """
+                            using RevitLookup.Playground.Revit.Scripts;
+                            EmulatedModel.SetParameter(875267, "Comments", args[0]);
+                            Console.WriteLine("Written");
+                            """;
+
+        // Act
+        var result = await agent.CallForTextsAsync("run", $$"""{ "code": "{{JsonEncodedText.Encode(code)}}", "arguments": ["Checked"], "commit": true }""", cancellationToken);
+        var comments = await table.RunAsync(["get", "875267.Parameters['Comments']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.IsError).IsFalse();
+            await Assert.That(result.Texts).IsEquivalentTo(["Written"]);
+            await Assert.That(comments.Output).IsEqualTo($"Checked{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    public async Task Run_FailedCode_ReturnsErrorWithLineOfArgument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+
+        // Act
+        var compilation = await agent.CallForTextsAsync("run", """{ "code": "int width = \"wide\";" }""", cancellationToken);
+        var exception = await agent.CallForTextsAsync("run", """{ "code": "\nthrow new InvalidOperationException(\"No level\");" }""", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(compilation.IsError).IsTrue();
+            await Assert.That(compilation.Texts).IsEquivalentTo(["code(1,13): error CS0029: Cannot implicitly convert type 'string' to 'int'"]);
+            await Assert.That(exception.IsError).IsTrue();
+            await Assert.That(exception.Texts).IsEquivalentTo(["code(2): System.InvalidOperationException: No level\nThe exit code of the script is 1."]);
+        }
+    }
+
+    [Test]
     public async Task Run_LongOutput_ReturnsFirstLinesAndFullSize(CancellationToken cancellationToken)
     {
         // Arrange
@@ -285,6 +333,29 @@ internal sealed class ModelServerTests
             await Assert.That(result.Texts[0]).StartsWith("123456789\n");
             await Assert.That(result.Texts[0].Length).IsEqualTo(17_999);
             await Assert.That(result.Texts[1]).StartsWith($"The response is cut. Showing 17,999 of 999,999 characters, about 10,000 of 555,555 tokens.");
+        }
+    }
+
+    [Test]
+    public async Task Get_Selection_ReturnsSelectedWalls(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync([table.RevitVersion], TimeProvider.System, cancellationToken);
+        var emptyResult = await agent.CallForTextsAsync("get", """{ "paths": ["Selection"] }""", cancellationToken);
+        revit.Addin.Selection.Select(revit.Walls.Take(2));
+
+        // Act
+        var result = await agent.CallForTextsAsync("get", """{ "paths": ["Selection"] }""", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(emptyResult.IsError).IsFalse();
+            await Assert.That(emptyResult.Texts).IsEquivalentTo(["Selection: 0 items found."]);
+            await Assert.That(result.IsError).IsFalse();
+            await Assert.That(result.Texts).IsEquivalentTo([$"PATH\tNAME\tCLASS\n{revit.Walls[0].Id}\t{revit.Walls[0].Name}\tWall\n{revit.Walls[1].Id}\t{revit.Walls[1].Name}\tWall"]);
         }
     }
 
@@ -396,7 +467,8 @@ internal sealed class ModelServerTests
     [Arguments("find", """{ "limit": 0 }""", "The argument 'limit' requires a whole number from 1.")]
     [Arguments("find", """{ "where": ["Length"] }""", "The condition 'Length' requires a parameter, a sign (= != > >= < <=), and a value, for example \"Length > 5000\".")]
     [Arguments("find", """{ "document": "Closed" }""", "The document 'Closed' is closed. Open it in Revit, or select an open one: 'Snowdon Towers Sample Architectural.rvt'.")]
-    [Arguments("run", """{ "arguments": ["Level 1"] }""", "The argument 'script' is required.")]
+    [Arguments("run", """{ "arguments": ["Level 1"] }""", "The tool requires one of the arguments 'script' and 'code'.")]
+    [Arguments("run", """{ "script": "Check walls.cs", "code": "return 0;" }""", "The tool requires one of the arguments 'script' and 'code'.")]
     [Arguments("run", """{ "script": "missing.cs" }""", "The script 'missing.cs' is not found. Write the path of a C# file.")]
     [Arguments("run", """{ "script": "missing.cs", "commit": "yes" }""", "The argument 'commit' requires true or false.")]
     [Arguments("set", """{ "ids": [875267], "parameters": { "Mark": null } }""", "The argument 'parameters' requires an object with names and texts, for example { \"Mark\": \"W-12\" }.")]

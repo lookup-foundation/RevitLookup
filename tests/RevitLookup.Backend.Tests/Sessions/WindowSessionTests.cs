@@ -68,7 +68,7 @@ internal sealed class WindowSessionTests : IDisposable
     public async Task UnitsChanged_RaisedByRevit_IsRaisedInWindow(CancellationToken cancellationToken)
     {
         // Arrange
-        var document = new OpenDocument { Id = "d:1", Name = "House" };
+        var document = new OpenDocument { Id = "d:1", Name = "House", IsActive = true };
         var completion = new TaskCompletionSource<OpenDocument>(TaskCreationOptions.RunContinuationsAsynchronously);
         _client.Session.UnitsChanged += (_, changedDocument) => completion.TrySetResult(changedDocument);
 

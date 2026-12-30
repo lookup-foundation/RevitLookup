@@ -28,4 +28,9 @@ public sealed record OpenDocument
     ///     Gets or initializes the name of the document.
     /// </summary>
     public required string Name { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether the active view of Revit shows the document.
+    /// </summary>
+    public required bool IsActive { get; init; }
 }

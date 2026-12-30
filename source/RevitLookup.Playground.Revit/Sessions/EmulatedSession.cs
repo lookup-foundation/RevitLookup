@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Backend.Sessions;
+using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Model.Elements;
 
@@ -24,19 +25,31 @@ namespace RevitLookup.Playground.Revit.Sessions;
 internal sealed class EmulatedSession : ISession
 {
     private readonly string _productVersion;
+    private readonly RevitQueue _queue;
     private readonly EmulatedRevit _revit;
+
+    private volatile SessionState _state;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="EmulatedSession" /> class.
     /// </summary>
     /// <param name="revit">The Revit with the state.</param>
+    /// <param name="queue">The queue that recognizes an active script.</param>
     /// <param name="productVersion">The version of the installed RevitLookup.</param>
-    public EmulatedSession(EmulatedRevit revit, string productVersion)
+    public EmulatedSession(EmulatedRevit revit, RevitQueue queue, string productVersion)
     {
         _productVersion = productVersion;
         _revit = revit;
+        _queue = queue;
+        _state = revit.Run(ReadState);
 
-        revit.StateChanged += (_, _) => StateChanged?.Invoke(this, CreateState());
+        revit.StateChanged += (_, _) =>
+        {
+            _state = ReadState();
+            RaiseStateChanged();
+        };
+
+        queue.WaitReasonChanged += (_, _) => RaiseStateChanged();
         revit.UnitsChanged += (_, document) => UnitsChanged?.Invoke(this, CreateDocument(document));
     }
 
@@ -63,7 +76,7 @@ internal sealed class EmulatedSession : ISession
     /// <inheritdoc />
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
-        var state = _revit.Run(CreateState);
+        var state = GetCurrentState();
 
         // The result doesn't contain the reason of a waiting that started before the connection
         if (ShouldReportWait && state.WaitReason is not null)
@@ -111,12 +124,26 @@ internal sealed class EmulatedSession : ISession
         return capabilities;
     }
 
-    private static OpenDocument CreateDocument(SampleDocument document)
+    private OpenDocument CreateDocument(SampleDocument document)
     {
-        return new OpenDocument { Id = document.Id, Name = document.Name };
+        return new OpenDocument { Id = document.Id, Name = document.Name, IsActive = document == _revit.Session.ActiveDocument };
     }
 
-    private SessionState CreateState()
+    private void RaiseStateChanged()
+    {
+        StateChanged?.Invoke(this, GetCurrentState());
+    }
+
+    /// <summary>
+    ///     Adds the active script to the last state.
+    /// </summary>
+    /// <remarks>Any thread can call the method, because it doesn't read the document that a script uses.</remarks>
+    private SessionState GetCurrentState()
+    {
+        return _queue.WaitReason is WaitReason.ScriptActive ? _state with { WaitReason = WaitReason.ScriptActive } : _state;
+    }
+
+    private SessionState ReadState()
     {
         return new SessionState
         {

@@ -51,14 +51,14 @@ internal sealed class RevitEditing<TDocument> : IEditing where TDocument : class
     /// <exception cref="ContractException">The objects belong to several documents, or Revit rejected one value.</exception>
     public Task<WriteMembersResult> WriteAsync(WriteMembersRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(batch => Write(request, batch), cancellationToken);
+        return _objects.RunAsync([..request.Changes.Select(static change => change.ObjectId)], batch => Write(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     /// <exception cref="ContractException">An object isn't an element, the elements belong to several documents, or Revit rejected the deletion.</exception>
     public Task<DeleteElementsResult> DeleteAsync(DeleteElementsRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(_ => Delete(request), cancellationToken);
+        return _objects.RunAsync(request.ObjectIds, _ => Delete(request), cancellationToken);
     }
 
     private IEnumerable<WriteMembersResult?> Write(WriteMembersRequest request, ObjectBatch<TDocument> batch)

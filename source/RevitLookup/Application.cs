@@ -117,14 +117,14 @@ public sealed class Application : ExternalApplication
 
         AddinContracts CreateWindowContracts()
         {
-            var objects = new OpenObjects<Document>(_queue, model);
+            var objects = new OpenObjects<Document>(_queue, model, selection);
 
             return CreateObjectContracts(objects, Window.CreateSession(session, objects), new RevitGeometry<Document>(objects, views, geometryLogger), _sessionRegistration.Updates);
         }
 
         AddinContracts CreateContracts()
         {
-            return CreateObjectContracts(new OpenObjects<Document>(_queue, model), session, geometry: null, updates: null);
+            return CreateObjectContracts(new OpenObjects<Document>(_queue, model, selection), session, geometry: null, updates: null);
         }
 
         AddinContracts CreateObjectContracts(OpenObjects<Document> objects, ISession objectSession, IGeometry? geometry, IUpdates? updates)

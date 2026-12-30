@@ -173,7 +173,7 @@ internal sealed class RevitEventsTests : IDisposable
 
         using (Assert.Multiple())
         {
-            await Assert.That(exception!.Error).IsEqualTo(new ObjectDeletedError());
+            await Assert.That((exception!.Error as ObjectDeletedError)?.ObjectIds).IsEquivalentTo([recordedEvent.ObjectId]);
             await Assert.That(eventArgs.ReadCount).IsEqualTo(0);
         }
     }

@@ -19,6 +19,7 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
@@ -33,17 +34,22 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : class
 {
+    private const string SelectionStart = "Selection";
+
     private readonly RevitQueue _queue;
+    private readonly IRevitSelection<TDocument>? _selection;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="OpenObjects{TDocument}" /> class.
     /// </summary>
     /// <param name="queue">The queue of the Revit thread.</param>
     /// <param name="model">The model that finds the objects.</param>
+    /// <param name="selection">The selection in the window of Revit, or <see langword="null" /> if no path starts with it.</param>
     /// <param name="wait">The function that blocks the thread before the reading of a member, or <see langword="null" /> for no wait. <see cref="ObjectComposer{TDocument}" /> describes it.</param>
-    public OpenObjects(RevitQueue queue, IRevitModel<TDocument> model, Func<string, TimeSpan>? wait = null)
+    public OpenObjects(RevitQueue queue, IRevitModel<TDocument> model, IRevitSelection<TDocument>? selection = null, Func<string, TimeSpan>? wait = null)
     {
         _queue = queue;
+        _selection = selection;
         Model = model;
         Composer = new ObjectComposer<TDocument>(model.Descriptors, wait);
         Converter = new ValueConverter<TDocument>(model, Composer);
@@ -95,7 +101,25 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>A request without a response releases the objects of its batch.</remarks>
     public Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
     {
-        return RunAsync(createSteps, isFirst: false, cancellationToken);
+        return RunAsync([], createSteps, _queue.RunAsync, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Runs a request with open objects on the Revit thread.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the response.</typeparam>
+    /// <param name="objectIds">The identifiers in the request.</param>
+    /// <param name="createSteps">The function that creates the steps of the request. It receives the batch that opens the objects of the response.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the response.
+    /// </returns>
+    /// <exception cref="ContractException">The model doesn't contain an object of the request. The error names all deleted objects of the request.</exception>
+    /// <remarks>A request without a response releases the objects of its batch.</remarks>
+    public Task<TResult> RunAsync<TResult>(IReadOnlyList<string> objectIds, Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
+    {
+        return RunAsync(objectIds, createSteps, _queue.RunAsync, cancellationToken);
     }
 
     /// <summary>
@@ -111,7 +135,23 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>The method opens the objects that a person selects in Revit. The window cancels the waiting requests about the previous objects.</remarks>
     public Task<TResult> RunFirstAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
     {
-        return RunAsync(createSteps, isFirst: true, cancellationToken);
+        return RunAsync([], createSteps, _queue.RunFirstAsync, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Runs a script on the Revit thread.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the response.</typeparam>
+    /// <param name="createSteps">The function that creates the steps of the script. It receives the batch that opens the objects of the response.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the response.
+    /// </returns>
+    /// <remarks>The other requests receive the script as the reason for their wait.</remarks>
+    public Task<TResult> RunScriptAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
+    {
+        return RunAsync([], createSteps, _queue.RunScriptAsync, cancellationToken);
     }
 
     /// <summary>
@@ -313,15 +353,13 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         }
     }
 
-    private async Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, bool isFirst, CancellationToken cancellationToken) where TResult : class
+    private async Task<TResult> RunAsync<TResult>(IReadOnlyList<string> objectIds, Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, Func<IEnumerable<TResult?>, CancellationToken, Task<TResult>> run, CancellationToken cancellationToken) where TResult : class
     {
         var batch = new ObjectBatch<TDocument>(Registry);
 
         try
         {
-            var request = isFirst ? _queue.RunFirstAsync(CreateSteps(), cancellationToken) : _queue.RunAsync(CreateSteps(), cancellationToken);
-
-            return await request.ConfigureAwait(false);
+            return await run.Invoke(CreateSteps(), cancellationToken).ConfigureAwait(false);
         }
         catch
         {
@@ -332,9 +370,23 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         // The function can read the model before it returns the first step, so the Revit thread calls it
         IEnumerable<TResult?> CreateSteps()
         {
-            foreach (var step in createSteps.Invoke(batch))
+            using var steps = Run(() => createSteps.Invoke(batch).GetEnumerator());
+
+            while (Run(steps.MoveNext))
             {
-                yield return step;
+                yield return steps.Current;
+            }
+        }
+
+        TStep Run<TStep>(Func<TStep> step)
+        {
+            try
+            {
+                return step.Invoke();
+            }
+            catch (ContractException exception) when (exception.Error is ObjectDeletedError)
+            {
+                throw new ContractException(new ObjectDeletedError { ObjectIds = Registry.FindDeleted(objectIds) });
             }
         }
     }
@@ -359,13 +411,20 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         {
             name = index == 0 ? step.ToString() : $"{name}.{step}";
 
-            if (Model.FindPathStart(name, document) is { } start)
+            if ((name == SelectionStart ? FindSelection(document) : Model.FindPathStart(name, document)) is { } start)
             {
                 return (start, name, index + 1);
             }
         }
 
         throw new ContractException(new NotFoundError { MissingPart = steps[0].ToString() });
+    }
+
+    private List<object>? FindSelection(TDocument? document)
+    {
+        return document is not null && _selection?.GetSelection(document) is { } references
+            ? [..references.References.Select(reference => _selection.FindObject(document, reference)?.Value).OfType<object>()]
+            : null;
     }
 
     private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)

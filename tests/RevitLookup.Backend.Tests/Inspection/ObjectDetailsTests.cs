@@ -190,7 +190,7 @@ internal sealed class ObjectDetailsTests : IDisposable
         var exception = await Assert.That(async () => await _client.SendAsync(inspection => inspection.GetPreviewAsync(new GetPreviewRequest { ObjectId = wallType.ObjectId }, cancellationToken))).Throws<ContractException>();
 
         // Assert
-        await Assert.That(exception!.Error).IsEqualTo(new ObjectDeletedError());
+        await Assert.That((exception!.Error as ObjectDeletedError)?.ObjectIds).IsEquivalentTo([wallType.ObjectId]);
     }
 
     private async Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)

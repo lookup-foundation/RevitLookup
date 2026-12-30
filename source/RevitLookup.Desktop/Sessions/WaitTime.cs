@@ -15,16 +15,18 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Humanizer;
+using RevitLookup.Contracts.Sessions;
 
 namespace RevitLookup.Desktop.Sessions;
 
 /// <summary>
-///     Represents the time during which a dialog or a command blocks Revit.
+///     Represents the time during which a dialog, a command, or a script blocks Revit.
 /// </summary>
-/// <remarks>The time starts when the add-in reports the dialog or the command.</remarks>
+/// <remarks>The time starts when the add-in reports the reason.</remarks>
 internal sealed partial class WaitTime : ObservableObject, IDisposable
 {
-    private const string Reason = "Revit responds after the active tool or dialog closes.";
+    private const string PersonReason = "Revit responds after the active tool or dialog closes.";
+    private const string ScriptReason = "Revit responds after the active script ends.";
 
     /// <summary>
     ///     The time between two changes of <see cref="Message" />: the smallest unit in its text.
@@ -57,7 +59,7 @@ internal sealed partial class WaitTime : ObservableObject, IDisposable
     /// </summary>
     /// <remarks>The text contains the time after the first second.</remarks>
     [ObservableProperty]
-    public partial string Message { get; private set; } = Reason;
+    public partial string Message { get; private set; } = PersonReason;
 
     /// <inheritdoc />
     public void Dispose()
@@ -75,14 +77,13 @@ internal sealed partial class WaitTime : ObservableObject, IDisposable
     private void UpdateStart()
     {
         var isWaiting = _session.State.WaitReason is not null;
-        if (isWaiting == _startTimestamp is not null)
+        if (isWaiting != _startTimestamp is not null)
         {
-            return;
+            var interval = isWaiting ? UpdateInterval : Timeout.InfiniteTimeSpan;
+            _startTimestamp = isWaiting ? _timeProvider.GetTimestamp() : null;
+            _timer.Change(interval, interval);
         }
 
-        var interval = isWaiting ? UpdateInterval : Timeout.InfiniteTimeSpan;
-        _startTimestamp = isWaiting ? _timeProvider.GetTimestamp() : null;
-        _timer.Change(interval, interval);
         UpdateMessage();
     }
 
@@ -90,6 +91,8 @@ internal sealed partial class WaitTime : ObservableObject, IDisposable
     {
         var seconds = _startTimestamp is { } startTimestamp ? Math.Floor(_timeProvider.GetElapsedTime(startTimestamp).TotalSeconds) : 0;
 
-        Message = seconds == 0 ? Reason : $"{Reason} Waiting time: {TimeSpan.FromSeconds(seconds).Humanize(precision: 2, CultureInfo.InvariantCulture)}.";
+        var reason = _session.State.WaitReason is WaitReason.ScriptActive ? ScriptReason : PersonReason;
+
+        Message = seconds == 0 ? reason : $"{reason} Waiting time: {TimeSpan.FromSeconds(seconds).Humanize(precision: 2, CultureInfo.InvariantCulture)}.";
     }
 }

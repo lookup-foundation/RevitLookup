@@ -45,7 +45,7 @@ internal sealed class AddinConnectionTests
         {
             await Assert.That(result.RevitVersion).IsEqualTo("2027");
             await Assert.That(result.Capabilities).IsEquivalentTo([RevitCapability.UserInterface]);
-            await Assert.That(result.Documents).IsEquivalentTo([new OpenDocument { Id = "d:1", Name = "Tower.rvt" }]);
+            await Assert.That(result.Documents).IsEquivalentTo([new OpenDocument { Id = "d:1", Name = "Tower.rvt", IsActive = true }]);
         }
     }
 
@@ -245,7 +245,7 @@ internal sealed class AddinConnectionTests
         connection.Client.Session.UnitsChanged += (_, document) => received.TrySetResult(document);
 
         // Act
-        session.ChangeUnits(new OpenDocument { Id = "d:1", Name = "Tower.rvt" });
+        session.ChangeUnits(new OpenDocument { Id = "d:1", Name = "Tower.rvt", IsActive = true });
 
         // Assert
         var document = await received.Task.WaitAsync(cancellationToken);
@@ -331,7 +331,7 @@ internal sealed class AddinConnectionTests
     {
         yield return (new ProtocolMismatchError { ProtocolVersion = "1.0", ProductVersion = "2027.1.0" }, 1000);
         yield return (new RequestTimeoutError { WaitReason = WaitReason.DialogOpen }, 1001);
-        yield return (new ObjectDeletedError(), 1002);
+        yield return (new ObjectDeletedError { ObjectIds = ["o:42"] }, 1002);
         yield return (new DocumentClosedError(), 1003);
         yield return (new NotFoundError { MissingPart = "WallTypes" }, 1004);
         yield return (new RevitRejectedError { Messages = ["The walls overlap."] }, 1005);

@@ -55,14 +55,14 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     /// <inheritdoc />
     public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(_ => Describe(request), cancellationToken);
+        return _objects.RunAsync(request.ObjectIds, _ => Describe(request), cancellationToken);
     }
 
     /// <inheritdoc />
     /// <remarks>The result contains no deleted elements.</remarks>
     public Task<GetItemsResult> GetItemsAsync(GetItemsRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(batch => GetItems(request, batch), cancellationToken);
+        return _objects.RunAsync([request.ObjectId], batch => GetItems(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -89,25 +89,25 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     /// <inheritdoc />
     public Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(batch => _memberReader.Read(request, batch), cancellationToken);
+        return _objects.RunAsync(request.ObjectIds, batch => _memberReader.Read(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(batch => Evaluate(request, batch), cancellationToken);
+        return _objects.RunAsync([request.ObjectId], batch => Evaluate(request, batch), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<ObjectPreview> GetPreviewAsync(GetPreviewRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(_ => GetPreview(request), cancellationToken);
+        return _objects.RunAsync([request.ObjectId], _ => GetPreview(request), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<ConvertNumberResult> ConvertAsync(ConvertNumberRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(_ => Convert(request), cancellationToken);
+        return _objects.RunAsync([request.ObjectId], _ => Convert(request), cancellationToken);
     }
 
     /// <inheritdoc />

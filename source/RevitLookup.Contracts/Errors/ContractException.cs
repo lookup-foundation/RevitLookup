@@ -83,6 +83,7 @@ public sealed class ContractException : LocalRpcException
             ProtocolMismatchError mismatch => $"The add-in {mismatch.ProductVersion} uses version {mismatch.ProtocolVersion} of the protocol. Restart Revit to finish the update.",
             RequestTimeoutError { WaitReason: WaitReason.DialogOpen } => "Revit did not process the request within its time limit. Close the open dialog and repeat the request.",
             RequestTimeoutError { WaitReason: WaitReason.CommandActive } => "Revit did not process the request within its time limit. Finish the active command and repeat the request.",
+            RequestTimeoutError { WaitReason: WaitReason.ScriptActive } => "Revit did not process the request within its time limit. Wait for the end of the script and repeat the request.",
             RequestTimeoutError => "Revit did not process the request within its time limit. Repeat the request.",
             ObjectDeletedError => "The model does not contain the element.",
             DocumentClosedError => "The document of the object is closed.",

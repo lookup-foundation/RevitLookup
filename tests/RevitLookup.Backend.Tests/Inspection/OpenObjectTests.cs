@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions.Decomposition;
+using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
@@ -137,6 +138,44 @@ internal sealed class OpenObjectTests : IDisposable
             await Assert.That(wall.DemolishCount).IsEqualTo(0);
             await Assert.That(_client.Objects.Registry.Count).IsEqualTo(0);
         }
+    }
+
+    [Test]
+    public async Task Open_Selection_OpensSelectedObjectsByTheirPaths(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42, Name = "Partition" });
+        var layer = new SampleLayer("Brick", 0.4);
+        _client.Selection.Current = new SelectedReferences<SampleDocument>(_client.Document, [42L, layer, 999L]);
+
+        // Act
+        var selection = await _client.OpenAsync("Selection", cancellationToken);
+        var items = await _client.SendAsync(inspection => inspection.GetItemsAsync(new GetItemsRequest { ObjectId = selection.ObjectId }, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = items.ObjectIds }, cancellationToken));
+        var name = await _client.OpenAsync("Selection[0].Name", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((selection.Path, selection.ItemCount)).IsEqualTo(("Selection", 2));
+            await Assert.That(result.Objects.Select(static item => item.Path)).IsEquivalentTo(["42", "Selection[1]"], CollectionOrdering.Matching);
+            await Assert.That(name.Name).IsEqualTo("Partition");
+        }
+    }
+
+    [Test]
+    public async Task Open_SelectionOfOtherDocument_IsEmpty(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42 });
+        _client.Model.OpenDocument("d:2");
+        _client.Selection.Current = new SelectedReferences<SampleDocument>(_client.Document, [42L]);
+
+        // Act
+        var selection = await _client.OpenAsync("Selection", cancellationToken, "d:2");
+
+        // Assert
+        await Assert.That(selection.ItemCount).IsEqualTo(0);
     }
 
     [Test]

@@ -61,7 +61,7 @@ internal sealed class RevitThread(EmulatedRevit revit, TimeProvider timeProvider
     /// <inheritdoc />
     public WaitReason GetWaitReason()
     {
-        return revit.WaitReason ?? default;
+        return revit.WaitReason ?? WaitReason.CommandActive;
     }
 
     private async Task RunAsync(Action action)

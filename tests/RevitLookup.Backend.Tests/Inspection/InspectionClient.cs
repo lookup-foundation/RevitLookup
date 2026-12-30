@@ -19,6 +19,7 @@ using RevitLookup.Backend.Editing;
 using RevitLookup.Backend.Inspection;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Tests.Inspection.Model;
+using RevitLookup.Backend.Tests.Selection;
 using RevitLookup.Backend.Tests.Threading;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Inspection;
@@ -41,7 +42,7 @@ internal sealed class InspectionClient : IDisposable
     {
         Model = new FakeRevitModel(descriptors is null ? SystemDescriptors.Default : DescriptorMap.Combine(SystemDescriptors.Default, descriptors));
         _queue = new RevitQueue(RevitThread, TimeProvider);
-        Objects = new OpenObjects<SampleDocument>(_queue, Model);
+        Objects = new OpenObjects<SampleDocument>(_queue, Model, Selection);
         Inspection = new RevitInspection<SampleDocument>(Objects, TimeProvider);
         Editing = new RevitEditing<SampleDocument>(Objects, TimeProvider);
         Document = Model.OpenDocument("d:1");
@@ -51,6 +52,11 @@ internal sealed class InspectionClient : IDisposable
     ///     Gets the thread of the fake Revit.
     /// </summary>
     public FakeRevitThread RevitThread { get; } = new();
+
+    /// <summary>
+    ///     Gets the selection in the window of the fake Revit.
+    /// </summary>
+    public FakeRevitSelection Selection { get; } = new();
 
     /// <summary>
     ///     Gets the clock.

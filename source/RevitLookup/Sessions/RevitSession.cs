@@ -17,6 +17,7 @@ using System.IO;
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
+using Autodesk.Revit.UI.Events;
 using RevitLookup.Backend.Sessions;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Sessions;
@@ -66,6 +67,7 @@ internal sealed class RevitSession : ISession
         controlledApplication.DocumentChanged += OnApplicationDocumentChanged;
         controlledApplication.DocumentClosing += OnApplicationDocumentClosing;
         controlledApplication.DocumentClosed += OnApplicationDocumentClosed;
+        application.ViewActivated += OnApplicationViewActivated;
 #if REVIT2024_OR_GREATER
         application.ThemeChanged += (_, _) => UpdateState();
 #endif
@@ -207,6 +209,15 @@ internal sealed class RevitSession : ISession
         }
     }
 
+    private void OnApplicationViewActivated(object? sender, ViewActivatedEventArgs eventArgs)
+    {
+        // Revit also raises the event for another view of the same document
+        if (!ReadState().Documents.SequenceEqual(_state.Documents))
+        {
+            UpdateState();
+        }
+    }
+
     private void AddDocument(Document document, RevitAPIEventStatus status)
     {
         if (status is RevitAPIEventStatus.Succeeded)
@@ -270,7 +281,7 @@ internal sealed class RevitSession : ISession
 
     private static OpenDocument CreateDocument(string id, Document document)
     {
-        return new OpenDocument { Id = id, Name = GetName(document) };
+        return new OpenDocument { Id = id, Name = GetName(document), IsActive = document.Equals(RevitContext.ActiveDocument) };
     }
 
     private static string GetLanguageTag(LanguageType language)

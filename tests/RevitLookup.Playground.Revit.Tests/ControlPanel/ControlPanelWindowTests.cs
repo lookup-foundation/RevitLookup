@@ -702,6 +702,28 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    public async Task IsNewProjectActive_ProjectCloses_ActivatesDocument()
+    {
+        // Arrange
+        var document = ViewModel.Document;
+        document.IsNewProjectOpen = true;
+
+        // Act
+        document.IsNewProjectActive = true;
+        var activeName = Session.Addin.Revit.Session.ActiveDocument?.Name;
+        document.IsNewProjectOpen = false;
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(activeName).IsEqualTo("Project1");
+            await Assert.That(document.IsNewProjectActive).IsFalse();
+            await Assert.That(Session.Addin.Revit.Session.ActiveDocument?.Name).IsEqualTo("Snowdon Towers Sample Architectural.rvt");
+        }
+    }
+
+    [Test]
     public async Task UnitsIndex_ImperialProject_RemainsAfterRestart()
     {
         // Arrange

@@ -25,7 +25,7 @@ namespace RevitLookup.Contracts.Sessions;
 public partial interface ISession
 {
     /// <summary>
-    ///     An event that is raised when a document opens or closes, when Revit starts or stops processing the requests, and when the theme of Revit changes.
+    ///     An event that is raised when a document opens or closes, when Revit activates another document, when Revit starts or stops processing the requests, and when the theme of Revit changes.
     /// </summary>
     [JsonRpcEvent("session/stateChanged")]
     event EventHandler<SessionState>? StateChanged;

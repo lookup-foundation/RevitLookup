@@ -42,6 +42,17 @@ internal static class MemberText
     }
 
     /// <summary>
+    ///     Formats the items of a collection as a table.
+    /// </summary>
+    /// <param name="items">The items.</param>
+    /// <param name="hasAlignedColumns"><see langword="true" /> to align the columns with spaces; <see langword="false" /> to separate them with a tab.</param>
+    /// <returns>The path, the name, and the class of one item in each line, or an empty text for a collection without items.</returns>
+    public static string FormatItems(IReadOnlyCollection<InspectedObject> items, bool hasAlignedColumns)
+    {
+        return items.Count == 0 ? string.Empty : TextTable.Format(["PATH", "NAME", "CLASS"], items.Select(static item => new[] { item.Path, item.Name, TypeName.Shorten(item.Type) }), hasAlignedColumns);
+    }
+
+    /// <summary>
     ///     Formats the same members of several objects as JSON.
     /// </summary>
     /// <param name="objects">The path of each object, or <see langword="null" /> if no path opens it, the number of its items, or <see langword="null" /> if it isn't a collection, the exception of the call that returns it, or <see langword="null" /> if the call succeeded, and its members in the order of <paramref name="fields" />.</param>

@@ -42,7 +42,7 @@ internal sealed class GetTool(OpenModel model) : ModelTool(Definition)
             {
                 "type": "object",
                 "properties": {
-                    "paths": { "type": "array", "items": { "type": "string" }, "description": "Element ID and the members after it: 850211, 850211.WallType.Width, 850211.Parameters[\"Mark\"], 850211.WallType.GetCompoundStructure().GetLayers()" },
+                    "paths": { "type": "array", "items": { "type": "string" }, "description": "Element ID and the members after it: 850211, 850211.WallType.Width, 850211.Parameters[\"Mark\"], 850211.WallType.GetCompoundStructure().GetLayers(). Selection returns the objects that the user selected in Revit" },
                     "{{FieldsArgument}}": { "type": "array", "items": { "type": "string" }, "description": "Return only these members of each object as JSON, for example Name or WallType.Width" },
                     "{{LimitArgument}}": { "type": "integer", "minimum": 1, "description": "Maximum number of items of a list. Default: {{LimitOption.DefaultLimit}}" },
                     {{SelectionProperties}}

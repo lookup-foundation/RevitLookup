@@ -43,12 +43,28 @@ internal abstract class ItemRowReader : RowReader<ItemRow>
     /// <param name="rows">The rows.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous reading.</returns>
-    /// <remarks>Revit rejects the whole request because of one object. The method divides the request until it contains only this object.</remarks>
+    /// <remarks>
+    ///     Revit rejects the whole request because of one object. The error names the deleted objects, and the method requests the other ones again.
+    ///     After any other error, the method divides the request until it contains only the object with the error.
+    /// </remarks>
     protected async Task ReadReadableAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         try
         {
             await ReadContentAsync(rows, cancellationToken);
+        }
+        catch (RemoteRpcException exception) when (exception.DeserializedErrorData is ObjectDeletedError { ObjectIds: var deletedIds } && rows.Any(row => deletedIds.Contains(row.ObjectId)))
+        {
+            foreach (var row in rows.Where(row => deletedIds.Contains(row.ObjectId)))
+            {
+                row.Show(InspectorFailure.ObjectDeleted);
+            }
+
+            var remainingRows = rows.Where(row => !deletedIds.Contains(row.ObjectId)).ToArray();
+            if (remainingRows.Length > 0)
+            {
+                await ReadReadableAsync(remainingRows, cancellationToken);
+            }
         }
         catch (RemoteRpcException exception) when (exception.DeserializedErrorData is ObjectDeletedError or NotFoundError or CommonErrorData)
         {

@@ -49,7 +49,7 @@ internal sealed class RevitSelectionTests : ContractsTest
         new UIDocument(Document).Selection.SetElementIds([Wall.Id]);
 
         // Act
-        var selection = WindowSelection.GetSelection()!;
+        var selection = WindowSelection.GetSelection(Document)!;
         var source = WindowSelection.FindObject(selection.Document, selection.References.Single());
 
         // Assert
@@ -57,10 +57,10 @@ internal sealed class RevitSelectionTests : ContractsTest
     }
 
     [Test]
-    public async Task GetSelection_EmptySelection_ReturnsActiveDocument()
+    public async Task GetSelection_EmptySelection_ReturnsDocument()
     {
         // Act
-        var selection = WindowSelection.GetSelection()!;
+        var selection = WindowSelection.GetSelection(Document)!;
 
         // Assert
         using (Assert.Multiple())

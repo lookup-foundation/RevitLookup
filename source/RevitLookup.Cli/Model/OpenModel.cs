@@ -238,7 +238,7 @@ internal sealed class OpenModel(RevitConnector connector, ResponseStyle style)
 
     private string FormatSessions(IEnumerable<OpenSession> sessions)
     {
-        return TextTable.Format(["ID", "REVIT", "DOCUMENTS"], sessions.Select(static session => new[] { $"{session.ProcessId}", session.RevitVersion, string.Join(", ", session.Documents.Select(static document => document.Name)) }), style.HasAlignedColumns);
+        return TextTable.Format(["ID", "REVIT", "DOCUMENTS"], sessions.Select(static session => new[] { $"{session.ProcessId}", session.RevitVersion, string.Join(", ", session.Documents.Select(static document => document.IsActive ? $"{document.Name} (active)" : document.Name)) }), style.HasAlignedColumns);
     }
 
     private async Task<(IReadOnlyList<OpenSession> Sessions, IReadOnlyList<string> Failures)> GetSessionsAsync(string? selectedVersion, CancellationToken cancellationToken)
