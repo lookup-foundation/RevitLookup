@@ -15,58 +15,54 @@
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     mc:Ignorable="d">
 
-    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="16">
-            <controls:ControlExample
-                Header="Shares of the values"
-                Description="A row of the comparison shows the most frequent values of a member, a range of numbers, or the count of the values."
-                XamlCode="{Binding Xaml}">
-                <ScrollViewer Height="320">
-                    <ItemsControl ItemsSource="{Binding Members}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <VirtualizingStackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="comparison:ComparedRow">
-                                <StackPanel Margin="0,4" Spacing="2">
-                                    <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Name}" />
-                                    <shares:ValueSummaryView Width="{Binding $parent[UserControl].((viewModels:ValueSummaryPageViewModel)DataContext).Width}" HorizontalAlignment="Left" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-                <controls:ControlExample.Options>
-                    <StackPanel Spacing="12">
-                        <StackPanel Spacing="4">
-                            <Label Content="Category" Target="CategoryBox" />
-                            <ComboBox
-                                x:Name="CategoryBox"
-                                HorizontalAlignment="Stretch"
-                                ItemsSource="{Binding Categories}"
-                                SelectedItem="{Binding Category}" />
-                        </StackPanel>
-                        <controls:OptionSlider
-                            Header="Width"
-                            Minimum="{x:Static viewModels:ValueSummaryPageViewModel.MinimumWidth}"
-                            Maximum="{x:Static viewModels:ExampleWidth.Available}"
-                            SmallChange="4"
-                            TickFrequency="62"
-                            Value="{Binding Width}" />
-                    </StackPanel>
-                </controls:ControlExample.Options>
-            </controls:ControlExample>
-            <controls:ControlExample
-                Header="Cells of the table"
-                Description="The header of a column shows the distribution of its values. Each cell shows the value of one element.">
-                <table:ObjectTableView
-                    Height="320"
-                    DataContext="{Binding Table.Inspector?.TableStep}"
-                    Inspector="{Binding $parent[UserControl].((viewModels:ValueSummaryPageViewModel)DataContext).Table.Inspector}" />
-            </controls:ControlExample>
-        </StackPanel>
-    </ScrollViewer>
+    <TabControl Classes="page">
+        <TabItem Header="Examples">
+            <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16">
+                    <controls:ControlExample
+                        Header="Value summary"
+                        Description="A row of the comparison shows the most frequent values of a member, a range of numbers, or the count of the values."
+                        XamlCode="{x:Static viewModels:ValueSummaryPageViewModel.Xaml}">
+                        <ItemsControl ItemsSource="{Binding Members}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="comparison:ComparedRow">
+                                    <StackPanel Margin="0,4" Spacing="2">
+                                        <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Name}" />
+                                        <shares:ValueSummaryView />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </controls:ControlExample>
+
+                    <controls:ControlExample
+                        Header="Cells of the table"
+                        Description="The header of a column shows the distribution of its values. Each cell shows the value of one element.">
+                        <table:ObjectTableView
+                            Height="320"
+                            DataContext="{Binding Table.Inspector?.TableStep}"
+                            Inspector="{Binding $parent[UserControl].((viewModels:ValueSummaryPageViewModel)DataContext).Table.Inspector}" />
+                    </controls:ControlExample>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="States">
+            <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+                <controls:StateMatrix States="Rest,PointerOver">
+                    <controls:StateMatrixRow Header="Frequent value" StateControlName="Share">
+                        <DataTemplate>
+                            <!-- The view creates the buttons of its values during the layout, after the matrix assigns the states -->
+                            <shares:ValueSummaryView>
+                                <Button Name="Share" Classes="share">
+                                    <TextBlock Text="Exterior (24)" />
+                                </Button>
+                            </shares:ValueSummaryView>
+                        </DataTemplate>
+                    </controls:StateMatrixRow>
+                </controls:StateMatrix>
+            </ScrollViewer>
+        </TabItem>
+    </TabControl>
 
 </UserControl>

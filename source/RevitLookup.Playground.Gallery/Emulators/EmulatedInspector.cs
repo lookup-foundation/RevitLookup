@@ -48,13 +48,6 @@ internal sealed partial class EmulatedInspector(EmulatedDesktop desktop) : Obser
     public IReadOnlyList<InspectorRow> Rows => Step?.Rows ?? [];
 
     /// <summary>
-    ///     Gets the names of the categories with several elements.
-    /// </summary>
-    public IReadOnlyList<string> Categories => field ??= [.. SampleCategory.All.Select(static category => category.Name).Where(name => Document.GetElements(name).Count > 1)];
-
-    private SampleDocument Document => desktop.Addin.Revit.Session.Document!;
-
-    /// <summary>
     ///     Opens the comparison of the elements of a category.
     /// </summary>
     /// <param name="category">The name of the category.</param>
@@ -63,7 +56,7 @@ internal sealed partial class EmulatedInspector(EmulatedDesktop desktop) : Obser
     /// <returns>A task that represents the request.</returns>
     public Task OpenCategoryAsync(string category, ComparisonLayout layout, CancellationToken cancellationToken)
     {
-        return OpenAsync(Document.GetElements(category).Select(static element => $"{element.Id}"), layout, cancellationToken);
+        return OpenAsync(desktop.Addin.Revit.Session.Document!.GetElements(category).Select(static element => $"{element.Id}"), layout, cancellationToken);
     }
 
     /// <summary>

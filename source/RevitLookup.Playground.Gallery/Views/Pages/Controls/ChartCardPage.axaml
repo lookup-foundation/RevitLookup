@@ -13,60 +13,72 @@
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     mc:Ignorable="d">
 
-    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="16">
-            <controls:ControlExample
-                Header="Chart card"
-                Description="A card shows how many elements have each value of a member. A member with many numbers has ranges, their average, and their sum."
-                XamlCode="{Binding CardXaml}">
-                <Panel Width="{Binding Width}">
-                    <charts:ChartCardView DataContext="{Binding Card}" />
-                </Panel>
-                <controls:ControlExample.Options>
-                    <StackPanel Spacing="12">
-                        <StackPanel Spacing="4">
-                            <Label Content="Form" Target="FormBox" />
-                            <ComboBox
-                                x:Name="FormBox"
-                                HorizontalAlignment="Stretch"
-                                DisplayMemberBinding="{Binding Name, DataType=viewModels:ChartForm}"
-                                ItemsSource="{Binding Forms}"
-                                SelectedItem="{Binding Form}" />
-                        </StackPanel>
-                        <controls:OptionSlider
-                            Header="Width"
-                            Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
-                            Maximum="{x:Static viewModels:ExampleWidth.Available}"
-                            SmallChange="4"
-                            TickFrequency="53"
-                            Value="{Binding Width}" />
-                    </StackPanel>
-                </controls:ControlExample.Options>
-            </controls:ControlExample>
-            <controls:ControlExample
-                Header="Distribution chart"
-                Description="The header of a column in the table shows a small chart of the same values."
-                XamlCode="{Binding ChartXaml}"
-                IsVisible="{Binding Card?.Member?.HeaderChart, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <Panel Height="{x:Static viewModels:ChartCardPageViewModel.MaximumColumnHeight}">
-                    <charts:DistributionChart
-                        Width="{Binding Width}"
-                        VerticalAlignment="Bottom"
-                        ColumnHeight="{Binding ColumnHeight}"
-                        ChartContent="{Binding Card?.Member?.HeaderChart}" />
-                </Panel>
-                <controls:ControlExample.Options>
-                    <StackPanel Spacing="12">
-                        <controls:OptionSlider
-                            Header="ColumnHeight"
-                            Minimum="{x:Static viewModels:ChartCardPageViewModel.MinimumColumnHeight}"
-                            Maximum="{x:Static viewModels:ChartCardPageViewModel.MaximumColumnHeight}"
-                            TickFrequency="17"
-                            Value="{Binding ColumnHeight}" />
-                    </StackPanel>
-                </controls:ControlExample.Options>
-            </controls:ControlExample>
-        </StackPanel>
-    </ScrollViewer>
+    <TabControl Classes="page">
+        <TabItem Header="Examples">
+            <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16">
+                    <controls:ControlExample
+                        Header="Chart card"
+                        Description="A card shows how many elements have each value of a member. A member with many numbers has ranges, their average, and their sum."
+                        XamlCode="{x:Static viewModels:ChartCardPageViewModel.CardXaml}">
+                        <charts:ChartCardView DataContext="{Binding Card}" />
+                        <controls:ControlExample.Options>
+                            <StackPanel Spacing="4">
+                                <Label Content="Form" Target="FormBox" />
+                                <ComboBox
+                                    x:Name="FormBox"
+                                    HorizontalAlignment="Stretch"
+                                    DisplayMemberBinding="{Binding Name, DataType=viewModels:ChartForm}"
+                                    ItemsSource="{x:Static viewModels:ChartCardPageViewModel.Forms}"
+                                    SelectedItem="{Binding Form}" />
+                            </StackPanel>
+                        </controls:ControlExample.Options>
+                    </controls:ControlExample>
+
+                    <controls:ControlExample
+                        Header="Chart card in the details"
+                        Description="The details show the same card with a smaller width. The form is the option of the previous example."
+                        XamlCode="{x:Static viewModels:ChartCardPageViewModel.NarrowCardXaml}">
+                        <Panel Width="{x:Static viewModels:ExampleWidth.DefaultDetails}" HorizontalAlignment="Left">
+                            <charts:ChartCardView DataContext="{Binding Card}" />
+                        </Panel>
+                    </controls:ControlExample>
+
+                    <controls:ControlExample
+                        Header="Distribution chart"
+                        Description="The header of a column in the table shows a small chart of the same values."
+                        XamlCode="{Binding ChartXaml}"
+                        IsVisible="{Binding Card?.Member?.HeaderChart, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Panel Height="{x:Static viewModels:ChartCardPageViewModel.MaximumColumnHeight}">
+                            <charts:DistributionChart
+                                VerticalAlignment="Bottom"
+                                ColumnHeight="{Binding ColumnHeight}"
+                                ChartContent="{Binding Card?.Member?.HeaderChart}" />
+                        </Panel>
+                        <controls:ControlExample.Options>
+                            <controls:OptionSlider
+                                Header="ColumnHeight"
+                                Minimum="{x:Static viewModels:ChartCardPageViewModel.MinimumColumnHeight}"
+                                Maximum="{x:Static viewModels:ChartCardPageViewModel.MaximumColumnHeight}"
+                                TickFrequency="17"
+                                Value="{Binding ColumnHeight}" />
+                        </controls:ControlExample.Options>
+                    </controls:ControlExample>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="States">
+            <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+                <controls:StateMatrix States="Rest,PointerOver">
+                    <controls:StateMatrixRow Header="Name of the member" StateControlName="NameButton">
+                        <DataTemplate x:DataType="viewModels:ChartCardPageViewModel">
+                            <charts:ChartCardView Width="{x:Static viewModels:ExampleWidth.NarrowestDetails}" DataContext="{Binding Card}" />
+                        </DataTemplate>
+                    </controls:StateMatrixRow>
+                </controls:StateMatrix>
+            </ScrollViewer>
+        </TabItem>
+    </TabControl>
 
 </UserControl>
