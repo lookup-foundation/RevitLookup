@@ -104,18 +104,19 @@ internal sealed class ControlPageTests
         using var gallery = GalleryWindow.Open();
         var viewModel = (ValueEditorPageViewModel)(await gallery.OpenAsync<ValueEditorPage>()).DataContext!;
         viewModel.Result = Enum.Parse<WriteResult>(resultName);
+        var row = viewModel.SelectedRow = viewModel.Rows[1];
 
         // Act
         viewModel.EditCommand.Execute(null);
-        var editor = viewModel.Editor!;
+        var editor = row.Editor!;
         editor.Text = "Core Centerline";
         await editor.CommitAsync().WaitAsync(cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(viewModel.Value).IsEqualTo(expectedValue);
-            await Assert.That(viewModel.PreviousValue).IsEqualTo(expectedPreviousValue);
+            await Assert.That(row.Value).IsEqualTo(expectedValue);
+            await Assert.That(row.PreviousValue).IsEqualTo(expectedPreviousValue);
             await Assert.That(editor.HasErrors).IsEqualTo(resultName is nameof(WriteResult.Rejected));
         }
     }

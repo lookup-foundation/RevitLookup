@@ -73,7 +73,6 @@ internal sealed class PageTests
 
     [Test]
     [Arguments(nameof(SectionLayoutPage))]
-    [Arguments(nameof(ValueEditorPage))]
     [Arguments(nameof(ValuesPage))]
     public async Task Value_EachWidth_PreservesPositionOfSlider(string pageName)
     {
