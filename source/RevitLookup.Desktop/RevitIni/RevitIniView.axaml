@@ -2,7 +2,6 @@
     x:Class="RevitLookup.Desktop.RevitIni.RevitIniView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:revitIni="using:RevitLookup.Desktop.RevitIni"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -29,7 +28,7 @@
                     VerticalAlignment="Center"
                     Text="{Binding FilePath}"
                     TextTrimming="PathSegmentEllipsis"
-                    appearance:TrimmedText.HasToolTip="True" />
+                    ui:TrimmedText.HasToolTip="True" />
                 <Button x:Name="NewEntryButton" Grid.Column="1" Click="OnNewEntryClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ui:SymbolIcon Symbol="Add" />
@@ -211,7 +210,7 @@
                                         Classes.secondary="{Binding !State.IsEnabled}"
                                         Theme="{StaticResource DataGridCellTextBlockTheme}"
                                         Text="{Binding State.Key.Section}"
-                                        appearance:TrimmedText.HasToolTip="True" />
+                                        ui:TrimmedText.HasToolTip="True" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -229,7 +228,7 @@
                                         Classes.secondary="{Binding !State.IsEnabled}"
                                         Theme="{StaticResource DataGridCellTextBlockTheme}"
                                         Text="{Binding State.Key.Name}"
-                                        appearance:TrimmedText.HasToolTip="True" />
+                                        ui:TrimmedText.HasToolTip="True" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -247,7 +246,7 @@
                                             Classes.secondary="{Binding !State.IsEnabled}"
                                             Theme="{StaticResource DataGridCellTextBlockTheme}"
                                             Text="{Binding State.Value}"
-                                            appearance:TrimmedText.HasToolTip="True" />
+                                            ui:TrimmedText.HasToolTip="True" />
                                         <ui:Badge
                                             HorizontalAlignment="Right"
                                             Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
@@ -279,7 +278,7 @@
                                         Classes="secondary"
                                         Theme="{StaticResource DataGridCellTextBlockTheme}"
                                         Text="{Binding State.DefaultValue}"
-                                        appearance:TrimmedText.HasToolTip="True" />
+                                        ui:TrimmedText.HasToolTip="True" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

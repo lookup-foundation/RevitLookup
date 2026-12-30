@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
-    xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="inspector:InspectorViewModel">
 
@@ -17,8 +16,8 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <sections:SearchStrip SearchTip="Search (Ctrl+F)">
-        <sections:SearchStrip.SearchBox>
+    <ui:SearchToolbar SearchToolTip="Search (Ctrl+F)">
+        <ui:SearchToolbar.SearchBox>
             <TextBox
                 x:Name="SearchBox"
                 Classes="clearButton"
@@ -30,8 +29,8 @@
                     <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
                 </TextBox.InnerLeftContent>
             </TextBox>
-        </sections:SearchStrip.SearchBox>
-        <sections:SearchStrip.EndTools>
+        </ui:SearchToolbar.SearchBox>
+        <ui:SearchToolbar.EndTools>
             <StackPanel Orientation="Horizontal" Spacing="4">
                 <ui:Segmented
                     VerticalAlignment="Center"
@@ -73,7 +72,7 @@
                     </Button.Flyout>
                 </Button>
             </StackPanel>
-        </sections:SearchStrip.EndTools>
+        </ui:SearchToolbar.EndTools>
         <Panel>
             <ComboBox
                 AutomationProperties.Name="Kind of the members"
@@ -133,6 +132,6 @@
             </ComboBox>
             <ContentControl VerticalAlignment="Center" Content="{Binding CurrentStep}" />
         </Panel>
-    </sections:SearchStrip>
+    </ui:SearchToolbar>
 
 </UserControl>

@@ -121,16 +121,17 @@ internal sealed class ValueConversionTests
 
     public static IEnumerable<Func<(IVariant, string, string[])>> GetVariants()
     {
-        yield return () => (Variants.Values<string>(2).Add("Existing", "Phase 1: Existing").Add("New", "Phase 2: New"), "2 variants", ["Phase 1: Existing", "Phase 2: New"]);
+        yield return () => (Variants.Values<string>(2).Add("Existing", "Phase 1").Add("New", "Phase 2"), "2 variants", ["Phase 1: Existing", "Phase 2: New"]);
         yield return () => (Variants.Values<SampleLayer>(2).Add(new SampleLayer("Brick", 0.4), "Core").Add(new SampleLayer("Air", 0.1), "Finish"), "2 variants", ["Core", "Finish"]);
         yield return () => (Variants.Values<double>(2).Add(0.5).Add(0.25), "2 variants", ["0.5", "0.25"]);
+        yield return () => (Variants.Values<object>(3).Add(DayOfWeek.Monday, "Sunday").Add(0.5, "Brick").Add(new SampleColor(), "Color"), "3 variants", ["Sunday: Monday", "Brick: 0.5", "Color: #336699"]);
         yield return () => (Variants.Empty<double>(), "0 variants", []);
-        yield return () => (Variants.Values<string>(2).Add("Brick", new string('a', 21)).Add("Air", "Air"), "2 variants", [new string('a', 20), "Air"]);
+        yield return () => (Variants.Values<string>(2).Add("Brick", new string('a', 21)).Add("Air", "Air"), "2 variants", [new string('a', 20), "Air: Air"]);
     }
 
     [Test]
     [MethodDataSource(nameof(GetVariants))]
-    public async Task Read_Variants_ReturnsTheirDescriptions(IVariant variants, string expectedText, string[] expectedItems, CancellationToken cancellationToken)
+    public async Task Read_Variants_ReturnsTheirNamesWithPlainValues(IVariant variants, string expectedText, string[] expectedItems, CancellationToken cancellationToken)
     {
         // Act
         var member = await ReadExtensionAsync(variants, cancellationToken);

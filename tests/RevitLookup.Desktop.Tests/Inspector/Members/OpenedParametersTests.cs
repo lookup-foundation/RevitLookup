@@ -298,7 +298,7 @@ internal sealed class OpenedParametersTests
         await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep && window.VisibleRows.OfType<ItemRow>().Count(static item => !item.IsUnread) == 2, cancellationToken);
 
         // Assert
-        await Assert.That(window.VisibleRows.Select(static row => row.Name)).IsEquivalentTo(["Length", "Length"]);
+        await Assert.That(window.VisibleRows.Cast<ItemRow>().Select(static row => row.ObjectName)).IsEquivalentTo(["Length", "Length"]);
     }
 
     [Test]

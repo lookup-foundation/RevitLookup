@@ -239,6 +239,30 @@ namespace System.Windows.Media
         public static Color FromArgb(byte a, byte r, byte g, byte b) => new() { A = a, R = r, G = g, B = b };
         public override string ToString() => $"#{A:X2}{R:X2}{G:X2}{B:X2}";
     }
+
+    /// <summary>A fill of the user interface.</summary>
+    public abstract class Brush
+    {
+        public double Opacity { get; set; } = 1;
+        public bool IsFrozen { get; private set; }
+        public void Freeze() => IsFrozen = true;
+        public bool CheckAccess() => true;
+    }
+
+    /// <summary>A fill with one color.</summary>
+    public sealed class SolidColorBrush(Color color) : Brush
+    {
+        public Color Color { get; set; } = color;
+        public override string ToString() => $"{Color}";
+    }
+
+    /// <summary>A fill with a transition between two colors.</summary>
+    public sealed class LinearGradientBrush(Color startColor, Color endColor, double angle) : Brush
+    {
+        public Color StartColor => startColor;
+        public Color EndColor => endColor;
+        public double Angle => angle;
+    }
 }
 
 namespace System.Windows.Media.Imaging

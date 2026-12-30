@@ -108,10 +108,6 @@
             <Setter Property="Margin" Value="8,0,0,0" />
         </Style>
 
-        <Style Selector="Button.name:pointerover TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-        </Style>
-
         <Style Selector="Thumb.splitter">
             <Setter Property="Template">
                 <ControlTemplate>
@@ -246,34 +242,27 @@
                 <ui:SymbolIcon
                     Classes="muted"
                     Margin="0,0,8,0"
-                    Symbol="{Binding IsVariant, Converter={x:Static items:ItemIcons.ItemSymbol}}"
-                    ToolTip.Tip="{Binding IsVariant, Converter={x:Static items:ItemIcons.ItemName}}" />
+                    Symbol="{Binding Kind, Converter={x:Static items:ItemIcons.ItemSymbol}}"
+                    ToolTip.Tip="{Binding Kind, Converter={x:Static items:ItemIcons.ItemName}}" />
                 <Panel
                     Grid.Column="1"
                     Width="{Binding $parent[inspector:RowListView].NameWidth}"
                     Margin="0,0,16,0">
-                    <ui:Skeleton Width="{Binding ObjectId, Converter={x:Static values:ContentConverters.PendingWidth}}" IsVisible="{Binding IsPending}" />
-                    <Button
-                        Classes="name"
-                        Theme="{StaticResource RowButtonTheme}"
-                        Command="{Binding OpenCommand}">
-                        <TextBlock
-                            Text="{Binding Name}"
-                            TextTrimming="CharacterEllipsis"
-                            ToolTip.Tip="{Binding Name}" />
-                    </Button>
+                    <ui:Skeleton Width="{Binding Index, Converter={x:Static values:ContentConverters.PendingRowWidth}}" IsVisible="{Binding IsPending}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Text="{Binding Name}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip.Tip="{Binding Name}" />
                 </Panel>
-                <TextBlock
-                    Classes.muted="{Binding Content?.IsDeleted, TargetNullValue=False}"
-                    Grid.Column="2"
-                    VerticalAlignment="Center"
-                    MaxLines="1"
-                    Text="{Binding Content, Converter={x:Static values:ContentConverters.Item}}"
-                    TextTrimming="CharacterEllipsis" />
-                <ContentControl
-                    Grid.Column="2"
-                    VerticalContentAlignment="Center"
-                    Content="{Binding Content?.Failure?.Error}" />
+                <Panel Grid.Column="2">
+                    <ui:Skeleton Width="{Binding Index, Converter={x:Static values:ContentConverters.PendingRowWidth}}" IsVisible="{Binding IsPending}" />
+                    <ContentControl
+                        Classes="value"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Center"
+                        Content="{Binding Value}" />
+                </Panel>
                 <Button
                     Theme="{StaticResource RowButtonTheme}"
                     Grid.Column="3"

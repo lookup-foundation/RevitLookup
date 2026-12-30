@@ -16,11 +16,15 @@ using System.Globalization;
 using RevitLookup.Backend.Inspection.Elements;
 using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Descriptors.Appearance;
+using DrawingColor = System.Drawing.Color;
+using MediaColor = System.Windows.Media.Color;
+using SolidColorBrush = System.Windows.Media.SolidColorBrush;
 
 namespace RevitLookup.Inspection.Values;
 
 /// <summary>
-///     Converts the values of the Revit API that have their own kind in the contract.
+///     Converts the values of the Revit API, WPF, and <c>System.Drawing</c> that have their own kind in the contract.
 /// </summary>
 /// <remarks>Only the Revit thread calls the methods.</remarks>
 internal static class RevitValues
@@ -41,7 +45,11 @@ internal static class RevitValues
                 Z = point.Z,
                 Text = $"{ValueText.FormatNumber(point.X)}, {ValueText.FormatNumber(point.Y)}, {ValueText.FormatNumber(point.Z)}"
             },
-            Color { IsValid: true } color => ConvertColor(color),
+            Color { IsValid: true } color => ConvertColor(DrawingColor.FromArgb(color.Red, color.Green, color.Blue)),
+            MediaColor color => ConvertColor(DrawingColor.FromArgb(color.A, color.R, color.G, color.B)),
+            DrawingColor color => ConvertColor(color),
+            // Only the thread that created a brush reads it before Freeze()
+            SolidColorBrush brush when brush.CheckAccess() => ConvertBrush(brush),
             ForgeTypeId typeId => new ForgeTypeIdValue { Id = typeId.TypeId, Label = GetLabel(typeId), Text = typeId.TypeId },
             ElementId elementId when elementId == ElementId.InvalidElementId => new InvalidElementIdValue { Text = elementId.ToString() },
             ModelPath modelPath => ConvertPath(modelPath),
@@ -112,11 +120,26 @@ internal static class RevitValues
         };
     }
 
-    private static ColorValue ConvertColor(Color color)
+    private static ColorValue ConvertColor(DrawingColor color)
     {
-        var hex = $"#{color.Red:X2}{color.Green:X2}{color.Blue:X2}";
+        var hex = ColorFormatter.ToHexCode(color);
 
         return new ColorValue { Hex = hex, Text = hex };
+    }
+
+    /// <summary>
+    ///     Converts the color of a brush.
+    /// </summary>
+    /// <remarks>
+    ///     WPF <see href="https://learn.microsoft.com/dotnet/desktop/wpf/graphics-multimedia/wpf-brushes-overview#common-brush-features">multiplies</see> the alpha channel of the color by the opacity of the brush,
+    ///     and it <see href="https://learn.microsoft.com/dotnet/api/system.windows.media.brush.opacity">treats</see> an opacity below 0 as 0 and an opacity above 1 as 1.
+    /// </remarks>
+    private static ColorValue ConvertBrush(SolidColorBrush brush)
+    {
+        var color = brush.Color;
+        var opacity = Math.Max(0, Math.Min(1, brush.Opacity));
+
+        return ConvertColor(DrawingColor.FromArgb((int)Math.Round(color.A * opacity), color.R, color.G, color.B));
     }
 
     private static FileValue ConvertPath(ModelPath modelPath)

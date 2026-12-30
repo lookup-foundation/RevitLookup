@@ -100,6 +100,24 @@ internal sealed class ElementDescriptorTests : DocumentTest
     }
 
     [Test]
+    public async Task Decompose_MemberWithSeveralArguments_NamesVariantsByArguments()
+    {
+        // Arrange
+        var wall = CreateWall();
+
+        // Act
+        var joins = (IEnumerable<IVariant>)Decompose(wall).GetMember("IsJoinAllowedAtEnd").Value.RawValue!;
+        var types = (IEnumerable<IVariant>)Decompose(Document).GetMember(nameof(Document.GetDefaultElementTypeId)).Value.RawValue!;
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(joins.Select(static join => join.Description!)).IsEquivalentTo(["Start", "End"]);
+            await Assert.That(types.Select(static type => type.Description!)).ContainsOnly(static name => Enum.GetNames(typeof(ElementTypeGroup)).Contains(name));
+        }
+    }
+
+    [Test]
     public async Task Decompose_MemberWithElementId_ReturnsElement()
     {
         // Arrange

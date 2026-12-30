@@ -18,6 +18,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
@@ -107,6 +108,7 @@ internal sealed record DetailsContent
         return subject switch
         {
             MemberSubject member => Create(member, supplement, decimalDigitCount),
+            ObjectSubject { ItemName: { } name } item => Create(name, supplement?.Object ?? item.Object, item.ConvertibleNumber, supplement, decimalDigitCount),
             ObjectSubject item => Create(supplement?.Object ?? item.Object, supplement, decimalDigitCount),
             CollectionSubject collection => Create(collection.Target, supplement, decimalDigitCount),
             SetSubject set => Create(set.Overview),
@@ -123,8 +125,25 @@ internal sealed record DetailsContent
             Explanation = ValueFormatter.Explain(subject.Member, subject.IsTransactionRequired),
             Picture = CreatePicture(subject.Member, supplement, decimalDigitCount),
             Facts = MemberFacts.Create(subject, supplement, decimalDigitCount).ToArray(),
-            Conversions = MemberFacts.CreateConversions(subject, supplement, decimalDigitCount).ToArray(),
+            Conversions = MemberFacts.CreateConversions(subject.Member.Value, subject.ConvertibleNumber, supplement, decimalDigitCount).ToArray(),
             Performance = MemberFacts.CreatePerformance(subject.Member).ToArray()
+        };
+    }
+
+    private static DetailsContent Create(string itemName, InspectedObject item, double? convertibleNumber, DetailsSupplement? supplement, int? decimalDigitCount)
+    {
+        return Create(item, supplement, decimalDigitCount) with
+        {
+            Title = itemName,
+            Picture = CreatePicture(item, supplement, decimalDigitCount) ?? Picture.Create(item.Value, fullText: null, decimalDigitCount),
+            Facts =
+            [
+                .. item.Value is { } value ? MemberFacts.CreateValue(value, DetailsSupplement.Empty, decimalDigitCount) : [],
+                .. item.Value is CollectionValue ? [] : CreateCount(item),
+                .. CreateBaseTypes(item),
+                .. ShapeFacts.Create(item, supplement, decimalDigitCount)
+            ],
+            Conversions = MemberFacts.CreateConversions(item.Value, convertibleNumber, supplement, decimalDigitCount).ToArray()
         };
     }
 
@@ -138,7 +157,13 @@ internal sealed record DetailsContent
             Picture = CreatePicture(inspectedObject, supplement, decimalDigitCount),
             ObjectId = inspectedObject.ObjectId,
             Actions = inspectedObject.Actions.Where(action => action is { Shortcut: null, ChangesModel: false }).ToArray(),
-            Facts = [.. CreateFacts(inspectedObject, decimalDigitCount), .. ShapeFacts.Create(inspectedObject, supplement, decimalDigitCount)]
+            Facts =
+            [
+                .. CreateDescription(inspectedObject, decimalDigitCount),
+                .. CreateCount(inspectedObject),
+                .. CreateBaseTypes(inspectedObject),
+                .. ShapeFacts.Create(inspectedObject, supplement, decimalDigitCount)
+            ]
         };
     }
 
@@ -195,23 +220,28 @@ internal sealed record DetailsContent
         };
     }
 
-    private static IEnumerable<Fact> CreateFacts(InspectedObject inspectedObject, int? decimalDigitCount)
+    private static IEnumerable<Fact> CreateDescription(InspectedObject inspectedObject, int? decimalDigitCount)
     {
-        // The description of an element is its ID, which the path of the object contains
-        if (inspectedObject is { Element: null, Description: { Length: > 0 } description })
+        return inspectedObject switch
         {
-            yield return MemberFacts.CreateRounded("Value", description, NumberText.RoundEnd(inspectedObject.Quantity, description, decimalDigitCount));
-        }
+            // The description of an element is its ID, which the path of the object contains
+            { Element: not null } => [],
+            // The description of a variant is its name
+            { Key: not null, Value: { } value } => value is CollectionValue ? [] : MemberFacts.CreateValue(value, DetailsSupplement.Empty, decimalDigitCount),
+            { Description: { Length: > 0 } description } => [MemberFacts.CreateRounded("Value", description, NumberText.RoundEnd(inspectedObject.Quantity, description, decimalDigitCount))],
+            _ => []
+        };
+    }
 
-        if (inspectedObject.ItemCount is { } itemCount)
-        {
-            yield return new Fact { Name = "Count", Text = itemCount.ToString("N0", CultureInfo.InvariantCulture) };
-        }
+    private static IEnumerable<Fact> CreateCount(InspectedObject inspectedObject)
+    {
+        return inspectedObject.ItemCount is { } itemCount ? [new Fact { Name = "Count", Text = itemCount.ToString("N0", CultureInfo.InvariantCulture) }] : [];
+    }
 
-        var baseTypes = inspectedObject.BaseTypes.Where(baseType => baseType is not TypeName.Root).Select(TypeName.Shorten).ToArray();
-        if (baseTypes.Length > 0)
-        {
-            yield return new Fact { Name = "Base types", Text = string.Join(", ", baseTypes) };
-        }
+    private static IEnumerable<Fact> CreateBaseTypes(InspectedObject inspectedObject)
+    {
+        var baseTypes = inspectedObject.BaseTypes.Where(static baseType => baseType is not TypeName.Root).Select(TypeName.Shorten).ToArray();
+
+        return baseTypes.Length > 0 ? [new Fact { Name = "Base types", Text = string.Join(", ", baseTypes) }] : [];
     }
 }

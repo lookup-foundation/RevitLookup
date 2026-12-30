@@ -151,21 +151,21 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     }
 
     /// <summary>
-    ///     Reads the identifiers of the items of a collection.
+    ///     Reads the items of a collection.
     /// </summary>
     /// <param name="objectId">The identifier of the collection.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
-    ///     The task result contains the identifiers of all items.
+    ///     The task result contains the identifiers of all items and their kind.
     /// </returns>
-    public async Task<IReadOnlyList<string>> GetItemsAsync(string objectId, CancellationToken cancellationToken)
+    public async Task<GetItemsResult> GetItemsAsync(string objectId, CancellationToken cancellationToken)
     {
         var request = new GetItemsRequest { ObjectId = objectId };
         var result = await requests.SendAsync(token => inspection.GetItemsAsync(request, token), cancellationToken);
         Receive(result.ObjectIds, cancellationToken);
 
-        return result.ObjectIds;
+        return result;
     }
 
     /// <summary>

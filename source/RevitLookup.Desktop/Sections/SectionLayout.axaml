@@ -35,24 +35,19 @@
                         Classes="strip side"
                         Padding="4,8"
                         WindowDecorationProperties.ElementRole="TitleBar">
-                        <sections:SearchStrip
-                            Name="PART_SideStrip"
+                        <ui:SearchToolbar
+                            Name="PART_SideToolbar"
+                            HorizontalContentAlignment="Right"
                             IsSearchAlwaysCollapsed="True"
                             IsSearchOpen="{Binding IsSideSearchOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                            IsSearchOpenWithText="True"
+                            IsSearchSticky="True"
                             SearchBox="{TemplateBinding SideSearchBox}"
-                            SearchTip="Search (Ctrl+K)">
-                            <DockPanel HorizontalSpacing="8">
-                                <ContentPresenter
-                                    Name="PART_SideToolsPresenter"
-                                    DockPanel.Dock="Right"
-                                    WindowDecorationProperties.ElementRole="User"
-                                    Content="{TemplateBinding SideTools}" />
-                                <sections:CompleteContentDecorator Margin="12,0,0,0">
-                                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" Text="{TemplateBinding Header}" />
-                                </sections:CompleteContentDecorator>
-                            </DockPanel>
-                        </sections:SearchStrip>
+                            SearchToolTip="Search (Ctrl+K)">
+                            <ui:SearchToolbar.Header>
+                                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Margin="12,0,0,0" Text="{TemplateBinding Header}" />
+                            </ui:SearchToolbar.Header>
+                            <ContentPresenter Name="PART_SideToolsPresenter" WindowDecorationProperties.ElementRole="User" Content="{TemplateBinding SideTools}" />
+                        </ui:SearchToolbar>
                     </Border>
 
                     <Border

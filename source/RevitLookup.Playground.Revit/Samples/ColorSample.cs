@@ -19,7 +19,7 @@ using MediaColor = System.Windows.Media.Color;
 
 namespace Autodesk.RevitSamples;
 
-/// <summary>The colors of Revit, and the colors of WPF with transparency.</summary>
+/// <summary>The colors of Revit, and the colors and the brushes of WPF with transparency.</summary>
 public class ColorSample : NumberSample
 {
     private const int PaletteSize = 24;
@@ -29,6 +29,11 @@ public class ColorSample : NumberSample
         var bytes = faker.Random.Bytes(3);
 
         Opaque = new Color(bytes[0], bytes[1], bytes[2]);
+        SolidBrush = new SolidColorBrush(MediaColor.FromArgb(255, bytes[0], bytes[1], bytes[2]));
+        TranslucentBrush = new SolidColorBrush(MediaColor.FromArgb(255, bytes[0], bytes[1], bytes[2])) { Opacity = 0.5 };
+        FrozenBrush = new SolidColorBrush(MediaColor.FromArgb(255, bytes[0], bytes[1], bytes[2]));
+        FrozenBrush.Freeze();
+        GradientBrush = new LinearGradientBrush(MediaColor.FromArgb(255, bytes[0], bytes[1], bytes[2]), Transparent, angle: 90);
         SemiTransparent = MediaColor.FromArgb(128, bytes[0], bytes[1], bytes[2]);
         Palette = [..Enumerable.Range(0, PaletteSize).Select(_ => faker.Random.Bytes(3)).Select(static color => new Color(color[0], color[1], color[2]))];
     }
@@ -38,6 +43,10 @@ public class ColorSample : NumberSample
     public Color White => new(255, 255, 255);
     public MediaColor SemiTransparent { get; }
     public MediaColor Transparent => MediaColor.FromArgb(0, 255, 255, 255);
+    public SolidColorBrush SolidBrush { get; }
+    public SolidColorBrush TranslucentBrush { get; }
+    public SolidColorBrush FrozenBrush { get; }
+    public LinearGradientBrush GradientBrush { get; }
     public Color? MissingColor => null;
     public Color InvalidColor => Color.InvalidColorValue;
     public IReadOnlyList<Color> Palette { get; }

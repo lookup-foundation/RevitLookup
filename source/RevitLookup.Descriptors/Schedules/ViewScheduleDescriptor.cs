@@ -80,15 +80,13 @@ internal sealed class ViewScheduleDescriptor(ViewSchedule viewSchedule) : Elemen
             {
                 if (categoryId != areaCategoryId)
                 {
-                    var name = ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId);
-                    variants.Add(name, $"{GetCategoryName(categoryId)}: {name}");
+                    variants.Add(ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId), GetCategoryName(categoryId));
                     continue;
                 }
 
                 foreach (var areaScheme in areaSchemes)
                 {
-                    var name = ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId, areaScheme.Id);
-                    variants.Add(name, $"{GetCategoryName(categoryId)}, {areaScheme.Name}: {name}");
+                    variants.Add(ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId, areaScheme.Id), $"{GetCategoryName(categoryId)}, {areaScheme.Name}");
                 }
             }
 

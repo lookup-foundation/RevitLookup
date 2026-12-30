@@ -410,7 +410,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
             (_, { Failure: not null }) => null,
             (ComparedRow comparedMember, _) => new ComparedMemberSubject(comparedMember, comparedMember.Distribution),
             (MemberRow member, MembersStep { Target: MembersTarget target }) => new MemberSubject { ObjectId = target.ObjectId, Member = member.Member, Declaration = member.Declaration, IsTransactionRequired = member.IsTransactionRequired, PreviousText = member.PreviousText, HasCutText = member.HasCutText },
-            (ItemRow { Item: { } item }, _) => new ObjectSubject { Object = item, IsListItem = true },
+            (ItemRow { Item: { } item } itemRow, _) => new ObjectSubject { Object = item, IsListItem = true, ItemName = itemRow.Kind is ItemKind.Object || item.Element is not null ? null : itemRow.Name },
             (null, MembersStep { InspectedObject: { } inspectedObject }) => new ObjectSubject { Object = inspectedObject },
             (null, ComparisonStep set) => new SetSubject(set.Overview),
             (null, { Target: CollectionTarget or ParametersTarget or ValuesTarget }) => new CollectionSubject(step.Target),

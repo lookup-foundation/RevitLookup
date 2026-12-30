@@ -12,14 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using RevitLookup.Descriptors.Previews;
 
 namespace RevitLookup.Descriptors.Geometry.Curves;
 
 #if REVIT2023_OR_GREATER
-internal sealed class CurveLoopDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorConfigurator<Document>, IDescriptorMeasurer, IDescriptorPreviewer
+internal sealed class CurveLoopDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorConfigurator<Document>, IDescriptorEnumerator, IDescriptorMeasurer, IDescriptorPreviewer
 #else
-internal sealed class CurveLoopDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorMeasurer, IDescriptorPreviewer
+internal sealed class CurveLoopDescriptor : Descriptor, IDescriptorConfigurator, IDescriptorEnumerator, IDescriptorMeasurer, IDescriptorPreviewer
 #endif
 {
     private readonly CurveLoop _curveLoop;
@@ -29,6 +30,12 @@ internal sealed class CurveLoopDescriptor : Descriptor, IDescriptorConfigurator,
         _curveLoop = curveLoop;
         Quantity = (curveLoop.GetExactLength(), SpecTypeId.Length);
     }
+
+    /// <inheritdoc />
+    public IEnumerator Enumerator => _curveLoop.GetEnumerator();
+
+    /// <inheritdoc />
+    public bool IsEmpty => _curveLoop.NumberOfCurves() == 0;
 
     /// <inheritdoc />
     public (double InternalValue, ForgeTypeId SpecTypeId)? Quantity { get; }

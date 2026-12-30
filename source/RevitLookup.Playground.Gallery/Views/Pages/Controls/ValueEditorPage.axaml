@@ -1,0 +1,66 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.ValueEditorPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
+    xmlns:editing="using:RevitLookup.Desktop.Inspector.Editing"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
+    x:DataType="viewModels:ValueEditorPageViewModel"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16">
+            <controls:ControlExample
+                Header="Value editor"
+                Description="Press Enter to write the value or Esc to restore it. After a change, the previous value is beside the new one."
+                XamlCode="{Binding Xaml}">
+                <StackPanel HorizontalAlignment="Left" Spacing="12">
+                    <editing:PreviousValuePanel Width="{Binding Width}">
+                        <ContentControl
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Center"
+                            ClipToBounds="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}"
+                            Content="{Binding Content}" />
+                        <ui:Badge
+                            Padding="6,2"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                            ClipToBounds="True"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            IsVisible="{Binding PreviousValue, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <TextBlock Text="{Binding PreviousValue, StringFormat='Previous: {0}'}" TextTrimming="CharacterEllipsis" />
+                        </ui:Badge>
+                    </editing:PreviousValuePanel>
+                    <Button Command="{Binding EditCommand}" Content="Edit" />
+                </StackPanel>
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <controls:OptionSlider
+                            Header="Width"
+                            Minimum="{x:Static viewModels:ValueEditorPageViewModel.MinimumWidth}"
+                            Maximum="{x:Static viewModels:ValueEditorPageViewModel.MaximumWidth}"
+                            SmallChange="2"
+                            TickFrequency="24"
+                            Value="{Binding Width}" />
+                        <StackPanel Spacing="4">
+                            <Label Content="Result" Target="ResultBox" />
+                            <ComboBox
+                                x:Name="ResultBox"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding Results}"
+                                SelectedItem="{Binding Result}" />
+                        </StackPanel>
+                        <CheckBox Content="Options" IsChecked="{Binding HasOptions}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

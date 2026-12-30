@@ -12,22 +12,39 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection.Values;
+
 namespace RevitLookup.Desktop.Inspector.Items;
 
 /// <summary>
-///     Represents the texts of an object in a list of objects.
+///     Represents the texts and the value of an object in a list of objects.
 /// </summary>
 internal sealed record ItemContent
 {
     /// <summary>
-    ///     Gets the name.
+    ///     Gets the text in the first column.
     /// </summary>
     public required string Name { get; init; }
+
+    /// <summary>
+    ///     Gets the name of the object.
+    /// </summary>
+    public required string ObjectName { get; init; }
 
     /// <summary>
     ///     Gets the description, or <see langword="null" /> if the object has none.
     /// </summary>
     public string? Description { get; init; }
+
+    /// <summary>
+    ///     Gets the value, or <see langword="null" /> if Revit returned none.
+    /// </summary>
+    public InspectedValue? Value { get; init; }
+
+    /// <summary>
+    ///     Gets the number of digits after the point in <see cref="Value" />, or <see langword="null" /> for all digits.
+    /// </summary>
+    public int? DecimalDigitCount { get; init; }
 
     /// <summary>
     ///     Gets the reason why Revit returned no description, or <see langword="null" />.

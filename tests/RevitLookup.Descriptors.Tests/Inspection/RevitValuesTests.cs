@@ -14,6 +14,7 @@
 
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Inspection.Values;
+using DrawingColor = System.Drawing.Color;
 
 namespace RevitLookup.Descriptors.Tests.Inspection;
 
@@ -26,6 +27,8 @@ internal sealed class RevitValuesTests : DocumentTest
         {
             await Assert.That(RevitValues.Convert(new XYZ(0, -1, 0.5))).IsEqualTo(new VectorValue { X = 0, Y = -1, Z = 0.5, Text = "0, -1, 0.5" });
             await Assert.That(RevitValues.Convert(new Color(228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" });
+            await Assert.That(RevitValues.Convert(DrawingColor.FromArgb(228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#E4E2DC", Text = "#E4E2DC" });
+            await Assert.That(RevitValues.Convert(DrawingColor.FromArgb(128, 228, 226, 220))).IsEqualTo(new ColorValue { Hex = "#80E4E2DC", Text = "#80E4E2DC" });
             await Assert.That(RevitValues.Convert(ElementId.InvalidElementId)).IsEqualTo(new InvalidElementIdValue { Text = "-1" });
             await Assert.That(RevitValues.Convert(Color.InvalidColorValue)).IsNull();
             await Assert.That(RevitValues.Convert(Document)).IsNull();

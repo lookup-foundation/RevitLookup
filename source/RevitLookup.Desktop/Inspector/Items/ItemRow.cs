@@ -15,16 +15,20 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector.Values;
 
 namespace RevitLookup.Desktop.Inspector.Items;
 
 /// <summary>
-///     Represents an object of a collection with its name and its description.
+///     Represents an object of a set, an item of a collection, or a variant.
 /// </summary>
 internal sealed partial class ItemRow : InspectorRow
 {
+    private static readonly StateValue Deleted = new("Deleted");
+
     private readonly Action<ItemRow, bool> _open;
 
     /// <summary>
@@ -55,12 +59,34 @@ internal sealed partial class ItemRow : InspectorRow
     public string ObjectId { get; }
 
     /// <summary>
-    ///     Gets or initializes a value indicating whether the object is a variant: the value of a member for one of several arguments.
+    ///     Gets or initializes the kind, which determines the text in the first column.
     /// </summary>
-    public bool IsVariant { get; init; }
+    /// <value>
+    ///     Defaults to <see cref="ItemKind.Object" />.
+    /// </value>
+    public ItemKind Kind { get; init; }
 
     /// <inheritdoc />
     public override string Name => Content?.Name ?? string.Empty;
+
+    /// <summary>
+    ///     Gets the name of the object, or an empty text while Revit hasn't returned it.
+    /// </summary>
+    public string ObjectName => Content?.ObjectName ?? string.Empty;
+
+    /// <summary>
+    ///     Gets the value in the second column of a list, or <see langword="null" /> while Revit hasn't returned it.
+    /// </summary>
+    public FormattedValue? Value => Content switch
+    {
+        { IsDeleted: true } => Deleted,
+        { Failure.Error: { } error } => error,
+        { Value: { } value } content => ValueFormatter.Format(value, OpenCommand, content.DecimalDigitCount),
+        _ => null
+    };
+
+    /// <inheritdoc />
+    public override RowNoun Noun => Kind is ItemKind.Variant ? RowNoun.Variant : RowNoun.Item;
 
     /// <summary>
     ///     Gets the object, or <see langword="null" /> if Revit hasn't returned it.
@@ -74,10 +100,10 @@ internal sealed partial class ItemRow : InspectorRow
     public partial bool IsPending { get; private set; }
 
     /// <summary>
-    ///     Gets the name and the description, or <see langword="null" /> if Revit didn't read the object.
+    ///     Gets the texts and the value, or <see langword="null" /> if Revit didn't read the object.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Name), nameof(CanOpen))]
+    [NotifyPropertyChangedFor(nameof(Name), nameof(Value), nameof(CanOpen))]
     [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
     public partial ItemContent? Content { get; private set; }
 
@@ -94,13 +120,15 @@ internal sealed partial class ItemRow : InspectorRow
     /// <summary>
     ///     Gets a value indicating whether the row shows the previous quantity until the next reading.
     /// </summary>
-    public bool HasOutdatedQuantity => IsUnread && Item?.Quantity is not null;
+    public bool HasOutdatedQuantity => IsUnread && Item?.Value?.HasUnits is true;
+
+    private string IndexText => string.Create(CultureInfo.InvariantCulture, $"[{Index}]");
 
     /// <inheritdoc />
-    protected override IEnumerable<string?> ValueTexts => [Content?.Description];
+    protected override IEnumerable<string?> ValueTexts => [Kind is ItemKind.Object ? Content?.Description : ValueFormatter.GetText(Value)];
 
     /// <inheritdoc />
-    protected override IEnumerable<string?> HiddenTexts => [Item?.Quantity?.CompleteText];
+    protected override IEnumerable<string?> HiddenTexts => [Item?.Value?.CompleteText];
 
     /// <summary>
     ///     Creates the path that opens the object again.
@@ -109,14 +137,14 @@ internal sealed partial class ItemRow : InspectorRow
     /// <returns>The path, or <see langword="null" /> if the collection has none.</returns>
     public string? GetPath(string? collectionPath)
     {
-        return collectionPath is null ? null : Item?.Path ?? string.Create(CultureInfo.InvariantCulture, $"{collectionPath}[{Index}]");
+        return collectionPath is null ? null : Item?.Path ?? $"{collectionPath}{IndexText}";
     }
 
     /// <summary>
     ///     Shows the object after a reading.
     /// </summary>
     /// <param name="item">The object.</param>
-    /// <param name="decimalDigitCount">The number of digits after the point in the quantity, or <see langword="null" /> for all digits.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     public void Show(InspectedObject item, int? decimalDigitCount)
     {
         Item = item;
@@ -130,7 +158,7 @@ internal sealed partial class ItemRow : InspectorRow
     public void Show(InspectorFailure failure)
     {
         Item = null;
-        Show(new ItemContent { Name = Name, Failure = failure });
+        Show(new ItemContent { Name = Name.Length == 0 && Kind is not ItemKind.Object ? IndexText : Name, ObjectName = ObjectName, Failure = failure });
     }
 
     /// <summary>
@@ -147,16 +175,16 @@ internal sealed partial class ItemRow : InspectorRow
     /// </summary>
     public void MarkQuantityUnread()
     {
-        IsUnread |= Item?.Quantity is not null;
+        IsUnread |= Item?.Value?.HasUnits is true;
     }
 
     /// <summary>
-    ///     Shows the quantity with the digits that the settings select.
+    ///     Shows the numbers with the digits that the settings select.
     /// </summary>
     /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     public void UpdateNumbers(int? decimalDigitCount)
     {
-        if (Item is { Quantity: not null } item)
+        if (Item is { } item)
         {
             Content = CreateContent(item, decimalDigitCount);
         }
@@ -170,9 +198,27 @@ internal sealed partial class ItemRow : InspectorRow
         _open(this, true);
     }
 
-    private static ItemContent CreateContent(InspectedObject item, int? decimalDigitCount)
+    private ItemContent CreateContent(InspectedObject item, int? decimalDigitCount)
     {
-        return new ItemContent { Name = item.Name, Description = item.Description is { } description ? NumberText.RoundEnd(item.Quantity, description, decimalDigitCount) : null };
+        return new ItemContent
+        {
+            Name = CreateName(item),
+            ObjectName = item.Name,
+            Description = item.Description is { } description ? NumberText.RoundEnd(item.Quantity, description, decimalDigitCount) : null,
+            Value = item.Value,
+            DecimalDigitCount = decimalDigitCount
+        };
+    }
+
+    private string CreateName(InspectedObject item)
+    {
+        return (Kind, item.Key) switch
+        {
+            (ItemKind.Object, _) => item.Name,
+            (_, null) => IndexText,
+            (ItemKind.Variant, { } key) => InspectionPath.ParseKey(key),
+            (_, { } key) => $"[{key}]"
+        };
     }
 
     private void Show(ItemContent content)

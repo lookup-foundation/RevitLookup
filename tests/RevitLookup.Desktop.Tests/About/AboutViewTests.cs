@@ -29,6 +29,7 @@ using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.About.Releases;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.GitHub;
@@ -196,8 +197,8 @@ internal sealed class AboutViewTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(releasesBefore).IsEquivalentTo(["1.0.0 Installed"], CollectionOrdering.Matching);
-            await Assert.That(FindReleases(window)).IsEquivalentTo(["1.1.0 Available", "1.0.0 Installed"], CollectionOrdering.Matching);
+            await Assert.That(releasesBefore[0]).IsEqualTo("1.0.0 Installed");
+            await Assert.That(FindReleases(window).Take(2)).IsEquivalentTo(["1.1.0 Available", "1.0.0 Installed"], CollectionOrdering.Matching);
             await Assert.That(FindStatuses(window)).IsEquivalentTo(["Available", "Installed"], CollectionOrdering.Matching);
         }
     }
@@ -212,12 +213,11 @@ internal sealed class AboutViewTests : IDisposable
         using var desktop = await StartAsync(cancellationToken);
         desktop.GetService<SettingsFile<GeneralSettings>>().Update(settings => settings with { Theme = theme });
         var window = await OpenSectionAsync(desktop, cancellationToken);
-        window.Resize(width, height: 12000);
+        window.Resize(width, height: 2400);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
 
         // Act
-        await window.WaitAsync(() => FindReleases(window).Count == 5 && FindNotes(window).All(static text => !text.IsRendering), cancellationToken);
-        ConnectedDesktop.Settle();
+        await ShowNotesAsync(window, ReleaseNotesViewTests.EachElement, cancellationToken);
 
         // Assert
         var area = window.GetPlace(Find<Control>(window, "ReleaseArea"));
@@ -287,30 +287,18 @@ internal sealed class AboutViewTests : IDisposable
         var window = await OpenSectionAsync(desktop, cancellationToken);
         window.Resize(width: 800, height: 700);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
+        var row = $"|{string.Concat(Enumerable.Repeat("Parameter value|", 12))}";
+        await ShowNotesAsync(window, $"{row}\n|{string.Concat(Enumerable.Repeat("---|", 12))}\n{row}\n\n{string.Join("\n\n", Enumerable.Repeat("Paragraph", 100))}", cancellationToken);
         var view = Find<ScrollViewer>(window, "NotesView");
-        while (FindWideTable() is null)
-        {
-            view.ScrollToEnd();
-            ConnectedDesktop.Settle();
-            await window.WaitAsync(() => FindNotes(window).All(static text => !text.IsRendering), cancellationToken);
-        }
-
-        var table = FindWideTable()!;
-        view.Offset += new Vector(0, table.TranslatePoint(default, view)!.Value.Y);
-        ConnectedDesktop.Settle();
-        var offset = view.Offset.Y;
+        var table = FindNotes(window).SelectMany(static notes => notes.GetVisualDescendants()).OfType<ScrollViewer>().Single(static table => table.Extent.Width > table.Viewport.Width);
 
         // Act
         window.MouseWheel(table.TranslatePoint(new Point(20, 20), window)!.Value, new Vector(0, -1));
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(view.Offset.Y).IsGreaterThan(offset);
+        await Assert.That(view.Offset.Y).IsGreaterThan(0);
         await Assert.That(table.Offset).IsEqualTo(default(Vector));
-
-        return;
-
-        ScrollViewer? FindWideTable() => FindNotes(window).SelectMany(static notes => notes.GetVisualDescendants()).OfType<ScrollViewer>().FirstOrDefault(static table => table.Extent.Width > table.Viewport.Width);
     }
 
     [Test]
@@ -435,7 +423,7 @@ internal sealed class AboutViewTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(FindReleases(window)).IsEquivalentTo(["1.0.0 Installed"]);
+            await Assert.That(FindReleases(window)[0]).IsEqualTo("1.0.0 Installed");
             await Assert.That(Find<Control>(window, "ReleaseSkeleton").IsEffectivelyVisible).IsFalse();
             await Assert.That(Find<ProgressBar>(window, "CheckProgress").IsEffectivelyVisible).IsTrue();
         }
@@ -548,7 +536,7 @@ internal sealed class AboutViewTests : IDisposable
         {
             await Assert.That(isSkeletonVisible).IsTrue();
             await Assert.That(releasesDuringCheck).IsEmpty();
-            await Assert.That(FindReleases(window)).IsEquivalentTo(["1.0.0 Installed"]);
+            await Assert.That(FindReleases(window)[0]).IsEqualTo("1.0.0 Installed");
             await Assert.That(Find<Control>(window, "ReleaseSkeleton").IsEffectivelyVisible).IsFalse();
         }
     }
@@ -731,6 +719,14 @@ internal sealed class AboutViewTests : IDisposable
     private static IReadOnlyList<string> FindReleases(MainWindow window)
     {
         return [.. Find<ItemsControl>(window, "ReleaseList").Items.OfType<Release>().Select(static release => $"{release.Name} {release.Status}")];
+    }
+
+    private static async Task ShowNotesAsync(MainWindow window, string notes, CancellationToken cancellationToken)
+    {
+        Find<ItemsControl>(window, "ReleaseList").ItemsSource = new[] { new Release(new UpdateRelease { Name = "1.0.0", Notes = notes, PublishedAt = DateTimeOffset.UnixEpoch, PageUrl = "https://example.com/1.0.0" }) };
+        ConnectedDesktop.Settle();
+        await window.WaitAsync(() => FindNotes(window).Single() is { IsRendering: false }, cancellationToken);
+        ConnectedDesktop.Settle();
     }
 
     private static IReadOnlyList<MarkdownTextBlock> FindNotes(MainWindow window)

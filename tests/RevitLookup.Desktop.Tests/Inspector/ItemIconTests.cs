@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using Avalonia.Controls;
-using LookupEngine.Abstractions.Decomposition;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Inspection.Members;
@@ -44,29 +43,13 @@ internal sealed class ItemIconTests
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep).IsTypeOf<MembersStep>();
-        await Assert.That(ReadItemIcons(window)).IsEquivalentTo(Enumerable.Repeat(("Item", FindSymbol(isVariant: false)), 2));
+        await Assert.That(ReadItemIcons(window)).IsEquivalentTo(Enumerable.Repeat(("Item", FindSymbol(ItemKind.Item)), 2));
     }
 
     [Test]
-    public async Task Show_VariantsBesideMembers_ShowsIconOfVariant(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, Variants.Values<string>(2).Add("Brick", "Core").Add("Air", "Finish"));
-        window.Resize(width: 1200, height: 3000);
-
-        // Act
-        await WaitForItemsAsync(window, itemCount: 2, cancellationToken);
-
-        // Assert
-        await Assert.That(window.Inspector.CurrentStep).IsTypeOf<MembersStep>();
-        await Assert.That(ReadItemIcons(window)).IsEquivalentTo(Enumerable.Repeat(("Variant", FindSymbol(isVariant: true)), 2));
-    }
-
-    [Test]
-    [Arguments("GetMaterialIds", "Item")]
-    [Arguments("BoundingBox", "Variant")]
-    public async Task Open_CollectionOfMember_ShowsIconOfItsRows(string memberName, string expectedName, CancellationToken cancellationToken)
+    [Arguments("GetMaterialIds", ItemKind.Item, "2 items")]
+    [Arguments("BoundingBox", ItemKind.Variant, "2 variants")]
+    public async Task Open_CollectionOfMember_ShowsIconAndNounOfItsRows(string memberName, ItemKind expectedKind, string expectedCountText, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -80,7 +63,8 @@ internal sealed class ItemIconTests
 
         // Assert
         await Assert.That(window.Inspector.CurrentStep).IsTypeOf<ItemsStep>();
-        await Assert.That(ReadItemIcons(window)).IsEquivalentTo(Enumerable.Repeat((expectedName, FindSymbol(expectedName == "Variant")), 2));
+        await Assert.That(ReadItemIcons(window)).IsEquivalentTo(Enumerable.Repeat((expectedKind.ToString(), FindSymbol(expectedKind)), 2));
+        await Assert.That(window.Inspector.CurrentStep!.CountText).IsEqualTo(expectedCountText);
     }
 
     [Test]
@@ -97,7 +81,7 @@ internal sealed class ItemIconTests
         await WaitForItemsAsync(window, itemCount: 6, cancellationToken);
 
         // Assert
-        await Assert.That(ReadItemIcons(window)).IsEquivalentTo(Enumerable.Repeat(("Variant", FindSymbol(isVariant: true)), 6));
+        await Assert.That(ReadItemIcons(window)).IsEquivalentTo(Enumerable.Repeat(("Variant", FindSymbol(ItemKind.Variant)), 6));
     }
 
     [Test]
@@ -121,14 +105,14 @@ internal sealed class ItemIconTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(FindSymbol(isVariant: false)).IsNotEqualTo(FindSymbol(isVariant: true));
-            await Assert.That(memberSymbols).DoesNotContain(FindSymbol(isVariant: false)).And.DoesNotContain(FindSymbol(isVariant: true));
+            await Assert.That(FindSymbol(ItemKind.Item)).IsNotEqualTo(FindSymbol(ItemKind.Variant));
+            await Assert.That(memberSymbols).DoesNotContain(FindSymbol(ItemKind.Item)).And.DoesNotContain(FindSymbol(ItemKind.Variant));
         }
     }
 
-    private static Symbol FindSymbol(bool isVariant)
+    private static Symbol FindSymbol(ItemKind kind)
     {
-        return (Symbol)ItemIcons.ItemSymbol.Convert(isVariant, typeof(Symbol), parameter: null, CultureInfo.InvariantCulture)!;
+        return (Symbol)ItemIcons.ItemSymbol.Convert(kind, typeof(Symbol), parameter: null, CultureInfo.InvariantCulture)!;
     }
 
     private static async Task WaitForItemsAsync(MainWindow window, int itemCount, CancellationToken cancellationToken)

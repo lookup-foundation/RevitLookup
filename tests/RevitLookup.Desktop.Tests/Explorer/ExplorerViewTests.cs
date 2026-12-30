@@ -166,6 +166,30 @@ internal sealed class ExplorerViewTests
     }
 
     [Test]
+    public async Task SearchBox_NarrowTree_EndsPlaceholderWithEllipsis(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Press(PhysicalKey.K, RawInputModifiers.Control);
+        var searchBox = window.Layout.SideSearchBox!;
+        var placeholder = searchBox.FindVisible<TextBlock>().Single(static text => text.Name is "PART_Placeholder");
+        var isTrimmedInWideTree = placeholder.TextLayout.TextLines[0].HasCollapsed;
+
+        // Act
+        window.Resize(window.MinWidth, window.MinHeight);
+        window.Press(PhysicalKey.F4);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isTrimmedInWideTree).IsFalse();
+            await Assert.That(placeholder.TextLayout.TextLines[0].HasCollapsed).IsTrue();
+            await Assert.That(window.GetPlace(placeholder).Right).IsLessThanOrEqualTo(window.GetPlace(searchBox).Right);
+        }
+    }
+
+    [Test]
     public async Task Grouping_SeveralSelectedElements_SelectsSameElements(CancellationToken cancellationToken)
     {
         // Arrange

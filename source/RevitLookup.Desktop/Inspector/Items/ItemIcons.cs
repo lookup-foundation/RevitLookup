@@ -23,17 +23,17 @@ namespace RevitLookup.Desktop.Inspector.Items;
 internal static class ItemIcons
 {
     /// <summary>
-    ///     Gets the converter from <see cref="ItemRow.IsVariant" /> to the icon of the row.
+    ///     Gets the converter from <see cref="ItemRow.Kind" /> to the icon of the row.
     /// </summary>
-    public static IValueConverter ItemSymbol { get; } = new FuncValueConverter<bool, Symbol>(isVariant => FindIcon(isVariant).Symbol);
+    public static IValueConverter ItemSymbol { get; } = new FuncValueConverter<ItemKind, Symbol>(static kind => FindIcon(kind).Symbol);
 
     /// <summary>
-    ///     Gets the converter from <see cref="ItemRow.IsVariant" /> to the name of the icon.
+    ///     Gets the converter from <see cref="ItemRow.Kind" /> to the name of the icon.
     /// </summary>
-    public static IValueConverter ItemName { get; } = new FuncValueConverter<bool, string>(isVariant => FindIcon(isVariant).Name);
+    public static IValueConverter ItemName { get; } = new FuncValueConverter<ItemKind, string>(static kind => FindIcon(kind).Name);
 
-    private static (Symbol Symbol, string Name) FindIcon(bool isVariant)
+    private static (Symbol Symbol, string Name) FindIcon(ItemKind kind)
     {
-        return isVariant ? (Symbol.BranchFork, "Variant") : (Symbol.TextBulletListLtr, "Item");
+        return kind is ItemKind.Variant ? (Symbol.BranchFork, "Variant") : (Symbol.TextBulletListLtr, "Item");
     }
 }

@@ -18,7 +18,6 @@ using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.DB.ExternalService;
 using Autodesk.Revit.UI;
-using Autodesk.RevitSamples;
 using LookupEngine.Descriptors;
 using RevitLookup.Descriptors.Appearance;
 using RevitLookup.Descriptors.Commands;
@@ -75,6 +74,7 @@ internal static class AddinDescriptors
         .Add<Parameter>(static parameter => new ParameterDescriptor(parameter))
         .Add<Definition>(static definition => new DefinitionDescriptor(definition))
         .Add<Color>(static color => new ColorDescriptor(color))
+        .Add<MediaColor>(static color => new MediaColorDescriptor(color))
         .Add<BitmapSource>(static image => new ImageDescriptor(image))
         // Geometry
         .Add<XYZ>(static point => new XyzDescriptor(point))
@@ -102,9 +102,5 @@ internal static class AddinDescriptors
         .Add<Schema>(static schema => new SchemaDescriptor(schema))
         .Add<Field>(static field => new FieldDescriptor(field))
         .Add<ExternalService>(static service => new ExternalServiceDescriptor(service))
-        // Samples
-        .Add<MediaColor>(static color => new MediaColorDescriptor(color))
-        .Add<MethodSample>(static sample => new MethodSampleDescriptor(sample))
-        .Add<EnumerableSample>(static sample => new EnumerableSampleDescriptor(sample))
-        .Build());
+        .Build(), SampleDescriptors.Default);
 }

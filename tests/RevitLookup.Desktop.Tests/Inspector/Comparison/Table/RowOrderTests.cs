@@ -63,7 +63,7 @@ internal sealed class RowOrderTests
         var rows = lengths.Select((length, index) =>
         {
             var row = new ItemRow(index, $"o:{index}", content: null, static (_, _) => { });
-            row.Show(SampleSet.CreateObject(index) with { Name = "Line", Quantity = SampleSet.CreateLength(length) }, decimalDigitCount: null);
+            row.Show(SampleSet.CreateObject(index) with { Name = "Line", Value = new ObjectValue { ObjectId = $"o:{index}", Text = "Line", Quantity = SampleSet.CreateLength(length) } }, decimalDigitCount: null);
 
             return row;
         }).ToArray();

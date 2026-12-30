@@ -269,8 +269,8 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(scrollViewer.Extent.Height).IsEqualTo(itemCount * rowHeight + 2 * listPadding);
-            await Assert.That(firstNames).IsEquivalentTo(["Element 1", "Element 2"], CollectionOrdering.Matching);
-            await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("Element 5000");
+            await Assert.That(firstNames).IsEquivalentTo(["[0]", "[1]"], CollectionOrdering.Matching);
+            await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("[4999]");
             await Assert.That(items.Count(item => !item.IsUnread)).IsLessThan(200).Because("the list reads only the visible items");
         }
     }
@@ -290,7 +290,7 @@ internal sealed class InspectorViewTests
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Rows.Count > 0 && window.Inspector.CurrentStep!.Status.Length == 0, cancellationToken);
 
         // Assert
-        await Assert.That(window.Inspector.CurrentStep!.Rows.Select(row => row.Name)).IsEquivalentTo(["Element 5000"]);
+        await Assert.That(window.Inspector.CurrentStep!.Rows.Select(row => row.Name)).IsEquivalentTo(["[4999]"]);
     }
 
     [Test]
@@ -896,7 +896,7 @@ internal sealed class InspectorViewTests
         {
             await Assert.That(rows[0].Name).IsEqualTo("APIObject");
             await Assert.That(rows[^5]).IsTypeOf<MemberRow>();
-            await Assert.That(rows.TakeLast(4).Select(row => row.Name)).IsEquivalentTo(["Items", walls[0].Name, walls[1].Name, walls[2].Name], CollectionOrdering.Matching);
+            await Assert.That(rows.TakeLast(4).Select(row => row.Name)).IsEquivalentTo(["Items", "[0]", "[1]", "[2]"], CollectionOrdering.Matching);
             await Assert.That(((GroupRow)rows[^4]).Count).IsEqualTo(3);
         }
     }
@@ -956,7 +956,7 @@ internal sealed class InspectorViewTests
         using (Assert.Multiple())
         {
             await Assert.That(namesOfMembers).Contains("MaterialElement").And.DoesNotContain("Items");
-            await Assert.That(step.Rows.Take(2).Select(row => row.Name)).IsEquivalentTo(["Items", room.Name], CollectionOrdering.Matching);
+            await Assert.That(step.Rows.Take(2).Select(row => row.Name)).IsEquivalentTo(["Items", "[200]"], CollectionOrdering.Matching);
         }
     }
 
@@ -1035,7 +1035,7 @@ internal sealed class InspectorViewTests
 
         // Assert
         await Assert.That(step.SelectedRow).IsEqualTo(step.Rows[^2]).And.IsNotNull();
-        await Assert.That(step.SelectedRow!.Name).IsEqualTo(walls[1].Name);
+        await Assert.That(((ItemRow)step.SelectedRow!).ObjectName).IsEqualTo(walls[1].Name);
     }
 
     [Test]

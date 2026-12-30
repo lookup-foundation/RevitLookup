@@ -96,7 +96,7 @@ internal sealed class DocumentDescriptor : Descriptor, IDescriptorConfigurator
                     continue;
                 }
 
-                variants.Add(typeId, $"{group}: {_document.GetElement(typeId)?.Name ?? typeId.ToString()}");
+                variants.Add(typeId, group.ToString());
             }
 
             return variants;

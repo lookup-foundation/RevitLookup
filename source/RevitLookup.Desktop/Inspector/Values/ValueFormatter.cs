@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Diagnostics.CodeAnalysis;
+using System.Windows.Input;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Inspection;
@@ -54,12 +56,44 @@ internal static class ValueFormatter
         return member.State switch
         {
             MemberState.Pending => Pending,
-            MemberState.Evaluated when member.Value is not null => Format(member.Value, content),
+            MemberState.Evaluated when member.Value is not null => Format(member.Value, content.OpenCommand, content.DecimalDigitCount),
             MemberState.Deferred => content.IsTransactionRequired ? TransactionRequired : Deferred,
             MemberState.ArgumentsRequired => FormatRequirement(member),
             MemberState.Disabled => FormatDisabled(member),
             MemberState.Failed when member.Exception is not null => new ErrorValue(TypeName.Shorten(member.Exception.Type), member.Exception.Message),
             _ => Unknown
+        };
+    }
+
+    /// <summary>
+    ///     Converts a value of Revit to the value that a row shows.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <param name="openCommand">The command that opens the value.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The value.</returns>
+    public static FormattedValue Format(InspectedValue value, ICommand openCommand, int? decimalDigitCount)
+    {
+        return value switch
+        {
+            Contracts.Inspection.Values.NullValue nullValue => new NullValue(ConvertShape(nullValue.Shape)),
+            VoidValue => Void,
+            Contracts.Inspection.Values.TextValue text => ConvertText(text),
+            BooleanValue boolean => new FlagValue(boolean.Value),
+            NumberValue number => new TextValue(NumberText.Round(number, number.Text, decimalDigitCount)),
+            Contracts.Inspection.Values.QuantityValue quantity => FormatQuantity(quantity, NumberText.Round(quantity, quantity.Text, decimalDigitCount)),
+            Contracts.Inspection.Values.VectorValue vector => FormatVector(NumberText.Round(vector, vector.Text, decimalDigitCount)),
+            Contracts.Inspection.Values.ColorValue color => Color.TryParse(color.Hex, out var parsedColor) ? new ColorValue(parsedColor) : new TextValue(color.Text),
+            EnumValue enumeration => new TextValue(enumeration.Text),
+            FileValue file => new PathValue(file.Path),
+            ForgeTypeIdValue { Label.Length: > 0 } typeId => new LabelValue { Label = typeId.Label, Id = typeId.Id },
+            ForgeTypeIdValue typeId => new TextValue(typeId.Id),
+            InvalidElementIdValue elementId => new AbsentValue { Name = "no element", Detail = $"ElementId.InvalidElementId ({elementId.Text})" },
+            ImageValue image => new PictureValue { Width = image.WidthPixels, Height = image.HeightPixels },
+            ObjectValue item => new LinkValue(NumberText.Round(item, item.Text, decimalDigitCount), Detail: null, openCommand),
+            CollectionValue { ItemCount: 0 } => new AbsentValue { Name = value.Text },
+            CollectionValue collection => new LinkValue(collection.Text, NumberText.JoinItems(collection, decimalDigitCount), openCommand),
+            UnknownValue unknown => new TextValue(unknown.Text)
         };
     }
 
@@ -71,11 +105,18 @@ internal static class ValueFormatter
     /// <returns>The text of the value, the type of the exception, or the state.</returns>
     public static string FormatText(InspectedMember member, int? decimalDigitCount)
     {
-        return Format(new MemberContent(member, DisabledCommand, decimalDigitCount)) switch
-        {
-            ErrorValue error => error.Type,
-            var value => value.Text
-        };
+        return GetText(Format(new MemberContent(member, DisabledCommand, decimalDigitCount)));
+    }
+
+    /// <summary>
+    ///     Returns the text of a value for a place where the value isn't a link.
+    /// </summary>
+    /// <param name="value">The value, or <see langword="null" />.</param>
+    /// <returns>The text, the type of the exception, or <see langword="null" /> without a value.</returns>
+    [return: NotNullIfNotNull(nameof(value))]
+    public static string? GetText(FormattedValue? value)
+    {
+        return value is ErrorValue error ? error.Type : value?.Text;
     }
 
     /// <summary>
@@ -113,31 +154,6 @@ internal static class ValueFormatter
     private static AbsentValue FormatDisabled(InspectedMember member)
     {
         return member.IsEnumerator ? DisabledEnumerator : Disabled;
-    }
-
-    private static FormattedValue Format(InspectedValue value, MemberContent content)
-    {
-        return value switch
-        {
-            Contracts.Inspection.Values.NullValue nullValue => new NullValue(ConvertShape(nullValue.Shape)),
-            VoidValue => Void,
-            Contracts.Inspection.Values.TextValue text => ConvertText(text),
-            BooleanValue boolean => new FlagValue(boolean.Value),
-            NumberValue number => new TextValue(NumberText.Round(number, number.Text, content.DecimalDigitCount)),
-            Contracts.Inspection.Values.QuantityValue quantity => FormatQuantity(quantity, NumberText.Round(quantity, quantity.Text, content.DecimalDigitCount)),
-            Contracts.Inspection.Values.VectorValue vector => FormatVector(NumberText.Round(vector, vector.Text, content.DecimalDigitCount)),
-            Contracts.Inspection.Values.ColorValue color => Color.TryParse(color.Hex, out var parsedColor) ? new ColorValue(parsedColor) : new TextValue(color.Text),
-            EnumValue enumeration => new TextValue(enumeration.Text),
-            FileValue file => new PathValue(file.Path),
-            ForgeTypeIdValue { Label.Length: > 0 } typeId => new LabelValue { Label = typeId.Label, Id = typeId.Id },
-            ForgeTypeIdValue typeId => new TextValue(typeId.Id),
-            InvalidElementIdValue elementId => new AbsentValue { Name = "no element", Detail = $"ElementId.InvalidElementId ({elementId.Text})" },
-            ImageValue image => new PictureValue { Width = image.WidthPixels, Height = image.HeightPixels },
-            ObjectValue item => new LinkValue(NumberText.Round(item, item.Text, content.DecimalDigitCount), Detail: null, content.OpenCommand),
-            CollectionValue { ItemCount: 0 } => new AbsentValue { Name = value.Text },
-            CollectionValue collection => new LinkValue(collection.Text, NumberText.JoinItems(collection, content.DecimalDigitCount), content.OpenCommand),
-            UnknownValue unknown => new TextValue(unknown.Text)
-        };
     }
 
     // A text of spaces without quotation marks looks like an empty cell

@@ -83,6 +83,7 @@ internal sealed class ValueFormatterTests
         yield return () => (new Contracts.Inspection.Values.QuantityValue { Value = 1.5, Unit = "ft", InternalValue = 1.5, Text = "1' 6\"" }, new TextValue("1' 6\""));
         yield return () => (new Contracts.Inspection.Values.VectorValue { X = 0, Y = -1, Z = 0, Text = "0, -1, 0" }, new VectorValue("0", "-1", "0"));
         yield return () => (new Contracts.Inspection.Values.ColorValue { Hex = "#AA5C46", Text = "170, 92, 70" }, new ColorValue(Color.FromRgb(170, 92, 70)));
+        yield return () => (new Contracts.Inspection.Values.ColorValue { Hex = "#80AA5C46", Text = "#80AA5C46" }, new ColorValue(Color.FromArgb(128, 170, 92, 70)));
         yield return () => (new EnumValue { Name = "NonBearing", Text = "NonBearing" }, new TextValue("NonBearing"));
         yield return () => (new FileValue { Path = @"C:\Models\Tower.rvt", Text = @"C:\Models\Tower.rvt" }, new PathValue(@"C:\Models\Tower.rvt"));
         yield return () => (new ForgeTypeIdValue { Id = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters", Text = "Millimeters" }, new LabelValue { Label = "Millimeters", Id = "autodesk.unit.unit:millimeters-1.0.1" });

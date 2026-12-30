@@ -32,6 +32,17 @@ internal sealed class InspectionPathTests
     }
 
     [Test]
+    [Arguments("\"Room 001\"", "Room 001")]
+    [Arguments(""" "Studs at 16\"" """, "Studs at 16\"")]
+    [Arguments(""" "A\\B" """, @"A\B")]
+    [Arguments(""" "A\\\"" """, "A\\\"")]
+    [Arguments("\"\"", "")]
+    public async Task ParseKey_KeyInQuotationMarks_ReturnsText(string key, string expectedText)
+    {
+        await Assert.That(InspectionPath.ParseKey(key.Trim())).IsEqualTo(expectedText);
+    }
+
+    [Test]
     [Arguments(MemberKind.Parameter, "Length", "CURVE_ELEM_LENGTH", null, """Parameters["CURVE_ELEM_LENGTH"]""")]
     [Arguments(MemberKind.Parameter, "Fire Rating", null, null, """Parameters["Fire Rating"]""")]
     [Arguments(MemberKind.Parameter, "Fire Rating", null, "8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94", """Parameters["8d6b4f0a-3c52-4e1b-9a77-2f5e6c1d0b94"]""")]
