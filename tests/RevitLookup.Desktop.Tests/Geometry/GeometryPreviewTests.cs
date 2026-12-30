@@ -203,8 +203,9 @@ internal sealed class GeometryPreviewTests
         // Act
         desktop.Addin.Revit.IsDocumentOpen = false;
         await desktop.WaitForShapesAsync(0, cancellationToken);
+        await window.WaitAsync(() => !window.Explorer.HasDocument, cancellationToken);
         desktop.Addin.Revit.IsDocumentOpen = true;
-        ConnectedDesktop.Settle();
+        await window.WaitAsync(() => window.FindVisible<DrawnShapesView>().Any(), cancellationToken);
 
         // Assert
         await Assert.That(desktop.VisibleShapes).IsEmpty();
