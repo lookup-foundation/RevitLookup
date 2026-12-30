@@ -122,8 +122,8 @@ internal sealed class RunCommandTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(firstResult.Output).IsEqualTo($"First{Environment.NewLine}");
-            await Assert.That(result.Output).IsEqualTo($"Second{Environment.NewLine}");
+            await Assert.That(firstResult).IsEqualTo(new CommandResult(ExitCode: 0, $"First{Environment.NewLine}", Error: ""));
+            await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, $"Second{Environment.NewLine}", Error: ""));
         }
     }
 
