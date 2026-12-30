@@ -51,7 +51,7 @@ internal sealed class PageTests
     }
 
     [Test]
-    public async Task Open_EachControlPage_ShowsWidthOfSliderInXaml()
+    public async Task Open_EachControlPage_ShowsWidthSliderOnlyForGeometry()
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
@@ -61,24 +61,33 @@ internal sealed class PageTests
         {
             // Act
             var page = await gallery.OpenAsync(item);
-            var slider = page.GetVisualDescendants().OfType<OptionSlider>().SingleOrDefault(static slider => slider.Header is "Width");
 
             // Assert
-            if (slider is not null)
-            {
-                await Assert.That(slider.FindAncestorOfType<ControlExample>()!.XamlCode).Contains($"Width=\"{slider.Value}\"").Because($"the slider of {item.Header} starts with a multiple of its step");
-            }
+            var hasSlider = page.GetVisualDescendants().OfType<OptionSlider>().Any(static slider => slider.Header is "Width");
+            await Assert.That(hasSlider).IsEqualTo(page is GeometryPreviewPage).Because($"{item.Header} takes the available width");
         }
     }
 
     [Test]
-    [Arguments(nameof(SectionLayoutPage))]
-    [Arguments(nameof(ValuesPage))]
-    public async Task Value_EachWidth_PreservesPositionOfSlider(string pageName)
+    public async Task Open_GeometryPreviewPage_ShowsWidthOfSliderInXaml()
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var page = await gallery.OpenAsync(gallery.Menu.MenuItems.SelectMany(static item => item.Children).Single(item => item.PageType?.Name == pageName));
+
+        // Act
+        var page = await gallery.OpenAsync<GeometryPreviewPage>();
+        var slider = page.GetVisualDescendants().OfType<OptionSlider>().Single(static slider => slider.Header is "Width");
+
+        // Assert
+        await Assert.That(slider.FindAncestorOfType<ControlExample>()!.XamlCode).Contains($"Width=\"{slider.Value}\"").Because("the slider starts with a multiple of its step");
+    }
+
+    [Test]
+    public async Task Value_EachWidth_PreservesPositionOfSlider()
+    {
+        // Arrange
+        using var gallery = GalleryWindow.Open();
+        var page = await gallery.OpenAsync<GeometryPreviewPage>();
         var slider = page.GetVisualDescendants().OfType<OptionSlider>().Single(static slider => slider.Header is "Width");
         var originalPosition = slider.TranslatePoint(default, gallery.Window);
 

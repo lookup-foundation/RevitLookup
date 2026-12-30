@@ -24,23 +24,6 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 internal sealed partial class SectionLayoutPageViewModel : ObservableObject
 {
     /// <summary>
-    ///     The first step of the slider above 518, the width of three islands with the minimum width of 170 and of the two gaps between them.
-    /// </summary>
-    public const double MinimumWidth = 520;
-
-    /// <summary>
-    ///     The width of the initial left pane (328), of a sufficient content (400), of the initial right pane (312), and of the two gaps between them.
-    /// </summary>
-    public const double MaximumWidth = 1048;
-
-    /// <summary>
-    ///     Gets or sets the width of the section.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial double Width { get; set; } = MaximumWidth;
-
-    /// <summary>
     ///     Gets or sets a value indicating whether the section has a left pane.
     /// </summary>
     [ObservableProperty]
@@ -95,7 +78,6 @@ internal sealed partial class SectionLayoutPageViewModel : ObservableObject
     /// </summary>
     public string Xaml => XamlSnippet.WriteElement("sections:SectionLayout",
     [
-        ("Width", $"{Width}"),
         ("Header", "Header"),
         ("LeftPane", LeftPane),
         ("Tools", "Tools"),

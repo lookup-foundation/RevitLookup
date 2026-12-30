@@ -16,10 +16,10 @@
     <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="16">
             <controls:ControlExample
-                Header="Window sample"
-                Description="A small picture of the window represents a theme in the settings."
+                Header="Theme preview"
+                Description="The settings show a small picture of the window in each theme."
                 XamlCode="{Binding Xaml}">
-                <ThemeVariantScope RequestedThemeVariant="{Binding RequestedThemeVariant}">
+                <ThemeVariantScope HorizontalAlignment="Left" RequestedThemeVariant="{Binding RequestedThemeVariant}">
                     <general:ThemePreview Classes.dark="{Binding IsDark}" />
                 </ThemeVariantScope>
                 <controls:ControlExample.Options>

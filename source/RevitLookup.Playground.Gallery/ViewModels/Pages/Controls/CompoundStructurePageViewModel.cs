@@ -29,34 +29,33 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 internal sealed partial class CompoundStructurePageViewModel(EmulatedDesktop desktop) : ObservableObject
 {
     /// <summary>
-    ///     The width where the longest name of a material fits.
-    /// </summary>
-    public const double MaximumWidth = 368;
-
-    /// <summary>
-    ///     Gets the names of the constructions from the one with the most layers to the ones with a single layer.
+    ///     Gets the names of the constructions, one for each number of layers, from the most layers to a single one.
     /// </summary>
     public static IReadOnlyList<string> Constructions { get; } =
     [
         .. WallConstructions.All
             .Concat(FloorConstructions.All)
             .Where(static construction => construction.Layers.Count > 0)
+            .DistinctBy(static construction => construction.Layers.Count)
             .OrderByDescending(static construction => construction.Layers.Count)
             .Select(static construction => construction.Name)
     ];
+
+    /// <summary>
+    ///     Gets the XAML of the layers.
+    /// </summary>
+    public static string Xaml { get; } = WriteXaml(width: null);
+
+    /// <summary>
+    ///     Gets the XAML of the layers in the details.
+    /// </summary>
+    public static string NarrowXaml { get; } = WriteXaml($"{ExampleWidth.DefaultDetails}");
 
     /// <summary>
     ///     Gets or sets the name of the construction.
     /// </summary>
     [ObservableProperty]
     public partial string Construction { get; set; } = Constructions[0];
-
-    /// <summary>
-    ///     Gets or sets the width of the picture.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial double Width { get; set; } = ExampleWidth.DefaultDetails;
 
     /// <summary>
     ///     Gets the name of the last material that a person opened, or <see langword="null" />.
@@ -69,11 +68,6 @@ internal sealed partial class CompoundStructurePageViewModel(EmulatedDesktop des
     /// </summary>
     [ObservableProperty]
     public partial LayersPicture? Picture { get; private set; }
-
-    /// <summary>
-    ///     Gets the XAML of the layers with the selected width.
-    /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("pictures:CompoundStructureView", [("Width", $"{Width}"), ("DataContext", "{Binding Picture}"), ("MaterialCommand", "{Binding OpenCommand}")]);
 
     partial void OnConstructionChanged(string value)
     {
@@ -98,5 +92,10 @@ internal sealed partial class CompoundStructurePageViewModel(EmulatedDesktop des
     private void Open(LayerItem layer)
     {
         OpenMaterial = layer.Material;
+    }
+
+    private static string WriteXaml(string? width)
+    {
+        return XamlSnippet.WriteElement("pictures:CompoundStructureView", [("Width", width), ("DataContext", "{Binding Picture}"), ("MaterialCommand", "{Binding OpenCommand}")]);
     }
 }

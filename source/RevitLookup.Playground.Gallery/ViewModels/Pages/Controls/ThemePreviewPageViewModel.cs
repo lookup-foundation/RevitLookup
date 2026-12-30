@@ -30,19 +30,19 @@ internal sealed partial class ThemePreviewPageViewModel : ObservableObject
     public static IReadOnlyList<ThemeVariant> Themes { get; } = [ThemeVariant.Light, ThemeVariant.Dark];
 
     /// <summary>
-    ///     Gets or sets the theme of the sample.
+    ///     Gets or sets the theme of the picture.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDark), nameof(Xaml))]
     public partial ThemeVariant RequestedThemeVariant { get; set; } = ThemeVariant.Light;
 
     /// <summary>
-    ///     Gets a value indicating whether the sample has the colors of the dark window.
+    ///     Gets a value indicating whether the picture has the colors of the dark window.
     /// </summary>
     public bool IsDark => RequestedThemeVariant == ThemeVariant.Dark;
 
     /// <summary>
-    ///     Gets the XAML of the sample with the selected theme.
+    ///     Gets the XAML of the picture with the selected theme.
     /// </summary>
     public string Xaml => XamlSnippet.WriteElement("ThemeVariantScope",
         [("RequestedThemeVariant", $"{RequestedThemeVariant}")],

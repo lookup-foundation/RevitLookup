@@ -17,38 +17,32 @@
         <StackPanel Spacing="16">
             <controls:ControlExample
                 Header="Section layout"
-                Description="The panes become narrower together with the section. The right pane hides below a width of 1048. Drag a gap to change the width of an island."
+                Description="Drag a gap to change the size of an island. A section narrower than 1048 pixels hides its right pane. The button Details shows it again."
                 XamlCode="{Binding Xaml}">
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                    <sections:SectionLayout
-                        Width="{Binding Width}"
-                        Height="400"
-                        Header="Header"
-                        LeftPane="{Binding LeftPane}"
-                        Tools="Tools"
-                        RightPane="{Binding RightPane}"
-                        BottomPane="BottomPane"
-                        BottomPaneHeight="120"
-                        Footer="{Binding Footer}"
-                        Content="Content"
-                        IsBottomPaneVisible="{Binding IsBottomPaneVisible}"
-                        IsRightPaneVisible="{Binding IsRightPaneVisible}">
-                        <sections:SectionLayout.DataTemplates>
-                            <DataTemplate x:DataType="x:String">
-                                <TextBlock Margin="12,6" Text="{Binding}" />
-                            </DataTemplate>
-                        </sections:SectionLayout.DataTemplates>
-                    </sections:SectionLayout>
-                </ScrollViewer>
+                <sections:SectionLayout
+                    Height="480"
+                    Header="Header"
+                    LeftPane="{Binding LeftPane}"
+                    Tools="Tools"
+                    RightPane="{Binding RightPane}"
+                    BottomPane="BottomPane"
+                    BottomPaneHeight="120"
+                    Footer="{Binding Footer}"
+                    Content="Content"
+                    IsBottomPaneVisible="{Binding IsBottomPaneVisible}"
+                    IsRightPaneVisible="{Binding IsRightPaneVisible}">
+                    <sections:SectionLayout.DataTemplates>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock
+                                Margin="12,6"
+                                VerticalAlignment="Center"
+                                Text="{Binding}"
+                                TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </sections:SectionLayout.DataTemplates>
+                </sections:SectionLayout>
                 <controls:ControlExample.Options>
                     <StackPanel Spacing="12">
-                        <controls:OptionSlider
-                            Header="Width"
-                            Minimum="{x:Static viewModels:SectionLayoutPageViewModel.MinimumWidth}"
-                            Maximum="{x:Static viewModels:SectionLayoutPageViewModel.MaximumWidth}"
-                            SmallChange="4"
-                            TickFrequency="66"
-                            Value="{Binding Width}" />
                         <CheckBox Content="LeftPane" IsChecked="{Binding HasLeftPane}" />
                         <CheckBox Content="RightPane" IsChecked="{Binding HasRightPane}" />
                         <CheckBox Content="Footer" IsChecked="{Binding HasFooter}" />

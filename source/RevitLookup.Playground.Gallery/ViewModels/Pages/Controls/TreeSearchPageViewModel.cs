@@ -28,35 +28,18 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 /// <param name="desktop">The services of the window with the elements of the model.</param>
 internal sealed partial class TreeSearchPageViewModel(EmulatedDesktop desktop) : ObservableObject, IDisposable
 {
-    /// <summary>
-    ///     The width of the narrowest island.
-    /// </summary>
-    public const double MinimumWidth = 170;
-
-    /// <summary>
-    ///     The width where the texts in the rows of the tree fit.
-    /// </summary>
-    public const double MaximumWidth = 330;
-
     private IServiceScope? _scope;
+
+    /// <summary>
+    ///     Gets the XAML of the search.
+    /// </summary>
+    public static string Xaml { get; } = XamlSnippet.WriteElement("explorer:TreeSearchBox", [("DataContext", "{Binding Explorer}"), ("Tree", "{Binding #Tree}")]);
 
     /// <summary>
     ///     Gets the tree with its search, or <see langword="null" /> until the connection to Revit.
     /// </summary>
     [ObservableProperty]
     public partial ExplorerViewModel? Explorer { get; private set; }
-
-    /// <summary>
-    ///     Gets or sets the width of the search and of the tree.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial double Width { get; set; } = MaximumWidth;
-
-    /// <summary>
-    ///     Gets the XAML of the search with the selected width.
-    /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("explorer:TreeSearchBox", [("Width", $"{Width}"), ("DataContext", "{Binding Explorer}"), ("Tree", "{Binding #Tree}")]);
 
     /// <inheritdoc />
     public void Dispose()

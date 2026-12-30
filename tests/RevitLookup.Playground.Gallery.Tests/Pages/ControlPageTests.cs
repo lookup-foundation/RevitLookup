@@ -81,6 +81,9 @@ internal sealed class ControlPageTests
         var page = await gallery.OpenAsync<CompoundStructurePage>();
         var viewModel = (CompoundStructurePageViewModel)page.DataContext!;
 
+        var layerCounts = CompoundStructurePageViewModel.Constructions.Select(static construction => WallStructure.GetLayers(construction).Count).ToArray();
+        await Assert.That(layerCounts).IsInDescendingOrder().And.HasDistinctItems();
+
         foreach (var construction in CompoundStructurePageViewModel.Constructions.Reverse())
         {
             var previousPicture = viewModel.Picture;
@@ -90,7 +93,7 @@ internal sealed class ControlPageTests
             await GalleryWindow.WaitAsync(() => viewModel.Picture != previousPicture, cancellationToken);
 
             // Assert
-            await Assert.That(page.GetVisualDescendants().OfType<Button>().Count(static button => button.DataContext is LayerItem)).IsEqualTo(WallStructure.GetLayers(construction).Count).Because(construction);
+            await Assert.That(page.GetVisualDescendants().OfType<CompoundStructureView>().First().GetVisualDescendants().OfType<Button>().Count(static button => button.DataContext is LayerItem)).IsEqualTo(WallStructure.GetLayers(construction).Count).Because(construction);
         }
     }
 

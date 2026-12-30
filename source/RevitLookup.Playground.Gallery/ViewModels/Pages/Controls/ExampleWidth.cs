@@ -15,7 +15,7 @@
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
-///     Contains the widths that limit the sliders of several pages.
+///     Contains the widths of the details in the RevitLookup window.
 /// </summary>
 internal static class ExampleWidth
 {
@@ -28,9 +28,4 @@ internal static class ExampleWidth
     ///     The width of the content in the details of a window with the default size.
     /// </summary>
     public const double DefaultDetails = 294;
-
-    /// <summary>
-    ///     The place for an example in the gallery window with its initial size, between two scroll bars of 12 pixels.
-    /// </summary>
-    public const double Available = 576;
 }
