@@ -120,7 +120,7 @@ internal sealed class AddinConnectionTests
         {
             var exception = new IOException(message);
             var stream = new MonitoringStream(FullDuplexStream.CreatePair().Item1);
-            stream.WillWriteMemory += (_, _) => throw exception;
+            stream.WillWriteAny += (_, _) => throw exception;
             var session = new FakeSession();
             using var server = AddinServer.Open(stream, new AddinContracts { Session = session }, logger);
             session.ChangeState(new SessionState { Documents = [] });

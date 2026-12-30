@@ -22,7 +22,7 @@ namespace RevitLookup.Contracts.Tests;
 internal static class UnobservedExceptions
 {
     /// <summary>
-    ///     Runs an operation and waits until the garbage collector removes its failed task.
+    ///     Runs an operation and waits until the garbage collector removes its failed task or the runtime reports its unread exception.
     /// </summary>
     /// <param name="message">A text that only the exception of the test contains. The other tests of the process raise the same event.</param>
     /// <param name="operation">The operation that returns the failed task. A strong reference to the task prevents its collection.</param>
@@ -40,7 +40,8 @@ internal static class UnobservedExceptions
         {
             var failedTask = await operation();
 
-            while (failedTask.IsAlive)
+            // TUnit stores each reported exception, and the reference remains alive
+            while (failedTask.IsAlive && messages.IsEmpty)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
