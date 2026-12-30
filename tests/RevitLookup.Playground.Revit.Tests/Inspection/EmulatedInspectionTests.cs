@@ -1055,6 +1055,37 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    public async Task Open_SelectionOfPerson_ReturnsSelectedWalls(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var walls = connection.Addin.Revit.Session.Document!.Walls.Take(2).ToArray();
+        connection.Addin.Selection.Select(walls);
+
+        // Act
+        var selection = await connection.OpenAsync("Selection", cancellationToken);
+        var items = await connection.Client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = selection.ObjectId }, cancellationToken);
+        var result = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = items.ObjectIds }, cancellationToken);
+
+        // Assert
+        await Assert.That(result.Objects.Select(static item => item.Path)).IsEquivalentTo(walls.Select(static wall => $"{wall.Id}"), CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Open_SelectionOfLinkedDocument_NamesMissingPart(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var linkedDocument = connection.Addin.Revit.Run(() => connection.Addin.Revit.Session.Document!.GetLinkedDocument(connection.Addin.Revit.Session.Document.GetElements("RVT Links")[0]));
+
+        // Act
+        var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Inspection.OpenAsync(new OpenObjectRequest { Path = "Selection", DocumentId = linkedDocument.Id }, cancellationToken));
+
+        // Assert
+        await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = "Selection" });
+    }
+
+    [Test]
     public async Task Open_ElementOfLinkedDocument_ReturnsPathThroughLink(CancellationToken cancellationToken)
     {
         // Arrange

@@ -289,6 +289,29 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    public async Task Get_Selection_ReturnsSelectedWalls(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync([table.RevitVersion], TimeProvider.System, cancellationToken);
+        var emptyResult = await agent.CallForTextsAsync("get", """{ "paths": ["Selection"] }""", cancellationToken);
+        revit.Addin.Selection.Select(revit.Walls.Take(2));
+
+        // Act
+        var result = await agent.CallForTextsAsync("get", """{ "paths": ["Selection"] }""", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(emptyResult.IsError).IsFalse();
+            await Assert.That(emptyResult.Texts).IsEquivalentTo(["Selection: 0 items found."]);
+            await Assert.That(result.IsError).IsFalse();
+            await Assert.That(result.Texts).IsEquivalentTo([$"PATH\tNAME\tCLASS\n{revit.Walls[0].Id}\t{revit.Walls[0].Name}\tWall\n{revit.Walls[1].Id}\t{revit.Walls[1].Name}\tWall"]);
+        }
+    }
+
+    [Test]
     public async Task Get_SeveralSessions_ListsSessionsAndRequestsArgument(CancellationToken cancellationToken)
     {
         // Arrange

@@ -90,12 +90,12 @@ internal abstract class ContractsTest : RevitApiUiTest
         var entryPoints = new RevitEntryPoints(new RunningRevit(application));
         var model = new RevitModel(session, entryPoints, new RevitIdentifiers(), units);
         var elements = new RevitElements(application.ControlledApplication, session);
-        var objects = new OpenObjects<Document>(_queue, model);
+        WindowSelection = new WindowSelection(application, revitThread, model);
+        var objects = new OpenObjects<Document>(_queue, model, WindowSelection);
 
         Tree = new RevitTree<Document>(objects, elements, entryPoints);
         Inspection = new RevitInspection<Document>(objects, TimeProvider.System);
         Search = new RevitSearch<Document>(objects, elements);
-        WindowSelection = new WindowSelection(application, revitThread, model);
         Selection = new RevitSelection<Document>(objects, WindowSelection);
 
         Document = UiApplication.OpenAndActivateDocument(_documentPath).Document;

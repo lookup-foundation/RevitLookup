@@ -25,7 +25,7 @@ internal sealed class GetCommand : DocumentedCommand
     private readonly JsonOption _json = new();
     private readonly LimitOption _limit = new("Maximum number of items of a list");
     private readonly OpenModel _model;
-    private readonly Argument<string[]> _paths = new("path") { Arity = ArgumentArity.OneOrMore, Description = "The ID of an element and the members after it. Parentheses of a method are optional" };
+    private readonly Argument<string[]> _paths = new("path") { Arity = ArgumentArity.OneOrMore, Description = "The ID of an element or Selection for the selected objects, and the members after it. Parentheses of a method are optional" };
     private readonly ModelOptions _selection = new();
 
     /// <summary>
@@ -49,6 +49,7 @@ internal sealed class GetCommand : DocumentedCommand
         "revitlookup get 850211",
         "revitlookup get 850211.WallType.Width",
         "revitlookup get \"850211.Parameters['Mark']\"",
+        "revitlookup get Selection",
         "revitlookup get 850211 850218 --json WallType.Name,Width"
     ];
 

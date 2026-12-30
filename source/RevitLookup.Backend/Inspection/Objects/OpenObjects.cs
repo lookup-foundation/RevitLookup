@@ -19,6 +19,7 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Backend.Selection;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
@@ -33,17 +34,22 @@ namespace RevitLookup.Backend.Inspection.Objects;
 /// <typeparam name="TDocument">The type of a document.</typeparam>
 internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : class
 {
+    private const string SelectionStart = "Selection";
+
     private readonly RevitQueue _queue;
+    private readonly IRevitSelection<TDocument>? _selection;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="OpenObjects{TDocument}" /> class.
     /// </summary>
     /// <param name="queue">The queue of the Revit thread.</param>
     /// <param name="model">The model that finds the objects.</param>
+    /// <param name="selection">The selection in the window of Revit, or <see langword="null" /> if no path starts with it.</param>
     /// <param name="wait">The function that blocks the thread before the reading of a member, or <see langword="null" /> for no wait. <see cref="ObjectComposer{TDocument}" /> describes it.</param>
-    public OpenObjects(RevitQueue queue, IRevitModel<TDocument> model, Func<string, TimeSpan>? wait = null)
+    public OpenObjects(RevitQueue queue, IRevitModel<TDocument> model, IRevitSelection<TDocument>? selection = null, Func<string, TimeSpan>? wait = null)
     {
         _queue = queue;
+        _selection = selection;
         Model = model;
         Composer = new ObjectComposer<TDocument>(model.Descriptors, wait);
         Converter = new ValueConverter<TDocument>(model, Composer);
@@ -367,13 +373,20 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         {
             name = index == 0 ? step.ToString() : $"{name}.{step}";
 
-            if (Model.FindPathStart(name, document) is { } start)
+            if ((name == SelectionStart ? FindSelection(document) : Model.FindPathStart(name, document)) is { } start)
             {
                 return (start, name, index + 1);
             }
         }
 
         throw new ContractException(new NotFoundError { MissingPart = steps[0].ToString() });
+    }
+
+    private List<object>? FindSelection(TDocument? document)
+    {
+        return document is not null && _selection?.GetSelection(document) is { } references
+            ? [..references.References.Select(reference => _selection.FindObject(document, reference)?.Value).OfType<object>()]
+            : null;
     }
 
     private void OnModelDocumentClosed(object? sender, EventArgs eventArgs)

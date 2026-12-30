@@ -221,7 +221,7 @@ internal sealed class EmulatedAddin : IDisposable
 
     private OpenObjects<Document> CreateObjects()
     {
-        return new OpenObjects<Document>(_queue, Model, Revit.Session.WaitForMember);
+        return new OpenObjects<Document>(_queue, Model, _selection, Revit.Session.WaitForMember);
     }
 
     private AddinContracts CreateContracts(OpenObjects<Document> objects, ISession session, IGeometry? geometry, IUpdates? updates)
