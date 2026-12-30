@@ -27,11 +27,12 @@ internal sealed class HeadlessTestExecutor : ITestExecutor
     /// <inheritdoc />
     public async ValueTask ExecuteTest(TestContext context, Func<ValueTask> action)
     {
+        // The session blocks its thread when it receives a canceled token before the end of the test, and the test has the same token
         await Session.Dispatch(async () =>
         {
             await action();
 
             return true;
-        }, context.Execution.CancellationToken);
+        }, CancellationToken.None);
     }
 }
