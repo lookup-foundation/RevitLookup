@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
 
@@ -30,7 +31,10 @@ public sealed record InspectedObject
     /// <summary>
     ///     Gets or initializes the start of the path to a value of the object, for example the ID of an element.
     /// </summary>
-    /// <remarks>The path of an element in a linked document starts with the ID of the link, for example <c>731204.GetLinkDocument().850211</c>.</remarks>
+    /// <remarks>
+    ///     The path of an element in a linked document starts with the ID of the link, for example <c>731204.GetLinkDocument().850211</c>.
+    ///     The path of a variant contains its name, for example <c>850211.BoundingBox["Active view"]</c>, and the path of an item of a list contains its index.
+    /// </remarks>
     public required string Path { get; init; }
 
     /// <summary>
@@ -58,13 +62,19 @@ public sealed record InspectedObject
     public string? Description { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the object in the form that the value of a member has, or <see langword="null" /> if the result of a search, a row of the tree, or a drawn shape describes the object.
+    ///     Gets or initializes the object in the form that the value of a member has, or <see langword="null" /> if the result of a search, a row of the tree, or a drawn shape describes the object, or if the item has an <see cref="Exception" />.
     /// </summary>
     /// <remarks>
     ///     The value of an item of a dictionary is the value for its <see cref="Key" />.
     ///     A value that opens contains <see cref="ObjectId" />.
     /// </remarks>
     public InspectedValue? Value { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the exception of the call that returns the object, or <see langword="null" /> if the call succeeded.
+    /// </summary>
+    /// <remarks>A member that RevitLookup calls with several arguments has one variant for each of them. If Revit rejects one argument, only its variant has an exception.</remarks>
+    public MemberException? Exception { get; init; }
 
     /// <summary>
     ///     Gets or initializes the explanation of a rule, an updater, a service, or a schema, or <see langword="null" /> if the object has none.

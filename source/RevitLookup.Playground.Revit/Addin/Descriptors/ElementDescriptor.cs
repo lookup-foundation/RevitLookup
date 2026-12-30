@@ -99,8 +99,8 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
         IVariant ResolveGetMaterialIds()
         {
             return Variants.Values<ICollection<ElementId>>(2)
-                .Add(_element.GetMaterialIds(returnPaintMaterials: true), "Paint materials")
-                .Add(_element.GetMaterialIds(returnPaintMaterials: false), "Geometry and compound structure materials");
+                .Add(() => _element.GetMaterialIds(returnPaintMaterials: true), "Paint materials")
+                .Add(() => _element.GetMaterialIds(returnPaintMaterials: false), "Geometry and compound structure materials");
         }
 
         IVariant ResolveGetMaterialArea()
@@ -127,8 +127,8 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
         IVariant ResolveBoundingBox()
         {
             return Variants.Values<BoundingBoxXYZ>(2)
-                .Add(_element.get_BoundingBox(null), "Model")
-                .Add(_element.get_BoundingBox(_element.Document.ActiveView), "Active view");
+                .Add(() => _element.get_BoundingBox(null), "Model")
+                .Add(() => _element.get_BoundingBox(_element.Document.ActiveView), "Active view");
         }
 
         IVariant ResolveGeometry()
@@ -138,14 +138,14 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
 
             foreach (var ending in new[] { "", ", including non-visible objects" })
             {
-                variants.Add(_element[new Options()], $"Active view{ending}");
+                variants.Add(() => _element[new Options()], $"Active view{ending}");
             }
 
             foreach (var ending in new[] { "", ", including non-visible objects" })
             {
                 foreach (var detailLevel in detailLevels)
                 {
-                    variants.Add(_element[new Options { DetailLevel = detailLevel }], $"Model, {detailLevel} detail level{ending}");
+                    variants.Add(() => _element[new Options { DetailLevel = detailLevel }], $"Model, {detailLevel} detail level{ending}");
                 }
             }
 

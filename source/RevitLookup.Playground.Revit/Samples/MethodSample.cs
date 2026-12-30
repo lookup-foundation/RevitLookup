@@ -22,11 +22,18 @@ namespace Autodesk.RevitSamples;
 /// <summary>The methods that RevitLookup calls automatically, on demand, or never.</summary>
 public class MethodSample : FieldSample
 {
+    internal static readonly ElementId DuctId = new(1L);
+    internal static readonly ElementId FlexDuctId = new(3L);
+
     private readonly SampleSession m_proxy;
+    private readonly double _ductLength;
+    private readonly double _flexDuctLength;
 
     internal MethodSample(string name, Faker faker, SampleSession session) : base(name, faker)
     {
         m_proxy = session;
+        _ductLength = faker.Random.Int(5, 20);
+        _flexDuctLength = faker.Random.Int(1, 5);
     }
 
     public int CallCount { get; internal set; }
@@ -55,6 +62,13 @@ public class MethodSample : FieldSample
         // A person notices this delay: https://www.nngroup.com/articles/response-times-3-important-limits/
         m_proxy.Wait(TimeSpan.FromSeconds(1));
         return Text;
+    }
+
+    public double GetSegmentLength(ElementId segmentId)
+    {
+        return segmentId == DuctId ? _ductLength
+            : segmentId == FlexDuctId ? _flexDuctLength
+            : throw new Revit.Exceptions.ArgumentException("The ElementId segmentId does not correspond to a valid section segment member.");
     }
 
     public string GetTextWithException()

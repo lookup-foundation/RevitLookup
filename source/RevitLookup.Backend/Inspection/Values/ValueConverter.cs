@@ -21,6 +21,7 @@ using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Backend.Inspection.Paths;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
@@ -268,7 +269,12 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     {
         if (item is IVariant { Description: { } description } namedVariant)
         {
-            var text = namedVariant.Value is { } result && ConvertPlainValue(result, format.MaxTextLength) is { } plainResult ? $"{description}: {plainResult.Text}" : description;
+            var text = namedVariant switch
+            {
+                { Exception: { } exception } => $"{description}: {TypeName.Shorten(exception.GetType().ToString())}",
+                { Value: { } result } when ConvertPlainValue(result, format.MaxTextLength) is { } plainResult => $"{description}: {plainResult.Text}",
+                _ => description
+            };
 
             return (ValueText.Limit(text, format.MaxTextLength), null);
         }

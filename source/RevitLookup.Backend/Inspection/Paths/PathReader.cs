@@ -52,6 +52,7 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
     /// <summary>
     ///     Gets the text that leads from <see cref="Owner" /> to the value of <see cref="Member" />.
     /// </summary>
+    /// <remarks>The text contains the name of a variant, although a path also selects a variant by its index.</remarks>
     public string StepText { get; private set; } = string.Empty;
 
     /// <summary>
@@ -83,7 +84,12 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
 
         Owner = Source;
         Member = ReadMember(step);
-        StepText = step is MemberStep && Member is not null ? Member.PathStep : step.ToString();
+        StepText = step switch
+        {
+            MemberStep when Member is not null => Member.PathStep,
+            ItemStep item when ItemSteps.Create(Owner.Value) is var itemSteps && itemSteps.FindIndex(item) is { } index => itemSteps.Format(index),
+            _ => step.ToString()
+        };
 
         if (Member is not { State: MemberState.Evaluated, Value.RawValue: { } value })
         {

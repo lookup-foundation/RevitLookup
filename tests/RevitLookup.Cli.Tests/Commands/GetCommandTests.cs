@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Text.Json;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
@@ -107,6 +108,81 @@ internal sealed class GetCommandTests
         {
             await Assert.That(result.Output).IsEqualTo($"Sunday: Monday{Environment.NewLine}Monday: Tuesday{Environment.NewLine}");
             await Assert.That(variantResult).IsEqualTo(new CommandResult(ExitCode: 0, $"Monday{Environment.NewLine}", Error: ""));
+        }
+    }
+
+    [Test]
+    public async Task Get_MemberWithFailedVariant_PrintsExceptionBesideOtherValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["get", "Samples['Sample 1'].GetSegmentLength()"], cancellationToken);
+        var variantResult = await table.RunAsync(["get", "Samples['Sample 1'].GetSegmentLength()['Fitting']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.ExitCode).IsEqualTo(0);
+            await Assert.That(result.Output).Contains($"{Environment.NewLine}Fitting: ArgumentException{Environment.NewLine}Flex Duct: ");
+            await Assert.That(variantResult.ExitCode).IsEqualTo(1);
+            await Assert.That(variantResult.Error).Contains("ArgumentException: The ElementId segmentId does not correspond to a valid section segment member.");
+        }
+    }
+
+    [Test]
+    public async Task Get_JsonOfVariants_ReplacesMembersOfFailedVariant(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["get", "Samples['Sample 1'].GetSegmentLength()", "--json", "GetTypeCode"], cancellationToken);
+
+        // Assert
+        using var document = JsonDocument.Parse(result.Output);
+        var variants = document.RootElement.EnumerateArray().Select(static variant => variant.EnumerateObject().Select(static field => field.Name).ToArray()).ToArray();
+        var exception = document.RootElement[1].GetProperty("$exception");
+        using (Assert.Multiple())
+        {
+            await Assert.That(variants[0]).IsEquivalentTo(["$path", "GetTypeCode"], CollectionOrdering.Matching);
+            await Assert.That(variants[1]).IsEquivalentTo(["$path", "$exception"], CollectionOrdering.Matching);
+            await Assert.That(variants[2]).IsEquivalentTo(["$path", "GetTypeCode"], CollectionOrdering.Matching);
+            await Assert.That(exception.GetProperty("type").GetString()).IsEqualTo("Autodesk.Revit.Exceptions.ArgumentException");
+            await Assert.That(exception.GetProperty("message").GetString()).IsEqualTo("The ElementId segmentId does not correspond to a valid section segment member.");
+        }
+    }
+
+    [Test]
+    [Arguments("875211.BoundingBox", "Max", "875211.BoundingBox[\"Model\"]")]
+    [Arguments("875211.Location.Curve.GetEndPoint()", "X", "875211.Location.Curve.GetEndPoint()[\"Start\"]")]
+    public async Task Get_PathOfVariant_PrintsSameVariant(string path, string field, string expectedPath, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["get", path, "--json", field], cancellationToken);
+
+        // Assert
+        using var document = JsonDocument.Parse(result.Output);
+        var variants = document.RootElement.EnumerateArray().ToArray();
+        using (Assert.Multiple())
+        {
+            await Assert.That(variants[0].GetProperty("$path").GetString()).IsEqualTo(expectedPath);
+
+            for (var index = 0; index < variants.Length; index++)
+            {
+                var resultByName = await table.RunAsync(["get", variants[index].GetProperty("$path").GetString()!, "--json", field], cancellationToken);
+                var resultByIndex = await table.RunAsync(["get", $"{path}[{index}]", "--json", field], cancellationToken);
+
+                await Assert.That(resultByName.Output).Contains(variants[index].GetRawText());
+                await Assert.That(resultByIndex.Output).IsEqualTo(resultByName.Output);
+            }
         }
     }
 

@@ -46,8 +46,8 @@ internal sealed class FamilyDescriptor(Family family) : ElementDescriptor(family
             var variants = Variants.Values<ICollection<ElementId>>(usages.Length * 2);
             foreach (var usage in usages)
             {
-                variants.Add(FamilyUtils.GetProfileSymbols(family.Document, usage, oneCurveLoopOnly: false), $"{usage}, with multiple curve loops");
-                variants.Add(FamilyUtils.GetProfileSymbols(family.Document, usage, oneCurveLoopOnly: true), $"{usage}, with single curve loop");
+                variants.Add(() => FamilyUtils.GetProfileSymbols(family.Document, usage, oneCurveLoopOnly: false), $"{usage}, with multiple curve loops");
+                variants.Add(() => FamilyUtils.GetProfileSymbols(family.Document, usage, oneCurveLoopOnly: true), $"{usage}, with single curve loop");
             }
 
             return variants;

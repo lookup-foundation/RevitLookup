@@ -25,8 +25,7 @@ internal sealed class EntityDescriptor(Entity entity) : Descriptor, IDescriptorC
     /// <remarks>Revit returns a value of these types only for a specified unit.</remarks>
     private static readonly Type[] FloatingPointTypes = [typeof(double), typeof(float), typeof(XYZ), typeof(UV)];
 
-    private static readonly MethodInfo GetMethod = typeof(Entity).GetMethod(nameof(Entity.Get), [typeof(Field)])!;
-    private static readonly MethodInfo GetWithUnitMethod = typeof(Entity).GetMethod(nameof(Entity.Get), [typeof(Field), typeof(ForgeTypeId)])!;
+    private static readonly MethodInfo GetValueMethod = typeof(EntityDescriptor).GetMethod(nameof(GetValue), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
@@ -45,7 +44,7 @@ internal sealed class EntityDescriptor(Entity entity) : Descriptor, IDescriptorC
             using var accessScope = SchemaAccessScope.Open();
             var fields = entity.Schema.ListFields().Where(static field => !FloatingPointTypes.Contains(field.ValueType)).ToArray();
 
-            return Variants.ForEach(fields, static field => field.FieldName, field => MakeGenericMethod(GetMethod, field).Invoke(entity, [field]));
+            return Variants.ForEach(fields, static field => field.FieldName, field => CreateReader(field).Invoke(entity, field, null));
         }
 
         IVariant ResolveGetWithUnit()
@@ -53,7 +52,7 @@ internal sealed class EntityDescriptor(Entity entity) : Descriptor, IDescriptorC
             using var accessScope = SchemaAccessScope.Open();
             var fields = entity.Schema.ListFields().ToArray();
 
-            return Variants.ForEach(fields, static field => field.FieldName, field => MakeGenericMethod(GetWithUnitMethod, field).Invoke(entity, [field, GetValidUnit(field.GetSpecTypeId())]));
+            return Variants.ForEach(fields, static field => field.FieldName, field => CreateReader(field).Invoke(entity, field, GetValidUnit(field.GetSpecTypeId())));
         }
     }
 
@@ -67,9 +66,10 @@ internal sealed class EntityDescriptor(Entity entity) : Descriptor, IDescriptorC
     }
 
     /// <summary>
-    ///     Closes the generic method of <see cref="Entity" /> with the type that the field contains.
+    ///     Creates a function that reads a value with the type that the field contains.
     /// </summary>
-    private static MethodInfo MakeGenericMethod(MethodInfo method, Field field)
+    /// <remarks>The delegate throws the exception of Revit. <see cref="MethodBase.Invoke(object, object[])" /> replaces it with a <see cref="TargetInvocationException" />.</remarks>
+    private static Func<Entity, Field, ForgeTypeId?, object?> CreateReader(Field field)
     {
         var type = field.ContainerType switch
         {
@@ -79,6 +79,11 @@ internal sealed class EntityDescriptor(Entity entity) : Descriptor, IDescriptorC
             _ => throw new NotSupportedException($"RevitLookup doesn't read a field with the container type '{field.ContainerType}'.")
         };
 
-        return method.MakeGenericMethod(type);
+        return (Func<Entity, Field, ForgeTypeId?, object?>)GetValueMethod.MakeGenericMethod(type).CreateDelegate(typeof(Func<Entity, Field, ForgeTypeId?, object?>));
+    }
+
+    private static object? GetValue<T>(Entity entity, Field field, ForgeTypeId? unitTypeId)
+    {
+        return unitTypeId is null ? entity.Get<T>(field) : entity.Get<T>(field, unitTypeId);
     }
 }

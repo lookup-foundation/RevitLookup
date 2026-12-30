@@ -16,7 +16,6 @@ using Autodesk.Revit.UI;
 using Autodesk.Windows;
 using RevitLookup.Backend.Inspection.EntryPoints;
 using RevitLookup.Backend.Inspection.Paths;
-using RevitLookup.Backend.Inspection.Values;
 
 namespace RevitLookup.Inspection.EntryPoints;
 
@@ -174,16 +173,13 @@ internal sealed class RevitEntryPoints(RunningRevit revit) : IRevitEntryPoints
     private static IReadOnlyList<EntryPoint> CreateItems<T>(string path, IReadOnlyList<T> items, Func<T, string?> getName, Func<T, EntryPoint, EntryPoint>? configure = null) where T : notnull
     {
         var names = items.Select(getName).ToList();
-        var uniqueNames = names.GroupBy(static name => name ?? string.Empty).Where(static group => group.Count() == 1).Select(static group => group.Key).ToHashSet();
+        var steps = new ItemSteps(names);
         var entryPoints = new List<EntryPoint>(items.Count);
 
         for (var i = 0; i < items.Count; i++)
         {
-            // The name of a button can contain a line break, which a path in one line can't show
-            var isKey = names[i] is { Length: > 0 } key && uniqueNames.Contains(key) && !key.Any(char.IsControl);
-            var step = isKey ? ItemStep.FormatKey(names[i]!) : $"[{ValueText.Format(i)}]";
             var words = names[i]?.Split([' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries) ?? [];
-            var entryPoint = new EntryPoint(words.Length > 0 ? string.Join(" ", words) : items[i].GetType().Name, path + step) { Value = items[i] };
+            var entryPoint = new EntryPoint(words.Length > 0 ? string.Join(" ", words) : items[i].GetType().Name, path + steps.Format(i)) { Value = items[i] };
 
             entryPoints.Add(configure is null ? entryPoint : configure.Invoke(items[i], entryPoint));
         }

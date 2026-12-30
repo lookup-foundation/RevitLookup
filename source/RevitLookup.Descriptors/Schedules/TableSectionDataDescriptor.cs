@@ -52,18 +52,7 @@ internal sealed class TableSectionDataDescriptor(TableSectionData section) : Des
 
         IVariant ResolveGetCellSpec()
         {
-            var cells = section.GetCells();
-            var variants = Variants.Values<ForgeTypeId>(cells.Length);
-            foreach (var (row, column) in cells)
-            {
-                var specTypeId = section.GetCellSpec(row, column);
-                if (!specTypeId.Empty())
-                {
-                    variants.Add(specTypeId, $"Row {row}, Column {column}");
-                }
-            }
-
-            return variants;
+            return ForCells((row, column) => section.GetCellSpec(row, column) is { } specTypeId && !specTypeId.Empty() ? specTypeId : null);
         }
     }
 
@@ -95,33 +84,11 @@ internal sealed class TableSectionDataDescriptor(TableSectionData section) : Des
 
     private IVariant ForColumnIds(Func<int, ElementId> resolve, Func<ElementId, bool> exists)
     {
-        var columns = section.GetColumnNumbers();
-        var variants = Variants.Values<ElementId>(columns.Length);
-        foreach (var column in columns)
-        {
-            var elementId = resolve(column);
-            if (elementId != ElementId.InvalidElementId && exists(elementId))
-            {
-                variants.Add(elementId, $"Column {column}");
-            }
-        }
-
-        return variants;
+        return ForColumns(column => resolve(column) is { } elementId && elementId != ElementId.InvalidElementId && exists(elementId) ? elementId : null);
     }
 
     private IVariant ForCellIds(Func<int, int, ElementId> resolve, Func<ElementId, bool> exists)
     {
-        var cells = section.GetCells();
-        var variants = Variants.Values<ElementId>(cells.Length);
-        foreach (var (row, column) in cells)
-        {
-            var elementId = resolve(row, column);
-            if (elementId != ElementId.InvalidElementId && exists(elementId))
-            {
-                variants.Add(elementId, $"Row {row}, Column {column}");
-            }
-        }
-
-        return variants;
+        return ForCells((row, column) => resolve(row, column) is { } elementId && elementId != ElementId.InvalidElementId && exists(elementId) ? elementId : null);
     }
 }

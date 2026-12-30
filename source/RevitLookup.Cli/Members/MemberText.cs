@@ -55,12 +55,12 @@ internal static class MemberText
     /// <summary>
     ///     Formats the same members of several objects as JSON.
     /// </summary>
-    /// <param name="objects">The path of each object, or <see langword="null" /> if no path opens it, the number of its items, or <see langword="null" /> if it isn't a collection, and its members in the order of <paramref name="fields" />.</param>
+    /// <param name="objects">The path of each object, or <see langword="null" /> if no path opens it, the number of its items, or <see langword="null" /> if it isn't a collection, the exception of the call that returns it, or <see langword="null" /> if the call succeeded, and its members in the order of <paramref name="fields" />.</param>
     /// <param name="fields">The names of the fields.</param>
     /// <returns>The array with one object in each line.</returns>
-    public static string FormatJson(IEnumerable<(string? Path, int? ItemCount, IReadOnlyList<InspectedMember> Members)> objects, IReadOnlyList<string> fields)
+    public static string FormatJson(IEnumerable<(string? Path, int? ItemCount, MemberException? Exception, IReadOnlyList<InspectedMember> Members)> objects, IReadOnlyList<string> fields)
     {
-        return $"{InspectionJson.FormatArray([..objects.Select(target => InspectionJson.FormatObject(target.Path, target.ItemCount, fields.Zip(target.Members)))])}{Environment.NewLine}";
+        return $"{InspectionJson.FormatArray([..objects.Select(target => InspectionJson.FormatObject(target.Path, target.ItemCount, target.Exception, fields.Zip(target.Members)))])}{Environment.NewLine}";
     }
 
     /// <summary>

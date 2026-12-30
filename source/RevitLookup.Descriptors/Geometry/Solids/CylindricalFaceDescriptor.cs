@@ -26,8 +26,8 @@ internal sealed class CylindricalFaceDescriptor(CylindricalFace face) : FaceDesc
         IVariant ResolveRadius()
         {
             return Variants.Values<XYZ>(2)
-                .Add(face.get_Radius(0), "Radius 0")
-                .Add(face.get_Radius(1), "Radius 1");
+                .Add(() => face.get_Radius(0), "Radius 0")
+                .Add(() => face.get_Radius(1), "Radius 1");
         }
     }
 }

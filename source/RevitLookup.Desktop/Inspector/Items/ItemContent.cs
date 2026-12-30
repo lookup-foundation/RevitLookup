@@ -47,7 +47,7 @@ internal sealed record ItemContent
     public int? DecimalDigitCount { get; init; }
 
     /// <summary>
-    ///     Gets the reason why Revit returned no description, or <see langword="null" />.
+    ///     Gets the reason why the object doesn't exist or Revit returned no description, or <see langword="null" />.
     /// </summary>
     public InspectorFailure? Failure { get; init; }
 

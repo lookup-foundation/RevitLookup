@@ -86,20 +86,7 @@ internal sealed class DocumentDescriptor : Descriptor, IDescriptorConfigurator
 
         IVariant ResolveGetDefaultElementTypeId()
         {
-            var groups = Enum.GetValues<ElementTypeGroup>();
-            var variants = Variants.Values<ElementId>(groups.Length);
-            foreach (var group in groups)
-            {
-                var typeId = _document.GetDefaultElementTypeId(group);
-                if (typeId is null || typeId == ElementId.InvalidElementId)
-                {
-                    continue;
-                }
-
-                variants.Add(typeId, group.ToString());
-            }
-
-            return variants;
+            return Variants.ForEnum<ElementTypeGroup, ElementId?>(group => _document.GetDefaultElementTypeId(group) is { } typeId && typeId != ElementId.InvalidElementId ? typeId : null);
         }
 
         ISet<ElementId> FindCorruptFamilies(Func<Document, ISet<ElementId>, bool> check)

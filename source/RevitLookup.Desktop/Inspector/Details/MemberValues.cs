@@ -111,6 +111,16 @@ internal static class MemberValues
     }
 
     /// <summary>
+    ///     Creates the named values that describe an exception.
+    /// </summary>
+    /// <param name="exception">The exception of a member or a variant.</param>
+    /// <returns>The class and the message.</returns>
+    public static IEnumerable<NamedValue> CreateException(MemberException exception)
+    {
+        return [.. CreateText("Exception", TypeName.Format(exception.Type)), .. CreateText("Message", exception.Message)];
+    }
+
+    /// <summary>
     ///     Creates the named values that describe a value.
     /// </summary>
     /// <param name="value">The value.</param>
@@ -218,7 +228,7 @@ internal static class MemberValues
         return member switch
         {
             { State: MemberState.Pending } => [new NamedValue { Name = "Value", Text = null }],
-            { State: MemberState.Failed, Exception: { } exception } => [.. CreateText("Exception", TypeName.Format(exception.Type)), .. CreateText("Message", exception.Message)],
+            { State: MemberState.Failed, Exception: { } exception } => CreateException(exception),
             { State: MemberState.Evaluated, Value: { } value } => CreateValue(value, supplement, decimalDigitCount),
             _ => []
         };

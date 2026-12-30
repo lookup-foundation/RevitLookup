@@ -108,7 +108,7 @@ internal sealed partial class ItemRow : InspectorRow
     public partial ItemContent? Content { get; private set; }
 
     /// <summary>
-    ///     Gets the reason why the last reading returned no object, or <see langword="null" />.
+    ///     Gets the reason why the last reading returned no object, for example the exception of a variant, or <see langword="null" />.
     /// </summary>
     public InspectorFailure? Failure => IsUnread ? null : Content?.Failure;
 
@@ -125,10 +125,21 @@ internal sealed partial class ItemRow : InspectorRow
     private string IndexText => string.Create(CultureInfo.InvariantCulture, $"[{Index}]");
 
     /// <inheritdoc />
-    protected override IEnumerable<string?> ValueTexts => [Kind is ItemKind.Object ? Content?.Description : ValueFormatter.GetText(Value)];
+    protected override IEnumerable<string?> ValueTexts => [Kind is ItemKind.Object && Content is { Failure: null } content ? content.Description : ValueFormatter.GetText(Value)];
 
     /// <inheritdoc />
     protected override IEnumerable<string?> HiddenTexts => [Item?.Value?.CompleteText];
+
+    /// <summary>
+    ///     Finds the row of a variant that a path selects.
+    /// </summary>
+    /// <param name="rows">The rows of all variants.</param>
+    /// <param name="variant">The variant that Revit returned for the path.</param>
+    /// <returns>The row, or <see langword="null" /> if no row shows the variant yet.</returns>
+    public static ItemRow? FindVariant(IReadOnlyList<ItemRow> rows, InspectedObject variant)
+    {
+        return rows.FirstOrDefault(row => row.Item?.Path == variant.Path);
+    }
 
     /// <summary>
     ///     Creates the path that opens the object again.
@@ -206,7 +217,8 @@ internal sealed partial class ItemRow : InspectorRow
             ObjectName = item.Name,
             Description = item.Description is { } description ? NumberText.RoundEnd(item.Quantity, description, decimalDigitCount) : null,
             Value = item.Value,
-            DecimalDigitCount = decimalDigitCount
+            DecimalDigitCount = decimalDigitCount,
+            Failure = item.Exception is { } exception ? InspectorFailure.Create(exception) : null
         };
     }
 
@@ -214,9 +226,9 @@ internal sealed partial class ItemRow : InspectorRow
     {
         return (Kind, item.Key) switch
         {
-            (ItemKind.Object, _) => item.Name,
+            (ItemKind.Object, _) when item.Exception is null => item.Name,
             (_, null) => IndexText,
-            (ItemKind.Variant, { } key) => InspectionPath.ParseKey(key),
+            (ItemKind.Object or ItemKind.Variant, { } key) => InspectionPath.ParseKey(key),
             (_, { } key) => $"[{key}]"
         };
     }

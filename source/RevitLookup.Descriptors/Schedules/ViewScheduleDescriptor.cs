@@ -73,21 +73,21 @@ internal sealed class ViewScheduleDescriptor(ViewSchedule viewSchedule) : Elemen
         {
             var areaCategoryId = new ElementId(BuiltInCategory.OST_Areas);
             var areaSchemes = new FilteredElementCollector(viewSchedule.Document).WhereElementIsNotElementType().OfClass(typeof(AreaScheme)).ToArray();
-            var schedules = new List<(string Name, string DefaultName)>();
+            var schedules = new List<(string Name, Func<string> GetDefaultName)>();
 
             foreach (var categoryId in ViewSchedule.GetValidCategoriesForSchedule())
             {
                 var categoryName = GetCategoryName(categoryId);
                 if (categoryId != areaCategoryId)
                 {
-                    schedules.Add((categoryName, ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId)));
+                    schedules.Add((categoryName, () => ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId)));
                     continue;
                 }
 
-                schedules.AddRange(areaSchemes.Select(areaScheme => ($"{categoryName}, {areaScheme.Name}", ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId, areaScheme.Id))));
+                schedules.AddRange(areaSchemes.Select(areaScheme => ($"{categoryName}, {areaScheme.Name}", new Func<string>(() => ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId, areaScheme.Id)))));
             }
 
-            return Variants.ForEach(schedules, static schedule => schedule.Name, static schedule => schedule.DefaultName);
+            return Variants.ForEach(schedules, static schedule => schedule.Name, static schedule => schedule.GetDefaultName());
         }
 
         string GetCategoryName(ElementId categoryId)

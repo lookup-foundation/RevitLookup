@@ -60,7 +60,7 @@ internal static class ValueFormatter
             MemberState.Deferred => content.IsTransactionRequired ? TransactionRequired : Deferred,
             MemberState.ArgumentsRequired => FormatRequirement(member),
             MemberState.Disabled => FormatDisabled(member),
-            MemberState.Failed when member.Exception is not null => new ErrorValue(TypeName.Shorten(member.Exception.Type), member.Exception.Message),
+            MemberState.Failed when member.Exception is not null => Format(member.Exception),
             _ => Unknown
         };
     }
@@ -95,6 +95,16 @@ internal static class ValueFormatter
             CollectionValue collection => new LinkValue(collection.Text, NumberText.JoinItems(collection, decimalDigitCount), openCommand),
             UnknownValue unknown => new TextValue(unknown.Text)
         };
+    }
+
+    /// <summary>
+    ///     Converts an exception of Revit to the value that a row shows.
+    /// </summary>
+    /// <param name="exception">The exception.</param>
+    /// <returns>The value with the name of the class without its namespace.</returns>
+    public static ErrorValue Format(MemberException exception)
+    {
+        return new ErrorValue(TypeName.Shorten(exception.Type), exception.Message);
     }
 
     /// <summary>
