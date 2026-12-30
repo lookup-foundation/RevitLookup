@@ -57,6 +57,22 @@ internal sealed class SampleDocumentTests
     }
 
     [Test]
+    public async Task GetElement_TextOfId_ReturnsNull()
+    {
+        // Arrange
+        var document = new SampleSession(2027, ModelSize.Medium).Document!;
+        var wall = document.Walls[0];
+
+        // Act
+        var elementById = document.Object.GetElement($"{wall.Id}");
+        var elementByUniqueId = document.Object.GetElement(wall.UniqueId);
+
+        // Assert
+        await Assert.That(elementById).IsNull();
+        await Assert.That(elementByUniqueId).IsEqualTo(wall.Object);
+    }
+
+    [Test]
     [Arguments("Views", "Floor Plan: Level 1")]
     [Arguments("Schedules", "Schedule: Room Finish Schedule")]
     [Arguments("Sheets", "Sheet: A100 - Level 1 Plan")]

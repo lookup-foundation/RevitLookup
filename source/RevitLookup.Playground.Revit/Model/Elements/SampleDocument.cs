@@ -280,13 +280,13 @@ internal sealed class SampleDocument
     }
 
     /// <summary>
-    ///     Finds an element by the text of its ID or by its unique ID.
+    ///     Finds an element by its unique ID.
     /// </summary>
-    /// <param name="text">The text.</param>
+    /// <param name="uniqueId">The unique ID.</param>
     /// <returns>The element, or <see langword="null" /> if the document has none.</returns>
-    public SampleElement? FindElement(string text)
+    public SampleElement? FindElement(string uniqueId)
     {
-        return long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var id) ? FindElement(id) : _elementsById.Values.FirstOrDefault(element => element.UniqueId == text);
+        return _elementsById.Values.FirstOrDefault(element => element.UniqueId == uniqueId);
     }
 
     /// <summary>
