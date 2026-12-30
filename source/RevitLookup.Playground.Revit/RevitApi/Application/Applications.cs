@@ -102,7 +102,7 @@ namespace Autodesk.Revit.UI
         }
 
         public ApplicationServices.Application Application => m_proxy.Application;
-        public UIDocument? ActiveUIDocument => m_proxy.Document is { } document ? new UIDocument(document.Object, this) : null;
+        public UIDocument? ActiveUIDocument => m_proxy.ActiveDocument is { } document ? new UIDocument(document.Object, this) : null;
         public AddInId? ActiveAddInId => null;
         public IntPtr MainWindowHandle => SampleSession.MainWindowHandle;
         public Rectangle MainWindowExtents => new(0, 0, 1920, 1040);

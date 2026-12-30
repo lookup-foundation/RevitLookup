@@ -52,7 +52,14 @@ public sealed record RequestTimeoutError : ContractError
 /// <summary>
 ///     Represents a request for an element that the model doesn't contain.
 /// </summary>
-public sealed record ObjectDeletedError : ContractError;
+public sealed record ObjectDeletedError : ContractError
+{
+    /// <summary>
+    ///     Gets or initializes the identifiers of all deleted objects of the request.
+    /// </summary>
+    /// <remarks>The list is empty if the request selects the object by a path.</remarks>
+    public required IReadOnlyList<string> ObjectIds { get; init; }
+}
 
 /// <summary>
 ///     Represents a request for an object of a closed document.

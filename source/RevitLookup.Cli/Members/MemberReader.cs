@@ -59,7 +59,9 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
 
         var target = await client.Inspection.OpenAsync(new OpenObjectRequest { Path = path, DocumentId = documentId }, cancellationToken);
 
-        return new PathValue(path, target.ObjectId, Value: null);
+        return target.Value is CollectionValue collection
+            ? new PathValue(path, target.ObjectId, collection) { Items = await GetItemsAsync(target.ObjectId, cancellationToken) }
+            : new PathValue(path, target.ObjectId, Value: null);
     }
 
     /// <summary>
@@ -83,15 +85,12 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
             return [target ?? throw new CommandException($"'{value.Path}' is a value without members. Remove {style.Fields} to read it.")];
         }
 
-        IEnumerable<string> objectIds = [value.ObjectId];
-
         if (value.Value is CollectionValue)
         {
-            var items = await client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = value.ObjectId }, cancellationToken);
-            objectIds = items.ObjectIds.Take(maxItemCount);
+            return value.Items ?? await GetItemsAsync(value.ObjectId, cancellationToken);
         }
 
-        var result = await client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [..objectIds] }, cancellationToken);
+        var result = await client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [value.ObjectId] }, cancellationToken);
 
         return result.Objects;
     }
@@ -136,10 +135,15 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result contains the text of the value, one item of a collection on each line, or the table with the members of an object.
+    ///     The task result contains the text of the value, one item of a collection on each line, or the table with the members of an object. A path without a member returns the table with the items of its collection.
     /// </returns>
     public async Task<string> FormatTextAsync(PathValue value, CancellationToken cancellationToken)
     {
+        if (value.Items is { } objects)
+        {
+            return MemberText.FormatItems(objects, style.HasAlignedColumns);
+        }
+
         if (value.Value is CollectionValue { FirstItems: var items })
         {
             return string.Concat(items.Select(static item => $"{item}{Environment.NewLine}"));
@@ -185,6 +189,14 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
         {
             return null;
         }
+    }
+
+    private async Task<IReadOnlyList<InspectedObject>> GetItemsAsync(string objectId, CancellationToken cancellationToken)
+    {
+        var items = await client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = objectId }, cancellationToken);
+        var result = await client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [..items.ObjectIds.Take(maxItemCount)] }, cancellationToken);
+
+        return result.Objects;
     }
 
     private async Task<IReadOnlyList<InspectedMembers>> ReadAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, int maxTextLength, CancellationToken cancellationToken)

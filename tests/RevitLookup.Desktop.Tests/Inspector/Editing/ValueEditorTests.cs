@@ -97,7 +97,7 @@ internal sealed class ValueEditorTests
     public async Task Commit_DeletedObject_ReportsFailureOfObject()
     {
         // Arrange
-        var editor = CreateEditor("0 mm", new ObjectDeletedError());
+        var editor = CreateEditor("0 mm", new ObjectDeletedError { ObjectIds = ["o:1"] });
         var failures = new List<Exception>();
         editor.Failed += (_, exception) => failures.Add(exception);
         editor.Text = "100";

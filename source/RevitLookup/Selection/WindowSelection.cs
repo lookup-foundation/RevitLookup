@@ -67,9 +67,16 @@ internal sealed class WindowSelection : IRevitSelection<Document>
     public event EventHandler<SelectedReferences<Document>>? Changed;
 
     /// <inheritdoc />
-    public SelectedReferences<Document>? GetSelection()
+    public SelectedReferences<Document>? GetSelection(Document document)
     {
-        return RevitContext.ActiveUiDocument is { } uiDocument ? new SelectedReferences<Document>(uiDocument.Document, ReadReferences(uiDocument)) : null;
+        if (document.IsLinked)
+        {
+            return null;
+        }
+
+        using var uiDocument = new UIDocument(document);
+
+        return new SelectedReferences<Document>(document, ReadReferences(uiDocument));
     }
 
     /// <inheritdoc />

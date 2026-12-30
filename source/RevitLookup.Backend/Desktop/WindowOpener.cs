@@ -71,7 +71,7 @@ internal sealed partial class WindowOpener<TDocument>(IWindowProcess process, IR
     /// <returns>A task that represents the asynchronous open operation.</returns>
     public Task OpenSelectionAsync()
     {
-        return OpenAsync(selection.GetSelection() is { } selectedReferences ? FindObjects(selectedReferences, FindActiveView()) : null);
+        return OpenAsync(model.ActiveDocument is { } document && selection.GetSelection(document) is { } selectedReferences ? FindObjects(selectedReferences, FindActiveView()) : null);
     }
 
     /// <summary>

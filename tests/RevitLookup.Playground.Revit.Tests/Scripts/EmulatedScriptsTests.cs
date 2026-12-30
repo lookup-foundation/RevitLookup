@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Threading.Channels;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nerdbank.Streams;
 using RevitLookup.Contracts.Connections;
@@ -240,6 +241,45 @@ internal sealed class EmulatedScriptsTests : IDisposable
 
         // Assert
         await Assert.That(Comments).IsNull();
+    }
+
+    [Test]
+    public async Task Run_LongScript_WindowReceivesReasonUntilItsEnd(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        using var script = CompiledScript.Create("""
+                                                 Console.WriteLine("started");
+                                                 while (!File.Exists(args[0])) Thread.Sleep(10);
+                                                 """);
+        var endPath = Path.Combine(Path.GetDirectoryName(script.AssemblyPath)!, "end");
+        var reasons = Channel.CreateUnbounded<WaitReason?>();
+        connection.Client.Session.StateChanged += (_, state) => reasons.Writer.TryWrite(state.WaitReason);
+        await using var outputs = connection.Client.Scripts.RunAsync(CreateRequest(script) with { Arguments = [endPath] }, cancellationToken).GetAsyncEnumerator(cancellationToken);
+        await outputs.MoveNextAsync();
+
+        // Act
+        var request = connection.OpenAsync("Document", cancellationToken);
+        while (!reasons.Reader.TryPeek(out _))
+        {
+            connection.TimeProvider.Advance(TimeSpan.FromSeconds(1));
+            await Task.Yield();
+        }
+
+        await File.WriteAllTextAsync(endPath, "", cancellationToken);
+        while (await outputs.MoveNextAsync())
+        {
+        }
+
+        // The clock of the test can also exceed the time limit of the request
+        await ((Task)request).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(await reasons.Reader.ReadAsync(cancellationToken)).IsEqualTo(WaitReason.ScriptActive);
+            await Assert.That(await reasons.Reader.ReadAsync(cancellationToken)).IsNull();
+        }
     }
 
     [Test]

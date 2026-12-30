@@ -114,15 +114,15 @@ internal sealed class ArgumentInput : TextInput
         var namedDocuments = NumberNames(openDocuments);
 
         // An empty text selects the document of the object
-        var ownDocument = Array.Find(namedDocuments, document => document.Id == documentId) ?? new OpenDocument { Id = string.Empty, Name = "Document of the object" };
+        var ownDocument = Array.Find(namedDocuments, document => document.Id == documentId) ?? new OpenDocument { Id = string.Empty, Name = "Document of the object", IsActive = false };
         OpenDocument[] documents = [ownDocument, ..namedDocuments.Where(document => document != ownDocument)];
 
         if (_parameter.DefaultValue is { } defaultValue)
         {
-            documents = [new OpenDocument { Id = defaultValue, Name = defaultValue }, ..documents];
+            documents = [new OpenDocument { Id = defaultValue, Name = defaultValue, IsActive = false }, ..documents];
         }
 
-        if (documents.SequenceEqual(_documents))
+        if (documents.Select(static document => (document.Id, document.Name)).SequenceEqual(_documents.Select(static document => (document.Id, document.Name))))
         {
             return;
         }

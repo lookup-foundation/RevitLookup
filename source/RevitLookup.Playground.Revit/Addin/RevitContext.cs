@@ -33,7 +33,7 @@ internal static class RevitContext
     /// <summary>
     ///     Gets the active document, or <see langword="null" /> if no document is open.
     /// </summary>
-    public static Document? ActiveDocument => Session?.Document?.Object;
+    public static Document? ActiveDocument => Session?.ActiveDocument?.Object;
 
     /// <summary>
     ///     Gets the active document in the interface, or <see langword="null" /> if no document is open.

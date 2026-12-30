@@ -22,6 +22,7 @@ public sealed record OpenObjectRequest
     /// <summary>
     ///     Gets or initializes the path, for example <c>850211.WallType</c>.
     /// </summary>
+    /// <remarks>The path <c>Selection</c> opens the list of the objects that a person selected in the document.</remarks>
     public required string Path { get; init; }
 
     /// <summary>

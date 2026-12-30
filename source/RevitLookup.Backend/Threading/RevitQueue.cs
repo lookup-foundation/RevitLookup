@@ -63,6 +63,7 @@ internal sealed class RevitQueue : IDisposable
     private bool _isWaitTimerActive;
     private long _lastPortionEnd;
     private int _portionNumber;
+    private RevitRequest? _runningScript;
     private WaitReason? _waitReason;
 
     /// <summary>
@@ -127,7 +128,7 @@ internal sealed class RevitQueue : IDisposable
     /// <remarks>The order of the calls determines the order of the requests.</remarks>
     public Task<TResult> RunAsync<TResult>(IEnumerable<TResult?> steps, CancellationToken cancellationToken) where TResult : class
     {
-        return RunAsync(steps, isFirst: false, cancellationToken);
+        return RunAsync(steps, isFirst: false, isScript: false, cancellationToken);
     }
 
     /// <summary>
@@ -145,7 +146,25 @@ internal sealed class RevitQueue : IDisposable
     /// <remarks>A request that ran a part of its steps continues after this one.</remarks>
     public Task<TResult> RunFirstAsync<TResult>(IEnumerable<TResult?> steps, CancellationToken cancellationToken) where TResult : class
     {
-        return RunAsync(steps, isFirst: true, cancellationToken);
+        return RunAsync(steps, isFirst: true, isScript: false, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Runs a script on the Revit thread.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the result.</typeparam>
+    /// <param name="steps">The steps of the script. A step without a result returns <see langword="null" />.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to remove the remaining steps from the queue.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the first result of a step.
+    /// </returns>
+    /// <exception cref="ContractException">Revit didn't start the script within its time limit.</exception>
+    /// <exception cref="ObjectDisposedException">The queue is disposed.</exception>
+    /// <remarks>The author of a script determines the time of its steps. The other requests wait with the reason <see cref="Contracts.Sessions.WaitReason.ScriptActive" /> and have their time limit during a step.</remarks>
+    public Task<TResult> RunScriptAsync<TResult>(IEnumerable<TResult?> steps, CancellationToken cancellationToken) where TResult : class
+    {
+        return RunAsync(steps, isFirst: false, isScript: true, cancellationToken);
     }
 
     /// <summary>
@@ -191,11 +210,11 @@ internal sealed class RevitQueue : IDisposable
         }
     }
 
-    private async Task<TResult> RunAsync<TResult>(IEnumerable<TResult?> steps, bool isFirst, CancellationToken cancellationToken) where TResult : class
+    private async Task<TResult> RunAsync<TResult>(IEnumerable<TResult?> steps, bool isFirst, bool isScript, CancellationToken cancellationToken) where TResult : class
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var request = new RevitRequest<TResult>(steps, _timeProvider.GetTimestamp());
+        var request = new RevitRequest<TResult>(steps, _timeProvider.GetTimestamp()) { IsScript = isScript };
 
         lock (_lock)
         {
@@ -258,7 +277,7 @@ internal sealed class RevitQueue : IDisposable
 
         while (FindNextRequest() is { } request)
         {
-            if (request.RunStep())
+            if (RunStep(request))
             {
                 Remove(request);
             }
@@ -275,6 +294,33 @@ internal sealed class RevitQueue : IDisposable
         }
 
         EndPortion();
+    }
+
+    private bool RunStep(RevitRequest request)
+    {
+        if (!request.IsScript)
+        {
+            return request.RunStep();
+        }
+
+        SetRunningScript(request);
+
+        try
+        {
+            return request.RunStep();
+        }
+        finally
+        {
+            SetRunningScript(null);
+        }
+    }
+
+    private void SetRunningScript(RevitRequest? script)
+    {
+        lock (_lock)
+        {
+            _runningScript = script;
+        }
     }
 
     private void BeginPortion()
@@ -320,10 +366,13 @@ internal sealed class RevitQueue : IDisposable
     private void CheckWait()
     {
         int portionNumber;
+        RevitRequest? runningScript;
 
         lock (_lock)
         {
-            if (_isPortionRunning || (_waitReason is null && !_requests.Exists(request => GetWait(request) >= WaitNoticeTime)))
+            runningScript = _runningScript;
+
+            if ((_isPortionRunning && runningScript is null) || (_waitReason is null && !_requests.Exists(request => request != runningScript && GetWait(request) >= WaitNoticeTime)))
             {
                 return;
             }
@@ -334,12 +383,19 @@ internal sealed class RevitQueue : IDisposable
         PostPortion();
 
         var waitReason = _revitThread.GetWaitReason();
+
+        // A script can open a dialog, and a person must close it before the script ends
+        if (runningScript is not null && waitReason is not Contracts.Sessions.WaitReason.DialogOpen)
+        {
+            waitReason = Contracts.Sessions.WaitReason.ScriptActive;
+        }
+
         bool isReasonChanged;
         List<RevitRequest> expiredRequests;
 
         lock (_lock)
         {
-            if (_portionNumber != portionNumber)
+            if (_portionNumber != portionNumber || _runningScript != runningScript)
             {
                 return;
             }
@@ -347,7 +403,7 @@ internal sealed class RevitQueue : IDisposable
             isReasonChanged = _waitReason != waitReason;
             _waitReason = waitReason;
 
-            expiredRequests = _requests.FindAll(request => GetWait(request) >= StartTimeout);
+            expiredRequests = _requests.FindAll(request => request != runningScript && GetWait(request) >= StartTimeout);
             _requests.RemoveAll(expiredRequests.Contains);
         }
 

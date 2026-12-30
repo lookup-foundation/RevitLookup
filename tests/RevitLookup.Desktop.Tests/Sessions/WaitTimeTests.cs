@@ -76,6 +76,24 @@ internal sealed class WaitTimeTests
     }
 
     [Test]
+    public async Task Message_ScriptAfterCommand_NamesScript(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider);
+        var waitTime = desktop.GetService<WaitTime>();
+        var session = desktop.GetService<RevitSession>();
+        await ChangeAsync(desktop, static revit => revit.IsCommandActive = true, WaitReason.CommandActive, cancellationToken);
+        Advance(3);
+
+        // Act
+        session.Update(session.State with { WaitReason = WaitReason.ScriptActive });
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(waitTime.Message).IsEqualTo("Revit responds after the active script ends. Waiting time: 3 seconds.");
+    }
+
+    [Test]
     public async Task Message_NextDialog_StartsTimeAgain(CancellationToken cancellationToken)
     {
         // Arrange

@@ -32,7 +32,7 @@ internal sealed class SessionsTool(OpenModel model) : ModelTool(Definition)
     private static readonly Tool Definition = new()
     {
         Name = Name,
-        Description = "Lists the running Revit sessions and their open documents.",
+        Description = "Lists the running Revit sessions and their open documents, and marks the active document of each session.",
         InputSchema = JsonElement.Parse("""{ "type": "object", "properties": {} }"""),
         Annotations = new ToolAnnotations { ReadOnlyHint = true, OpenWorldHint = false }
     };

@@ -50,7 +50,7 @@ internal sealed class FakeSession : ISession
             RevitVersion = "2027",
             Language = "en-US",
             Capabilities = [RevitCapability.UserInterface],
-            Documents = [new OpenDocument { Id = "d:1", Name = "Tower.rvt" }]
+            Documents = [new OpenDocument { Id = "d:1", Name = "Tower.rvt", IsActive = true }]
         });
     }
 

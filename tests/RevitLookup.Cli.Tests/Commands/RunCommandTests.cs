@@ -12,8 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Commands;
 using RevitLookup.Cli.Sessions;
+using RevitLookup.Cli.Tests.Mcp;
 using RevitLookup.Cli.Tests.Scripts;
 using TUnit.Assertions.Enums;
 
@@ -65,6 +67,46 @@ internal sealed class RunCommandTests
         {
             await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, Output: "", Error: ""));
             await Assert.That(comments.Output).IsEqualTo($"Level 1 \"east\"{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    public async Task Run_LongScript_IsReasonForFailureOfOtherCommands(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        var clock = new FakeTimeProvider();
+        await table.OpenRevitAsync(processId: 100, cancellationToken, revitClock: clock);
+        await using var agent = await TestAgent.ConnectAsync([table.RevitVersion], TimeProvider.System, cancellationToken);
+        using var script = new ScriptFile("""
+                                          File.WriteAllText(args[0], "");
+                                          while (!File.Exists(args[1])) Thread.Sleep(10);
+                                          """);
+        var startedPath = script.GetPath("started");
+        var endPath = script.GetPath("end");
+        var run = table.RunAsync(["run", script.Path, "--", startedPath, endPath], cancellationToken);
+        await TestTable.WaitAsync(() => File.Exists(startedPath) || run.IsCompleted, cancellationToken);
+
+        // Act
+        var command = table.RunAsync(["get", "875267.Width"], cancellationToken);
+        var call = agent.CallForTextsAsync("get", """{ "paths": ["875267.Width"] }""", cancellationToken);
+        await TestTable.WaitAsync(() =>
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+
+            return command.IsCompleted && call.IsCompleted;
+        }, cancellationToken);
+        await File.WriteAllTextAsync(endPath, "", cancellationToken);
+
+        // Assert
+        const string message = "Revit did not process the request within its time limit. Wait for the end of the script and repeat the request.";
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(await command).IsEqualTo(new CommandResult(ExitCode: 1, Output: "", $"{message}{Environment.NewLine}"));
+            await Assert.That((await call).IsError).IsTrue();
+            await Assert.That((await call).Texts).IsEquivalentTo([message]);
+            await Assert.That((await run).ExitCode).IsEqualTo(0);
         }
     }
 

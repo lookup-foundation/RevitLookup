@@ -26,7 +26,7 @@ namespace RevitLookup.Cli.Tests.Sessions;
 internal sealed class RevitConnectorTests
 {
     private const string Header = "ID\tREVIT\tDOCUMENTS";
-    private const string Document = "Snowdon Towers Sample Architectural.rvt";
+    private const string Document = "Snowdon Towers Sample Architectural.rvt (active)";
     private const string WidthArguments = """{ "paths": ["875267.Width"] }""";
 
     [Test]

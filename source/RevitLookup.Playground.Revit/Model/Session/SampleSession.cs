@@ -101,7 +101,7 @@ internal sealed class SampleSession
     public UIApplication UiApplication { get; }
 
     /// <summary>
-    ///     Gets the active document, or <see langword="null" /> if a person closed it.
+    ///     Gets the document with the model, or <see langword="null" /> if a person closed it.
     /// </summary>
     public SampleDocument? Document { get; private set; }
 
@@ -109,6 +109,16 @@ internal sealed class SampleSession
     ///     Gets the new project that is open together with <see cref="Document" />, or <see langword="null" /> if a person closed it.
     /// </summary>
     public SampleDocument? NewProject { get; private set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether a person activated <see cref="NewProject" />.
+    /// </summary>
+    public bool IsNewProjectActive { get; set; }
+
+    /// <summary>
+    ///     Gets the document with the active view, or <see langword="null" /> if no document is open.
+    /// </summary>
+    public SampleDocument? ActiveDocument => IsNewProjectActive ? NewProject : Document ?? NewProject;
 
     /// <summary>
     ///     Gets the open documents without the documents of the links.
@@ -280,6 +290,7 @@ internal sealed class SampleSession
     {
         Close(NewProject);
         NewProject = null;
+        IsNewProjectActive = false;
     }
 
     /// <summary>

@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Threading.Channels;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Connections;
 using RevitLookup.Contracts.Errors;
@@ -124,6 +125,43 @@ internal sealed class EmulatedSessionTests
     }
 
     [Test]
+    public async Task StateChanged_NewProjectActivated_MarksItsDocument(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        connection.Addin.Revit.IsNewProjectOpen = true;
+        var states = Channel.CreateUnbounded<SessionState>();
+        connection.Client.Session.StateChanged += (_, state) => states.Writer.TryWrite(state);
+
+        // Act
+        connection.Addin.Revit.IsNewProjectActive = true;
+        var activatedState = await ReadStateAsync(static state => state.Documents.Any(static document => document is { Name: "Project1", IsActive: true }));
+        var openedDocument = await connection.OpenAsync("Document", cancellationToken);
+        connection.Addin.Revit.IsNewProjectOpen = false;
+        var closedState = await ReadStateAsync(static state => state.Documents.Count == 1);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(activatedState.Documents.Where(static document => document.IsActive)).HasSingleItem();
+            await Assert.That(openedDocument.Name).IsEqualTo("Project1");
+            await Assert.That(closedState.Documents.Single().IsActive).IsTrue();
+        }
+
+        async Task<SessionState> ReadStateAsync(Predicate<SessionState> match)
+        {
+            while (true)
+            {
+                var state = await states.Reader.ReadAsync(cancellationToken);
+                if (match.Invoke(state))
+                {
+                    return state;
+                }
+            }
+        }
+    }
+
+    [Test]
     public async Task IsDocumentOpen_OpenedAgain_HasNextIdentifier(CancellationToken cancellationToken)
     {
         // Arrange
@@ -183,12 +221,12 @@ internal sealed class EmulatedSessionTests
 
     public static IEnumerable<Func<(Action<EmulatedRevit> Change, SessionState ExpectedState)>> StateChanges()
     {
-        OpenDocument[] documents = [new() { Id = "d:1", Name = "Snowdon Towers Sample Architectural.rvt" }];
+        OpenDocument[] documents = [new() { Id = "d:1", Name = "Snowdon Towers Sample Architectural.rvt", IsActive = true }];
 
         yield return () => (static revit => revit.IsDialogOpen = true, new SessionState { Documents = documents, WaitReason = WaitReason.DialogOpen, Theme = RevitTheme.Light });
         yield return () => (static revit => revit.IsCommandActive = true, new SessionState { Documents = documents, WaitReason = WaitReason.CommandActive, Theme = RevitTheme.Light });
         yield return () => (static revit => revit.IsDocumentOpen = false, new SessionState { Documents = [], Theme = RevitTheme.Light });
-        yield return () => (static revit => revit.IsNewProjectOpen = true, new SessionState { Documents = [..documents, new OpenDocument { Id = "d:2", Name = "Project1" }], Theme = RevitTheme.Light });
+        yield return () => (static revit => revit.IsNewProjectOpen = true, new SessionState { Documents = [..documents, new OpenDocument { Id = "d:2", Name = "Project1", IsActive = false }], Theme = RevitTheme.Light });
         yield return () => (static revit => revit.ThemeOption = ThemeOption.Dark, new SessionState { Documents = documents, Theme = RevitTheme.Dark });
         yield return () => (static revit => revit.SystemTheme = RevitTheme.Dark, new SessionState { Documents = documents, Theme = RevitTheme.Dark });
     }

@@ -22,6 +22,7 @@ internal sealed class ContractExceptionTests
     [Test]
     [Arguments(WaitReason.DialogOpen, "Revit did not process the request within its time limit. Close the open dialog and repeat the request.")]
     [Arguments(WaitReason.CommandActive, "Revit did not process the request within its time limit. Finish the active command and repeat the request.")]
+    [Arguments(WaitReason.ScriptActive, "Revit did not process the request within its time limit. Wait for the end of the script and repeat the request.")]
     [Arguments(WaitReason.UnknownFutureValue, "Revit did not process the request within its time limit. Repeat the request.")]
     public async Task Message_RequestTimeout_StatesNextAction(WaitReason waitReason, string message)
     {

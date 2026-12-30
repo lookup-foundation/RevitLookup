@@ -295,7 +295,7 @@ internal sealed class ReadMembersTests : IDisposable
 
         using (Assert.Multiple())
         {
-            await Assert.That(exception!.Error).IsEqualTo(new ObjectDeletedError());
+            await Assert.That((exception!.Error as ObjectDeletedError)?.ObjectIds).IsEquivalentTo(objectIds);
             await Assert.That(callCount).IsBetween(1, MemberCount - 1);
             await Assert.That(_calls).Count().IsEqualTo(callCount);
         }

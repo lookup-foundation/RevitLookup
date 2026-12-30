@@ -66,7 +66,7 @@ internal abstract class RevitSelectionContract<TDocument> where TDocument : clas
             Selection.Select(references);
             var changeCount = changes.Count;
             Selection.Select(references);
-            var selection = Selection.GetSelection()!;
+            var selection = Selection.GetSelection(Sources.Element.Document!)!;
 
             return (changeCount, selection.References.Select(reference => Selection.FindObject(selection.Document, reference)!.Path).ToArray());
         });

@@ -57,7 +57,7 @@ internal sealed partial class RevitGeometry<TDocument> : IGeometry, IDisposable 
     /// <inheritdoc />
     public Task<DrawShapeResult> DrawAsync(DrawShapeRequest request, CancellationToken cancellationToken)
     {
-        return _objects.RunAsync(_ => Draw(request), cancellationToken);
+        return _objects.RunAsync([request.ObjectId], _ => Draw(request), cancellationToken);
     }
 
     /// <inheritdoc />

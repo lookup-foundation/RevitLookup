@@ -44,7 +44,7 @@ internal static class RevitModelExtensions
 
             if (!model.IsValid(source.Value))
             {
-                throw new ContractException(new ObjectDeletedError());
+                throw new ContractException(new ObjectDeletedError { ObjectIds = [] });
             }
         }
 

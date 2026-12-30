@@ -288,7 +288,7 @@ internal sealed class EmulatedToolsTests
         var error = await ContractAssertions.AssertRejectedAsync(() => connection.Client.Tools.RunActionAsync(new RunActionRequest { ObjectId = room.ObjectId, ActionId = "delete" }, cancellationToken));
 
         // Assert
-        await Assert.That(error).IsEqualTo(new ObjectDeletedError());
+        await Assert.That((error as ObjectDeletedError)?.ObjectIds).IsEquivalentTo([room.ObjectId]);
     }
 
     [Test]
