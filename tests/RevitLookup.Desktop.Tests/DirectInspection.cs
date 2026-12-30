@@ -28,6 +28,17 @@ namespace RevitLookup.Desktop.Tests;
 internal sealed class DirectInspection(IInspection inspection, DirectRequests requests) : IInspection
 {
     /// <summary>
+    ///     Gets or sets the time during which the user interface thread is busy after the arrival of the next descriptions.
+    /// </summary>
+    /// <remarks>The next request for descriptions resets the property.</remarks>
+    public TimeSpan BusyTime { get; set; }
+
+    /// <summary>
+    ///     Gets the identifiers of the objects in each request for descriptions.
+    /// </summary>
+    public List<IReadOnlyList<string>> DescribedObjects { get; } = [];
+
+    /// <summary>
     ///     Gets the number of the requested pictures.
     /// </summary>
     public int PreviewRequestCount { get; private set; }
@@ -41,7 +52,11 @@ internal sealed class DirectInspection(IInspection inspection, DirectRequests re
     /// <inheritdoc />
     public Task<DescribeObjectsResult> DescribeAsync(DescribeObjectsRequest request, CancellationToken cancellationToken)
     {
-        return requests.SendAsync(() => inspection.DescribeAsync(request, cancellationToken), cancellationToken);
+        var busyTime = BusyTime;
+        BusyTime = TimeSpan.Zero;
+        DescribedObjects.Add(request.ObjectIds);
+
+        return requests.ReceiveWhileBusy(requests.SendAsync(() => inspection.DescribeAsync(request, cancellationToken), cancellationToken), busyTime);
     }
 
     /// <inheritdoc />

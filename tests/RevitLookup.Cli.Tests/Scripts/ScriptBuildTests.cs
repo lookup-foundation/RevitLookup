@@ -22,6 +22,7 @@ namespace RevitLookup.Cli.Tests.Scripts;
 internal sealed class ScriptBuildTests
 {
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     [Arguments("2025", "net8.0-windows")]
     [Arguments("2027", "net10.0-windows")]
     public async Task Create_PackagesWithoutVersion_UsesVersionOfRevit(string revitVersion, string targetFramework, CancellationToken cancellationToken)
@@ -59,6 +60,7 @@ internal sealed class ScriptBuildTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Create_AssemblyWithOtherName_ReturnsItsPath(CancellationToken cancellationToken)
     {
         // Arrange
@@ -76,6 +78,7 @@ internal sealed class ScriptBuildTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Dispose_CompiledScript_DeletesOnlyTemporaryFiles(CancellationToken cancellationToken)
     {
         // Arrange

@@ -31,6 +31,7 @@ internal sealed class RunCommandTests
                                        """;
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_ChangedParameterWithoutCommit_DoesNotChangeModel(CancellationToken cancellationToken)
     {
         // Arrange
@@ -51,6 +52,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_ArgumentWithSpacesAndCommit_ChangesModel(CancellationToken cancellationToken)
     {
         // Arrange
@@ -71,6 +73,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_LongScript_IsReasonForFailureOfOtherCommands(CancellationToken cancellationToken)
     {
         // Arrange
@@ -111,6 +114,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_CompilationErrors_PrintsLinesAndRunsNothing(CancellationToken cancellationToken)
     {
         // Arrange
@@ -134,6 +138,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_CompilationErrorInFileWithUmlauts_PrintsPath(CancellationToken cancellationToken)
     {
         // Arrange
@@ -149,6 +154,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_ChangedFile_RunsNewCode(CancellationToken cancellationToken)
     {
         // Arrange
@@ -170,6 +176,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_ScriptWithExitCode_PrintsOutputAndReturnsCode(CancellationToken cancellationToken)
     {
         // Arrange
@@ -189,6 +196,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_ExceptionOfScript_PrintsLineAndUndoesChanges(CancellationToken cancellationToken)
     {
         // Arrange
@@ -217,6 +225,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_RejectedTransaction_PrintsMessageOfRevit(CancellationToken cancellationToken)
     {
         // Arrange
@@ -237,6 +246,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_DumpOfElement_PrintsOutputOfGet(CancellationToken cancellationToken)
     {
         // Arrange
@@ -268,6 +278,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_DumpOfCollection_PrintsItemsAndCount(CancellationToken cancellationToken)
     {
         // Arrange
@@ -286,6 +297,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_ScriptWithPackage_LoadsPackage(CancellationToken cancellationToken)
     {
         // Arrange
@@ -306,6 +318,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_TwoScriptsAtOnce_SeparateOutputs(CancellationToken cancellationToken)
     {
         // Arrange
@@ -330,6 +343,7 @@ internal sealed class RunCommandTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_CanceledCommand_EndsScriptAndUndoesChanges(CancellationToken cancellationToken)
     {
         // Arrange

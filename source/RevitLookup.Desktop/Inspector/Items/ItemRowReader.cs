@@ -23,14 +23,6 @@ namespace RevitLookup.Desktop.Inspector.Items;
 /// </summary>
 internal abstract class ItemRowReader : RowReader<ItemRow>
 {
-    /// <summary>
-    ///     Reads the content of rows in one request.
-    /// </summary>
-    /// <param name="rows">The rows.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
-    /// <returns>A task that represents the asynchronous reading.</returns>
-    protected abstract Task ReadContentAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken);
-
     /// <inheritdoc />
     protected override IEnumerable<ItemRow[]> SplitVisibleRows(ItemRow[] rows, IEnumerable<ItemRow> queue)
     {
@@ -41,17 +33,17 @@ internal abstract class ItemRowReader : RowReader<ItemRow>
     ///     Reads the content of rows and finds the objects that Revit can't return.
     /// </summary>
     /// <param name="rows">The rows.</param>
-    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="readAsync">The function that reads the content of rows in one request.</param>
     /// <returns>A task that represents the asynchronous reading.</returns>
     /// <remarks>
     ///     Revit rejects the whole request because of one object. The error names the deleted objects, and the method requests the other ones again.
     ///     After any other error, the method divides the request until it contains only the object with the error.
     /// </remarks>
-    protected async Task ReadReadableAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    protected static async Task ReadReadableAsync(IReadOnlyList<ItemRow> rows, Func<IReadOnlyList<ItemRow>, Task> readAsync)
     {
         try
         {
-            await ReadContentAsync(rows, cancellationToken);
+            await readAsync(rows);
         }
         catch (RemoteRpcException exception) when (exception.DeserializedErrorData is ObjectDeletedError { ObjectIds: var deletedIds } && rows.Any(row => deletedIds.Contains(row.ObjectId)))
         {
@@ -63,7 +55,7 @@ internal abstract class ItemRowReader : RowReader<ItemRow>
             var remainingRows = rows.Where(row => !deletedIds.Contains(row.ObjectId)).ToArray();
             if (remainingRows.Length > 0)
             {
-                await ReadReadableAsync(remainingRows, cancellationToken);
+                await ReadReadableAsync(remainingRows, readAsync);
             }
         }
         catch (RemoteRpcException exception) when (exception.DeserializedErrorData is ObjectDeletedError or NotFoundError or CommonErrorData)
@@ -75,8 +67,8 @@ internal abstract class ItemRowReader : RowReader<ItemRow>
             }
 
             var middle = rows.Count / 2;
-            await ReadReadableAsync(rows.Take(middle).ToArray(), cancellationToken);
-            await ReadReadableAsync(rows.Skip(middle).ToArray(), cancellationToken);
+            await ReadReadableAsync(rows.Take(middle).ToArray(), readAsync);
+            await ReadReadableAsync(rows.Skip(middle).ToArray(), readAsync);
         }
     }
 }

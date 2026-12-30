@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Desktop.Sessions;
+
 namespace RevitLookup.Desktop.Inspector.Items;
 
 /// <summary>
@@ -44,11 +46,11 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
     /// <inheritdoc />
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        var startTimestamp = timeProvider.GetTimestamp();
-        await ReadReadableAsync(rows, cancellationToken);
+        var timer = new ResponseTimer(timeProvider);
+        await ReadReadableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
 
         // The description of objects has no time limit in Revit, and the number of the objects limits the time
-        _portionSize = timeProvider.GetElapsedTime(startTimestamp) > ObjectReader.PortionTime ? Math.Max(rows.Count / 2, 1) : Math.Max(rows.Count * 2, _portionSize);
+        _portionSize = timer.Elapsed > ObjectReader.PortionTime ? Math.Max(rows.Count / 2, 1) : Math.Max(rows.Count * 2, _portionSize);
     }
 
     /// <inheritdoc />
@@ -57,10 +59,9 @@ internal sealed class ItemReader(ObjectReader objectReader, TimeProvider timePro
         return rows.Take(Math.Max(_portionSize, 1)).ToArray();
     }
 
-    /// <inheritdoc />
-    protected override async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    private async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, ResponseTimer timer, CancellationToken cancellationToken)
     {
-        var items = await objectReader.DescribeAsync(rows.Select(row => row.ObjectId).ToArray(), cancellationToken);
+        var items = await objectReader.DescribeAsync(rows.Select(row => row.ObjectId).ToArray(), cancellationToken, timer);
         foreach (var (row, item) in rows.Zip(items))
         {
             row.Show(item, objectReader.DecimalDigitCount);
