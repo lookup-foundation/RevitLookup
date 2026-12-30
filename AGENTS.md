@@ -46,6 +46,24 @@ The window and the command line are separate processes that exchange data with t
 * A change of the behavior includes a TUnit test.
 * A user-facing change updates `CHANGELOG.md`, the wiki, and the affected XML documentation in the same commit.
 
+## Texts of the interface
+
+The rules apply to every text that a person reads: the window, the settings, the emulator, the gallery, the command line, and the installer.
+They follow the guidelines of JetBrains for a [short text](https://plugins.jetbrains.com/docs/intellij/writing-short.html), [help beside a setting](https://plugins.jetbrains.com/docs/intellij/inline-help-text.html), [capitalization](https://plugins.jetbrains.com/docs/intellij/capitalization.html), and [punctuation](https://plugins.jetbrains.com/docs/intellij/punctuation.html).
+
+* Write for a person who opens the page for the first time. A text says what the thing is, what it is useful for, or what changes for this person.
+* Never describe the implementation: the files, the processes, the classes, or the part that does the work.
+* Never explain a familiar control, and never repeat the label, the button, or the header beside the text.
+* Describe a setting only if its label doesn't explain it: the visible result, a use case, or a limitation.
+* Never mention a part of the window that the person doesn't see on this page.
+* Write in the present tense and in the active voice, with one idea per sentence. Don't address the person with "you".
+* The description of a setting has one or two short sentences. The introduction of a page is as long as its subject needs.
+* Use title case for a command, a button, and the header of a group. Use sentence case for a label, an item of a list, and a description.
+* A single sentence has no final period. Each of several sentences has one.
+* A message says what happened and then what to do.
+* Name a common command or setting as the JetBrains IDEs do, and a concept of Revit as Revit does.
+* A setting of the emulator names the real situation that it simulates, for example "Simulates a slow connection".
+
 ## Tests
 
 * A project with logic has the test project `tests/<Project>.Tests`. The commit that adds the first logic to a project adds its test project.
@@ -101,7 +119,7 @@ Never change the following identifiers:
 * `source/RevitLookup.Desktop` — the window: the views, the view models, and the client of the contracts.
 * `source/RevitLookup.Cli` — the command line, the background process, and the MCP server.
 * `source/RevitLookup.Launcher` — the command `revitlookup`, one program for all installed versions, which starts the command line of the latest one.
-* `source/RevitLookup.Playground` — the Aspire host that starts the emulators and each installed Revit with the add-in, and shows their logs in one dashboard.
+* `source/RevitLookup.Playground` — the Aspire host that starts the emulators, the gallery, and each installed Revit with the add-in, and shows their logs in one dashboard.
 * `source/RevitLookup.Playground.Gallery` — the gallery of LookupFoundation UI with the pages for the controls and the dialogs of the window, and the emulated Revit that starts for these pages.
 * `source/RevitLookup.Playground.GitHub` — the HTTP server that replaces GitHub: the releases with their files, and the route that changes them.
 * `source/RevitLookup.Playground.Revit` — the emulator of Revit: the sample classes in the namespaces of the Revit API, the generated model behind them, and the control panel that starts the window process.
