@@ -43,7 +43,7 @@
                 Grid.Column="1"
                 Text="{Binding Summary.CountText}" />
         </Grid>
-        <charts:DistributionChart ColumnHeight="160" Content="{Binding Summary.Content}" />
+        <charts:DistributionChart ColumnHeight="160" ChartContent="{Binding Summary.Content}" />
         <TextBlock
             Classes="muted"
             IsVisible="{Binding Summary.RestText, Converter={x:Static ObjectConverters.IsNotNull}}"

@@ -328,7 +328,7 @@ internal sealed partial class ComparisonUnitsTests
     private static string ReadDetails(MainWindow window)
     {
         var charts = window.FindVisible<DetailsView>().Single().FindVisible<ChartCardView>().SelectMany(view => ReadCard(((ChartCard)view.DataContext!).Summary));
-        var chart = window.FindVisible<DetailsView>().Single().FindVisible<DistributionChart>().Select(chart => chart.Content).SelectMany(ReadChart);
+        var chart = window.FindVisible<DetailsView>().Single().FindVisible<DistributionChart>().Select(chart => chart.ChartContent).SelectMany(ReadChart);
 
         return string.Join("; ", [.. window.DetailsTexts, .. charts, .. chart]);
     }

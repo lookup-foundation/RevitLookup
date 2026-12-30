@@ -78,7 +78,7 @@ internal sealed partial class ChartCardPageViewModel(EmulatedDesktop desktop) : 
     /// <summary>
     ///     Gets the XAML of the chart with the selected height.
     /// </summary>
-    public string ChartXaml => XamlSnippet.WriteElement("charts:DistributionChart", [("ColumnHeight", $"{ColumnHeight}"), ("Content", "{Binding HeaderChart}")]);
+    public string ChartXaml => XamlSnippet.WriteElement("charts:DistributionChart", [("ColumnHeight", $"{ColumnHeight}"), ("ChartContent", "{Binding HeaderChart}")]);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Card))]

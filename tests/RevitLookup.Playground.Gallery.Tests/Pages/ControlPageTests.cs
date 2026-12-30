@@ -156,7 +156,7 @@ internal sealed class ControlPageTests
         GalleryWindow.Settle();
 
         // Assert
-        var chart = page.GetVisualDescendants().OfType<DistributionChart>().First().Content!;
+        var chart = page.GetVisualDescendants().OfType<DistributionChart>().First().ChartContent!;
         using (Assert.Multiple())
         {
             await Assert.That((chart.HasColumns, chart.HasColumnNames)).IsEqualTo((hasColumns, hasColumnNames));
@@ -181,7 +181,7 @@ internal sealed class ControlPageTests
 
         // Assert
         var chart = page.GetVisualDescendants().OfType<DistributionChart>().Last();
-        await Assert.That(chart.Content!.Bars.Select(static bar => bar.Value)).IsEquivalentTo(member.HeaderChart!.Bars.Select(static bar => bar.Value), CollectionOrdering.Matching);
+        await Assert.That(chart.ChartContent!.Bars.Select(static bar => bar.Value)).IsEquivalentTo(member.HeaderChart!.Bars.Select(static bar => bar.Value), CollectionOrdering.Matching);
     }
 
     [Test]

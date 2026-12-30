@@ -116,7 +116,7 @@
             <charts:DistributionChart
                 Classes="inset"
                 ColumnHeight="160"
-                Content="{Binding Chart}" />
+                ChartContent="{Binding Chart}" />
         </DataTemplate>
         <DataTemplate DataType="pictures:TextPicture">
             <Border Classes="picture inset" MaxHeight="320">

@@ -53,7 +53,7 @@
                         Width="{Binding Width}"
                         VerticalAlignment="Bottom"
                         ColumnHeight="{Binding ColumnHeight}"
-                        Content="{Binding Card?.Member?.HeaderChart}" />
+                        ChartContent="{Binding Card?.Member?.HeaderChart}" />
                 </Panel>
                 <controls:ControlExample.Options>
                     <StackPanel Spacing="12">
