@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Autodesk.Revit.DB;
 using Autodesk.RevitSamples;
 using RevitLookup.Descriptors;
 
@@ -23,6 +24,8 @@ namespace RevitLookup.Playground.Revit.Samples;
 /// <param name="sample">The sample.</param>
 internal sealed class MethodSampleDescriptor(MethodSample sample) : Descriptor, IDescriptorConfigurator
 {
+    private static readonly (ElementId Id, string Name)[] Segments = [(MethodSample.DuctId, "Duct"), (new ElementId(2L), "Fitting"), (MethodSample.FlexDuctId, "Flex Duct")];
+
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {
@@ -30,6 +33,7 @@ internal sealed class MethodSampleDescriptor(MethodSample sample) : Descriptor, 
         configuration.Member(nameof(MethodSample.GetDeferredNumber)).Defer(() => sample.GetDeferredNumber());
         configuration.Member(nameof(MethodSample.GetTextSlowly)).Defer(sample.GetTextSlowly);
         configuration.Member(nameof(MethodSample.GetNextDay)).Resolve(() => Variants.ForEnum<DayOfWeek, DayOfWeek>(sample.GetNextDay));
+        configuration.Member(nameof(MethodSample.GetSegmentLength)).Resolve(() => Variants.ForEach(Segments, static segment => segment.Name, segment => sample.GetSegmentLength(segment.Id)));
         configuration.Extension("CountWords").Register(() => sample.Text.Split(' ').Length);
         configuration.Extension("IncreaseCallCount").Defer(() => { sample.CallCount++; });
     }

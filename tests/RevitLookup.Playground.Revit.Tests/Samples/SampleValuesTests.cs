@@ -224,6 +224,29 @@ internal sealed class SampleValuesTests
     }
 
     [Test]
+    public async Task Read_VariantWithoutValue_HasMessageOfRevit(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string path = $"{SamplePath}.{nameof(MethodSample.GetSegmentLength)}()";
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var sample = await connection.OpenAsync(SamplePath, cancellationToken);
+
+        // Act
+        var member = (await connection.ReadAsync(sample.ObjectId, cancellationToken, nameof(MethodSample.GetSegmentLength))).Single();
+        var fitting = await connection.OpenAsync($"{path}[\"Fitting\"]", cancellationToken);
+        var duct = await connection.OpenAsync($"{path}[\"Duct\"]", cancellationToken);
+        var flexDuct = await connection.OpenAsync($"{path}[\"Flex Duct\"]", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(((CollectionValue)member.Value!).FirstItems).IsEquivalentTo([$"Duct: {duct.Name}", "Fitting: ArgumentException", $"Flex Duct: {flexDuct.Name}"], CollectionOrdering.Matching);
+            await Assert.That(fitting.Exception).IsEqualTo(new MemberException { Type = "Autodesk.Revit.Exceptions.ArgumentException", Message = "The ElementId segmentId does not correspond to a valid section segment member." });
+            await Assert.That(duct.Exception).IsNull();
+        }
+    }
+
+    [Test]
     public async Task GetItems_Sample_ReturnsAllItems(CancellationToken cancellationToken)
     {
         // Arrange

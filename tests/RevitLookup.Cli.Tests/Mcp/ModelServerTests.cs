@@ -330,6 +330,28 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    public async Task Get_MemberWithFailedVariant_ReturnsExceptionBesideOtherValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
+
+        // Act
+        var result = await agent.CallForTextsAsync("get", """{ "paths": ["Samples['Sample 1'].GetSegmentLength()"] }""", cancellationToken);
+        var jsonResult = await agent.CallForTextsAsync("get", """{ "paths": ["Samples['Sample 1'].GetSegmentLength()"], "fields": ["GetTypeCode"] }""", cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Texts[0].ReplaceLineEndings("\n")).Contains("\nFitting: ArgumentException\nFlex Duct: ");
+            await Assert.That(jsonResult.Texts[0]).Contains("""
+                "$exception": { "type": "Autodesk.Revit.Exceptions.ArgumentException", "message": "The ElementId segmentId does not correspond to a valid section segment member." }
+                """);
+        }
+    }
+
+    [Test]
     public async Task Get_LongResponse_ReturnsFirstLinesAndFullSize(CancellationToken cancellationToken)
     {
         // Arrange
