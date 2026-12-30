@@ -194,7 +194,7 @@ internal sealed class WindowResizeTests
         await window.OpenMenuAsync(cancellationToken);
 
         // Assert
-        var cutPrompts = window.FindVisible<TextBlock>().Where(text => text.Text is { Length: > 0 } && text.FindAncestorOfType<TextBox>()?.PlaceholderText == text.Text && text.Bounds.Width > text.FindAncestorOfType<ScrollViewer>()!.Viewport.Width);
+        var cutPrompts = window.FindVisible<TextBlock>().Where(text => text.Text is { Length: > 0 } && text.FindAncestorOfType<TextBox>()?.PlaceholderText == text.Text && text.TextLayout.TextLines[0].HasCollapsed);
         await Assert.That(cutPrompts.Select(static text => text.Text)).IsEmpty();
     }
 
