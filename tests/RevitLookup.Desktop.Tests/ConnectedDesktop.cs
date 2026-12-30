@@ -163,6 +163,15 @@ internal sealed class ConnectedDesktop : IDisposable
     }
 
     /// <summary>
+    ///     Adds the program <c>revitlookup</c> to the folder in which a new terminal of the test finds programs.
+    /// </summary>
+    public void AddTerminalProgram()
+    {
+        Directory.CreateDirectory(TerminalPath);
+        File.WriteAllText(Path.Combine(TerminalPath, TerminalFolders.GetFileName(TerminalFolders.ProgramName)), string.Empty);
+    }
+
+    /// <summary>
     ///     Runs a command of Revit that opens objects and waits until the visible window receives them.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>

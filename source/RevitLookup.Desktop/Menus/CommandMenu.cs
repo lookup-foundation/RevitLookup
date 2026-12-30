@@ -138,7 +138,7 @@ internal static class CommandMenu
         var copyItem = new MenuItem { Header = "Copy", Icon = new SymbolIcon { Symbol = Symbol.Copy } };
 
         foreach (var item in JoinGroups([
-                     CreateCopyItems(options, copy, [CopyFormat.MemberName, CopyFormat.NameAndValue, CopyFormat.Path, CopyFormat.Code]),
+                     CreateCopyItems(options, copy, [CopyFormat.MemberName, CopyFormat.NameAndValue, CopyFormat.Path, CopyFormat.Command, CopyFormat.Code]),
                      CreateCopyItems(options, copy, [CopyFormat.Id, CopyFormat.ObjectName, CopyFormat.Json])
                  ]))
         {
@@ -175,6 +175,7 @@ internal static class CommandMenu
             CopyFormat.MemberName => hasOneRow ? "Member Name" : "Member Names",
             CopyFormat.NameAndValue => hasOneRow ? "Name and Value" : "Names and Values",
             CopyFormat.Path => hasOneRow ? "Path" : "Paths",
+            CopyFormat.Command => "Terminal Command",
             CopyFormat.Code => hasOneRow ? "C# Expression" : "C# Expressions",
             CopyFormat.Id => hasOneObject ? "ID" : "IDs",
             CopyFormat.ObjectName => hasOneObject ? "Object Name" : "Object Names",

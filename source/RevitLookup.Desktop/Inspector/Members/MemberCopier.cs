@@ -55,6 +55,7 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
             (CopyFormat.MemberName, true),
             (CopyFormat.NameAndValue, hasText),
             (CopyFormat.Path, rows.Any(row => GetPath(row) is not null)),
+            (CopyFormat.Command, rows.Any(row => GetPath(row) is not null)),
             (CopyFormat.Code, rows.Any(row => GetCode(row) is not null)),
             (CopyFormat.Id, objectCount == 0 ? owner.Content.Element is not null : objects.Any(value => value.Element is not null)),
             (CopyFormat.ObjectName, true),
@@ -78,7 +79,7 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result contains one line for each member with this text, or a JSON array with the object.
+    ///     The task result contains one line for each member with this text, one terminal command for all members, or a JSON array with the object.
     /// </returns>
     /// <remarks>The ID and the name belong to the objects that the members returned. If the members returned only plain values, they belong to the object with the members.</remarks>
     public async Task<string> CreateAsync(CopyFormat format, IReadOnlyList<MemberRow> rows, CancellationToken cancellationToken)
@@ -87,6 +88,8 @@ internal sealed class MemberCopier(CopiedObject owner, IReadOnlyList<MemberRow> 
         {
             case CopyFormat.Id or CopyFormat.ObjectName:
                 return await new ObjectCopier(objectReader).CreateAsync(format, await FindObjectsAsync(rows, cancellationToken), cancellationToken);
+            case CopyFormat.Command:
+                return TerminalCommand.Create(rows.Select(GetPath).OfType<string>());
             case CopyFormat.Json:
                 return InspectionJson.FormatArray([InspectionJson.FormatObject(owner.Path, owner.Content.ItemCount, exception: null, (await ReadMembersAsync(rows, cancellationToken)).Select(member => (member.Path, member)))]);
         }

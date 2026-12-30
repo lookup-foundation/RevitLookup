@@ -6,27 +6,72 @@
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="commandLine:CommandLinePageViewModel">
 
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="commandLine:CommandExample">
+            <ui:SettingsCard
+                Header="{Binding Name}"
+                Description="{Binding Text}"
+                IsClickEnabled="True"
+                ToolTip.Tip="Copy"
+                Click="OnCopyClick">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="{Binding Icon}" />
+                </ui:SettingsCard.HeaderIcon>
+                <ui:SettingsCard.ActionIcon>
+                    <ui:SymbolIcon Symbol="Copy" />
+                </ui:SettingsCard.ActionIcon>
+            </ui:SettingsCard>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
     <StackPanel Spacing="24">
         <ui:SettingsGroup>
-            <ui:SettingsCard Header="Command revitlookup" Description="{Binding Availability}">
-                <Button
-                    Content="Copy Path"
-                    IsVisible="{Binding !IsInPath}"
-                    Click="OnCopyPathClick" />
+            <ui:SettingsCard Header="RevitLookup CLI">
+                <ui:SettingsCard.HeaderIcon>
+                    <ui:SymbolIcon Symbol="WindowConsole" />
+                </ui:SettingsCard.HeaderIcon>
+                <ui:SettingsCard.Description>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Explore and change the open Revit model from the terminal" TextWrapping="Wrap" />
+                        <Grid
+                            ColumnDefinitions="Auto,*"
+                            ColumnSpacing="4"
+                            IsVisible="{Binding IsInPath}">
+                            <ui:SymbolIcon
+                                VerticalAlignment="Top"
+                                FontSize="16"
+                                Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                Symbol="CheckmarkCircle" />
+                            <TextBlock Grid.Column="1" Text="Available in the terminal as revitlookup" TextWrapping="Wrap" />
+                        </Grid>
+                        <Grid
+                            ColumnDefinitions="Auto,*"
+                            ColumnSpacing="4"
+                            IsVisible="{Binding !IsInPath}">
+                            <ui:SymbolIcon
+                                VerticalAlignment="Top"
+                                FontSize="16"
+                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                Symbol="Warning" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="The revitlookup command is not in PATH" TextWrapping="Wrap" />
+                                <TextBlock Text="Copied commands contain the full path to the program" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock
+                            Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                            IsVisible="{Binding FailureText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Text="{Binding FailureText}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:SettingsCard.Description>
+                <Button Command="{Binding OpenTerminalCommand}" Content="Open Terminal" />
             </ui:SettingsCard>
         </ui:SettingsGroup>
 
-        <ui:SettingsGroup Header="Commands" ItemsSource="{Binding Commands}">
-            <ui:SettingsGroup.ItemTemplate>
-                <DataTemplate x:DataType="commandLine:CommandExample">
-                    <ui:SettingsCard AutomationProperties.Name="{Binding Text}" Description="{Binding Purpose}">
-                        <ui:SettingsCard.Header>
-                            <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                        </ui:SettingsCard.Header>
-                    </ui:SettingsCard>
-                </DataTemplate>
-            </ui:SettingsGroup.ItemTemplate>
-        </ui:SettingsGroup>
+        <ui:SettingsGroup Header="Commands" ItemsSource="{Binding Commands}" />
+
+        <ui:SettingsGroup Header="Help" ItemsSource="{Binding HelpCommands}" />
     </StackPanel>
 
 </UserControl>

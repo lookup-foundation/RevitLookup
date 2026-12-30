@@ -42,9 +42,11 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
     /// </summary>
     /// <param name="session">The session with the versions of Revit and RevitLookup.</param>
     /// <param name="update">The state of the update.</param>
-    public AboutViewModel(RevitSession session, UpdateViewModel update) : base(Section.About)
+    /// <param name="folders">The folders of the product.</param>
+    public AboutViewModel(RevitSession session, UpdateViewModel update, ProductFolders folders) : base(Section.About)
     {
         _session = session;
+        LogPath = folders.LogPath;
         Update = update;
 
         UpdateReleases();
@@ -97,6 +99,11 @@ internal sealed partial class AboutViewModel : SectionViewModel, IDisposable
         new("Report a Problem", Symbol.Bug, new Uri($"{RepositoryAddress}/issues/new/choose")),
         new("Source Code", Symbol.Code, new Uri(RepositoryAddress))
     ];
+
+    /// <summary>
+    ///     Gets the folder with the log files.
+    /// </summary>
+    public string LogPath { get; }
 
     /// <summary>
     ///     Gets the visible part of the published releases, from the latest one.

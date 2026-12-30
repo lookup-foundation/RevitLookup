@@ -12,6 +12,12 @@
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="settings:SettingsViewModel">
 
+    <UserControl.Resources>
+        <!-- An icon at the right edge of a card has the size and the center line of the chevron of an expander -->
+        <x:Double x:Key="SettingsCardActionIconFontSize">16</x:Double>
+        <x:Double x:Key="SettingsCardActionIconMaxSize">16</x:Double>
+    </UserControl.Resources>
+
     <UserControl.DataTemplates>
         <DataTemplate DataType="general:GeneralPageViewModel">
             <general:GeneralPage />

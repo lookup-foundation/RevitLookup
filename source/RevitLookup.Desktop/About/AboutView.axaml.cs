@@ -14,6 +14,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Controls;
@@ -95,6 +96,11 @@ internal sealed partial class AboutView : UserControl
     private void OnLinkClick(object? sender, RoutedEventArgs eventArgs)
     {
         this.OpenPage(((AboutLink)((Control)sender!).DataContext!).Address);
+    }
+
+    private void OnLogClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        _ = TopLevel.GetTopLevel(this)!.Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(((AboutViewModel)DataContext!).LogPath));
     }
 
     private void OnSoftwareClick(object? sender, RoutedEventArgs eventArgs)

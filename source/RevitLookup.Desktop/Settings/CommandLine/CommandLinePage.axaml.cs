@@ -14,8 +14,8 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.Settings.CommandLine;
 
@@ -43,8 +43,8 @@ internal sealed partial class CommandLinePage : UserControl
         ViewModel.Refresh();
     }
 
-    private async void OnCopyPathClick(object? sender, RoutedEventArgs eventArgs)
+    private void OnCopyClick(object? sender, RoutedEventArgs eventArgs)
     {
-        await TopLevel.GetTopLevel(this)!.Clipboard!.SetTextAsync(ViewModel.ProgramPath);
+        _ = this.CopyAsync(ViewModel.CreateCopyText((CommandExample)((Control)sender!).DataContext!));
     }
 }

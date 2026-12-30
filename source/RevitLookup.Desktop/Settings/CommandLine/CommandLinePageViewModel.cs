@@ -12,18 +12,19 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
-using RevitLookup.Desktop.Settings.Mcp.Clients;
 
 namespace RevitLookup.Desktop.Settings.CommandLine;
 
 /// <summary>
 ///     Represents the page that explains the command line.
 /// </summary>
-/// <param name="launcherFolders">The folders in which the installer puts the launcher.</param>
-/// <param name="terminalFolders">The folders in which a new terminal finds the command.</param>
-internal sealed partial class CommandLinePageViewModel(LauncherFolders launcherFolders, TerminalFolders terminalFolders) : SettingsPageViewModel
+/// <param name="program">The program for a terminal.</param>
+/// <param name="terminal">The terminal of the current user.</param>
+internal sealed partial class CommandLinePageViewModel(TerminalProgram program, Terminal terminal) : SettingsPageViewModel
 {
     /// <inheritdoc />
     public override string Name => "Command Line";
@@ -35,43 +36,65 @@ internal sealed partial class CommandLinePageViewModel(LauncherFolders launcherF
     public override bool HasDefaults => false;
 
     /// <summary>
-    ///     Gets the full path of the launcher, or of the program next to the window if no launcher is installed.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Availability))]
-    public partial string ProgramPath { get; private set; } = ServerEntry.Installed.Command!;
-
-    /// <summary>
     ///     Gets a value indicating whether a new terminal finds the program by its name.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Availability))]
     public partial bool IsInPath { get; private set; }
 
     /// <summary>
-    ///     Gets the way to start the program.
+    ///     Gets the reason why the terminal didn't open, or <see langword="null" />.
     /// </summary>
-    public string Availability => IsInPath ? "Works in every new terminal" : $"Start it by its full path: {ProgramPath}";
+    [ObservableProperty]
+    public partial string? FailureText { get; private set; }
 
     /// <summary>
-    ///     Gets the commands with their purpose.
+    ///     Gets the tasks with their commands.
     /// </summary>
     public IReadOnlyList<CommandExample> Commands { get; } =
     [
-        new("revitlookup session list", "List the open Revit sessions and their documents"),
-        new("revitlookup find --category Walls --where \"Length > 5000\" --limit 50", "Find elements in the open document"),
-        new("revitlookup get 850211 850218 --json WallType.Name,Width", "Read members of elements by their IDs"),
-        new("revitlookup set 850211 850218 --parameter Mark=W-12 --parameter \"Comments=Checked\"", "Change parameters of elements"),
-        new("revitlookup run check-walls.cs", "Run a C# script in Revit"),
-        new("revitlookup mcp", "Start the MCP server for an AI client")
+        new(Symbol.WindowMultiple, "List open models", "revitlookup session list"),
+        new(Symbol.Search, "Find elements", "revitlookup find --category Walls"),
+        new(Symbol.TextBulletListSquare, "Read the selected elements", "revitlookup get Selection"),
+        new(Symbol.Edit, "Change a parameter", "revitlookup set 850211 --parameter Comments=Checked"),
+        new(Symbol.Script, "Run a C# script", "revitlookup run check-walls.cs")
     ];
 
     /// <summary>
-    ///     Finds the launcher and searches for it in the folders of a new terminal.
+    ///     Gets the task that shows the other commands.
+    /// </summary>
+    public IReadOnlyList<CommandExample> HelpCommands { get; } = [new(Symbol.QuestionCircle, "Show all commands", "revitlookup --help")];
+
+    /// <summary>
+    ///     Searches for the program in the folders of a new terminal.
     /// </summary>
     public void Refresh()
     {
-        ProgramPath = launcherFolders.FindLauncher() ?? ServerEntry.Installed.Command!;
-        IsInPath = terminalFolders.Contains(TerminalFolders.ProgramName);
+        IsInPath = program.IsInPath;
+        FailureText = null;
+    }
+
+    /// <summary>
+    ///     Creates the text of a command for the clipboard.
+    /// </summary>
+    /// <param name="command">The command.</param>
+    /// <returns>The command that a new terminal can run.</returns>
+    public string CreateCopyText(CommandExample command)
+    {
+        return program.CompleteCommand(command.Text);
+    }
+
+    [RelayCommand]
+    private void OpenTerminal()
+    {
+        try
+        {
+            terminal.Open();
+            FailureText = null;
+        }
+        catch (Win32Exception exception)
+        {
+            // The message of the exception also contains the name and the folder of the program
+            FailureText = $"Can't open the terminal: {new Win32Exception(exception.NativeErrorCode).Message}";
+        }
     }
 }

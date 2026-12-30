@@ -36,6 +36,7 @@ internal sealed class ObjectCopier(ObjectReader objectReader)
         IEnumerable<(CopyFormat Format, bool IsAvailable)> formats =
         [
             (CopyFormat.Path, objects.Any(item => item.Path is not null)),
+            (CopyFormat.Command, objects.Any(item => item.Path is not null)),
             (CopyFormat.Code, objects.Any(item => item.Code is not null)),
             (CopyFormat.Id, objects.Any(item => item.Content.Element is not null)),
             (CopyFormat.ObjectName, objects.Count > 0),
@@ -58,14 +59,17 @@ internal sealed class ObjectCopier(ObjectReader objectReader)
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation.
-    ///     The task result contains one line for each object with this text, or a JSON array.
+    ///     The task result contains one line for each object with this text, one terminal command for all objects, or a JSON array.
     /// </returns>
     /// <remarks>Only the JSON requires the values of the members.</remarks>
     public async Task<string> CreateAsync(CopyFormat format, IReadOnlyList<CopiedObject> objects, CancellationToken cancellationToken)
     {
-        if (format is not CopyFormat.Json)
+        switch (format)
         {
-            return CopyText.Join(objects.Select(item => GetText(format, item)));
+            case CopyFormat.Command:
+                return TerminalCommand.Create(objects.Select(item => item.Path).OfType<string>());
+            case not CopyFormat.Json:
+                return CopyText.Join(objects.Select(item => GetText(format, item)));
         }
 
         var texts = new List<string>(objects.Count);

@@ -25,12 +25,20 @@ internal sealed class TerminalFolders(Func<IEnumerable<string?>> readPaths)
     /// </summary>
     public const string ProgramName = "revitlookup";
 
-    private const string VariableName = "PATH";
+    /// <summary>
+    ///     The name of the environment variable with the folders.
+    /// </summary>
+    public const string VariableName = "PATH";
 
     /// <summary>
     ///     Gets the folders of the current user.
     /// </summary>
     public static TerminalFolders CurrentUser { get; } = new(ReadPaths);
+
+    /// <summary>
+    ///     Gets the value of the variable <c>PATH</c> in a new terminal.
+    /// </summary>
+    public string PathVariable => string.Join(Path.PathSeparator, readPaths().OfType<string>());
 
     /// <summary>
     ///     Determines whether a new terminal finds a program.
@@ -41,9 +49,8 @@ internal sealed class TerminalFolders(Func<IEnumerable<string?>> readPaths)
     {
         var fileName = GetFileName(programName);
 
-        return readPaths()
-            .OfType<string>()
-            .SelectMany(static path => path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        return PathVariable
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Any(folder => File.Exists(Path.Combine(folder.Trim('"'), fileName)));
     }
 

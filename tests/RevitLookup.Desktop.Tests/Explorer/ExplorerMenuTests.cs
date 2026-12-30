@@ -45,7 +45,7 @@ internal sealed class ExplorerMenuTests
         using (Assert.Multiple())
         {
             await Assert.That(texts).IsEquivalentTo(["Open in New Window (Shift+Enter)", "", "Select in Revit (F6)", "Zoom to Selection (F7)", "Delete (Delete)", "", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
-            await Assert.That(window.MenuTexts.Skip(texts.Count)).IsEquivalentTo(["Path", "C# Expression", "", "ID (Ctrl+C)", "Object Name", "JSON"], CollectionOrdering.Matching);
+            await Assert.That(window.MenuTexts.Skip(texts.Count)).IsEquivalentTo(["Path", "Terminal Command", "C# Expression", "", "ID (Ctrl+C)", "Object Name", "JSON"], CollectionOrdering.Matching);
         }
     }
 
