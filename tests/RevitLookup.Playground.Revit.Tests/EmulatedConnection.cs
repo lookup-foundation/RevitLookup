@@ -96,7 +96,7 @@ internal sealed class EmulatedConnection : IDisposable
     /// </returns>
     public async Task<IReadOnlyList<InspectedMember>> ReadAsync(string objectId, CancellationToken cancellationToken, params string[]? memberPaths)
     {
-        var result = await Client.Inspection.ReadAsync(new ReadMembersRequest
+        var result = await Client.Inspection.ReadMembersAsync(new ReadMembersRequest
         {
             ObjectIds = [objectId],
             MemberPaths = memberPaths is { Length: > 0 } ? memberPaths : null,

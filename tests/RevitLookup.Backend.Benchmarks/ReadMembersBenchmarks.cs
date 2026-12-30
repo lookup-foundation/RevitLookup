@@ -108,7 +108,7 @@ public class ReadMembersBenchmarks
     [Benchmark]
     public async Task<ReadMembersResult> Read()
     {
-        var result = await _inspection.ReadAsync(_request, CancellationToken.None);
+        var result = await _inspection.ReadMembersAsync(_request, CancellationToken.None);
         await _inspection.ReleaseAsync(new ReleaseObjectsRequest { ObjectIds = GetObjectIds(result) }, CancellationToken.None);
 
         return result;

@@ -72,12 +72,12 @@ internal sealed class RootMembersTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, objectCount, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(delayMilliseconds);
-        var requestCountBefore = desktop.Requests!.Count("inspection/read");
+        var requestCountBefore = desktop.Requests!.Count("inspection/readMembers");
 
         // Act
         window.Inspector.Options.HasRootMembers = true;
         await WaitForRootMembersAsync(window, cancellationToken);
-        var requestCount = desktop.Requests.Count("inspection/read");
+        var requestCount = desktop.Requests.Count("inspection/readMembers");
 
         window.Inspector.Options.HasRootMembers = false;
         ConnectedDesktop.Settle();
@@ -92,7 +92,7 @@ internal sealed class RootMembersTests
             await Assert.That(requestCount).IsGreaterThan(requestCountBefore);
             await Assert.That(groupWithoutFilter).IsNotEqualTo("Object");
             await Assert.That(window.Inspector.CurrentStep!.Rows[0].Name).IsEqualTo("Object");
-            await Assert.That(desktop.Requests.Count("inspection/read")).IsEqualTo(requestCount);
+            await Assert.That(desktop.Requests.Count("inspection/readMembers")).IsEqualTo(requestCount);
         }
     }
 

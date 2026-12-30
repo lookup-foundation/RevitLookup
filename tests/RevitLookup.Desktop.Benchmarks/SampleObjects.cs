@@ -114,7 +114,7 @@ internal sealed class SampleObjects : IInspection
     }
 
     /// <inheritdoc />
-    public Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken)
+    public Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken)
     {
         return Task.FromResult(new ReadMembersResult { Objects = [..request.ObjectIds.Select(id => new InspectedMembers { ObjectId = id, Members = CreateMembers(GetIndex(id)) })] });
     }

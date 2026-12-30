@@ -55,5 +55,5 @@ public sealed record UpdateRelease
     /// <summary>
     ///     Gets or initializes the size of the installer in bytes.
     /// </summary>
-    public long? Size { get; init; }
+    public long? SizeBytes { get; init; }
 }

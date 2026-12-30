@@ -92,8 +92,8 @@ public partial interface IInspection
     ///     A member that the time limit excludes has the state <see cref="MemberState.Pending" />.
     ///     The client requests it again.
     /// </remarks>
-    [JsonRpcMethod("inspection/read")]
-    Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken);
+    [JsonRpcMethod("inspection/readMembers")]
+    Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Calls one member.

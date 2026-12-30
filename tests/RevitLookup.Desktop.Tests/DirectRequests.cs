@@ -14,6 +14,7 @@
 
 using System.Diagnostics;
 using Avalonia.Threading;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.Threading;
 using RevitLookup.Playground.Revit;
 
@@ -68,6 +69,37 @@ internal sealed class DirectRequests(EmulatedAddin addin, TimeProvider timeProvi
         await Task.Delay(Duration, timeProvider, cancellationToken);
 
         return await SendNowAsync(send);
+    }
+
+    /// <summary>
+    ///     Advances the clock between the arrival of a response and the code that waits for it.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the response.</typeparam>
+    /// <param name="request">The request.</param>
+    /// <param name="busyTime">The time during which the user interface thread is busy, or <see cref="TimeSpan.Zero" />.</param>
+    /// <returns>The task that the thread of the connection completes.</returns>
+    public Task<TResult> ReceiveWhileBusy<TResult>(Task<TResult> request, TimeSpan busyTime)
+    {
+        if (busyTime == TimeSpan.Zero)
+        {
+            return request;
+        }
+
+        var response = new TaskCompletionSource<TResult>();
+        _ = CompleteAsync();
+
+        return response.Task;
+
+        async Task CompleteAsync()
+        {
+            await ((Task)request).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+
+            // The user interface thread can run the function of Task.Run itself while it waits
+            var connection = new Thread(() => response.SetFromTask(request));
+            connection.Start();
+            connection.Join();
+            ((FakeTimeProvider)timeProvider).Advance(busyTime);
+        }
     }
 
     /// <summary>

@@ -87,7 +87,7 @@ internal sealed partial class ScriptBuild : IDisposable
         await File.WriteAllTextAsync(targetsPath, ScriptTargets.Create(references, dumpPath), cancellationToken);
 
         string[] arguments = ["build", script.FullName, "--output", outputPath, "--nologo", "-v:quiet", $"-p:BeforeTargetFrameworkInferenceTargets={targetsPath}", $"-p:ArtifactsPath={Path.Combine(folder, "obj")}"];
-        var (isSuccessful, output) = await ScriptBuildLock.RunAsync(script.FullName, () => RunDotNetAsync(script.DirectoryName!, cancellationToken, arguments));
+        var (isSuccessful, output) = await ScriptBuildLock.RunAsync(script.FullName, () => RunDotNetAsync(script.DirectoryName!, cancellationToken, arguments), cancellationToken);
 
         if (!isSuccessful)
         {

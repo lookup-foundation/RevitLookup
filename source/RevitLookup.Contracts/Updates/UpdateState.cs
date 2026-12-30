@@ -46,7 +46,7 @@ public sealed record UpdateState
     /// <summary>
     ///     Gets or initializes the number of downloaded bytes in the stage <see cref="UpdateStage.Downloading" />.
     /// </summary>
-    public long? DownloadedSize { get; init; }
+    public long? DownloadedBytes { get; init; }
 
     /// <summary>
     ///     Gets or initializes the failure in the stage <see cref="UpdateStage.Failed" />.

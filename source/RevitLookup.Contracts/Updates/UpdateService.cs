@@ -118,7 +118,7 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
     /// <inheritdoc />
     public Task DownloadAsync(CancellationToken cancellationToken)
     {
-        Run(() => _record.File is not null && _state is { Stage: UpdateStage.Available } or { Failure.Step: UpdateStep.Download } ? CreateState(UpdateStage.Downloading) with { DownloadedSize = 0 } : null, DownloadPackageAsync);
+        Run(() => _record.File is not null && _state is { Stage: UpdateStage.Available } or { Failure.Step: UpdateStep.Download } ? CreateState(UpdateStage.Downloading) with { DownloadedBytes = 0 } : null, DownloadPackageAsync);
 
         return Task.CompletedTask;
     }
@@ -411,7 +411,7 @@ internal sealed partial class UpdateService(InstalledProduct product, UpdateStor
     {
         lock (_lock)
         {
-            SetState(_state with { DownloadedSize = size });
+            SetState(_state with { DownloadedBytes = size });
         }
     }
 

@@ -202,7 +202,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
 
     private async Task<IReadOnlyList<InspectedMembers>> ReadAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, int maxTextLength, CancellationToken cancellationToken)
     {
-        var result = await client.Inspection.ReadAsync(new ReadMembersRequest
+        var result = await client.Inspection.ReadMembersAsync(new ReadMembersRequest
         {
             ObjectIds = objectIds,
             MemberPaths = memberPaths,

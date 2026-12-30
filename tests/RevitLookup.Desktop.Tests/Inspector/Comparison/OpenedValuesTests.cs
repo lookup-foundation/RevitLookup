@@ -90,7 +90,7 @@ internal sealed class OpenedValuesTests
         window.Resize(width: 1400, height: 900);
         await window.WaitForSetAsync(objectCount: 10, cancellationToken);
         await OpenAsync(window, "Parameters", objectCount: 10, cancellationToken);
-        var requestCount = desktop.Requests!.Count("inspection/read");
+        var requestCount = desktop.Requests!.Count("inspection/readMembers");
 
         // Act
         window.Inspector.Comparison.Layout = layout;
@@ -101,7 +101,7 @@ internal sealed class OpenedValuesTests
         using (Assert.Multiple())
         {
             await Assert.That(members).IsNotEmpty().And.All(static member => member.IsParameter);
-            await Assert.That(desktop.Requests!.Count("inspection/read")).IsEqualTo(requestCount).Because("the set already contains the values");
+            await Assert.That(desktop.Requests!.Count("inspection/readMembers")).IsEqualTo(requestCount).Because("the set already contains the values");
         }
     }
 

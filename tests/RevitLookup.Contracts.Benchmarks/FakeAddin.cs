@@ -62,7 +62,7 @@ internal sealed class FakeAddin(ReadMembersResult members) : ISession, IInspecti
     }
 
     /// <inheritdoc />
-    public Task<ReadMembersResult> ReadAsync(ReadMembersRequest request, CancellationToken cancellationToken) => Task.FromResult(members);
+    public Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken) => Task.FromResult(members);
 
     /// <inheritdoc />
     public Task<InspectedObject> OpenAsync(OpenObjectRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();

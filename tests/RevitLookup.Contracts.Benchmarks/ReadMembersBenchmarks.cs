@@ -101,7 +101,7 @@ public class ReadMembersBenchmarks
     [Benchmark]
     public Task<ReadMembersResult> Request()
     {
-        return _client.Inspection.ReadAsync(_request, CancellationToken.None);
+        return _client.Inspection.ReadMembersAsync(_request, CancellationToken.None);
     }
 
     private static ReadMembersResult CreateResult()

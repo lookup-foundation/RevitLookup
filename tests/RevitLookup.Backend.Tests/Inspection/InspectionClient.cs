@@ -145,7 +145,7 @@ internal sealed class InspectionClient : IDisposable
     /// </returns>
     public async Task<IReadOnlyList<InspectedMember>> ReadAsync(string objectId, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken)
     {
-        var result = await SendAsync(inspection => inspection.ReadAsync(CreateReadRequest([objectId], memberPaths), cancellationToken));
+        var result = await SendAsync(inspection => inspection.ReadMembersAsync(CreateReadRequest([objectId], memberPaths), cancellationToken));
 
         return result.Objects[0].Members;
     }

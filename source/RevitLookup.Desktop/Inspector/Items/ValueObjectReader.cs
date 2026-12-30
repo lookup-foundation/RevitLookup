@@ -50,7 +50,7 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
 
         try
         {
-            await ReadReadableAsync(CreateRows(target.OwnerIds), cancellationToken);
+            await ReadAsync(CreateRows(target.OwnerIds), cancellationToken);
             string[] uniqueIds = [..target.HasItems ? await SelectUniqueItemsAsync(cancellationToken) : _objects.DistinctBy(static item => item.Identity ?? item.ObjectId).Select(static item => item.ObjectId)];
             openObjects.Release(_objects.Select(static item => item.ObjectId).Except(uniqueIds));
 
@@ -66,7 +66,7 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
     /// <inheritdoc />
     protected override Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        return ReadReadableAsync(rows, cancellationToken);
+        return ReadReadableAsync(rows, portion => ReadContentAsync(portion, cancellationToken));
     }
 
     /// <inheritdoc />
@@ -75,9 +75,8 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
         return [..rows];
     }
 
-    /// <inheritdoc />
-    /// <remarks>If one object can't be read, the base class repeats the request for the parts of the rows.</remarks>
-    protected override async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    // If Revit can't read one object, the base class repeats the request for the parts of the rows
+    private async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
         var receivedObjects = new List<(string ObjectId, string? Identity)>();
 

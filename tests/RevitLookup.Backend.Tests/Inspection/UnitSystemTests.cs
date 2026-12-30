@@ -55,8 +55,8 @@ internal sealed class UnitSystemTests : IDisposable
         var height = await _client.OpenAsync("Height", cancellationToken);
 
         // Act
-        var parameters = await _client.SendAsync(inspection => inspection.ReadAsync(InspectionClient.CreateReadRequest([wall.ObjectId], ["Parameters[\"Length\"]"]) with { Units = units }, cancellationToken));
-        var members = await _client.SendAsync(inspection => inspection.ReadAsync(InspectionClient.CreateReadRequest([height.ObjectId], ["Feet"]) with { Units = units }, cancellationToken));
+        var parameters = await _client.SendAsync(inspection => inspection.ReadMembersAsync(InspectionClient.CreateReadRequest([wall.ObjectId], ["Parameters[\"Length\"]"]) with { Units = units }, cancellationToken));
+        var members = await _client.SendAsync(inspection => inspection.ReadMembersAsync(InspectionClient.CreateReadRequest([height.ObjectId], ["Feet"]) with { Units = units }, cancellationToken));
 
         // Assert
         using (Assert.Multiple())
@@ -74,7 +74,7 @@ internal sealed class UnitSystemTests : IDisposable
         var request = InspectionClient.CreateReadRequest([collection.ObjectId], ["Parameters[\"Length\"]"]) with { Units = UnitSystem.Imperial };
 
         // Act
-        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
 
         // Assert
         await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo("10 ft");
@@ -124,7 +124,7 @@ internal sealed class UnitSystemTests : IDisposable
         var request = InspectionClient.CreateReadRequest([box.ObjectId], [nameof(SampleBox.ShortestEdge), nameof(SampleBox.Edges)]) with { Units = units };
 
         // Act
-        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
 
         // Assert
         var edge = (ObjectValue)result.Objects[0].Members[0].Value!;
@@ -149,7 +149,7 @@ internal sealed class UnitSystemTests : IDisposable
         var request = InspectionClient.CreateReadRequest([box.ObjectId], [nameof(SampleBox.Corner), nameof(SampleBox.Direction)]) with { Units = units };
 
         // Act
-        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
 
         // Assert
         var corner = (VectorValue)result.Objects[0].Members[0].Value!;
@@ -171,7 +171,7 @@ internal sealed class UnitSystemTests : IDisposable
         var request = InspectionClient.CreateReadRequest([wallType.ObjectId], [nameof(SampleWallType.Layers)]);
 
         // Act
-        var result = await _client.SendAsync(inspection => inspection.ReadAsync(request, cancellationToken));
+        var result = await _client.SendAsync(inspection => inspection.ReadMembersAsync(request, cancellationToken));
 
         // Assert
         await Assert.That(((CollectionValue)result.Objects[0].Members[0].Value!).FirstQuantities).IsNull();

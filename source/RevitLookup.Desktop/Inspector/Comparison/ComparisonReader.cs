@@ -16,6 +16,7 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Inspector.Members;
+using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Comparison;
 
@@ -103,12 +104,12 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     /// <inheritdoc />
     protected override async Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
     {
-        var startTimestamp = timeProvider.GetTimestamp();
-        await ReadReadableAsync(rows, cancellationToken);
+        var timer = new ResponseTimer(timeProvider);
+        await ReadReadableAsync(rows, portion => ReadContentAsync(portion, timer, cancellationToken));
 
         // The response contains only the objects that fit into the time limit, and the names of the other ones are useless
         var readCount = rows.Count(row => !row.IsUnread);
-        _portionSize = readCount < rows.Count || timeProvider.GetElapsedTime(startTimestamp) > ObjectReader.PortionTime ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _portionSize);
+        _portionSize = readCount < rows.Count || timer.Elapsed > ObjectReader.PortionTime ? Math.Max(readCount, 1) : Math.Max(rows.Count * 2, _portionSize);
     }
 
     /// <inheritdoc />
@@ -117,11 +118,10 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         return rows.Take(_portionSize).ToArray();
     }
 
-    /// <inheritdoc />
-    protected override async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+    private async Task ReadContentAsync(IReadOnlyList<ItemRow> rows, ResponseTimer timer, CancellationToken cancellationToken)
     {
         var comparison = Comparison;
-        var descriptions = rows.Zip(await objectReader.DescribeAsync([..rows.Select(row => row.ObjectId)], cancellationToken)).ToArray();
+        var descriptions = rows.Zip(await objectReader.DescribeAsync([..rows.Select(row => row.ObjectId)], cancellationToken, timer)).ToArray();
 
         // A variant with an exception has no members
         foreach (var (row, variant) in descriptions.Where(item => item.Second.Exception is not null && comparison == Comparison))
@@ -136,8 +136,8 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
         }
 
         var objectIds = Array.ConvertAll(objects, static item => item.Row.ObjectId);
-        var results = await objectReader.CompareAsync(objectIds, memberPaths: null, cancellationToken);
-        var rootResults = comparison.HasRootMembers ? await objectReader.CompareAsync(objectIds, RootMemberPaths, cancellationToken) : [];
+        var results = await objectReader.CompareAsync(objectIds, memberPaths: null, cancellationToken, timer);
+        var rootResults = comparison.HasRootMembers ? await objectReader.CompareAsync(objectIds, RootMemberPaths, cancellationToken, timer) : [];
 
         for (var position = 0; position < objects.Length && comparison == Comparison; position++)
         {
@@ -150,10 +150,10 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
                 continue;
             }
 
-            var completeMembers = hasUnreadMembers ? await CompleteAsync(objectIds[position], members, cancellationToken) : members;
+            var completeMembers = hasUnreadMembers ? await CompleteAsync(objectIds[position], members, timer, cancellationToken) : members;
             if (comparison.HasRootMembers)
             {
-                completeMembers = [..await ReadRootMembersAsync(objectIds[position], rootResults[position].Members, cancellationToken), ..completeMembers];
+                completeMembers = [..await ReadRootMembersAsync(objectIds[position], rootResults[position].Members, timer, cancellationToken), ..completeMembers];
             }
 
             // The units or the model changed after the request
@@ -171,12 +171,12 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
     ///     A path finds the member of the most derived class, which overrides the member of <see cref="object" />.
     ///     An object that represents a class has only static members, and its result contains an exception for each path.
     /// </remarks>
-    private async Task<IEnumerable<InspectedMember>> ReadRootMembersAsync(string objectId, IReadOnlyList<InspectedMember> members, CancellationToken cancellationToken)
+    private async Task<IEnumerable<InspectedMember>> ReadRootMembersAsync(string objectId, IReadOnlyList<InspectedMember> members, ResponseTimer timer, CancellationToken cancellationToken)
     {
-        return (await CompleteAsync(objectId, members, cancellationToken)).Where(member => member.Exception?.Type != MissingMemberType).Select(member => member with { DeclaringType = TypeName.Root });
+        return (await CompleteAsync(objectId, members, timer, cancellationToken)).Where(member => member.Exception?.Type != MissingMemberType).Select(member => member with { DeclaringType = TypeName.Root });
     }
 
-    private async Task<IReadOnlyList<InspectedMember>> CompleteAsync(string objectId, IReadOnlyList<InspectedMember> members, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<InspectedMember>> CompleteAsync(string objectId, IReadOnlyList<InspectedMember> members, ResponseTimer timer, CancellationToken cancellationToken)
     {
         var completeMembers = members.ToArray();
 
@@ -188,7 +188,7 @@ internal sealed class ComparisonReader(ObjectReader objectReader, TimeProvider t
                 return completeMembers;
             }
 
-            var portion = await objectReader.CompareAsync(objectId, positions.Select(position => completeMembers[position].Path).ToArray(), cancellationToken);
+            var portion = await objectReader.CompareAsync(objectId, positions.Select(position => completeMembers[position].Path).ToArray(), cancellationToken, timer);
             foreach (var (position, member) in positions.Zip(portion))
             {
                 completeMembers[position] = member;

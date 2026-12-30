@@ -50,7 +50,7 @@ internal sealed class EmulatedAddinTests
         var category = groups.Rows.Single(static row => row.Name == "Walls");
         var wallTypes = await client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = category.RowId, Skip = 0, Take = 1 }, cancellationToken);
         var walls = await client.Tree.GetChildrenAsync(new GetChildrenRequest { RowId = wallTypes.Rows[0].RowId, Skip = 0, Take = 1 }, cancellationToken);
-        var members = await client.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [walls.Rows[0].ObjectId!], MemberPaths = ["Parameters[\"Unconnected Height\"]"], MaxItemCount = 0, MaxTextLength = 100, TimeLimitMilliseconds = 50 }, cancellationToken);
+        var members = await client.Inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [walls.Rows[0].ObjectId!], MemberPaths = ["Parameters[\"Unconnected Height\"]"], MaxItemCount = 0, MaxTextLength = 100, TimeLimitMilliseconds = 50 }, cancellationToken);
 
         // Assert
         using (Assert.Multiple())

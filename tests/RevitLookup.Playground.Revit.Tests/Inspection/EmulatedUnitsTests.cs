@@ -49,7 +49,7 @@ internal sealed class EmulatedUnitsTests
         var request = new ReadMembersRequest { ObjectIds = [wall.ObjectId], MemberPaths = [Height], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
 
         // Act
-        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+        var result = await connection.Client.Inspection.ReadMembersAsync(request, cancellationToken);
 
         // Assert
         await Assert.That(result.Objects[0].Members[0].Value!.Text).IsEqualTo(ConvertLength(GetHeight(connection), expectedUnits).Text);
@@ -67,7 +67,7 @@ internal sealed class EmulatedUnitsTests
         var request = new ReadMembersRequest { ObjectIds = [collection.ObjectId], MemberPaths = [Height], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = UnitSystem.Imperial };
 
         // Act
-        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+        var result = await connection.Client.Inspection.ReadMembersAsync(request, cancellationToken);
         var conversions = await connection.Client.Inspection.ConvertAsync(new ConvertNumberRequest { ObjectId = collection.ObjectId, Value = 1, Units = UnitSystem.Imperial }, cancellationToken);
 
         // Assert
@@ -104,7 +104,7 @@ internal sealed class EmulatedUnitsTests
         async Task<QuantityValue[]> ReadAsync(UnitSystem units)
         {
             var request = new ReadMembersRequest { ObjectIds = [description.ObjectId], MemberPaths = paths, MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
-            var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+            var result = await connection.Client.Inspection.ReadMembersAsync(request, cancellationToken);
 
             return [.. result.Objects[0].Members.Select(static member => (QuantityValue)member.Value!)];
         }
@@ -119,7 +119,7 @@ internal sealed class EmulatedUnitsTests
         var request = new ReadMembersRequest { ObjectIds = [parameter.ObjectId], MemberPaths = ["AsDouble()"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = UnitSystem.Imperial };
 
         // Act
-        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+        var result = await connection.Client.Inspection.ReadMembersAsync(request, cancellationToken);
 
         // Assert
         await Assert.That(result.Objects[0].Members[0].Value).IsEqualTo(ConvertLength(GetHeight(connection), UnitSystem.Imperial));
@@ -139,7 +139,7 @@ internal sealed class EmulatedUnitsTests
         var request = new ReadMembersRequest { ObjectIds = [solid.ObjectId], MemberPaths = ["Faces"], MaxItemCount = 100, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
 
         // Act
-        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+        var result = await connection.Client.Inspection.ReadMembersAsync(request, cancellationToken);
 
         // Assert
         var faces = (CollectionValue)result.Objects[0].Members[0].Value!;
@@ -165,7 +165,7 @@ internal sealed class EmulatedUnitsTests
         var request = new ReadMembersRequest { ObjectIds = [face.ObjectId], MemberPaths = ["Origin", "FaceNormal", "XVector", "YVector"], MaxItemCount = 3, MaxTextLength = 100, TimeLimitMilliseconds = 1000, Units = units };
 
         // Act
-        var result = await connection.Client.Inspection.ReadAsync(request, cancellationToken);
+        var result = await connection.Client.Inspection.ReadMembersAsync(request, cancellationToken);
 
         // Assert
         var vectors = result.Objects[0].Members.Select(static member => (VectorValue)member.Value!).ToArray();

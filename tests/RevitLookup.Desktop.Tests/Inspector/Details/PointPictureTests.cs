@@ -88,7 +88,7 @@ internal sealed class PointPictureTests
             await Assert.That(CountRequests()).IsEqualTo(countBefore);
         }
 
-        int CountRequests() => new[] { "inspection/describe", "inspection/getPreview", "inspection/read", "inspection/convert" }.Sum(desktop.Requests!.Count);
+        int CountRequests() => new[] { "inspection/describe", "inspection/getPreview", "inspection/readMembers", "inspection/convert" }.Sum(desktop.Requests!.Count);
     }
 
     [Test]

@@ -168,6 +168,24 @@ internal static class InspectorExtensions
         public IReadOnlyList<SampleElement> Walls => desktop.Addin.Revit.Session.Document!.GetElements("Walls");
 
         /// <summary>
+        ///     Records a fast reading of each member of the open object.
+        /// </summary>
+        /// <param name="window">The window with the object.</param>
+        /// <remarks>
+        ///     LookupEngine measures a member by the clock of the computer.
+        ///     The first call of a member can take longer than <see cref="ObjectReader.PortionTime" />, and the window reads this member of the next object after all others.
+        /// </remarks>
+        public void RecordFastReadings(MainWindow window)
+        {
+            var memberTimes = desktop.GetService<MemberTimes>();
+
+            foreach (var member in window.Members)
+            {
+                memberTimes.Record(member.Key, milliseconds: 0);
+            }
+        }
+
+        /// <summary>
         ///     Advances the clock until the list and the details of the next object are complete.
         /// </summary>
         /// <param name="window">The window that opens the object.</param>

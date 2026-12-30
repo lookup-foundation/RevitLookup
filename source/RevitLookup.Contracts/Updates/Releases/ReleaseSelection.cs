@@ -93,7 +93,7 @@ internal static class ReleaseSelection
             PublishedAt = release.PublishedAt,
             PageUrl = release.PageUrl,
             DownloadUrl = file?.DownloadUrl,
-            Size = file?.Size
+            SizeBytes = file?.Size
         };
     }
 

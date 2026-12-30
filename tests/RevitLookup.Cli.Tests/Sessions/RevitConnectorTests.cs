@@ -85,6 +85,7 @@ internal sealed class RevitConnectorTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Connect_RevitClosesDuringCall_FailsAndOtherVersionContinues(CancellationToken cancellationToken)
     {
         // Arrange

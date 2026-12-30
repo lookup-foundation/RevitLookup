@@ -51,7 +51,7 @@ internal sealed class ModelServerTests
         await using var agent = await TestAgent.ConnectAsync(table.RevitVersion, cancellationToken);
 
         var doors = await window.Search.FindAsync(new FindElementsRequest { Category = "Doors", Conditions = [], Skip = 0, Take = 1 }, cancellationToken);
-        var members = await window.Inspection.ReadAsync(new ReadMembersRequest { ObjectIds = [doors.Objects[0].ObjectId], MaxItemCount = 0, MaxTextLength = int.MaxValue, TimeLimitMilliseconds = int.MaxValue }, cancellationToken);
+        var members = await window.Inspection.ReadMembersAsync(new ReadMembersRequest { ObjectIds = [doors.Objects[0].ObjectId], MaxItemCount = 0, MaxTextLength = int.MaxValue, TimeLimitMilliseconds = int.MaxValue }, cancellationToken);
         var parameters = members.Objects[0].Members.Where(static member => member.Kind is MemberKind.Parameter).ToArray();
 
         // Act
@@ -181,6 +181,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_ScriptWithoutCommit_ReturnsOutputAndUndoesChanges(CancellationToken cancellationToken)
     {
         // Arrange
@@ -214,6 +215,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     [Arguments(false, "null")]
     [Arguments(true, "Checked")]
     public async Task Run_ScriptWithCommit_AsksPersonFirst(bool isConfirmed, string expectedComments, CancellationToken cancellationToken)
@@ -234,6 +236,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_FailedScript_ReturnsErrorWithLine(CancellationToken cancellationToken)
     {
         // Arrange
@@ -262,6 +265,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_Code_RunsIt(CancellationToken cancellationToken)
     {
         // Arrange
@@ -288,6 +292,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_FailedCode_ReturnsErrorWithLineOfArgument(CancellationToken cancellationToken)
     {
         // Arrange
@@ -310,6 +315,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_LongOutput_ReturnsFirstLinesAndFullSize(CancellationToken cancellationToken)
     {
         // Arrange
