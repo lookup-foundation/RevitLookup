@@ -29,7 +29,10 @@ internal sealed class GitHubSettingsClient(Uri address) : IDisposable
     /// <summary>
     ///     Gets or initializes the time after which a request without a response fails.
     /// </summary>
-    /// <remarks>The default is the <see href="https://learn.microsoft.com/dotnet/core/resilience/http-resilience#standard-resilience-handler-defaults">attempt timeout</see> of the standard resilience handler.</remarks>
+    /// <remarks>
+    ///     The default is the <see href="https://learn.microsoft.com/dotnet/core/resilience/http-resilience#standard-resilience-handler-defaults">attempt timeout</see> of the standard resilience handler.
+    ///     A server that stops can <see href="https://github.com/dotnet/runtime/issues/138140">accept a connection without a response</see>.
+    /// </remarks>
     public TimeSpan Timeout
     {
         get => _client.Timeout;
