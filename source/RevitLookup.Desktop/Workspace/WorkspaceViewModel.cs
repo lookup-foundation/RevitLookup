@@ -118,7 +118,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     /// <remarks>If no object is open, the tree loads again.</remarks>
     public override void Refresh(SectionPart part)
     {
-        if (part is SectionPart.Side || Inspector.CurrentStep is null)
+        if (part is SectionPart.LeftPane || Inspector.CurrentStep is null)
         {
             Explorer.RefreshCommand.Execute(null);
         }
@@ -137,12 +137,12 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
             return true;
         }
 
-        if (part is SectionPart.Bottom && BottomPanel.TryCancel())
+        if (part is SectionPart.BottomPane && BottomPanel.TryCancel())
         {
             return true;
         }
 
-        if (Explorer.ActivePick is not null && (part is SectionPart.Side || !Inspector.CanCancel))
+        if (Explorer.ActivePick is not null && (part is SectionPart.LeftPane || !Inspector.CanCancel))
         {
             Explorer.PickCommand.Cancel();
 
@@ -164,7 +164,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     {
         return part switch
         {
-            SectionPart.Side => Explorer.FindDocumentation(),
+            SectionPart.LeftPane => Explorer.FindDocumentation(),
             SectionPart.Content => Inspector.FindDocumentation(),
             _ => null
         };
@@ -173,7 +173,7 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     /// <inheritdoc />
     public override Task<Uri?> FindDocumentationAsync(SectionPart part)
     {
-        return part is SectionPart.Side ? Explorer.FindDocumentationAsync() : base.FindDocumentationAsync(part);
+        return part is SectionPart.LeftPane ? Explorer.FindDocumentationAsync() : base.FindDocumentationAsync(part);
     }
 
     /// <inheritdoc />

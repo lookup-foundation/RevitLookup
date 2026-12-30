@@ -24,35 +24,18 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 internal sealed partial class SectionLayoutPageViewModel : ObservableObject
 {
     /// <summary>
-    ///     The first step of the slider above 518, the width of three islands with the minimum width of 170 and of the two gaps between them.
-    /// </summary>
-    public const double MinimumWidth = 520;
-
-    /// <summary>
-    ///     The width of the initial side (328), of a sufficient content (400), of the initial details (312), and of the two gaps between them.
-    /// </summary>
-    public const double MaximumWidth = 1048;
-
-    /// <summary>
-    ///     Gets or sets the width of the section.
+    ///     Gets or sets a value indicating whether the section has a left pane.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial double Width { get; set; } = MaximumWidth;
+    [NotifyPropertyChangedFor(nameof(LeftPane), nameof(Xaml))]
+    public partial bool HasLeftPane { get; set; } = true;
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the section has an island at the left.
+    ///     Gets or sets a value indicating whether the section has a right pane.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Side), nameof(Xaml))]
-    public partial bool HasSide { get; set; } = true;
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether the section has an island at the right.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Details), nameof(Xaml))]
-    public partial bool HasDetails { get; set; } = true;
+    [NotifyPropertyChangedFor(nameof(RightPane), nameof(Xaml))]
+    public partial bool HasRightPane { get; set; } = true;
 
     /// <summary>
     ///     Gets or sets a value indicating whether the section has a bar below the islands.
@@ -62,28 +45,28 @@ internal sealed partial class SectionLayoutPageViewModel : ObservableObject
     public partial bool HasFooter { get; set; } = true;
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the island at the right is visible.
+    ///     Gets or sets a value indicating whether the right pane is visible.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial bool IsDetailsVisible { get; set; } = true;
+    public partial bool IsRightPaneVisible { get; set; } = true;
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the panel at the bottom is visible.
+    ///     Gets or sets a value indicating whether the bottom pane is visible.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial bool IsBottomVisible { get; set; }
+    public partial bool IsBottomPaneVisible { get; set; }
 
     /// <summary>
-    ///     Gets the content of the island at the left.
+    ///     Gets the content of the left pane.
     /// </summary>
-    public string? Side => HasSide ? "Side" : null;
+    public string? LeftPane => HasLeftPane ? "LeftPane" : null;
 
     /// <summary>
-    ///     Gets the content of the island at the right.
+    ///     Gets the content of the right pane.
     /// </summary>
-    public string? Details => HasDetails ? "Details" : null;
+    public string? RightPane => HasRightPane ? "RightPane" : null;
 
     /// <summary>
     ///     Gets the content of the bar below the islands.
@@ -95,15 +78,14 @@ internal sealed partial class SectionLayoutPageViewModel : ObservableObject
     /// </summary>
     public string Xaml => XamlSnippet.WriteElement("sections:SectionLayout",
     [
-        ("Width", $"{Width}"),
         ("Header", "Header"),
-        ("Side", Side),
+        ("LeftPane", LeftPane),
         ("Tools", "Tools"),
-        ("Details", Details),
-        ("Bottom", "Bottom"),
-        ("BottomHeight", "120"),
+        ("RightPane", RightPane),
+        ("BottomPane", "BottomPane"),
+        ("BottomPaneHeight", "120"),
         ("Footer", Footer),
-        XamlSnippet.Attribute("IsBottomVisible", IsBottomVisible, defaultValue: false),
-        XamlSnippet.Attribute("IsDetailsVisible", IsDetailsVisible, defaultValue: true)
+        XamlSnippet.Attribute("IsBottomPaneVisible", IsBottomPaneVisible, defaultValue: false),
+        XamlSnippet.Attribute("IsRightPaneVisible", IsRightPaneVisible, defaultValue: true)
     ], "Content");
 }

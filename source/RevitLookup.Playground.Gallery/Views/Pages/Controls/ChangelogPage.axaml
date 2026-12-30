@@ -1,0 +1,42 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.ChangelogPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
+    xmlns:githubReleases="using:RevitLookup.Contracts.Updates.Releases"
+    xmlns:markdown="using:LookupFoundation.UI.Avalonia.Markdown"
+    xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
+    x:DataType="viewModels:ChangelogPageViewModel"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+        <controls:ControlExample
+            Header="Release notes"
+            Description="The section About shows the notes of each release. Select a release with longer or shorter notes."
+            XamlCode="{x:Static viewModels:ChangelogPageViewModel.Xaml}">
+            <markdown:MarkdownView Markdown="{Binding Release.Body}" />
+            <controls:ControlExample.Options>
+                <StackPanel Spacing="4">
+                    <Label Content="Release" Target="ReleaseBox" />
+                    <ComboBox
+                        x:Name="ReleaseBox"
+                        HorizontalAlignment="Stretch"
+                        ItemsSource="{x:Static viewModels:ChangelogPageViewModel.Releases}"
+                        SelectedItem="{Binding Release}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="githubReleases:GitHubRelease">
+                                <TextBlock Text="{Binding TagName}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </controls:ControlExample.Options>
+        </controls:ControlExample>
+    </ScrollViewer>
+
+</UserControl>

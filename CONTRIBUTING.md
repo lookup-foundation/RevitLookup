@@ -316,7 +316,7 @@ You can change the state of Revit while the window runs:
 ### Checking a control in the gallery
 
 The gallery shows the controls and the dialogs of the window on separate pages.
-The options of a page select the extreme cases: a long name, an empty value, many values, or a narrow width.
+The examples of a page and their options show the extreme cases: a long name, an empty value, many values, or a narrow width.
 
 1. Start the `RevitLookup.Playground.Gallery` project.
    From the terminal:

@@ -1,0 +1,58 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.GeometryPreviewPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
+    xmlns:geometry="using:RevitLookup.Desktop.Geometry"
+    xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
+    xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
+    x:DataType="viewModels:GeometryPreviewPageViewModel"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16">
+            <controls:ControlExample
+                Header="Geometry preview"
+                Description="Turn the shape with the left mouse button and move it with the right one. The button Show in Revit draws the shape in the emulated Revit."
+                XamlCode="{Binding Xaml}">
+                <Panel Width="{Binding Width}" HorizontalAlignment="Left">
+                    <geometry:GeometryPreview DataContext="{Binding Shape}" />
+                </Panel>
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <Label Content="Kind" Target="KindBox" />
+                            <ComboBox
+                                x:Name="KindBox"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding Kinds}"
+                                SelectedItem="{Binding Kind}" />
+                        </StackPanel>
+                        <controls:OptionSlider
+                            Header="Width"
+                            Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
+                            Maximum="{x:Static viewModels:GeometryPreviewPageViewModel.MaximumWidth}"
+                            SmallChange="2"
+                            TickFrequency="8"
+                            Value="{Binding Width}" />
+                        <CheckBox Content="Geometry display error" IsChecked="{Binding HasDrawingError}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+            <controls:ControlExample
+                Header="Graphic display options"
+                Description="The options change the shape above. Each kind of a shape has its own parts and sizes.">
+                <options:ShapeOptionsView
+                    Width="320"
+                    HorizontalAlignment="Left"
+                    DataContext="{Binding Shape?.Options}" />
+            </controls:ControlExample>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

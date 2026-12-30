@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -29,21 +30,21 @@ namespace RevitLookup.Desktop.Sections;
 ///     Represents the islands of a section and the tools above them.
 /// </summary>
 /// <remarks>
-///     <para>The content is in the middle. A section adds a side island, an island with details, both, or none of them.</para>
-///     <para>The details hide in a narrow window. The control remembers the choice of a person separately for a wide and a narrow window.</para>
-///     <para>If a person opens the details in a narrow window, both islands at the sides become narrower in proportion to their widths.</para>
+///     <para>The content is in the middle. A section adds a left pane, a right pane, both, or none of them.</para>
+///     <para>The right pane hides in a narrow window. The control remembers the choice of a person separately for a wide and a narrow window.</para>
+///     <para>If a person opens the right pane in a narrow window, both panes become narrower in proportion to their widths.</para>
 /// </remarks>
 [TemplatePart(RootPartName, typeof(Grid))]
-[TemplatePart(SidePresenterPartName, typeof(ContentPresenter))]
-[TemplatePart(SideToolbarPartName, typeof(SearchToolbar))]
-[PseudoClasses(HasSidePseudoClass, HasDetailsPseudoClass, HasFooterPseudoClass)]
+[TemplatePart(LeftPanePresenterPartName, typeof(ContentPresenter))]
+[TemplatePart(LeftPaneToolbarPartName, typeof(SearchToolbar))]
+[PseudoClasses(HasLeftPanePseudoClass, HasRightPanePseudoClass, HasFooterPseudoClass)]
 internal sealed partial class SectionLayout : ContentControl
 {
     private const string RootPartName = "PART_Root";
-    private const string SidePresenterPartName = "PART_SidePresenter";
-    private const string SideToolbarPartName = "PART_SideToolbar";
-    private const string HasSidePseudoClass = ":has-side";
-    private const string HasDetailsPseudoClass = ":has-details";
+    private const string LeftPanePresenterPartName = "PART_LeftPanePresenter";
+    private const string LeftPaneToolbarPartName = "PART_LeftPaneToolbar";
+    private const string HasLeftPanePseudoClass = ":has-left-pane";
+    private const string HasRightPanePseudoClass = ":has-right-pane";
     private const string HasFooterPseudoClass = ":has-footer";
 
     /// <summary>
@@ -56,12 +57,12 @@ internal sealed partial class SectionLayout : ContentControl
     /// </summary>
     private const double MinIslandWidth = 170;
 
-    private Control?[] _sideParts = [];
-    private Island? _side;
-    private Island? _details;
+    private Control?[] _leftPaneParts = [];
+    private Island? _leftIsland;
+    private Island? _rightIsland;
     private ColumnDefinition? _contentColumn;
     private bool _isNarrow;
-    private bool _hasDetailsInNarrowWindow;
+    private bool _isRightPaneVisibleInNarrowWindow;
 
     /// <summary>
     ///     Gets or sets the name of the section above the first island.
@@ -70,28 +71,40 @@ internal sealed partial class SectionLayout : ContentControl
     public partial string? Header { get; set; }
 
     /// <summary>
-    ///     Gets or sets the content of the island at the left.
+    ///     Gets or sets the content of the left pane.
     /// </summary>
     [GeneratedStyledProperty]
-    public partial object? Side { get; set; }
+    public partial object? LeftPane { get; set; }
 
     /// <summary>
-    ///     Gets or sets the tools above the island at the left.
+    ///     Gets or sets the data template that renders <see cref="LeftPane" />.
     /// </summary>
     [GeneratedStyledProperty]
-    public partial object? SideTools { get; set; }
+    public partial IDataTemplate? LeftPaneTemplate { get; set; }
 
     /// <summary>
-    ///     Gets or sets the search of the island at the left, which covers <see cref="Header" /> and <see cref="SideTools" /> while it is open.
+    ///     Gets or sets the tools above the left pane.
     /// </summary>
     [GeneratedStyledProperty]
-    public partial TextBox? SideSearchBox { get; set; }
+    public partial object? LeftPaneTools { get; set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether <see cref="SideSearchBox" /> is open.
+    ///     Gets or sets the data template that renders <see cref="LeftPaneTools" />.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? LeftPaneToolsTemplate { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the search of the left pane, which covers <see cref="Header" /> and <see cref="LeftPaneTools" /> while it is open.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial TextBox? LeftPaneSearchBox { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether <see cref="LeftPaneSearchBox" /> is open.
     /// </summary>
     [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
-    public partial bool IsSideSearchOpen { get; set; }
+    public partial bool IsLeftPaneSearchOpen { get; set; }
 
     /// <summary>
     ///     Gets or sets the tools above the content.
@@ -100,10 +113,22 @@ internal sealed partial class SectionLayout : ContentControl
     public partial object? Tools { get; set; }
 
     /// <summary>
-    ///     Gets or sets the content of the island at the right, which describes the selection.
+    ///     Gets or sets the data template that renders <see cref="Tools" />.
     /// </summary>
     [GeneratedStyledProperty]
-    public partial object? Details { get; set; }
+    public partial IDataTemplate? ToolsTemplate { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the content of the right pane, which describes the selection.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial object? RightPane { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the data template that renders <see cref="RightPane" />.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? RightPaneTemplate { get; set; }
 
     /// <summary>
     ///     Gets or sets the bar below the islands.
@@ -112,48 +137,54 @@ internal sealed partial class SectionLayout : ContentControl
     public partial object? Footer { get; set; }
 
     /// <summary>
+    ///     Gets or sets the data template that renders <see cref="Footer" />.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? FooterTemplate { get; set; }
+
+    /// <summary>
     ///     Gets or sets the search of the section, which <see cref="FocusSearch" /> focuses.
     /// </summary>
     [GeneratedStyledProperty]
     public partial InputElement? SearchBox { get; set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the island at the right is visible.
+    ///     Gets or sets a value indicating whether the right pane is visible.
     /// </summary>
     [GeneratedStyledProperty(DefaultValue = true, DefaultBindingMode = BindingMode.TwoWay)]
-    public partial bool IsDetailsVisible { get; set; }
+    public partial bool IsRightPaneVisible { get; set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether a person wants to see the island at the right in a window that is wide enough for it.
+    ///     Gets or sets a value indicating whether the right pane is visible in a window that is wide enough for it.
     /// </summary>
     [GeneratedStyledProperty(DefaultValue = true, DefaultBindingMode = BindingMode.TwoWay)]
-    public partial bool IsDetailsVisibleInWideWindow { get; set; }
+    public partial bool IsRightPaneVisibleInWideWindow { get; set; }
 
     /// <summary>
     ///     Gets the part that contains the keyboard focus.
     /// </summary>
     /// <value><see cref="SectionPart.Content" /> if no control has the focus.</value>
-    public SectionPart FocusedPart => _bottomPresenter is { IsKeyboardFocusWithin: true } ? SectionPart.Bottom : _sideParts.Any(part => part is { IsKeyboardFocusWithin: true }) ? SectionPart.Side : SectionPart.Content;
+    public SectionPart FocusedPart => _bottomPanePresenter is { IsKeyboardFocusWithin: true } ? SectionPart.BottomPane : _leftPaneParts.Any(part => part is { IsKeyboardFocusWithin: true }) ? SectionPart.LeftPane : SectionPart.Content;
 
     /// <summary>
-    ///     Shows or hides the island at the right.
+    ///     Shows or hides the right pane.
     /// </summary>
-    public void ToggleDetails()
+    public void ToggleRightPane()
     {
-        if (Details is not null)
+        if (RightPane is not null)
         {
-            SetCurrentValue(IsDetailsVisibleProperty, !IsDetailsVisible);
+            SetCurrentValue(IsRightPaneVisibleProperty, !IsRightPaneVisible);
         }
     }
 
     /// <summary>
-    ///     Shows the island at the right.
+    ///     Shows the right pane.
     /// </summary>
-    public void ShowDetails()
+    public void ShowRightPane()
     {
-        if (Details is not null)
+        if (RightPane is not null)
         {
-            SetCurrentValue(IsDetailsVisibleProperty, true);
+            SetCurrentValue(IsRightPaneVisibleProperty, true);
         }
     }
 
@@ -173,15 +204,15 @@ internal sealed partial class SectionLayout : ContentControl
     }
 
     /// <summary>
-    ///     Opens the search of the island at the left and selects its text.
+    ///     Opens the search of the left pane and selects its text.
     /// </summary>
-    public void OpenSideSearch()
+    public void OpenLeftPaneSearch()
     {
-        if (SideSearchBox is not null)
+        if (LeftPaneSearchBox is not null)
         {
-            SetCurrentValue(IsSideSearchOpenProperty, true);
-            SideSearchBox.Focus();
-            SideSearchBox.SelectAll();
+            SetCurrentValue(IsLeftPaneSearchOpenProperty, true);
+            LeftPaneSearchBox.Focus();
+            LeftPaneSearchBox.SelectAll();
         }
     }
 
@@ -192,15 +223,15 @@ internal sealed partial class SectionLayout : ContentControl
     /// <returns><see langword="true" /> if the half has a search; otherwise, <see langword="false" />.</returns>
     public bool StartSearch(string text)
     {
-        var isSide = FocusedPart is SectionPart.Side;
-        if ((isSide ? SideSearchBox : SearchBox) is not { } searchBox)
+        var isLeftPane = FocusedPart is SectionPart.LeftPane;
+        if ((isLeftPane ? LeftPaneSearchBox : SearchBox) is not { } searchBox)
         {
             return false;
         }
 
-        if (isSide)
+        if (isLeftPane)
         {
-            OpenSideSearch();
+            OpenLeftPaneSearch();
         }
         else
         {
@@ -217,15 +248,15 @@ internal sealed partial class SectionLayout : ContentControl
     {
         base.OnApplyTemplate(eventArgs);
 
-        _sideParts = [eventArgs.NameScope.Find<ContentPresenter>(SidePresenterPartName), eventArgs.NameScope.Find<SearchToolbar>(SideToolbarPartName)];
+        _leftPaneParts = [eventArgs.NameScope.Find<ContentPresenter>(LeftPanePresenterPartName), eventArgs.NameScope.Find<SearchToolbar>(LeftPaneToolbarPartName)];
 
         var columns = eventArgs.NameScope.Find<Grid>(RootPartName)?.ColumnDefinitions;
-        _side = columns is null ? null : new Island(columns[0], columns[1]);
-        _details = columns is null ? null : new Island(columns[4], columns[3]);
+        _leftIsland = columns is null ? null : new Island(columns[0], columns[1]);
+        _rightIsland = columns is null ? null : new Island(columns[4], columns[3]);
         _contentColumn = columns?[2];
 
         UpdateIslands();
-        ApplyBottomTemplate(eventArgs.NameScope);
+        ApplyBottomPaneTemplate(eventArgs.NameScope);
     }
 
     /// <inheritdoc />
@@ -237,22 +268,22 @@ internal sealed partial class SectionLayout : ContentControl
         {
             UpdateIsNarrow();
             LimitIslands();
-            LimitBottom();
+            LimitBottomPane();
         }
-        else if (change.Property == BottomProperty || change.Property == IsBottomVisibleProperty || change.Property == BottomHeightProperty)
+        else if (change.Property == BottomPaneProperty || change.Property == IsBottomPaneVisibleProperty || change.Property == BottomPaneHeightProperty)
         {
-            UpdateBottom();
+            UpdateBottomPane();
         }
-        else if (change.Property == IsDetailsVisibleProperty)
+        else if (change.Property == IsRightPaneVisibleProperty)
         {
-            RememberDetails(change.GetNewValue<bool>());
+            RememberRightPane(change.GetNewValue<bool>());
             UpdateIslands();
         }
-        else if (change.Property == IsDetailsVisibleInWideWindowProperty)
+        else if (change.Property == IsRightPaneVisibleInWideWindowProperty)
         {
-            UpdateDetailsVisibility();
+            UpdateRightPaneVisibility();
         }
-        else if (change.Property == SideProperty || change.Property == DetailsProperty)
+        else if (change.Property == LeftPaneProperty || change.Property == RightPaneProperty)
         {
             UpdateIslands();
         }
@@ -264,41 +295,41 @@ internal sealed partial class SectionLayout : ContentControl
 
     private void UpdateIsNarrow()
     {
-        if (_side is null || _details is null || Bounds.Width <= 0)
+        if (_leftIsland is null || _rightIsland is null || Bounds.Width <= 0)
         {
             return;
         }
 
-        var sideWidth = Side is null ? 0 : _side.ChosenWidth + _side.GapWidth;
-        _isNarrow = Bounds.Width < sideWidth + SufficientContentWidth + _details.GapWidth + _details.ChosenWidth;
+        var leftWidth = LeftPane is null ? 0 : _leftIsland.ChosenWidth + _leftIsland.GapWidth;
+        _isNarrow = Bounds.Width < leftWidth + SufficientContentWidth + _rightIsland.GapWidth + _rightIsland.ChosenWidth;
 
-        UpdateDetailsVisibility();
+        UpdateRightPaneVisibility();
     }
 
-    private void UpdateDetailsVisibility()
+    private void UpdateRightPaneVisibility()
     {
-        SetCurrentValue(IsDetailsVisibleProperty, _isNarrow ? _hasDetailsInNarrowWindow : IsDetailsVisibleInWideWindow);
+        SetCurrentValue(IsRightPaneVisibleProperty, _isNarrow ? _isRightPaneVisibleInNarrowWindow : IsRightPaneVisibleInWideWindow);
     }
 
-    private void RememberDetails(bool isVisible)
+    private void RememberRightPane(bool isVisible)
     {
         if (_isNarrow)
         {
-            _hasDetailsInNarrowWindow = isVisible;
+            _isRightPaneVisibleInNarrowWindow = isVisible;
         }
         else
         {
-            SetCurrentValue(IsDetailsVisibleInWideWindowProperty, isVisible);
+            SetCurrentValue(IsRightPaneVisibleInWideWindowProperty, isVisible);
         }
     }
 
     private void UpdateIslands()
     {
-        PseudoClasses.Set(HasSidePseudoClass, Side is not null);
-        PseudoClasses.Set(HasDetailsPseudoClass, Details is not null);
+        PseudoClasses.Set(HasLeftPanePseudoClass, LeftPane is not null);
+        PseudoClasses.Set(HasRightPanePseudoClass, RightPane is not null);
 
-        _side?.SetIsVisible(Side is not null);
-        _details?.SetIsVisible(Details is not null && IsDetailsVisible);
+        _leftIsland?.SetIsVisible(LeftPane is not null);
+        _rightIsland?.SetIsVisible(RightPane is not null && IsRightPaneVisible);
 
         LimitIslands();
     }
@@ -306,37 +337,37 @@ internal sealed partial class SectionLayout : ContentControl
     // The islands at the sides give their width to the content when the window becomes narrower
     private void LimitIslands()
     {
-        if (_side is null || _details is null || _contentColumn is null || Bounds.Width <= 0)
+        if (_leftIsland is null || _rightIsland is null || _contentColumn is null || Bounds.Width <= 0)
         {
             return;
         }
 
-        var width = Bounds.Width - (_side.IsVisible ? _side.GapWidth : 0) - (_details.IsVisible ? _details.GapWidth : 0);
-        var minSideWidth = _side.IsVisible ? MinIslandWidth : 0;
-        var minDetailsWidth = _details.IsVisible ? MinIslandWidth : 0;
+        var width = Bounds.Width - (_leftIsland.IsVisible ? _leftIsland.GapWidth : 0) - (_rightIsland.IsVisible ? _rightIsland.GapWidth : 0);
+        var minLeftWidth = _leftIsland.IsVisible ? MinIslandWidth : 0;
+        var minRightWidth = _rightIsland.IsVisible ? MinIslandWidth : 0;
 
-        _contentColumn.MinWidth = Math.Clamp(width - minSideWidth - minDetailsWidth, MinIslandWidth, SufficientContentWidth);
+        _contentColumn.MinWidth = Math.Clamp(width - minLeftWidth - minRightWidth, MinIslandWidth, SufficientContentWidth);
 
         var islandsWidth = width - _contentColumn.MinWidth;
-        if (_side.IsVisible && _details.IsVisible && _side.ChosenWidth + _details.ChosenWidth > islandsWidth)
+        if (_leftIsland.IsVisible && _rightIsland.IsVisible && _leftIsland.ChosenWidth + _rightIsland.ChosenWidth > islandsWidth)
         {
-            ShareWidth(_side, _details, islandsWidth);
+            ShareWidth(_leftIsland, _rightIsland, islandsWidth);
         }
         else
         {
-            _side.SetMaxWidth(islandsWidth - minDetailsWidth);
-            _details.SetMaxWidth(islandsWidth - minSideWidth);
+            _leftIsland.SetMaxWidth(islandsWidth - minRightWidth);
+            _rightIsland.SetMaxWidth(islandsWidth - minLeftWidth);
         }
     }
 
     // A width with a fraction of a pixel moves the texts of an island back and forth during a resize
-    private void ShareWidth(Island side, Island details, double width)
+    private void ShareWidth(Island left, Island right, double width)
     {
-        var share = LayoutHelper.RoundLayoutValue(width * side.ChosenWidth / (side.ChosenWidth + details.ChosenWidth), LayoutHelper.GetLayoutScale(this));
-        var sideWidth = Math.Max(Math.Min(share, width - MinIslandWidth), MinIslandWidth);
+        var share = LayoutHelper.RoundLayoutValue(width * left.ChosenWidth / (left.ChosenWidth + right.ChosenWidth), LayoutHelper.GetLayoutScale(this));
+        var leftWidth = Math.Max(Math.Min(share, width - MinIslandWidth), MinIslandWidth);
 
-        side.SetMaxWidth(sideWidth);
-        details.SetMaxWidth(width - sideWidth);
+        left.SetMaxWidth(leftWidth);
+        right.SetMaxWidth(width - leftWidth);
     }
 
     /// <summary>

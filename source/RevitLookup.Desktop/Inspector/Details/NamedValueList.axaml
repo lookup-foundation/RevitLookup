@@ -1,0 +1,29 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
+    xmlns:ui="https://github.com/lookup-foundation">
+
+    <Design.PreviewWith>
+        <Border Width="296" Padding="16">
+            <ui:KeyValueList Theme="{StaticResource NamedValueListTheme}">
+                <ui:KeyValueItem Key="Class" Value="Autodesk.Revit.DB.Wall" />
+                <ui:KeyValueItem IsLoading="True" Key="Bounding box" />
+            </ui:KeyValueList>
+        </Border>
+    </Design.PreviewWith>
+
+    <ControlTheme x:Key="NamedValueListTheme" BasedOn="{StaticResource {x:Type ui:KeyValueList}}" TargetType="ui:KeyValueList">
+        <!-- The lists of the pane align their values: the longest name, "Previous value", is 89 wide -->
+        <Setter Property="MinKeyWidth" Value="92" />
+        <Setter Property="ItemContainerTheme">
+            <ControlTheme x:DataType="details:NamedValue" BasedOn="{StaticResource {x:Type ui:KeyValueItem}}" TargetType="ui:KeyValueItem">
+                <Setter Property="Key" Value="{Binding Name}" />
+                <Setter Property="Value" Value="{Binding Text, Converter={x:Static details:DetailsConverters.BreakableText}}" />
+                <Setter Property="IsLoading" Value="{Binding Text, Converter={x:Static ObjectConverters.IsNull}}" />
+                <Setter Property="ClipboardText" Value="{Binding CompleteText}" />
+            </ControlTheme>
+        </Setter>
+    </ControlTheme>
+
+</ResourceDictionary>

@@ -14,12 +14,12 @@
 
         <sections:SectionLayout
             Header="RevitLookup"
-            BottomHeight="{Binding BottomPanel.Height}"
-            IsBottomVisible="{Binding BottomPanel.IsOpen}"
+            BottomPaneHeight="{Binding BottomPanel.Height}"
+            IsBottomPaneVisible="{Binding BottomPanel.IsOpen}"
             IsVisible="{Binding !Explorer.HasDocument}">
-            <sections:SectionLayout.Bottom>
+            <sections:SectionLayout.BottomPane>
                 <workspace:BottomPanelView />
-            </sections:SectionLayout.Bottom>
+            </sections:SectionLayout.BottomPane>
             <sections:SectionLayout.Footer>
                 <workspace:WorkspaceStatusView />
             </sections:SectionLayout.Footer>

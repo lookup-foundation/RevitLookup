@@ -184,7 +184,7 @@ internal sealed class ChartsViewTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.Facts.Keys).Contains("Minimum").And.Contains("Maximum").And.Contains("Average").And.Contains("Sum");
+        await Assert.That(window.DetailsValues.Keys).Contains("Minimum").And.Contains("Maximum").And.Contains("Average").And.Contains("Sum");
     }
 
     [Test]
@@ -224,7 +224,7 @@ internal sealed class ChartsViewTests
         var bar = ((ChartCard)card.DataContext!).Summary.Content.Bars.Single();
         using (Assert.Multiple())
         {
-            await Assert.That(chart.Content?.Bars).IsEquivalentTo([bar]);
+            await Assert.That(chart.ChartContent?.Bars).IsEquivalentTo([bar]);
             await Assert.That(chart.FindVisible<ProChartView>().Single().ChartModel?.Snapshot.Series[0].Values).IsEquivalentTo(new double?[] { bar.Value });
         }
     }

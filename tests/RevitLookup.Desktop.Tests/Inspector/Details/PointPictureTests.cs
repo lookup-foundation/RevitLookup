@@ -110,7 +110,7 @@ internal sealed class PointPictureTests
         {
             await Assert.That(coordinatesBefore).IsEquivalentTo(FormatOrigin(desktop, ProjectUnits.Metric), CollectionOrdering.Matching);
             await Assert.That(ReadCoordinates(window)).IsEquivalentTo(FormatOrigin(desktop, ProjectUnits.Imperial), CollectionOrdering.Matching);
-            await Assert.That(window.Facts["Length"]).IsEqualTo(string.Join(", ", FormatOrigin(desktop, ProjectUnits.Imperial)));
+            await Assert.That(window.DetailsValues["Length"]).IsEqualTo(string.Join(", ", FormatOrigin(desktop, ProjectUnits.Imperial)));
         }
     }
 
@@ -122,12 +122,12 @@ internal sealed class PointPictureTests
         SelectSettings(desktop, static settings => settings with { DecimalDigitCount = 2 });
         var window = await OpenFaceAsync(desktop, cancellationToken);
         await window.ShowMemberAsync("Origin", cancellationToken);
-        var fact = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is Fact { Name: "Length" });
-        var visibleText = window.Facts["Length"];
+        var valueText = window.Details.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is NamedValue { Name: "Length" });
+        var visibleText = window.DetailsValues["Length"];
 
         // Act
-        fact.SelectAll();
-        fact.Copy();
+        valueText.SelectAll();
+        valueText.Copy();
         ConnectedDesktop.Settle();
         var copiedText = await window.Clipboard!.TryGetTextAsync();
 
@@ -189,7 +189,7 @@ internal sealed class PointPictureTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Facts.Keys).Contains("Value");
+            await Assert.That(window.DetailsValues.Keys).Contains("Value");
             await Assert.That(window.DetailsTexts).DoesNotContain("Converter");
         }
     }

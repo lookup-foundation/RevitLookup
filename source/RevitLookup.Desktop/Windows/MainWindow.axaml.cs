@@ -84,7 +84,7 @@ internal sealed partial class MainWindow : Window
                 _viewModel.Section = (Section)(eventArgs.Key - Key.D1);
                 break;
             case (KeyModifiers.Control, Key.K):
-                layout?.OpenSideSearch();
+                layout?.OpenLeftPaneSearch();
                 break;
             case (KeyModifiers.Control, Key.F):
                 layout?.FocusSearch();
@@ -93,7 +93,7 @@ internal sealed partial class MainWindow : Window
                 _ = OpenPageAsync(search);
                 break;
             case (KeyModifiers.None, Key.F4):
-                layout?.ToggleDetails();
+                layout?.ToggleRightPane();
                 break;
             case (KeyModifiers.None, Key.F5):
                 section.Refresh(part);

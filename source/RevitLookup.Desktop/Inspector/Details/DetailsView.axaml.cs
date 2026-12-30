@@ -15,6 +15,7 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Menus;
@@ -38,10 +39,16 @@ internal sealed partial class DetailsView : UserControl
     }
 
     /// <summary>
-    ///     Gets or sets the command of the section for the object, which the pane shows above the facts.
+    ///     Gets or sets the action of the section for the object, which the pane shows above the values.
     /// </summary>
     [GeneratedStyledProperty]
-    public partial Control? ObjectCommand { get; set; }
+    public partial object? Action { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the data template that renders <see cref="Action" />.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? ActionTemplate { get; set; }
 
     /// <inheritdoc />
     protected override void OnDataContextChanged(EventArgs eventArgs)

@@ -15,8 +15,9 @@
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Inspection;
+using LookupFoundation.UI.Avalonia.Markdown;
+using LookupFoundation.UI.Avalonia.Playground.Controls;
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
@@ -57,9 +58,9 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var viewModel = (ShapePageViewModel)(await gallery.OpenAsync<ShapePage>()).DataContext!;
+        var viewModel = (GeometryPreviewPageViewModel)(await gallery.OpenAsync<GeometryPreviewPage>()).DataContext!;
 
-        foreach (var kind in ShapePageViewModel.Kinds)
+        foreach (var kind in GeometryPreviewPageViewModel.Kinds)
         {
             // Act
             viewModel.Kind = kind;
@@ -69,7 +70,7 @@ internal sealed class ControlPageTests
             await Assert.That(viewModel.Shape!.Options.Kind).IsEqualTo(kind);
         }
 
-        await Assert.That(ShapePageViewModel.Kinds).IsEquivalentTo(gallery.Services.GetRequiredService<EmulatedDesktop>().Services.GetRequiredService<GeometryOptions>().Shapes.Select(shape => shape.Kind));
+        await Assert.That(GeometryPreviewPageViewModel.Kinds).IsEquivalentTo(gallery.Services.GetRequiredService<EmulatedDesktop>().Services.GetRequiredService<GeometryOptions>().Shapes.Select(shape => shape.Kind));
     }
 
     [Test]
@@ -77,10 +78,13 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var page = await gallery.OpenAsync<LayersPage>();
-        var viewModel = (LayersPageViewModel)page.DataContext!;
+        var page = await gallery.OpenAsync<CompoundStructurePage>();
+        var viewModel = (CompoundStructurePageViewModel)page.DataContext!;
 
-        foreach (var construction in LayersPageViewModel.Constructions.Reverse())
+        var layerCounts = CompoundStructurePageViewModel.Constructions.Select(static construction => WallStructure.GetLayers(construction).Count).ToArray();
+        await Assert.That(layerCounts).IsInDescendingOrder().And.HasDistinctItems();
+
+        foreach (var construction in CompoundStructurePageViewModel.Constructions.Reverse())
         {
             var previousPicture = viewModel.Picture;
 
@@ -89,7 +93,7 @@ internal sealed class ControlPageTests
             await GalleryWindow.WaitAsync(() => viewModel.Picture != previousPicture, cancellationToken);
 
             // Assert
-            await Assert.That(page.GetVisualDescendants().OfType<Button>().Count(static button => button.DataContext is LayerItem)).IsEqualTo(WallStructure.GetLayers(construction).Count).Because(construction);
+            await Assert.That(page.GetVisualDescendants().OfType<CompoundStructureView>().First().GetVisualDescendants().OfType<Button>().Count(static button => button.DataContext is LayerItem)).IsEqualTo(WallStructure.GetLayers(construction).Count).Because(construction);
         }
     }
 
@@ -103,18 +107,19 @@ internal sealed class ControlPageTests
         using var gallery = GalleryWindow.Open();
         var viewModel = (ValueEditorPageViewModel)(await gallery.OpenAsync<ValueEditorPage>()).DataContext!;
         viewModel.Result = Enum.Parse<WriteResult>(resultName);
+        var row = viewModel.SelectedRow = viewModel.Rows[1];
 
         // Act
         viewModel.EditCommand.Execute(null);
-        var editor = viewModel.Editor!;
+        var editor = row.Editor!;
         editor.Text = "Core Centerline";
         await editor.CommitAsync().WaitAsync(cancellationToken);
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(viewModel.Value).IsEqualTo(expectedValue);
-            await Assert.That(viewModel.PreviousValue).IsEqualTo(expectedPreviousValue);
+            await Assert.That(row.Value).IsEqualTo(expectedValue);
+            await Assert.That(row.PreviousValue).IsEqualTo(expectedPreviousValue);
             await Assert.That(editor.HasErrors).IsEqualTo(resultName is nameof(WriteResult.Rejected));
         }
     }
@@ -124,17 +129,17 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var page = await gallery.OpenAsync<ReleaseNotesPage>();
-        var viewModel = (ReleaseNotesPageViewModel)page.DataContext!;
+        var page = await gallery.OpenAsync<ChangelogPage>();
+        var viewModel = (ChangelogPageViewModel)page.DataContext!;
 
-        foreach (var release in ReleaseNotesPageViewModel.Releases)
+        foreach (var release in ChangelogPageViewModel.Releases)
         {
             // Act
             viewModel.Release = release;
             GalleryWindow.Settle();
 
             // Assert
-            await Assert.That(((Release)page.GetVisualDescendants().OfType<ReleaseNotesView>().Single().DataContext!).Notes).IsEqualTo(release.Body);
+            await Assert.That(page.GetVisualDescendants().OfType<MarkdownView>().Single().Markdown).IsEqualTo(release.Body);
         }
     }
 
@@ -143,6 +148,7 @@ internal sealed class ControlPageTests
     [Arguments("Ranges of numbers", true, false, 7)]
     [Arguments("Directions", true, true, 8)]
     [Arguments("Long names", false, false, 4)]
+    [Arguments("Many values", false, false, 7)]
     [Arguments("One value", false, false, 1)]
     public async Task Form_EachForm_ShowsItsChart(string formName, bool hasColumns, bool hasColumnNames, int barCount)
     {
@@ -156,7 +162,7 @@ internal sealed class ControlPageTests
         GalleryWindow.Settle();
 
         // Assert
-        var chart = page.GetVisualDescendants().OfType<DistributionChart>().First().Content!;
+        var chart = page.GetVisualDescendants().OfType<DistributionChart>().First().ChartContent!;
         using (Assert.Multiple())
         {
             await Assert.That((chart.HasColumns, chart.HasColumnNames)).IsEqualTo((hasColumns, hasColumnNames));
@@ -181,46 +187,70 @@ internal sealed class ControlPageTests
 
         // Assert
         var chart = page.GetVisualDescendants().OfType<DistributionChart>().Last();
-        await Assert.That(chart.Content!.Bars.Select(static bar => bar.Value)).IsEquivalentTo(member.HeaderChart!.Bars.Select(static bar => bar.Value), CollectionOrdering.Matching);
+        await Assert.That(chart.ChartContent!.Bars.Select(static bar => bar.Value)).IsEquivalentTo(member.HeaderChart!.Bars.Select(static bar => bar.Value), CollectionOrdering.Matching);
     }
 
     [Test]
-    public async Task Open_SharesPage_ShowsSharesAndTable(CancellationToken cancellationToken)
+    public async Task Open_ValueSummaryPage_ShowsEachSummaryAndTable(CancellationToken cancellationToken)
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
 
         // Act
-        var page = await gallery.OpenAsync<SharesPage>();
-        var viewModel = (SharesPageViewModel)page.DataContext!;
-        await GalleryWindow.WaitAsync(() => viewModel.Members.Count > 0 && page.GetVisualDescendants().OfType<ComparedCell>().Any(static cell => cell.Value is not null), cancellationToken);
+        var page = await gallery.OpenAsync<ValueSummaryPage>();
+        await GalleryWindow.WaitAsync(() => page.GetVisualDescendants().OfType<ComparedCell>().Any(static cell => cell.Value is not null), cancellationToken);
 
         // Assert
-        var views = page.GetVisualDescendants().OfType<SharesView>().ToArray();
+        var rows = page.GetVisualDescendants().OfType<ValueSummaryView>().Select(static view => (ComparedRow)view.DataContext!).ToArray();
         using (Assert.Multiple())
         {
-            await Assert.That(views.Any(static view => view.DataContext is ComparedRow { Shares.Count: > 0 })).IsTrue();
-            await Assert.That(views.Length).IsLessThan(viewModel.Members.Count).Because("each update of the comparison creates the visible rows again");
+            await Assert.That(rows).Contains(static row => row.Shares.Count > 0);
+            await Assert.That(rows).Contains(static row => row.Range is not null);
+            await Assert.That(rows).Contains(static row => row.Range is null && row.Summary.Length > 0);
         }
     }
 
     [Test]
-    public async Task Type_EachClass_SelectsMemberWithMostParameters(CancellationToken cancellationToken)
+    [Arguments(nameof(ChartCardPage), "Function")]
+    [Arguments(nameof(ValueSummaryPage), "Exterior (24)")]
+    public async Task States_PointerOver_ChangesColorOfText(string pageName, string text)
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var viewModel = (MemberCallPageViewModel)(await gallery.OpenAsync<MemberCallPage>()).DataContext!;
+        var page = await gallery.OpenAsync(gallery.Menu.MenuItems.SelectMany(static item => item.Children).Single(item => item.PageType?.Name == pageName));
 
-        foreach (var type in viewModel.Types.Reverse())
+        // Act
+        page.GetVisualDescendants().OfType<TabControl>().First().SelectedIndex = 1;
+        GalleryWindow.Settle();
+
+        // Assert
+        var matrix = page.GetVisualDescendants().OfType<StateMatrix>().Single();
+        var brushes = matrix.States.Select(state => matrix.FindCellControl(matrix.Rows[0], state)!.GetVisualDescendants().OfType<TextBlock>().Single(block => block.IsEffectivelyVisible && block.Text == text).Foreground);
+        await Assert.That(brushes).HasDistinctItems();
+    }
+
+    [Test]
+    public async Task Evaluate_SampleMethod_ShowsResult(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var gallery = GalleryWindow.Open();
+        var page = await gallery.OpenAsync<MemberEvaluationPage>();
+        var viewModel = (MemberEvaluationPageViewModel)page.DataContext!;
+        await GalleryWindow.WaitAsync(() => viewModel.Member is { HasArguments: true }, cancellationToken);
+        var arguments = viewModel.Member!.Call!.Arguments;
+        arguments[0].Text = "Wall";
+        arguments[1].Text = "3";
+
+        // Act
+        await viewModel.Member.Call.EvaluateCommand.ExecuteAsync(null);
+        GalleryWindow.Settle();
+
+        // Assert
+        using (Assert.Multiple())
         {
-            var previousMembers = viewModel.Members;
-
-            // Act
-            viewModel.Type = type;
-            await GalleryWindow.WaitAsync(() => viewModel.Member is { HasArguments: true } member && !previousMembers.Contains(member), cancellationToken);
-
-            // Assert
-            await Assert.That(viewModel.Member!.Call!.Arguments.Count).IsEqualTo(viewModel.Members.Max(static member => member.Call!.Arguments.Count));
+            await Assert.That(viewModel.Member.Name).IsEqualTo("Repeat(string, int, bool)");
+            await Assert.That(page.GetVisualDescendants().OfType<TextBlock>()).Contains(static text => text.Text is "WallWallWall");
+            await Assert.That(viewModel.Members).Contains(static member => member.Call!.Arguments.Any(static argument => !argument.IsSupported)).And.Contains(static member => member.Call!.Arguments.Count == 0);
         }
     }
 

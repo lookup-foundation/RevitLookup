@@ -27,16 +27,18 @@ namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 internal sealed partial class ValueEditorPageViewModel : ObservableObject
 {
     /// <summary>
-    ///     The width where the value itself fits only in part.
+    ///     Initializes a new instance of the <see cref="ValueEditorPageViewModel" /> class.
     /// </summary>
-    public const double MinimumWidth = 96;
-
-    /// <summary>
-    ///     The width where the value and the previous value fit.
-    /// </summary>
-    public const double MaximumWidth = 312;
-
-    private static readonly string[] LocationLines = ["Wall Centerline", "Core Centerline", "Finish Face: Exterior", "Finish Face: Interior", "Core Face: Exterior", "Core Face: Interior"];
+    public ValueEditorPageViewModel()
+    {
+        Rows =
+        [
+            new EditedRow("Comments", "Fire-rated wall", previousValue: null, options: null, WriteAsync),
+            new EditedRow("Location Line", "Finish Face: Interior", "Finish Face: Exterior", ["Wall Centerline", "Core Centerline", "Finish Face: Exterior", "Finish Face: Interior", "Core Face: Exterior", "Core Face: Interior"], WriteAsync),
+            new EditedRow("Unconnected Height", "3000 mm", previousValue: null, options: null, WriteAsync)
+        ];
+        SelectedRow = Rows[0];
+    }
 
     /// <summary>
     ///     Gets the results of a write operation.
@@ -44,17 +46,24 @@ internal sealed partial class ValueEditorPageViewModel : ObservableObject
     public static IReadOnlyList<WriteResult> Results { get; } = Enum.GetValues<WriteResult>();
 
     /// <summary>
-    ///     Gets or sets the width of the row with the value.
+    ///     Gets the XAML of a row.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial double Width { get; set; } = MaximumWidth;
+    public static string Xaml { get; } = XamlSnippet.WriteElement("editing:PreviousValuePanel",
+        [],
+        XamlSnippet.WriteElement("editing:ValueEditorView", [("DataContext", "{Binding Editor}")]),
+        XamlSnippet.WriteElement("ui:Badge", [("Content", "{Binding PreviousValue}")]));
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the editor shows a list of values in place of a text field.
+    ///     Gets the rows with a value from a text field and from a list.
+    /// </summary>
+    public IReadOnlyList<EditedRow> Rows { get; }
+
+    /// <summary>
+    ///     Gets or sets the row that <see cref="EditCommand" /> changes, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
-    public partial bool HasOptions { get; set; }
+    [NotifyCanExecuteChangedFor(nameof(EditCommand))]
+    public partial EditedRow? SelectedRow { get; set; }
 
     /// <summary>
     ///     Gets or sets the result of the next write operation.
@@ -62,55 +71,15 @@ internal sealed partial class ValueEditorPageViewModel : ObservableObject
     [ObservableProperty]
     public partial WriteResult Result { get; set; }
 
-    /// <summary>
-    ///     Gets the value.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Content))]
-    public partial string Value { get; private set; } = LocationLines[3];
+    private bool CanEdit => SelectedRow is not null;
 
-    /// <summary>
-    ///     Gets the value before the last write operation, or <see langword="null" /> if the value didn't change.
-    /// </summary>
-    [ObservableProperty]
-    public partial string? PreviousValue { get; private set; } = LocationLines[2];
-
-    /// <summary>
-    ///     Gets the open editor, or <see langword="null" />.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Content))]
-    public partial ValueEditor? Editor { get; private set; }
-
-    /// <summary>
-    ///     Gets the editor or the value.
-    /// </summary>
-    public object Content => Editor ?? (object)new TextValue(Value);
-
-    /// <summary>
-    ///     Gets the XAML of the row with the selected width.
-    /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("editing:PreviousValuePanel",
-        [("Width", $"{Width}")],
-        XamlSnippet.WriteElement("editing:ValueEditorView", [("DataContext", "{Binding Editor}")]),
-        XamlSnippet.WriteElement("ui:Badge", [("Content", "{Binding PreviousValue}")]));
-
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     private void Edit()
     {
-        var editor = new ValueEditor(WriteAsync)
-        {
-            Name = "Location Line",
-            InitialText = Value,
-            Options = HasOptions ? LocationLines : null,
-            Placeholder = null
-        };
-
-        editor.Closed += (_, _) => Editor = null;
-        Editor = editor;
+        SelectedRow!.Edit();
     }
 
-    private async Task WriteAsync(string text, CancellationToken cancellationToken)
+    private async Task WriteAsync(EditedRow row, string text, CancellationToken cancellationToken)
     {
         switch (Result)
         {
@@ -118,10 +87,10 @@ internal sealed partial class ValueEditorPageViewModel : ObservableObject
                 await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
                 break;
             case WriteResult.Rejected:
-                throw new RemoteInvocationException($"The value \"{text}\" is not valid for the parameter \"Location Line\".", errorCode: 0, errorData: null);
+                throw new RemoteInvocationException($"The value \"{text}\" is not valid for the parameter \"{row.Name}\".", errorCode: 0, errorData: null);
         }
 
-        (PreviousValue, Value) = (Value, text);
+        row.Show(text);
     }
 }
 

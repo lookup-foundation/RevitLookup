@@ -18,14 +18,14 @@
     </UserControl.Styles>
 
     <sections:SectionLayout Header="Modules" SearchBox="{Binding #SearchBox}">
-        <sections:SectionLayout.Details>
+        <sections:SectionLayout.RightPane>
             <ScrollViewer IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <StackPanel
                     Classes="details"
                     Margin="4,16"
                     Spacing="16">
                     <SelectableTextBlock Classes="title" Text="{Binding SelectedRow?.Module.Name}" TextWrapping="Wrap" />
-                    <details:FactsView Facts="{Binding Facts}" />
+                    <ui:KeyValueList Theme="{StaticResource NamedValueListTheme}" ItemsSource="{Binding Values}" />
                     <StackPanel
                         Margin="0"
                         IsVisible="{Binding Copies.Count}"
@@ -71,7 +71,7 @@
                         Click="OnOpenFolderClick" />
                 </StackPanel>
             </ScrollViewer>
-        </sections:SectionLayout.Details>
+        </sections:SectionLayout.RightPane>
 
         <Grid RowDefinitions="Auto,*">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="12">

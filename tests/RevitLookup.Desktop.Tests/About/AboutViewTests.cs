@@ -19,6 +19,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Markdown;
 using Microsoft.Extensions.Logging.Abstractions;
 using ProMarkdown.Controls;
 using RevitLookup.Contracts.Updates;
@@ -29,8 +30,8 @@ using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
-using RevitLookup.Desktop.Tests.About.Releases;
 using RevitLookup.Desktop.Tests.Inspector;
+using RevitLookup.Desktop.Tests.Menus;
 using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.GitHub.Settings;
@@ -46,6 +47,55 @@ namespace RevitLookup.Desktop.Tests.About;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class AboutViewTests : IDisposable
 {
+    /// <summary>
+    ///     The notes with every Markdown element that they can contain.
+    /// </summary>
+    private const string EachElement = """
+                                      # First level
+
+                                      Text with **bold**, *italic*, ~~removed~~ words, and `code`.<br>Second line
+
+                                      ![Large picture](LargePicture)
+
+                                      ## Second level
+
+                                      - Item
+                                          - Nested item
+                                      - [Link](https://example.com)
+
+                                      ### Third level
+
+                                      1. First
+                                      2. Second
+
+                                      #### Fourth level
+
+                                      - [x] First
+                                      - [x] Second
+                                      - [ ] Third
+
+                                      ##### Fifth level
+
+                                      | Left | Right |
+                                      |:-----|------:|
+                                      | Text | 10    |
+
+                                      ###### Sixth level
+
+                                      > Quote
+
+                                      > [!WARNING]
+                                      > Text
+
+                                      ```csharp
+                                      var names = walls.Select(wall => wall.Name);
+                                      ```
+
+                                      ![Small picture](SmallPicture)
+
+                                      ---
+                                      """;
+
     private readonly GitHubServer _server = GitHubServer.Start();
     private readonly EmulatedUpdates _updates;
 
@@ -204,6 +254,22 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
+    public async Task Releases_NoNotes_ShowsMessage(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await StartAsync(cancellationToken);
+        var window = await OpenSectionAsync(desktop, cancellationToken);
+        await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
+
+        // Act
+        await ShowNotesAsync(window, string.Empty, cancellationToken);
+
+        // Assert
+        await Assert.That(window.FindVisible<TextBlock>().Count(static text => text.Text is "No release notes")).IsEqualTo(1);
+        await Assert.That(window.FindVisible<MarkdownView>()).IsEmpty();
+    }
+
+    [Test]
     [Arguments(WindowTheme.Light, 1200)]
     [Arguments(WindowTheme.Dark, 1200)]
     [Arguments(WindowTheme.Light, 800)]
@@ -217,7 +283,7 @@ internal sealed class AboutViewTests : IDisposable
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
 
         // Act
-        await ShowNotesAsync(window, ReleaseNotesViewTests.EachElement, cancellationToken);
+        await ShowNotesAsync(window, EachElement, cancellationToken);
 
         // Assert
         var area = window.GetPlace(Find<Control>(window, "ReleaseArea"));
@@ -614,16 +680,17 @@ internal sealed class AboutViewTests : IDisposable
     }
 
     [Test]
-    public async Task Copy_Facts_PutsReportOnClipboard(CancellationToken cancellationToken)
+    public async Task Copy_ContextMenuOfValue_PutsReportOnClipboard(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await StartAsync(cancellationToken);
         var window = await OpenSectionAsync(desktop, cancellationToken);
         await WaitForStageAsync(window, UpdateStage.Latest, cancellationToken);
-        var copyItem = (MenuItem)Find<ItemsControl>(window, "FactList").ContextMenu!.Items.Single()!;
+        var value = window.FindVisible<SelectableTextBlock>().Single(static text => text.Text is "2027, build 27.4.0.32");
 
         // Act
-        copyItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await window.OpenMenuAsync(value, cancellationToken);
+        window.FindVisible<MenuItem>().Single().RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         ConnectedDesktop.Settle();
 
         // Assert
@@ -725,7 +792,7 @@ internal sealed class AboutViewTests : IDisposable
     {
         Find<ItemsControl>(window, "ReleaseList").ItemsSource = new[] { new Release(new UpdateRelease { Name = "1.0.0", Notes = notes, PublishedAt = DateTimeOffset.UnixEpoch, PageUrl = "https://example.com/1.0.0" }) };
         ConnectedDesktop.Settle();
-        await window.WaitAsync(() => FindNotes(window).Single() is { IsRendering: false }, cancellationToken);
+        await window.WaitAsync(() => FindNotes(window).All(static notes => !notes.IsRendering), cancellationToken);
         ConnectedDesktop.Settle();
     }
 
@@ -739,9 +806,9 @@ internal sealed class AboutViewTests : IDisposable
         return [.. Find<ItemsControl>(window, "ReleaseList").GetVisualDescendants().OfType<Badge>().Where(badge => badge.IsEffectivelyVisible).Select(badge => $"{badge.Content}")];
     }
 
-    private static (double Button, double Facts, double Links) FindPositions(MainWindow window)
+    private static (double Button, double Environment, double Links) FindPositions(MainWindow window)
     {
-        return (FindTop(window, "UpdateButton"), FindTop(window, "FactList"), FindTop(window, "SoftwareButton"));
+        return (FindTop(window, "UpdateButton"), FindTop(window, "EnvironmentList"), FindTop(window, "SoftwareButton"));
     }
 
     private static double FindTop(MainWindow window, string name)

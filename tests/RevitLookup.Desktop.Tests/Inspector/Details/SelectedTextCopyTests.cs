@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Modules;
@@ -78,7 +79,7 @@ internal sealed class SelectedTextCopyTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(FindLabels(window.FindVisible<FactsView>().Single().GetVisualParent<StackPanel>()!)).IsEquivalentTo(["In other load contexts"]);
+        await Assert.That(FindLabels(window.FindVisible<KeyValueList>().Single().GetVisualParent<StackPanel>()!)).IsEquivalentTo(["In other load contexts"]);
     }
 
     [Test]
@@ -91,11 +92,11 @@ internal sealed class SelectedTextCopyTests
         window.Open(Section.Modules);
         var modules = (ModulesViewModel)window.ViewModel.GetSection(Section.Modules);
         await window.WaitAsync(() => modules.Rows.Count > 0, cancellationToken);
-        var fact = window.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is Fact { Name: "Full name" });
+        var valueText = window.FindVisible<SelectableTextBlock>().Single(static text => text.DataContext is NamedValue { Name: "Full name" });
 
         // Act
-        fact.SelectAll();
-        fact.Copy();
+        valueText.SelectAll();
+        valueText.Copy();
         ConnectedDesktop.Settle();
 
         // Assert
@@ -120,13 +121,13 @@ internal sealed class SelectedTextCopyTests
         await Assert.That(FindLabels(window.FindVisible<IdentifierView>().Single())).IsEmpty();
     }
 
-    // The name of a fact and the text of a button describe the text or the action beside them
+    // The key of a value and the text of a button describe the text or the action beside them
     private static IReadOnlyList<string> FindLabels(Control pane)
     {
         return
         [
             ..pane.FindVisible<TextBlock>()
-                .Where(static text => text is not SelectableTextBlock && text.TemplatedParent is not SymbolIcon && !text.Classes.Contains("name"))
+                .Where(static text => text is not SelectableTextBlock && text.TemplatedParent is not (SymbolIcon or KeyValueItem))
                 .Where(static text => text.FindAncestorOfType<Button>() is not { } button || button is { Content: not string, ContextFlyout: null })
                 .Select(static text => text.VisibleText ?? string.Empty)
         ];

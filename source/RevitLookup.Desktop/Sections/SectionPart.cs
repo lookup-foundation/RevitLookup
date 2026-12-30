@@ -25,12 +25,12 @@ internal enum SectionPart
     Content,
 
     /// <summary>
-    ///     The island at the left with its tools and its search.
+    ///     The left pane with its tools and its search.
     /// </summary>
-    Side,
+    LeftPane,
 
     /// <summary>
-    ///     The island at the bottom.
+    ///     The bottom pane.
     /// </summary>
-    Bottom
+    BottomPane
 }

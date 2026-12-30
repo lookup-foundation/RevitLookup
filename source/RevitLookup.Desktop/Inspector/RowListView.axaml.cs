@@ -316,7 +316,7 @@ internal sealed partial class RowListView : UserControl
 
     private void OnStepDetailsRequested(object? sender, EventArgs eventArgs)
     {
-        this.FindAncestorOfType<SectionLayout>()?.ShowDetails();
+        this.FindAncestorOfType<SectionLayout>()?.ShowRightPane();
     }
 
     private void OnListSelectionChanged(object? sender, SelectionChangedEventArgs eventArgs)

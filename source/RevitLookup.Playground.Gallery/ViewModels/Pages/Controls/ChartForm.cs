@@ -12,11 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
+using RevitLookup.Desktop.Inspector.Members;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
@@ -33,6 +35,11 @@ internal sealed record ChartForm(string Name, string CardName, InspectedMember D
     ///     The number of the walls.
     /// </summary>
     private const int WallCount = 48;
+
+    /// <summary>
+    ///     The number of the different marks. The most frequent ones describe less than half of the walls.
+    /// </summary>
+    private const int MarkCount = 15;
 
     private const double MillimetersInFoot = 304.8;
     private const string WallClass = "Autodesk.Revit.DB.Wall";
@@ -63,14 +70,29 @@ internal sealed record ChartForm(string Name, string CardName, InspectedMember D
         new("Ranges of numbers", "Length", CreateProperty("Length", "Double"), static index => CreateLength(1_200 + 300 * (index % 7 + index % 9))),
         new("Directions", "Orientation", CreateProperty("Orientation", "XYZ"), static index => CreateDirection(Directions[index % Directions.Length])),
         new("Long names", "Name", CreateProperty("Name", "String"), static index => new TextValue { Text = TypeNames[index % TypeNames.Length] }),
+        new("Many values", "Mark", CreateProperty("Mark", "String") with { Kind = MemberKind.Parameter }, static index => new TextValue { Text = $"W-{index % MarkCount + 1:00}" }),
         new("One value", "Empty parameters", CreateProperty("Comments", "String") with { Kind = MemberKind.Parameter, CanWrite = true }, static _ => new TextValue { Text = string.Empty })
     ];
 
     /// <summary>
-    ///     Creates the comparison of the walls, whose members have the values of the forms.
+    ///     Compares the walls, whose members have the values of the forms.
     /// </summary>
-    /// <returns>The step of the comparison with the values.</returns>
-    public static SelectionTarget CreateTarget()
+    /// <param name="services">The services of the window.</param>
+    /// <param name="layout">The layout of the comparison.</param>
+    /// <returns>The step of the comparison with a row or a card for each member.</returns>
+    public static ComparisonStep CreateStep(IServiceProvider services, ComparisonLayout layout)
+    {
+        var options = ActivatorUtilities.CreateInstance<ComparisonOptions>(services);
+        options.Layout = layout;
+        options.HasCommonValues = false;
+
+        var step = ActivatorUtilities.CreateInstance<ComparisonStep>(services, CreateTarget(), options, ActivatorUtilities.CreateInstance<MemberListOptions>(services));
+        step.Start();
+
+        return step;
+    }
+
+    private static SelectionTarget CreateTarget()
     {
         var comparison = new ObjectComparison(WallCount);
         foreach (var index in Enumerable.Range(0, WallCount))
@@ -97,6 +119,6 @@ internal sealed record ChartForm(string Name, string CardName, InspectedMember D
     {
         var (x, y) = Math.SinCos(point * Math.PI / 4);
 
-        return new VectorValue { Text = $"({x:0.###}, {y:0.###}, 0)", X = x, Y = y, Z = 0 };
+        return new VectorValue { Text = $"({x:0.###;-0.###;0}, {y:0.###;-0.###;0}, 0)", X = x, Y = y, Z = 0 };
     }
 }

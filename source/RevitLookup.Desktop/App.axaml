@@ -19,6 +19,7 @@
         <StyleInclude Source="avares://LookupFoundation.UI.Avalonia.ColorPicker/Styles/Styles.axaml" />
         <StyleInclude Source="avares://LookupFoundation.UI.Avalonia.DataGrid/Styles/Styles.axaml" />
         <StyleInclude Source="avares://LookupFoundation.UI.Avalonia.Inspection/Styles/Styles.axaml" />
+        <StyleInclude Source="avares://LookupFoundation.UI.Avalonia.Markdown/Styles/Styles.axaml" />
         <StyleInclude Source="avares://LookupFoundation.UI.Avalonia.TreeDataGrid/Styles/Styles.axaml" />
         <StyleInclude Source="/Appearance/Controls.axaml" />
     </Application.Styles>

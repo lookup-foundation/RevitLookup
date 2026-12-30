@@ -68,7 +68,7 @@
                                 ItemsSource="{Binding Categories}"
                                 SelectedItem="{Binding Category}" />
                         </StackPanel>
-                        <CheckBox Content="All elements" IsChecked="{Binding HasAllElements}" />
+                        <CheckBox Content="Select all elements" IsChecked="{Binding HasAllElements}" />
                     </StackPanel>
                 </controls:ControlExample.Options>
             </controls:ControlExample>

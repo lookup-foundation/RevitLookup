@@ -113,7 +113,7 @@ internal sealed partial class ReferenceView : UserControl
             case nameof(ReferenceViewModel.Rows):
                 ShowRows();
                 break;
-            case nameof(ReferenceViewModel.OpenIdentifier) when Layout.FocusedPart is not SectionPart.Side:
+            case nameof(ReferenceViewModel.OpenIdentifier) when Layout.FocusedPart is not SectionPart.LeftPane:
                 // The focused control hides after this event, and the next one is visible after the layout
                 Dispatcher.UIThread.Post(FocusContent, DispatcherPriority.Loaded);
                 break;
