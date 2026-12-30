@@ -12,8 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Reflection;
-
 namespace RevitLookup.Descriptors.Measurement;
 
 #if REVIT2024_OR_GREATER
@@ -88,8 +86,7 @@ internal sealed class ForgeTypeIdDescriptor : Descriptor, IDescriptorConfigurato
                 return Variants.Empty<bool>();
             }
 
-            var unitProperties = typeof(UnitTypeId).GetProperties(BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly);
-            return Variants.ForEach(unitProperties, static property => property.Name, property => UnitUtils.IsValidUnit(_typeId, (ForgeTypeId)property.GetValue(null)!));
+            return Variants.ForEach(UnitUtils.GetAllUnits().ToArray(), LabelUtils.GetLabelForUnit, unitTypeId => UnitUtils.IsValidUnit(_typeId, unitTypeId));
         }
     }
 

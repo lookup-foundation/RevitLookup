@@ -23,6 +23,13 @@ internal sealed class AssetPropertyDescriptor(AssetProperty assetProperty) : Des
     {
         configuration.Member(nameof(AssetProperty.Dispose)).Disable();
         configuration.Member(nameof(AssetProperty.GetTypeName)).Resolve(() => AssetProperty.GetTypeName(assetProperty.Type));
-        configuration.Member(nameof(AssetProperty.GetConnectedProperty)).Resolve(() => Variants.ForRange(assetProperty.NumberOfConnectedProperties, assetProperty.GetConnectedProperty));
+        configuration.Member(nameof(AssetProperty.GetConnectedProperty)).Resolve(ResolveGetConnectedProperty);
+        return;
+
+        IVariant ResolveGetConnectedProperty()
+        {
+            var properties = Enumerable.Range(0, assetProperty.NumberOfConnectedProperties).Select(assetProperty.GetConnectedProperty).ToArray();
+            return Variants.ForEach(properties, static property => property.Name, static property => property);
+        }
     }
 }

@@ -27,7 +27,7 @@ internal sealed class DependencyObjectDescriptor(DependencyObject dependencyObje
         configuration.Member(nameof(DependencyObject.GetLocalValueEnumerator)).Resolve(Variants.Empty<LocalValueEnumerator?>);
 
         configuration.Extension("GetVisualParent").Register(() => VisualTreeHelper.GetParent(dependencyObject));
-        configuration.Extension("GetVisualChild").Register(() => Variants.ForRange(VisualTreeHelper.GetChildrenCount(dependencyObject), index => VisualTreeHelper.GetChild(dependencyObject, index)));
+        configuration.Extension("GetVisualChild").Register(() => Variants.ForRange("Child", VisualTreeHelper.GetChildrenCount(dependencyObject), index => VisualTreeHelper.GetChild(dependencyObject, index)));
         configuration.Extension("GetVisualChildrenCount").Register(() => VisualTreeHelper.GetChildrenCount(dependencyObject));
         configuration.Extension("GetLogicalParent").Register(() => LogicalTreeHelper.GetParent(dependencyObject));
         configuration.Extension("GetLogicalChildren").Register(() => LogicalTreeHelper.GetChildren(dependencyObject));

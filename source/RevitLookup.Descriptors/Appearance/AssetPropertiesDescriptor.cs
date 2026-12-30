@@ -22,14 +22,13 @@ internal sealed class AssetPropertiesDescriptor(AssetProperties assetProperties)
     public void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(AssetProperties.Dispose)).Disable();
-        configuration.Member(nameof(AssetProperties.Get)).Resolve(() => Variants.ForRange(assetProperties.Size, assetProperties.Get));
-        configuration.Member(nameof(AssetProperties.FindByName)).Resolve(ResolveFindByName);
-        return;
+        configuration.Member(nameof(AssetProperties.Get)).Resolve(() => ForProperties(static property => property));
+        configuration.Member(nameof(AssetProperties.FindByName)).Resolve(() => ForProperties(property => assetProperties.FindByName(property.Name)));
+    }
 
-        IVariant ResolveFindByName()
-        {
-            var names = Enumerable.Range(0, assetProperties.Size).Select(index => assetProperties.Get(index).Name).ToArray();
-            return Variants.ForEach(names, static name => name, assetProperties.FindByName);
-        }
+    private IVariant ForProperties(Func<AssetProperty, AssetProperty> resolve)
+    {
+        var properties = Enumerable.Range(0, assetProperties.Size).Select(assetProperties.Get).ToArray();
+        return Variants.ForEach(properties, static property => property.Name, resolve);
     }
 }

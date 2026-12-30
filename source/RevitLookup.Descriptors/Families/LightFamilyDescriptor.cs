@@ -22,7 +22,12 @@ internal sealed class LightFamilyDescriptor(LightFamily lightFamily) : Descripto
     public void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(LightFamily.Dispose)).Disable();
-        configuration.Member(nameof(LightFamily.GetLightTypeName)).Resolve(() => Variants.ForRange(lightFamily.GetNumberOfLightTypes(), lightFamily.GetLightTypeName));
-        configuration.Member(nameof(LightFamily.GetLightType)).Resolve(() => Variants.ForRange(lightFamily.GetNumberOfLightTypes(), lightFamily.GetLightType));
+        configuration.Member(nameof(LightFamily.GetLightTypeName)).Resolve(() => ForLightTypes(lightFamily.GetLightTypeName));
+        configuration.Member(nameof(LightFamily.GetLightType)).Resolve(() => ForLightTypes(lightFamily.GetLightType));
+    }
+
+    private IVariant ForLightTypes<TResult>(Func<int, TResult> resolve)
+    {
+        return Variants.ForEach(Enumerable.Range(0, lightFamily.GetNumberOfLightTypes()).ToArray(), lightFamily.GetLightTypeName, resolve);
     }
 }

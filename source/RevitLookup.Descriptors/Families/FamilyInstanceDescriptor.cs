@@ -30,7 +30,7 @@ internal sealed class FamilyInstanceDescriptor(FamilyInstance familyInstance) : 
         configuration.Member("FromRoom").When(static parameters => parameters.Length == 1).Resolve(() => ResolveRooms(familyInstance.get_FromRoom));
         configuration.Member("ToRoom").When(static parameters => parameters.Length == 1).Resolve(() => ResolveRooms(familyInstance.get_ToRoom));
         configuration.Member(nameof(FamilyInstance.GetOriginalGeometry)).Resolve(() => ResolveGeometry(familyInstance.GetOriginalGeometry, computeReferences: false));
-        configuration.Member(nameof(FamilyInstance.GetReferences)).Resolve(ResolveGetReferences);
+        configuration.Member(nameof(FamilyInstance.GetReferences)).Resolve(() => Variants.ForEnum<FamilyInstanceReferenceType, IList<Reference>>(familyInstance.GetReferences));
 
         ConfigureFramingExtensions(configuration);
         ConfigureAdaptiveComponentExtensions(configuration);
@@ -60,23 +60,6 @@ internal sealed class FamilyInstanceDescriptor(FamilyInstance familyInstance) : 
             return variants;
         }
 
-        IVariant ResolveGetReferences()
-        {
-            return Variants.Values<IList<Reference>>(12)
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.Back), "Back")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.Bottom), "Bottom")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.StrongReference), "Strong reference")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.WeakReference), "Weak reference")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.Front), "Front")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.Left), "Left")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.Right), "Right")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.Top), "Top")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.CenterElevation), "Center elevation")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.CenterFrontBack), "Center front back")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.CenterLeftRight), "Center left right")
-                .Add(familyInstance.GetReferences(FamilyInstanceReferenceType.NotAReference), "Not a reference");
-        }
-
         StructuralElementDefinitionData? ResolveGetStructuralElementDefinitionData()
         {
             StructuralSectionUtils.GetStructuralElementDefinitionData(familyInstance.Document, familyInstance.Id, out var data);
@@ -87,9 +70,9 @@ internal sealed class FamilyInstanceDescriptor(FamilyInstance familyInstance) : 
     private void ConfigureFramingExtensions(IMemberConfigurator configuration)
     {
         configuration.Extension("CanFlipFramingEnds").Register(() => StructuralFramingUtils.CanFlipEnds(familyInstance));
-        configuration.Extension("IsFramingJoinAllowedAtEnd").Register(() => ForFramingEnds(end => StructuralFramingUtils.IsJoinAllowedAtEnd(familyInstance, end)));
-        configuration.Extension("CanSetFramingEndReference").Register(() => ForFramingEnds(end => StructuralFramingUtils.CanSetEndReference(familyInstance, end)));
-        configuration.Extension("GetFramingEndReference").Register(() => ForFramingEnds(end => StructuralFramingUtils.GetEndReference(familyInstance, end)));
+        configuration.Extension("IsFramingJoinAllowedAtEnd").Register(() => Variants.ForEnds(end => StructuralFramingUtils.IsJoinAllowedAtEnd(familyInstance, end)));
+        configuration.Extension("CanSetFramingEndReference").Register(() => Variants.ForEnds(end => StructuralFramingUtils.CanSetEndReference(familyInstance, end)));
+        configuration.Extension("GetFramingEndReference").Register(() => Variants.ForEnds(end => StructuralFramingUtils.GetEndReference(familyInstance, end)));
         configuration.Extension("AllowFramingJoinAtEnd").Map(nameof(StructuralFramingUtils.AllowJoinAtEnd)).NotSupported();
         configuration.Extension("DisallowFramingJoinAtEnd").Map(nameof(StructuralFramingUtils.DisallowJoinAtEnd)).NotSupported();
         configuration.Extension("FlipFramingEnds").Map(nameof(StructuralFramingUtils.FlipEnds)).NotSupported();
@@ -132,10 +115,5 @@ internal sealed class FamilyInstanceDescriptor(FamilyInstance familyInstance) : 
             configuration.Extension("AddMassLevelData").Map(nameof(MassInstanceUtils.AddMassLevelDataToMassInstance)).NotSupported();
             configuration.Extension("RemoveMassLevelData").Map(nameof(MassInstanceUtils.RemoveMassLevelDataFromMassInstance)).NotSupported();
         }
-    }
-
-    private static IVariant ForFramingEnds<TResult>(Func<int, TResult> resolve)
-    {
-        return Variants.ForEach([0, 1], static end => $"End {end}", resolve);
     }
 }

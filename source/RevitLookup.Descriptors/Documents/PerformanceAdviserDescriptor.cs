@@ -18,6 +18,8 @@ namespace RevitLookup.Descriptors.Documents;
 
 internal sealed class PerformanceAdviserDescriptor(PerformanceAdviser adviser) : Descriptor, IDescriptorConfigurator, IDescriptorConfigurator<Document>
 {
+    private (int Index, string Name)[] Rules => field ??= Enumerable.Range(0, adviser.GetNumberOfRules()).Select(index => (index, adviser.GetRuleName(index))).ToArray();
+
     /// <inheritdoc />
     public void Configure(IMemberConfigurator configuration)
     {
@@ -46,13 +48,6 @@ internal sealed class PerformanceAdviserDescriptor(PerformanceAdviser adviser) :
 
     private IVariant ForRules<TResult>(Func<int, TResult> resolve)
     {
-        var count = adviser.GetNumberOfRules();
-        var variants = Variants.Values<KeyValuePair<int, TResult>>(count);
-        for (var index = 0; index < count; index++)
-        {
-            variants.Add(new KeyValuePair<int, TResult>(index, resolve(index)));
-        }
-
-        return variants;
+        return Variants.ForEach(Rules, static rule => rule.Name, rule => resolve(rule.Index));
     }
 }

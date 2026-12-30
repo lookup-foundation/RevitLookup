@@ -32,8 +32,8 @@ internal sealed class PanelDescriptor(Panel panel) : ElementDescriptor(panel)
             panel.GetRefGridLines(ref uLineId, ref vLineId);
 
             return Variants.Values<ElementId>(2)
-                .Add(uLineId)
-                .Add(vLineId);
+                .Add(uLineId, "U grid line")
+                .Add(vLineId, "V grid line");
         }
     }
 }

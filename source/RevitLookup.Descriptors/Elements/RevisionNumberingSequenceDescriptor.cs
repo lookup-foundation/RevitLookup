@@ -21,20 +21,7 @@ internal sealed class RevisionNumberingSequenceDescriptor(RevisionNumberingSeque
     public override void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(RevisionNumberingSequence.Dispose)).Disable();
-        configuration.Member(nameof(RevisionNumberingSequence.GetAllRevisionNumberingSequences)).Resolve(ResolveGetAllRevisionNumberingSequences);
-        return;
-
-        IVariant ResolveGetAllRevisionNumberingSequences()
-        {
-            var sequenceIds = RevisionNumberingSequence.GetAllRevisionNumberingSequences(sequence.Document);
-            var variants = Variants.Values<ElementId>(sequenceIds.Count);
-            foreach (var sequenceId in sequenceIds)
-            {
-                variants.Add(sequenceId);
-            }
-
-            return variants;
-        }
+        configuration.Member(nameof(RevisionNumberingSequence.GetAllRevisionNumberingSequences)).Resolve(() => RevisionNumberingSequence.GetAllRevisionNumberingSequences(sequence.Document));
     }
 }
 #endif

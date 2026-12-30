@@ -16,12 +16,18 @@ namespace RevitLookup.Descriptors.Elements;
 
 internal sealed class CurveElementDescriptor(CurveElement curveElement) : ElementDescriptor(curveElement)
 {
+    private (int End, ElementId Id, string Name)[] AdjoinedCurveElements => field ??=
+    [
+        .. curveElement.GetAdjoinedCurveElements(0).Select(elementId => (0, elementId, $"Start, {GetTitle(curveElement.Document, elementId)}")),
+        .. curveElement.GetAdjoinedCurveElements(1).Select(elementId => (1, elementId, $"End, {GetTitle(curveElement.Document, elementId)}"))
+    ];
+
     /// <inheritdoc />
     public override void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(CurveElement.Dispose)).Disable();
-        configuration.Member(nameof(CurveElement.GetAdjoinedCurveElements)).Resolve(ResolveGetAdjoinedCurveElements);
-        configuration.Member(nameof(CurveElement.HasTangentLocks)).Resolve(ResolveHasTangentLocks);
+        configuration.Member(nameof(CurveElement.GetAdjoinedCurveElements)).Resolve(() => Variants.ForEnds(curveElement.GetAdjoinedCurveElements));
+        configuration.Member(nameof(CurveElement.HasTangentLocks)).Resolve(() => Variants.ForEnds(curveElement.HasTangentLocks));
         configuration.Member(nameof(CurveElement.GetTangentLock)).Resolve(ResolveGetTangentLock);
         configuration.Member(nameof(CurveElement.HasTangentJoin)).Resolve(() => ForAdjoinedCurveElements(curveElement.HasTangentJoin));
         configuration.Member(nameof(CurveElement.IsAdjoinedCurveElement)).Resolve(() => ForAdjoinedCurveElements(curveElement.IsAdjoinedCurveElement));
@@ -35,37 +41,15 @@ internal sealed class CurveElementDescriptor(CurveElement curveElement) : Elemen
         configuration.Extension(nameof(CurveByPointsUtils.CreateRectangle)).NotSupported();
         return;
 
-        IVariant ResolveGetAdjoinedCurveElements()
-        {
-            return Variants.Values<ISet<ElementId>>(2)
-                .Add(curveElement.GetAdjoinedCurveElements(0), "Point 0")
-                .Add(curveElement.GetAdjoinedCurveElements(1), "Point 1");
-        }
-
-        IVariant ResolveHasTangentLocks()
-        {
-            return Variants.Values<bool>(2)
-                .Add(curveElement.HasTangentLocks(0), "Point 0")
-                .Add(curveElement.HasTangentLocks(1), "Point 1");
-        }
-
         IVariant ResolveGetTangentLock()
         {
-            var joins = GetAdjoinedCurveElements().Where(adjoined => curveElement.HasTangentJoin(adjoined.End, adjoined.Id)).ToArray();
-            return Variants.ForEach(joins, static join => $"Point {join.End}, {join.Id}", join => curveElement.GetTangentLock(join.End, join.Id));
+            var joins = AdjoinedCurveElements.Where(adjoined => curveElement.HasTangentJoin(adjoined.End, adjoined.Id)).ToArray();
+            return Variants.ForEach(joins, static join => join.Name, join => curveElement.GetTangentLock(join.End, join.Id));
         }
     }
 
     private IVariant ForAdjoinedCurveElements(Func<int, ElementId, bool> resolve)
     {
-        return Variants.ForEach(GetAdjoinedCurveElements(), static adjoined => $"Point {adjoined.End}, {adjoined.Id}", adjoined => resolve(adjoined.End, adjoined.Id));
-    }
-
-    private (int End, ElementId Id)[] GetAdjoinedCurveElements()
-    {
-        var startElements = curveElement.GetAdjoinedCurveElements(0).Select(static id => (0, id));
-        var endElements = curveElement.GetAdjoinedCurveElements(1).Select(static id => (1, id));
-
-        return startElements.Concat(endElements).ToArray();
+        return Variants.ForEach(AdjoinedCurveElements, static adjoined => adjoined.Name, adjoined => resolve(adjoined.End, adjoined.Id));
     }
 }

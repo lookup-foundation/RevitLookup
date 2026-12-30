@@ -26,7 +26,7 @@ internal sealed class ConnectorManagerDescriptor(ConnectorManager connectorManag
         IVariant ResolveLookup()
         {
             var connectorIds = connectorManager.Connectors.Cast<Connector>().Select(static connector => connector.Id).ToArray();
-            return Variants.ForEach(connectorIds, static connectorId => $"Index {connectorId}", connectorManager.Lookup);
+            return Variants.ForEach(connectorIds, static connectorId => $"Connector {connectorId}", connectorManager.Lookup);
         }
     }
 }

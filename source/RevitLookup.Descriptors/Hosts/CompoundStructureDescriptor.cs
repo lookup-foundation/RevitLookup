@@ -61,7 +61,7 @@ internal sealed class CompoundStructureDescriptor(CompoundStructure compoundStru
 
     private IVariant ForLayers<TResult>(Func<int, TResult> resolve)
     {
-        return Variants.ForRange(compoundStructure.LayerCount, resolve);
+        return Variants.ForRange("Layer", compoundStructure.LayerCount, resolve);
     }
 
     private IVariant ForRegions<TResult>(Func<int, TResult> resolve)

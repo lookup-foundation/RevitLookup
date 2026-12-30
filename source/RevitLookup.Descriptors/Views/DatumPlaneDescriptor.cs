@@ -45,9 +45,7 @@ internal sealed class DatumPlaneDescriptor(DatumPlane datumPlane) : ElementDescr
                 return Variants.Empty<IList<Curve>>();
             }
 
-            return Variants.Values<IList<Curve>>(2)
-                .Add(datumPlane.GetCurvesInView(DatumExtentType.Model, activeView), "Model, Active view")
-                .Add(datumPlane.GetCurvesInView(DatumExtentType.ViewSpecific, activeView), "ViewSpecific, Active view");
+            return Variants.ForEach(Enum.GetValues<DatumExtentType>(), static extentType => $"{extentType}, Active view", extentType => datumPlane.GetCurvesInView(extentType, activeView));
         }
     }
 
@@ -68,7 +66,7 @@ internal sealed class DatumPlaneDescriptor(DatumPlane datumPlane) : ElementDescr
             return Variants.Empty<TResult>();
         }
 
-        (DatumEnds End, string Name)[] ends = [(DatumEnds.End0, "End 0"), (DatumEnds.End1, "End 1")];
+        (DatumEnds End, string Name)[] ends = [(DatumEnds.End0, "Start"), (DatumEnds.End1, "End")];
         return Variants.ForEach(ends, static item => $"{item.Name}, Active view", item => resolve(item.End, activeView));
     }
 }

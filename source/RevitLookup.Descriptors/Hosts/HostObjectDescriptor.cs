@@ -34,14 +34,6 @@ internal class HostObjectDescriptor(HostObject hostObject) : ElementDescriptor(h
 
         configuration.Extension(nameof(HostObjectUtils.GetBottomFaces)).Register(() => HostObjectUtils.GetBottomFaces(hostObject));
         configuration.Extension(nameof(HostObjectUtils.GetTopFaces)).Register(() => HostObjectUtils.GetTopFaces(hostObject));
-        configuration.Extension(nameof(HostObjectUtils.GetSideFaces)).Register(ResolveGetSideFaces);
-        return;
-
-        IVariant ResolveGetSideFaces()
-        {
-            return Variants.Values<IList<Reference>>(2)
-                .Add(HostObjectUtils.GetSideFaces(hostObject, ShellLayerType.Interior), "Interior")
-                .Add(HostObjectUtils.GetSideFaces(hostObject, ShellLayerType.Exterior), "Exterior");
-        }
+        configuration.Extension(nameof(HostObjectUtils.GetSideFaces)).Register(() => Variants.ForEnum<ShellLayerType, IList<Reference>>(side => HostObjectUtils.GetSideFaces(hostObject, side)));
     }
 }

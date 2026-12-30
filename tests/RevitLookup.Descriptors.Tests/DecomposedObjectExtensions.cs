@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine.Abstractions;
+using LookupEngine.Abstractions.Decomposition;
 
 namespace RevitLookup.Descriptors.Tests;
 
@@ -43,6 +44,15 @@ internal static class DecomposedObjectExtensions
         public DecomposedMember[] GetMembers(string name)
         {
             return decomposition.Members.Where(member => (member.MemberInfo?.Name ?? member.Name) == name).ToArray();
+        }
+
+        /// <summary>
+        ///     Returns the variants of the only member or extension with the specified name.
+        /// </summary>
+        /// <param name="name">The name without the types of the parameters.</param>
+        public IVariant[] GetVariants(string name)
+        {
+            return ((IEnumerable<IVariant>)decomposition.GetMember(name).Value.RawValue!).ToArray();
         }
     }
 }

@@ -23,6 +23,6 @@ internal sealed class WireDescriptor(Wire wire) : ElementDescriptor(wire)
     public override void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(Wire.Dispose)).Disable();
-        configuration.Member(nameof(Wire.GetVertex)).Resolve(() => Variants.ForRange(wire.NumberOfVertices, wire.GetVertex));
+        configuration.Member(nameof(Wire.GetVertex)).Resolve(() => Variants.ForRange("Vertex", wire.NumberOfVertices, wire.GetVertex));
     }
 }

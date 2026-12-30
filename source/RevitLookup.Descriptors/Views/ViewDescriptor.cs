@@ -19,6 +19,8 @@ namespace RevitLookup.Descriptors.Views;
 
 internal sealed class ViewDescriptor(View view) : ElementDescriptor(view)
 {
+    private (ElementId Id, string Name)[] Filters => field ??= view.GetFilters().Select(filterId => (filterId, view.Document.GetElement(filterId)?.Name ?? $"ID{filterId}")).ToArray();
+
     /// <inheritdoc />
     public override void Configure(IMemberConfigurator configuration)
     {
@@ -68,7 +70,7 @@ internal sealed class ViewDescriptor(View view) : ElementDescriptor(view)
 
     private IVariant ForFilters<TResult>(Func<ElementId, TResult> resolve)
     {
-        return Variants.ForEach(view.GetFilters().ToArray(), filterId => view.Document.GetElement(filterId).Name, resolve);
+        return Variants.ForEach(Filters, static filter => filter.Name, filter => resolve(filter.Id));
     }
 
     private IVariant ForUserWorksets<TResult>(Func<WorksetId, TResult> resolve)

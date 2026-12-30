@@ -22,7 +22,7 @@ internal sealed class ElevationMarkerDescriptor(ElevationMarker elevationMarker)
     public override void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(ElevationMarker.Dispose)).Disable();
-        configuration.Member(nameof(ElevationMarker.IsAvailableIndex)).Resolve(() => Variants.ForRange(elevationMarker.MaximumViewCount, elevationMarker.IsAvailableIndex));
+        configuration.Member(nameof(ElevationMarker.IsAvailableIndex)).Resolve(() => Variants.ForRange("Index", elevationMarker.MaximumViewCount, elevationMarker.IsAvailableIndex));
         configuration.Member(nameof(ElevationMarker.GetViewId)).Resolve(ResolveGetViewId);
         return;
 

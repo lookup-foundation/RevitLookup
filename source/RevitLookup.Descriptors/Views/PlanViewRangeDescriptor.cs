@@ -20,20 +20,7 @@ internal sealed class PlanViewRangeDescriptor(PlanViewRange viewRange) : Descrip
     public void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(PlanViewRange.Dispose)).Disable();
-        configuration.Member(nameof(PlanViewRange.GetOffset)).Resolve(() => ForPlanes(viewRange.GetOffset));
-        configuration.Member(nameof(PlanViewRange.GetLevelId)).Resolve(() => ForPlanes(viewRange.GetLevelId));
-    }
-
-    private static IVariant ForPlanes<TResult>(Func<PlanViewPlane, TResult> resolve)
-    {
-        (PlanViewPlane Plane, string Name)[] planes =
-        [
-            (PlanViewPlane.TopClipPlane, "Top clip plane"),
-            (PlanViewPlane.CutPlane, "Cut plane"),
-            (PlanViewPlane.BottomClipPlane, "Bottom clip plane"),
-            (PlanViewPlane.UnderlayBottom, "Underlay bottom")
-        ];
-
-        return Variants.ForEach(planes, static item => item.Name, item => resolve(item.Plane));
+        configuration.Member(nameof(PlanViewRange.GetOffset)).Resolve(() => Variants.ForEnum<PlanViewPlane, double>(viewRange.GetOffset));
+        configuration.Member(nameof(PlanViewRange.GetLevelId)).Resolve(() => Variants.ForEnum<PlanViewPlane, ElementId>(viewRange.GetLevelId));
     }
 }
