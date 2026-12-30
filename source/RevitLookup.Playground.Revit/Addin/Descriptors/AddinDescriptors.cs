@@ -29,6 +29,7 @@ using RevitLookup.Descriptors.Geometry;
 using RevitLookup.Descriptors.Geometry.Curves;
 using RevitLookup.Descriptors.Geometry.Solids;
 using RevitLookup.Descriptors.Hosts;
+using RevitLookup.Descriptors.Measurement;
 using RevitLookup.Descriptors.Parameters;
 using RevitLookup.Descriptors.Ribbon;
 using RevitLookup.Descriptors.Spaces;
@@ -69,10 +70,13 @@ internal static class AddinDescriptors
         .Add<SpatialElement>(static spatialElement => new SpatialElementDescriptor(spatialElement))
         .Add<BoundarySegment>(static boundarySegment => new BoundarySegmentDescriptor(boundarySegment))
         .Add<Material>(static material => new MaterialDescriptor(material))
+        .Add<DatumPlane>(static datumPlane => new DatumPlaneDescriptor(datumPlane))
         .Add<ViewSheet>(static sheet => new ViewSheetDescriptor(sheet))
         // Values of the elements
         .Add<Parameter>(static parameter => new ParameterDescriptor(parameter))
+        .Add<EvaluatedParameter>(static parameter => new EvaluatedParameterDescriptor(parameter))
         .Add<Definition>(static definition => new DefinitionDescriptor(definition))
+        .Add<Units>(static units => new UnitsDescriptor(units))
         .Add<Color>(static color => new ColorDescriptor(color))
         .Add<MediaColor>(static color => new MediaColorDescriptor(color))
         .Add<BitmapSource>(static image => new ImageDescriptor(image))

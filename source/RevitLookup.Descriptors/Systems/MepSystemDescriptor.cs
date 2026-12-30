@@ -23,14 +23,13 @@ internal sealed class MepSystemDescriptor(MEPSystem mepSystem) : ElementDescript
     public override void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(MEPSystem.Dispose)).Disable();
-        configuration.Member(nameof(MEPSystem.GetSectionByIndex)).Resolve(() => Variants.ForRange(mepSystem.SectionsCount, mepSystem.GetSectionByIndex));
-        configuration.Member(nameof(MEPSystem.GetSectionByNumber)).Resolve(ResolveGetSectionByNumber);
-        return;
+        configuration.Member(nameof(MEPSystem.GetSectionByIndex)).Resolve(() => ForSections(static section => section));
+        configuration.Member(nameof(MEPSystem.GetSectionByNumber)).Resolve(() => ForSections(section => mepSystem.GetSectionByNumber(section.Number)));
+    }
 
-        IVariant ResolveGetSectionByNumber()
-        {
-            var numbers = Enumerable.Range(0, mepSystem.SectionsCount).Select(index => mepSystem.GetSectionByIndex(index).Number).ToArray();
-            return Variants.ForEach<int, MEPSection>(numbers, static number => $"Number {number}", mepSystem.GetSectionByNumber);
-        }
+    private IVariant ForSections(Func<MEPSection, MEPSection> resolve)
+    {
+        var sections = Enumerable.Range(0, mepSystem.SectionsCount).Select(mepSystem.GetSectionByIndex).ToArray();
+        return Variants.ForEach(sections, static section => $"Section {section.Number}", resolve);
     }
 }

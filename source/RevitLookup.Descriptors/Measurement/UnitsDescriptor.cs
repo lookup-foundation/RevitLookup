@@ -33,7 +33,19 @@ internal sealed class UnitsDescriptor(Units units) : Descriptor, IDescriptorConf
 #else
             var specTypeIds = UnitUtils.GetAllSpecs();
 #endif
-            return Variants.ForEach(specTypeIds.ToArray(), static specTypeId => specTypeId.TypeId, units.GetFormatOptions);
+            var specs = specTypeIds.Select(static specTypeId => (TypeId: specTypeId, Label: LabelUtils.GetLabelForSpec(specTypeId))).ToArray();
+            var repeatedLabels = specs.GroupBy(static spec => spec.Label).Where(static group => group.Count() > 1).Select(static group => group.Key).ToHashSet();
+
+            return Variants.ForEach(specs, spec => repeatedLabels.Contains(spec.Label) ? $"{spec.Label}, {GetDisciplineLabel(spec.TypeId)}" : spec.Label, spec => units.GetFormatOptions(spec.TypeId));
+        }
+
+        static string GetDisciplineLabel(ForgeTypeId specTypeId)
+        {
+#if REVIT2022_OR_GREATER
+            return LabelUtils.GetLabelForDiscipline(UnitUtils.GetDiscipline(specTypeId));
+#else
+            return UnitUtils.GetUnitGroup(specTypeId).ToString();
+#endif
         }
     }
 }

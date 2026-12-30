@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Collections;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -233,9 +234,10 @@ internal sealed class MemberCallTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.Document!.GetElements("Levels")[0], cancellationToken);
+        var sample = ((IEnumerable)desktop.Addin.EntryPoints.Find("Samples")!).Cast<object>().First();
+        var window = await OpenAsync(desktop, sample, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(delayMilliseconds);
-        var member = await SelectAsync(window, "CanBeVisibleInView", cancellationToken);
+        var member = await SelectAsync(window, "GetViewTitle", cancellationToken);
         window.Press(PhysicalKey.Enter);
         await window.WaitForDetailsAsync(cancellationToken);
 

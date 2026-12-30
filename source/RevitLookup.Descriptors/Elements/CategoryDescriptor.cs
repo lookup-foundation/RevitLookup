@@ -30,9 +30,9 @@ internal sealed class CategoryDescriptor : Descriptor, IDescriptorConfigurator, 
     public void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(Category.Dispose)).Disable();
-        configuration.Member(nameof(Category.GetGraphicsStyle)).Resolve(() => ForGraphicsStyleTypes(_category.GetGraphicsStyle));
-        configuration.Member(nameof(Category.GetLinePatternId)).Resolve(() => ForGraphicsStyleTypes(_category.GetLinePatternId));
-        configuration.Member(nameof(Category.GetLineWeight)).Resolve(() => ForGraphicsStyleTypes(_category.GetLineWeight));
+        configuration.Member(nameof(Category.GetGraphicsStyle)).Resolve(() => Variants.ForEnum<GraphicsStyleType, GraphicsStyle>(_category.GetGraphicsStyle));
+        configuration.Member(nameof(Category.GetLinePatternId)).Resolve(() => Variants.ForEnum<GraphicsStyleType, ElementId>(_category.GetLinePatternId));
+        configuration.Member(nameof(Category.GetLineWeight)).Resolve(() => Variants.ForEnum<GraphicsStyleType, int?>(_category.GetLineWeight));
 
         configuration.Extension(nameof(DirectContext3DDocumentUtils.IsADirectContext3DHandleCategory)).Register(() => DirectContext3DDocumentUtils.IsADirectContext3DHandleCategory(_category.Id));
         configuration.Extension(nameof(ParameterFilterUtilities.GetAllFilterableCategories)).AsStatic().Register(ParameterFilterUtilities.GetAllFilterableCategories);
@@ -62,12 +62,5 @@ internal sealed class CategoryDescriptor : Descriptor, IDescriptorConfigurator, 
 
         configuration.Extension("GetSSEPointVisibility").Register(context => SSEPointVisibilitySettings.GetVisibility(context, _category.Id));
 #endif
-    }
-
-    private static IVariant ForGraphicsStyleTypes<TResult>(Func<GraphicsStyleType, TResult> resolve)
-    {
-        return Variants.Values<TResult>(2)
-            .Add(resolve(GraphicsStyleType.Cut), "Cut")
-            .Add(resolve(GraphicsStyleType.Projection), "Projection");
     }
 }

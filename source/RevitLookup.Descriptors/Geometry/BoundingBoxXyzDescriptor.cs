@@ -18,6 +18,9 @@ namespace RevitLookup.Descriptors.Geometry;
 
 internal sealed class BoundingBoxXyzDescriptor(BoundingBoxXYZ box) : Descriptor, IDescriptorConfigurator, IDescriptorPreviewer
 {
+    private static readonly string[] BoundNames = ["Min", "Max"];
+    private static readonly string[] DimensionNames = ["X", "Y", "Z"];
+
     /// <inheritdoc />
     public PreviewSource GetPreviewSource()
     {
@@ -28,7 +31,7 @@ internal sealed class BoundingBoxXyzDescriptor(BoundingBoxXYZ box) : Descriptor,
     public void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(BoundingBoxXYZ.Dispose)).Disable();
-        configuration.Member("Bounds").Resolve(() => Variants.ForEach([0, 1], static bound => $"Bound {bound}", box.get_Bounds));
+        configuration.Member("Bounds").Resolve(() => Variants.ForEach([0, 1], static bound => BoundNames[bound], box.get_Bounds));
         configuration.Member("MinEnabled").Resolve(() => ForDimensions(box.get_MinEnabled));
         configuration.Member("MaxEnabled").Resolve(() => ForDimensions(box.get_MaxEnabled));
         configuration.Member("BoundEnabled").Resolve(ResolveBoundEnabled);
@@ -42,20 +45,22 @@ internal sealed class BoundingBoxXyzDescriptor(BoundingBoxXYZ box) : Descriptor,
         IVariant ResolveBoundEnabled()
         {
             (int Bound, int Dimension)[] pairs = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)];
-            return Variants.ForEach(pairs, static pair => $"Bound {pair.Bound}, dimension {pair.Dimension}", pair => box.get_BoundEnabled(pair.Bound, pair.Dimension));
+            return Variants.ForEach(pairs, static pair => $"{BoundNames[pair.Bound]}, {DimensionNames[pair.Dimension]}", pair => box.get_BoundEnabled(pair.Bound, pair.Dimension));
         }
 
-        IVariant ResolveVertices()
+        XYZ[] ResolveVertices()
         {
-            return Variants.Values<XYZ>(8)
-                .Add(new XYZ(box.Min.X, box.Min.Y, box.Min.Z))
-                .Add(new XYZ(box.Min.X, box.Min.Y, box.Max.Z))
-                .Add(new XYZ(box.Min.X, box.Max.Y, box.Min.Z))
-                .Add(new XYZ(box.Min.X, box.Max.Y, box.Max.Z))
-                .Add(new XYZ(box.Max.X, box.Min.Y, box.Min.Z))
-                .Add(new XYZ(box.Max.X, box.Min.Y, box.Max.Z))
-                .Add(new XYZ(box.Max.X, box.Max.Y, box.Min.Z))
-                .Add(new XYZ(box.Max.X, box.Max.Y, box.Max.Z));
+            return
+            [
+                new XYZ(box.Min.X, box.Min.Y, box.Min.Z),
+                new XYZ(box.Min.X, box.Min.Y, box.Max.Z),
+                new XYZ(box.Min.X, box.Max.Y, box.Min.Z),
+                new XYZ(box.Min.X, box.Max.Y, box.Max.Z),
+                new XYZ(box.Max.X, box.Min.Y, box.Min.Z),
+                new XYZ(box.Max.X, box.Min.Y, box.Max.Z),
+                new XYZ(box.Max.X, box.Max.Y, box.Min.Z),
+                new XYZ(box.Max.X, box.Max.Y, box.Max.Z)
+            ];
         }
 
         object? ResolveVolume()
@@ -73,6 +78,6 @@ internal sealed class BoundingBoxXyzDescriptor(BoundingBoxXYZ box) : Descriptor,
 
     private static IVariant ForDimensions(Func<int, bool> resolve)
     {
-        return Variants.ForEach([0, 1, 2], static dimension => $"Dimension {dimension}", resolve);
+        return Variants.ForEach([0, 1, 2], static dimension => DimensionNames[dimension], resolve);
     }
 }

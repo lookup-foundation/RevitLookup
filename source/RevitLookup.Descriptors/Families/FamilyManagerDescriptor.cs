@@ -12,6 +12,8 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using RevitLookup.Descriptors.Elements;
+
 namespace RevitLookup.Descriptors.Families;
 
 internal sealed class FamilyManagerDescriptor(FamilyManager familyManager) : Descriptor, IDescriptorConfigurator, IDescriptorConfigurator<Document>
@@ -34,20 +36,23 @@ internal sealed class FamilyManagerDescriptor(FamilyManager familyManager) : Des
         {
             var elementTypes = new FilteredElementCollector(context).WhereElementIsElementType();
             var elements = new FilteredElementCollector(context).WhereElementIsNotElementType().UnionWith(elementTypes).ToElements();
-            var variants = Variants.Values<KeyValuePair<Parameter, FamilyParameter>>(elements.Count);
+            var associations = new List<(string Name, FamilyParameter FamilyParameter)>();
 
             foreach (var element in elements)
             {
+                string? title = null;
+
                 foreach (Parameter parameter in element.Parameters)
                 {
                     if (familyManager.GetAssociatedFamilyParameter(parameter) is { } familyParameter)
                     {
-                        variants.Add(new KeyValuePair<Parameter, FamilyParameter>(parameter, familyParameter));
+                        title ??= ElementDescriptor.GetTitle(element);
+                        associations.Add(($"{title}, {parameter.Definition.Name}", familyParameter));
                     }
                 }
             }
 
-            return variants;
+            return Variants.ForEach(associations, static association => association.Name, static association => association.FamilyParameter);
         }
     }
 

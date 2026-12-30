@@ -35,24 +35,19 @@ internal sealed class SpatialElementDescriptor(SpatialElement spatialElement) : 
 
         IVariant ResolveGetBoundarySegments()
         {
-            return Variants.Values<IList<IList<BoundarySegment>>>(8)
-                .Add(GetBoundarySegments(SpatialElementBoundaryLocation.Center, storeFreeBoundaryFaces: true), "Center, store free boundary faces")
-                .Add(GetBoundarySegments(SpatialElementBoundaryLocation.CoreBoundary, storeFreeBoundaryFaces: true), "Core boundary, store free boundary faces")
-                .Add(GetBoundarySegments(SpatialElementBoundaryLocation.Finish, storeFreeBoundaryFaces: true), "Finish, store free boundary faces")
-                .Add(GetBoundarySegments(SpatialElementBoundaryLocation.CoreCenter, storeFreeBoundaryFaces: true), "Core center, store free boundary faces")
-                .Add(GetBoundarySegments(SpatialElementBoundaryLocation.Center, storeFreeBoundaryFaces: false), "Center")
-                .Add(GetBoundarySegments(SpatialElementBoundaryLocation.CoreBoundary, storeFreeBoundaryFaces: false), "Core boundary")
-                .Add(GetBoundarySegments(SpatialElementBoundaryLocation.Finish, storeFreeBoundaryFaces: false), "Finish")
-                .Add(GetBoundarySegments(SpatialElementBoundaryLocation.CoreCenter, storeFreeBoundaryFaces: false), "Core center");
-        }
-
-        IList<IList<BoundarySegment>> GetBoundarySegments(SpatialElementBoundaryLocation location, bool storeFreeBoundaryFaces)
-        {
-            return spatialElement.GetBoundarySegments(new SpatialElementBoundaryOptions
+            var locations = Enum.GetValues<SpatialElementBoundaryLocation>();
+            var options = new[] { true, false }.SelectMany(_ => locations, static (storeFreeBoundaryFaces, location) => new SpatialElementBoundaryOptions
             {
                 SpatialElementBoundaryLocation = location,
                 StoreFreeBoundaryFaces = storeFreeBoundaryFaces
             });
+
+            return Variants.ForEach(options.ToArray(), GetOptionsName, spatialElement.GetBoundarySegments);
+        }
+
+        static string GetOptionsName(SpatialElementBoundaryOptions options)
+        {
+            return options.StoreFreeBoundaryFaces ? $"{options.SpatialElementBoundaryLocation}, store free boundary faces" : options.SpatialElementBoundaryLocation.ToString();
         }
     }
 }

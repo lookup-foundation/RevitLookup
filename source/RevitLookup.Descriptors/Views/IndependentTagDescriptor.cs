@@ -18,18 +18,22 @@ namespace RevitLookup.Descriptors.Views;
 
 internal sealed class IndependentTagDescriptor(IndependentTag tag) : ElementDescriptor(tag)
 {
+#if REVIT2022_OR_GREATER
+    private (Reference Reference, string Title)[] TaggedReferences => field ??= tag.GetTaggedReferences().Select(reference => (reference, GetTitle(reference))).ToArray();
+
+#endif
     /// <inheritdoc />
     public override void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(IndependentTag.Dispose)).Disable();
         configuration.Member(nameof(IndependentTag.CanLeaderEndConditionBeAssigned)).Resolve(() => Variants.ForEnum<LeaderEndCondition, bool>(tag.CanLeaderEndConditionBeAssigned));
 #if REVIT2022_OR_GREATER
-        configuration.Member(nameof(IndependentTag.GetLeaderElbow)).Resolve(() => ForReferences(GetVisibleReferences().Where(tag.HasLeaderElbow), tag.GetLeaderElbow));
+        configuration.Member(nameof(IndependentTag.GetLeaderElbow)).Resolve(() => ForReferences(GetVisibleReferences().Where(item => tag.HasLeaderElbow(item.Reference)), tag.GetLeaderElbow));
         configuration.Member(nameof(IndependentTag.GetLeaderEnd)).Resolve(() => ForReferences(GetVisibleReferences(), tag.GetLeaderEnd));
         configuration.Member(nameof(IndependentTag.HasLeaderElbow)).Resolve(() => ForReferences(GetVisibleReferences(), tag.HasLeaderElbow));
 #endif
 #if REVIT2023_OR_GREATER
-        configuration.Member(nameof(IndependentTag.IsLeaderVisible)).Resolve(() => ForReferences(tag.GetTaggedReferences(), tag.IsLeaderVisible));
+        configuration.Member(nameof(IndependentTag.IsLeaderVisible)).Resolve(() => ForReferences(TaggedReferences, tag.IsLeaderVisible));
 #endif
     }
 #if REVIT2022_OR_GREATER
@@ -38,18 +42,32 @@ internal sealed class IndependentTagDescriptor(IndependentTag tag) : ElementDesc
     ///     Returns the tagged references that have a visible leader.
     /// </summary>
     /// <remarks>Revit 2022 has no method that checks the visibility of a leader.</remarks>
-    private IEnumerable<Reference> GetVisibleReferences()
+    private IEnumerable<(Reference Reference, string Title)> GetVisibleReferences()
     {
 #if REVIT2023_OR_GREATER
-        return tag.GetTaggedReferences().Where(tag.IsLeaderVisible);
+        return TaggedReferences.Where(item => tag.IsLeaderVisible(item.Reference));
 #else
-        return tag.GetTaggedReferences();
+        return TaggedReferences;
 #endif
     }
 
-    private static IVariant ForReferences<TResult>(IEnumerable<Reference> references, Func<Reference, TResult> resolve)
+    /// <summary>
+    ///     Returns the title of a tagged element. The element can be in a linked document.
+    /// </summary>
+    private string GetTitle(Reference reference)
     {
-        return Variants.ForEach(references.ToArray(), static reference => $"ID{reference.ElementId}", resolve);
+        if (reference.LinkedElementId == ElementId.InvalidElementId)
+        {
+            return GetTitle(tag.Document, reference.ElementId);
+        }
+
+        var linkedDocument = (tag.Document.GetElement(reference.ElementId) as RevitLinkInstance)?.GetLinkDocument();
+        return linkedDocument is null ? $"ID{reference.LinkedElementId}" : GetTitle(linkedDocument, reference.LinkedElementId);
+    }
+
+    private static IVariant ForReferences<TResult>(IEnumerable<(Reference Reference, string Title)> references, Func<Reference, TResult> resolve)
+    {
+        return Variants.ForEach(references.ToArray(), static item => item.Title, item => resolve(item.Reference));
     }
 #endif
 }

@@ -14,8 +14,10 @@
 
 using LookupEngine.Abstractions.Decomposition;
 using LookupEngine.Abstractions.Enums;
+using RevitLookup.Descriptors.Elements;
 using RevitLookup.Descriptors.Hosts;
 using RevitLookup.Descriptors.Views;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Descriptors.Tests.Elements;
 
@@ -118,6 +120,47 @@ internal sealed class ElementDescriptorTests : DocumentTest
     }
 
     [Test]
+    public async Task Decompose_PaintedWall_NamesVariantsByMaterials()
+    {
+        // Arrange
+        var wall = CreateWall();
+        var brickId = Change(() => PrepareMaterials(wall));
+
+        // Act
+        var decomposition = Decompose(wall);
+        var areas = decomposition.GetVariants(nameof(Element.GetMaterialArea));
+        var volumes = decomposition.GetVariants(nameof(Element.GetMaterialVolume));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(areas.Select(static area => area.Description!)).IsEquivalentTo(["Brick", "Plaster, paint"], CollectionOrdering.Matching);
+            await Assert.That(areas[0].Value).IsEqualTo(wall.GetMaterialArea(brickId, usePaintMaterial: false));
+            await Assert.That(volumes.Select(static volume => volume.Description!)).IsEquivalentTo(["Brick"]);
+            await Assert.That(volumes[0].Value).IsEqualTo(wall.GetMaterialVolume(brickId));
+        }
+    }
+
+    [Test]
+    public async Task GetTitle_MissingElement_ReturnsId()
+    {
+        // Arrange
+        var wall = CreateWall();
+        var wallId = wall.Id;
+        var title = ElementDescriptor.GetTitle(Document, wallId);
+
+        // Act
+        Change(() => Document.Delete(wallId));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(title).EndsWith($", ID{wallId}");
+            await Assert.That(ElementDescriptor.GetTitle(Document, wallId)).IsEqualTo($"ID{wallId}");
+        }
+    }
+
+    [Test]
     public async Task Decompose_MemberWithElementId_ReturnsElement()
     {
         // Arrange
@@ -200,6 +243,26 @@ internal sealed class ElementDescriptorTests : DocumentTest
 
         // Assert
         await Assert.That(rowText).IsEqualTo(mark);
+    }
+
+    /// <summary>
+    ///     Creates a wall type with one layer of brick and paints the exterior face of the wall with plaster.
+    /// </summary>
+    /// <returns>The ID of the brick.</returns>
+    private ElementId PrepareMaterials(Wall wall)
+    {
+        var brickId = Material.Create(Document, "Brick");
+        var plasterId = Material.Create(Document, "Plaster");
+
+        var wallType = (WallType)wall.WallType.Duplicate("Brick wall");
+        wallType.SetCompoundStructure(CompoundStructure.CreateSingleLayerCompoundStructure(MaterialFunctionAssignment.Structure, width: 1, brickId));
+        wall.WallType = wallType;
+        Document.Regenerate();
+
+        var faceReference = HostObjectUtils.GetSideFaces(wall, ShellLayerType.Exterior)[0];
+        Document.Paint(wall.Id, (Face)wall.GetGeometryObjectFromReference(faceReference), plasterId);
+
+        return brickId;
     }
 
     private static string? GetRowText(Element element)

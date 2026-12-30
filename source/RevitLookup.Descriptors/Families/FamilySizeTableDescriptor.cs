@@ -20,7 +20,12 @@ internal sealed class FamilySizeTableDescriptor(FamilySizeTable table) : Descrip
     public void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(FamilySizeTable.Dispose)).Disable();
-        configuration.Member(nameof(FamilySizeTable.GetColumnHeader)).Resolve(() => Variants.ForRange(table.NumberOfColumns, table.GetColumnHeader));
-        configuration.Member(nameof(FamilySizeTable.IsValidColumnIndex)).Resolve(() => Variants.ForRange(table.NumberOfColumns, table.IsValidColumnIndex));
+        configuration.Member(nameof(FamilySizeTable.GetColumnHeader)).Resolve(() => ForColumns(table.GetColumnHeader));
+        configuration.Member(nameof(FamilySizeTable.IsValidColumnIndex)).Resolve(() => ForColumns(table.IsValidColumnIndex));
+    }
+
+    private IVariant ForColumns<TResult>(Func<int, TResult> resolve)
+    {
+        return Variants.ForEach(Enumerable.Range(0, table.NumberOfColumns).ToArray(), column => table.GetColumnHeader(column).Name, resolve);
     }
 }

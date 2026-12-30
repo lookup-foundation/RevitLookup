@@ -32,7 +32,7 @@ internal sealed class CompoundStructureDescriptor(CompoundStructure compoundStru
     public void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(CompoundStructure.Dispose)).Disable();
-        configuration.Member(nameof(CompoundStructure.GetLayerWidth)).Resolve(() => Variants.ForRange(compoundStructure.LayerCount, compoundStructure.GetLayerWidth));
-        configuration.Member(nameof(CompoundStructure.IsCoreLayer)).Resolve(() => Variants.ForRange(compoundStructure.LayerCount, compoundStructure.IsCoreLayer));
+        configuration.Member(nameof(CompoundStructure.GetLayerWidth)).Resolve(() => Variants.ForRange("Layer", compoundStructure.LayerCount, compoundStructure.GetLayerWidth));
+        configuration.Member(nameof(CompoundStructure.IsCoreLayer)).Resolve(() => Variants.ForRange("Layer", compoundStructure.LayerCount, compoundStructure.IsCoreLayer));
     }
 }

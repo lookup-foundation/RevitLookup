@@ -60,15 +60,27 @@ internal static class VariantsExtensions
         }
 
         /// <summary>
-        ///     Resolves a member for each index from zero.
+        ///     Resolves a member for each index of objects that have no name.
         /// </summary>
         /// <typeparam name="TResult">The type of the resolved value.</typeparam>
-        /// <param name="count">The number of the indexes.</param>
-        /// <param name="resolve">A function that returns the value of the member for an index.</param>
-        /// <returns>The values with their indexes.</returns>
-        public static IVariant ForRange<TResult>(int count, Func<int, TResult> resolve)
+        /// <param name="itemName">The name of one object, for example <c>Layer</c>.</param>
+        /// <param name="count">The number of the objects.</param>
+        /// <param name="resolve">A function that returns the value of the member for an index from zero.</param>
+        /// <returns>The values with the indexes of the objects, for example <c>Layer 0</c>.</returns>
+        public static IVariant ForRange<TResult>(string itemName, int count, Func<int, TResult> resolve)
         {
-            return Variants.ForEach(Enumerable.Range(0, count).ToArray(), static index => $"Index {index}", resolve);
+            return Variants.ForEach(Enumerable.Range(0, count).ToArray(), index => $"{itemName} {index}", resolve);
+        }
+
+        /// <summary>
+        ///     Resolves a member for the start and the end of a curve.
+        /// </summary>
+        /// <typeparam name="TResult">The type of the resolved value.</typeparam>
+        /// <param name="resolve">A function that returns the value of the member for an end. The start is <c>0</c>, and the end is <c>1</c>.</param>
+        /// <returns>The values with the names <c>Start</c> and <c>End</c>.</returns>
+        public static IVariant ForEnds<TResult>(Func<int, TResult> resolve)
+        {
+            return Variants.ForEach([0, 1], static end => end == 0 ? "Start" : "End", resolve);
         }
 
         /// <summary>

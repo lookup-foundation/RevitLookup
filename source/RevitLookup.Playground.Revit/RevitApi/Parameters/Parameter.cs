@@ -85,6 +85,7 @@ public class EvaluatedParameter : IDisposable
     public StorageType StorageType => m_proxy.StorageType;
     public bool HasValue => m_proxy.ValueText is not null;
     public string? AsValueString(Document doc) => m_proxy.ValueText;
+    public string? AsValueString(Document doc, FormatOptions options) => m_proxy.ValueText;
     public void Dispose() { }
 }
 

@@ -40,7 +40,7 @@ internal sealed class ViewScheduleDescriptor(ViewSchedule viewSchedule) : Elemen
         configuration.Member(nameof(ViewSchedule.GetValidFamiliesForNoteBlock)).Resolve(() => ViewSchedule.GetValidFamiliesForNoteBlock(viewSchedule.Document));
 #if REVIT2022_OR_GREATER
         configuration.Member(nameof(ViewSchedule.GetScheduleInstances)).Resolve(ResolveGetScheduleInstances);
-        configuration.Member(nameof(ViewSchedule.GetSegmentHeight)).Resolve(() => Variants.ForRange(viewSchedule.GetSegmentCount(), viewSchedule.GetSegmentHeight));
+        configuration.Member(nameof(ViewSchedule.GetSegmentHeight)).Resolve(() => Variants.ForRange("Segment", viewSchedule.GetSegmentCount(), viewSchedule.GetSegmentHeight));
 #endif
         return;
 
@@ -73,24 +73,21 @@ internal sealed class ViewScheduleDescriptor(ViewSchedule viewSchedule) : Elemen
         {
             var areaCategoryId = new ElementId(BuiltInCategory.OST_Areas);
             var areaSchemes = new FilteredElementCollector(viewSchedule.Document).WhereElementIsNotElementType().OfClass(typeof(AreaScheme)).ToArray();
-            var categoryIds = ViewSchedule.GetValidCategoriesForSchedule();
-            var variants = Variants.Values<string>(categoryIds.Count + areaSchemes.Length);
+            var schedules = new List<(string Name, string DefaultName)>();
 
-            foreach (var categoryId in categoryIds)
+            foreach (var categoryId in ViewSchedule.GetValidCategoriesForSchedule())
             {
+                var categoryName = GetCategoryName(categoryId);
                 if (categoryId != areaCategoryId)
                 {
-                    variants.Add(ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId), GetCategoryName(categoryId));
+                    schedules.Add((categoryName, ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId)));
                     continue;
                 }
 
-                foreach (var areaScheme in areaSchemes)
-                {
-                    variants.Add(ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId, areaScheme.Id), $"{GetCategoryName(categoryId)}, {areaScheme.Name}");
-                }
+                schedules.AddRange(areaSchemes.Select(areaScheme => ($"{categoryName}, {areaScheme.Name}", ViewSchedule.GetDefaultNameForSchedule(viewSchedule.Document, categoryId, areaScheme.Id))));
             }
 
-            return variants;
+            return Variants.ForEach(schedules, static schedule => schedule.Name, static schedule => schedule.DefaultName);
         }
 
         string GetCategoryName(ElementId categoryId)

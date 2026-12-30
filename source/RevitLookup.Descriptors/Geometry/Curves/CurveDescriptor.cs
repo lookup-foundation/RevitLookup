@@ -42,32 +42,11 @@ internal sealed class CurveDescriptor : Descriptor, IDescriptorConfigurator, IDe
     public void Configure(IMemberConfigurator configuration)
     {
         configuration.Member(nameof(Curve.Dispose)).Disable();
-        configuration.Member(nameof(Curve.GetEndPoint)).Resolve(ResolveGetEndPoint);
-        configuration.Member(nameof(Curve.GetEndParameter)).Resolve(ResolveGetEndParameter);
-        configuration.Member(nameof(Curve.GetEndPointReference)).Resolve(ResolveGetEndPointReference);
+        configuration.Member(nameof(Curve.GetEndPoint)).Resolve(() => Variants.ForEnds(_curve.GetEndPoint));
+        configuration.Member(nameof(Curve.GetEndParameter)).Resolve(() => Variants.ForEnds(_curve.GetEndParameter));
+        configuration.Member(nameof(Curve.GetEndPointReference)).Resolve(() => Variants.ForEnds(_curve.GetEndPointReference));
         configuration.Member(nameof(Curve.Evaluate)).Resolve(ResolveEvaluate);
         return;
-
-        IVariant ResolveGetEndPoint()
-        {
-            return Variants.Values<XYZ>(2)
-                .Add(_curve.GetEndPoint(0), "Point 0")
-                .Add(_curve.GetEndPoint(1), "Point 1");
-        }
-
-        IVariant ResolveGetEndParameter()
-        {
-            return Variants.Values<double>(2)
-                .Add(_curve.GetEndParameter(0), "Parameter 0")
-                .Add(_curve.GetEndParameter(1), "Parameter 1");
-        }
-
-        IVariant ResolveGetEndPointReference()
-        {
-            return Variants.Values<Reference>(2)
-                .Add(_curve.GetEndPointReference(0), "Reference 0")
-                .Add(_curve.GetEndPointReference(1), "Reference 1");
-        }
 
         IVariant ResolveEvaluate()
         {

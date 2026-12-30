@@ -24,17 +24,10 @@ internal sealed class WallDescriptor(Wall wall) : HostObjectDescriptor(wall)
         configuration.Member(nameof(Wall.IsWallCrossSectionValid)).Resolve(() => Variants.ForEnum<WallCrossSection, bool>(wall.IsWallCrossSectionValid));
 #endif
 
-        configuration.Extension("IsJoinAllowedAtEnd").Register(ResolveIsJoinAllowedAtEnd);
+        configuration.Extension("IsJoinAllowedAtEnd").Register(() => Variants.ForEnds(end => WallUtils.IsWallJoinAllowedAtEnd(wall, end)));
         configuration.Extension("AllowJoinAtEnd").Defer(AllowJoinAtBothEnds);
         configuration.Extension("DisallowJoinAtEnd").Defer(DisallowJoinAtBothEnds);
         return;
-
-        IVariant ResolveIsJoinAllowedAtEnd()
-        {
-            return Variants.Values<bool>(2)
-                .Add(WallUtils.IsWallJoinAllowedAtEnd(wall, 0), "Start")
-                .Add(WallUtils.IsWallJoinAllowedAtEnd(wall, 1), "End");
-        }
 
         void AllowJoinAtBothEnds()
         {

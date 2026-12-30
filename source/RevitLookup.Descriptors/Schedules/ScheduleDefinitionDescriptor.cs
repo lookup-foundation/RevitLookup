@@ -28,9 +28,22 @@ internal sealed class ScheduleDefinitionDescriptor(ScheduleDefinition scheduleDe
         configuration.Member(nameof(ScheduleDefinition.CanSortByField)).Resolve(() => ForFields(scheduleDefinition.CanSortByField));
         configuration.Member(nameof(ScheduleDefinition.GetField)).Resolve(() => ForFields(scheduleDefinition.GetField));
         configuration.Member(nameof(ScheduleDefinition.GetFieldIndex)).Resolve(() => ForFields(scheduleDefinition.GetFieldIndex));
-        configuration.Member(nameof(ScheduleDefinition.GetFieldId)).Resolve(() => Variants.ForRange(scheduleDefinition.GetFieldCount(), scheduleDefinition.GetFieldId));
-        configuration.Member(nameof(ScheduleDefinition.GetFilter)).Resolve(() => Variants.ForRange(scheduleDefinition.GetFilterCount(), scheduleDefinition.GetFilter));
-        configuration.Member(nameof(ScheduleDefinition.GetSortGroupField)).Resolve(() => Variants.ForRange(scheduleDefinition.GetSortGroupFieldCount(), scheduleDefinition.GetSortGroupField));
+        configuration.Member(nameof(ScheduleDefinition.GetFieldId)).Resolve(() => ForFields(static fieldId => fieldId));
+        configuration.Member(nameof(ScheduleDefinition.GetFilter)).Resolve(ResolveGetFilter);
+        configuration.Member(nameof(ScheduleDefinition.GetSortGroupField)).Resolve(ResolveGetSortGroupField);
+        return;
+
+        IVariant ResolveGetFilter()
+        {
+            var filters = Enumerable.Range(0, scheduleDefinition.GetFilterCount()).Select(scheduleDefinition.GetFilter).ToArray();
+            return Variants.ForEach(filters, filter => GetFieldName(filter.FieldId), static filter => filter);
+        }
+
+        IVariant ResolveGetSortGroupField()
+        {
+            var sortGroupFields = Enumerable.Range(0, scheduleDefinition.GetSortGroupFieldCount()).Select(scheduleDefinition.GetSortGroupField).ToArray();
+            return Variants.ForEach(sortGroupFields, sortGroupField => GetFieldName(sortGroupField.FieldId), static sortGroupField => sortGroupField);
+        }
     }
 
     /// <inheritdoc />
@@ -41,22 +54,18 @@ internal sealed class ScheduleDefinitionDescriptor(ScheduleDefinition scheduleDe
 
         IVariant ResolveIsValidCategoryForEmbeddedSchedule(Document context)
         {
-            var categories = context.Settings.Categories;
-            var variants = Variants.Values<bool>(categories.Size);
-            foreach (Category category in categories)
-            {
-                if (scheduleDefinition.IsValidCategoryForEmbeddedSchedule(category.Id))
-                {
-                    variants.Add(true, category.Name);
-                }
-            }
-
-            return variants;
+            var categories = context.Settings.Categories.Cast<Category>().Where(category => scheduleDefinition.IsValidCategoryForEmbeddedSchedule(category.Id)).ToArray();
+            return Variants.ForEach(categories, static category => category.Name, static _ => true);
         }
     }
 
     private IVariant ForFields<TResult>(Func<ScheduleFieldId, TResult> resolve)
     {
-        return Variants.ForEach(scheduleDefinition.GetFieldOrder().ToArray(), fieldId => scheduleDefinition.GetField(fieldId).GetName(), resolve);
+        return Variants.ForEach(scheduleDefinition.GetFieldOrder().ToArray(), GetFieldName, resolve);
+    }
+
+    private string GetFieldName(ScheduleFieldId fieldId)
+    {
+        return scheduleDefinition.IsValidFieldId(fieldId) ? scheduleDefinition.GetField(fieldId).GetName() : $"ID{fieldId.IntegerValue}";
     }
 }

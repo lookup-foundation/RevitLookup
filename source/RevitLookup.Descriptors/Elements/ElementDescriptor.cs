@@ -32,8 +32,7 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
     public ElementDescriptor(Element element)
     {
         _element = element;
-        var name = GetName(element);
-        Name = name.Length == 0 ? $"ID{element.Id}" : $"{name}, ID{element.Id}";
+        Name = GetTitle(element);
     }
 
     /// <inheritdoc />
@@ -55,6 +54,28 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
     public static string GetName(Element element)
     {
         return element is View view ? view.Title : element.Name;
+    }
+
+    /// <summary>
+    ///     Returns the name of an element with its ID.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The title, for example <c>Level 1, ID311</c>, or only the ID if the name is empty.</returns>
+    public static string GetTitle(Element element)
+    {
+        var name = GetName(element);
+        return name.Length == 0 ? $"ID{element.Id}" : $"{name}, ID{element.Id}";
+    }
+
+    /// <summary>
+    ///     Returns the name of an element with its ID.
+    /// </summary>
+    /// <param name="document">The document of the element.</param>
+    /// <param name="elementId">The ID of the element.</param>
+    /// <returns>The title, or only the ID if the document doesn't contain the element.</returns>
+    public static string GetTitle(Document document, ElementId elementId)
+    {
+        return document.GetElement(elementId) is { } element ? GetTitle(element) : $"ID{elementId}";
     }
 
     /// <inheritdoc />
@@ -96,34 +117,23 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
 
         IVariant ResolveGetMaterialArea()
         {
-            var geometryMaterials = _element.GetMaterialIds(returnPaintMaterials: false);
-            var paintMaterials = _element.GetMaterialIds(returnPaintMaterials: true);
-            var variants = Variants.Values<KeyValuePair<ElementId, double>>(geometryMaterials.Count + paintMaterials.Count);
+            var geometryMaterials = _element.GetMaterialIds(returnPaintMaterials: false).Select(static materialId => (Id: materialId, IsPaint: false));
+            var paintMaterials = _element.GetMaterialIds(returnPaintMaterials: true).Select(static materialId => (Id: materialId, IsPaint: true));
 
-            foreach (var materialId in geometryMaterials)
-            {
-                variants.Add(new KeyValuePair<ElementId, double>(materialId, _element.GetMaterialArea(materialId, usePaintMaterial: false)));
-            }
-
-            foreach (var materialId in paintMaterials)
-            {
-                variants.Add(new KeyValuePair<ElementId, double>(materialId, _element.GetMaterialArea(materialId, usePaintMaterial: true)));
-            }
-
-            return variants;
+            return Variants.ForEach(
+                geometryMaterials.Concat(paintMaterials).ToArray(),
+                material => material.IsPaint ? $"{GetMaterialName(material.Id)}, paint" : GetMaterialName(material.Id),
+                material => _element.GetMaterialArea(material.Id, material.IsPaint));
         }
 
         IVariant ResolveGetMaterialVolume()
         {
-            var geometryMaterials = _element.GetMaterialIds(returnPaintMaterials: false);
-            var variants = Variants.Values<KeyValuePair<ElementId, double>>(geometryMaterials.Count);
+            return Variants.ForEach(_element.GetMaterialIds(returnPaintMaterials: false).ToArray(), GetMaterialName, _element.GetMaterialVolume);
+        }
 
-            foreach (var materialId in geometryMaterials)
-            {
-                variants.Add(new KeyValuePair<ElementId, double>(materialId, _element.GetMaterialVolume(materialId)));
-            }
-
-            return variants;
+        string GetMaterialName(ElementId materialId)
+        {
+            return _element.Document.GetElement(materialId)?.Name ?? $"ID{materialId}";
         }
 
         IVariant ResolveGetEntity()
@@ -156,7 +166,7 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
     /// <returns>The geometry without the hidden objects and with them.</returns>
     protected IVariant ResolveGeometry(Func<Options, GeometryElement?> resolve, bool computeReferences)
     {
-        ViewDetailLevel[] detailLevels = [ViewDetailLevel.Coarse, ViewDetailLevel.Fine, ViewDetailLevel.Medium, ViewDetailLevel.Undefined];
+        var detailLevels = Enum.GetValues<ViewDetailLevel>();
         var variants = Variants.Values<GeometryElement>((detailLevels.Length + 1) * 2);
 
         if (_element.Document.ActiveView is { } activeView)
@@ -167,12 +177,12 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
 
         foreach (var detailLevel in detailLevels)
         {
-            variants.Add(resolve(new Options { DetailLevel = detailLevel, ComputeReferences = computeReferences }), $"Model, {detailLevel.ToString().ToLowerInvariant()} detail level");
+            variants.Add(resolve(new Options { DetailLevel = detailLevel, ComputeReferences = computeReferences }), $"Model, {detailLevel} detail level");
         }
 
         foreach (var detailLevel in detailLevels)
         {
-            variants.Add(resolve(new Options { DetailLevel = detailLevel, ComputeReferences = computeReferences, IncludeNonVisibleObjects = true }), $"Model, {detailLevel.ToString().ToLowerInvariant()} detail level, including non-visible objects");
+            variants.Add(resolve(new Options { DetailLevel = detailLevel, ComputeReferences = computeReferences, IncludeNonVisibleObjects = true }), $"Model, {detailLevel} detail level, including non-visible objects");
         }
 
         return variants;

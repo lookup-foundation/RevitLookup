@@ -45,14 +45,8 @@ internal sealed class ExternalServiceDescriptor : Descriptor, IDescriptorConfigu
 
         IVariant ResolveGetServer()
         {
-            var serverIds = _service.GetRegisteredServerIds();
-            var variants = Variants.Values<IExternalServer>(serverIds.Count);
-            foreach (var serverId in serverIds)
-            {
-                variants.Add(_service.GetServer(serverId));
-            }
-
-            return variants;
+            var servers = _service.GetRegisteredServerIds().Select(serverId => (Id: serverId, Server: _service.GetServer(serverId))).ToArray();
+            return Variants.ForEach(servers, static item => item.Server?.GetName() ?? item.Id.ToString(), static item => item.Server);
         }
     }
 }
