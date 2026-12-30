@@ -114,7 +114,23 @@ internal sealed partial class MemberListOptions : ObservableObject
     ///     Gets a value indicating whether an option differs from its default.
     /// </summary>
     /// <remarks>The list of the kinds shows the selected kind itself.</remarks>
-    public bool IsChanged => IsAlphabetical || IsReversed || !HasStaticMembers || HasMethodsWithParameters || HasPrivateMembers || HasFields || HasRootMembers;
+    public bool IsChanged => IsOrderChanged || HasChangedMembers || HasMethodsWithParameters;
+
+    /// <summary>
+    ///     Gets a value indicating whether the order differs from the default one.
+    /// </summary>
+    public bool IsOrderChanged => IsAlphabetical || IsReversed;
+
+    /// <summary>
+    ///     Gets a value indicating whether an option that also applies to several objects adds or removes members.
+    /// </summary>
+    public bool HasChangedMembers => !HasStaticMembers || HasPrivateMembers || HasFields || HasRootMembers;
+
+    /// <summary>
+    ///     Gets the members that a comparison contains in addition to the public instance members.
+    /// </summary>
+    /// <remarks>A comparison contains no methods with parameters, because they have no values.</remarks>
+    public MemberFilter ComparedMembers => new() { IncludeFields = HasFields, IncludePrivateMembers = HasPrivateMembers, IncludeRootMembers = HasRootMembers, IncludeStaticMembers = HasStaticMembers };
 
     /// <summary>
     ///     Determines whether the options include a member of any kind.

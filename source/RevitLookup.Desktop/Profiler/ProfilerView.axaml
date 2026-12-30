@@ -24,9 +24,9 @@
             Sorting="OnTableSorting"
             Tapped="OnTableTapped">
             <DataGrid.Columns>
-                <!-- The table is 606 wide in the smallest window with the open menu. The width is the rest beside the other columns, and it fits 90 percent of the names of a wall. -->
+                <!-- The table is 606 wide in the smallest window with the open menu. The half of the rest beside the other columns is 183 wide, and it fits 90 percent of the names of a wall. -->
                 <DataGridTemplateColumn
-                    Width="233"
+                    Width="*"
                     CanUserSort="True"
                     Header="Member"
                     Tag="{x:Static profiler:ProfilerColumn.Member}">

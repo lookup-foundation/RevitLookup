@@ -97,6 +97,7 @@ internal sealed partial class ObjectTableView : UserControl
         }
 
         _step = DataContext as ComparisonStep;
+        this.ShowBars(_step, PendingRows);
         if (_step is null)
         {
             _rows.Show([]);
@@ -209,6 +210,9 @@ internal sealed partial class ObjectTableView : UserControl
         {
             case nameof(ComparisonStep.Rows):
                 ShowRows();
+                break;
+            case nameof(ComparisonStep.IsPending):
+                this.ShowBars(_step, PendingRows);
                 break;
             case nameof(ComparisonStep.Comparison):
                 UpdateCells();

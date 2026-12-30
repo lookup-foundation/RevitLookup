@@ -19,7 +19,7 @@
     </UserControl.Styles>
 
     <Panel>
-        <DockPanel IsVisible="{Binding Rows.Count}">
+        <DockPanel x:Name="Cards">
             <StackPanel
                 DockPanel.Dock="Top"
                 Margin="16,12,16,0"
@@ -73,11 +73,11 @@
             </ScrollViewer>
         </DockPanel>
         <UniformGrid
+            x:Name="PendingCards"
             Margin="16,12"
             VerticalAlignment="Top"
             ColumnSpacing="12"
             Columns="{Binding #View.ColumnCount}"
-            IsVisible="{Binding IsPending}"
             RowSpacing="12">
             <Border Classes="card" Height="248">
                 <StackPanel Spacing="12">

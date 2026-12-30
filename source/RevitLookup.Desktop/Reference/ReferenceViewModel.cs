@@ -145,6 +145,11 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     public bool HasSeveralClasses => Tree.Branch is { CanHaveSeveralClasses: true };
 
     /// <summary>
+    ///     Gets a value indicating whether each value in the table is a number.
+    /// </summary>
+    public bool HasOnlyNumbers => Tree.Branch is { CanHaveSeveralClasses: false } branch && branch.Identifiers[0] is { IsParameter: true } or { IsCategory: true };
+
+    /// <summary>
     ///     Gets the number of the identifiers in the table.
     /// </summary>
     public string CountText => _catalog.Classes.Count == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{Rows.Count:N0} {(Rows.Count == 1 ? "identifier" : "identifiers")}");

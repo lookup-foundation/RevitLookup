@@ -109,8 +109,7 @@
         <ItemsControl
             x:Name="PendingRows"
             Margin="12,48,12,0"
-            IsHitTestVisible="False"
-            IsVisible="{Binding IsPending}">
+            IsHitTestVisible="False">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:Int32">
                     <Grid Height="36" ColumnDefinitions="176,176,*">

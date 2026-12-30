@@ -294,9 +294,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     public bool CanHideCommonValues => CurrentStep is ComparisonStep && Comparison.CanHideCommonValues;
 
     /// <summary>
-    ///     Gets a value indicating whether the filter of the list differs from the default one.
+    ///     Gets a value indicating whether a visible option of the filter differs from its default.
     /// </summary>
-    public bool IsFilterChanged => Options.IsChanged || CurrentStep is ComparisonStep && Comparison.IsChanged;
+    public bool IsFilterChanged => Options.IsOrderChanged
+                                   || HasKinds && (Options.HasChangedMembers || !HasLayouts && Options.HasMethodsWithParameters)
+                                   || CurrentStep is ComparisonStep && Comparison.IsChanged;
 
     /// <summary>
     ///     Gets a value indicating whether <see cref="Cancel" /> stops a reading.

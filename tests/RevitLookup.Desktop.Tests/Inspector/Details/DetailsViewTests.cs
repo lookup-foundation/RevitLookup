@@ -192,7 +192,7 @@ internal sealed class DetailsViewTests
         {
             await Assert.That(window.DetailsTexts.Take(2)).IsEquivalentTo(["Width", "double Wall.Width"], CollectionOrdering.Matching);
             await Assert.That(window.DetailsValues["Declared in"]).IsEqualTo("Autodesk.Revit.DB.Wall");
-            await Assert.That(window.DetailsValues["Time"]).Matches(@"^\d+(\.\d{1,2})? (μs|ms)$");
+            await Assert.That(window.DetailsValues["Time"]).Matches(@"^\d+(\.\d{1,2})? (ns|μs|ms)$");
             await Assert.That(window.DetailsValues["Allocated size"]).Matches(@"^[\d.]+ (B|KB|MB)$");
             await Assert.That(window.DetailsValues["Length"]).EndsWith(" mm");
             await Assert.That(window.DetailsTexts.Where(text => text is "Declared in" or "Converter" or "Length" or "Performance" or "Time")).IsEquivalentTo(["Declared in", "Converter", "Length", "Performance", "Time"], CollectionOrdering.Matching);

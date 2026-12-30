@@ -229,6 +229,25 @@ internal sealed class ProfilerViewTests
     }
 
     [Test]
+    public async Task Resize_WideWindow_ShowsWholeNames(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        window.OpenProfiler();
+        var column = window.BottomTable.Columns[0];
+
+        // Act
+        window.Resize(window.MinWidth, window.MinHeight);
+        var smallestWidth = column.ActualWidth;
+        window.Resize(width: 1920, height: 800);
+
+        // Assert
+        await Assert.That(column.ActualWidth).IsGreaterThan(smallestWidth);
+        await Assert.That(window.BottomTable.FindVisible<DataGridRow>().SelectMany(static row => row.FindVisible<TextBlock>())).All(static text => !text.TextLayout.TextLines[0].HasCollapsed);
+    }
+
+    [Test]
     public async Task Resize_SmallestWindowWithMenu_ShowsWholeHeaders(CancellationToken cancellationToken)
     {
         // Arrange

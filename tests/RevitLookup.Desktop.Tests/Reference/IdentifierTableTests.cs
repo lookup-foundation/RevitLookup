@@ -109,6 +109,7 @@ internal sealed class IdentifierTableTests
         ConnectedDesktop.Settle();
         var names = window.TableNames;
         var skeletonCount = window.FindTableRow("ALL_MODEL_MARK").FindVisible<Skeleton>().Count();
+        var textsUnderBars = window.FindTextsUnderBars();
         var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
 
         desktop.Addin.Revit.IsDialogOpen = false;
@@ -119,6 +120,7 @@ internal sealed class IdentifierTableTests
         {
             await Assert.That(names).Contains("ALL_MODEL_MARK").And.DoesNotContain("DOOR_NUMBER").Because("only the label of the door number contains the text");
             await Assert.That(skeletonCount).IsEqualTo(1);
+            await Assert.That(textsUnderBars).IsEmpty();
             await Assert.That(titles).IsEquivalentTo(new string?[] { "Waiting for Revit" });
             await Assert.That(window.TableNames).Contains("DOOR_NUMBER").Because("the search finds the labels after their reading");
             await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
@@ -306,6 +308,58 @@ internal sealed class IdentifierTableTests
             await Assert.That(window.Layout.IsRightPaneVisible).IsEqualTo(isRightPaneVisible);
             await Assert.That(headers.Concat(values).Where(static text => text.TextLayout.TextLines.Any(static line => line.HasCollapsed)).Select(static text => text.Text)).IsEmpty();
             await Assert.That(window.FindVisible<ScrollBar>().Where(static scrollBar => scrollBar.Orientation is Orientation.Horizontal)).IsEmpty();
+        }
+    }
+
+    [Test]
+    [Arguments("DisciplineTypeId")]
+    [Arguments("SymbolTypeId")]
+    [Arguments("BuiltInCategory")]
+    public async Task Table_WideWindow_ShowsCompleteTexts(string className, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.OpenReferenceAsync(cancellationToken);
+
+        // Act
+        window.Resize(width: 1920, height: 800);
+        window.ClickNode(className);
+
+        // Assert
+        var trimmedTexts = window.FindVisible<DataGridRow>().SelectMany(static row => row.FindVisible<TextBlock>()).Where(static text => text.TextLayout.TextLines.Any(static line => line.HasCollapsed)).Select(static text => text.Text);
+
+        await Assert.That(window.FindVisible<DataGridRow>()).IsNotEmpty();
+        await Assert.That(trimmedTexts).IsEmpty();
+    }
+
+    [Test]
+    public async Task ClickNode_NumbersAndTypeIds_PreservesChosenWidths(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await window.OpenReferenceAsync(cancellationToken);
+        window.Resize(width: 1600, height: 800);
+        window.ClickNode("DisciplineTypeId");
+        var column = window.Table.Columns[^1];
+        var typeIdWidth = column.ActualWidth;
+
+        // Act
+        window.ClickNode("BuiltInCategory");
+        var numberWidth = column.ActualWidth;
+        column.Width = new DataGridLength(120);
+        window.ClickNode("SpecTypeId");
+        var nextTypeIdWidth = column.ActualWidth;
+        window.ClickNode("BuiltInParameter");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(numberWidth).IsLessThan(typeIdWidth);
+            await Assert.That(nextTypeIdWidth).IsEqualTo(typeIdWidth);
+            await Assert.That(column.ActualWidth).IsEqualTo(120);
+            await Assert.That(window.Table.Columns.Where(static tableColumn => tableColumn.IsVisible).Sum(static tableColumn => tableColumn.ActualWidth)).IsEqualTo(window.Table.Bounds.Width);
         }
     }
 

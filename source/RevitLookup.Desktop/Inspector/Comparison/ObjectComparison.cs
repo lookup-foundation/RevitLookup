@@ -45,9 +45,9 @@ internal sealed class ObjectComparison(int objectCount)
     public int ObjectCount => objectCount;
 
     /// <summary>
-    ///     Gets a value indicating whether the comparison contains the members of <see cref="object" />.
+    ///     Gets the members that the comparison contains in addition to the public instance members.
     /// </summary>
-    public bool HasRootMembers { get; init; }
+    public MemberFilter Filter { get; init; } = new();
 
     /// <summary>
     ///     Gets the number of the objects with their values.
@@ -69,6 +69,19 @@ internal sealed class ObjectComparison(int objectCount)
     /// </summary>
     /// <remarks>The <see href="https://help.autodesk.com/cloudhelp/2014/ENU/Revit/files/GUID-A764EA7A-FE26-469B-857C-F3A70812FC34.htm">Properties palette</see> of Revit also shows only the common properties of the selected elements.</remarks>
     public IReadOnlyList<ComparedMember> Members => _members;
+
+    /// <summary>
+    ///     Determines whether the comparison contains the members that a filter selects.
+    /// </summary>
+    /// <param name="filter">The members that a person selected.</param>
+    /// <returns><see langword="true" /> if <see cref="Filter" /> also selects these members; otherwise, <see langword="false" />.</returns>
+    public bool Contains(MemberFilter filter)
+    {
+        return (Filter.IncludeFields || !filter.IncludeFields)
+               && (Filter.IncludePrivateMembers || !filter.IncludePrivateMembers)
+               && (Filter.IncludeRootMembers || !filter.IncludeRootMembers)
+               && (Filter.IncludeStaticMembers || !filter.IncludeStaticMembers);
+    }
 
     /// <summary>
     ///     Determines whether the comparison contains the values of an object.
@@ -179,7 +192,7 @@ internal sealed class ObjectComparison(int objectCount)
     public ObjectComparison CreateSubset(IReadOnlyList<int> objectIndexes)
     {
         int[] readPositions = [..Enumerable.Range(0, objectIndexes.Count).Where(position => IsRead(objectIndexes[position]))];
-        var subset = new ObjectComparison(objectIndexes.Count) { HasRootMembers = HasRootMembers, ReadCount = readPositions.Length, HasOtherMembers = HasOtherMembers };
+        var subset = new ObjectComparison(objectIndexes.Count) { Filter = Filter, ReadCount = readPositions.Length, HasOtherMembers = HasOtherMembers };
         for (var position = 0; position < objectIndexes.Count; position++)
         {
             subset._objects[position] = _objects[objectIndexes[position]];
