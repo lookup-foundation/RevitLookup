@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using System.Net.Sockets;
 using Avalonia.Media.Imaging;
 using ProMarkdown.Services;
 
@@ -36,7 +37,7 @@ internal sealed class ReleasePictureLoader : IMarkdownImageLoader
         {
             throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"the server returned error {(int)statusCode}"), exception);
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or TimeoutException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        catch (Exception exception) when (exception is HttpRequestException or IOException or SocketException or TimeoutException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             throw new InvalidOperationException("the connection failed", exception);
         }
