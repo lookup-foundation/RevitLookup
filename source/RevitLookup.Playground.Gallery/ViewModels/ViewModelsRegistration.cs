@@ -45,7 +45,7 @@ internal static class ViewModelsRegistration
             services.AddScoped<TreeSearchPageViewModel>();
             services.AddScoped<ChartCardPageViewModel>();
             services.AddScoped<ValueSummaryPageViewModel>();
-            services.AddScoped<MemberCallPageViewModel>();
+            services.AddScoped<MemberEvaluationPageViewModel>();
 
             services.AddScoped<MainWindowPageViewModel>();
             services.AddScoped<DeletionDialogPageViewModel>();

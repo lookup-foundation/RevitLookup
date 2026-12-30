@@ -26,14 +26,14 @@ namespace RevitLookup.Desktop.Inspector.Calls;
 ///     Represents the view of a <see cref="MemberCall" />.
 /// </summary>
 /// <remarks>The key Enter in a field calls the member. The key Esc returns to its row.</remarks>
-internal sealed partial class MemberCallView : UserControl
+internal sealed partial class MemberEvaluationView : UserControl
 {
     private MemberCall? _call;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="MemberCallView" /> class.
+    ///     Initializes a new instance of the <see cref="MemberEvaluationView" /> class.
     /// </summary>
-    public MemberCallView()
+    public MemberEvaluationView()
     {
         InitializeComponent();
     }

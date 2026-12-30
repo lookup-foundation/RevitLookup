@@ -18,24 +18,24 @@ using RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 namespace RevitLookup.Playground.Gallery.Views.Pages.Controls;
 
 /// <summary>
-///     Represents the page of <see cref="RevitLookup.Desktop.Inspector.Calls.MemberCallView" />.
+///     Represents the page of <see cref="RevitLookup.Desktop.Inspector.Calls.MemberEvaluationView" />.
 /// </summary>
-internal sealed partial class MemberCallPage : UserControl
+internal sealed partial class MemberEvaluationPage : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="MemberCallPage" /> class.
+    ///     Initializes a new instance of the <see cref="MemberEvaluationPage" /> class.
     /// </summary>
     [UsedImplicitly(Reason = "Avalonia previewer")]
-    public MemberCallPage()
+    public MemberEvaluationPage()
     {
         InitializeComponent();
     }
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="MemberCallPage" /> class with a view model.
+    ///     Initializes a new instance of the <see cref="MemberEvaluationPage" /> class with a view model.
     /// </summary>
     /// <param name="viewModel">The options of the examples.</param>
-    public MemberCallPage(MemberCallPageViewModel viewModel) : this()
+    public MemberEvaluationPage(MemberEvaluationPageViewModel viewModel) : this()
     {
         DataContext = viewModel;
         viewModel.LoadCommand.Execute(null);

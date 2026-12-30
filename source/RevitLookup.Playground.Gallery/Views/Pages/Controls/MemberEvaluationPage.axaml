@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.MemberCallPage"
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.MemberEvaluationPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -8,7 +8,7 @@
     xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
     xmlns:members="using:RevitLookup.Desktop.Inspector.Members"
     xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
-    x:DataType="viewModels:MemberCallPageViewModel"
+    x:DataType="viewModels:MemberEvaluationPageViewModel"
     d:DesignHeight="800"
     d:DesignWidth="800"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -20,9 +20,9 @@
                 Header="Call of a member"
                 Description="Each parameter has a field for its type. A field with a warning belongs to a type that only a C# script can create."
                 XamlCode="{Binding Xaml}">
-                <Panel Width="{x:Static viewModels:MemberCallPageViewModel.MaximumWidth}">
+                <Panel Width="{x:Static viewModels:MemberEvaluationPageViewModel.MaximumWidth}">
                     <Panel Width="{Binding Width}">
-                        <calls:MemberCallView DataContext="{Binding Member?.Call}" />
+                        <calls:MemberEvaluationView DataContext="{Binding Member?.Call}" />
                     </Panel>
                 </Panel>
                 <controls:ControlExample.Options>
@@ -52,7 +52,7 @@
                         <controls:OptionSlider
                             Header="Width"
                             Minimum="{x:Static viewModels:ExampleWidth.NarrowestDetails}"
-                            Maximum="{x:Static viewModels:MemberCallPageViewModel.MaximumWidth}"
+                            Maximum="{x:Static viewModels:MemberEvaluationPageViewModel.MaximumWidth}"
                             SmallChange="2"
                             TickFrequency="19"
                             Value="{Binding Width}" />

@@ -303,7 +303,7 @@ internal sealed class MemberCallTests
         {
             await Assert.That(window.FindListRow(member.Name).FindVisible<Badge>().Single().Content).IsEqualTo("not supported");
             await Assert.That(window.DetailsTexts).Contains("Only a C# script can call an extension with parameters.");
-            await Assert.That(window.Details.FindVisible<MemberCallView>()).IsEmpty();
+            await Assert.That(window.Details.FindVisible<MemberEvaluationView>()).IsEmpty();
             await Assert.That(member.CanEvaluate).IsFalse();
         }
     }
@@ -380,7 +380,7 @@ internal sealed class MemberCallTests
         await SelectAsync(window, name, cancellationToken);
 
         // Assert
-        var fields = window.Details.FindVisible<MemberCallView>().SelectMany(static view => view.FindVisible<TextBox>()).ToArray();
+        var fields = window.Details.FindVisible<MemberEvaluationView>().SelectMany(static view => view.FindVisible<TextBox>()).ToArray();
 
         using (Assert.Multiple())
         {
@@ -411,6 +411,6 @@ internal sealed class MemberCallTests
 
     private static Button FindButton(MainWindow window)
     {
-        return window.Details.FindVisible<MemberCallView>().Single().FindVisible<Button>().Single(static button => button.Content is "Evaluate");
+        return window.Details.FindVisible<MemberEvaluationView>().Single().FindVisible<Button>().Single(static button => button.Content is "Evaluate");
     }
 }

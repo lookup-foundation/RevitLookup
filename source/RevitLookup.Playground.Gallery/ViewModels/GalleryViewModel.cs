@@ -113,9 +113,9 @@ internal sealed class GalleryViewModel(INavigationService navigationService) : P
                 },
                 new NavigationItem
                 {
-                    Header = "MemberCallView",
+                    Header = "MemberEvaluationView",
                     Description = "The fields for the parameters of a member and the command that evaluates it.",
-                    PageType = typeof(MemberCallPage)
+                    PageType = typeof(MemberEvaluationPage)
                 }
             ]
         };

@@ -23,9 +23,9 @@ using RevitLookup.Playground.Gallery.Emulators;
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Controls;
 
 /// <summary>
-///     Represents the options of <see cref="MemberCallView" />.
+///     Represents the options of <see cref="MemberEvaluationView" />.
 /// </summary>
-internal sealed partial class MemberCallPageViewModel : ObservableObject, IDisposable
+internal sealed partial class MemberEvaluationPageViewModel : ObservableObject, IDisposable
 {
     /// <summary>
     ///     The width where the longest text of a field fits.
@@ -36,11 +36,11 @@ internal sealed partial class MemberCallPageViewModel : ObservableObject, IDispo
     private readonly IReadOnlyDictionary<string, string> _paths;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="MemberCallPageViewModel" /> class.
+    ///     Initializes a new instance of the <see cref="MemberEvaluationPageViewModel" /> class.
     /// </summary>
     /// <param name="desktop">The emulated Revit with the objects.</param>
     /// <param name="inspector">The members of an object.</param>
-    public MemberCallPageViewModel(EmulatedDesktop desktop, EmulatedInspector inspector)
+    public MemberEvaluationPageViewModel(EmulatedDesktop desktop, EmulatedInspector inspector)
     {
         _inspector = inspector;
         _inspector.PropertyChanged += OnInspectorPropertyChanged;
@@ -89,7 +89,7 @@ internal sealed partial class MemberCallPageViewModel : ObservableObject, IDispo
     /// <summary>
     ///     Gets the XAML of the call with the selected width.
     /// </summary>
-    public string Xaml => XamlSnippet.WriteElement("calls:MemberCallView", [("Width", $"{Width}"), ("DataContext", "{Binding Member.Call}")]);
+    public string Xaml => XamlSnippet.WriteElement("calls:MemberEvaluationView", [("Width", $"{Width}"), ("DataContext", "{Binding Member.Call}")]);
 
     /// <inheritdoc />
     public void Dispose()

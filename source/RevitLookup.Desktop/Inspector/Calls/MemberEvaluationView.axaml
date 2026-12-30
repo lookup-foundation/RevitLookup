@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="RevitLookup.Desktop.Inspector.Calls.MemberCallView"
+    x:Class="RevitLookup.Desktop.Inspector.Calls.MemberEvaluationView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:calls="using:RevitLookup.Desktop.Inspector.Calls"

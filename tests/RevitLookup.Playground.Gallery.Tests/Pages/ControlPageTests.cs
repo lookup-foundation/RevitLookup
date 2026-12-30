@@ -209,7 +209,7 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var viewModel = (MemberCallPageViewModel)(await gallery.OpenAsync<MemberCallPage>()).DataContext!;
+        var viewModel = (MemberEvaluationPageViewModel)(await gallery.OpenAsync<MemberEvaluationPage>()).DataContext!;
 
         foreach (var type in viewModel.Types.Reverse())
         {

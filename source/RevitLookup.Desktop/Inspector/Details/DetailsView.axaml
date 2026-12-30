@@ -48,7 +48,7 @@
         </DataTemplate>
 
         <DataTemplate DataType="calls:MemberCall">
-            <calls:MemberCallView />
+            <calls:MemberEvaluationView />
         </DataTemplate>
 
         <DataTemplate DataType="contracts:ObjectAction">
