@@ -136,6 +136,30 @@ internal sealed class GeneralPageTests
     }
 
     [Test]
+    [Arguments(800)]
+    [Arguments(1400)]
+    public async Task ThemeTiles_WidthOfWindow_ShowWholePicturesAndNamesOnOneLine(int width, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Settings);
+
+        // Act
+        window.Resize(width, height: 860);
+
+        // Assert
+        var tiles = new[] { WindowTheme.System, WindowTheme.Light, WindowTheme.Dark }.Select(theme => FindThemeTile(window, theme)).ToArray();
+        var widths = tiles.Select(static tile => tile.Bounds.Width).ToArray();
+        using (Assert.Multiple())
+        {
+            await Assert.That(widths.Max() - widths.Min()).IsLessThanOrEqualTo(1).Because("one tile can have the rest of the division");
+            await Assert.That(tiles).All(tile => window.GetPlace(tile).Contains(window.GetPlace(tile.FindVisible<Viewbox>().Single())));
+            await Assert.That(tiles.Select(tile => window.GetPlace(tile.FindVisible<TextBlock>().Single()).Y).Distinct()).HasSingleItem().Because("the names are on one line");
+        }
+    }
+
+    [Test]
     [Arguments(0, "Full precision, for example 0.4101049869")]
     [Arguments(1, "Digits after the decimal point, for example 0.41")]
     [Arguments(3, "Digits after the decimal point, for example 0.410105")]
