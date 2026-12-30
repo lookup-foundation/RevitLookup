@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Desktop.Copying;
 
 namespace RevitLookup.Desktop.Settings.CommandLine;
 
@@ -22,4 +23,5 @@ namespace RevitLookup.Desktop.Settings.CommandLine;
 /// <param name="Icon">The icon of the task.</param>
 /// <param name="Name">The name of the task.</param>
 /// <param name="Text">The command with arguments.</param>
-internal sealed record CommandExample(Symbol Icon, string Name, string Text);
+/// <param name="Confirmation">The icon that confirms a copy of the command.</param>
+internal sealed record CommandExample(Symbol Icon, string Name, string Text, CopyConfirmation Confirmation);

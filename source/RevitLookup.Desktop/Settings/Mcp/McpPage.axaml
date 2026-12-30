@@ -98,7 +98,12 @@
                 <ui:SettingsExpander.HeaderIcon>
                     <ui:SymbolIcon Symbol="Braces" />
                 </ui:SettingsExpander.HeaderIcon>
-                <Button Content="Copy Stdio Config" Click="OnCopyConfigurationClick" />
+                <Button AutomationProperties.Name="Copy Stdio Config" Click="OnCopyConfigurationClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ui:SymbolIcon Symbol="{Binding Confirmation.Icon}" />
+                        <TextBlock VerticalAlignment="Center" Text="Copy Stdio Config" />
+                    </StackPanel>
+                </Button>
                 <ui:SettingsExpander.ItemsHeader>
                     <SelectableTextBlock
                         Classes="caption"

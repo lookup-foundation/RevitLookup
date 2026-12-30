@@ -21,6 +21,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Cli.Mcp;
 using RevitLookup.Cli.Model;
 using RevitLookup.Cli.Sessions;
@@ -31,6 +32,7 @@ using RevitLookup.Desktop.Settings.General;
 using RevitLookup.Desktop.Settings.Mcp;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Enums;
@@ -425,7 +427,7 @@ internal sealed class McpPageTests
 
         // Act
         window.FindVisible<Button>().Single(static button => button.Content is "Auto-Configure").Command!.Execute(null);
-        window.FindVisible<Button>().Single(static button => button.Content is "Copy Stdio Config").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.FindVisible<Button>().Single(static button => AutomationProperties.GetName(button) is "Copy Stdio Config").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         ConnectedDesktop.Settle();
 
         // Assert
@@ -434,6 +436,29 @@ internal sealed class McpPageTests
         var writtenEntry = format.Read(await File.ReadAllTextAsync(Path.Combine(desktop.ClientFolders.Cursor, "mcp.json"), cancellationToken))!;
         await Assert.That(copiedEntry.Command).IsEqualTo(isInstalled ? launcherPath : ServerEntry.Installed.Command);
         await Assert.That(copiedEntry.IsSameServer(writtenEntry)).IsTrue();
+    }
+
+    [Test]
+    public async Task CopyConfiguration_Click_ShowsCheckMarkInButtonOfSameWidth(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
+        var window = await OpenPageAsync(desktop, cancellationToken);
+        var button = window.FindVisible<Button>().Single(static button => AutomationProperties.GetName(button) is "Copy Stdio Config");
+        var icon = button.FindVisible<SymbolIcon>().Single();
+        var (symbolBefore, widthBefore) = (icon.Symbol, button.Bounds.Width);
+
+        // Act
+        window.Click(button);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(symbolBefore).IsEqualTo(Symbol.Copy);
+            await Assert.That(icon.Symbol).IsEqualTo(Symbol.Checkmark);
+            await Assert.That(button.Bounds.Width).IsEqualTo(widthBefore);
+        }
     }
 
     [Test]

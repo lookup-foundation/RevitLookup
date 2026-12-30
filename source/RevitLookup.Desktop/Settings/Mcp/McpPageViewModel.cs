@@ -14,6 +14,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Desktop.Copying;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
 
@@ -24,7 +25,8 @@ namespace RevitLookup.Desktop.Settings.Mcp;
 /// </summary>
 /// <param name="settings">The settings files of the clients.</param>
 /// <param name="serverSettings">The settings file of the server.</param>
-internal sealed partial class McpPageViewModel(AiClientSettings settings, McpServerSettingsFile serverSettings) : SettingsPageViewModel
+/// <param name="timeProvider">The clock.</param>
+internal sealed partial class McpPageViewModel(AiClientSettings settings, McpServerSettingsFile serverSettings, TimeProvider timeProvider) : SettingsPageViewModel
 {
     private readonly AiClientViewModel[] _supportedClients = [.. settings.Clients.Select(client => new AiClientViewModel(client, settings))];
 
@@ -53,6 +55,11 @@ internal sealed partial class McpPageViewModel(AiClientSettings settings, McpSer
     ///     Gets the text for the settings of a client that is not in the list.
     /// </summary>
     public string Configuration => new JsonFormat().Write("", settings.Entry).TrimEnd();
+
+    /// <summary>
+    ///     Gets the icon that confirms a copy of the <see cref="Configuration" />.
+    /// </summary>
+    public CopyConfirmation Confirmation { get; } = new(timeProvider);
 
     /// <summary>
     ///     Gets the tools of the server.

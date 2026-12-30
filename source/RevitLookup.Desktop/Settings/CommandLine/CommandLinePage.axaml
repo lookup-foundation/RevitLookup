@@ -18,7 +18,7 @@
                     <ui:SymbolIcon Symbol="{Binding Icon}" />
                 </ui:SettingsCard.HeaderIcon>
                 <ui:SettingsCard.ActionIcon>
-                    <ui:SymbolIcon Symbol="Copy" />
+                    <ui:SymbolIcon Symbol="{Binding Confirmation.Icon}" />
                 </ui:SettingsCard.ActionIcon>
             </ui:SettingsCard>
         </DataTemplate>

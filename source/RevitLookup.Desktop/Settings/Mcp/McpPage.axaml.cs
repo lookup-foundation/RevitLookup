@@ -73,6 +73,7 @@ internal sealed partial class McpPage : UserControl
     private async void OnCopyConfigurationClick(object? sender, RoutedEventArgs eventArgs)
     {
         await _window!.Clipboard!.SetTextAsync(ViewModel.Configuration);
+        ViewModel.Confirmation.ShowCommand.Execute(null);
     }
 
     private async void OnCopyClientConfigurationClick(object? sender, RoutedEventArgs eventArgs)

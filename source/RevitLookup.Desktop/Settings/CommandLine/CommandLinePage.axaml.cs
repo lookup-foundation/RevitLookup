@@ -43,8 +43,11 @@ internal sealed partial class CommandLinePage : UserControl
         ViewModel.Refresh();
     }
 
-    private void OnCopyClick(object? sender, RoutedEventArgs eventArgs)
+    // The application logs an exception of the clipboard
+    private async void OnCopyClick(object? sender, RoutedEventArgs eventArgs)
     {
-        _ = this.CopyAsync(ViewModel.CreateCopyText((CommandExample)((Control)sender!).DataContext!));
+        var command = (CommandExample)((Control)sender!).DataContext!;
+        await this.CopyAsync(ViewModel.CreateCopyText(command));
+        command.Confirmation.ShowCommand.Execute(null);
     }
 }
