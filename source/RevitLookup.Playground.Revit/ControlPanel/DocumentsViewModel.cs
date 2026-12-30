@@ -28,7 +28,8 @@ namespace RevitLookup.Playground.Revit.ControlPanel;
 /// <summary>
 ///     Represents the documents in Revit and the actions of a person and of other add-ins.
 /// </summary>
-internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
+/// <remarks>A change of <see cref="ModelSize" /> starts Revit again. The other changes apply to the running Revit.</remarks>
+internal sealed partial class DocumentsViewModel : ObservableObject, IDisposable
 {
     /// <summary>
     ///     The seed of the random events.
@@ -46,10 +47,10 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     private EventGenerator _eventGenerator;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="DocumentViewModel" /> class.
+    ///     Initializes a new instance of the <see cref="DocumentsViewModel" /> class.
     /// </summary>
     /// <param name="session">The emulated add-in with its window process.</param>
-    public DocumentViewModel(DesktopSession session)
+    public DocumentsViewModel(DesktopSession session)
     {
         _session = session;
         _addin = session.Addin;
@@ -61,23 +62,71 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the document is open.
+    ///     Gets the project with the elements of the sample building.
+    /// </summary>
+    public ProjectViewModel SampleProject { get; } = new("Open Sample Project");
+
+    /// <summary>
+    ///     Gets the empty project that is open together with <see cref="SampleProject" />.
+    /// </summary>
+    public ProjectViewModel NewProject { get; } = new("Create New Project");
+
+    /// <summary>
+    ///     Gets the name of the active document.
+    /// </summary>
+    [ObservableProperty]
+    public partial string Title { get; private set; } = string.Empty;
+
+    /// <summary>
+    ///     Gets the text about the size of the active document, or <see langword="null" /> if no document is open.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Description))]
+    public partial string? StateText { get; private set; }
+
+    /// <summary>
+    ///     Gets the purpose of the documents.
+    /// </summary>
+    public string Description => StateText is null ? "Open the sample project or create a new one" : "Open, change, and save models as in Revit";
+
+    /// <summary>
+    ///     Gets a value indicating whether the sample project is open.
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SelectNextElementCommand), nameof(SaveCommand), nameof(CancelSaveCommand), nameof(FailExportCommand))]
-    public partial bool IsDocumentOpen { get; set; }
+    public partial bool IsSampleProjectOpen { get; private set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether a new project is open together with the document.
+    ///     Gets the sizes of the sample project.
     /// </summary>
-    [ObservableProperty]
-    public partial bool IsNewProjectOpen { get; set; }
+    public IReadOnlyList<ModelSize> ModelSizes { get; } = Enum.GetValues<ModelSize>();
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the new project is the active document.
+    ///     Gets or sets the size of the sample project.
     /// </summary>
     [ObservableProperty]
-    public partial bool IsNewProjectActive { get; set; }
+    [NotifyPropertyChangedFor(nameof(ModelSizeIndex))]
+    public partial ModelSize ModelSize { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the index of <see cref="ModelSize" /> in <see cref="ModelSizes" />.
+    /// </summary>
+    /// <remarks>A click with the Ctrl key on the selected tile sends -1. This value selects the tile again.</remarks>
+    public int ModelSizeIndex
+    {
+        get => (int)ModelSize;
+        set
+        {
+            if (value >= 0)
+            {
+                ModelSize = (ModelSize)value;
+            }
+            else
+            {
+                OnPropertyChanged();
+            }
+        }
+    }
 
     /// <summary>
     ///     Gets or sets the index of the units of the documents in the order metric, imperial.
@@ -96,7 +145,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Gets a value indicating whether the open document contains doors.
+    ///     Gets a value indicating whether the sample project contains doors.
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SelectDoorsCommand), nameof(RenumberDoorsCommand))]
@@ -111,19 +160,53 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     public partial IReadOnlyList<SampleElement> SelectedElements { get; private set; } = [];
 
     /// <summary>
-    ///     Gets a value indicating whether a person can undo the last change of the document.
+    ///     Gets the text about the selection.
     /// </summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
-    public partial bool CanUndo { get; private set; }
+    public string SelectionText => SelectedElements switch
+    {
+        [] => "No selected elements",
+        [var element] => $"{element.Category.Name}: {element.Name}, ID {element.Id}",
+        [var element, ..] => $"{element.Category.Name}: {SelectedElements.Count} elements"
+    };
 
     /// <summary>
-    ///     Gets the kind of the object that the window asks a person to pick, or <see langword="null" /> if no pick is active.
+    ///     Gets the name of the change that a person can undo, or <see langword="null" /> if the documents have no changes.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPickActive), nameof(PickText))]
+    [NotifyPropertyChangedFor(nameof(LastChangeText))]
+    [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
+    public partial string? LastChangeName { get; private set; }
+
+    /// <summary>
+    ///     Gets the text about the change that a person can undo.
+    /// </summary>
+    public string LastChangeText => LastChangeName is null ? "No changes" : $"Last change: {LastChangeName}";
+
+    /// <summary>
+    ///     Gets the kind of the object that RevitLookup asks a person to pick, or <see langword="null" /> if no pick is active.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPickActive), nameof(PickTitle))]
     [NotifyCanExecuteChangedFor(nameof(PickCommand), nameof(CancelPickCommand))]
     public partial PickKind? ActivePickKind { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether RevitLookup asks a person to pick an object.
+    /// </summary>
+    public bool IsPickActive => ActivePickKind is not null;
+
+    /// <summary>
+    ///     Gets the text about the object that RevitLookup asks a person to pick.
+    /// </summary>
+    public string PickTitle => ActivePickKind switch
+    {
+        PickKind.Face => "Pick a face",
+        PickKind.Edge => "Pick an edge",
+        PickKind.Point => "Pick a point",
+        PickKind.SubElement => "Pick a subelement",
+        PickKind.LinkedElement => "Pick a linked element",
+        _ => string.Empty
+    };
 
     /// <summary>
     ///     Gets the message about the last rejected transaction, or <see langword="null" /> if Revit committed it.
@@ -131,6 +214,11 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRejection))]
     public partial string? RejectionMessage { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit rejected the last transaction.
+    /// </summary>
+    public bool HasRejection => RejectionMessage is not null;
 
     /// <summary>
     ///     Gets the numbers of the events that <see cref="RaiseEventsCommand" /> can raise.
@@ -143,40 +231,9 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial int EventCount { get; set; } = 1;
 
-    /// <summary>
-    ///     Gets a value indicating whether Revit rejected the last transaction.
-    /// </summary>
-    public bool HasRejection => RejectionMessage is not null;
-
-    /// <summary>
-    ///     Gets a value indicating whether the window asks a person to pick an object.
-    /// </summary>
-    public bool IsPickActive => ActivePickKind is not null;
-
-    /// <summary>
-    ///     Gets the text about the selection.
-    /// </summary>
-    public string SelectionText => SelectedElements switch
-    {
-        [] => "The selection is empty.",
-        [var element] => $"{element.Category.Name}: {element.Name}, ID {element.Id}",
-        [var element, ..] => $"{element.Category.Name}: {SelectedElements.Count} elements"
-    };
-
-    /// <summary>
-    ///     Gets the text about the active pick.
-    /// </summary>
-    public string PickText => ActivePickKind switch
-    {
-        PickKind.Face => "The window is waiting for a face.",
-        PickKind.Edge => "The window is waiting for an edge.",
-        PickKind.Point => "The window is waiting for a point.",
-        PickKind.SubElement => "The window is waiting for a subelement.",
-        PickKind.LinkedElement => "The window is waiting for a linked element.",
-        _ => "Picks the object that the window asks for."
-    };
-
     private bool CanDeleteSelection => SelectedElements.Count > 0;
+
+    private bool CanUndo => LastChangeName is not null;
 
     /// <inheritdoc />
     public void Dispose()
@@ -185,19 +242,40 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         Unsubscribe();
     }
 
-    partial void OnIsDocumentOpenChanged(bool value)
+    partial void OnModelSizeChanged(ModelSize value)
     {
-        _addin.Revit.IsDocumentOpen = value;
+        if (value != _addin.Revit.ModelSize)
+        {
+            _session.Restart(_addin.Revit.Session.RevitVersion, value);
+        }
     }
 
-    partial void OnIsNewProjectOpenChanged(bool value)
+    [RelayCommand]
+    private void ShowProject(ProjectViewModel project)
     {
-        _addin.Revit.IsNewProjectOpen = value;
+        if (project == NewProject)
+        {
+            _addin.Revit.IsNewProjectOpen = true;
+        }
+        else
+        {
+            _addin.Revit.IsDocumentOpen = true;
+        }
+
+        _addin.Revit.IsNewProjectActive = project == NewProject;
     }
 
-    partial void OnIsNewProjectActiveChanged(bool value)
+    [RelayCommand]
+    private void CloseProject(ProjectViewModel project)
     {
-        _addin.Revit.IsNewProjectActive = value;
+        if (project == NewProject)
+        {
+            _addin.Revit.IsNewProjectOpen = false;
+        }
+        else
+        {
+            _addin.Revit.IsDocumentOpen = false;
+        }
     }
 
     [RelayCommand]
@@ -206,7 +284,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         RejectionMessage = null;
     }
 
-    [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
+    [RelayCommand(CanExecute = nameof(IsSampleProjectOpen))]
     private void SelectNextElement()
     {
         if (_addin.Revit.Session.Document is not { } document)
@@ -245,19 +323,19 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
         _addin.Revit.Undo();
     }
 
-    [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
+    [RelayCommand(CanExecute = nameof(IsSampleProjectOpen))]
     private void Save()
     {
         _addin.Events.SaveDocument(isCanceled: false);
     }
 
-    [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
+    [RelayCommand(CanExecute = nameof(IsSampleProjectOpen))]
     private void CancelSave()
     {
         _addin.Events.SaveDocument(isCanceled: true);
     }
 
-    [RelayCommand(CanExecute = nameof(IsDocumentOpen))]
+    [RelayCommand(CanExecute = nameof(IsSampleProjectOpen))]
     private void FailExport()
     {
         _addin.Events.ExportView(hasFailed: true);
@@ -343,12 +421,24 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
 
     private void Refresh()
     {
-        IsDocumentOpen = _addin.Revit.IsDocumentOpen;
-        IsNewProjectOpen = _addin.Revit.IsNewProjectOpen;
-        IsNewProjectActive = _addin.Revit.IsNewProjectActive;
+        var session = _addin.Revit.Session;
+        ModelSize = _addin.Revit.ModelSize;
+        SampleProject.Update(session.Document, ModelSize, isActive: session.Document is not null && session.ActiveDocument == session.Document);
+        NewProject.Update(session.NewProject, ModelSize.Empty, _addin.Revit.IsNewProjectActive);
+
+        var activeProject = SampleProject.IsActive ? SampleProject : NewProject.IsActive ? NewProject : null;
+        Title = activeProject?.Name ?? "No open documents";
+        StateText = activeProject switch
+        {
+            null => null,
+            { Size: ModelSize.Empty } => "Active document, empty project",
+            _ => $"Active document, {activeProject.SizeText}"
+        };
+
+        IsSampleProjectOpen = SampleProject.IsOpen;
         HasDoors = _addin.Revit is { IsDocumentOpen: true, ModelSize: not ModelSize.Empty };
-        CanUndo = _addin.Revit.CanUndo;
         SelectedElements = _addin.Selection.SelectedElements;
+        LastChangeName = _addin.Revit.LastTransactionName;
         ActivePickKind = _addin.Selection.ActivePickKind;
     }
 }

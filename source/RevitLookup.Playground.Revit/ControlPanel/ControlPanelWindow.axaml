@@ -5,62 +5,85 @@
     xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
     xmlns:ui="https://github.com/lookup-foundation"
     x:DataType="controlPanel:ControlPanelViewModel"
-    Width="560"
-    Height="640"
+    Width="650"
+    Height="780"
     MinWidth="560"
     MinHeight="480"
-    Title="{Binding Revit.Version, StringFormat='Revit {0}'}"
-    Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+    Title="{Binding Revit.Title}"
+    Background="{DynamicResource WindowFillBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     RequestedThemeVariant="{Binding Revit.VisibleTheme, Converter={x:Static controlPanel:ControlPanelConverters.ThemeOptionToVariant}}"
     WindowStartupLocation="CenterScreen">
 
-    <Window.Styles>
-        <!-- The header of a card states what the switch turns on -->
-        <Style Selector="ui|SettingsCard ToggleSwitch">
-            <Setter Property="OnContent" Value="{x:Null}" />
-            <Setter Property="OffContent" Value="{x:Null}" />
-        </Style>
-    </Window.Styles>
-
     <Grid RowDefinitions="Auto,*">
         <ui:Segmented
-            Margin="16,16,16,0"
+            Margin="8"
             HorizontalAlignment="Center"
             AutomationProperties.Name="Tabs"
             SelectedIndex="{Binding SelectedTabIndex}">
-            <ui:Segmented.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <ui:EqualPanel HorizontalAlignment="Center" Spacing="{DynamicResource SegmentedItemSpacing}" />
-                </ItemsPanelTemplate>
-            </ui:Segmented.ItemsPanel>
-            <ui:SegmentedItem Content="Commands">
+            <ui:SegmentedItem x:Name="RevitLookupTab" Content="RevitLookup">
                 <ui:SegmentedItem.Icon>
-                    <ui:SymbolIcon Symbol="Play" />
+                    <ui:SymbolIcon Symbol="Window" />
                 </ui:SegmentedItem.Icon>
             </ui:SegmentedItem>
-            <ui:SegmentedItem Content="Document">
+            <ui:SegmentedItem x:Name="DocumentsTab" Content="Documents">
                 <ui:SegmentedItem.Icon>
                     <ui:SymbolIcon Symbol="Document" />
                 </ui:SegmentedItem.Icon>
             </ui:SegmentedItem>
-            <ui:SegmentedItem Content="Revit">
+            <ui:SegmentedItem x:Name="RevitTab" Content="Revit">
                 <ui:SegmentedItem.Icon>
-                    <ui:SymbolIcon Symbol="AppGeneric" />
+                    <ui:SymbolIcon Symbol="Building" />
                 </ui:SegmentedItem.Icon>
             </ui:SegmentedItem>
-            <ui:SegmentedItem Content="GitHub">
+            <ui:SegmentedItem x:Name="UpdatesTab" Content="Updates">
                 <ui:SegmentedItem.Icon>
-                    <ui:SymbolIcon Symbol="Cloud" />
+                    <ui:SymbolIcon Symbol="ArrowSync" />
                 </ui:SegmentedItem.Icon>
             </ui:SegmentedItem>
         </ui:Segmented>
-        <Carousel Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}">
-            <controlPanel:CommandsView DataContext="{Binding Commands}" />
-            <controlPanel:DocumentView DataContext="{Binding Document}" />
-            <controlPanel:RevitView DataContext="{Binding Revit}" />
-            <controlPanel:GitHubView DataContext="{Binding GitHub}" />
-        </Carousel>
+        <Border
+            Classes="island"
+            Grid.Row="1"
+            Margin="8,0,8,8">
+            <!-- A message below the tab moves no card -->
+            <Grid RowDefinitions="*,Auto,Auto">
+                <!-- A Carousel changes the tab when a person presses an arrow key at the last option of a list -->
+                <Panel>
+                    <controlPanel:RevitLookupView DataContext="{Binding RevitLookup}" IsVisible="{Binding #RevitLookupTab.IsSelected}" />
+                    <controlPanel:DocumentsView DataContext="{Binding Documents}" IsVisible="{Binding #DocumentsTab.IsSelected}" />
+                    <controlPanel:RevitView DataContext="{Binding Revit}" IsVisible="{Binding #RevitTab.IsSelected}" />
+                    <controlPanel:UpdatesView DataContext="{Binding Updates}" IsVisible="{Binding #UpdatesTab.IsSelected}" />
+                </Panel>
+                <ui:InfoBar
+                    Classes="message"
+                    Grid.Row="1"
+                    IsClosable="False"
+                    IsOpen="{Binding RevitLookup.HasFailed, Mode=OneWay}"
+                    IsVisible="{Binding RevitLookup.HasFailed}"
+                    Message="{Binding RevitLookup.FailureMessage}"
+                    Severity="Error"
+                    Title="RevitLookup failed" />
+                <ui:SettingsCard
+                    Classes="message"
+                    Grid.Row="2"
+                    Header="{Binding Documents.PickTitle}"
+                    Description="RevitLookup waits for a click in the model"
+                    Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
+                    IsVisible="{Binding Documents.IsPickActive}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:SymbolIcon Foreground="{DynamicResource SystemFillColorAttentionBrush}" Symbol="CursorClick" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            Classes="accent"
+                            Command="{Binding Documents.PickCommand}"
+                            Content="Pick" />
+                        <Button Command="{Binding Documents.CancelPickCommand}" Content="Cancel" />
+                    </StackPanel>
+                </ui:SettingsCard>
+            </Grid>
+        </Border>
     </Grid>
 
 </Window>

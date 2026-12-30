@@ -25,10 +25,10 @@ using RevitLookup.Playground.Revit.Updates;
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents the settings of the emulated GitHub and the installation of the emulated RevitLookup.
+///     Represents the releases on the emulated GitHub and the installation of the emulated RevitLookup.
 /// </summary>
 /// <remarks>The settings remain the same after a restart of Revit.</remarks>
-internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
+internal sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 {
     private readonly GitHubSettingsClient _client;
     private readonly DesktopSession _session;
@@ -37,11 +37,11 @@ internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
     private GitHubSettings? _settings;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="GitHubViewModel" /> class.
+    ///     Initializes a new instance of the <see cref="UpdatesViewModel" /> class.
     /// </summary>
     /// <param name="session">The emulated add-in with its installation.</param>
     /// <param name="client">The client of the emulated GitHub.</param>
-    public GitHubViewModel(DesktopSession session, GitHubSettingsClient client)
+    public UpdatesViewModel(DesktopSession session, GitHubSettingsClient client)
     {
         _client = client;
         _session = session;
@@ -89,12 +89,26 @@ internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
     public partial bool IsDisconnected { get; private set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether a later version of RevitLookup is published.
+    ///     Gets the state of the update.
     /// </summary>
-    public bool HasNewVersion
+    public string Title => (IsRestartRequired, IsUpdateAvailable) switch
     {
-        get => Settings.HasNewVersion;
-        set => ChangeSettings(Settings with { HasNewVersion = value });
+        (true, _) => $"RevitLookup {InstalledVersion} is installed",
+        (_, true) => $"RevitLookup {LatestVersion} is available",
+        _ => "RevitLookup is up to date"
+    };
+
+    /// <summary>
+    ///     Gets or sets the latest version of RevitLookup on GitHub.
+    /// </summary>
+    public ReleaseVersion LatestVersion
+    {
+        get => Settings.HasNewVersion ? ReleaseCatalog.NewVersion : ReleaseCatalog.FirstVersion;
+        set
+        {
+            ChangeSettings(Settings with { HasNewVersion = value == ReleaseCatalog.NewVersion });
+            RaiseVersionsChanged();
+        }
     }
 
     /// <summary>
@@ -125,9 +139,19 @@ internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    ///     Gets the text about the version that the open Revit loaded.
+    ///     Gets the version that the open Revit loaded at its start.
     /// </summary>
-    public string InstalledText => InstalledVersion == _updates.LoadedVersion ? "Revit loaded this version at its start." : $"Restart Revit to load version {InstalledVersion}.";
+    public ReleaseVersion LoadedVersion => _updates.LoadedVersion;
+
+    /// <summary>
+    ///     Gets a value indicating whether <see cref="LatestVersion" /> is later than <see cref="InstalledVersion" />.
+    /// </summary>
+    public bool IsUpdateAvailable => LatestVersion.CompareTo(InstalledVersion) > 0;
+
+    /// <summary>
+    ///     Gets a value indicating whether the next Revit loads another version.
+    /// </summary>
+    public bool IsRestartRequired => InstalledVersion != LoadedVersion;
 
     /// <summary>
     ///     Gets or sets the kind of the installation of RevitLookup.
@@ -166,6 +190,12 @@ internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private void Restart()
+    {
+        _session.Restart();
+    }
+
+    [RelayCommand]
     private void ClearCache()
     {
         _updates.ClearCache();
@@ -181,9 +211,9 @@ internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
             if (_settings is null)
             {
                 _settings = settings;
-                OnPropertyChanged(nameof(HasNewVersion));
                 OnPropertyChanged(nameof(Delay));
                 OnPropertyChanged(nameof(Error));
+                RaiseVersionsChanged();
             }
         }
         catch (Exception)
@@ -222,18 +252,22 @@ internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
 
     private void OnSessionRestarted(object? sender, EventArgs eventArgs)
     {
-        UpdateInstallation();
+        RaiseVersionsChanged();
     }
 
     private void OnInstalledProductChanged(object? sender, EventArgs eventArgs)
     {
-        UpdateInstallation();
+        RaiseVersionsChanged();
     }
 
-    private void UpdateInstallation()
+    private void RaiseVersionsChanged()
     {
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(LatestVersion));
         OnPropertyChanged(nameof(InstalledVersion));
-        OnPropertyChanged(nameof(InstalledText));
+        OnPropertyChanged(nameof(LoadedVersion));
+        OnPropertyChanged(nameof(IsUpdateAvailable));
+        OnPropertyChanged(nameof(IsRestartRequired));
         OnPropertyChanged(nameof(InstallationKind));
     }
 }

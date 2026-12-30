@@ -33,10 +33,10 @@ internal static class ControlPanelRegistration
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
         public IServiceCollection AddControlPanel()
         {
-            services.AddSingleton<CommandsViewModel>();
-            services.AddSingleton<DocumentViewModel>();
+            services.AddSingleton<RevitLookupViewModel>();
+            services.AddSingleton<DocumentsViewModel>();
             services.AddSingleton<RevitViewModel>();
-            services.AddSingleton<GitHubViewModel>();
+            services.AddSingleton<UpdatesViewModel>();
             services.AddSingleton<ControlPanelViewModel>();
             services.AddSingleton<ControlPanelWindow>();
 

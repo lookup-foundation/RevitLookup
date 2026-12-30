@@ -12,7 +12,6 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
@@ -20,65 +19,35 @@ namespace RevitLookup.Playground.Revit.ControlPanel;
 /// <summary>
 ///     Represents the control panel of the emulated Revit.
 /// </summary>
-internal sealed partial class ControlPanelViewModel : ObservableObject, IDisposable
+/// <param name="revitLookup">The commands of RevitLookup and its window process.</param>
+/// <param name="documents">The documents in Revit.</param>
+/// <param name="revit">The settings and the state of Revit.</param>
+/// <param name="updates">The releases and the installation of RevitLookup.</param>
+internal sealed partial class ControlPanelViewModel(RevitLookupViewModel revitLookup, DocumentsViewModel documents, RevitViewModel revit, UpdatesViewModel updates) : ObservableObject
 {
-    private const int DocumentTabIndex = 1;
+    /// <summary>
+    ///     Gets the commands of RevitLookup and its window process.
+    /// </summary>
+    public RevitLookupViewModel RevitLookup { get; } = revitLookup;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="ControlPanelViewModel" /> class.
+    ///     Gets the documents in Revit.
     /// </summary>
-    /// <param name="commands">The commands on the ribbon.</param>
-    /// <param name="document">The document in Revit.</param>
-    /// <param name="revit">The settings and the state of Revit.</param>
-    /// <param name="gitHub">The releases of RevitLookup.</param>
-    public ControlPanelViewModel(CommandsViewModel commands, DocumentViewModel document, RevitViewModel revit, GitHubViewModel gitHub)
-    {
-        Commands = commands;
-        Document = document;
-        Revit = revit;
-        GitHub = gitHub;
-
-        document.PropertyChanged += OnDocumentPropertyChanged;
-    }
-
-    /// <summary>
-    ///     Gets the commands on the ribbon.
-    /// </summary>
-    public CommandsViewModel Commands { get; }
-
-    /// <summary>
-    ///     Gets the document in Revit.
-    /// </summary>
-    public DocumentViewModel Document { get; }
+    public DocumentsViewModel Documents { get; } = documents;
 
     /// <summary>
     ///     Gets the settings and the state of Revit.
     /// </summary>
-    public RevitViewModel Revit { get; }
+    public RevitViewModel Revit { get; } = revit;
 
     /// <summary>
-    ///     Gets the releases of RevitLookup.
+    ///     Gets the releases and the installation of RevitLookup.
     /// </summary>
-    public GitHubViewModel GitHub { get; }
+    public UpdatesViewModel Updates { get; } = updates;
 
     /// <summary>
-    ///     Gets or sets the index of the visible tab in the order commands, document, Revit, GitHub.
+    ///     Gets or sets the index of the visible tab in the order RevitLookup, documents, Revit, updates.
     /// </summary>
-    /// <remarks>If the window asks a person to pick an object, the tab with the pick opens.</remarks>
     [ObservableProperty]
     public partial int SelectedTabIndex { get; set; }
-
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        Document.PropertyChanged -= OnDocumentPropertyChanged;
-    }
-
-    private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName is nameof(DocumentViewModel.IsPickActive) && Document.IsPickActive)
-        {
-            SelectedTabIndex = DocumentTabIndex;
-        }
-    }
 }

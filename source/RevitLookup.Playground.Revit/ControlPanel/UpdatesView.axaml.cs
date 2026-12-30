@@ -17,14 +17,14 @@ using Avalonia.Controls;
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents the tab with the settings and the state of Revit.
+///     Represents the tab with the releases and the installation of RevitLookup.
 /// </summary>
-internal sealed partial class GitHubView : UserControl
+internal sealed partial class UpdatesView : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="GitHubView" /> class.
+    ///     Initializes a new instance of the <see cref="UpdatesView" /> class.
     /// </summary>
-    public GitHubView()
+    public UpdatesView()
     {
         InitializeComponent();
     }

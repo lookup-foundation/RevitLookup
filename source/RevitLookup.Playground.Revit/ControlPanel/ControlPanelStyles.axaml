@@ -1,0 +1,119 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
+    xmlns:ui="https://github.com/lookup-foundation">
+
+    <Design.PreviewWith>
+        <StackPanel Width="560" Spacing="16">
+            <ListBox Classes="tiles" SelectedIndex="0">
+                <ListBoxItem>
+                    <Border Classes="tile" Height="72" />
+                </ListBoxItem>
+                <ListBoxItem>
+                    <Border Classes="tile" Height="72" />
+                </ListBoxItem>
+            </ListBox>
+            <Button Classes="tile">
+                <Border Classes="tile" Height="72" />
+            </Button>
+        </StackPanel>
+    </Design.PreviewWith>
+
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/ControlPanel/PageHeader.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- A page of the settings of RevitLookup has the same width -->
+            <x:Double x:Key="ControlPanelContentMaxWidth">708</x:Double>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <!-- The header of a card states what the switch turns on -->
+    <Style Selector="ui|SettingsCard ToggleSwitch">
+        <Setter Property="OnContent" Value="{x:Null}" />
+        <Setter Property="OffContent" Value="{x:Null}" />
+    </Style>
+
+    <Style Selector="controlPanel|PageHeader">
+        <Setter Property="MaxWidth" Value="{StaticResource ControlPanelContentMaxWidth}" />
+        <Setter Property="Margin" Value="20" />
+    </Style>
+    <Style Selector="StackPanel.page">
+        <Setter Property="MaxWidth" Value="{StaticResource ControlPanelContentMaxWidth}" />
+        <Setter Property="Margin" Value="20,20,20,24" />
+        <Setter Property="Spacing" Value="24" />
+    </Style>
+    <Style Selector="ui|InfoBar.message, ui|SettingsCard.message">
+        <Setter Property="MaxWidth" Value="{StaticResource ControlPanelContentMaxWidth}" />
+        <Setter Property="Margin" Value="20,8,20,16" />
+    </Style>
+
+    <!-- The tiles have a header as the cards, and the focus rectangle is outside a tile -->
+    <Style Selector="ui|SettingsGroup.tiles">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ui|SettingsGroup.tiles /template/ Border#RowsBorder">
+        <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+
+    <Style Selector="Border.island">
+        <Setter Property="Background" Value="{DynamicResource IslandFillBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource IslandStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+    </Style>
+
+    <!-- The arrow keys change the selection only in a panel with keyboard navigation -->
+    <Style Selector="ListBox.tiles">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="SelectionMode" Value="AlwaysSelected" />
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <ui:EqualPanel HorizontalAlignment="Stretch" Spacing="8" />
+            </ItemsPanelTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.tiles:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+        <Setter Property="SelectionMode" Value="Single" />
+    </Style>
+    <Style Selector="ListBox.tiles ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter
+                    Background="Transparent"
+                    Content="{TemplateBinding Content}"
+                    ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.tile">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.tile">
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+    </Style>
+    <Style Selector="Button.tile:pointerover Border.tile, ListBox.tiles ListBoxItem:pointerover Border.tile">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+    </Style>
+    <Style Selector="ListBox.tiles ListBoxItem:selected Border.tile, Border.tile.active">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+    </Style>
+
+</Styles>

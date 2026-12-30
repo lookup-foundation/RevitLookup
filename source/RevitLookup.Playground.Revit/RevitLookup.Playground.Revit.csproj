@@ -10,6 +10,7 @@
 
     <ItemGroup>
         <PackageReference Include="Avalonia.Desktop"/>
+        <PackageReference Include="Avalonia.Fonts.Inter"/>
         <PackageReference Include="Bogus"/>
         <PackageReference Include="CommunityToolkit.Mvvm"/>
         <PackageReference Include="LookupEngine"/>
@@ -33,6 +34,15 @@
         <Compile Remove="RevitApi\ExportRevitIdentifiers.cs"/>
         <None Include="RevitApi\ExportRevitIdentifiers.cs"/>
         <EmbeddedResource Include="RevitApi\RevitIdentifiers.json" LogicalName="RevitIdentifiers.json"/>
+    </ItemGroup>
+
+    <!-- The control panel has the colors, the styles, and the pictures of the window -->
+    <ItemGroup>
+        <AvaloniaResource Include="..\RevitLookup.Desktop\Assets\ProductIcon.png" Link="Assets\ProductIcon.png"/>
+        <AvaloniaXaml Include="..\RevitLookup.Desktop\Appearance\Controls.axaml" Link="Appearance\Controls.axaml"/>
+        <AvaloniaXaml Include="..\RevitLookup.Desktop\Appearance\Palette.axaml" Link="Appearance\Palette.axaml"/>
+        <AvaloniaXaml Include="..\RevitLookup.Desktop\Settings\General\ThemePreview.axaml" Link="Appearance\ThemePreview.axaml"/>
+        <Compile Include="..\RevitLookup.Desktop\Settings\General\ThemePreview.axaml.cs" Link="Appearance\ThemePreview.axaml.cs"/>
     </ItemGroup>
 
     <!-- The same code of the add-in reads the sample classes. A file that doesn't compile against them stops the build. -->

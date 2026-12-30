@@ -17,14 +17,14 @@ using Avalonia.Controls;
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents the tab with the commands on the ribbon.
+///     Represents the tab with the commands of RevitLookup and its window process.
 /// </summary>
-internal sealed partial class CommandsView : UserControl
+internal sealed partial class RevitLookupView : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="CommandsView" /> class.
+    ///     Initializes a new instance of the <see cref="RevitLookupView" /> class.
     /// </summary>
-    public CommandsView()
+    public RevitLookupView()
     {
         InitializeComponent();
     }

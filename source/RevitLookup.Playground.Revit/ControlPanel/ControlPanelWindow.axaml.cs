@@ -20,7 +20,7 @@ using RevitLookup.Contracts.Sessions;
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents the window with the commands, the document, and the settings of the emulated Revit.
+///     Represents the window that controls the emulated Revit.
 /// </summary>
 internal sealed partial class ControlPanelWindow : Window
 {

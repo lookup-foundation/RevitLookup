@@ -1,0 +1,69 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
+    xmlns:ui="https://github.com/lookup-foundation">
+
+    <Design.PreviewWith>
+        <controlPanel:PageHeader
+            Width="560"
+            Margin="20"
+            Title="Autodesk Revit 2027"
+            Description="Version, speed, and errors of the emulated Revit"
+            State="Emulator">
+            <controlPanel:PageHeader.Picture>
+                <ui:SymbolIcon FontSize="40" Symbol="Building" />
+            </controlPanel:PageHeader.Picture>
+            <Button Content="Restart" />
+        </controlPanel:PageHeader>
+    </Design.PreviewWith>
+
+    <ControlTheme x:Key="{x:Type controlPanel:PageHeader}" TargetType="controlPanel:PageHeader">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                    <Border
+                        Width="96"
+                        Height="96"
+                        VerticalAlignment="Top"
+                        Background="{DynamicResource ControlAltFillColorTertiaryBrush}"
+                        CornerRadius="{DynamicResource OverlayCornerRadius}">
+                        <ContentPresenter
+                            Name="PART_PicturePresenter"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Picture}" />
+                    </Border>
+                    <StackPanel
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Spacing="2">
+                        <TextBlock
+                            Theme="{StaticResource SubtitleTextBlockStyle}"
+                            AutomationProperties.HeadingLevel="1"
+                            Text="{TemplateBinding Title}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            AutomationProperties.LiveSetting="Polite"
+                            IsVisible="{TemplateBinding State, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Text="{TemplateBinding State}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Theme="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{TemplateBinding Description}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ContentPresenter
+                        Name="PART_ContentPresenter"
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+</ResourceDictionary>

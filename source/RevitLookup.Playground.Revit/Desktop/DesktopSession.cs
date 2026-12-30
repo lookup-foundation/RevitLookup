@@ -89,6 +89,14 @@ internal sealed class DesktopSession : IDisposable
     public bool IsWindowOpen => _launcher.IsConnected;
 
     /// <summary>
+    ///     Starts the same version of Revit with the same project again.
+    /// </summary>
+    public void Restart()
+    {
+        Restart(Addin.Revit.Session.RevitVersion, Addin.Revit.ModelSize);
+    }
+
+    /// <summary>
     ///     Starts Revit again and ends the window process.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>

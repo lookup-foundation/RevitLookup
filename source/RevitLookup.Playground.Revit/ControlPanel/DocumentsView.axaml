@@ -1,0 +1,215 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Revit.ControlPanel.DocumentsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
+    xmlns:elements="using:RevitLookup.Playground.Revit.Model.Elements"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="controlPanel:DocumentsViewModel">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="ProjectTemplate" x:DataType="controlPanel:ProjectViewModel">
+            <Panel>
+                <Button
+                    Classes="tile"
+                    AutomationProperties.HelpText="{Binding StateText}"
+                    AutomationProperties.Name="{Binding Name}"
+                    Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext).ShowProjectCommand}"
+                    CommandParameter="{Binding}">
+                    <StackPanel Spacing="8">
+                        <Border
+                            Classes="tile"
+                            Classes.active="{Binding IsActive}"
+                            Height="112">
+                            <ui:SymbolIcon FontSize="32" Symbol="{Binding Size, Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToIcon}}" />
+                        </Border>
+                        <StackPanel>
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                Text="{Binding Name}"
+                                TextAlignment="Center"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                Theme="{StaticResource CaptionTextBlockStyle}"
+                                HorizontalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                IsVisible="{Binding IsOpen}"
+                                Text="{Binding StateText}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+                <Button
+                    Classes="subtle icon"
+                    Margin="8"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    AutomationProperties.Name="{Binding Name, StringFormat='Close {0}'}"
+                    Command="{Binding $parent[controlPanel:DocumentsView].((controlPanel:DocumentsViewModel)DataContext).CloseProjectCommand}"
+                    CommandParameter="{Binding}"
+                    IsVisible="{Binding IsOpen}"
+                    ToolTip.Tip="Close"
+                    Click="OnCloseButtonClick">
+                    <ui:SymbolIcon Symbol="Dismiss" />
+                </Button>
+            </Panel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <controlPanel:PageHeader
+            Title="{Binding Title}"
+            Description="{Binding Description}"
+            State="{Binding StateText}">
+            <controlPanel:PageHeader.Picture>
+                <ui:SymbolIcon FontSize="40" Symbol="Document" />
+            </controlPanel:PageHeader.Picture>
+        </controlPanel:PageHeader>
+        <Separator Grid.Row="1" Margin="0" />
+        <ScrollViewer Grid.Row="2">
+            <StackPanel Classes="page">
+                <ui:SettingsGroup Classes="tiles" Header="Open Documents">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <ContentControl
+                            VerticalAlignment="Top"
+                            HorizontalContentAlignment="Stretch"
+                            Content="{Binding SampleProject}"
+                            ContentTemplate="{StaticResource ProjectTemplate}" />
+                        <ContentControl
+                            Grid.Column="1"
+                            VerticalAlignment="Top"
+                            HorizontalContentAlignment="Stretch"
+                            Content="{Binding NewProject}"
+                            ContentTemplate="{StaticResource ProjectTemplate}" />
+                    </Grid>
+                </ui:SettingsGroup>
+
+                <StackPanel Spacing="8">
+                    <ui:SettingsGroup
+                        Classes="tiles"
+                        Header="Sample Project"
+                        Description="Another size restarts Revit and closes the RevitLookup window">
+                        <ListBox
+                            Classes="tiles"
+                            AutomationProperties.Name="Size"
+                            ItemsSource="{Binding ModelSizes}"
+                            SelectedIndex="{Binding ModelSizeIndex}">
+                            <ListBox.Styles>
+                                <Style x:DataType="elements:ModelSize" Selector="ListBoxItem">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="elements:ModelSize">
+                                    <StackPanel Spacing="8">
+                                        <Border Classes="tile" Height="80">
+                                            <ui:SymbolIcon FontSize="32" Symbol="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToIcon}}" />
+                                        </Border>
+                                        <StackPanel>
+                                            <TextBlock HorizontalAlignment="Center" Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}" />
+                                            <TextBlock
+                                                Theme="{StaticResource CaptionTextBlockStyle}"
+                                                HorizontalAlignment="Center"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToContent}}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </ui:SettingsGroup>
+                    <ui:SettingsGroup>
+                        <ui:SettingsCard Header="Units" Description="Units of measurement of the open projects">
+                            <ui:SettingsCard.HeaderIcon>
+                                <ui:SymbolIcon Symbol="Ruler" />
+                            </ui:SettingsCard.HeaderIcon>
+                            <ui:Segmented AutomationProperties.Name="Units" SelectedIndex="{Binding UnitsIndex}">
+                                <ui:SegmentedItem Content="Metric" />
+                                <ui:SegmentedItem Content="Imperial" />
+                            </ui:Segmented>
+                        </ui:SettingsCard>
+                    </ui:SettingsGroup>
+                </StackPanel>
+
+                <ui:SettingsGroup Header="Elements">
+                    <ui:SettingsCard Header="Selection" Description="Elements selected in the model">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="SelectObject" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Command="{Binding SelectNextElementCommand}" Content="Select Next" />
+                            <Button Command="{Binding SelectDoorsCommand}" Content="Select Doors" />
+                        </StackPanel>
+                    </ui:SettingsCard>
+                    <ui:SettingsCard Header="Delete selection" Description="{Binding SelectionText}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Delete" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding DeleteSelectionCommand}" Content="Delete" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard Header="Renumber doors" Description="Simulates a change made by another add-in">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="PuzzlePiece" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding RenumberDoorsCommand}" Content="Renumber" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard Header="Undo" Description="{Binding LastChangeText}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="ArrowUndo" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding UndoCommand}" Content="Undo" />
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
+
+                <ui:SettingsGroup Header="Events">
+                    <ui:SettingsCard Header="Save" Description="Raises the events of a save">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Save" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding SaveCommand}" Content="Save" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard Header="Canceled save" Description="Simulates an add-in that cancels the save">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="DocumentDismiss" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding CancelSaveCommand}" Content="Save" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard Header="Failed export" Description="Simulates a file that is in use">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="ArrowExport" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding FailExportCommand}" Content="Export" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard Header="Random events" Description="Fills the Events panel while it records">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Flash" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ComboBox
+                                MinWidth="96"
+                                AutomationProperties.Name="Number of events"
+                                ItemsSource="{Binding EventCounts}"
+                                SelectedItem="{Binding EventCount}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="x:Int32">
+                                        <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.CountToText}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Command="{Binding RaiseEventsCommand}" Content="Raise" />
+                        </StackPanel>
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
+            </StackPanel>
+        </ScrollViewer>
+        <ui:InfoBar
+            Classes="message"
+            Grid.Row="3"
+            CloseButtonCommand="{Binding CloseRejectionCommand}"
+            IsOpen="{Binding HasRejection, Mode=OneWay}"
+            IsVisible="{Binding HasRejection}"
+            Message="{Binding RejectionMessage}"
+            Severity="Error"
+            Title="Revit rolled back the change" />
+    </Grid>
+
+</UserControl>

@@ -44,7 +44,7 @@ namespace RevitLookup.Desktop.Benchmarks;
 [MemoryDiagnoser]
 public class RaiseEventsBenchmarks
 {
-    private DocumentViewModel _document = null!;
+    private DocumentsViewModel _documents = null!;
     private ServiceProvider _services = null!;
 
     /// <summary>
@@ -60,8 +60,8 @@ public class RaiseEventsBenchmarks
     public async Task SubscribeAsync()
     {
         _services = EmulatorHost.CreateBuilder([$"--{ProductFolderOptions.ConfigurationSectionName}:{nameof(ProductFolderOptions.Name)}=RevitLookup.Benchmarks.{Guid.NewGuid():N}"]).Services.BuildServiceProvider();
-        _document = _services.GetRequiredService<ControlPanelViewModel>().Document;
-        _document.EventCount = EventCount;
+        _documents = _services.GetRequiredService<ControlPanelViewModel>().Documents;
+        _documents.EventCount = EventCount;
 
         var addin = _services.GetRequiredService<DesktopSession>().Addin;
         var contracts = addin.CreateCommandContracts();
@@ -84,6 +84,6 @@ public class RaiseEventsBenchmarks
     [Benchmark]
     public void Raise()
     {
-        _document.RaiseEventsCommand.Execute(null);
+        _documents.RaiseEventsCommand.Execute(null);
     }
 }
