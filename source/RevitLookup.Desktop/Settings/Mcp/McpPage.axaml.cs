@@ -65,7 +65,7 @@ internal sealed partial class McpPage : UserControl
 
     private void OnAutoConfigureClick(object? sender, RoutedEventArgs eventArgs)
     {
-        // The configuration hides the focused button, and the focus returns to the start of the window
+        // The focus of a hidden button moves to the start of the window
         var button = (Button)sender!;
         _window!.FocusManager.FindNextElement(NavigationDirection.Next)?.Focus(button.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Pointer);
     }

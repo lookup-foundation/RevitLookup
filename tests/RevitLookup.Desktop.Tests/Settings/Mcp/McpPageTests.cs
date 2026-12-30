@@ -218,6 +218,69 @@ internal sealed class McpPageTests
     }
 
     [Test]
+    public async Task Menu_RowAfterOtherRow_ActsOnClientOfItsRow(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var settings = desktop.GetService<AiClientSettings>();
+        var clients = settings.Clients.Where(static client => client.Name is "Codex" or "Cursor").ToArray();
+        Directory.CreateDirectory(desktop.ClientFolders.Codex);
+        Directory.CreateDirectory(desktop.ClientFolders.Cursor);
+        Array.ForEach(clients, settings.Configure);
+        var texts = await Task.WhenAll(clients.Select(client => File.ReadAllTextAsync(client.SettingsPath, cancellationToken)));
+        var window = await OpenPageAsync(desktop, cancellationToken);
+        var openedPaths = new List<string>();
+
+        // Act
+        SelectAfterOtherRow("Copy Stdio Config");
+        var copiedText = await window.Clipboard!.TryGetTextAsync();
+        SelectAfterOtherRow("Open Settings File");
+        SelectAfterOtherRow("Remove Configuration");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(copiedText).IsEqualTo(texts[1]);
+            await Assert.That(openedPaths).IsEquivalentTo([clients[1].SettingsPath]);
+            await Assert.That(ReadStates(window)).IsEquivalentTo([("Codex", "Configured"), ("Cursor", "Not configured")], CollectionOrdering.Matching);
+            await Assert.That(await File.ReadAllTextAsync(clients[0].SettingsPath, cancellationToken)).IsEqualTo(texts[0]);
+        }
+
+        return;
+
+        void SelectAfterOtherRow(string command)
+        {
+            Click(FindMenuButton("Codex"));
+            window.Press(PhysicalKey.Escape);
+            Click(FindMenuButton("Cursor"));
+
+            // A headless window opens no file
+            var item = window.FindVisible<MenuItem>().Single(item => item.Header is string header && header == command);
+            item.Click += OnItemClick;
+            Click(item);
+            item.Click -= OnItemClick;
+        }
+
+        void OnItemClick(object? sender, RoutedEventArgs eventArgs)
+        {
+            if (sender is MenuItem { Header: "Open Settings File", DataContext: AiClientViewModel client })
+            {
+                openedPaths.Add(client.SettingsPath);
+            }
+        }
+
+        Button FindMenuButton(string clientName)
+        {
+            return window.FindVisible<SettingsCard>().Single(card => card.DataContext is AiClientViewModel client && client.Name == clientName).FindVisible<Button>().Single(static button => AutomationProperties.GetName(button) is "More Actions");
+        }
+
+        void Click(Control control)
+        {
+            window.Drag(window.GetPlace(control).Center, default);
+        }
+    }
+
+    [Test]
     [Arguments(true)]
     [Arguments(false)]
     public async Task CopyConfiguration_OtherClient_EqualsEntryOfClients(bool isInstalled, CancellationToken cancellationToken)
