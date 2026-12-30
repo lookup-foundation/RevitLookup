@@ -223,7 +223,7 @@ internal sealed class ControlPanelThemeTests : IDisposable
         public OpenPanel(DesktopSession session, GitHubServer server)
         {
             _gitHub = new GitHubSettingsClient(server.Address);
-            ViewModel = new ControlPanelViewModel(new CommandsViewModel(session), new DocumentViewModel(session), new RevitViewModel(session), new GitHubViewModel(session, _gitHub));
+            ViewModel = new ControlPanelViewModel(new RevitLookupViewModel(session), new DocumentsViewModel(session), new RevitViewModel(session), new UpdatesViewModel(session, _gitHub));
             Window = new ControlPanelWindow(ViewModel);
             Window.Show();
         }
@@ -235,12 +235,11 @@ internal sealed class ControlPanelThemeTests : IDisposable
         public void Dispose()
         {
             Window.Close();
-            ViewModel.Commands.Dispose();
-            ViewModel.Document.Dispose();
+            ViewModel.RevitLookup.Dispose();
+            ViewModel.Documents.Dispose();
             ViewModel.Revit.Dispose();
-            ViewModel.GitHub.Dispose();
+            ViewModel.Updates.Dispose();
             _gitHub.Dispose();
-            ViewModel.Dispose();
         }
     }
 }

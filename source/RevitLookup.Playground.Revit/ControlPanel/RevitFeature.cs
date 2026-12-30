@@ -12,20 +12,11 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia.Controls;
-
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents the tab with the commands on the ribbon.
+///     Represents a feature of RevitLookup that requires a version of Revit.
 /// </summary>
-internal sealed partial class CommandsView : UserControl
-{
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="CommandsView" /> class.
-    /// </summary>
-    public CommandsView()
-    {
-        InitializeComponent();
-    }
-}
+/// <param name="Name">The name of the feature.</param>
+/// <param name="IsAvailable"><see langword="true" /> if the selected version supports the feature; otherwise, <see langword="false" />.</param>
+internal sealed record RevitFeature(string Name, bool IsAvailable);

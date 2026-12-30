@@ -1,0 +1,96 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
+    xmlns:ui="https://github.com/lookup-foundation">
+
+    <Design.PreviewWith>
+        <controlPanel:PageHeader
+            Classes="caution"
+            Width="560"
+            Margin="20"
+            Title="Autodesk Revit 2027"
+            Description="Version, speed, and errors of the emulated Revit"
+            State="Switched on: 1 delay, 2 errors">
+            <controlPanel:PageHeader.Picture>
+                <ui:SymbolIcon FontSize="40" Symbol="Building" />
+            </controlPanel:PageHeader.Picture>
+            <Button Content="Reset" />
+        </controlPanel:PageHeader>
+    </Design.PreviewWith>
+
+    <ControlTheme x:Key="{x:Type controlPanel:PageHeader}" TargetType="controlPanel:PageHeader">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                    <Border
+                        Width="96"
+                        Height="96"
+                        VerticalAlignment="Top"
+                        Background="{DynamicResource ControlAltFillColorTertiaryBrush}"
+                        CornerRadius="{DynamicResource OverlayCornerRadius}">
+                        <ContentPresenter
+                            Name="PART_PicturePresenter"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Picture}" />
+                    </Border>
+                    <StackPanel
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Spacing="2">
+                        <TextBlock
+                            Theme="{StaticResource SubtitleTextBlockStyle}"
+                            AutomationProperties.HeadingLevel="1"
+                            Text="{TemplateBinding Title}"
+                            TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="Auto,*" IsVisible="{TemplateBinding State, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <ui:SymbolIcon
+                                Name="PART_StateIcon"
+                                Margin="0,0,4,0"
+                                VerticalAlignment="Top"
+                                FontSize="16"
+                                IsVisible="False" />
+                            <TextBlock
+                                Grid.Column="1"
+                                AutomationProperties.LiveSetting="Polite"
+                                Text="{TemplateBinding State}"
+                                TextWrapping="Wrap" />
+                        </Grid>
+                        <TextBlock
+                            Theme="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{TemplateBinding Description}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ContentPresenter
+                        Name="PART_ContentPresenter"
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^.inactive /template/ ui|SymbolIcon#PART_StateIcon">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Symbol" Value="Prohibited" />
+        </Style>
+
+        <Style Selector="^.success /template/ ui|SymbolIcon#PART_StateIcon">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Symbol" Value="CheckmarkCircle" />
+        </Style>
+
+        <Style Selector="^.caution /template/ ui|SymbolIcon#PART_StateIcon">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Symbol" Value="Warning" />
+        </Style>
+    </ControlTheme>
+
+</ResourceDictionary>

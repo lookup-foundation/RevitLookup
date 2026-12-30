@@ -15,6 +15,7 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Styling;
+using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Updates.Installation;
 using RevitLookup.Playground.GitHub.Settings;
 using RevitLookup.Playground.Revit.Model.Elements;
@@ -40,25 +41,35 @@ internal static class ControlPanelConverters
     });
 
     /// <summary>
-    ///     Converts the time of a response to the text of its option.
+    ///     Converts a <see cref="ModelSize" /> to the text about the elements of the project.
     /// </summary>
-    public static readonly IValueConverter DurationToText = new FuncValueConverter<TimeSpan, string>(static duration => duration >= TimeSpan.FromSeconds(1)
-        ? string.Create(CultureInfo.InvariantCulture, $"{duration.TotalSeconds:0} s")
-        : string.Create(CultureInfo.InvariantCulture, $"{duration.TotalMilliseconds:0} ms"));
+    public static readonly IValueConverter ModelSizeToContent = new FuncValueConverter<ModelSize, string>(static modelSize => modelSize is ModelSize.Empty ? "No building elements" : ProjectViewModel.CountElements(modelSize));
+
+    /// <summary>
+    ///     Converts the <see cref="ModelSize" /> of an open project to its icon, and <see langword="null" /> to the icon of the command that opens the project.
+    /// </summary>
+    public static readonly IValueConverter ModelSizeToIcon = new FuncValueConverter<ModelSize?, Symbol>(static modelSize => modelSize switch
+    {
+        null => Symbol.Add,
+        ModelSize.Empty => Symbol.DocumentOnePage,
+        ModelSize.Large => Symbol.City,
+        _ => Symbol.Building
+    });
+
+    /// <summary>
+    ///     Converts a delay to the text of its option.
+    /// </summary>
+    public static readonly IValueConverter DelayToText = new FuncValueConverter<TimeSpan, string>(static delay => delay switch
+    {
+        { Ticks: 0 } => "None",
+        { TotalSeconds: >= 1 } => string.Create(CultureInfo.InvariantCulture, $"{delay.TotalSeconds:0} s"),
+        _ => string.Create(CultureInfo.InvariantCulture, $"{delay.TotalMilliseconds:0} ms")
+    });
 
     /// <summary>
     ///     Converts the number of the events to the text of its option.
     /// </summary>
     public static readonly IValueConverter CountToText = new FuncValueConverter<int, string>(static count => count.ToString("N0", CultureInfo.InvariantCulture));
-
-    /// <summary>
-    ///     Converts a <see cref="ThemeOption" /> to its text.
-    /// </summary>
-    public static readonly IValueConverter ThemeOptionToText = new FuncValueConverter<ThemeOption, string>(static theme => theme switch
-    {
-        ThemeOption.System => "Sync with OS",
-        _ => $"{theme}"
-    });
 
     /// <summary>
     ///     Converts a <see cref="ThemeOption" /> to the <see cref="ThemeVariant" /> of the control panel.
@@ -85,6 +96,7 @@ internal static class ControlPanelConverters
     /// </summary>
     public static readonly IValueConverter ResponseErrorToText = new FuncValueConverter<ResponseError, string>(static error => error switch
     {
+        ResponseError.Connection => "No connection",
         ResponseError.RequestLimit => "Request limit",
         ResponseError.ServerError => "Server error",
         ResponseError.DamagedFile => "Damaged file",
@@ -96,7 +108,7 @@ internal static class ControlPanelConverters
     /// </summary>
     public static readonly IValueConverter InstallationErrorToText = new FuncValueConverter<InstallationError, string>(static error => error switch
     {
-        InstallationError.OtherPublisher => "Other publisher",
+        InstallationError.OtherPublisher => "Unknown publisher",
         InstallationError.AdministratorRights => "Declined rights",
         InstallationError.WindowsInstaller => "Installer error",
         _ => $"{error}"

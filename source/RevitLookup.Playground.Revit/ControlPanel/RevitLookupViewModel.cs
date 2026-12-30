@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
@@ -23,36 +24,42 @@ using RevitLookup.Playground.Revit.Desktop;
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents the commands of RevitLookup on the ribbon and the window process that they start.
+///     Represents the installed RevitLookup, its commands on the ribbon, and the window process that they start.
 /// </summary>
-internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
+internal sealed partial class RevitLookupViewModel : ObservableObject, IDisposable
 {
     private readonly DesktopSession _session;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="CommandsViewModel" /> class.
+    ///     Initializes a new instance of the <see cref="RevitLookupViewModel" /> class.
     /// </summary>
     /// <param name="session">The emulated add-in with its window process.</param>
-    public CommandsViewModel(DesktopSession session)
+    public RevitLookupViewModel(DesktopSession session)
     {
         _session = session;
         SelectedPick = Picks[0];
 
         session.Restarted += OnSessionRestarted;
         session.Failed += OnSessionFailed;
+        session.WindowDisconnected += OnSessionWindowDisconnected;
     }
+
+    /// <summary>
+    ///     Gets the name of RevitLookup with the version that Revit loaded.
+    /// </summary>
+    public string Title => $"RevitLookup {_session.Updates.LoadedVersion}";
 
     /// <summary>
     ///     Gets the commands that open a picked object.
     /// </summary>
     public IReadOnlyList<PickOption> Picks { get; } =
     [
-        new(PickKind.Face) { ObjectName = "Face", Icon = Symbol.Square, Description = "Select a face in the view to see its properties and methods." },
-        new(PickKind.Edge) { ObjectName = "Edge", Icon = Symbol.Line, Description = "Select an edge in the view to see its properties and methods." },
-        new(PickKind.Point) { ObjectName = "Point", Icon = Symbol.Location, Description = "Select a point on an element to see its coordinates." },
-        new(PickKind.SubElement) { ObjectName = "Subelement", Icon = Symbol.SquaresNested, Description = "Select a subelement in the view to see its properties and methods." },
-        new(PickKind.LinkedElement) { ObjectName = "Linked Element", Icon = Symbol.Link, Description = "Select a linked element to see its properties and methods." }
+        new(PickKind.Face) { ObjectName = "Face", Icon = Symbol.Square, Description = "Select a face in the view to see its properties and methods" },
+        new(PickKind.Edge) { ObjectName = "Edge", Icon = Symbol.Line, Description = "Select an edge in the view to see its properties and methods" },
+        new(PickKind.Point) { ObjectName = "Point", Icon = Symbol.Location, Description = "Select a point on an element to see its coordinates" },
+        new(PickKind.SubElement) { ObjectName = "Subelement", Icon = Symbol.SquaresNested, Description = "Select a subelement in the view to see its properties and methods" },
+        new(PickKind.LinkedElement) { ObjectName = "Linked Element", Icon = Symbol.Link, Description = "Select a linked element to see its properties and methods" }
     ];
 
     /// <summary>
@@ -62,12 +69,22 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     public partial PickOption SelectedPick { get; set; }
 
     /// <summary>
-    ///     Gets the identifier of the window process, or <see langword="null" /> if no command started it.
+    ///     Gets the identifier of the window process, or <see langword="null" /> if it doesn't run.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ProcessText))]
+    [NotifyPropertyChangedFor(nameof(IsRunning), nameof(StateText), nameof(ProcessText))]
     [NotifyCanExecuteChangedFor(nameof(CrashWindowCommand))]
     public partial int? ProcessId { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the window process runs.
+    /// </summary>
+    public bool IsRunning => ProcessId is not null;
+
+    /// <summary>
+    ///     Gets the text about the state of the window process.
+    /// </summary>
+    public string StateText => IsRunning ? "Running" : "Not running";
 
     /// <summary>
     ///     Gets the message about the last failure of the window process, or <see langword="null" /> if the last command succeeded.
@@ -82,17 +99,16 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
     public bool HasFailed => FailureMessage is not null;
 
     /// <summary>
-    ///     Gets the text about the identifier of the window process.
+    ///     Gets the text with the identifier of the window process.
     /// </summary>
-    public string ProcessText => ProcessId is null ? "The next command starts the window process." : "Attach the debugger to this process.";
-
-    private bool CanCrashWindow => ProcessId is not null;
+    public string ProcessText => ProcessId?.ToString(CultureInfo.InvariantCulture) ?? StateText;
 
     /// <inheritdoc />
     public void Dispose()
     {
         _session.Restarted -= OnSessionRestarted;
         _session.Failed -= OnSessionFailed;
+        _session.WindowDisconnected -= OnSessionWindowDisconnected;
     }
 
     [RelayCommand]
@@ -133,7 +149,7 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
 
         try
         {
-            await RunAsync(window => window.PickAsync(SelectedPick.Kind), "The document has no such object, or the window process didn't start. The console contains the cause of a failure.");
+            await RunAsync(window => window.PickAsync(SelectedPick.Kind), "The project has no such object, or RevitLookup didn't start. The console shows the cause of an error.");
         }
         finally
         {
@@ -147,14 +163,14 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanCrashWindow))]
+    [RelayCommand(CanExecute = nameof(IsRunning))]
     private async Task CrashWindowAsync(CancellationToken cancellationToken)
     {
         await _session.CrashWindowAsync(cancellationToken);
-        ProcessId = null;
+        RefreshProcess();
     }
 
-    private async Task RunAsync(Func<WindowOpener<Document>, Task> openAsync, string failureMessage = "The window process didn't start. The console contains the cause.")
+    private async Task RunAsync(Func<WindowOpener<Document>, Task> openAsync, string failureMessage = "RevitLookup didn't start. The console shows the cause.")
     {
         FailureMessage = null;
         var addin = _session.Addin;
@@ -163,19 +179,30 @@ internal sealed partial class CommandsViewModel : ObservableObject, IDisposable
         // Revit can start again before the window process connects
         if (_session.Addin == addin)
         {
-            ProcessId = _session.IsWindowOpen ? _session.ProcessId : null;
+            RefreshProcess();
             FailureMessage ??= ProcessId is null ? failureMessage : null;
         }
     }
 
+    private void RefreshProcess()
+    {
+        ProcessId = _session.IsWindowOpen ? _session.ProcessId : null;
+    }
+
     private void OnSessionRestarted(object? sender, EventArgs eventArgs)
     {
-        ProcessId = null;
+        RefreshProcess();
         FailureMessage = null;
+        OnPropertyChanged(nameof(Title));
     }
 
     private void OnSessionFailed(object? sender, DesktopFailedEventArgs eventArgs)
     {
-        _synchronizationContext.Post(_ => FailureMessage = $"Revit shows a message about the failure: {eventArgs.Exception.Message}", state: null);
+        _synchronizationContext.Post(_ => FailureMessage = eventArgs.Exception.Message, state: null);
+    }
+
+    private void OnSessionWindowDisconnected(object? sender, EventArgs eventArgs)
+    {
+        _synchronizationContext.Post(_ => RefreshProcess(), state: null);
     }
 }

@@ -1,0 +1,217 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Revit.ControlPanel.UpdatesView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
+    xmlns:installation="using:RevitLookup.Contracts.Updates.Installation"
+    xmlns:settings="using:RevitLookup.Playground.GitHub.Settings"
+    xmlns:system="using:System"
+    xmlns:ui="https://github.com/lookup-foundation"
+    xmlns:updates="using:RevitLookup.Playground.Revit.Updates"
+    x:DataType="controlPanel:UpdatesViewModel">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="DelayTemplate" x:DataType="system:TimeSpan">
+            <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DelayToText}}" />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="Border.version">
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Background" Value="{DynamicResource SettingsGroupFillBrush}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.step">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+        </Style>
+        <Style Selector="ui|SymbolIcon.step.next">
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <controlPanel:PageHeader
+            Classes.caution="{Binding IsSwitchedOn}"
+            Title="{Binding Title}"
+            Description="Try an update without a real release"
+            State="{Binding StateText}">
+            <controlPanel:PageHeader.Picture>
+                <ui:SymbolIcon FontSize="40" Symbol="ArrowSync" />
+            </controlPanel:PageHeader.Picture>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    Command="{Binding ResetCommand}"
+                    Content="Reset"
+                    IsVisible="{Binding IsSwitchedOn}" />
+                <Button
+                    Classes="accent"
+                    Command="{Binding RestartCommand}"
+                    Content="Restart Revit"
+                    IsVisible="{Binding IsRestartRequired}" />
+            </StackPanel>
+        </controlPanel:PageHeader>
+        <Separator Grid.Row="1" Margin="0" />
+        <ScrollViewer Grid.Row="2">
+            <StackPanel Classes="page">
+                <ui:SettingsGroup
+                    Classes="tiles"
+                    Header="Versions"
+                    Description="RevitLookup offers a newer version from GitHub. Revit loads it after a restart.">
+                    <Grid ColumnDefinitions="*,Auto,*,Auto,*" ColumnSpacing="12">
+                        <Border Classes="version">
+                            <StackPanel Spacing="12">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ui:SymbolIcon VerticalAlignment="Center" Symbol="Cloud" />
+                                    <TextBlock VerticalAlignment="Center" Text="GitHub" />
+                                </StackPanel>
+                                <ComboBox
+                                    HorizontalAlignment="Stretch"
+                                    AutomationProperties.Name="Latest version"
+                                    ItemsSource="{Binding Versions}"
+                                    SelectedItem="{Binding LatestVersion}" />
+                            </StackPanel>
+                        </Border>
+                        <ui:SymbolIcon
+                            Classes="step"
+                            Classes.next="{Binding IsUpdateAvailable}"
+                            Grid.Column="1"
+                            Symbol="ArrowRight" />
+                        <Border Classes="version" Grid.Column="2">
+                            <StackPanel Spacing="12">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ui:SymbolIcon VerticalAlignment="Center" Symbol="Laptop" />
+                                    <TextBlock VerticalAlignment="Center" Text="Installed" />
+                                </StackPanel>
+                                <ComboBox
+                                    HorizontalAlignment="Stretch"
+                                    AutomationProperties.Name="Installed version"
+                                    ItemsSource="{Binding Versions}"
+                                    SelectedItem="{Binding InstalledVersion}" />
+                            </StackPanel>
+                        </Border>
+                        <ui:SymbolIcon
+                            Classes="step"
+                            Classes.next="{Binding IsRestartRequired}"
+                            Grid.Column="3"
+                            Symbol="ArrowRight" />
+                        <Border Classes="version" Grid.Column="4">
+                            <StackPanel Spacing="12">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ui:SymbolIcon VerticalAlignment="Center" Symbol="Building" />
+                                    <TextBlock VerticalAlignment="Center" Text="Runs in Revit" />
+                                </StackPanel>
+                                <TextBlock
+                                    x:Name="LoadedVersion"
+                                    Theme="{StaticResource SubtitleTextBlockStyle}"
+                                    Text="{Binding LoadedVersion}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </ui:SettingsGroup>
+
+                <ui:SettingsGroup Header="GitHub" Description="Sample releases on this computer. Nothing is published.">
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasDelay}"
+                        Header="Response delay"
+                        Description="Simulates a slow connection">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Timer" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:Segmented
+                            AutomationProperties.Name="Response delay"
+                            ItemTemplate="{StaticResource DelayTemplate}"
+                            ItemsSource="{Binding Durations}"
+                            SelectedItem="{Binding Delay}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasError}"
+                        Header="Response error"
+                        Description="Simulates a failed check or download">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Warning" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ComboBox
+                            MinWidth="160"
+                            AutomationProperties.Name="Response error"
+                            ItemsSource="{Binding Errors}"
+                            SelectedItem="{Binding Error}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="settings:ResponseError">
+                                    <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ResponseErrorToText}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
+
+                <ui:SettingsGroup Header="Installation" Description="Simulated on this computer. Nothing is installed.">
+                    <ui:SettingsCard Header="Installation type" Description="An update for all users requires administrator rights">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="People" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ComboBox
+                            MinWidth="160"
+                            AutomationProperties.Name="Installation type"
+                            ItemsSource="{Binding InstallationKinds}"
+                            SelectedItem="{Binding InstallationKind}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="installation:InstallationKind">
+                                    <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.InstallationKindToText}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasInstallationTime}"
+                        Header="Installation time"
+                        Description="Simulates a slow computer">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Clock" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:Segmented
+                            AutomationProperties.Name="Installation time"
+                            ItemTemplate="{StaticResource DelayTemplate}"
+                            ItemsSource="{Binding Durations}"
+                            SelectedItem="{Binding InstallationTime}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasInstallationError}"
+                        Header="Installation error"
+                        Description="Simulates a failed update">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="ErrorCircle" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ComboBox
+                            MinWidth="160"
+                            AutomationProperties.Name="Installation error"
+                            ItemsSource="{Binding InstallationErrors}"
+                            SelectedItem="{Binding InstallationError}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="updates:InstallationError">
+                                    <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.InstallationErrorToText}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </ui:SettingsCard>
+                    <ui:SettingsCard Header="Release cache" Description="Downloaded releases and their notes">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Delete" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding ClearCacheCommand}" Content="Clear" />
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
+            </StackPanel>
+        </ScrollViewer>
+        <ui:InfoBar
+            Classes="message"
+            Grid.Row="3"
+            IsClosable="False"
+            IsOpen="{Binding IsDisconnected, Mode=OneWay}"
+            IsVisible="{Binding IsDisconnected}"
+            Message="Start the resource github in the dashboard, and then change a setting."
+            Severity="Error"
+            Title="The emulated GitHub doesn't respond" />
+    </Grid>
+
+</UserControl>

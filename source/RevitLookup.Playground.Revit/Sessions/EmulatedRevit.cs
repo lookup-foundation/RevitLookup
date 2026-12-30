@@ -206,13 +206,18 @@ internal sealed class EmulatedRevit
     /// <summary>
     ///     Gets a value indicating whether <see cref="Undo" /> restores the document.
     /// </summary>
-    public bool CanUndo
+    public bool CanUndo => LastTransactionName is not null;
+
+    /// <summary>
+    ///     Gets the name of the transaction that <see cref="Undo" /> reverses, or <see langword="null" /> if a person can't undo the last change.
+    /// </summary>
+    public string? LastTransactionName
     {
         get
         {
             lock (_lock)
             {
-                return Session.Transactions.Count > 0;
+                return Session.Transactions is [.., var transaction] ? transaction.Name : null;
             }
         }
     }

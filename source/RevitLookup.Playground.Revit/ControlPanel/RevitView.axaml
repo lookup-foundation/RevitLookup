@@ -2,147 +2,253 @@
     x:Class="RevitLookup.Playground.Revit.ControlPanel.RevitView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controlPanel="using:RevitLookup.Playground.Revit.ControlPanel"
-    xmlns:elements="using:RevitLookup.Playground.Revit.Model.Elements"
-    xmlns:sessions="using:RevitLookup.Playground.Revit.Sessions"
+    xmlns:general="using:RevitLookup.Desktop.Settings.General"
     xmlns:system="using:System"
     xmlns:ui="https://github.com/lookup-foundation"
-    x:DataType="controlPanel:RevitViewModel"
-    d:DesignWidth="560"
-    mc:Ignorable="d">
+    x:DataType="controlPanel:RevitViewModel">
 
     <UserControl.Resources>
-        <DataTemplate x:Key="DurationTemplate" x:DataType="system:TimeSpan">
-            <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DurationToText}}" />
+        <DataTemplate x:Key="DelayTemplate" x:DataType="system:TimeSpan">
+            <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.DelayToText}}" />
         </DataTemplate>
     </UserControl.Resources>
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="16,24" Spacing="24">
-            <ui:SettingsGroup Header="Application">
-                <ui:SettingsCard Header="Version" Description="Each version has its own API and features.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="Tag" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ComboBox
-                        MinWidth="160"
-                        AutomationProperties.Name="Version"
-                        ItemsSource="{Binding Versions}"
-                        SelectedItem="{Binding Version}" />
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Model" Description="{Binding ModelText}">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="Building" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ComboBox
-                        MinWidth="160"
-                        AutomationProperties.Name="Model"
-                        ItemsSource="{Binding ModelSizes}"
-                        SelectedItem="{Binding ModelSize}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="elements:ModelSize">
-                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ModelSizeToText}}" />
+    <Grid RowDefinitions="Auto,Auto,*">
+        <controlPanel:PageHeader
+            Classes.caution="{Binding IsSwitchedOn}"
+            Title="{Binding Title}"
+            Description="Version, speed, and errors of the emulated Revit"
+            State="{Binding StateText}">
+            <controlPanel:PageHeader.Picture>
+                <ui:SymbolIcon FontSize="40" Symbol="Building" />
+            </controlPanel:PageHeader.Picture>
+            <Button
+                Command="{Binding ResetCommand}"
+                Content="Reset"
+                IsVisible="{Binding IsSwitchedOn}" />
+        </controlPanel:PageHeader>
+        <Separator Grid.Row="1" Margin="0" />
+        <ScrollViewer Grid.Row="2">
+            <StackPanel Classes="page">
+                <ui:SettingsGroup Header="Application" Description="Another version restarts Revit and closes the RevitLookup window">
+                    <ui:SettingsCard Header="Version" Description="Some features require a newer version of Revit">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Tag" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ComboBox
+                            MinWidth="132"
+                            AutomationProperties.Name="Version"
+                            ItemsSource="{Binding Versions}"
+                            SelectedItem="{Binding Version}" />
+                    </ui:SettingsCard>
+                    <ItemsControl
+                        Margin="16,12"
+                        AutomationProperties.Name="Features"
+                        ItemsSource="{Binding Features}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="20" LineSpacing="4" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="controlPanel:RevitFeature">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ui:SymbolIcon
+                                        AutomationProperties.Name="Available"
+                                        FontSize="16"
+                                        Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                        IsVisible="{Binding IsAvailable}"
+                                        Symbol="CheckmarkCircle" />
+                                    <ui:SymbolIcon
+                                        AutomationProperties.Name="Requires a newer version of Revit"
+                                        FontSize="16"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        IsVisible="{Binding !IsAvailable}"
+                                        Symbol="Prohibited" />
+                                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" Text="{Binding Name}" />
+                                </StackPanel>
                             </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Theme" Description="{Binding ThemeText}">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="DarkTheme" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ComboBox
-                        MinWidth="160"
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ui:SettingsCard Header="Restart" Description="Finishes the installation of an update">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="ArrowClockwise" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <Button Command="{Binding RestartCommand}" Content="Restart" />
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
+
+                <ui:SettingsGroup
+                    Classes="tiles"
+                    Header="Theme"
+                    Description="Dark theme requires Revit 2024 or later">
+                    <ListBox
+                        Classes="tiles"
                         AutomationProperties.Name="Theme"
-                        IsVisible="{Binding HasThemes}"
-                        ItemsSource="{Binding Themes}"
-                        SelectedItem="{Binding Theme}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="sessions:ThemeOption">
-                                <TextBlock Text="{Binding Converter={x:Static controlPanel:ControlPanelConverters.ThemeOptionToText}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Restart Revit" Description="Installs an update that waits for the end of Revit.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="ArrowClockwise" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <Button Command="{Binding RestartCommand}" Content="Restart" />
-                </ui:SettingsCard>
-            </ui:SettingsGroup>
+                        IsEnabled="{Binding HasThemes}"
+                        SelectedIndex="{Binding ThemeIndex}">
+                        <ListBoxItem AutomationProperties.Name="Sync with OS">
+                            <StackPanel Spacing="8">
+                                <Border Classes="tile">
+                                    <Panel>
+                                        <ThemeVariantScope RequestedThemeVariant="Light">
+                                            <general:ThemePreview Width="NaN" Height="112" />
+                                        </ThemeVariantScope>
+                                        <ThemeVariantScope RequestedThemeVariant="Dark">
+                                            <general:ThemePreview
+                                                Classes="dark"
+                                                Width="NaN"
+                                                Height="112">
+                                                <general:ThemePreview.OpacityMask>
+                                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                                        <GradientStop Offset="0.5" Color="Transparent" />
+                                                        <GradientStop Offset="0.5" Color="Black" />
+                                                    </LinearGradientBrush>
+                                                </general:ThemePreview.OpacityMask>
+                                            </general:ThemePreview>
+                                        </ThemeVariantScope>
+                                    </Panel>
+                                </Border>
+                                <TextBlock HorizontalAlignment="Center" Text="Sync with OS" />
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem AutomationProperties.Name="Light">
+                            <StackPanel Spacing="8">
+                                <Border Classes="tile">
+                                    <ThemeVariantScope RequestedThemeVariant="Light">
+                                        <general:ThemePreview Width="NaN" Height="112" />
+                                    </ThemeVariantScope>
+                                </Border>
+                                <TextBlock HorizontalAlignment="Center" Text="Light" />
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem AutomationProperties.Name="Dark">
+                            <StackPanel Spacing="8">
+                                <Border Classes="tile">
+                                    <ThemeVariantScope RequestedThemeVariant="Dark">
+                                        <general:ThemePreview
+                                            Classes="dark"
+                                            Width="NaN"
+                                            Height="112" />
+                                    </ThemeVariantScope>
+                                </Border>
+                                <TextBlock HorizontalAlignment="Center" Text="Dark" />
+                            </StackPanel>
+                        </ListBoxItem>
+                    </ListBox>
+                </ui:SettingsGroup>
 
-            <ui:SettingsGroup Header="Performance">
-                <ui:SettingsCard Header="Response delay" Description="Delays each response of Revit.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="HourglassHalf" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ComboBox
-                        MinWidth="160"
-                        AutomationProperties.Name="Response delay"
-                        ItemTemplate="{StaticResource DurationTemplate}"
-                        ItemsSource="{Binding Durations}"
-                        SelectedItem="{Binding Delay}" />
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Member delay" Description="Each reading of a member takes a random time in this range.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="Timer" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                <ui:SettingsGroup Header="Performance">
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasDelay}"
+                        Header="Response delay"
+                        Description="Simulates a large model or a slow computer">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="HourglassHalf" />
+                        </ui:SettingsCard.HeaderIcon>
                         <ComboBox
-                            MinWidth="100"
-                            AutomationProperties.Name="Minimum member delay"
-                            ItemTemplate="{StaticResource DurationTemplate}"
+                            MinWidth="132"
+                            AutomationProperties.Name="Response delay"
+                            ItemTemplate="{StaticResource DelayTemplate}"
                             ItemsSource="{Binding Durations}"
-                            SelectedItem="{Binding MinimumMemberDelay}" />
-                        <TextBlock VerticalAlignment="Center" Text="–" />
-                        <ComboBox
-                            MinWidth="100"
-                            AutomationProperties.Name="Maximum member delay"
-                            ItemTemplate="{StaticResource DurationTemplate}"
-                            ItemsSource="{Binding Durations}"
-                            SelectedItem="{Binding MaximumMemberDelay}" />
-                    </StackPanel>
-                </ui:SettingsCard>
-            </ui:SettingsGroup>
+                            SelectedItem="{Binding Delay}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasMemberDelay}"
+                        Header="Member delay"
+                        Description="Simulates properties and methods that take long to read">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="Timer" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ComboBox
+                                MinWidth="96"
+                                AutomationProperties.Name="Shortest delay"
+                                ItemTemplate="{StaticResource DelayTemplate}"
+                                ItemsSource="{Binding Durations}"
+                                SelectedItem="{Binding MinimumMemberDelay}" />
+                            <TextBlock VerticalAlignment="Center" Text="–" />
+                            <ComboBox
+                                MinWidth="96"
+                                AutomationProperties.Name="Longest delay"
+                                ItemTemplate="{StaticResource DelayTemplate}"
+                                ItemsSource="{Binding Durations}"
+                                SelectedItem="{Binding MaximumMemberDelay}" />
+                        </StackPanel>
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
 
-            <ui:SettingsGroup Header="Request timeout">
-                <ui:SettingsCard Header="Modal dialog" Description="Opens a dialog that blocks Revit.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="WindowMultiple" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ToggleSwitch AutomationProperties.Name="Modal dialog" IsChecked="{Binding IsDialogOpen}" />
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Active command" Description="Runs a command that blocks Revit.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="PlayCircle" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ToggleSwitch AutomationProperties.Name="Active command" IsChecked="{Binding IsCommandActive}" />
-                </ui:SettingsCard>
-            </ui:SettingsGroup>
+                <ui:SettingsGroup Header="Wait for Revit">
+                    <ui:SettingsCard
+                        Classes.on="{Binding IsDialogOpen}"
+                        Header="Open dialog"
+                        Description="RevitLookup waits until the dialog closes">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="WindowMultiple" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ToggleSwitch AutomationProperties.Name="Open dialog" IsChecked="{Binding IsDialogOpen}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding HasActiveCommand}"
+                        Header="Active command"
+                        Description="RevitLookup waits until the command ends">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="PlayCircle" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ToggleSwitch AutomationProperties.Name="Active command" IsChecked="{Binding IsCommandActive}" />
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
 
-            <ui:SettingsGroup Header="Failures">
-                <ui:SettingsCard Header="Roll back changes" Description="Rejects every change to the document.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="ArrowUndo" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ToggleSwitch AutomationProperties.Name="Roll back changes" IsChecked="{Binding ShouldRejectTransactions}" />
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Element read error" Description="An opened element returns an exception.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="TextBulletListDismiss" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ToggleSwitch AutomationProperties.Name="Element read error" IsChecked="{Binding ShouldFailReading}" />
-                </ui:SettingsCard>
-                <ui:SettingsCard Header="Geometry display error" Description="Show in Revit returns an error.">
-                    <ui:SettingsCard.HeaderIcon>
-                        <ui:SymbolIcon Symbol="EyeOff" />
-                    </ui:SettingsCard.HeaderIcon>
-                    <ToggleSwitch AutomationProperties.Name="Geometry display error" IsChecked="{Binding ShouldFailDrawing}" />
-                </ui:SettingsCard>
-            </ui:SettingsGroup>
-        </StackPanel>
-    </ScrollViewer>
+                <ui:SettingsGroup Header="Errors">
+                    <ui:SettingsCard
+                        Classes.on="{Binding ShouldRejectTransactions}"
+                        Header="Reject changes"
+                        Description="Simulates a change that Revit rolls back">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="ArrowUndo" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ToggleSwitch AutomationProperties.Name="Reject changes" IsChecked="{Binding ShouldRejectTransactions}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding ShouldFailReading}"
+                        Header="Fail to read elements"
+                        Description="Simulates a model with damaged elements">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="TextBulletListDismiss" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ToggleSwitch AutomationProperties.Name="Fail to read elements" IsChecked="{Binding ShouldFailReading}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding ShouldFailDrawing}"
+                        Header="Fail to draw geometry"
+                        Description="Simulates an error of Show in Revit">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="EyeOff" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ToggleSwitch AutomationProperties.Name="Fail to draw geometry" IsChecked="{Binding ShouldFailDrawing}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding ShouldCancelSaves}"
+                        Header="Cancel saving"
+                        Description="Simulates an add-in that cancels the save">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="DocumentDismiss" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ToggleSwitch AutomationProperties.Name="Cancel saving" IsChecked="{Binding ShouldCancelSaves}" />
+                    </ui:SettingsCard>
+                    <ui:SettingsCard
+                        Classes.on="{Binding ShouldFailExports}"
+                        Header="Fail to export"
+                        Description="Simulates a file that is in use">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="ArrowExport" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ToggleSwitch AutomationProperties.Name="Fail to export" IsChecked="{Binding ShouldFailExports}" />
+                    </ui:SettingsCard>
+                </ui:SettingsGroup>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 
 </UserControl>

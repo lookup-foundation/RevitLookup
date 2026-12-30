@@ -69,6 +69,12 @@ internal sealed class DesktopSession : IDisposable
     public event EventHandler<DesktopFailedEventArgs>? Failed;
 
     /// <summary>
+    ///     An event that is raised when the connection of the window process closes.
+    /// </summary>
+    /// <remarks>The thread pool raises the event.</remarks>
+    public event EventHandler? WindowDisconnected;
+
+    /// <summary>
     ///     Gets the emulated add-in.
     /// </summary>
     public EmulatedAddin Addin { get; private set; }
@@ -89,11 +95,19 @@ internal sealed class DesktopSession : IDisposable
     public bool IsWindowOpen => _launcher.IsConnected;
 
     /// <summary>
+    ///     Starts the same version of Revit with the same project again.
+    /// </summary>
+    public void Restart()
+    {
+        Restart(Addin.Revit.Session.RevitVersion, Addin.Revit.ModelSize);
+    }
+
+    /// <summary>
     ///     Starts Revit again and ends the window process.
     /// </summary>
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <param name="modelSize">The size of the document.</param>
-    /// <remarks>The next Revit has the delays, the theme, the units, and the rejection of the transactions of the previous one. A requested update installs between them.</remarks>
+    /// <remarks>The next Revit has the delays, the theme, the units, and the errors of the previous one. A requested update installs between them.</remarks>
     public void Restart(int revitVersion, ModelSize modelSize)
     {
         _launcher.Dispose();
@@ -109,6 +123,8 @@ internal sealed class DesktopSession : IDisposable
         Addin.Revit.Units = previousRevit.Units;
         Addin.Revit.Session.ShouldRejectTransactions = previousRevit.Session.ShouldRejectTransactions;
         Addin.Revit.Session.ShouldFailReading = previousRevit.Session.ShouldFailReading;
+        Addin.Revit.Session.ShouldCancelSaves = previousRevit.Session.ShouldCancelSaves;
+        Addin.Revit.Session.ShouldFailExports = previousRevit.Session.ShouldFailExports;
         Addin.Revit.ShouldFailDrawing = previousRevit.ShouldFailDrawing;
 
         Restarted?.Invoke(this, EventArgs.Empty);
@@ -148,6 +164,7 @@ internal sealed class DesktopSession : IDisposable
         EmulatedAddin? addin = null;
         var launcher = new DesktopLauncher(_executablePath, CreateContracts, _timeProvider, _loggerFactory.CreateLogger<DesktopLauncher>()) { ProductFolderName = _productFolderName };
         launcher.Failed += (_, eventArgs) => Failed?.Invoke(this, eventArgs);
+        launcher.Disconnected += (_, _) => WindowDisconnected?.Invoke(this, EventArgs.Empty);
         addin = new EmulatedAddin(revitVersion, modelSize, _timeProvider, _loggerFactory.CreateLogger<EmulatedAddin>(), Updates, new WindowProcess(launcher));
 
         return (addin, launcher);

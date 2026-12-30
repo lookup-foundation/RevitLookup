@@ -12,20 +12,13 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia.Controls;
+using RevitLookup.Playground.Revit.Model.Elements;
 
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents the tab with the settings and the state of Revit.
+///     Represents an option for the elements that a person selects in the sample project.
 /// </summary>
-internal sealed partial class GitHubView : UserControl
-{
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="GitHubView" /> class.
-    /// </summary>
-    public GitHubView()
-    {
-        InitializeComponent();
-    }
-}
+/// <param name="Name">The text of the option.</param>
+/// <param name="Find">The function that finds the elements in a document.</param>
+internal sealed record SelectionOption(string Name, Func<SampleDocument, IEnumerable<SampleElement>> Find);

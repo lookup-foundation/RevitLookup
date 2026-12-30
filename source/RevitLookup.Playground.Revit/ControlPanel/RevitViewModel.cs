@@ -12,12 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Playground.Revit.Desktop;
-using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Sessions;
 
@@ -26,7 +24,7 @@ namespace RevitLookup.Playground.Revit.ControlPanel;
 /// <summary>
 ///     Represents the settings and the state of the emulated Revit.
 /// </summary>
-/// <remarks>A change of the version or of the model starts Revit again. The other changes apply to the running Revit.</remarks>
+/// <remarks>A change of <see cref="Version" /> starts Revit again. The other changes apply to the running Revit.</remarks>
 internal sealed partial class RevitViewModel : ObservableObject, IDisposable
 {
     private readonly DesktopSession _session;
@@ -42,22 +40,15 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _session = session;
         _revit = session.Addin.Revit;
 
-        Version = _revit.Session.RevitVersion;
-        ModelSize = _revit.ModelSize;
         Refresh();
-
         _revit.StateChanged += OnRevitStateChanged;
+        session.Restarted += OnSessionRestarted;
     }
 
     /// <summary>
     ///     Gets the versions of Revit.
     /// </summary>
     public IReadOnlyList<int> Versions => EmulatedAddin.RevitVersions;
-
-    /// <summary>
-    ///     Gets the sizes of the document.
-    /// </summary>
-    public IReadOnlyList<ModelSize> ModelSizes { get; } = Enum.GetValues<ModelSize>();
 
     /// <summary>
     ///     Gets the steps for the delays.
@@ -72,28 +63,42 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ];
 
     /// <summary>
-    ///     Gets the themes in the options of Revit.
-    /// </summary>
-    public IReadOnlyList<ThemeOption> Themes { get; } = Enum.GetValues<ThemeOption>();
-
-    /// <summary>
     ///     Gets or sets the year in the name of the version.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasThemes), nameof(VisibleTheme), nameof(ThemeText))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Features), nameof(HasThemes), nameof(ThemeIndex), nameof(VisibleTheme))]
     public partial int Version { get; set; }
 
     /// <summary>
-    ///     Gets or sets the size of the document.
+    ///     Gets the name of the selected version.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ModelText))]
-    public partial ModelSize ModelSize { get; set; }
+    public string Title => $"Autodesk Revit {Version}";
+
+    /// <summary>
+    ///     Gets the text about the open dialog, the active command, the delays, and the errors.
+    /// </summary>
+    public string StateText => SwitchedOn ?? "Emulator";
+
+    /// <summary>
+    ///     Gets a value indicating whether a dialog is open, a command is active, or a delay or an error is on.
+    /// </summary>
+    public bool IsSwitchedOn => SwitchedOn is not null;
+
+    /// <summary>
+    ///     Gets the features of RevitLookup that require a version of Revit.
+    /// </summary>
+    public IReadOnlyList<RevitFeature> Features =>
+    [
+        new("C# scripts", HasCapability(RevitCapability.Scripts)),
+        new("Dark theme", HasThemes),
+        new("Selection of faces and edges", HasCapability(RevitCapability.GeometrySelection))
+    ];
 
     /// <summary>
     ///     Gets or sets the time before Revit processes a request.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn), nameof(HasDelay))]
     public partial TimeSpan Delay { get; set; }
 
     /// <summary>
@@ -108,14 +113,36 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <remarks>A time below <see cref="MinimumMemberDelay" /> changes the shortest time to the same value.</remarks>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn), nameof(HasMemberDelay))]
     public partial TimeSpan MaximumMemberDelay { get; set; }
 
     /// <summary>
     ///     Gets or sets the theme in the options of Revit.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(VisibleTheme))]
+    [NotifyPropertyChangedFor(nameof(ThemeIndex), nameof(VisibleTheme))]
     public partial ThemeOption Theme { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the index of the theme in the order system, light, dark.
+    /// </summary>
+    /// <value>The value is -1 if the version of Revit has no themes.</value>
+    /// <remarks>A click with the Ctrl key on the selected tile sends -1. This value selects the tile again.</remarks>
+    public int ThemeIndex
+    {
+        get => HasThemes ? (int)Theme : -1;
+        set
+        {
+            if (value >= 0)
+            {
+                Theme = (ThemeOption)value;
+            }
+            else
+            {
+                OnPropertyChanged();
+            }
+        }
+    }
 
     /// <summary>
     ///     Gets or sets the theme of the operating system.
@@ -130,55 +157,87 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ///     Gets or sets a value indicating whether a dialog blocks Revit.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
     public partial bool IsDialogOpen { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether a command of Revit is active.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn), nameof(HasActiveCommand))]
     public partial bool IsCommandActive { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether Revit rolls back each transaction.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
     public partial bool ShouldRejectTransactions { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether Revit throws an exception when a client opens an element.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
     public partial bool ShouldFailReading { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether another add-in cancels each save.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
+    public partial bool ShouldCancelSaves { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether each export fails.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
+    public partial bool ShouldFailExports { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the drawing of each shape in the views fails.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(IsSwitchedOn))]
     public partial bool ShouldFailDrawing { get; set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit waits before it processes a request.
+    /// </summary>
+    public bool HasDelay => Delay > TimeSpan.Zero;
+
+    /// <summary>
+    ///     Gets a value indicating whether Revit waits before it reads a member.
+    /// </summary>
+    public bool HasMemberDelay => MaximumMemberDelay > TimeSpan.Zero;
+
+    /// <summary>
+    ///     Gets a value indicating whether a command other than a pick is active.
+    /// </summary>
+    /// <remarks>The window shows a message about a pick.</remarks>
+    public bool HasActiveCommand => IsCommandActive && _session.Addin.Selection.ActivePickKind is null;
 
     /// <summary>
     ///     Gets a value indicating whether the version of Revit has a light and a dark theme.
     /// </summary>
-    public bool HasThemes => EmulatedSession.GetCapabilities(Version).Contains(RevitCapability.Theme);
+    public bool HasThemes => HasCapability(RevitCapability.Theme);
 
     /// <summary>
     ///     Gets the theme of the control panel.
     /// </summary>
     public ThemeOption VisibleTheme => HasThemes ? Theme : ThemeOption.System;
 
-    /// <summary>
-    ///     Gets the text about the size of the document.
-    /// </summary>
-    public string ModelText => string.Create(CultureInfo.InvariantCulture, $"{SampleCategory.GetModelElementCount(ModelSize):N0} model elements");
-
-    /// <summary>
-    ///     Gets the text about the effect of the theme.
-    /// </summary>
-    public string ThemeText => HasThemes ? "Changes the theme of Revit and the window." : "Before Revit 2024, the window follows the system theme.";
+    private string? SwitchedOn => SwitchedOnText.Create(
+        [HasDelay, HasMemberDelay],
+        [ShouldRejectTransactions, ShouldFailReading, ShouldFailDrawing, ShouldCancelSaves, ShouldFailExports],
+        IsDialogOpen ? "open dialog" : null,
+        HasActiveCommand ? "active command" : null);
 
     /// <inheritdoc />
     public void Dispose()
     {
+        _session.Restarted -= OnSessionRestarted;
         _revit.StateChanged -= OnRevitStateChanged;
     }
 
@@ -186,15 +245,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     {
         if (value != _revit.Session.RevitVersion)
         {
-            Restart();
-        }
-    }
-
-    partial void OnModelSizeChanged(ModelSize value)
-    {
-        if (value != _revit.ModelSize)
-        {
-            Restart();
+            _session.Restart(value, _revit.ModelSize);
         }
     }
 
@@ -248,6 +299,16 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         _revit.Session.ShouldFailReading = value;
     }
 
+    partial void OnShouldCancelSavesChanged(bool value)
+    {
+        _revit.Session.ShouldCancelSaves = value;
+    }
+
+    partial void OnShouldFailExportsChanged(bool value)
+    {
+        _revit.Session.ShouldFailExports = value;
+    }
+
     partial void OnShouldFailDrawingChanged(bool value)
     {
         _revit.ShouldFailDrawing = value;
@@ -256,8 +317,36 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Restart()
     {
+        _session.Restart();
+    }
+
+    [RelayCommand]
+    private void Reset()
+    {
+        Delay = TimeSpan.Zero;
+        MaximumMemberDelay = TimeSpan.Zero;
+        IsDialogOpen = false;
+        ShouldRejectTransactions = false;
+        ShouldFailReading = false;
+        ShouldCancelSaves = false;
+        ShouldFailExports = false;
+        ShouldFailDrawing = false;
+
+        // The end of the command cancels a pick
+        if (HasActiveCommand)
+        {
+            IsCommandActive = false;
+        }
+    }
+
+    private bool HasCapability(RevitCapability capability)
+    {
+        return EmulatedSession.GetCapabilities(Version).Contains(capability);
+    }
+
+    private void OnSessionRestarted(object? sender, EventArgs eventArgs)
+    {
         _revit.StateChanged -= OnRevitStateChanged;
-        _session.Restart(Version, ModelSize);
         _revit = _session.Addin.Revit;
         _revit.StateChanged += OnRevitStateChanged;
 
@@ -278,6 +367,7 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     {
         var memberDelay = _revit.Session.MemberDelay;
 
+        Version = _revit.Session.RevitVersion;
         Delay = _revit.Delay;
         MinimumMemberDelay = memberDelay.Minimum;
         MaximumMemberDelay = memberDelay.Maximum;
@@ -286,6 +376,8 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
         IsCommandActive = _revit.IsCommandActive;
         ShouldRejectTransactions = _revit.Session.ShouldRejectTransactions;
         ShouldFailReading = _revit.Session.ShouldFailReading;
+        ShouldCancelSaves = _revit.Session.ShouldCancelSaves;
+        ShouldFailExports = _revit.Session.ShouldFailExports;
         ShouldFailDrawing = _revit.ShouldFailDrawing;
     }
 }

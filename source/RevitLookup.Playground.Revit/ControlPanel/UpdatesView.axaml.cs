@@ -17,14 +17,14 @@ using Avalonia.Controls;
 namespace RevitLookup.Playground.Revit.ControlPanel;
 
 /// <summary>
-///     Represents the tab with the document in Revit.
+///     Represents the tab with the releases and the installation of RevitLookup.
 /// </summary>
-internal sealed partial class DocumentView : UserControl
+internal sealed partial class UpdatesView : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="DocumentView" /> class.
+    ///     Initializes a new instance of the <see cref="UpdatesView" /> class.
     /// </summary>
-    public DocumentView()
+    public UpdatesView()
     {
         InitializeComponent();
     }

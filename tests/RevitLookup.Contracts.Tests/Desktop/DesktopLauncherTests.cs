@@ -91,6 +91,26 @@ internal sealed class DesktopLauncherTests
     }
 
     [Test]
+    public async Task Disconnected_CrashedProcess_IsRaised(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var launcher = CreateLauncher(DesktopExecutable.Path);
+        var disconnection = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        launcher.Disconnected += (_, _) => disconnection.TrySetResult(launcher.IsConnected);
+        await launcher.StartAsync(cancellationToken);
+        var isRaisedBeforeCrash = disconnection.Task.IsCompleted;
+        using var process = Process.GetProcessById(launcher.ProcessId!.Value);
+
+        // Act
+        process.Kill();
+        var isConnected = await disconnection.Task.WaitAsync(cancellationToken);
+
+        // Assert
+        await Assert.That(isRaisedBeforeCrash).IsFalse();
+        await Assert.That(isConnected).IsFalse();
+    }
+
+    [Test]
     public async Task StartAsync_MissingExecutable_ReportsThirdFailure(CancellationToken cancellationToken)
     {
         // Arrange
