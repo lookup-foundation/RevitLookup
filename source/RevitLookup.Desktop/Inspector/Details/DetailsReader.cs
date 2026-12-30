@@ -45,6 +45,7 @@ internal sealed class DetailsReader(ObjectReader objectReader)
         {
             MemberSubject { ValueId: { } valueId } => ReadObjectAsync(valueId, cancellationToken),
             MemberSubject { ConvertibleNumber: { } number } member => ReadConversionsAsync(member.ObjectId, number, cancellationToken),
+            ObjectSubject { ConvertibleNumber: { } number } item => ReadNumberAsync(item.Object.ObjectId, number, cancellationToken),
             ObjectSubject item when item is { IsListItem: true } or { Object.Value.HasUnits: true, UnitsRevision: > 0 } => ReadObjectAsync(item.Object.ObjectId, cancellationToken),
             ObjectSubject item => ReadPreviewAsync(new DetailsSupplement { Object = item.Object }, cancellationToken),
             CollectionSubject collection => ReadObjectAsync(collection.Target.ObjectIds[0], cancellationToken),
@@ -57,6 +58,13 @@ internal sealed class DetailsReader(ObjectReader objectReader)
         var inspectedObject = (await objectReader.DescribeAsync([objectId], cancellationToken))[0];
 
         return await ReadPreviewAsync(new DetailsSupplement { Object = inspectedObject }, cancellationToken);
+    }
+
+    private async Task<DetailsSupplement> ReadNumberAsync(string objectId, double number, CancellationToken cancellationToken)
+    {
+        var supplement = await ReadObjectAsync(objectId, cancellationToken);
+
+        return supplement with { Conversions = await objectReader.ConvertAsync(objectId, number, cancellationToken) };
     }
 
     private async Task<DetailsSupplement> ReadConversionsAsync(string objectId, double number, CancellationToken cancellationToken)

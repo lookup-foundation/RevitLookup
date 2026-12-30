@@ -51,12 +51,23 @@ internal closed record Picture
     /// <returns>The <see cref="Picture" />, or <see langword="null" /> if a line of facts is sufficient for the value.</returns>
     public static Picture? Create(InspectedMember member, string? fullText, int? decimalDigitCount)
     {
-        return member.Value switch
+        return member is { Value: { } value, Options: { Count: > 1 } options } && OptionsPicture.Create(options, value) is { } picture ? picture : Create(member.Value, fullText, decimalDigitCount);
+    }
+
+    /// <summary>
+    ///     Creates a <see cref="Picture" /> from a value.
+    /// </summary>
+    /// <param name="value">The value, or <see langword="null" />.</param>
+    /// <param name="fullText">The full text of the value, or <see langword="null" /> if the value contains it.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The <see cref="Picture" />, or <see langword="null" /> if a line of facts is sufficient for the value.</returns>
+    public static Picture? Create(InspectedValue? value, string? fullText, int? decimalDigitCount)
+    {
+        return value switch
         {
             VectorValue vector when Math.Abs(Math.Sqrt(vector.X * vector.X + vector.Y * vector.Y + vector.Z * vector.Z) - 1) <= CoordinateTolerance => new DirectionPicture(new Vector3D(vector.X, vector.Y, vector.Z)),
             VectorValue { Quantities: { } coordinates } => PointPicture.Create(coordinates, decimalDigitCount),
-            ColorValue value when Color.TryParse(value.Hex, out var color) => new ColorPicture(color),
-            { } value when member.Options is { Count: > 1 } options && OptionsPicture.Create(options, value) is { } picture => picture,
+            ColorValue colorValue when Color.TryParse(colorValue.Hex, out var color) => new ColorPicture(color),
             TextValue text when text.IsLong => new TextPicture(fullText ?? (text.IsCut ? $"{text.Text}…" : text.Text)),
             _ => null
         };

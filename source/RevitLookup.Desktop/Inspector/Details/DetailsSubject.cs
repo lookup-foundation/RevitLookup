@@ -42,6 +42,17 @@ internal closed record DetailsSubject
         CollectionSubject collection => collection.Target is not ValuesTarget,
         SetSubject or ComparedMemberSubject => false
     };
+
+    /// <summary>
+    ///     Finds the number whose unit the Revit API doesn't return.
+    /// </summary>
+    /// <param name="type">The full name of the type of the value.</param>
+    /// <param name="value">The value, or <see langword="null" />.</param>
+    /// <returns>The number, or <see langword="null" /> for zero and for another value.</returns>
+    protected static double? FindConvertibleNumber(string type, InspectedValue? value)
+    {
+        return type is "System.Double" && value is NumberValue { Value: not 0 and var number } && double.IsFinite(number) ? number : null;
+    }
 }
 
 /// <summary>
@@ -82,7 +93,7 @@ internal sealed record MemberSubject : DetailsSubject
     /// <summary>
     ///     Gets the number whose unit the Revit API doesn't return, or <see langword="null" /> for zero and for another value.
     /// </summary>
-    public double? ConvertibleNumber => Member is { ReturnType: "System.Double", Value: NumberValue { Value: not 0 and var number } } && double.IsFinite(number) ? number : null;
+    public double? ConvertibleNumber => FindConvertibleNumber(Member.ReturnType, Member.Value);
 
     /// <summary>
     ///     Gets a value indicating whether the list received only the start of a text.
@@ -104,6 +115,17 @@ internal sealed record ObjectSubject : DetailsSubject
     ///     Gets a value indicating whether the object is a row of a list, which has no commands of the object.
     /// </summary>
     public bool IsListItem { get; init; }
+
+    /// <summary>
+    ///     Gets the number, the key, or the name of an item in its collection, or <see langword="null" /> if the pane describes the object itself.
+    /// </summary>
+    /// <remarks>The pane shows the item as a member with this name. An element has its own name, its ID, and its picture, therefore the pane describes the element itself.</remarks>
+    public string? ItemName { get; init; }
+
+    /// <summary>
+    ///     Gets the number of an item whose unit the Revit API doesn't return, or <see langword="null" /> for zero and for another value.
+    /// </summary>
+    public double? ConvertibleNumber => ItemName is null ? null : FindConvertibleNumber(Object.Type, Object.Value);
 }
 
 /// <summary>

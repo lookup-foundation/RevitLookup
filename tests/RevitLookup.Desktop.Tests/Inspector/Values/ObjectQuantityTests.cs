@@ -83,7 +83,7 @@ internal sealed class ObjectQuantityTests
         using (Assert.Multiple())
         {
             await Assert.That(recorder.Frames.Select(static frame => frame.Content.List).Distinct()).Count().IsEqualTo(2);
-            await Assert.That(recorder.Frames.Select(static frame => frame.Content.Details).Distinct()).IsEquivalentTo([metricAreas[1], imperialAreas[1]], CollectionOrdering.Matching);
+            await Assert.That(recorder.Frames.Select(static frame => frame.Content.Details).Distinct()).IsEquivalentTo([$"PlanarFace, {metricAreas[1]}", $"PlanarFace, {imperialAreas[1]}"], CollectionOrdering.Matching);
             await Assert.That(recorder.Frames[^1].Content.List).Contains(imperialAreas[0]).And.DoesNotContain(" m²");
             await Assert.That(recorder.Frames[^1].Time).IsLessThanOrEqualTo(InspectorViewModel.ReplacementDelay);
         }
