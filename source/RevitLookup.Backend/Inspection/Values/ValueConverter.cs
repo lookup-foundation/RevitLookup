@@ -52,6 +52,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     /// <param name="format">The limits and the units of the value.</param>
     /// <param name="batch">The batch that opens an object.</param>
     /// <returns>The converted value.</returns>
+    /// <remarks>A collection with a quantity, for example a curve loop with its length, has the value of another object.</remarks>
     public InspectedValue Convert(DecomposedValue value, MemberInfo? member, string step, InspectedSource<TDocument> owner, ValueFormat format, ObjectBatch<TDocument> batch)
     {
         if (value.RawValue is not { } rawValue)
@@ -75,9 +76,11 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             Description = value.Description
         };
 
-        return value.Descriptor is IDescriptorEnumerator enumerator
+        var objectQuantity = model.ConvertQuantity(value.Descriptor, owner.Document, format.Units);
+
+        return objectQuantity is null && value.Descriptor is IDescriptorEnumerator enumerator
             ? ConvertCollection(enumerator, source, format, batch.Add)
-            : ConvertObject(value, source, format, batch.Add);
+            : ConvertObject(value, source, objectQuantity, format, batch.Add);
     }
 
     /// <summary>
@@ -88,7 +91,10 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
     /// <param name="source">The object, or the value for a key if the object is an item of a dictionary.</param>
     /// <param name="units">The units of the quantities.</param>
     /// <returns>The converted value, which contains <paramref name="objectId" /> if it opens.</returns>
-    /// <remarks>A collection whose enumeration fails has the value of another object, because the request of its items returns the exception.</remarks>
+    /// <remarks>
+    ///     A collection with a quantity, for example a curve loop with its length, has the value of another object.
+    ///     A collection whose enumeration fails has this value too, because the request of its items returns the exception.
+    /// </remarks>
     public InspectedValue Convert(string objectId, DecomposedValue value, InspectedSource<TDocument> source, UnitSystem units)
     {
         var format = new ValueFormat(DescribedItemCount, int.MaxValue, units);
@@ -98,9 +104,11 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             return plainValue;
         }
 
-        if (value.Descriptor is not IDescriptorEnumerator enumerator)
+        var quantity = model.ConvertQuantity(value.Descriptor, source.Document, units);
+
+        if (quantity is not null || value.Descriptor is not IDescriptorEnumerator enumerator)
         {
-            return ConvertObject(value, source, format, _ => objectId);
+            return ConvertObject(value, source, quantity, format, _ => objectId);
         }
 
         try
@@ -109,7 +117,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         }
         catch (Exception)
         {
-            return ConvertObject(value, source, format, _ => objectId);
+            return ConvertObject(value, source, quantity: null, format, _ => objectId);
         }
     }
 
@@ -201,7 +209,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         };
     }
 
-    private InspectedValue ConvertObject(DecomposedValue value, InspectedSource<TDocument> source, ValueFormat format, Func<InspectedSource<TDocument>, string> open)
+    private InspectedValue ConvertObject(DecomposedValue value, InspectedSource<TDocument> source, QuantityValue? quantity, ValueFormat format, Func<InspectedSource<TDocument>, string> open)
     {
         if (model.GetImageSize(source.Value) is { } size)
         {
@@ -213,8 +221,6 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
                 Text = $"{ValueText.Format(size.Width)} × {ValueText.Format(size.Height)} pixels"
             };
         }
-
-        var quantity = model.ConvertQuantity(value.Descriptor, source.Document, format.Units);
 
         return new ObjectValue
         {

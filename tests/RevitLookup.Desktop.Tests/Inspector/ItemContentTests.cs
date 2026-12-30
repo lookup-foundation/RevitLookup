@@ -155,6 +155,25 @@ internal sealed class ItemContentTests
     }
 
     [Test]
+    public async Task Show_CurveLoop_ShowsItsCurvesWithLengths(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var curveLoop = GetSolid(desktop).Faces.Cast<Face>().First().GetEdgesAsCurveLoops()[0];
+
+        // Act
+        var window = await OpenAsync(desktop, curveLoop, itemCount: 4, cancellationToken);
+
+        // Assert
+        var rows = GetItems(window);
+        using (Assert.Multiple())
+        {
+            await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo(["[0]", "[1]", "[2]", "[3]"], CollectionOrdering.Matching);
+            await Assert.That(rows.Select(static row => row.Value!.Text)).ContainsOnly(static text => text.StartsWith("Line, ") && text.EndsWith(" mm"));
+        }
+    }
+
+    [Test]
     [Arguments("[2]", new[] { "[2]" })]
     [Arguments("air", new[] { "[1]" })]
     [Arguments("Membrane", new[] { "[2]" })]

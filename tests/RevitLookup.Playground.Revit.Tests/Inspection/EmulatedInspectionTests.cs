@@ -483,6 +483,27 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
+    public async Task GetItems_CurveLoop_ReturnsItsCurves(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var curveLoop = await connection.OpenAsync($"{Wall}.Geometry[0][0].Faces[0].GetEdgesAsCurveLoops()[0]", cancellationToken);
+
+        // Act
+        var items = await connection.Client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = curveLoop.ObjectId }, cancellationToken);
+        var curves = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = items.ObjectIds }, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(curveLoop.ItemCount).IsEqualTo(4);
+            await Assert.That(((ObjectValue)curveLoop.Value!).Quantity).IsNotNull();
+            await Assert.That(curves.Objects.Select(static curve => curve.Type)).IsEquivalentTo(Enumerable.Repeat("Autodesk.Revit.DB.Line", 4));
+            await Assert.That(curves.Objects.Select(static curve => ((ObjectValue)curve.Value!).Quantity)).DoesNotContain((QuantityValue?)null);
+        }
+    }
+
+    [Test]
     public async Task Evaluate_Flip_ChangesWallOnlyInTransaction(CancellationToken cancellationToken)
     {
         // Arrange
