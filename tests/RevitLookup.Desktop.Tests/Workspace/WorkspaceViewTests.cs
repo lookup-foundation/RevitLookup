@@ -294,7 +294,7 @@ internal sealed class WorkspaceViewTests
 
     [Test]
     [Arguments(SectionPart.Content)]
-    [Arguments(SectionPart.Side)]
+    [Arguments(SectionPart.LeftPane)]
     public async Task Press_F5_ReadsHalfWithFocusOnce(SectionPart part, CancellationToken cancellationToken)
     {
         // Arrange
@@ -319,7 +319,7 @@ internal sealed class WorkspaceViewTests
         await window.WaitAsync(() => part is SectionPart.Content || treeReadings.Count > 1, cancellationToken);
 
         // Assert
-        await Assert.That((treeReadings.Count - 1, listReadings.Count)).IsEqualTo(part is SectionPart.Side ? (1, 0) : (0, 1));
+        await Assert.That((treeReadings.Count - 1, listReadings.Count)).IsEqualTo(part is SectionPart.LeftPane ? (1, 0) : (0, 1));
     }
 
     [Test]
@@ -358,7 +358,7 @@ internal sealed class WorkspaceViewTests
         await window.WaitAsync(() => desktop.Addin.Selection.ActivePickKind is not null, cancellationToken);
         FocusPart(window, SectionPart.Content);
         window.Press(PhysicalKey.F5);
-        FocusPart(window, SectionPart.Side);
+        FocusPart(window, SectionPart.LeftPane);
 
         // Act
         window.Press(PhysicalKey.Escape);
@@ -379,7 +379,7 @@ internal sealed class WorkspaceViewTests
         await OpenValueAsync(window, "LevelId", cancellationToken);
 
         // Act
-        FocusPart(window, SectionPart.Side);
+        FocusPart(window, SectionPart.LeftPane);
         window.Press(PhysicalKey.Backspace);
         var hasPathAfterTree = window.Inspector.HasPath;
         window.Layout.FocusSearch();
@@ -462,7 +462,7 @@ internal sealed class WorkspaceViewTests
         ModelCommands.Delete(desktop.Addin.Revit, [wall]);
 
         // Act
-        FocusPart(window, SectionPart.Side);
+        FocusPart(window, SectionPart.LeftPane);
         window.Press(PhysicalKey.F5);
         await window.WaitAsync(() => window.Inspector.CurrentStep!.Failure is not null, cancellationToken);
 
@@ -531,7 +531,7 @@ internal sealed class WorkspaceViewTests
 
     private static void FocusPart(MainWindow window, SectionPart part)
     {
-        Control control = part is SectionPart.Side ? window.FindVisible<TreeDataGridRow>().First() : window.RowList;
+        Control control = part is SectionPart.LeftPane ? window.FindVisible<TreeDataGridRow>().First() : window.RowList;
         control.Focusable = true;
         control.Focus();
         ConnectedDesktop.Settle();

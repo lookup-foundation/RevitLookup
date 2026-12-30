@@ -72,7 +72,7 @@ internal sealed class SectionToolsTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.Layout.IsSideSearchOpen).IsTrue().Because("the closing of the tree search removes the filter");
+        await Assert.That(window.Layout.IsLeftPaneSearchOpen).IsTrue().Because("the closing of the tree search removes the filter");
     }
 
     [Test]
@@ -122,7 +122,7 @@ internal sealed class SectionToolsTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(window.Layout.IsDetailsVisible).IsTrue();
+            await Assert.That(window.Layout.IsRightPaneVisible).IsTrue();
             await Assert.That(tools).All(tool => window.GetPlace(tool).Right <= width && tool.Bounds.Width >= MinToolWidth);
             await Assert.That(tools.Zip(tools.Skip(1))).All(pair => window.GetPlace(pair.First).Right <= window.GetPlace(pair.Second).X);
         }

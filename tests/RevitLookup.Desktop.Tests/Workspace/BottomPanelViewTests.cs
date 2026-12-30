@@ -65,7 +65,7 @@ internal sealed class BottomPanelViewTests
         window.Resize(width: 1200, height: 900);
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
         ConnectedDesktop.Settle();
-        var place = window.GetPlace(window.Layout.FindVisible<GridSplitter>().Single(splitter => splitter.Name is "PART_BottomSplitter")).Center;
+        var place = window.GetPlace(window.Layout.FindVisible<GridSplitter>().Single(splitter => splitter.Name is "PART_BottomPaneSplitter")).Center;
 
         // Act
         window.MouseDown(place, MouseButton.Left);
@@ -93,7 +93,7 @@ internal sealed class BottomPanelViewTests
         window.Resize(width: 1200, height: 800);
         window.BottomPanel.OpenTab = BottomPanelTab.Events;
         ConnectedDesktop.Settle();
-        var splitter = window.Layout.FindVisible<GridSplitter>().Single(splitter => splitter.Name is "PART_BottomSplitter");
+        var splitter = window.Layout.FindVisible<GridSplitter>().Single(splitter => splitter.Name is "PART_BottomPaneSplitter");
 
         // Act
         window.MoveSplitter(splitter, new Vector(0, -800), hasKeyboard);

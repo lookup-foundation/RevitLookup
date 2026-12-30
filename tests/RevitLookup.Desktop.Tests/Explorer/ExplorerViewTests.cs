@@ -133,7 +133,7 @@ internal sealed class ExplorerViewTests
 
         // Act
         window.Resize(width: 900, height: 800);
-        window.Layout.ToggleDetails();
+        window.Layout.ToggleRightPane();
         ConnectedDesktop.Settle();
 
         // Assert
@@ -172,7 +172,7 @@ internal sealed class ExplorerViewTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Press(PhysicalKey.K, RawInputModifiers.Control);
-        var searchBox = window.Layout.SideSearchBox!;
+        var searchBox = window.Layout.LeftPaneSearchBox!;
         var placeholder = searchBox.FindVisible<TextBlock>().Single(static text => text.Name is "PART_Placeholder");
         var isTrimmedInWideTree = placeholder.TextLayout.TextLines[0].HasCollapsed;
 

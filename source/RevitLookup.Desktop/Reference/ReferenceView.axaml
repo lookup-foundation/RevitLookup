@@ -17,18 +17,18 @@
     <sections:SectionLayout
         x:Name="Layout"
         Header="Reference"
-        IsDetailsVisible="{Binding Inspector.Details.IsVisible, Mode=OneWayToSource}"
-        IsDetailsVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
-        IsSideSearchOpen="{Binding Tree.IsSearchOpen}">
-        <sections:SectionLayout.SideSearchBox>
+        IsRightPaneVisible="{Binding Inspector.Details.IsVisible, Mode=OneWayToSource}"
+        IsRightPaneVisibleInWideWindow="{Binding Inspector.Details.IsVisibleInWideWindow}"
+        IsLeftPaneSearchOpen="{Binding Tree.IsSearchOpen}">
+        <sections:SectionLayout.LeftPaneSearchBox>
             <explorer:TreeSearchBox DataContext="{Binding Tree}" Tree="{Binding #Tree}" />
-        </sections:SectionLayout.SideSearchBox>
-        <sections:SectionLayout.Side>
+        </sections:SectionLayout.LeftPaneSearchBox>
+        <sections:SectionLayout.LeftPane>
             <tree:IdentifierTreeView
                 x:Name="Tree"
                 DataContext="{Binding Tree}"
                 OpenNewWindowCommand="{Binding $parent[windows:MainWindow].((windows:MainViewModel)DataContext).OpenNewWindowCommand}" />
-        </sections:SectionLayout.Side>
+        </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>
             <Panel>
                 <ui:SearchToolbar IsVisible="{Binding !IsInspecting}" SearchToolTip="Search (Ctrl+F)">
@@ -55,7 +55,7 @@
                     IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}" />
             </Panel>
         </sections:SectionLayout.Tools>
-        <sections:SectionLayout.Details>
+        <sections:SectionLayout.RightPane>
             <Panel>
                 <reference:IdentifierView IsVisible="{Binding !HasMembers}" />
                 <details:DetailsView DataContext="{Binding Inspector.Details}" IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}">
@@ -64,7 +64,7 @@
                     </details:DetailsView.ObjectCommand>
                 </details:DetailsView>
             </Panel>
-        </sections:SectionLayout.Details>
+        </sections:SectionLayout.RightPane>
 
         <Grid RowDefinitions="Auto,*">
             <Panel IsVisible="{Binding !HasMembers}">

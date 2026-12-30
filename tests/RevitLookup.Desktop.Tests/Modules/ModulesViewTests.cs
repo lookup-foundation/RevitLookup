@@ -219,7 +219,7 @@ internal sealed class ModulesViewTests
     [Arguments(900, true, false)]
     [Arguments(900, false, true)]
     [Arguments(1200, true, true)]
-    public async Task Table_Width_ShowsPathWhereItFits(int width, bool isDetailsVisible, bool isPathVisible, CancellationToken cancellationToken)
+    public async Task Table_Width_ShowsPathWhereItFits(int width, bool isRightPaneVisible, bool isPathVisible, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -227,7 +227,7 @@ internal sealed class ModulesViewTests
         var table = window.FindVisible<DataGrid>().Single();
 
         // Act
-        window.Layout.IsDetailsVisible = isDetailsVisible;
+        window.Layout.IsRightPaneVisible = isRightPaneVisible;
         window.Resize(width, 800);
 
         // Assert
@@ -283,7 +283,7 @@ internal sealed class ModulesViewTests
         var isPathVisibleBesideDetails = columns[^1].IsVisible;
 
         // Act
-        window.Layout.ToggleDetails();
+        window.Layout.ToggleRightPane();
         ConnectedDesktop.Settle();
 
         // Assert

@@ -244,7 +244,7 @@ internal sealed class IdentifierTableTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.OpenReferenceAsync(cancellationToken);
-        var pageOfTree = window.Reference.FindDocumentation(SectionPart.Side);
+        var pageOfTree = window.Reference.FindDocumentation(SectionPart.LeftPane);
 
         // Act
         window.Reference.SelectedRow = window.GetIdentifier(code);
@@ -254,7 +254,7 @@ internal sealed class IdentifierTableTests
         // Assert
         await Assert.That(page!.AbsoluteUri).StartsWith(expectedStart);
         await Assert.That(pageOfTree).IsNull().Because("the row All identifiers has several classes");
-        await Assert.That(window.Reference.FindDocumentation(SectionPart.Side)).IsEqualTo(page);
+        await Assert.That(window.Reference.FindDocumentation(SectionPart.LeftPane)).IsEqualTo(page);
     }
 
     [Test]
@@ -285,7 +285,7 @@ internal sealed class IdentifierTableTests
     [Arguments(800, false)]
     [Arguments(900, false)]
     [Arguments(1200, true)]
-    public async Task Table_Width_FitsHeadersAndNumbers(int width, bool isDetailsVisible, CancellationToken cancellationToken)
+    public async Task Table_Width_FitsHeadersAndNumbers(int width, bool isRightPaneVisible, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -303,7 +303,7 @@ internal sealed class IdentifierTableTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.Layout.IsDetailsVisible).IsEqualTo(isDetailsVisible);
+            await Assert.That(window.Layout.IsRightPaneVisible).IsEqualTo(isRightPaneVisible);
             await Assert.That(headers.Concat(values).Where(static text => text.TextLayout.TextLines.Any(static line => line.HasCollapsed)).Select(static text => text.Text)).IsEmpty();
             await Assert.That(window.FindVisible<ScrollBar>().Where(static scrollBar => scrollBar.Orientation is Orientation.Horizontal)).IsEmpty();
         }

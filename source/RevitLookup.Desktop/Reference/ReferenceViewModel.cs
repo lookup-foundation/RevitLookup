@@ -197,7 +197,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <remarks>The reading of the identifiers continues with the ones that failed.</remarks>
     public override void Refresh(SectionPart part)
     {
-        if (part is SectionPart.Side || !IsInspecting)
+        if (part is SectionPart.LeftPane || !IsInspecting)
         {
             LoadCommand.Execute(null);
             Elements.Refresh();
@@ -247,7 +247,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     {
         return part switch
         {
-            SectionPart.Side => Tree.FindDocumentation(),
+            SectionPart.LeftPane => Tree.FindDocumentation(),
             SectionPart.Content when HasMembers => Inspector.FindDocumentation(),
             SectionPart.Content when DescribedIdentifier is { } identifier => DocumentationPage.Find(identifier.FullClassName, _session.RevitVersion),
             _ => null
@@ -258,7 +258,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <remarks>The step before the object of an identifier is the table.</remarks>
     public override void GoBack(SectionPart part)
     {
-        if (part is SectionPart.Side || !IsInspecting)
+        if (part is SectionPart.LeftPane || !IsInspecting)
         {
             return;
         }

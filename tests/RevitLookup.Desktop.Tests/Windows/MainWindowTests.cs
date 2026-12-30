@@ -60,13 +60,13 @@ internal sealed class MainWindowTests
         // Assert
         // The cell of a table and a path trim a long text
         var texts = window.FindVisible<TextBlock>().Where(text => !string.IsNullOrEmpty(text.VisibleText) && text.FindAncestorOfType<DataGridCell>() is null).ToArray();
-        var contentWidth = window.FindIslands()[window.Layout.Side is null ? 0 : 1].Width;
+        var contentWidth = window.FindIslands()[window.Layout.LeftPane is null ? 0 : 1].Width;
 
         using (Assert.Multiple())
         {
             await Assert.That(window.FindIslands().Select(island => island.Right)).All(right => right <= 900);
             await Assert.That(contentWidth).IsGreaterThanOrEqualTo(400);
-            await Assert.That(window.Layout.Side is not null && window.Layout.Details is not null && window.Layout.IsDetailsVisible).IsFalse();
+            await Assert.That(window.Layout.LeftPane is not null && window.Layout.RightPane is not null && window.Layout.IsRightPaneVisible).IsFalse();
             await Assert.That(texts.Where(text => text.TextTrimming != TextTrimming.PathSegmentEllipsis && text.TextLayout.TextLines.Any(line => line.HasCollapsed)).Select(text => text.VisibleText)).IsEmpty();
             await Assert.That(texts.Where(text => window.GetPlace(text).Right > 900).Select(text => text.VisibleText)).IsEmpty();
         }
@@ -184,13 +184,13 @@ internal sealed class MainWindowTests
 
         // Act
         window.Open(Section.Reference);
-        var hasReferenceDetails = window.Layout.IsDetailsVisible;
+        var isRightPaneVisibleInReference = window.Layout.IsRightPaneVisible;
         window.Open(Section.Modules);
 
         // Assert
-        await Assert.That(hasReferenceDetails).IsTrue();
+        await Assert.That(isRightPaneVisibleInReference).IsTrue();
         await Assert.That(window.Layout).IsSameReferenceAs(layout);
-        await Assert.That(window.Layout.IsDetailsVisible).IsFalse();
+        await Assert.That(window.Layout.IsRightPaneVisible).IsFalse();
     }
 
     [Test]

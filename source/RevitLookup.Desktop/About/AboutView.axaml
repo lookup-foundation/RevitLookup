@@ -51,7 +51,7 @@
     </UserControl.Styles>
 
     <sections:SectionLayout Header="About">
-        <sections:SectionLayout.Side>
+        <sections:SectionLayout.LeftPane>
             <ScrollViewer>
                 <StackPanel Margin="16,32,16,16" Spacing="24">
                     <StackPanel Spacing="12">
@@ -177,7 +177,7 @@
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
-        </sections:SectionLayout.Side>
+        </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>
             <TextBlock
                 Theme="{StaticResource BodyStrongTextBlockStyle}"

@@ -30,21 +30,21 @@ namespace RevitLookup.Desktop.Tests.Sections;
 internal sealed class SectionLayoutTests
 {
     [Test]
-    public async Task IsDetailsVisible_WidthChanges_HasChoiceForEachWidth(CancellationToken cancellationToken)
+    public async Task IsRightPaneVisible_WidthChanges_HasChoiceForEachWidth(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 1200, height: 800);
-        var isVisibleInWideWindow = window.Layout.IsDetailsVisible;
+        var isVisibleInWideWindow = window.Layout.IsRightPaneVisible;
 
         // Act
         window.Resize(width: 900, height: 800);
-        var isVisibleInNarrowWindow = window.Layout.IsDetailsVisible;
+        var isVisibleInNarrowWindow = window.Layout.IsRightPaneVisible;
         window.Press(PhysicalKey.F4);
         window.Resize(width: 1200, height: 800);
         window.Press(PhysicalKey.F4);
-        var isVisibleAfterKey = window.Layout.IsDetailsVisible;
+        var isVisibleAfterKey = window.Layout.IsRightPaneVisible;
         window.Resize(width: 900, height: 800);
 
         // Assert
@@ -53,12 +53,12 @@ internal sealed class SectionLayoutTests
             await Assert.That(isVisibleInWideWindow).IsTrue();
             await Assert.That(isVisibleInNarrowWindow).IsFalse();
             await Assert.That(isVisibleAfterKey).IsFalse();
-            await Assert.That(window.Layout.IsDetailsVisible).IsTrue();
+            await Assert.That(window.Layout.IsRightPaneVisible).IsTrue();
         }
     }
 
     [Test]
-    public async Task IsDetailsVisible_HiddenBeforeRestart_IsHiddenInEachSection(CancellationToken cancellationToken)
+    public async Task IsRightPaneVisible_HiddenBeforeRestart_IsHiddenInEachSection(CancellationToken cancellationToken)
     {
         // Arrange
         string settings;
@@ -79,19 +79,19 @@ internal sealed class SectionLayoutTests
         var restartedWindow = await restartedDesktop.RequestWindowAsync(cancellationToken);
         restartedWindow.Resize(width: 1200, height: 800);
         restartedWindow.Open(Section.Model);
-        var isVisibleInModel = restartedWindow.Layout.IsDetailsVisible;
+        var isVisibleInModel = restartedWindow.Layout.IsRightPaneVisible;
         restartedWindow.Open(Section.Revit);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(isVisibleInModel).IsFalse();
-            await Assert.That(restartedWindow.Layout.IsDetailsVisible).IsFalse();
+            await Assert.That(restartedWindow.Layout.IsRightPaneVisible).IsFalse();
         }
     }
 
     [Test]
-    public async Task IsDetailsVisible_ChoiceInNarrowWindow_DoesNotChangeSettings(CancellationToken cancellationToken)
+    public async Task IsRightPaneVisible_ChoiceInNarrowWindow_DoesNotChangeSettings(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -105,11 +105,11 @@ internal sealed class SectionLayoutTests
         // Assert
         await Assert.That(File.Exists(GetSettingsPath(desktop))).IsFalse();
         window.Resize(width: 1200, height: 800);
-        await Assert.That(window.Layout.IsDetailsVisible).IsTrue();
+        await Assert.That(window.Layout.IsRightPaneVisible).IsTrue();
     }
 
     [Test]
-    public async Task IsDetailsVisible_NarrowestWindow_PreservesMinimumOfEachIsland(CancellationToken cancellationToken)
+    public async Task IsRightPaneVisible_NarrowestWindow_PreservesMinimumOfEachIsland(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -131,7 +131,7 @@ internal sealed class SectionLayoutTests
     [Arguments(800, 170, 170)]
     [Arguments(900, 226, 214)]
     [Arguments(1000, 277, 263)]
-    public async Task IsDetailsVisible_OpenInNarrowWindow_HasWidthForValues(double width, double sideWidth, double detailsWidth, CancellationToken cancellationToken)
+    public async Task IsRightPaneVisible_OpenInNarrowWindow_HasWidthForValues(double width, double leftPaneWidth, double rightPaneWidth, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -141,12 +141,12 @@ internal sealed class SectionLayoutTests
 
         // Act
         window.Press(PhysicalKey.F4);
-        var widthsWithDetails = window.FindIslands().Select(island => Math.Round(island.Width)).ToArray();
+        var widthsWithRightPane = window.FindIslands().Select(island => Math.Round(island.Width)).ToArray();
         window.Press(PhysicalKey.F4);
 
         // Assert
         await Assert.That(widthsBefore).Count().IsEqualTo(2);
-        await Assert.That(widthsWithDetails).IsEquivalentTo([sideWidth, 400, detailsWidth], CollectionOrdering.Matching);
+        await Assert.That(widthsWithRightPane).IsEquivalentTo([leftPaneWidth, 400, rightPaneWidth], CollectionOrdering.Matching);
         await Assert.That(window.FindIslands().Select(island => island.Width)).IsEquivalentTo(widthsBefore, CollectionOrdering.Matching);
     }
 
@@ -223,25 +223,25 @@ internal sealed class SectionLayoutTests
     }
 
     [Test]
-    public async Task Header_WidthOfSide_IsCompleteOrAbsent(CancellationToken cancellationToken)
+    public async Task Header_WidthOfLeftPane_IsCompleteOrAbsent(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Resize(width: 800, height: 560);
-        var header = FindSideHeader(window);
+        var header = FindLeftPaneHeader(window);
 
         // Act
         var completeWidth = header.Bounds.Width;
         window.Press(PhysicalKey.F4);
-        var isVisibleBesideDetails = window.GetPlace(header.FindAncestorOfType<ContentPresenter>()!).Width > 0;
+        var isVisibleBesideRightPane = window.GetPlace(header.FindAncestorOfType<ContentPresenter>()!).Width > 0;
         window.Press(PhysicalKey.F4);
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(completeWidth).IsGreaterThan(0);
-            await Assert.That(isVisibleBesideDetails).IsFalse();
+            await Assert.That(isVisibleBesideRightPane).IsFalse();
             await Assert.That(window.GetPlace(header.FindAncestorOfType<ContentPresenter>()!).Width).IsGreaterThanOrEqualTo(completeWidth);
         }
     }
@@ -263,14 +263,14 @@ internal sealed class SectionLayoutTests
         window.Resize(width: 800, height: 560);
 
         // Assert
-        var header = FindSideHeader(window);
+        var header = FindLeftPaneHeader(window);
         await Assert.That(header.Bounds.Width).IsGreaterThan(0);
         await Assert.That(window.GetPlace(header.FindAncestorOfType<ContentPresenter>()!).Width).IsEqualTo(header.DesiredSize.Width);
     }
 
-    private static TextBlock FindSideHeader(MainWindow window)
+    private static TextBlock FindLeftPaneHeader(MainWindow window)
     {
-        return (TextBlock)window.Layout.GetVisualDescendants().OfType<SearchToolbar>().Single(static toolbar => toolbar.Name is "PART_SideToolbar").Header!;
+        return (TextBlock)window.Layout.GetVisualDescendants().OfType<SearchToolbar>().Single(static toolbar => toolbar.Name is "PART_LeftPaneToolbar").Header!;
     }
 
     private static string GetSettingsPath(ConnectedDesktop desktop)
