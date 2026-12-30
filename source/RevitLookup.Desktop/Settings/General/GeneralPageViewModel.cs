@@ -61,11 +61,21 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     /// <summary>
     ///     Gets or sets the index of the theme in the order system, light, dark.
     /// </summary>
-    /// <remarks>A list without a selected item sends -1, and the theme is unchanged.</remarks>
+    /// <remarks>A click with the Ctrl key on the selected tile sends -1. This value selects the tile again.</remarks>
     public int ThemeIndex
     {
         get => (int)_settings.Current.Theme;
-        set => _settings.Update(settings => value < 0 ? settings : settings with { Theme = (WindowTheme)value });
+        set
+        {
+            if (value >= 0)
+            {
+                _settings.Update(settings => settings with { Theme = (WindowTheme)value });
+            }
+            else
+            {
+                OnPropertyChanged();
+            }
+        }
     }
 
     /// <summary>

@@ -13,7 +13,7 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="ItemsPanel">
                 <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" ColumnSpacing="8" />
+                    <general:TilePanel Rows="1" ColumnSpacing="8" />
                 </ItemsPanelTemplate>
             </Setter>
         </Style>

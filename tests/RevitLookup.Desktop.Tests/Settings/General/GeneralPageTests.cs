@@ -14,6 +14,7 @@
 
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
@@ -22,6 +23,7 @@ using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
@@ -92,6 +94,48 @@ internal sealed class GeneralPageTests
     }
 
     [Test]
+    [Arguments(PhysicalKey.ArrowRight, WindowTheme.Dark)]
+    [Arguments(PhysicalKey.ArrowDown, WindowTheme.Dark)]
+    [Arguments(PhysicalKey.ArrowLeft, WindowTheme.System)]
+    [Arguments(PhysicalKey.ArrowUp, WindowTheme.System)]
+    [Arguments(PhysicalKey.Home, WindowTheme.System)]
+    [Arguments(PhysicalKey.End, WindowTheme.Dark)]
+    public async Task ThemeTiles_Key_SelectsOtherTile(PhysicalKey key, WindowTheme expectedTheme, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Settings);
+        window.Click(FindThemeTile(window, WindowTheme.Light));
+
+        // Act
+        window.Press(key);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current.Theme).IsEqualTo(expectedTheme);
+        await Assert.That(FindThemeTile(window, expectedTheme).IsSelected).IsTrue();
+    }
+
+    [Test]
+    public async Task ThemeTiles_ClickWithControlOnSelectedTile_PreservesSelection(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Open(Section.Settings);
+        window.Click(FindThemeTile(window, WindowTheme.Dark));
+
+        // Act
+        window.Click(FindThemeTile(window, WindowTheme.Dark), RawInputModifiers.Control);
+        ConnectedDesktop.Settle();
+
+        // Assert
+        await Assert.That(desktop.GetService<SettingsFile<GeneralSettings>>().Current.Theme).IsEqualTo(WindowTheme.Dark);
+        await Assert.That(FindThemeTile(window, WindowTheme.Dark).IsSelected).IsTrue();
+    }
+
+    [Test]
     [Arguments(0, "Full precision, for example 0.4101049869")]
     [Arguments(1, "Digits after the decimal point, for example 0.41")]
     [Arguments(3, "Digits after the decimal point, for example 0.410105")]
@@ -131,6 +175,11 @@ internal sealed class GeneralPageTests
         await Assert.That(indexesBefore).All(indexes => indexes is (2, 1));
         await Assert.That(desktop.Windows.Select(GetIndexes)).All(indexes => indexes is (0, 0));
         await Assert.That(settings.Current).IsEqualTo(new GeneralSettings());
+    }
+
+    private static ListBoxItem FindThemeTile(MainWindow window, WindowTheme theme)
+    {
+        return window.FindVisible<ListBox>().Single(static list => list.Classes.Contains("tiles")).FindVisible<ListBoxItem>().ElementAt((int)theme);
     }
 
     private static Segmented FindSegmented(MainWindow window, string name)
