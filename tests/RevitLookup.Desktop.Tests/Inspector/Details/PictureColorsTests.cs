@@ -16,10 +16,15 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media;
+using Avalonia.Styling;
 using LookupFoundation.UI.Avalonia.Inspection;
+using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Appearance;
+using RevitLookup.Desktop.Geometry.Options;
+using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Geometry;
 using RevitLookup.Desktop.Windows;
 using TUnit.Core.Executors;
@@ -64,6 +69,61 @@ internal sealed class PictureColorsTests
             await Assert.That(pictureBefore.Distinct().Count()).IsGreaterThan(2).Because("the picture has lines and a background");
             await Assert.That(pictureAfter.SequenceEqual(pictureBefore)).IsTrue();
         }
+    }
+
+    [Test]
+    [Arguments(WindowTheme.Light)]
+    [Arguments(WindowTheme.Dark)]
+    public async Task Show_Arrows_HaveDefaultColorOfSettings(WindowTheme theme, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(current => current with { Theme = theme });
+        var colorSet = ColorSet.All.Single(set => set.Theme == (theme is WindowTheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light));
+        var axisColor = desktop.GetOptions(ShapeKind.BoundingBox).GetColors(colorSet).Parts.Single(static part => part.Name is "Axes").Color;
+        var directionColor = desktop.GetOptions(ShapeKind.CurveLoop).GetColors(colorSet).Parts.Single(static part => part.Name is "Direction").Color;
+
+        // Act
+        var window = await OpenPictureAsync(desktop, nameof(GeometryView), cancellationToken);
+        var boxColor = window.Details.FindVisible<GeometryView>().Single().AxisColor;
+        await OpenPictureAsync(desktop, nameof(OutlineView), cancellationToken);
+        var boundaryBrush = window.Details.FindVisible<OutlineView>().Single().DirectionBrush;
+
+        // Assert
+        await Assert.That(boxColor).IsEqualTo(axisColor);
+        await Assert.That((boundaryBrush as ISolidColorBrush)?.Color).IsEqualTo(directionColor);
+    }
+
+    [Test]
+    [Arguments(WindowTheme.Light)]
+    [Arguments(WindowTheme.Dark)]
+    public async Task Show_RoundSolid_HasLineAlongBothSides(WindowTheme theme, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(current => current with { Theme = theme });
+        var plant = desktop.Addin.Revit.Session.Document!.GetElements("Planting").First(static plant => plant.Name.Contains("Boxwood"));
+        var window = await desktop.OpenPictureAsync(plant, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+        await window.SearchAsync($"{plant.Id}.Geometry[0]", cancellationToken);
+        await window.WaitAsync(() => window.RowList.Items.OfType<ItemRow>().Any(static row => row.Item is not null), cancellationToken);
+
+        // Act
+        window.RowList.SelectedItem = window.RowList.Items.OfType<ItemRow>().First();
+        await window.WaitForDetailsAsync(cancellationToken);
+
+        // Assert
+        var picture = window.Details.FindVisible<GeometryView>().Single();
+        var place = window.GetPlace(picture);
+        using var frame = window.CaptureRenderedFrame()!;
+        var middleRow = frame.ReadPixels().Skip((int)place.Center.Y * frame.PixelSize.Width).Take((int)place.Right).Skip((int)place.X + 1).ToArray();
+        var background = middleRow[0];
+
+        await Assert.That(FindFirstLine(middleRow)).Contains(picture.EdgeColor!.Value);
+        await Assert.That(FindFirstLine(middleRow.Reverse())).Contains(picture.EdgeColor!.Value);
+
+        // The edges of a line are blended with the background and with the surface
+        Color[] FindFirstLine(IEnumerable<Color> pixels) => pixels.SkipWhile(color => color == background).Take(3).ToArray();
     }
 
     private static async Task<MainWindow> OpenPictureAsync(ConnectedDesktop desktop, string pictureName, CancellationToken cancellationToken)
