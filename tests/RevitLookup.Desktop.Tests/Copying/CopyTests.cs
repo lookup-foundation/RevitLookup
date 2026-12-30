@@ -29,6 +29,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
@@ -39,6 +40,8 @@ using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Units;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
+using CliCommandLine = RevitLookup.Cli.Commands.CommandLine;
+using CliRevitConnector = RevitLookup.Cli.Sessions.RevitConnector;
 
 namespace RevitLookup.Desktop.Tests.Copying;
 
@@ -260,6 +263,56 @@ internal sealed class CopyTests
     }
 
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Paste_TerminalCommand_ReadsSelectedRows(bool isInPath, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        if (isInPath)
+        {
+            desktop.AddTerminalProgram();
+        }
+
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Select("WallType");
+        window.Click(window.FindListRow("Width"), RawInputModifiers.Control);
+        await window.OpenMenuAsync(window.FindListRow("WallType"), cancellationToken);
+        window.ClickMenu("Copy");
+
+        // Act
+        var command = await window.CopyAsync(() => window.ClickMenu("Terminal Command"), cancellationToken);
+
+        // Assert
+        var program = isInPath ? "revitlookup" : ServerEntry.Installed.Command!;
+        var arguments = command[program.Length..];
+        var root = CliCommandLine.CreateRootCommand(new CliRevitConnector(static () => [], TimeProvider.System), TextWriter.Null);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(command).IsEqualTo($"{program} get \"{desktop.Walls[0].Id}.WallType\" \"{desktop.Walls[0].Id}.Width\"");
+            await Assert.That(root.Parse(arguments).Errors).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Copy_TerminalCommandOfTreeRow_ReadsElement(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.AddTerminalProgram();
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Act
+        var command = await window.ViewModel.Explorer!.CreateCopyTextAsync(CopyFormat.Command);
+
+        // Assert
+        await Assert.That(command).IsEqualTo($"revitlookup get \"{desktop.Walls[0].Id}\"");
+    }
+
+    [Test]
     public async Task Paste_CopiedPathOfVariant_OpensSameVariant(CancellationToken cancellationToken)
     {
         // Arrange
@@ -364,6 +417,7 @@ internal sealed class CopyTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.AddTerminalProgram();
         var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
         await window.OpenParametersAsync(cancellationToken, member);
         window.GetMember("Unconnected Height").Find();
@@ -386,6 +440,7 @@ internal sealed class CopyTests
             "MemberName: Unconnected Height",
             $"NameAndValue: Unconnected Height: {height.ValueText}",
             $"Path: {wallId}.Parameters[\"WALL_USER_HEIGHT_PARAM\"]",
+            $"Command: revitlookup get \"{wallId}.Parameters['WALL_USER_HEIGHT_PARAM']\"",
             $"Code: doc.GetElement(new ElementId({wallId})).get_Parameter(BuiltInParameter.WALL_USER_HEIGHT_PARAM)",
             $"Id: {wallId}",
             $"ObjectName: {desktop.Walls[0].Name}",

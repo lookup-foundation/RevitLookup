@@ -31,6 +31,7 @@ using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
@@ -59,6 +60,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     private readonly ISelection _selection;
     private readonly RevitSession _session;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
+    private readonly TerminalProgram _terminalProgram;
     private readonly TimeProvider _timeProvider;
     private readonly TreeUpdates _updates;
 
@@ -171,16 +173,18 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     /// <param name="openObjects">The objects that the windows opened.</param>
     /// <param name="descriptions">The descriptions of the objects.</param>
     /// <param name="generalSettings">The settings with the units of the values.</param>
+    /// <param name="terminalProgram">The program of the copied commands.</param>
     /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock of the search delay and the updates.</param>
     /// <param name="logger">The logger of the failed requests.</param>
-    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, IEditing editing, ITools tools, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
+    public ExplorerViewModel([ServiceKey] Section section, ITree tree, IInspection inspection, IEditing editing, ITools tools, ISelection selection, RevitSession session, RevitRequests requests, OpenObjects openObjects, ObjectDescriptions descriptions, SettingsFile<GeneralSettings> generalSettings, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<ExplorerViewModel> logger)
     {
         _section = section;
         _selection = selection;
         _session = session;
         _requests = requests;
         _openObjects = openObjects;
+        _terminalProgram = terminalProgram;
         _timeProvider = timeProvider;
         _logger = logger;
         _reader = new ExplorerReader(section, tree, descriptions, requests, openObjects);
@@ -553,7 +557,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
             };
         }), CancellationToken.None);
 
-        return text;
+        return format is CopyFormat.Command && text is { Length: > 0 } ? _terminalProgram.CompleteCommand(text) : text;
     }
 
     /// <summary>

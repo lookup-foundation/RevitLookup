@@ -40,6 +40,11 @@ internal enum CopyFormat
     Path,
 
     /// <summary>
+    ///     Copies the command that reads the value in a terminal.
+    /// </summary>
+    Command,
+
+    /// <summary>
     ///     Copies the C# expression that returns the value in an add-in.
     /// </summary>
     Code,

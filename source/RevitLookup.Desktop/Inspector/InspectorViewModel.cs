@@ -31,6 +31,7 @@ using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Inspector.Paths;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
+using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.General;
 using StreamJsonRpc;
 
@@ -60,6 +61,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     private readonly RevitSession _session;
     private readonly MemberTimes _memberTimes;
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
+    private readonly TerminalProgram _terminalProgram;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
@@ -104,10 +106,11 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
     /// <param name="generalSettings">The settings with the units and the number of digits.</param>
     /// <param name="memberTimes">The expected times of the members.</param>
     /// <param name="details">The description of the selected member or the open object.</param>
+    /// <param name="terminalProgram">The program of the copied commands.</param>
     /// <param name="deletionDialog">The dialog before the deletion of elements.</param>
     /// <param name="timeProvider">The clock that measures the responses.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
+    public InspectorViewModel(ObjectReader objectReader, OpenObjects openObjects, RevitSession session, SettingsFile<PinnedMembers> pinnedMembers, SettingsFile<MemberListSettings> memberListSettings, SettingsFile<ComparisonSettings> comparisonSettings, SettingsFile<GeneralSettings> generalSettings, MemberTimes memberTimes, DetailsViewModel details, TerminalProgram terminalProgram, IDeletionDialog deletionDialog, TimeProvider timeProvider, ILogger<InspectorViewModel> logger)
     {
         _objectReader = objectReader;
         _deletion = new ElementDeletion(deletionDialog, objectReader);
@@ -116,6 +119,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
         _pinnedMembers = pinnedMembers;
         _generalSettings = generalSettings;
         _memberTimes = memberTimes;
+        _terminalProgram = terminalProgram;
         _timeProvider = timeProvider;
         _logger = logger;
         Details = details;
@@ -424,7 +428,7 @@ internal sealed partial class InspectorViewModel : ObservableObject, IDisposable
             await RunAsync(async () => text = await _copying.RunAsync(token => step.CreateCopyTextAsync(format ?? step.GetCopyOptions([]).MainFormat, token)));
         }
 
-        return text;
+        return format is CopyFormat.Command && text is { Length: > 0 } ? _terminalProgram.CompleteCommand(text) : text;
     }
 
     /// <summary>

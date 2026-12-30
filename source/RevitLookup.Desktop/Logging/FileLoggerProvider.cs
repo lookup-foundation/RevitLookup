@@ -48,7 +48,7 @@ internal sealed class FileLoggerProvider : ILoggerProvider
     /// <param name="timeProvider">The clock of the records and the file names.</param>
     public FileLoggerProvider(ProductFolders folders, TimeProvider timeProvider)
     {
-        _folder = Path.Combine(folders.LocalPath, "Logs");
+        _folder = folders.LogPath;
         _timeProvider = timeProvider;
         _processName = string.Create(CultureInfo.InvariantCulture, $"{FileNamePrefix}-{timeProvider.GetUtcNow():yyyyMMdd-HHmmss}-{Environment.ProcessId}");
     }

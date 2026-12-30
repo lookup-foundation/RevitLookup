@@ -630,7 +630,7 @@ internal sealed class AboutViewTests : IDisposable
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(fills).Count().IsEqualTo(4);
+            await Assert.That(fills).Count().IsEqualTo(5);
             await Assert.That(fills.Distinct()).HasSingleItem().Because("each link has the same fill as Third-Party Software");
             await Assert.That(fills[0]).Member(static fill => fill.IsPointerOver, static value => value.IsTrue()).And.Member(static fill => fill.IsComplete, static value => value.IsTrue()).And.Member(static fill => fill.HasRoundCorners, static value => value.IsTrue());
         }

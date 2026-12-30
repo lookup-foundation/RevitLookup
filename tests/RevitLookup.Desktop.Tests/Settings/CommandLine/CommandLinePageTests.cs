@@ -14,16 +14,15 @@
 
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
-using Avalonia.Interactivity;
 using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Icons;
+using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Desktop.Settings.CommandLine;
 using RevitLookup.Desktop.Settings.Mcp.Clients;
-using RevitLookup.Desktop.Windows;
-using TUnit.Assertions.Enums;
+using RevitLookup.Desktop.Tests.Inspector;
 using TUnit.Core.Executors;
 using CliCommandLine = RevitLookup.Cli.Commands.CommandLine;
 using CliRevitConnector = RevitLookup.Cli.Sessions.RevitConnector;
-using DocumentedCommand = RevitLookup.Cli.Commands.DocumentedCommand;
 
 namespace RevitLookup.Desktop.Tests.Settings.CommandLine;
 
@@ -32,55 +31,86 @@ namespace RevitLookup.Desktop.Tests.Settings.CommandLine;
 internal sealed class CommandLinePageTests
 {
     [Test]
-    public async Task Commands_Page_EqualCommandsOfProgram()
+    public async Task Commands_Page_AreValidForProgram()
     {
         // Arrange
         var root = CliCommandLine.CreateRootCommand(new CliRevitConnector(static () => [], TimeProvider.System), TextWriter.Null);
-        var commands = root.Subcommands
-            .Where(static command => !command.Hidden)
-            .SelectMany(static command => command.Subcommands.Count > 0 ? command.Subcommands.Select(subcommand => (Name: $"{command.Name} {subcommand.Name}", Command: subcommand)) : [(command.Name, command)])
-            .ToArray();
-
-        // Act
-        var pageCommands = new CommandLinePageViewModel(new LauncherFolders([]), new TerminalFolders(static () => [])).Commands;
+        var page = CreatePage(new TerminalFolders(static () => []));
 
         // Assert
-        await Assert.That(pageCommands.Select(static command => command.Purpose)).IsEquivalentTo(commands.Select(static command => command.Command.Description!));
-        foreach (var (name, command) in commands)
+        using (Assert.Multiple())
         {
-            var text = pageCommands.Single(pageCommand => pageCommand.Purpose == command.Description).Text;
-            IReadOnlyList<string> examples = command is DocumentedCommand documentedCommand ? documentedCommand.Examples : [$"revitlookup {name}"];
-
-            await Assert.That(examples).Contains(text);
-            await Assert.That(root.Parse(text["revitlookup ".Length..]).Errors).IsEmpty();
+            foreach (var command in page.Commands.Concat(page.HelpCommands))
+            {
+                await Assert.That(command.Text).StartsWith("revitlookup ");
+                await Assert.That(root.Parse(command.Text["revitlookup ".Length..]).Errors).IsEmpty();
+            }
         }
     }
 
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task Page_ProgramOutsidePath_CopiesItsFullPath(bool isInstalled, CancellationToken cancellationToken)
+    public async Task Card_Click_CopiesCommandForTerminal(bool isInPath, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var launcherPath = Path.Combine(desktop.LauncherPath, OperatingSystem.IsWindows() ? "revitlookup.exe" : "revitlookup");
-        if (isInstalled)
+        if (isInPath)
         {
-            Directory.CreateDirectory(desktop.LauncherPath);
-            await File.WriteAllTextAsync(launcherPath, string.Empty, cancellationToken);
+            desktop.AddTerminalProgram();
         }
 
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.OpenPage("Command Line");
-        var programPath = isInstalled ? launcherPath : ServerEntry.Installed.Command!;
 
         // Act
-        window.FindVisible<Button>().Single(static button => button.Content is "Copy Path").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.Click(window.FindVisible<SettingsCard>().Single(static card => card.Header is "List open models"));
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(GetAvailability(window)).IsEqualTo($"Start it by its full path: {programPath}");
-        await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo(programPath);
+        var program = isInPath ? "revitlookup" : ServerEntry.Installed.Command;
+        await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo($"{program} session list");
+    }
+
+    [Test]
+    [Arguments(true, new[] { "Available in the terminal as revitlookup" })]
+    [Arguments(false, new[] { "The revitlookup command is not in PATH", "Copied commands contain the full path to the program" })]
+    public async Task Page_StateOfProgram_IsVisible(bool isInPath, string[] expectedTexts, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        if (isInPath)
+        {
+            desktop.AddTerminalProgram();
+        }
+
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+
+        // Act
+        window.OpenPage("Command Line");
+
+        // Assert
+        var card = window.FindVisible<SettingsCard>().Single(static card => card.Header is "RevitLookup CLI");
+        await Assert.That(card.FindVisible<TextBlock>().Select(static text => text.Text!).Where(static text => text.Contains(' '))).IsEquivalentTo(["RevitLookup CLI", "Explore and change the open Revit model from the terminal", ..expectedTexts, "Open Terminal"]);
+    }
+
+    [Test]
+    [Arguments(800)]
+    [Arguments(1400)]
+    public async Task Cards_EachWidth_HaveCopyIconsInOneColumn(double width, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        window.Resize(width, 1000);
+
+        // Act
+        window.OpenPage("Command Line");
+
+        // Assert
+        var edges = window.FindVisible<SettingsCard>().Where(static card => card.IsClickEnabled).Select(card => window.GetPlace(card.FindVisible<SymbolIcon>().Last()).Right).ToArray();
+        await Assert.That(edges).Count().IsEqualTo(6);
+        await Assert.That(edges.Distinct()).HasSingleItem();
     }
 
     [Test]
@@ -88,7 +118,7 @@ internal sealed class CommandLinePageTests
     {
         // Arrange
         var folder = Directory.CreateTempSubdirectory("RevitLookup.Desktop.Tests");
-        var page = new CommandLinePageViewModel(new LauncherFolders([]), new TerminalFolders(() => [null, string.Join(Path.PathSeparator, "missing", $"\"{folder.FullName}\"")]));
+        var page = CreatePage(new TerminalFolders(() => [null, string.Join(Path.PathSeparator, "missing", $"\"{folder.FullName}\"")]));
         page.Refresh();
         var availabilityBefore = page.IsInPath;
 
@@ -100,11 +130,10 @@ internal sealed class CommandLinePageTests
         // Assert
         await Assert.That(availabilityBefore).IsFalse();
         await Assert.That(page.IsInPath).IsTrue();
-        await Assert.That(page.Availability).IsEqualTo("Works in every new terminal");
     }
 
-    private static string GetAvailability(MainWindow window)
+    private static CommandLinePageViewModel CreatePage(TerminalFolders folders)
     {
-        return (string)window.FindVisible<SettingsCard>().Single(static card => card.Header is "Command revitlookup").Description!;
+        return new CommandLinePageViewModel(new TerminalProgram(new LauncherFolders([]), folders), new Terminal(folders, static _ => { }, NullLogger<Terminal>.Instance));
     }
 }

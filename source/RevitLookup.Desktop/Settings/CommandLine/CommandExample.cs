@@ -12,11 +12,14 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupFoundation.UI.Avalonia.Icons;
+
 namespace RevitLookup.Desktop.Settings.CommandLine;
 
 /// <summary>
-///     Represents a command of the command line.
+///     Represents a task that a person can do in a terminal.
 /// </summary>
-/// <param name="Text">The command with arguments, which a person can run in a terminal.</param>
-/// <param name="Purpose">The result of the command.</param>
-internal sealed record CommandExample(string Text, string Purpose);
+/// <param name="Icon">The icon of the task.</param>
+/// <param name="Name">The name of the task.</param>
+/// <param name="Text">The command with arguments.</param>
+internal sealed record CommandExample(Symbol Icon, string Name, string Text);

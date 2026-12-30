@@ -165,6 +165,22 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Button
+                            x:Name="LogButton"
+                            Classes="subtle link"
+                            AutomationProperties.Name="Open Log Folder"
+                            ToolTip.Tip="{Binding LogPath}"
+                            Click="OnLogClick">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <ui:SymbolIcon Symbol="FolderOpen" />
+                                <TextBlock Grid.Column="1" Text="Open Log Folder" />
+                                <ui:SymbolIcon
+                                    Grid.Column="2"
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Symbol="Open" />
+                            </Grid>
+                        </Button>
+                        <Button
                             x:Name="SoftwareButton"
                             Classes="subtle link"
                             AutomationProperties.Name="Third-party software"

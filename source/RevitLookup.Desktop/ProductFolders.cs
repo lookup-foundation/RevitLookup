@@ -32,6 +32,11 @@ internal sealed record ProductFolders
     public required string LocalPath { get; init; }
 
     /// <summary>
+    ///     Gets the folder with the log files.
+    /// </summary>
+    public string LogPath => Path.Combine(LocalPath, "Logs");
+
+    /// <summary>
     ///     Gets or initializes the folder with the settings of RevitLookup with WPF windows, which the window process only reads.
     /// </summary>
     public required string WpfPath { get; init; }
