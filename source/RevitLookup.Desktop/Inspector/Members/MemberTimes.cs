@@ -48,6 +48,16 @@ internal sealed class MemberTimes
     }
 
     /// <summary>
+    ///     Gets the time of the last reading of a slow member.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>The time in milliseconds, or <c>0</c> if <see cref="IsSlow" /> is <see langword="false" />.</returns>
+    public double GetSlowMilliseconds(MemberKey member)
+    {
+        return IsSlow(member) ? _times[member] : 0;
+    }
+
+    /// <summary>
     ///     Records the time of a reading.
     /// </summary>
     /// <param name="member">The member.</param>

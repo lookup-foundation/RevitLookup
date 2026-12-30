@@ -141,7 +141,9 @@ internal sealed class InspectorViewTests
     }
 
     [Test]
-    public async Task Open_KnownMemberTakesTenSeconds_ShowsAllOtherValuesBefore(CancellationToken cancellationToken)
+    [Arguments(1)]
+    [Arguments(60)]
+    public async Task Open_KnownMemberTakesTenSeconds_ShowsAllOtherValuesBefore(int methodMilliseconds, CancellationToken cancellationToken)
     {
         // Arrange
         var timeProvider = new FakeTimeProvider();
@@ -156,6 +158,12 @@ internal sealed class InspectorViewTests
 
             return window.Members.All(member => !member.IsUnread);
         }, cancellationToken);
+        var memberTimes = desktop.GetService<MemberTimes>();
+        foreach (var member in window.Members.Where(static member => member.Name != "Flipped"))
+        {
+            // The computer of the test can delay the reading of each member
+            memberTimes.Record(member.Key, member.Key.Kind is MemberKind.Method ? methodMilliseconds : 1);
+        }
 
         // Act
         await desktop.Addin.OpenWindowAsync([GetWalls(desktop)[1].Object]);

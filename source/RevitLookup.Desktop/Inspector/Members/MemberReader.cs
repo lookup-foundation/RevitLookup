@@ -40,13 +40,13 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
     ///     Sorts rows by the expected time of the reading.
     /// </summary>
     /// <param name="rows">The rows in the order of the list.</param>
-    /// <returns>The rows in the order of the reading: the fast ones, the ones that Revit hasn't read, and the slow ones.</returns>
+    /// <returns>The rows in the order of the reading: the fast ones, the ones that Revit hasn't read, and the slow ones from the fastest to the slowest.</returns>
     /// <remarks>
     ///     A property of .NET returns its value <see href="https://learn.microsoft.com/dotnet/standard/design-guidelines/choosing-between-properties-and-methods">faster than a method</see>.
     /// </remarks>
     public IEnumerable<MemberRow> Sort(IEnumerable<MemberRow> rows)
     {
-        return rows.OrderBy(IsSlow).ThenByDescending(IsFast).ThenBy(row => row.Key.Kind is MemberKind.Method or MemberKind.Extension);
+        return rows.OrderBy(row => memberTimes.GetSlowMilliseconds(row.Key)).ThenByDescending(IsFast).ThenBy(row => row.Key.Kind is MemberKind.Method or MemberKind.Extension);
     }
 
     /// <summary>
