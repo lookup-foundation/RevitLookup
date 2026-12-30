@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Media;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Appearance;
 using RevitLookup.Desktop.Geometry.Options;
@@ -97,9 +98,9 @@ internal static class WpfSettingsConverter
         [ShapeKind.Point] = new ShapeSource("XyzSettings", new Dictionary<ShapePart, PartSource>
         {
             [ShapePart.Planes] = new("ShowPlane", Color: null),
-            [ShapePart.XAxis] = new("ShowXAxis", "XColor"),
-            [ShapePart.YAxis] = new("ShowYAxis", "YColor"),
-            [ShapePart.ZAxis] = new("ShowZAxis", "ZColor")
+            [ShapePart.XAxis] = new("ShowXAxis", "XColor") { DefaultColor = Color.FromRgb(0x1E, 0xE3, 0xFF) },
+            [ShapePart.YAxis] = new("ShowYAxis", "YColor") { DefaultColor = Color.FromRgb(0x1E, 0x90, 0xFF) },
+            [ShapePart.ZAxis] = new("ShowZAxis", "ZColor") { DefaultColor = Color.FromRgb(0x1E, 0x51, 0xFF) }
         })
     };
 
@@ -167,7 +168,7 @@ internal static class WpfSettingsConverter
     /// <param name="visualization">The file <c>Visualization.json</c>.</param>
     /// <returns>The looks, which contain only the values that differ from the defaults.</returns>
     /// <remarks>
-    ///     The file stores the lengths in inches.
+    ///     The file stores the lengths in inches and contains each default. A default color of RevitLookup with WPF windows becomes the default color of this window.
     ///     The switch Axis of a bounding box in RevitLookup with WPF windows changes <c>ShowEdge</c>. The converted box has the parts that RevitLookup with WPF windows draws after a restart.
     /// </remarks>
     public static GeometrySettings ConvertGeometry(WpfSettingsFile visualization)
@@ -196,7 +197,7 @@ internal static class WpfSettingsConverter
             var settings = new PartSettings
             {
                 Part = part.Part,
-                Color = color is { } changedColor && color != part.DefaultColor ? PartDefinition.Format(changedColor) : null,
+                Color = color is { } changedColor && color != partSource.DefaultColor && color != part.DefaultColor ? PartDefinition.Format(changedColor) : null,
                 IsVisible = visualization.FindSwitch($"{source.Name}.{partSource.Switch}") ?? true
             };
 
@@ -221,7 +222,13 @@ internal static class WpfSettingsConverter
     /// </summary>
     /// <param name="Switch">The name of the visibility.</param>
     /// <param name="Color">The name of the color, or <see langword="null" /> if other parts determine the color.</param>
-    private sealed record PartSource(string Switch, string? Color);
+    private sealed record PartSource(string Switch, string? Color)
+    {
+        /// <summary>
+        ///     Gets or initializes the default color in RevitLookup with WPF windows, or <see langword="null" /> if the default is the same.
+        /// </summary>
+        public Color? DefaultColor { get; init; }
+    }
 
     /// <summary>
     ///     Represents the name and the unit of a size in the file.

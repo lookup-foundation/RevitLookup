@@ -32,7 +32,7 @@ internal sealed class GeometryOptionsTests
     [Arguments(ShapeKind.Solid, "Faces #1E90FF, Edges #1E51FF", "Transparency 20 %, Scale 100 %")]
     [Arguments(ShapeKind.Curve, "Surface #1E90FF, Curve #1E51FF, Direction #FF591E", "Transparency 20 %, Diameter 50 mm")]
     [Arguments(ShapeKind.CurveLoop, "Surface #1E90FF, Curves #1E51FF, Direction #FF591E", "Transparency 20 %, Diameter 50 mm")]
-    [Arguments(ShapeKind.Point, "Planes, X axis #1EE3FF, Y axis #1E90FF, Z axis #1E51FF", "Transparency 0 %, Axis length 150 mm")]
+    [Arguments(ShapeKind.Point, "Planes, X axis #D7494C, Y axis #218C21, Z axis #0078D4", "Transparency 0 %, Axis length 150 mm")]
     public async Task Find_FirstStart_HasDefaultsOfDesign(ShapeKind kind, string expectedParts, string expectedSizes, CancellationToken cancellationToken)
     {
         // Arrange
