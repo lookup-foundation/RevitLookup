@@ -10,45 +10,43 @@
     x:DataType="geometry:ShapePageViewModel">
 
     <StackPanel Spacing="24">
-        <StackPanel Spacing="8">
-            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Preview" />
-            <Border
-                Classes="picture"
+        <ui:SettingsGroup Header="Preview">
+            <inspection:GeometryView
                 Height="200"
-                Background="{DynamicResource SettingsGroupFillBrush}"
-                BorderThickness="0">
-                <inspection:GeometryView
-                    AutomationProperties.Name="Preview"
-                    shapes:ShapeAppearance.Style="{Binding Options.Style}"
-                    Frame="{Binding Options.PreviewFrame}"
-                    Geometry="{Binding Options.Preview}" />
-            </Border>
-        </StackPanel>
+                AutomationProperties.Name="Preview"
+                shapes:ShapeAppearance.Style="{Binding Options.Style}"
+                Frame="{Binding Options.PreviewFrame}"
+                Geometry="{Binding Options.Preview}" />
+        </ui:SettingsGroup>
 
         <ui:SettingsGroup Header="Colors" ItemsSource="{Binding Options.Parts}">
             <ui:SettingsGroup.ItemTemplate>
                 <DataTemplate x:DataType="options:PartOption">
-                    <ui:SettingsCard>
-                        <ui:SettingsCard.Header>
-                            <CheckBox MinWidth="0" Content="{Binding Name}" IsChecked="{Binding IsVisible}" />
-                        </ui:SettingsCard.Header>
-                        <Panel Width="224">
-                            <ColorPicker
-                                Classes="shades"
-                                HorizontalAlignment="Stretch"
-                                AutomationProperties.Name="{Binding Name}"
-                                Color="{Binding Color}"
-                                IsAlphaEnabled="False"
-                                IsAlphaVisible="False"
-                                IsEnabled="{Binding IsVisible}"
-                                IsVisible="{Binding HasColor}" />
-                            <TextBlock
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                IsVisible="{Binding !HasColor}"
-                                Text="Inherited from axes" />
-                        </Panel>
+                    <ui:SettingsCard Header="{Binding Name}" Description="{Binding Description}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="{Binding Icon}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <Panel Width="168">
+                                <ColorPicker
+                                    Classes="shades"
+                                    HorizontalAlignment="Stretch"
+                                    AutomationProperties.Name="{Binding Name}"
+                                    Color="{Binding Color}"
+                                    IsAlphaEnabled="False"
+                                    IsAlphaVisible="False"
+                                    IsEnabled="{Binding IsVisible}"
+                                    IsVisible="{Binding HasColor}" />
+                                <TextBlock
+                                    Theme="{StaticResource CaptionTextBlockStyle}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    IsVisible="{Binding !HasColor}"
+                                    Text="Colors of the axes" />
+                            </Panel>
+                            <ToggleSwitch AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsVisible}" />
+                        </StackPanel>
                     </ui:SettingsCard>
                 </DataTemplate>
             </ui:SettingsGroup.ItemTemplate>
@@ -57,7 +55,10 @@
         <ui:SettingsGroup Header="Appearance" ItemsSource="{Binding Options.Sizes}">
             <ui:SettingsGroup.ItemTemplate>
                 <DataTemplate x:DataType="options:SizeOption">
-                    <ui:SettingsCard Header="{Binding Definition.Name}">
+                    <ui:SettingsCard Header="{Binding Definition.Name}" Description="{Binding Definition.Description}">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="{Binding Definition.Icon}" />
+                        </ui:SettingsCard.HeaderIcon>
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Text}" />
                             <Slider

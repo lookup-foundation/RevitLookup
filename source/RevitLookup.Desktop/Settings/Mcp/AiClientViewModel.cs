@@ -50,7 +50,7 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     ///     Gets the state of the client.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(StateIcon), nameof(IsConfigured), nameof(HasProblem), nameof(CanConfigure))]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(StateIcon), nameof(IsConfigured), nameof(IsOutdated), nameof(CanConfigure))]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     public partial AiClientState State { get; private set; }
 
@@ -58,7 +58,7 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     ///     Gets the failure of the last operation, or <see langword="null" /> after a success.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(StateIcon), nameof(IsConfigured), nameof(HasProblem), nameof(HasFileError), nameof(CanConfigure))]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(StateIcon), nameof(IsConfigured), nameof(IsOutdated), nameof(HasFileError), nameof(CanConfigure))]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     public partial string? FailureText { get; private set; }
 
@@ -83,7 +83,7 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     /// <summary>
     ///     Gets the icon of the state.
     /// </summary>
-    public Symbol StateIcon => HasProblem ? Symbol.ErrorCircle : IsConfigured ? Symbol.CheckmarkCircle : Symbol.Prohibited;
+    public Symbol StateIcon => HasFileError ? Symbol.ErrorCircle : IsOutdated ? Symbol.Warning : IsConfigured ? Symbol.CheckmarkCircle : Symbol.CircleHint;
 
     /// <summary>
     ///     Gets a value indicating whether the client starts the server with the entry of the page.
@@ -91,9 +91,9 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     public bool IsConfigured => FailureText is null && State is AiClientState.Configured;
 
     /// <summary>
-    ///     Gets a value indicating whether the client requires an action of the user.
+    ///     Gets a value indicating whether the client starts another program than the entry of the page.
     /// </summary>
-    public bool HasProblem => FailureText is not null || State is AiClientState.Outdated;
+    public bool IsOutdated => FailureText is null && State is AiClientState.Outdated;
 
     /// <summary>
     ///     Gets a value indicating whether the user corrects the settings file before the next change.

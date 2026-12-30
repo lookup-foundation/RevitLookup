@@ -69,6 +69,13 @@ internal sealed class McpPageTests
                 ("Gemini CLI", "Can't read the settings file: error in line 3"),
                 ("Junie", "Not configured")
             ], CollectionOrdering.Matching);
+            await Assert.That(ReadIcons(window)).IsEquivalentTo(
+            [
+                ("Codex", Symbol.CheckmarkCircle, window.FindResource("SystemFillColorSuccessBrush")),
+                ("Cursor", Symbol.Warning, window.FindResource("SystemFillColorCautionBrush")),
+                ("Gemini CLI", Symbol.ErrorCircle, window.FindResource("SystemFillColorCriticalBrush")),
+                ("Junie", Symbol.CircleHint, window.FindResource("TextFillColorSecondaryBrush"))
+            ], CollectionOrdering.Matching);
             await Assert.That(ReadActions(window, "Codex")).IsEmpty();
             await Assert.That(ReadActions(window, "Cursor")).IsEquivalentTo(["Auto-Configure"]);
             await Assert.That(ReadActions(window, "Gemini CLI")).IsEquivalentTo(["Open Settings File"]);
@@ -483,7 +490,7 @@ internal sealed class McpPageTests
         var cards = window.FindVisible<SettingsCard>().Where(static card => card.DataContext is AiClientViewModel).ToArray();
         var expander = window.FindVisible<SettingsExpander>().Single();
         var edge = window.GetPlace(expander).Right;
-        var centers = cards.SelectMany(static card => card.FindVisible<SymbolIcon>().Where(static icon => icon.Symbol is Symbol.MoreHorizontal)).Append(expander.FindVisible<SymbolIcon>().First()).Select(icon => edge - window.GetPlace(icon).Center.X).ToArray();
+        var centers = cards.SelectMany(static card => card.FindVisible<SymbolIcon>().Where(static icon => icon.Symbol is Symbol.MoreHorizontal)).Append(expander.FindVisible<SymbolIcon>().Last()).Select(icon => edge - window.GetPlace(icon).Center.X).ToArray();
 
         using (Assert.Multiple())
         {
@@ -536,9 +543,16 @@ internal sealed class McpPageTests
 
     private static (string Name, string State)[] ReadStates(MainWindow window)
     {
-        return window.FindVisible<SettingsCard>()
-            .Where(static card => card.DataContext is AiClientViewModel)
-            .Select(static card => ((string)card.Header!, ((Grid)card.Description!).Children.OfType<TextBlock>().Single().Text!))
-            .ToArray();
+        return [..FindClientCards(window).Select(static card => ((string)card.Header!, ((TextBlock)card.Description!).Text!))];
+    }
+
+    private static (string Name, Symbol Symbol, object? Brush)[] ReadIcons(MainWindow window)
+    {
+        return [..FindClientCards(window).Select(static card => ((string)card.Header!, ((SymbolIcon)card.HeaderIcon!).Symbol, (object?)((SymbolIcon)card.HeaderIcon).Foreground))];
+    }
+
+    private static IEnumerable<SettingsCard> FindClientCards(MainWindow window)
+    {
+        return window.FindVisible<SettingsCard>().Where(static card => card.DataContext is AiClientViewModel);
     }
 }

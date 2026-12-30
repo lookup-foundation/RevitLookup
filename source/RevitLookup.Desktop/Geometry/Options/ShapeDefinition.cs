@@ -39,6 +39,7 @@ internal sealed record ShapeDefinition
         {
             Kind = ShapeKind.BoundingBox,
             Name = "Bounding box",
+            Description = "Box around an element",
             Icon = Symbol.Cube,
             Parts =
             [
@@ -55,12 +56,13 @@ internal sealed record ShapeDefinition
         {
             Kind = ShapeKind.Face,
             Name = "Face",
+            Description = "Surface of a wall, a floor, or another solid",
             Icon = Symbol.Square,
             Parts =
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
-                new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue),
-                new PartDefinition(ShapePart.Normals, "Normal", Orange)
+                new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue) { Description = "Triangles that form the surface" },
+                new PartDefinition(ShapePart.Normals, "Normal", Orange) { Description = "Direction that the surface faces" }
             ],
             Sizes =
             [
@@ -75,12 +77,13 @@ internal sealed record ShapeDefinition
         {
             Kind = ShapeKind.Mesh,
             Name = "Mesh",
+            Description = "Surface made of triangles, for example topography",
             Icon = Symbol.Grid,
             Parts =
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
-                new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue),
-                new PartDefinition(ShapePart.Normals, "Normals", Orange)
+                new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue) { Description = "Triangles that form the surface" },
+                new PartDefinition(ShapePart.Normals, "Normals", Orange) { Description = "Direction that the surface faces" }
             ],
             Sizes =
             [
@@ -95,6 +98,7 @@ internal sealed record ShapeDefinition
         {
             Kind = ShapeKind.Solid,
             Name = "Solid",
+            Description = "Body of an element, for example a beam",
             Icon = Symbol.CubeMultiple,
             Parts =
             [
@@ -114,12 +118,13 @@ internal sealed record ShapeDefinition
         {
             Kind = ShapeKind.Curve,
             Name = "Curve",
+            Description = "Line, arc, or edge",
             Icon = Symbol.Line,
             Parts =
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Curve, "Curve", DarkBlue),
-                new PartDefinition(ShapePart.Direction, "Direction", Orange)
+                new PartDefinition(ShapePart.Direction, "Direction", Orange) { Description = "Arrows from the start to the end" }
             ],
             Sizes =
             [
@@ -134,12 +139,13 @@ internal sealed record ShapeDefinition
         {
             Kind = ShapeKind.CurveLoop,
             Name = "Curve loop",
+            Description = "Outline, for example the boundary of a floor",
             Icon = Symbol.Shapes,
             Parts =
             [
                 new PartDefinition(ShapePart.Surface, "Surface", Blue),
                 new PartDefinition(ShapePart.Curve, "Curves", DarkBlue),
-                new PartDefinition(ShapePart.Direction, "Direction", Orange)
+                new PartDefinition(ShapePart.Direction, "Direction", Orange) { Description = "Arrows from the start to the end" }
             ],
             Sizes =
             [
@@ -154,10 +160,11 @@ internal sealed record ShapeDefinition
         {
             Kind = ShapeKind.Point,
             Name = "Point",
+            Description = "Position in the model",
             Icon = Symbol.Location,
             Parts =
             [
-                new PartDefinition(ShapePart.Planes, "Planes", DefaultColor: null),
+                new PartDefinition(ShapePart.Planes, "Planes", DefaultColor: null) { Description = "Squares between the axes" },
                 new PartDefinition(ShapePart.XAxis, "X axis", LightBlue),
                 new PartDefinition(ShapePart.YAxis, "Y axis", Blue),
                 new PartDefinition(ShapePart.ZAxis, "Z axis", DarkBlue)
@@ -182,6 +189,11 @@ internal sealed record ShapeDefinition
     ///     Gets the name for a person.
     /// </summary>
     public required string Name { get; init; }
+
+    /// <summary>
+    ///     Gets the meaning of the kind.
+    /// </summary>
+    public required string Description { get; init; }
 
     /// <summary>
     ///     Gets the icon.

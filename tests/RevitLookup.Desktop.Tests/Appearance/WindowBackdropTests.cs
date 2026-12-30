@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Media;
 using RevitLookup.Desktop.Appearance;
@@ -26,13 +27,11 @@ namespace RevitLookup.Desktop.Tests.Appearance;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class WindowBackdropTests
 {
-    private const string Note = "This system shows a solid background";
-
     [Test]
     [Arguments(WindowBackground.Blur)]
     [Arguments(WindowBackground.Acrylic)]
     [Arguments(WindowBackground.Mica)]
-    public async Task Background_SystemWithoutEffect_ShowsSolidBackgroundAndNote(WindowBackground background, CancellationToken cancellationToken)
+    public async Task Background_SystemWithoutEffect_ShowsSolidBackgroundAndReason(WindowBackground background, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -46,11 +45,25 @@ internal sealed class WindowBackdropTests
         // Assert
         await Assert.That(WindowBackdrop.GetIsReplaced(window)).IsTrue();
         await Assert.That(((ISolidColorBrush)window.Background!).Color.A).IsEqualTo(byte.MaxValue);
-        await Assert.That(window.FindVisible<TextBlock>().Select(text => text.Text)).Contains(Note);
+        await Assert.That(window.FindVisible<TextBlock>().Select(text => text.Text)).Contains($"{background} isn't available on this computer");
     }
 
     [Test]
-    public async Task Background_Solid_ShowsNoNote(CancellationToken cancellationToken)
+    [Arguments(WindowBackground.Solid, "Plain color")]
+    [Arguments(WindowBackground.Blur, "Blurred desktop behind the window")]
+    [Arguments(WindowBackground.Acrylic, "Translucent, like frosted glass")]
+    [Arguments(WindowBackground.Mica, "Light tint of the desktop wallpaper")]
+    public async Task ToDescription_DrawnBackground_ReturnsLook(WindowBackground background, string expectedDescription)
+    {
+        // Act
+        var description = WindowBackdrop.ToDescription.Convert([background, false], typeof(string), parameter: null, CultureInfo.InvariantCulture);
+
+        // Assert
+        await Assert.That(description).IsEqualTo(expectedDescription);
+    }
+
+    [Test]
+    public async Task Background_Solid_ShowsLook(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -60,6 +73,6 @@ internal sealed class WindowBackdropTests
         window.Open(Section.Settings);
 
         // Assert
-        await Assert.That(window.FindVisible<TextBlock>().Select(text => text.Text)).DoesNotContain(Note);
+        await Assert.That(window.FindVisible<TextBlock>().Select(text => text.Text)).Contains("Plain color");
     }
 }

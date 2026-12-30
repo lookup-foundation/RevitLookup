@@ -58,6 +58,11 @@ internal sealed partial class ShapeOptions : ObservableObject
     public string Name => _definition.Name;
 
     /// <summary>
+    ///     Gets the meaning of the kind.
+    /// </summary>
+    public string Description => _definition.Description;
+
+    /// <summary>
     ///     Gets the icon of the kind.
     /// </summary>
     public Symbol Icon => _definition.Icon;

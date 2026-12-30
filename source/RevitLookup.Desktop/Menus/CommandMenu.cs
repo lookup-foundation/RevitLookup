@@ -89,6 +89,17 @@ internal static class CommandMenu
     }
 
     /// <summary>
+    ///     Creates an item of a menu for a command with keys.
+    /// </summary>
+    /// <param name="command">The name, the keys, and the icon.</param>
+    /// <param name="execute">The command.</param>
+    /// <returns>The item.</returns>
+    public static MenuItem CreateItem(MenuCommand command, Action execute)
+    {
+        return CreateItem(command.Name, command.Gesture, execute, command.Icon);
+    }
+
+    /// <summary>
     ///     Creates the commands of objects.
     /// </summary>
     /// <param name="objects">The objects.</param>
@@ -113,13 +124,13 @@ internal static class CommandMenu
 
         if (objects.Any(static item => item.IsSelectable))
         {
-            items.Add(CreateItem("Select in Revit", new KeyGesture(Key.F6), selectInRevit, Symbol.SelectObject));
-            items.Add(CreateItem("Zoom to Selection", new KeyGesture(Key.F7), showInRevit, Symbol.Location));
+            items.Add(CreateItem(MenuCommand.SelectInRevit, selectInRevit));
+            items.Add(CreateItem(MenuCommand.ZoomToSelection, showInRevit));
         }
 
         if (objects.Any(static item => item.Element is not null))
         {
-            var item = CreateItem("Delete", new KeyGesture(Key.Delete), delete, Symbol.Delete);
+            var item = CreateItem(MenuCommand.Delete, delete);
             item.IsEnabled = objects.Any(static item => item.IsDeletable);
             items.Add(item);
         }
@@ -156,7 +167,7 @@ internal static class CommandMenu
     /// <returns>The items.</returns>
     public static IReadOnlyList<Control> CreateDocumentationItems(Uri? address, Action<Uri> open)
     {
-        return address is null ? [] : [CreateItem("External Documentation", new KeyGesture(Key.F1), () => open(address))];
+        return address is null ? [] : [CreateItem(MenuCommand.ExternalDocumentation, () => open(address))];
     }
 
     private static IReadOnlyList<Control> CreateCopyItems(CopyOptions options, Action<CopyFormat> copy, IEnumerable<CopyFormat> formats)

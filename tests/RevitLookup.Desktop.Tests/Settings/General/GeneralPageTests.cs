@@ -43,6 +43,7 @@ internal sealed class GeneralPageTests
         // Act
         window.FindVisible<ListBox>().Single(list => list.Classes.Contains("tiles")).SelectedIndex = 2;
         FindSegmented(window, "Background").SelectedIndex = 3;
+        FindSegmented(window, "Accent color").SelectedIndex = 0;
         FindSegmented(window, "Unit system").SelectedIndex = 2;
         FindSegmented(window, "Rounding").SelectedIndex = 2;
         foreach (var toggle in window.FindVisible<ToggleSwitch>())
@@ -81,20 +82,20 @@ internal sealed class GeneralPageTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(groups.Keys).IsEquivalentTo(["Window", "Ribbon", "Values"], CollectionOrdering.Matching);
-            await Assert.That(groups["Window"]).IsEquivalentTo(["Background", "Windows accent color", "Always on top", "Remember the window size and position"], CollectionOrdering.Matching);
+            await Assert.That(groups.Keys).IsEquivalentTo(["Theme", "Window", "Ribbon", "Values"], CollectionOrdering.Matching);
+            await Assert.That(groups["Window"]).IsEquivalentTo(["Background", "Accent color", "Always on top", "Remember the window size and position"], CollectionOrdering.Matching);
             await Assert.That(groups["Ribbon"]).IsEquivalentTo(["Button on the Modify tab"]);
             await Assert.That(groups["Values"]).IsEquivalentTo(["Unit system", "Rounding"], CollectionOrdering.Matching);
-            await Assert.That(topmostCard.Description).IsEqualTo("The window remains in front of Revit when you click in Revit");
+            await Assert.That(topmostCard.Description).IsEqualTo("Stays above the Revit window");
             await Assert.That(toggles).All(static toggle => AutomationProperties.GetName(toggle) == (string?)toggle.FindAncestorOfType<SettingsCard>()!.Header);
         }
     }
 
     [Test]
-    [Arguments(0, "Example: 0.4101049869")]
-    [Arguments(1, "Example: 0.41. A copied value has all digits: 0.4101049869.")]
-    [Arguments(3, "Example: 0.410105. A copied value has all digits: 0.4101049869.")]
-    public async Task Rounding_Item_ShowsExample(int index, string expectedDescription, CancellationToken cancellationToken)
+    [Arguments(0, "Full precision, for example 0.4101049869")]
+    [Arguments(1, "Digits after the decimal point, for example 0.41")]
+    [Arguments(3, "Digits after the decimal point, for example 0.410105")]
+    public async Task Rounding_Item_ShowsEffectWithExample(int index, string expectedDescription, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);

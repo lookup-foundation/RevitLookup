@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupFoundation.UI.Avalonia.Icons;
+using RevitLookup.Desktop.Menus;
 
 namespace RevitLookup.Desktop.Settings.Shortcuts;
 
@@ -38,39 +39,42 @@ internal sealed class ShortcutsPageViewModel : SettingsPageViewModel
     [
         new("Revit",
         [
-            new Shortcut("Open the selected elements in RevitLookup", "F12")
+            new Shortcut("Inspect Selection", "F12", Symbol.Cursor)
         ]),
         new("Window",
         [
-            new Shortcut("Open a section", "Ctrl+1 to Ctrl+7"),
-            new Shortcut("Search in the tree", "Ctrl+K"),
-            new Shortcut("Search in the members or on the page", "Ctrl+F"),
-            new Shortcut("Open the external documentation", "F1"),
-            new Shortcut("Show or hide the details", "F4"),
-            new Shortcut("Open the selected object in a new window", "Shift+Enter"),
-            new Shortcut("Open a value in a new window", "Ctrl+Click"),
-            new Shortcut("Edit a value of Revit.ini", "F2"),
-            new Shortcut("Cancel the reading, the copying, or the pick in Revit", "Esc")
+            new Shortcut("Go to Section", "Ctrl+1 to Ctrl+7"),
+            new Shortcut("Search in Tree", "Ctrl+K", Symbol.Search),
+            new Shortcut("Search on Page", "Ctrl+F", Symbol.Search),
+            new Shortcut(MenuCommand.ExternalDocumentation),
+            new Shortcut("Show/Hide Details", "F4", Symbol.PanelRight),
+            new Shortcut(MenuCommand.OpenInNewWindow),
+            new Shortcut("Edit Revit.ini Value", "F2"),
+            new Shortcut("Cancel", "Esc")
         ]),
         new("Members",
         [
-            new Shortcut("Open the value or evaluate the method", "Enter"),
-            new Shortcut("Edit the value", "F2"),
-            new Shortcut("Go back to the previous object", "Backspace"),
-            new Shortcut("Read the values again", "F5"),
-            new Shortcut("Evaluate the selected member again", "F8"),
-            new Shortcut("Evaluate the selected member in a transaction", "Alt+F8"),
-            new Shortcut("Copy the value", "Ctrl+C"),
-            new Shortcut("Select all rows", "Ctrl+A")
+            new Shortcut("Open or Evaluate", "Enter"),
+            new Shortcut("Open Value in New Window", "Ctrl+Click"),
+            new Shortcut(MenuCommand.Edit),
+            new Shortcut("Go Back", "Backspace"),
+            new Shortcut(MenuCommand.Refresh),
+            new Shortcut(MenuCommand.EvaluateAgain),
+            new Shortcut(MenuCommand.EvaluateInTransaction),
+            new Shortcut("Copy Value", "Ctrl+C"),
+            new Shortcut("Select All", "Ctrl+A")
         ]),
         new("Elements",
         [
-            new Shortcut("Select the element in Revit", "F6"),
-            new Shortcut("Zoom to the element in Revit", "F7"),
-            new Shortcut("Delete the element", "Delete"),
-            new Shortcut("Copy the ID in the tree", "Ctrl+C"),
-            new Shortcut("Select several objects in the tree", "Ctrl+Click"),
-            new Shortcut("Expand and collapse a branch", "Right and Left")
+            new Shortcut(MenuCommand.SelectInRevit),
+            new Shortcut(MenuCommand.ZoomToSelection),
+            new Shortcut(MenuCommand.Delete)
+        ]),
+        new("Tree",
+        [
+            new Shortcut("Copy ID", "Ctrl+C"),
+            new Shortcut("Select Multiple Objects", "Ctrl+Click"),
+            new Shortcut("Expand/Collapse", "Right and Left")
         ])
     ];
 }
