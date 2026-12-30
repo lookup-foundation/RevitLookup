@@ -205,7 +205,7 @@ internal static class MemberFacts
             VoidValue => [],
             NumberValue or VectorValue => [CreateRounded("Value", value.Text, NumberText.Round(value, value.Text, decimalDigitCount))],
             QuantityValue quantity => [CreateQuantity("Value", quantity, decimalDigitCount), CreateInternalValue(quantity, decimalDigitCount)],
-            ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(parsedColor),
+            ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(color.Hex, parsedColor),
             FileValue file => CreatePath(new PathValue(file.Path)),
             ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
             ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(supplement, decimalDigitCount)],
@@ -227,13 +227,13 @@ internal static class MemberFacts
         };
     }
 
-    private static IEnumerable<Fact> CreateColor(Color color)
+    private static IEnumerable<Fact> CreateColor(string hex, Color color)
     {
         var hsl = color.ToHsl();
 
         return
         [
-            CreateNumber("HEX", $"#{color.R:X2}{color.G:X2}{color.B:X2}"),
+            CreateNumber("HEX", $"{hex}"),
             CreateNumber("RGB", $"{color.R}, {color.G}, {color.B}"),
             CreateNumber("HSL", $"{hsl.H:0}°, {hsl.S * 100:0} %, {hsl.L * 100:0} %")
         ];

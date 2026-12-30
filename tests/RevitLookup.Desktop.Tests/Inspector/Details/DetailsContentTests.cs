@@ -46,6 +46,7 @@ internal sealed class DetailsContentTests
         yield return () => (new BooleanValue { Value = true, Text = "true" }, ["Value: true"]);
         yield return () => (new QuantityValue { Value = 200, Unit = "mm", InternalValue = 0.65616797900262469, Text = "200 mm" }, ["Value: 200 mm", "Internal units: 0.6561679790026247"]);
         yield return () => (new ColorValue { Hex = "#FF0000", Text = "#FF0000" }, ["HEX: #FF0000", "RGB: 255, 0, 0", "HSL: 0°, 100 %, 50 %"]);
+        yield return () => (new ColorValue { Hex = "#80FF0000", Text = "#80FF0000" }, ["HEX: #80FF0000", "RGB: 255, 0, 0", "HSL: 0°, 100 %, 50 %"]);
         yield return () => (new FileValue { Path = @"C:\Models\Office.rvt", Text = @"C:\Models\Office.rvt" }, ["Name: Office.rvt", @"Folder: C:\Models\"]);
         yield return () => (new ForgeTypeIdValue { Id = "autodesk.unit.unit:millimeters-1.0.1", Label = "Millimeters", Text = "Millimeters" }, ["Label: Millimeters", "TypeId: autodesk.unit.unit:millimeters-1.0.1"]);
         yield return () => (new ImageValue { ObjectId = "1", WidthPixels = 128, HeightPixels = 96, Text = "128 × 96" }, ["Size: 128 × 96 px"]);

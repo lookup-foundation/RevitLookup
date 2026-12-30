@@ -18,6 +18,8 @@ using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
+using RevitLookup.Inspection.Values;
+using TUnit.Assertions.Enums;
 
 namespace RevitLookup.Playground.Revit.Tests.Samples;
 
@@ -86,6 +88,40 @@ internal sealed class SampleValuesTests
         // Assert
         // The other previews show a wall type, a room, a sheet, and a material
         await Assert.That(GetMissing(kinds, PreviewKind.CompoundStructure, PreviewKind.RoomBoundary, PreviewKind.Sheet, PreviewKind.Color)).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(nameof(ColorSample.Opaque), "Autodesk.Revit.DB.Color", "#EFA7AE", new[] { "efa7ae", "0xFFEFA7AE", "239, 167, 174", "0.94f, 0.65f, 0.68f, 1f" })]
+    [Arguments(nameof(ColorSample.SemiTransparent), "System.Windows.Media.Color", "#80EFA7AE", new[] { "80efa7ae", "0x80EFA7AE", "239, 167, 174", "0.94f, 0.65f, 0.68f, 0.5f" })]
+    [Arguments(nameof(ColorSample.Transparent), "System.Windows.Media.Color", "#00FFFFFF", new[] { "00ffffff", "0x00FFFFFF", "255, 255, 255", "1f, 1f, 1f, 0f" })]
+    public async Task Read_ColorOfSample_HasAlphaOnlyIfTranslucent(string member, string expectedType, string expectedText, string[] expectedNotations, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var sample = await connection.OpenAsync(SamplePath, cancellationToken);
+
+        // Act
+        var value = (await connection.ReadAsync(sample.ObjectId, cancellationToken, member)).Single().Value;
+        var color = await connection.OpenAsync($"{SamplePath}.{member}", cancellationToken);
+        var notations = await connection.ReadAsync(color.ObjectId, cancellationToken, "HEX", "HEX int", "RGB", "VEC4");
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(value).IsEqualTo(new ColorValue { Hex = expectedText, Text = expectedText });
+            await Assert.That((color.Type, color.Name)).IsEqualTo((expectedType, expectedText));
+            await Assert.That(notations.Select(static notation => notation.Value!.Text)).IsEquivalentTo(expectedNotations, CollectionOrdering.Matching);
+        }
+    }
+
+    [Test]
+    public async Task Convert_ColorOfDotNet_HasAlphaOnlyIfTranslucent()
+    {
+        using (Assert.Multiple())
+        {
+            await Assert.That(RevitValues.Convert(System.Drawing.Color.FromArgb(239, 167, 174))).IsEqualTo(new ColorValue { Hex = "#EFA7AE", Text = "#EFA7AE" });
+            await Assert.That(RevitValues.Convert(System.Drawing.Color.FromArgb(128, 239, 167, 174))).IsEqualTo(new ColorValue { Hex = "#80EFA7AE", Text = "#80EFA7AE" });
+        }
     }
 
     [Test]

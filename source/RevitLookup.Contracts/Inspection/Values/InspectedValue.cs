@@ -153,7 +153,7 @@ public sealed record VectorValue : InspectedValue
 public sealed record ColorValue : InspectedValue
 {
     /// <summary>
-    ///     Gets or initializes the color in the form <c>#RRGGBB</c>.
+    ///     Gets or initializes the color in the form <c>#RRGGBB</c>, or <c>#AARRGGBB</c> if it is translucent.
     /// </summary>
     public required string Hex { get; init; }
 }
