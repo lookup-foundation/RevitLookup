@@ -439,6 +439,11 @@ internal sealed class SampleWall : SampleElement
     } = 1;
 
     /// <summary>
+    ///     Gets or sets the height in the internal unit.
+    /// </summary>
+    public double Height { get; set; } = 10;
+
+    /// <summary>
     ///     Gets the member that throws an exception.
     /// </summary>
     public string Material => throw new InvalidOperationException("The wall has no material.");

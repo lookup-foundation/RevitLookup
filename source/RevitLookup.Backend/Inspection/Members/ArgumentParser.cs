@@ -140,6 +140,10 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
                 { IsEnum: true } => Enum.Parse(type, text),
                 _ when type == typeof(Guid) => Guid.Parse(text),
                 _ when type == typeof(DateTime) => DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                // Convert.ChangeType ignores each comma, and "3,28" becomes 328
+                _ when type == typeof(double) => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
+                _ when type == typeof(float) => float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
+                _ when type == typeof(decimal) => decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
                 _ when typeof(IConvertible).IsAssignableFrom(type) => Convert.ChangeType(text, type, CultureInfo.InvariantCulture),
                 _ => null
             };

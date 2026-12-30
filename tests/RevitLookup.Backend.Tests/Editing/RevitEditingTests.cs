@@ -82,6 +82,7 @@ internal sealed class RevitEditingTests : IDisposable
     [Arguments(Comments, " ", "\" \" is not a valid value of \"Comments\".")]
     [Arguments("Parameters[\"Length\"]", "10", "\"Length\" is read-only.")]
     [Arguments("ConstructionDay", "Someday", "\"Someday\" is not a valid value of \"ConstructionDay\".")]
+    [Arguments("Height", "3,28", "\"3,28\" is not a valid value of \"Height\".")]
     [Arguments("LayerCount", "0", "The wall requires a layer.")]
     [Arguments("Material", "Brick", "\"Material\" is read-only.")]
     public async Task Write_InvalidValueOfOneObject_ChangesNothing(string path, string value, string expectedMessage, CancellationToken cancellationToken)
