@@ -266,7 +266,9 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void RaiseEvents()
     {
-        for (var index = 0; index < EventCount && _eventGenerator.Create(_addin.Events.SubscribedNames) is { } randomEvent; index++)
+        var names = _addin.Events.SubscribedNames;
+
+        for (var index = 0; index < EventCount && _eventGenerator.Create(names) is { } randomEvent; index++)
         {
             _addin.Events.Raise(randomEvent);
         }
