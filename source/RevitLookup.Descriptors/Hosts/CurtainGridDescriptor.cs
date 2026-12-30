@@ -38,7 +38,7 @@ internal sealed class CurtainGridDescriptor(CurtainGrid curtainGrid) : Descripto
             {
                 if (curtainGrid.GetPanel(u, v) is { } panel)
                 {
-                    variants.Add(panel, $"U {u}, V {v} - {panel.Name}, ID{panel.Id}");
+                    variants.Add(panel, $"U {u}, V {v}");
                 }
             }
 

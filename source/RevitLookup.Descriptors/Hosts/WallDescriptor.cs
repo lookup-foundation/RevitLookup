@@ -31,12 +31,9 @@ internal sealed class WallDescriptor(Wall wall) : HostObjectDescriptor(wall)
 
         IVariant ResolveIsJoinAllowedAtEnd()
         {
-            var isAllowedAtStart = WallUtils.IsWallJoinAllowedAtEnd(wall, 0);
-            var isAllowedAtEnd = WallUtils.IsWallJoinAllowedAtEnd(wall, 1);
-
             return Variants.Values<bool>(2)
-                .Add(isAllowedAtStart, $"Start: {isAllowedAtStart}")
-                .Add(isAllowedAtEnd, $"End: {isAllowedAtEnd}");
+                .Add(WallUtils.IsWallJoinAllowedAtEnd(wall, 0), "Start")
+                .Add(WallUtils.IsWallJoinAllowedAtEnd(wall, 1), "End");
         }
 
         void AllowJoinAtBothEnds()

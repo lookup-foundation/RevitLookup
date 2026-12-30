@@ -118,6 +118,19 @@ internal sealed class ItemContentTests
     }
 
     [Test]
+    public async Task Open_VariantsWithEnumeration_ShowsArgumentsAndValues(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenMemberAsync(desktop, desktop.Addin.EntryPoints.GetFirstSample().Value, "GetNextDay", cancellationToken);
+
+        // Assert
+        await Assert.That(ReadRows(window).Take(2)).IsEquivalentTo([("Sunday", "Monday"), ("Monday", "Tuesday")], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task Show_VariantsWithElements_ShowsNamesOfVariantsAndElements(CancellationToken cancellationToken)
     {
         // Arrange

@@ -33,19 +33,15 @@ internal static class VariantsExtensions
         /// <param name="describe">A function that returns the name of an item.</param>
         /// <param name="resolve">A function that returns the value of the member for an item.</param>
         /// <returns>The values with the names of their items.</returns>
-        /// <remarks>The description of a primitive value, an enumeration value, a <see cref="string" />, and a <see cref="Guid" /> also contains the value.</remarks>
+        /// <remarks>If several items have the same name, the second and each following name ends with a number, for example <c>Comments (2)</c>.</remarks>
         public static IVariant ForEach<TItem, TResult>(IReadOnlyCollection<TItem> items, Func<TItem, string> describe, Func<TItem, TResult> resolve)
         {
             var variants = Variants.Values<TResult>(items.Count);
+            var names = new HashSet<string>();
 
             foreach (var item in items)
             {
-                var result = resolve(item);
-                var description = describe(item);
-
-                var isPlainValue = result is string or Enum or Guid || result?.GetType().IsPrimitive is true;
-
-                variants.Add(result, isPlainValue ? FormattableString.Invariant($"{description}: {result}") : description);
+                variants.Add(resolve(item), CreateUniqueName(describe(item), names));
             }
 
             return variants;
@@ -114,5 +110,17 @@ internal static class VariantsExtensions
             var activeView = document.ActiveView;
             return activeView is null ? Variants.Empty<TResult>() : Variants.Value(resolve(activeView), "Active view");
         }
+    }
+
+    private static string CreateUniqueName(string name, HashSet<string> names)
+    {
+        var uniqueName = name;
+
+        for (var number = 2; !names.Add(uniqueName); number++)
+        {
+            uniqueName = $"{name} ({number})";
+        }
+
+        return uniqueName;
     }
 }

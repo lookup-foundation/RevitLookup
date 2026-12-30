@@ -47,7 +47,7 @@ internal sealed class ScheduleDefinitionDescriptor(ScheduleDefinition scheduleDe
             {
                 if (scheduleDefinition.IsValidCategoryForEmbeddedSchedule(category.Id))
                 {
-                    variants.Add(true, $"{category.Name}: {true}");
+                    variants.Add(true, category.Name);
                 }
             }
 

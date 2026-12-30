@@ -128,20 +128,14 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
 
         IVariant ResolveGetEntity()
         {
-            var schemas = Schema.ListSchemas();
-            var variants = Variants.Values<Entity>(schemas.Count);
-
             using var accessScope = SchemaAccessScope.Open();
-            foreach (var schema in schemas)
-            {
-                var entity = _element.GetEntity(schema);
-                if (entity.IsValid())
-                {
-                    variants.Add(entity, schema.SchemaName);
-                }
-            }
 
-            return variants;
+            var entities = Schema.ListSchemas()
+                .Select(schema => (Schema: schema, Entity: _element.GetEntity(schema)))
+                .Where(static item => item.Entity.IsValid())
+                .ToArray();
+
+            return Variants.ForEach(entities, static item => item.Schema.SchemaName, static item => item.Entity);
         }
 
         IVariant ResolveBoundingBox()

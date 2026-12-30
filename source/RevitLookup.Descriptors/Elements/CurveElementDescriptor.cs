@@ -44,12 +44,9 @@ internal sealed class CurveElementDescriptor(CurveElement curveElement) : Elemen
 
         IVariant ResolveHasTangentLocks()
         {
-            var hasStartLocks = curveElement.HasTangentLocks(0);
-            var hasEndLocks = curveElement.HasTangentLocks(1);
-
             return Variants.Values<bool>(2)
-                .Add(hasStartLocks, $"Point 0: {hasStartLocks}")
-                .Add(hasEndLocks, $"Point 1: {hasEndLocks}");
+                .Add(curveElement.HasTangentLocks(0), "Point 0")
+                .Add(curveElement.HasTangentLocks(1), "Point 1");
         }
 
         IVariant ResolveGetTangentLock()

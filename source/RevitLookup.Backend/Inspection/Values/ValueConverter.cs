@@ -265,9 +265,11 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
 
     private (string Text, QuantityValue? Quantity) ReadItem(object? item, TDocument? document, ValueFormat format)
     {
-        if (item is IVariant { Description: { } description })
+        if (item is IVariant { Description: { } description } namedVariant)
         {
-            return (ValueText.Limit(description, format.MaxTextLength), null);
+            var text = namedVariant.Value is { } result && ConvertPlainValue(result, format.MaxTextLength) is { } plainResult ? $"{description}: {plainResult.Text}" : description;
+
+            return (ValueText.Limit(text, format.MaxTextLength), null);
         }
 
         var value = item is IVariant variant ? variant.Value : item;

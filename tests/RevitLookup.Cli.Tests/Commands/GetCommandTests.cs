@@ -64,6 +64,25 @@ internal sealed class GetCommandTests
     }
 
     [Test]
+    public async Task Get_VariantsAndOneOfThem_PrintsArgumentsAndValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["get", "Samples['Sample 1'].GetNextDay()", "--limit", "2"], cancellationToken);
+        var variantResult = await table.RunAsync(["get", "Samples['Sample 1'].GetNextDay()['Sunday']"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Output).IsEqualTo($"Sunday: Monday{Environment.NewLine}Monday: Tuesday{Environment.NewLine}");
+            await Assert.That(variantResult).IsEqualTo(new CommandResult(ExitCode: 0, $"Monday{Environment.NewLine}", Error: ""));
+        }
+    }
+
+    [Test]
     public async Task Get_HexOfMaterialColor_PrintsTextOfWindow(CancellationToken cancellationToken)
     {
         // Arrange

@@ -46,6 +46,33 @@ internal sealed class ItemDetailsTests
     }
 
     [Test]
+    public async Task Show_VariantWithEnumeration_ShowsArgumentInTitle(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Addin.EntryPoints.GetFirstSample().Value);
+        window.Resize(width: 1400, height: 3000);
+        await window.WaitForMembersAsync(cancellationToken);
+        var member = window.Members.First(static member => member.Member.Name is "GetNextDay");
+
+        // Act
+        window.Inspector.CurrentStep!.SelectedRow = member;
+        await window.WaitForDetailsAsync(cancellationToken);
+        ConnectedDesktop.Settle();
+        var firstItems = window.Facts["Contains"];
+        member.OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep, cancellationToken);
+        await SelectAsync(window, index: 0, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(firstItems).IsEqualTo("Sunday: Monday, Monday: Tuesday, Tuesday: Wednesday, …");
+            await Assert.That((window.DetailsTexts[0], window.Facts["Value"])).IsEqualTo(("Sunday", "Monday"));
+        }
+    }
+
+    [Test]
     public async Task Show_ItemOfDictionary_ShowsItsKeyAndValue(CancellationToken cancellationToken)
     {
         // Arrange

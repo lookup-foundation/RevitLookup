@@ -199,6 +199,31 @@ internal sealed class SampleValuesTests
     }
 
     [Test]
+    public async Task Open_VariantByArgument_ReturnsItsValue(CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string path = $"{SamplePath}.{nameof(MethodSample.GetNextDay)}()";
+        using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
+        var sample = await connection.OpenAsync(SamplePath, cancellationToken);
+
+        // Act
+        var member = (await connection.ReadAsync(sample.ObjectId, cancellationToken, nameof(MethodSample.GetNextDay))).Single();
+        var items = await connection.Client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = ((CollectionValue)member.Value!).ObjectId }, cancellationToken);
+        var variants = (await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = items.ObjectIds }, cancellationToken)).Objects;
+        var openedVariants = await Task.WhenAll(variants.Select(variant => connection.OpenAsync($"{path}[{variant.Key}]", cancellationToken)));
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(((CollectionValue)member.Value).FirstItems).IsEquivalentTo(["Sunday: Monday", "Monday: Tuesday", "Tuesday: Wednesday", "Wednesday: Thursday", "Thursday: Friday"], CollectionOrdering.Matching);
+            await Assert.That(variants.Select(static variant => variant.Key!)).IsEquivalentTo(Enum.GetNames<DayOfWeek>().Select(static day => $"\"{day}\""), CollectionOrdering.Matching);
+            await Assert.That(variants.Select(static variant => variant.Value!.Text)).IsEquivalentTo(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], CollectionOrdering.Matching);
+            await Assert.That(openedVariants.Select(static variant => variant.Name)).IsEquivalentTo(variants.Select(static variant => variant.Value!.Text), CollectionOrdering.Matching).Because("the key is the argument and not the value");
+            await Assert.That(openedVariants[0].Path).IsEqualTo($"{path}[\"Sunday\"]");
+        }
+    }
+
+    [Test]
     public async Task GetItems_Sample_ReturnsAllItems(CancellationToken cancellationToken)
     {
         // Arrange

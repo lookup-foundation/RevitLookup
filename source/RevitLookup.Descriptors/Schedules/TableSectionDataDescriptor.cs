@@ -59,7 +59,7 @@ internal sealed class TableSectionDataDescriptor(TableSectionData section) : Des
                 var specTypeId = section.GetCellSpec(row, column);
                 if (!specTypeId.Empty())
                 {
-                    variants.Add(specTypeId, $"Row {row}, Column {column}: {LabelUtils.GetLabelForSpec(specTypeId)}");
+                    variants.Add(specTypeId, $"Row {row}, Column {column}");
                 }
             }
 
@@ -70,10 +70,10 @@ internal sealed class TableSectionDataDescriptor(TableSectionData section) : Des
     /// <inheritdoc />
     public void Configure(IMemberConfigurator<Document> configuration)
     {
-        configuration.Member(nameof(TableSectionData.GetCellCategoryId)).When(static parameters => parameters.Length == 1).Resolve(context => ForColumnIds(section.GetCellCategoryId, categoryId => Category.GetCategory(context, categoryId)?.Name));
-        configuration.Member(nameof(TableSectionData.GetCellCategoryId)).When(static parameters => parameters.Length == 2).Resolve(context => ForCellIds(section.GetCellCategoryId, categoryId => Category.GetCategory(context, categoryId)?.Name));
-        configuration.Member(nameof(TableSectionData.GetCellParamId)).When(static parameters => parameters.Length == 1).Resolve(context => ForColumnIds(section.GetCellParamId, parameterId => context.GetElement(parameterId)?.Name));
-        configuration.Member(nameof(TableSectionData.GetCellParamId)).When(static parameters => parameters.Length == 2).Resolve(context => ForCellIds(section.GetCellParamId, parameterId => context.GetElement(parameterId)?.Name));
+        configuration.Member(nameof(TableSectionData.GetCellCategoryId)).When(static parameters => parameters.Length == 1).Resolve(context => ForColumnIds(section.GetCellCategoryId, categoryId => Category.GetCategory(context, categoryId) is not null));
+        configuration.Member(nameof(TableSectionData.GetCellCategoryId)).When(static parameters => parameters.Length == 2).Resolve(context => ForCellIds(section.GetCellCategoryId, categoryId => Category.GetCategory(context, categoryId) is not null));
+        configuration.Member(nameof(TableSectionData.GetCellParamId)).When(static parameters => parameters.Length == 1).Resolve(context => ForColumnIds(section.GetCellParamId, parameterId => context.GetElement(parameterId) is not null));
+        configuration.Member(nameof(TableSectionData.GetCellParamId)).When(static parameters => parameters.Length == 2).Resolve(context => ForCellIds(section.GetCellParamId, parameterId => context.GetElement(parameterId) is not null));
         configuration.Member(nameof(TableSectionData.GetCellFormatOptions)).When(static parameters => parameters.Length == 2).Resolve(context => ForColumns(column => section.GetCellFormatOptions(column, context)));
         configuration.Member(nameof(TableSectionData.GetCellFormatOptions)).When(static parameters => parameters.Length == 3).Resolve(context => ForCells((row, column) => section.GetCellFormatOptions(row, column, context)));
     }
@@ -93,32 +93,32 @@ internal sealed class TableSectionDataDescriptor(TableSectionData section) : Des
         return Variants.ForEach(section.GetCells(), static cell => $"Row {cell.Row}, Column {cell.Column}", cell => resolve(cell.Row, cell.Column));
     }
 
-    private IVariant ForColumnIds(Func<int, ElementId> resolve, Func<ElementId, string?> getName)
+    private IVariant ForColumnIds(Func<int, ElementId> resolve, Func<ElementId, bool> exists)
     {
         var columns = section.GetColumnNumbers();
         var variants = Variants.Values<ElementId>(columns.Length);
         foreach (var column in columns)
         {
             var elementId = resolve(column);
-            if (elementId != ElementId.InvalidElementId && getName(elementId) is { } name)
+            if (elementId != ElementId.InvalidElementId && exists(elementId))
             {
-                variants.Add(elementId, $"Column {column}: {name}");
+                variants.Add(elementId, $"Column {column}");
             }
         }
 
         return variants;
     }
 
-    private IVariant ForCellIds(Func<int, int, ElementId> resolve, Func<ElementId, string?> getName)
+    private IVariant ForCellIds(Func<int, int, ElementId> resolve, Func<ElementId, bool> exists)
     {
         var cells = section.GetCells();
         var variants = Variants.Values<ElementId>(cells.Length);
         foreach (var (row, column) in cells)
         {
             var elementId = resolve(row, column);
-            if (elementId != ElementId.InvalidElementId && getName(elementId) is { } name)
+            if (elementId != ElementId.InvalidElementId && exists(elementId))
             {
-                variants.Add(elementId, $"Row {row}, Column {column}: {name}");
+                variants.Add(elementId, $"Row {row}, Column {column}");
             }
         }
 
