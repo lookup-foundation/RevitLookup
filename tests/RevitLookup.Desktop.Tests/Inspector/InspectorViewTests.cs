@@ -127,6 +127,7 @@ internal sealed class InspectorViewTests
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitForMembersAsync(cancellationToken);
         window.GetMember("GetHostWallId()").TogglePinCommand.Execute(null);
+        desktop.RecordFastReadings(window);
         SlowDown(desktop, "GetHostWallId");
 
         // Act
@@ -151,7 +152,6 @@ internal sealed class InspectorViewTests
         SlowDown(desktop, "Flipped");
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
         await window.WaitAsync(() => desktop.Addin.Revit.Session.IsWaiting, cancellationToken);
-        await Task.Delay(2 * ObjectReader.PortionTime, cancellationToken); // LookupEngine measures the time of the member by the clock of the computer
         await window.WaitAsync(() =>
         {
             timeProvider.Advance(TimeSpan.FromSeconds(10));
@@ -183,6 +183,7 @@ internal sealed class InspectorViewTests
         window.Resize(width: 1200, height: 700);
         await window.WaitForMembersAsync(cancellationToken);
         var previousMembers = window.Members;
+        desktop.RecordFastReadings(window);
         SlowDown(desktop, "Width");
 
         // Act
@@ -330,6 +331,7 @@ internal sealed class InspectorViewTests
         await window.WaitForMembersAsync(cancellationToken);
         window.RowList.FindVisible<ScrollViewer>().First().ScrollToEnd();
         ConnectedDesktop.Settle();
+        desktop.RecordFastReadings(window);
         SlowDown(desktop, "AssemblyInstanceId");
 
         // Act
