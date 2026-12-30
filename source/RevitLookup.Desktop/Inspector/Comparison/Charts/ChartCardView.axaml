@@ -31,7 +31,7 @@
                 HorizontalAlignment="Left"
                 Command="{Binding SelectCommand}"
                 IsVisible="{Binding Member, Converter={x:Static ObjectConverters.IsNotNull}}"
-                ToolTip.Tip="{Binding Member.Signature}">
+                ToolTip.Tip="{Binding Member?.Signature}">
                 <TextBlock
                     Theme="{StaticResource BodyStrongTextBlockStyle}"
                     Text="{Binding Name}"

@@ -24,7 +24,7 @@
                     Classes="details"
                     Margin="4,16"
                     Spacing="16">
-                    <SelectableTextBlock Classes="title" Text="{Binding SelectedRow.Module.Name}" TextWrapping="Wrap" />
+                    <SelectableTextBlock Classes="title" Text="{Binding SelectedRow?.Module.Name}" TextWrapping="Wrap" />
                     <details:FactsView Facts="{Binding Facts}" />
                     <StackPanel
                         Margin="0"
@@ -67,7 +67,7 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
                         Content="Open Folder"
-                        IsVisible="{Binding SelectedRow.HasFile}"
+                        IsVisible="{Binding SelectedRow?.HasFile, TargetNullValue=False}"
                         Click="OnOpenFolderClick" />
                 </StackPanel>
             </ScrollViewer>
@@ -116,7 +116,7 @@
                 SizeChanged="OnTableSizeChanged">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="Open Folder" IsEnabled="{Binding SelectedRow.HasFile, FallbackValue=False}" Click="OnOpenFolderClick" />
+                        <MenuItem Header="Open Folder" IsEnabled="{Binding SelectedRow?.HasFile, TargetNullValue=False}" Click="OnOpenFolderClick" />
                         <Separator />
                         <MenuItem Header="Copy Name" Click="OnCopyNameClick" />
                         <MenuItem Header="Copy Full Name" Click="OnCopyFullNameClick" />

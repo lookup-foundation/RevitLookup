@@ -60,9 +60,9 @@
         <ui:EmptyState
             Grid.Row="2"
             Margin="24"
-            Description="{Binding CurrentStep.Failure.Reason}"
-            Header="{Binding CurrentStep.Failure.Title}"
-            IsVisible="{Binding CurrentStep.Failure, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+            Description="{Binding CurrentStep?.Failure?.Reason}"
+            Header="{Binding CurrentStep?.Failure?.Title}"
+            IsVisible="{Binding CurrentStep?.Failure, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ui:EmptyState.Icon>
                 <ui:SymbolIcon Symbol="ErrorCircle" />
             </ui:EmptyState.Icon>
@@ -71,15 +71,15 @@
         <ui:EmptyState
             Grid.Row="2"
             Margin="24"
-            Header="{Binding CurrentStep.EmptyText}"
-            IsVisible="{Binding CurrentStep.IsEmpty, FallbackValue=False}">
+            Header="{Binding CurrentStep?.EmptyText}"
+            IsVisible="{Binding CurrentStep?.IsEmpty, TargetNullValue=False}">
             <ui:EmptyState.Icon>
                 <ui:SymbolIcon Symbol="Search" />
             </ui:EmptyState.Icon>
             <Button
                 Command="{Binding ShowAllCommand}"
                 Content="Show All"
-                IsVisible="{Binding CurrentStep.CanShowAll, FallbackValue=False}" />
+                IsVisible="{Binding CurrentStep?.CanShowAll, TargetNullValue=False}" />
         </ui:EmptyState>
         <ui:EmptyState
             Grid.Row="2"

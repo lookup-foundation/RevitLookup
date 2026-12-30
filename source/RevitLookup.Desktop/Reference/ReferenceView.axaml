@@ -129,7 +129,7 @@
                             Binding="{Binding ClassName}"
                             CustomSortComparer="{x:Static reference:IdentifierRow.ClassComparer}"
                             Header="Class"
-                            IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasSeveralClasses}" />
+                            IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext)?.HasSeveralClasses, TargetNullValue=False}" />
                         <!-- The table is 398 wide in a small window with the open details or the open menu. The column fills the place beside Class, Value, and the smallest Name. -->
                         <DataGridTemplateColumn
                             Width="102"
@@ -193,8 +193,8 @@
             <ui:EmptyState
                 Grid.Row="1"
                 Margin="24"
-                Description="{Binding Failure.Reason}"
-                Header="{Binding Failure.Title}"
+                Description="{Binding Failure?.Reason}"
+                Header="{Binding Failure?.Title}"
                 IsVisible="{Binding Failure, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <ui:EmptyState.Icon>
                     <ui:SymbolIcon Symbol="ErrorCircle" />

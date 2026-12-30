@@ -52,7 +52,7 @@
                 <Button
                     Classes="subtle icon"
                     AutomationProperties.Name="Edit"
-                    Command="{Binding $parent[inspector:RowListView].Inspector.EditValueCommand}"
+                    Command="{Binding $parent[inspector:RowListView].Inspector?.EditValueCommand}"
                     CommandParameter="{Binding}"
                     IsVisible="{Binding CanEdit}"
                     ToolTip.Tip="Edit (F2)">
@@ -264,7 +264,7 @@
                     </Button>
                 </Panel>
                 <TextBlock
-                    Classes.muted="{Binding Content.IsDeleted, FallbackValue=False}"
+                    Classes.muted="{Binding Content?.IsDeleted, TargetNullValue=False}"
                     Grid.Column="2"
                     VerticalAlignment="Center"
                     MaxLines="1"
@@ -273,7 +273,7 @@
                 <ContentControl
                     Grid.Column="2"
                     VerticalContentAlignment="Center"
-                    Content="{Binding Content.Failure.Error}" />
+                    Content="{Binding Content?.Failure?.Error}" />
                 <Button
                     Theme="{StaticResource RowButtonTheme}"
                     Grid.Column="3"

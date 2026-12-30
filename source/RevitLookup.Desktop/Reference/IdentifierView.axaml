@@ -12,11 +12,11 @@
             <StackPanel Spacing="4">
                 <SelectableTextBlock
                     Classes="title"
-                    Text="{Binding DescribedIdentifier.Name, Converter={x:Static details:DetailsConverters.BreakableText}}"
+                    Text="{Binding DescribedIdentifier?.Name, Converter={x:Static details:DetailsConverters.BreakableText}}"
                     TextWrapping="Wrap" />
                 <SelectableTextBlock
                     Classes="caption muted"
-                    Text="{Binding DescribedIdentifier.ClassName}"
+                    Text="{Binding DescribedIdentifier?.ClassName}"
                     TextWrapping="Wrap" />
             </StackPanel>
             <details:FactsView Facts="{Binding Facts}" />

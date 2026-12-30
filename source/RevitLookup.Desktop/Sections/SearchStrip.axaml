@@ -33,7 +33,7 @@
                         VerticalAlignment="Center"
                         AutomationProperties.Name="Search"
                         WindowDecorationProperties.ElementRole="User"
-                        IsEnabled="{Binding SearchBox.IsEnabled, RelativeSource={RelativeSource TemplatedParent}}"
+                        IsEnabled="{Binding SearchBox?.IsEnabled, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=False}"
                         IsVisible="False">
                         <ui:SymbolIcon Symbol="Search" />
                     </Button>

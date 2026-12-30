@@ -168,10 +168,10 @@
                             <MenuItem Header="Copy Line" Click="OnCopyLinesClick" />
                             <Separator />
                             <MenuItem Header="Edit…" Click="OnEditClick" />
-                            <MenuItem Header="Revert to Default" IsEnabled="{Binding SelectedRow.State.CanRevertToDefault, FallbackValue=False}" Click="OnRevertSelectedClick" />
-                            <MenuItem Header="Enable" IsEnabled="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}" IsVisible="{Binding !SelectedRow.State.IsEnabled}" Click="OnEnableSelectedClick" />
-                            <MenuItem Header="Disable" IsVisible="{Binding SelectedRow.State.IsEnabled, FallbackValue=False}" Click="OnDisableSelectedClick" />
-                            <MenuItem Header="Delete" IsEnabled="{Binding SelectedRow.State.IsInFile, FallbackValue=False}" Click="OnDeleteSelectedClick" />
+                            <MenuItem Header="Revert to Default" IsEnabled="{Binding SelectedRow?.State.CanRevertToDefault, TargetNullValue=False}" Click="OnRevertSelectedClick" />
+                            <MenuItem Header="Enable" IsEnabled="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}" IsVisible="{Binding !SelectedRow?.State.IsEnabled, TargetNullValue=True}" Click="OnEnableSelectedClick" />
+                            <MenuItem Header="Disable" IsVisible="{Binding SelectedRow?.State.IsEnabled, TargetNullValue=False}" Click="OnDisableSelectedClick" />
+                            <MenuItem Header="Delete" IsEnabled="{Binding SelectedRow?.State.IsInFile, TargetNullValue=False}" Click="OnDeleteSelectedClick" />
                         </ContextMenu>
                     </DataGrid.ContextMenu>
                     <DataGrid.Columns>
@@ -253,8 +253,8 @@
                                             Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                             IsVisible="{Binding State.Note, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                            ToolTip.Tip="{Binding State.Note.Detail}">
-                                            <TextBlock Text="{Binding State.Note.Text}" TextTrimming="CharacterEllipsis" />
+                                            ToolTip.Tip="{Binding State.Note?.Detail}">
+                                            <TextBlock Text="{Binding State.Note?.Text}" TextTrimming="CharacterEllipsis" />
                                         </ui:Badge>
                                     </UniformGrid>
                                 </DataTemplate>
