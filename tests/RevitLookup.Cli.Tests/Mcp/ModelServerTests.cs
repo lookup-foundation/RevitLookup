@@ -181,6 +181,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_ScriptWithoutCommit_ReturnsOutputAndUndoesChanges(CancellationToken cancellationToken)
     {
         // Arrange
@@ -214,6 +215,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     [Arguments(false, "null")]
     [Arguments(true, "Checked")]
     public async Task Run_ScriptWithCommit_AsksPersonFirst(bool isConfirmed, string expectedComments, CancellationToken cancellationToken)
@@ -234,6 +236,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_FailedScript_ReturnsErrorWithLine(CancellationToken cancellationToken)
     {
         // Arrange
@@ -262,6 +265,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_Code_RunsIt(CancellationToken cancellationToken)
     {
         // Arrange
@@ -288,6 +292,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_FailedCode_ReturnsErrorWithLineOfArgument(CancellationToken cancellationToken)
     {
         // Arrange
@@ -310,6 +315,7 @@ internal sealed class ModelServerTests
     }
 
     [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_LongOutput_ReturnsFirstLinesAndFullSize(CancellationToken cancellationToken)
     {
         // Arrange
