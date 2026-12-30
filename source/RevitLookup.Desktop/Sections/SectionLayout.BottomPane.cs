@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Input;
 
@@ -51,6 +52,12 @@ internal sealed partial class SectionLayout
     /// </summary>
     [GeneratedStyledProperty]
     public partial object? BottomPane { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the data template that renders <see cref="BottomPane" />.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? BottomPaneTemplate { get; set; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the bottom pane is visible.

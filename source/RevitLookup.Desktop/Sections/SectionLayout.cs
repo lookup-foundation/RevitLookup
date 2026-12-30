@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -76,10 +77,22 @@ internal sealed partial class SectionLayout : ContentControl
     public partial object? LeftPane { get; set; }
 
     /// <summary>
+    ///     Gets or sets the data template that renders <see cref="LeftPane" />.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? LeftPaneTemplate { get; set; }
+
+    /// <summary>
     ///     Gets or sets the tools above the left pane.
     /// </summary>
     [GeneratedStyledProperty]
     public partial object? LeftPaneTools { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the data template that renders <see cref="LeftPaneTools" />.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? LeftPaneToolsTemplate { get; set; }
 
     /// <summary>
     ///     Gets or sets the search of the left pane, which covers <see cref="Header" /> and <see cref="LeftPaneTools" /> while it is open.
@@ -100,16 +113,34 @@ internal sealed partial class SectionLayout : ContentControl
     public partial object? Tools { get; set; }
 
     /// <summary>
+    ///     Gets or sets the data template that renders <see cref="Tools" />.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? ToolsTemplate { get; set; }
+
+    /// <summary>
     ///     Gets or sets the content of the right pane, which describes the selection.
     /// </summary>
     [GeneratedStyledProperty]
     public partial object? RightPane { get; set; }
 
     /// <summary>
+    ///     Gets or sets the data template that renders <see cref="RightPane" />.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? RightPaneTemplate { get; set; }
+
+    /// <summary>
     ///     Gets or sets the bar below the islands.
     /// </summary>
     [GeneratedStyledProperty]
     public partial object? Footer { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the data template that renders <see cref="Footer" />.
+    /// </summary>
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? FooterTemplate { get; set; }
 
     /// <summary>
     ///     Gets or sets the search of the section, which <see cref="FocusSearch" /> focuses.

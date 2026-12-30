@@ -46,7 +46,11 @@
                             <ui:SearchToolbar.Header>
                                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Margin="12,0,0,0" Text="{TemplateBinding Header}" />
                             </ui:SearchToolbar.Header>
-                            <ContentPresenter Name="PART_LeftPaneToolsPresenter" WindowDecorationProperties.ElementRole="User" Content="{TemplateBinding LeftPaneTools}" />
+                            <ContentPresenter
+                                Name="PART_LeftPaneToolsPresenter"
+                                WindowDecorationProperties.ElementRole="User"
+                                Content="{TemplateBinding LeftPaneTools}"
+                                ContentTemplate="{TemplateBinding LeftPaneToolsTemplate}" />
                         </ui:SearchToolbar>
                     </Border>
 
@@ -79,12 +83,16 @@
                             <ContentPresenter
                                 Name="PART_ToolsPresenter"
                                 WindowDecorationProperties.ElementRole="User"
-                                Content="{TemplateBinding Tools}" />
+                                Content="{TemplateBinding Tools}"
+                                ContentTemplate="{TemplateBinding ToolsTemplate}" />
                         </DockPanel>
                     </Border>
 
                     <Border Classes="island leftPane" Grid.Row="1">
-                        <ContentPresenter Name="PART_LeftPanePresenter" Content="{TemplateBinding LeftPane}" />
+                        <ContentPresenter
+                            Name="PART_LeftPanePresenter"
+                            Content="{TemplateBinding LeftPane}"
+                            ContentTemplate="{TemplateBinding LeftPaneTemplate}" />
                     </Border>
                     <GridSplitter
                         Classes="leftPane"
@@ -105,7 +113,10 @@
                         Grid.Column="3"
                         ResizeDirection="Columns" />
                     <Border Classes="island rightPane" Grid.Row="1" Grid.Column="4">
-                        <ContentPresenter Name="PART_RightPanePresenter" Content="{TemplateBinding RightPane}" />
+                        <ContentPresenter
+                            Name="PART_RightPanePresenter"
+                            Content="{TemplateBinding RightPane}"
+                            ContentTemplate="{TemplateBinding RightPaneTemplate}" />
                     </Border>
 
                     <GridSplitter
@@ -121,14 +132,18 @@
                         Grid.Row="3"
                         Grid.ColumnSpan="5"
                         IsVisible="False">
-                        <ContentPresenter Name="PART_BottomPanePresenter" Content="{TemplateBinding BottomPane}" />
+                        <ContentPresenter
+                            Name="PART_BottomPanePresenter"
+                            Content="{TemplateBinding BottomPane}"
+                            ContentTemplate="{TemplateBinding BottomPaneTemplate}" />
                     </Border>
 
                     <ContentPresenter
                         Name="PART_FooterPresenter"
                         Grid.Row="4"
                         Grid.ColumnSpan="5"
-                        Content="{TemplateBinding Footer}" />
+                        Content="{TemplateBinding Footer}"
+                        ContentTemplate="{TemplateBinding FooterTemplate}" />
                 </Grid>
             </ControlTemplate>
         </Setter>
