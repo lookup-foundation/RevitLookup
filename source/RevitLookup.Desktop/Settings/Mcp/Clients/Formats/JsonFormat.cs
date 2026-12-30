@@ -18,15 +18,20 @@ using System.Text.Json.Nodes;
 namespace RevitLookup.Desktop.Settings.Mcp.Clients.Formats;
 
 /// <summary>
-///     Represents a JSON file with the servers in the object <c>mcpServers</c>.
+///     Represents a JSON file with the servers in one object.
 /// </summary>
 internal sealed class JsonFormat : IClientFormat
 {
-    private const string ServersProperty = "mcpServers";
     private const string CommandProperty = "command";
     private const string ArgumentsProperty = "args";
 
     private static readonly JsonDocumentOptions DocumentOptions = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+
+    /// <summary>
+    ///     Gets or initializes the name of the object with the servers.
+    /// </summary>
+    /// <value>Defaults to <c>mcpServers</c>.</value>
+    public string ServersProperty { get; init; } = "mcpServers";
 
     /// <summary>
     ///     Gets or initializes a value indicating whether a new entry has the type of its transport.
@@ -71,7 +76,7 @@ internal sealed class JsonFormat : IClientFormat
         return FindEntry(text) is null ? text : JsonObjectText.Find(text, ServersProperty, ServerEntry.Name).Remove();
     }
 
-    private static string UpdateEntry(string text, ServerEntry entry)
+    private string UpdateEntry(string text, ServerEntry entry)
     {
         text = JsonObjectText.Find(text, ServersProperty, ServerEntry.Name, CommandProperty).Set(entry.Command!);
 
@@ -114,17 +119,17 @@ internal sealed class JsonFormat : IClientFormat
         return new ServerEntry(command, [..arguments]);
     }
 
-    private static JsonElement? FindEntry(string text)
+    private JsonElement? FindEntry(string text)
     {
         return FindServers(text) is { } servers && servers.TryGetProperty(ServerEntry.Name, out var entry) ? entry : null;
     }
 
-    private static bool HasServers(string text)
+    private bool HasServers(string text)
     {
         return FindServers(text) is not null;
     }
 
-    private static JsonElement? FindServers(string text)
+    private JsonElement? FindServers(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -134,7 +139,7 @@ internal sealed class JsonFormat : IClientFormat
         var root = Parse(text);
         if (root.ValueKind is not JsonValueKind.Object)
         {
-            throw new FormatException("The settings file requires an object at its root. Correct the file and configure the client again.");
+            throw new FormatException("Can't read the settings file: it must contain a JSON object");
         }
 
         if (!root.TryGetProperty(ServersProperty, out var servers))
@@ -142,7 +147,7 @@ internal sealed class JsonFormat : IClientFormat
             return null;
         }
 
-        return servers.ValueKind is JsonValueKind.Object ? servers : throw new FormatException($"The property '{ServersProperty}' of the settings file requires an object. Correct the file and configure the client again.");
+        return servers.ValueKind is JsonValueKind.Object ? servers : throw new FormatException($"Can't read the settings file: {ServersProperty} must be an object");
     }
 
     private static JsonElement Parse(string text)
@@ -155,7 +160,7 @@ internal sealed class JsonFormat : IClientFormat
         }
         catch (JsonException exception)
         {
-            throw new FormatException($"The settings file has an error in line {exception.LineNumber + 1}. Correct the file and configure the client again.", exception);
+            throw new FormatException($"Can't read the settings file: error in line {exception.LineNumber + 1}", exception);
         }
     }
 }

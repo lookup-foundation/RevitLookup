@@ -12,6 +12,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="..\RevitLookup.Contracts.Tests\Desktop\TestProductFolder.cs" Link="TestProductFolder.cs"/>
         <Compile Include="..\RevitLookup.Contracts.Tests\Telemetry\TelemetryEndpoint.cs" Link="Telemetry\TelemetryEndpoint.cs"/>
     </ItemGroup>
 

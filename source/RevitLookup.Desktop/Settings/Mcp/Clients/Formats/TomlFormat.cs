@@ -46,7 +46,7 @@ internal sealed class TomlFormat : IClientFormat
         var document = Parse(text);
         if (document.KeyValues.Any(static item => GetPath(item.Key) is [ServersName]))
         {
-            throw new FormatException($"The settings file defines '{ServersName}' in one line. Replace the line with a table for each server and configure the client again.");
+            throw new FormatException($"Can't change the settings file: {ServersName} must have a table for each server");
         }
 
         var command = new StringValueSyntax(entry.Command!).ToString();
@@ -119,7 +119,7 @@ internal sealed class TomlFormat : IClientFormat
         var document = SyntaxParser.Parse(text);
 
         return document.HasErrors
-            ? throw new FormatException($"The settings file has an error in line {document.Diagnostics[0].Span.Start.Line + 1}. Correct the file and configure the client again.")
+            ? throw new FormatException($"Can't read the settings file: error in line {document.Diagnostics[0].Span.Start.Line + 1}")
             : document;
     }
 

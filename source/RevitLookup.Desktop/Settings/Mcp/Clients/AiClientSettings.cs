@@ -28,6 +28,12 @@ namespace RevitLookup.Desktop.Settings.Mcp.Clients;
 /// <param name="logger">The logger of the changes.</param>
 internal sealed partial class AiClientSettings(AiClientFolders folders, LauncherFolders launcherFolders, TerminalFolders terminalFolders, ILogger<AiClientSettings> logger)
 {
+    // The codes of Windows: https://learn.microsoft.com/windows/win32/debug/system-error-codes
+    private const int SharingViolation = unchecked((int)0x80070020);
+    private const int LockViolation = unchecked((int)0x80070021);
+    private const int HandleDiskFull = unchecked((int)0x80070027);
+    private const int DiskFull = unchecked((int)0x80070070);
+
     // A replacement of invalid bytes changes the settings of another server
     private static readonly UTF8Encoding StrictEncoding = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -48,7 +54,7 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Launcher
     /// </summary>
     /// <param name="client">The client.</param>
     /// <returns>The state.</returns>
-    /// <exception cref="AiClientException">The file has an error, or another program blocks it.</exception>
+    /// <exception cref="AiClientException">The file has an error, or the system refuses the access to it.</exception>
     public AiClientState Read(AiClient client)
     {
         return Run(client, path => client.Format.Read(ReadText(path).Text) switch
@@ -63,7 +69,7 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Launcher
     ///     Adds the server to the settings of a client.
     /// </summary>
     /// <param name="client">The client.</param>
-    /// <exception cref="AiClientException">The file has an error, or another program blocks it.</exception>
+    /// <exception cref="AiClientException">The file has an error, or the system refuses the access to it.</exception>
     public void Configure(AiClient client)
     {
         Change(client, (format, text) => format.Write(text, Entry));
@@ -74,11 +80,27 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Launcher
     ///     Removes the server from the settings of a client.
     /// </summary>
     /// <param name="client">The client.</param>
-    /// <exception cref="AiClientException">The file has an error, or another program blocks it.</exception>
+    /// <exception cref="AiClientException">The file has an error, or the system refuses the access to it.</exception>
     public void Remove(AiClient client)
     {
         Change(client, static (format, text) => format.Remove(text));
         LogRemoved(logger, client.Name);
+    }
+
+    /// <summary>
+    ///     Describes why the system refused to read or to change a settings file.
+    /// </summary>
+    /// <param name="exception">The exception of the system.</param>
+    /// <returns>The text for the user.</returns>
+    public static string DescribeFailure(Exception exception)
+    {
+        return exception switch
+        {
+            UnauthorizedAccessException => "Can't open the settings file: it is read-only, or access is denied",
+            IOException { HResult: SharingViolation or LockViolation } => "Can't open the settings file: it is open in another program",
+            IOException { HResult: HandleDiskFull or DiskFull } => "Can't save the settings file: the disk is full",
+            _ => $"Can't open the settings file: {exception.Message}"
+        };
     }
 
     /// <summary>
@@ -126,12 +148,12 @@ internal sealed partial class AiClientSettings(AiClientFolders folders, Launcher
         catch (DecoderFallbackException exception)
         {
             LogFailed(logger, exception, client.Name);
-            throw new AiClientException("The settings file requires the encoding UTF-8. Save the file in this encoding and configure the client again.", exception);
+            throw new AiClientException("Can't read the settings file: save it in the encoding UTF-8", exception);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             LogFailed(logger, exception, client.Name);
-            throw new AiClientException("The settings file is read-only, or another program blocks it. Close the program and configure the client again.", exception);
+            throw new AiClientException(DescribeFailure(exception), exception);
         }
     }
 

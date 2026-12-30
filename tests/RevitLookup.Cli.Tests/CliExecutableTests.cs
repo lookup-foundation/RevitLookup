@@ -15,6 +15,8 @@
 using System.Diagnostics;
 using System.Text.Json;
 using RevitLookup.Cli.Tests.Mcp;
+using RevitLookup.Contracts.Folders;
+using RevitLookup.Contracts.Tests.Desktop;
 using RevitLookup.Contracts.Tests.Telemetry;
 
 namespace RevitLookup.Cli.Tests;
@@ -71,6 +73,27 @@ internal sealed class CliExecutableTests
             await Assert.That(change.IsError).IsFalse();
             await Assert.That(mark.Texts).IsEquivalentTo(["W-12"]);
         }
+    }
+
+    [Test]
+    public async Task Mcp_ToolTurnedOffInWindow_IsNotInList(CancellationToken cancellationToken)
+    {
+        // Arrange
+        var folder = new TestProductFolder();
+        var productFolder = new ProductFolderOptions { Name = folder.Name };
+        await TestAgent.WriteSettingsAsync(productFolder.RoamingDataPath, """{ "disabledTools": ["run"] }""", cancellationToken);
+
+        // Act
+        string[] tools;
+        await using (var agent = await TestAgent.StartAsync(cancellationToken, productFolder))
+        {
+            tools = await agent.ListToolsAsync(cancellationToken);
+        }
+
+        await folder.DeleteAsync(process: null);
+
+        // Assert
+        await Assert.That(tools).IsEquivalentTo(["sessions", "find", "get", "set"]);
     }
 
     [Test]

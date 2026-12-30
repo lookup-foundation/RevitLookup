@@ -37,20 +37,20 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     public string SettingsPath => client.SettingsPath;
 
     /// <summary>
-    ///     Gets the text that a person can add to the settings file.
+    ///     Gets the text that a person can paste into the settings file.
     /// </summary>
     public string Configuration => client.Format.Write("", settings.Entry);
 
     /// <summary>
     ///     Gets a value indicating whether the client is on this computer.
     /// </summary>
-    public bool IsInstalled => Path.Exists(client.InstallationPath);
+    public bool IsInstalled => client.IsInstalled;
 
     /// <summary>
     ///     Gets the state of the client.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(StateIcon), nameof(IsConfigured), nameof(HasProblem))]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(StateIcon), nameof(IsConfigured), nameof(HasProblem), nameof(CanConfigure))]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     public partial AiClientState State { get; private set; }
 
@@ -58,16 +58,25 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     ///     Gets the failure of the last operation, or <see langword="null" /> after a success.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText), nameof(StateIcon), nameof(IsConfigured), nameof(HasProblem))]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(StateIcon), nameof(IsConfigured), nameof(HasProblem), nameof(HasFileError), nameof(CanConfigure))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     public partial string? FailureText { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the client uses the new entry only after a restart.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText))]
+    public partial bool IsRestartRequired { get; private set; }
 
     /// <summary>
     ///     Gets the text of the state.
     /// </summary>
     public string StateText => FailureText ?? State switch
     {
+        AiClientState.Configured when IsRestartRequired => "Configured. Restart the client to apply the changes.",
         AiClientState.Configured => "Configured",
-        AiClientState.Outdated => "Configured with another command. Configure it again.",
+        AiClientState.Outdated => "Outdated configuration",
         _ => "Not configured"
     };
 
@@ -86,7 +95,26 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     /// </summary>
     public bool HasProblem => FailureText is not null || State is AiClientState.Outdated;
 
-    private bool CanRemove => State is not AiClientState.NotConfigured;
+    /// <summary>
+    ///     Gets a value indicating whether the user corrects the settings file before the next change.
+    /// </summary>
+    public bool HasFileError => FailureText is not null;
+
+    /// <summary>
+    ///     Gets a value indicating whether the client requires a new entry.
+    /// </summary>
+    public bool CanConfigure => !HasFileError && State is not AiClientState.Configured;
+
+    private bool CanRemove => !HasFileError && State is not AiClientState.NotConfigured;
+
+    /// <summary>
+    ///     Reads the state for a page that the user opens.
+    /// </summary>
+    public void Open()
+    {
+        IsRestartRequired = false;
+        Refresh();
+    }
 
     /// <summary>
     ///     Reads the state from the settings file.
@@ -100,6 +128,7 @@ internal sealed partial class AiClientViewModel(AiClient client, AiClientSetting
     private void Configure()
     {
         Run(settings.Configure);
+        IsRestartRequired = client.RequiresRestart && IsConfigured;
     }
 
     [RelayCommand(CanExecute = nameof(CanRemove))]

@@ -14,6 +14,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -21,9 +22,9 @@ using Avalonia.Platform.Storage;
 namespace RevitLookup.Desktop.Settings.Mcp;
 
 /// <summary>
-///     Represents the view of the page that adds the MCP server to the AI clients.
+///     Represents the view of the page that adds the MCP server to the AI clients and selects its tools.
 /// </summary>
-/// <remarks>The view reads the settings of the clients when it opens and when the window becomes active.</remarks>
+/// <remarks>The view reads the settings of the clients and the server when it opens and when the window becomes active.</remarks>
 internal sealed partial class McpPage : UserControl
 {
     private Window? _window;
@@ -43,7 +44,7 @@ internal sealed partial class McpPage : UserControl
     {
         base.OnAttachedToVisualTree(eventArgs);
 
-        ViewModel.Refresh();
+        ViewModel.Open();
         _window = TopLevel.GetTopLevel(this) as Window;
         _window?.Activated += OnWindowActivated;
     }
@@ -60,6 +61,13 @@ internal sealed partial class McpPage : UserControl
     private void OnWindowActivated(object? sender, EventArgs eventArgs)
     {
         ViewModel.Refresh();
+    }
+
+    private void OnAutoConfigureClick(object? sender, RoutedEventArgs eventArgs)
+    {
+        // The focus of a hidden button moves to the start of the window
+        var button = (Button)sender!;
+        _window!.FocusManager.FindNextElement(NavigationDirection.Next)?.Focus(button.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Pointer);
     }
 
     private async void OnCopyConfigurationClick(object? sender, RoutedEventArgs eventArgs)

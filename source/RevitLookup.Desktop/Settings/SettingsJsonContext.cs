@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Text.Json.Serialization;
+using RevitLookup.Contracts.Mcp;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Comparison;
@@ -34,6 +35,7 @@ namespace RevitLookup.Desktop.Settings;
 [JsonSerializable(typeof(EventSettings))]
 [JsonSerializable(typeof(GeneralSettings))]
 [JsonSerializable(typeof(GeometrySettings))]
+[JsonSerializable(typeof(McpServerSettings))]
 [JsonSerializable(typeof(MemberListSettings))]
 [JsonSerializable(typeof(PinnedMembers))]
 [JsonSerializable(typeof(WindowPlacement))]

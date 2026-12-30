@@ -19,6 +19,9 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using RevitLookup.Cli.Mcp;
 using RevitLookup.Cli.Sessions;
+using RevitLookup.Contracts;
+using RevitLookup.Contracts.Folders;
+using RevitLookup.Contracts.Mcp;
 
 namespace RevitLookup.Cli.Tests.Mcp;
 
@@ -27,11 +30,13 @@ namespace RevitLookup.Cli.Tests.Mcp;
 /// </summary>
 internal sealed class TestAgent : IAsyncDisposable
 {
+    private readonly string _settingsFolder;
     private readonly Func<Task> _stopServer;
 
-    private TestAgent(McpClient client, Func<Task> stopServer)
+    private TestAgent(McpClient client, string settingsFolder, Func<Task> stopServer)
     {
         Client = client;
+        _settingsFolder = settingsFolder;
         _stopServer = stopServer;
     }
 
@@ -70,22 +75,31 @@ internal sealed class TestAgent : IAsyncDisposable
     /// <param name="revitVersions">The versions that the server finds.</param>
     /// <param name="timeProvider">The clock of the time limit for a background process.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="settings">The content of the settings file before the start of the server, or <see langword="null" /> for a missing file.</param>
+    /// <param name="protocolVersion">The revision of the protocol that the client requires, or <see langword="null" /> for the latest one.</param>
     /// <returns>
     ///     A task that represents the asynchronous connect operation.
     ///     The task result contains the client.
     /// </returns>
-    public static async Task<TestAgent> ConnectAsync(IReadOnlyList<string> revitVersions, TimeProvider timeProvider, CancellationToken cancellationToken)
+    public static async Task<TestAgent> ConnectAsync(IReadOnlyList<string> revitVersions, TimeProvider timeProvider, CancellationToken cancellationToken, string? settings = null, string? protocolVersion = null)
     {
+        var folder = Directory.CreateTempSubdirectory("RevitLookup.Tests.");
+        if (settings is not null)
+        {
+            await WriteSettingsAsync(folder.FullName, settings, cancellationToken);
+        }
+
         var requests = new Pipe();
         var responses = new Pipe();
         var transport = new StreamServerTransport(requests.Reader.AsStream(), responses.Writer.AsStream());
-        var server = ModelServer.RunAsync(transport, new RevitConnector(() => revitVersions, timeProvider), CancellationToken.None);
-        var client = await McpClient.CreateAsync(new StreamClientTransport(requests.Writer.AsStream(), responses.Reader.AsStream()), cancellationToken: cancellationToken);
+        var server = ModelServer.RunAsync(transport, new RevitConnector(() => revitVersions, timeProvider), folder.FullName, CancellationToken.None);
+        var client = await McpClient.CreateAsync(new StreamClientTransport(requests.Writer.AsStream(), responses.Reader.AsStream()), new McpClientOptions { ProtocolVersion = protocolVersion }, cancellationToken: cancellationToken);
 
-        return new TestAgent(client, async () =>
+        return new TestAgent(client, folder.FullName, async () =>
         {
             await requests.Writer.CompleteAsync();
             await server;
+            folder.Delete(recursive: true);
         });
     }
 
@@ -93,19 +107,62 @@ internal sealed class TestAgent : IAsyncDisposable
     ///     Starts the executable of the command line and connects to its standard input and output.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="productFolder">The folder with the settings of the server, or <see langword="null" /> for the folder of all tests.</param>
     /// <returns>
     ///     A task that represents the asynchronous connect operation.
     ///     The task result contains the client.
     /// </returns>
-    public static async Task<TestAgent> StartAsync(CancellationToken cancellationToken)
+    public static async Task<TestAgent> StartAsync(CancellationToken cancellationToken, ProductFolderOptions? productFolder = null)
     {
+        productFolder ??= ProductFolderOptions.FromEnvironment(BuildEnvironment.Name);
         var transport = new StdioClientTransport(new StdioClientTransportOptions
         {
             Command = CliExecutable.Path,
-            Arguments = ["mcp"]
+            Arguments = ["mcp"],
+            EnvironmentVariables = new Dictionary<string, string?> { [ProductFolderOptions.NameVariable] = productFolder.Name }
         });
 
-        return new TestAgent(await McpClient.CreateAsync(transport, cancellationToken: cancellationToken), static () => Task.CompletedTask);
+        return new TestAgent(await McpClient.CreateAsync(transport, cancellationToken: cancellationToken), productFolder.RoamingDataPath, static () => Task.CompletedTask);
+    }
+
+    /// <summary>
+    ///     Replaces the settings file of a server in one step, as the window does.
+    /// </summary>
+    /// <param name="folder">The folder with the settings of the server.</param>
+    /// <param name="settings">The content of the file.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous write operation.</returns>
+    public static async Task WriteSettingsAsync(string folder, string settings, CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(Directory.CreateDirectory(folder).FullName, McpServerSettings.FileName);
+        await File.WriteAllTextAsync($"{path}.tmp", settings, cancellationToken);
+        File.Move($"{path}.tmp", path, overwrite: true);
+    }
+
+    /// <summary>
+    ///     Replaces the settings file of the connected server.
+    /// </summary>
+    /// <param name="settings">The content of the file.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>A task that represents the asynchronous write operation.</returns>
+    public Task WriteSettingsAsync(string settings, CancellationToken cancellationToken)
+    {
+        return WriteSettingsAsync(_settingsFolder, settings, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Lists the names of the tools that the server exposes.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the names.
+    /// </returns>
+    public async Task<string[]> ListToolsAsync(CancellationToken cancellationToken)
+    {
+        var tools = await Client.ListToolsAsync(cancellationToken: cancellationToken);
+
+        return [..tools.Select(static tool => tool.Name)];
     }
 
     /// <summary>
