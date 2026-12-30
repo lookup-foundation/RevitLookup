@@ -115,7 +115,7 @@ internal sealed class TestTable : IDisposable
     {
         await using var output = new StringWriter();
         await using var error = new StringWriter();
-        var exitCode = await CommandLine.RunAsync(arguments, new RevitConnector(() => revitVersions, System.TimeProvider.System), output, error, cancellationToken);
+        var exitCode = await CommandLine.RunAsync(arguments, new RevitConnector(() => revitVersions, System.TimeProvider.System), output, error, TextWriter.Null, cancellationToken);
 
         return new CommandResult(exitCode, output.ToString(), error.ToString());
     }

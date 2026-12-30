@@ -344,6 +344,40 @@ internal sealed class RunCommandTests
 
     [Test]
     [ParallelLimiter<ScriptBuildLimit>]
+    public async Task Run_Terminal_PrintsFileNameBeforeOutput(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+        using var script = new ScriptFile("""Console.WriteLine("Started");""");
+        await using var terminal = new StringWriter();
+
+        // Act
+        var exitCode = await CommandLine.RunAsync(["run", script.Path], new RevitConnector(() => [table.RevitVersion], TimeProvider.System), terminal, terminal, terminal, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(exitCode).IsEqualTo(0);
+            await Assert.That(terminal.ToString()).IsEqualTo($"Compiling {Path.GetFileName(script.Path)}…{Environment.NewLine}Started{Environment.NewLine}");
+        }
+    }
+
+    [Test]
+    public async Task Run_MissingFileInTerminal_PrintsOnlyError(CancellationToken cancellationToken)
+    {
+        // Arrange
+        await using var terminal = new StringWriter();
+
+        // Act
+        await CommandLine.RunAsync(["run", "missing.cs"], new RevitConnector(static () => [], TimeProvider.System), terminal, terminal, terminal, cancellationToken);
+
+        // Assert
+        await Assert.That(terminal.ToString()).IsEqualTo($"The script 'missing.cs' is not found. Write the path of a C# file.{Environment.NewLine}");
+    }
+
+    [Test]
+    [ParallelLimiter<ScriptBuildLimit>]
     public async Task Run_CanceledCommand_EndsScriptAndUndoesChanges(CancellationToken cancellationToken)
     {
         // Arrange
@@ -362,7 +396,7 @@ internal sealed class RunCommandTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // Act
-        var command = CommandLine.RunAsync(["run", script.Path, "--commit"], new RevitConnector(() => [table.RevitVersion], TimeProvider.System), output, error, cancellation.Token);
+        var command = CommandLine.RunAsync(["run", script.Path, "--commit"], new RevitConnector(() => [table.RevitVersion], TimeProvider.System), output, error, TextWriter.Null, cancellation.Token);
         await output.Printed.WaitAsync(cancellationToken);
         await cancellation.CancelAsync();
         var exitCode = await command;

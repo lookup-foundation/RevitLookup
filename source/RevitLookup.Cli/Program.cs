@@ -26,7 +26,9 @@ if (OperatingSystem.IsWindows())
 
 try
 {
-    return await CommandLine.RunAsync(args, new RevitConnector(RevitVersions.Find, TimeProvider.System), Console.Out, Console.Error, CancellationToken.None);
+    var progress = Console.IsOutputRedirected || Console.IsErrorRedirected ? TextWriter.Null : Console.Error;
+
+    return await CommandLine.RunAsync(args, new RevitConnector(RevitVersions.Find, TimeProvider.System), Console.Out, Console.Error, progress, CancellationToken.None);
 }
 finally
 {

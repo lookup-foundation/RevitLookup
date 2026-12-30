@@ -26,15 +26,18 @@ internal sealed class RunCommand : DocumentedCommand
     private readonly Option<bool> _commit = new("--commit") { Description = "Commit the changes of the script. Revit undoes them by default" };
     private readonly Argument<string> _file = new("file") { Description = "The C# file with top-level statements" };
     private readonly OpenModel _model;
+    private readonly TextWriter _progress;
     private readonly ModelOptions _selection = new();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RunCommand" /> class.
     /// </summary>
     /// <param name="model">The open model.</param>
-    public RunCommand(OpenModel model) : base("run", "Run a C# script in Revit")
+    /// <param name="progress">The writer of the line about the compilation.</param>
+    public RunCommand(OpenModel model, TextWriter progress) : base("run", "Run a C# script in Revit")
     {
         _model = model;
+        _progress = progress;
 
         Add(_file);
         Add(_arguments);
@@ -63,7 +66,7 @@ internal sealed class RunCommand : DocumentedCommand
             Path = parseResult.GetRequiredValue(_file),
             Arguments = parseResult.GetValue(_arguments) ?? [],
             ShouldCommit = parseResult.GetValue(_commit)
-        }, configuration.Output, configuration.Error, cancellationToken);
+        }, configuration.Output, configuration.Error, _progress, cancellationToken);
 
         foreach (var message in result.Messages)
         {

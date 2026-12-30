@@ -104,7 +104,7 @@ internal sealed class RevitConnectorTests
         await using var error = new StringWriter();
 
         // Act
-        var command = CommandLine.RunAsync(["run", script.Path, "--session", "200"], new RevitConnector(() => versions, TimeProvider.System), output, error, cancellationToken);
+        var command = CommandLine.RunAsync(["run", script.Path, "--session", "200"], new RevitConnector(() => versions, TimeProvider.System), output, error, TextWriter.Null, cancellationToken);
         await output.Printed.WaitAsync(cancellationToken);
         revit.Dispose();
         var exitCode = await command;
