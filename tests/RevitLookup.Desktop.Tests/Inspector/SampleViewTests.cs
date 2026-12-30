@@ -71,7 +71,7 @@ internal sealed class SampleViewTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("Item 2000");
+            await Assert.That(window.VisibleRows[^1].Name).IsEqualTo("[1999]");
             await Assert.That(firstRows).DoesNotContain("Items");
         }
     }

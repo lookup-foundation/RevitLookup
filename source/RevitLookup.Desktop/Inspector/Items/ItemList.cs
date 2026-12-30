@@ -73,6 +73,11 @@ internal sealed class ItemList : IDisposable
     public IReadOnlyList<ItemRow> Rows { get; private set; } = [];
 
     /// <summary>
+    ///     Gets the kind of <see cref="Rows" />.
+    /// </summary>
+    public ItemKind Kind { get; private set; } = ItemKind.Item;
+
+    /// <summary>
     ///     Gets a value indicating whether a search waits for the texts of objects.
     /// </summary>
     public bool HasUnreadRows => _itemReader.HasUnreadRows;
@@ -90,15 +95,15 @@ internal sealed class ItemList : IDisposable
     /// <summary>
     ///     Replaces the objects.
     /// </summary>
-    /// <param name="itemIds">The identifiers of the next objects. The list releases them.</param>
-    /// <param name="areVariants"><see langword="true" /> if the next objects are variants; otherwise, <see langword="false" />.</param>
+    /// <param name="items">The next objects. The list releases them.</param>
     /// <param name="rowCount">The number of the rows that fit into the list, or <see langword="null" /> if a search requires the texts of all objects.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>A task that represents the asynchronous read operation.</returns>
     /// <remarks>If the number of the objects changed, <see cref="Rows" /> contains the previous objects until Revit returns the texts of the next ones, but at most during <see cref="InspectorViewModel.ReplacementDelay" />.</remarks>
-    public async Task LoadAsync(IReadOnlyList<string> itemIds, bool areVariants, int? rowCount, CancellationToken cancellationToken)
+    public async Task LoadAsync(GetItemsResult items, int? rowCount, CancellationToken cancellationToken)
     {
-        var rows = CreateRows(itemIds, areVariants);
+        var kind = items.AreVariants ? ItemKind.Variant : ItemKind.Item;
+        var rows = CreateRows(items.ObjectIds, kind);
 
         try
         {
@@ -109,13 +114,14 @@ internal sealed class ItemList : IDisposable
         }
         catch
         {
-            _openObjects.Release(itemIds);
+            _openObjects.Release(items.ObjectIds);
             throw;
         }
 
+        Kind = kind;
         Show(rows);
         _openObjects.Release(_receivedIds);
-        _receivedIds = itemIds;
+        _receivedIds = items.ObjectIds;
     }
 
     /// <summary>
@@ -139,7 +145,7 @@ internal sealed class ItemList : IDisposable
     }
 
     /// <summary>
-    ///     Finds the objects with a text in their names or descriptions.
+    ///     Finds the objects with a text in their names or values.
     /// </summary>
     /// <param name="searchText">The text. If the text is empty, the method returns every object.</param>
     /// <returns>The objects in the order of the collection.</returns>
@@ -277,11 +283,11 @@ internal sealed class ItemList : IDisposable
         _openObjects.Release(_receivedIds);
     }
 
-    private ItemRow[] CreateRows(IReadOnlyList<string> itemIds, bool areVariants)
+    private ItemRow[] CreateRows(IReadOnlyList<string> itemIds, ItemKind kind)
     {
         var previousRows = Rows.Count == itemIds.Count ? Rows : [];
 
-        return itemIds.Select((itemId, index) => new ItemRow(index, itemId, index < previousRows.Count ? previousRows[index].Content : null, _open) { IsVariant = areVariants }).ToArray();
+        return itemIds.Select((itemId, index) => new ItemRow(index, itemId, index < previousRows.Count ? previousRows[index].Content : null, _open) { Kind = kind }).ToArray();
     }
 
     private void Show(ItemRow[] rows)

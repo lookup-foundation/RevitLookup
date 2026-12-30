@@ -19,7 +19,9 @@ using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
+using RevitLookup.Backend.Inspection.Paths;
 using RevitLookup.Contracts.Inspection.Values;
+using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Inspection.Values;
 
@@ -32,6 +34,12 @@ namespace RevitLookup.Backend.Inspection.Values;
 /// <remarks>Only the Revit thread calls the methods.</remarks>
 internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, ObjectComposer<TDocument> composer) where TDocument : class
 {
+    /// <summary>
+    ///     The number of the first items that a description of a collection contains.
+    /// </summary>
+    /// <remarks>The window requests the same number of items for a member with a collection.</remarks>
+    private const int DescribedItemCount = 3;
+
     private const string VoidText = "No return value";
 
     /// <summary>
@@ -56,9 +64,9 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             return quantity;
         }
 
-        if (ConvertPlainValue(rawValue, format.MaxTextLength) is { } plainValue)
+        if (ConvertPlainValue(rawValue, owner.Document, format) is { } plainValue)
         {
-            return plainValue is VectorValue vector ? vector with { Quantities = model.ConvertCoordinates(rawValue, owner.Document, format.Units) } : plainValue;
+            return plainValue;
         }
 
         var source = new InspectedSource<TDocument>(rawValue, owner.Document, $"{owner.Path}{step}")
@@ -67,31 +75,54 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
             Description = value.Description
         };
 
-        if (value.Descriptor is IDescriptorEnumerator enumerator)
+        return value.Descriptor is IDescriptorEnumerator enumerator
+            ? ConvertCollection(enumerator, source, format, batch.Add)
+            : ConvertObject(value, source, format, batch.Add);
+    }
+
+    /// <summary>
+    ///     Converts an open object to the value of a member that returns it.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="value">The value of <paramref name="source" />.</param>
+    /// <param name="source">The object, or the value for a key if the object is an item of a dictionary.</param>
+    /// <param name="units">The units of the quantities.</param>
+    /// <returns>The converted value, which contains <paramref name="objectId" /> if it opens.</returns>
+    /// <remarks>A collection whose enumeration fails has the value of another object, because the request of its items returns the exception.</remarks>
+    public InspectedValue Convert(string objectId, DecomposedValue value, InspectedSource<TDocument> source, UnitSystem units)
+    {
+        var format = new ValueFormat(DescribedItemCount, int.MaxValue, units);
+
+        if (ConvertPlainValue(source.Value, source.Document, format) is { } plainValue)
         {
-            return ConvertCollection(enumerator, source, format, batch);
+            return plainValue;
         }
 
-        if (model.GetImageSize(rawValue) is { } size)
+        if (value.Descriptor is not IDescriptorEnumerator enumerator)
         {
-            return new ImageValue
-            {
-                ObjectId = batch.Add(source),
-                WidthPixels = size.Width,
-                HeightPixels = size.Height,
-                Text = $"{ValueText.Format(size.Width)} × {ValueText.Format(size.Height)} pixels"
-            };
+            return ConvertObject(value, source, format, _ => objectId);
         }
 
-        var objectQuantity = model.ConvertQuantity(value.Descriptor, owner.Document, format.Units);
-
-        return new ObjectValue
+        try
         {
-            ObjectId = batch.Add(source),
-            Text = ValueText.Join(ValueText.Limit(source.Type.GetObjectName(value.Name, value.TypeName), format.MaxTextLength), objectQuantity?.Text),
-            Identity = model.GetIdentity(rawValue, owner.Document),
-            Quantity = objectQuantity
-        };
+            return ConvertCollection(enumerator, source, format, _ => objectId);
+        }
+        catch (Exception)
+        {
+            return ConvertObject(value, source, format, _ => objectId);
+        }
+    }
+
+    /// <summary>
+    ///     Returns the text of a key.
+    /// </summary>
+    /// <param name="key">The key of an item of a dictionary.</param>
+    /// <param name="document">The document that the descriptors receive.</param>
+    /// <param name="units">The units of the quantities.</param>
+    /// <returns>A text in quotation marks, another value without them, or the name of an object.</returns>
+    public string FormatKey(object? key, TDocument? document, UnitSystem units)
+    {
+        return key is string text ? ItemStep.FormatKey(text)[1..^1] : ReadItem(key, document, new ValueFormat(DescribedItemCount, int.MaxValue, units)).Text;
     }
 
     /// <summary>
@@ -144,6 +175,13 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         return descriptor is IDescriptorEnumerator enumerator ? EnumerateItems(enumerator) : [];
     }
 
+    private InspectedValue? ConvertPlainValue(object value, TDocument? document, ValueFormat format)
+    {
+        var plainValue = ConvertPlainValue(value, format.MaxTextLength);
+
+        return plainValue is VectorValue vector ? vector with { Quantities = model.ConvertCoordinates(value, document, format.Units) } : plainValue;
+    }
+
     private InspectedValue? ConvertPlainValue(object value, int maxTextLength)
     {
         return value switch
@@ -163,7 +201,31 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
         };
     }
 
-    private CollectionValue ConvertCollection(IDescriptorEnumerator enumerator, InspectedSource<TDocument> source, ValueFormat format, ObjectBatch<TDocument> batch)
+    private InspectedValue ConvertObject(DecomposedValue value, InspectedSource<TDocument> source, ValueFormat format, Func<InspectedSource<TDocument>, string> open)
+    {
+        if (model.GetImageSize(source.Value) is { } size)
+        {
+            return new ImageValue
+            {
+                ObjectId = open.Invoke(source),
+                WidthPixels = size.Width,
+                HeightPixels = size.Height,
+                Text = $"{ValueText.Format(size.Width)} × {ValueText.Format(size.Height)} pixels"
+            };
+        }
+
+        var quantity = model.ConvertQuantity(value.Descriptor, source.Document, format.Units);
+
+        return new ObjectValue
+        {
+            ObjectId = open.Invoke(source),
+            Text = ValueText.Join(ValueText.Limit(source.Type.GetObjectName(value.Name, value.TypeName), format.MaxTextLength), quantity?.Text),
+            Identity = model.GetIdentity(source.Value, source.Document),
+            Quantity = quantity
+        };
+    }
+
+    private CollectionValue ConvertCollection(IDescriptorEnumerator enumerator, InspectedSource<TDocument> source, ValueFormat format, Func<InspectedSource<TDocument>, string> open)
     {
         var firstItems = new List<string>();
         var firstQuantities = new List<QuantityValue?>();
@@ -182,7 +244,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
 
         return new CollectionValue
         {
-            ObjectId = batch.Add(source),
+            ObjectId = open.Invoke(source),
             ItemCount = itemCount,
             FirstItems = firstItems,
             FirstQuantities = firstQuantities.Exists(static quantity => quantity is not null) ? firstQuantities : null,
@@ -192,7 +254,7 @@ internal sealed class ValueConverter<TDocument>(IRevitModel<TDocument> model, Ob
 
     private static InspectedSource<TDocument> StoreItems(InspectedSource<TDocument> source, IDescriptorEnumerator enumerator)
     {
-        return source.Value is ICollection ? source : source with { Items = EnumerateItems(enumerator).ToList() };
+        return source.Items is not null || source.Value is ICollection ? source : source with { Items = EnumerateItems(enumerator).ToList() };
     }
 
     private (string Text, QuantityValue? Quantity) ReadItem(object? item, TDocument? document, ValueFormat format)

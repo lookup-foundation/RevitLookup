@@ -39,8 +39,6 @@ namespace RevitLookup.Desktop.Inspector.Members;
 /// </summary>
 internal sealed partial class MembersStep : InspectorStep
 {
-    private const string ItemsGroupName = "Items";
-
     private readonly SettingsFile<GeneralSettings> _generalSettings;
     private readonly RowGroups _groups;
     private readonly ItemList _items;
@@ -658,7 +656,7 @@ internal sealed partial class MembersStep : InspectorStep
 
         if (members.Any(member => member.IsEnumerator))
         {
-            await LoadItemsAsync(members.HasVariants, cancellationToken);
+            await LoadItemsAsync(cancellationToken);
             Arrange();
         }
 
@@ -668,11 +666,11 @@ internal sealed partial class MembersStep : InspectorStep
         }
     }
 
-    private async Task LoadItemsAsync(bool areVariants, CancellationToken cancellationToken)
+    private async Task LoadItemsAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await _items.LoadAsync(await _objectReader.GetItemsAsync(_objectId, cancellationToken), areVariants, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
+            await _items.LoadAsync(await _objectReader.GetItemsAsync(_objectId, cancellationToken), SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
         }
         catch (RemoteRpcException exception)
         {
@@ -698,7 +696,7 @@ internal sealed partial class MembersStep : InspectorStep
     private void Open(ItemRow item, bool isNewWindow)
     {
         SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = GetSource()?.Code?.CreateItem(item.Index, InspectedObject), Path = item.GetPath(GetSource()?.Path) }, isNewWindow);
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.ObjectName, Code = GetSource()?.Code?.CreateItem(item.Index, InspectedObject), Path = item.GetPath(GetSource()?.Path) }, isNewWindow);
     }
 
     private async Task OpenPathAsync(MemberRow member, bool isNewWindow)
@@ -799,7 +797,7 @@ internal sealed partial class MembersStep : InspectorStep
     {
         var items = HasItemRows ? _items.Find(SearchText) : [];
 
-        return items.Count == 0 ? [] : _groups.Create(ItemsGroupName, items);
+        return items.Count == 0 ? [] : _groups.Create(_items.Kind is ItemKind.Variant ? "Variants" : "Items", items);
     }
 
     private IEnumerable<InspectorRow> CreateRows(IReadOnlyList<MemberRow> members)

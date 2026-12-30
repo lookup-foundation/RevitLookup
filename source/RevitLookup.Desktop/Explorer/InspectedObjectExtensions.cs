@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector;
 
 namespace RevitLookup.Desktop.Explorer;
@@ -33,6 +34,11 @@ internal static class InspectedObjectExtensions
         /// </summary>
         /// <remarks>Each response can contain another <see cref="InspectedObject.ObjectId" /> for the same object.</remarks>
         public object Identity => (object?)inspectedObject.Element ?? inspectedObject.Path;
+
+        /// <summary>
+        ///     Gets the quantity that describes the object, for example the area of a face, or <see langword="null" /> if the object has none.
+        /// </summary>
+        public QuantityValue? Quantity => (inspectedObject.Value as ObjectValue)?.Quantity;
 
         /// <summary>
         ///     Gets the name and the quantity with all significant digits.

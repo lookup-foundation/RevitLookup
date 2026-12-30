@@ -478,7 +478,7 @@ internal sealed class ObjectReplacementTests
         window.Inspector.RefreshCommand.Execute(null);
         await window.WaitAsync(() =>
         {
-            lists.Add(string.Join(", ", GetItems(step).Select(row => row.Name)));
+            lists.Add(string.Join(", ", GetItems(step).Select(row => row.ObjectName)));
 
             return GetItems(step).Length == nextCount && !step.IsLoading;
         }, cancellationToken);

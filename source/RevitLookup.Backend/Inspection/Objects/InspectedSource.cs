@@ -34,6 +34,11 @@ internal sealed record InspectedSource<TDocument>(object Value, TDocument? Docum
     public ObjectType Type => ObjectType.FromValue(Value, DeclaredType);
 
     /// <summary>
+    ///     Gets or initializes the name of a variant as a path writes it between the brackets, or <see langword="null" /> if the object isn't an item with a name.
+    /// </summary>
+    public string? Key { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the text that distinguishes the object from the other results of its member.
     /// </summary>
     public string? Description { get; init; }

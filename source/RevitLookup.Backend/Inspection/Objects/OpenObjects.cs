@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
+using LookupEngine.Abstractions;
 using LookupEngine.Abstractions.Configuration;
 using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Members;
@@ -21,6 +22,7 @@ using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Backend.Threading;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Values;
 using UnitSystem = RevitLookup.Contracts.Inspection.UnitSystem;
 
 namespace RevitLookup.Backend.Inspection.Objects;
@@ -176,20 +178,38 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
         return new InspectedSource<TDocument>(value ?? NullItem, collection.Document, $"{collection.Path}[{ValueText.Format(index)}]")
         {
+            Key = variant?.Description is { } name ? ItemStep.FormatKey(name)[1..^1] : null,
             Description = variant?.Description,
             IsRedirectable = true
         };
     }
 
     /// <summary>
-    ///     Describes an open object.
+    ///     Describes an open object without its value.
     /// </summary>
     /// <param name="objectId">The identifier of the object.</param>
     /// <param name="source">The object.</param>
-    /// <param name="units">The units of the quantity.</param>
     /// <returns>The description without the commands of the object.</returns>
     /// <remarks>Only the Revit thread calls the method.</remarks>
-    public InspectedObject Describe(string objectId, InspectedSource<TDocument> source, UnitSystem units = UnitSystem.Project)
+    public InspectedObject Describe(string objectId, InspectedSource<TDocument> source)
+    {
+        return Describe(objectId, source, UnitSystem.Project, hasValue: false);
+    }
+
+    /// <summary>
+    ///     Describes an open object and its value.
+    /// </summary>
+    /// <param name="objectId">The identifier of the object.</param>
+    /// <param name="source">The object.</param>
+    /// <param name="units">The units of the quantities.</param>
+    /// <returns>The description without the commands of the object.</returns>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    public InspectedObject DescribeValue(string objectId, InspectedSource<TDocument> source, UnitSystem units)
+    {
+        return Describe(objectId, source, units, hasValue: true);
+    }
+
+    private InspectedObject Describe(string objectId, InspectedSource<TDocument> source, UnitSystem units, bool hasValue)
     {
         var type = source.Type;
         var decomposedObject = Composer.ReadObject(source.Value, source.Document);
@@ -200,17 +220,20 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         }
 
         var quantity = Model.ConvertQuantity(decomposedObject.Descriptor, source.Document, units);
+        var dictionaryItem = DictionaryItem.Create(source.Value);
+        var value = hasValue ? ConvertValue(objectId, source, decomposedObject, dictionaryItem, units) : null;
         var description = new InspectedObject
         {
             ObjectId = objectId,
             Path = source.Path,
             Name = source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, type, int.MaxValue),
+            Key = dictionaryItem is null ? source.Key : Converter.FormatKey(dictionaryItem.Key, source.Document, units),
             Description = ValueText.Join(decomposedObject.Description ?? source.Description, quantity?.Text),
-            Quantity = quantity,
+            Value = value,
             Summary = Model.GetSummary(decomposedObject.Descriptor),
             Type = type.VisibleType.ToString(),
             BaseTypes = [..new ObjectType(type.VisibleType, IsStatic: false).GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
-            ItemCount = CountItems(source, decomposedObject.Descriptor),
+            ItemCount = dictionaryItem is null && value is CollectionValue collection ? collection.ItemCount : CountItems(source, decomposedObject.Descriptor),
             PreviewKind = Model.GetPreviewKind(decomposedObject.Descriptor),
             Actions = []
         };
@@ -228,6 +251,23 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             Description = ValueText.Format(elementId),
             Element = new ElementReference { DocumentId = Model.GetDocumentId(source.Document), ElementId = elementId }
         };
+    }
+
+    private InspectedValue ConvertValue(string objectId, InspectedSource<TDocument> source, DecomposedObject decomposedObject, DictionaryItem? dictionaryItem, UnitSystem units)
+    {
+        if (source.Value == NullItem || dictionaryItem is { Value: null })
+        {
+            return new NullValue { Shape = NullShape.Object, Text = ValueText.Null };
+        }
+
+        if (dictionaryItem is null)
+        {
+            return Converter.Convert(objectId, ObjectComposer<TDocument>.CreateValue(decomposedObject), source, units);
+        }
+
+        var value = Composer.ReadValue(dictionaryItem.Value, source.Document);
+
+        return Converter.Convert(objectId, value, new InspectedSource<TDocument>(value.RawValue!, source.Document, source.Path), units);
     }
 
     private static int? CountItems(InspectedSource<TDocument> source, Descriptor? descriptor)
