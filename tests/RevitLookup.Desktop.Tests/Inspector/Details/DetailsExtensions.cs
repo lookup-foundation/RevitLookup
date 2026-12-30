@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
@@ -45,11 +46,11 @@ internal static class DetailsExtensions
         public IReadOnlyList<string> DetailsTexts => window.Details.FindVisible<TextBlock>().Select(text => DetailsConverters.RemoveLineBreaks(text.VisibleText ?? string.Empty)).ToArray();
 
         /// <summary>
-        ///     Gets the visible facts with their names.
+        ///     Gets the visible values of the pane with their names.
         /// </summary>
-        public IReadOnlyDictionary<string, string> Facts => window.Details.FindVisible<SelectableTextBlock>()
-            .Where(text => text.DataContext is Fact)
-            .ToDictionary(text => ((Fact)text.DataContext!).Name, text => DetailsConverters.RemoveLineBreaks(text.Text!));
+        public IReadOnlyDictionary<string, string> DetailsValues => window.Details.FindVisible<KeyValueItem>()
+            .Where(static item => !item.IsLoading)
+            .ToDictionary(static item => item.Key!, static item => DetailsConverters.RemoveLineBreaks(item.Value!));
 
         /// <summary>
         ///     Selects a member of the open object and waits until the pane describes it.
@@ -76,7 +77,7 @@ internal static class DetailsExtensions
             return window.WaitAsync(() => inspector.Details is { Content: { } content, ReadCommand.IsRunning: false } details
                 && details.Source == (inspector.CurrentStep!.SelectedRow is MemberRow or ItemRow or ComparedRow ? inspector.CurrentStep.SelectedRow : (object)inspector.CurrentStep)
                 && content.Picture is not PendingPicture
-                && content.Facts.Concat(content.Conversions).All(fact => fact.Text is not null)
+                && content.Values.Concat(content.Conversions).All(namedValue => namedValue.Text is not null)
                 && (details.Source is not MemberRow { HasCutText: true, Member.Value: TextValue value } || content.Picture is TextPicture picture && picture.Text.Length == value.FullLength), cancellationToken);
         }
     }

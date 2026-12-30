@@ -21,7 +21,7 @@
                 XamlCode="{Binding Xaml}">
                 <Panel Width="{x:Static viewModels:TreeSearchPageViewModel.MaximumWidth}">
                     <StackPanel Width="{Binding Width}" Spacing="8">
-                        <explorer:ExplorerSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Tree}" />
+                        <explorer:TreeSearchBox DataContext="{Binding Explorer}" Tree="{Binding #Tree}" />
                         <explorer:ExplorerView
                             x:Name="Tree"
                             Height="400"

@@ -40,8 +40,8 @@ internal sealed class ItemDetailsTests
         using (Assert.Multiple())
         {
             await Assert.That(window.DetailsTexts.Take(2)).IsEquivalentTo([variant.Name, "System.Double"], CollectionOrdering.Matching);
-            await Assert.That(window.Facts["Value"]).IsEqualTo(variant.Value!.Text).And.IsNotEqualTo(variant.Name);
-            await Assert.That(window.Facts.Keys).Contains("Length").And.Contains("Angle");
+            await Assert.That(window.DetailsValues["Value"]).IsEqualTo(variant.Value!.Text).And.IsNotEqualTo(variant.Name);
+            await Assert.That(window.DetailsValues.Keys).Contains("Length").And.Contains("Angle");
         }
     }
 
@@ -59,7 +59,7 @@ internal sealed class ItemDetailsTests
         window.Inspector.CurrentStep!.SelectedRow = member;
         await window.WaitForDetailsAsync(cancellationToken);
         ConnectedDesktop.Settle();
-        var firstItems = window.Facts["Contains"];
+        var firstItems = window.DetailsValues["Contains"];
         member.OpenCommand.Execute(null);
         await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep, cancellationToken);
         await SelectAsync(window, index: 0, cancellationToken);
@@ -68,7 +68,7 @@ internal sealed class ItemDetailsTests
         using (Assert.Multiple())
         {
             await Assert.That(firstItems).IsEqualTo("Sunday: Monday, Monday: Tuesday, Tuesday: Wednesday, …");
-            await Assert.That((window.DetailsTexts[0], window.Facts["Value"])).IsEqualTo(("Sunday", "Monday"));
+            await Assert.That((window.DetailsTexts[0], window.DetailsValues["Value"])).IsEqualTo(("Sunday", "Monday"));
         }
     }
 
@@ -82,7 +82,7 @@ internal sealed class ItemDetailsTests
         var window = await SelectAsync(desktop, new Dictionary<string, double> { ["Room 001"] = 12.5, ["Room 002"] = 4 }, index: 1, cancellationToken);
 
         // Assert
-        await Assert.That((window.DetailsTexts[0], window.Facts["Value"])).IsEqualTo(("""["Room 002"]""", "4"));
+        await Assert.That((window.DetailsTexts[0], window.DetailsValues["Value"])).IsEqualTo(("""["Room 002"]""", "4"));
     }
 
     [Test]
@@ -98,7 +98,7 @@ internal sealed class ItemDetailsTests
         using (Assert.Multiple())
         {
             await Assert.That(window.DetailsTexts[0]).IsEqualTo("[1]");
-            await Assert.That((window.Facts["HEX"], window.Facts["RGB"])).IsEqualTo(("#EFA7AE", "239, 167, 174"));
+            await Assert.That((window.DetailsValues["HEX"], window.DetailsValues["RGB"])).IsEqualTo(("#EFA7AE", "239, 167, 174"));
             await Assert.That(window.Inspector.Details.Content!.Picture).IsTypeOf<ColorPicture>();
         }
     }
@@ -115,8 +115,8 @@ internal sealed class ItemDetailsTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That((window.Facts["Value"], window.Facts["Contains"])).IsEqualTo(("40 items", "1, 2, 3, …"));
-            await Assert.That(window.Facts.Keys).DoesNotContain("Count");
+            await Assert.That((window.DetailsValues["Value"], window.DetailsValues["Contains"])).IsEqualTo(("40 items", "1, 2, 3, …"));
+            await Assert.That(window.DetailsValues.Keys).DoesNotContain("Count");
         }
     }
 
@@ -135,7 +135,7 @@ internal sealed class ItemDetailsTests
         {
             await Assert.That(window.DetailsTexts[0]).IsEqualTo(wall.Name);
             await Assert.That(window.Inspector.Details.Content!.Picture).IsTypeOf<LayersPicture>();
-            await Assert.That(window.Facts.Keys).DoesNotContain("Value");
+            await Assert.That(window.DetailsValues.Keys).DoesNotContain("Value");
         }
     }
 
@@ -155,7 +155,7 @@ internal sealed class ItemDetailsTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That((window.DetailsTexts[0], window.Facts["Value"])).IsEqualTo((variant.Value!.Text, variant.Value.Text));
+        await Assert.That((window.DetailsTexts[0], window.DetailsValues["Value"])).IsEqualTo((variant.Value!.Text, variant.Value.Text));
     }
 
     private static async Task<MainWindow> SelectMaterialAreaAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)

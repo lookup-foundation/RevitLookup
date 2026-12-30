@@ -48,7 +48,7 @@
         </DataTemplate>
 
         <DataTemplate DataType="calls:MemberCall">
-            <calls:MemberCallView />
+            <calls:MemberEvaluationView />
         </DataTemplate>
 
         <DataTemplate DataType="contracts:ObjectAction">
@@ -106,17 +106,17 @@
                     StretchDirection="DownOnly" />
             </Border>
         </DataTemplate>
-        <DataTemplate DataType="geometry:ShapeViewModel">
-            <geometry:ShapeView Classes="inset" />
+        <DataTemplate DataType="geometry:GeometryPreviewViewModel">
+            <geometry:GeometryPreview Classes="inset" />
         </DataTemplate>
         <DataTemplate DataType="pictures:LayersPicture">
-            <pictures:LayersView MaterialCommand="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).OpenMaterialCommand}" />
+            <pictures:CompoundStructureView MaterialCommand="{Binding $parent[details:DetailsView].((details:DetailsViewModel)DataContext).OpenMaterialCommand}" />
         </DataTemplate>
         <DataTemplate DataType="pictures:DistributionPicture">
             <charts:DistributionChart
                 Classes="inset"
                 ColumnHeight="160"
-                Content="{Binding Chart}" />
+                ChartContent="{Binding Chart}" />
         </DataTemplate>
         <DataTemplate DataType="pictures:TextPicture">
             <Border Classes="picture inset" MaxHeight="320">
@@ -213,25 +213,27 @@
             </StackPanel>
             <ContentPresenter
                 Classes="inset"
-                Content="{Binding #View.ObjectCommand}"
-                IsVisible="{Binding #View.ObjectCommand?.IsVisible, TargetNullValue=False}" />
-            <details:FactsView
+                Content="{Binding #View.Action}"
+                ContentTemplate="{Binding #View.ActionTemplate}"
+                IsVisible="{Binding #View.Action, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ui:KeyValueList
                 Classes="inset"
-                IsVisible="{Binding Content?.Facts.Count, TargetNullValue=False}"
-                Facts="{Binding Content?.Facts}" />
+                Theme="{StaticResource NamedValueListTheme}"
+                IsVisible="{Binding Content?.Values.Count, TargetNullValue=False}"
+                ItemsSource="{Binding Content?.Values}" />
             <StackPanel
                 Classes="inset"
                 IsVisible="{Binding Content?.Conversions.Count, TargetNullValue=False}"
                 Spacing="4">
                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Converter" />
-                <details:FactsView Facts="{Binding Content?.Conversions}" />
+                <ui:KeyValueList Theme="{StaticResource NamedValueListTheme}" ItemsSource="{Binding Content?.Conversions}" />
             </StackPanel>
             <StackPanel
                 Classes="inset"
                 IsVisible="{Binding Content?.Performance.Count, TargetNullValue=False}"
                 Spacing="4">
                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Performance" />
-                <details:FactsView Facts="{Binding Content?.Performance}" />
+                <ui:KeyValueList Theme="{StaticResource NamedValueListTheme}" ItemsSource="{Binding Content?.Performance}" />
             </StackPanel>
             <StackPanel IsVisible="{Binding Failures.Count}" Spacing="4">
                 <TextBlock

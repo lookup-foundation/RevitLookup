@@ -41,7 +41,7 @@ internal sealed class DetailsContentTests
 
     private const string DoubleType = "System.Double";
 
-    public static IEnumerable<Func<(InspectedValue Value, string[] Facts)>> GetValues()
+    public static IEnumerable<Func<(InspectedValue Value, string[] NamedValues)>> GetValues()
     {
         yield return () => (new BooleanValue { Value = true, Text = "true" }, ["Value: true"]);
         yield return () => (new QuantityValue { Value = 200, Unit = "mm", InternalValue = 0.65616797900262469, Text = "200 mm" }, ["Value: 200 mm", "Internal units: 0.6561679790026247"]);
@@ -66,7 +66,7 @@ internal sealed class DetailsContentTests
         yield return static () => (CreateVector(x: 100, y: -9.6875, z: 0, ProjectUnits.Imperial), 0, ["100' - 0\"", "-9' - 8 1/4\"", "0' - 0\""]);
     }
 
-    public static IEnumerable<Func<(ObjectPreview Preview, PreviewKind Kind, int? DecimalDigitCount, string[] Facts)>> GetPreviews()
+    public static IEnumerable<Func<(ObjectPreview Preview, PreviewKind Kind, int? DecimalDigitCount, string[] NamedValues)>> GetPreviews()
     {
         yield return static () => (CreateBox(ProjectUnits.Metric), PreviewKind.Shape, null, ["Bounding box: 900.3 × 200.25 × 2100 mm"]);
         yield return static () => (CreateBox(ProjectUnits.Metric), PreviewKind.Shape, 0, ["Bounding box: 900 × 200 × 2100 mm (900.3 × 200.25 × 2100 mm)"]);
@@ -81,13 +81,13 @@ internal sealed class DetailsContentTests
 
     [Test]
     [MethodDataSource(nameof(GetValues))]
-    public async Task Create_Value_ContainsFactsOfItsKind(InspectedValue value, string[] facts)
+    public async Task Create_Value_ContainsValuesOfItsKind(InspectedValue value, string[] namedValues)
     {
         // Act
         var content = Create(CreateMember(value));
 
         // Assert
-        await Assert.That(GetFacts(content).Where(fact => !fact.StartsWith("Declared in"))).IsEquivalentTo(facts, CollectionOrdering.Matching);
+        await Assert.That(FormatValues(content).Where(namedValue => !namedValue.StartsWith("Declared in"))).IsEquivalentTo(namedValues, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -133,7 +133,7 @@ internal sealed class DetailsContentTests
         {
             await Assert.That(subject.HasUnreadData).IsFalse();
             await Assert.That(content.Conversions.Select(FormatRounded)).IsEquivalentTo([length]);
-            await Assert.That(GetFacts(content)).Contains(decimalDigitCount is null ? "Value: 100, -9.6875, 0" : "Value: 100, -9.7, 0");
+            await Assert.That(FormatValues(content)).Contains(decimalDigitCount is null ? "Value: 100, -9.6875, 0" : "Value: 100, -9.7, 0");
         }
     }
 
@@ -157,7 +157,7 @@ internal sealed class DetailsContentTests
         var failedContent = DetailsContent.Create(CreateNumber(1, DoubleType), DetailsSupplement.Empty, decimalDigitCount: null);
 
         // Assert
-        await Assert.That(pendingContent.Conversions.Select(static fact => (fact.Name, fact.Text))).IsEquivalentTo([("Length", null), ("Area", null), ("Volume", null), ("Angle", (string?)null)], CollectionOrdering.Matching);
+        await Assert.That(pendingContent.Conversions.Select(static namedValue => (namedValue.Name, namedValue.Text))).IsEquivalentTo([("Length", null), ("Area", null), ("Volume", null), ("Angle", (string?)null)], CollectionOrdering.Matching);
         await Assert.That(failedContent.Conversions).IsEmpty();
     }
 
@@ -191,8 +191,8 @@ internal sealed class DetailsContentTests
         var content = Create(CreateMember(new BooleanValue { Value = true, Text = "true" }) with { ComputationMilliseconds = 1.23456, AllocatedBytes = bytes });
 
         // Assert
-        await Assert.That(content.Performance.Select(fact => $"{fact.Name}: {fact.Text}")).IsEquivalentTo(["Time: 1.23 ms", $"Allocated size: {text}"], CollectionOrdering.Matching);
-        await Assert.That(content.Facts.Select(fact => fact.Name)).IsEquivalentTo(["Value", "Declared in"], CollectionOrdering.Matching);
+        await Assert.That(content.Performance.Select(namedValue => $"{namedValue.Name}: {namedValue.Text}")).IsEquivalentTo(["Time: 1.23 ms", $"Allocated size: {text}"], CollectionOrdering.Matching);
+        await Assert.That(content.Values.Select(namedValue => namedValue.Name)).IsEquivalentTo(["Value", "Declared in"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -215,7 +215,7 @@ internal sealed class DetailsContentTests
         var content = DetailsContent.Create(new MemberSubject { ObjectId = "1", Member = member, Declaration = member, PreviousText = "1" }, DetailsSupplement.Empty, decimalDigitCount: null);
 
         // Assert
-        await Assert.That(GetFacts(content)).Contains("Previous value: 1");
+        await Assert.That(FormatValues(content)).Contains("Previous value: 1");
     }
 
     [Test]
@@ -351,8 +351,8 @@ internal sealed class DetailsContentTests
         var content = Create(CreateMember(value: null) with { State = MemberState.Pending });
 
         // Assert
-        await Assert.That(content.Facts.Where(fact => fact.Text is null).Select(fact => fact.Name)).IsEquivalentTo(["Value"], CollectionOrdering.Matching);
-        await Assert.That(content.Performance.Where(fact => fact.Text is null).Select(fact => fact.Name)).IsEquivalentTo(["Time", "Allocated size"], CollectionOrdering.Matching);
+        await Assert.That(content.Values.Where(namedValue => namedValue.Text is null).Select(namedValue => namedValue.Name)).IsEquivalentTo(["Value"], CollectionOrdering.Matching);
+        await Assert.That(content.Performance.Where(namedValue => namedValue.Text is null).Select(namedValue => namedValue.Name)).IsEquivalentTo(["Time", "Allocated size"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -365,7 +365,7 @@ internal sealed class DetailsContentTests
         using (Assert.Multiple())
         {
             await Assert.That(content.Subtitle).IsEqualTo("System.Collections.Generic.List<Autodesk.Revit.DB.ElementId>");
-            await Assert.That(GetFacts(content)).IsEquivalentTo(["Value: Autodesk Revit 2027"]);
+            await Assert.That(FormatValues(content)).IsEquivalentTo(["Value: Autodesk Revit 2027"]);
         }
     }
 
@@ -376,7 +376,7 @@ internal sealed class DetailsContentTests
         var content = DetailsContent.Create(new ObjectSubject { Object = CreateElement() }, supplement: null, decimalDigitCount: null);
 
         // Assert
-        await Assert.That(content.Facts).Contains(new Fact { Name = "Bounding box", Text = null });
+        await Assert.That(content.Values).Contains(new NamedValue { Name = "Bounding box", Text = null });
     }
 
     [Test]
@@ -386,7 +386,7 @@ internal sealed class DetailsContentTests
         var content = DetailsContent.Create(new ObjectSubject { Object = CreateElement() }, DetailsSupplement.Empty, decimalDigitCount: null);
 
         // Assert
-        await Assert.That(content.Facts.Select(static fact => fact.Name)).DoesNotContain("Bounding box");
+        await Assert.That(content.Values.Select(static namedValue => namedValue.Name)).DoesNotContain("Bounding box");
     }
 
     [Test]
@@ -404,13 +404,13 @@ internal sealed class DetailsContentTests
 
     [Test]
     [MethodDataSource(nameof(GetPreviews))]
-    public async Task Create_ObjectWithSize_RoundsNumbers(ObjectPreview preview, PreviewKind previewKind, int? decimalDigitCount, string[] facts)
+    public async Task Create_ObjectWithSize_RoundsNumbers(ObjectPreview preview, PreviewKind previewKind, int? decimalDigitCount, string[] namedValues)
     {
         // Act
         var content = DetailsContent.Create(new ObjectSubject { Object = CreateObject(previewKind) }, new DetailsSupplement { Preview = preview }, decimalDigitCount);
 
         // Assert
-        await Assert.That(content.Facts.Select(FormatRounded)).IsEquivalentTo(facts, CollectionOrdering.Matching);
+        await Assert.That(content.Values.Select(FormatRounded)).IsEquivalentTo(namedValues, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -428,8 +428,8 @@ internal sealed class DetailsContentTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(pendingContent.Facts.Where(static fact => fact.Text is null).Select(static fact => fact.Name)).IsEquivalentTo(names, CollectionOrdering.Matching);
-            await Assert.That(failedContent.Facts.Select(static fact => fact.Name).Intersect(names)).IsEmpty();
+            await Assert.That(pendingContent.Values.Where(static namedValue => namedValue.Text is null).Select(static namedValue => namedValue.Name)).IsEquivalentTo(names, CollectionOrdering.Matching);
+            await Assert.That(failedContent.Values.Select(static namedValue => namedValue.Name).Intersect(names)).IsEmpty();
         }
     }
 
@@ -514,9 +514,9 @@ internal sealed class DetailsContentTests
         };
     }
 
-    private static string FormatRounded(Fact fact)
+    private static string FormatRounded(NamedValue namedValue)
     {
-        return fact.CompleteText is null ? $"{fact.Name}: {fact.Text}" : $"{fact.Name}: {fact.Text} ({fact.CompleteText})";
+        return namedValue.CompleteText is null ? $"{namedValue.Name}: {namedValue.Text}" : $"{namedValue.Name}: {namedValue.Text} ({namedValue.CompleteText})";
     }
 
     private static BoundaryLoop CreateSquare(double size)
@@ -531,8 +531,8 @@ internal sealed class DetailsContentTests
         }
     }
 
-    private static IEnumerable<string> GetFacts(DetailsContent content)
+    private static IEnumerable<string> FormatValues(DetailsContent content)
     {
-        return content.Facts.Select(fact => $"{fact.Name}: {fact.Text}");
+        return content.Values.Select(namedValue => $"{namedValue.Name}: {namedValue.Text}");
     }
 }

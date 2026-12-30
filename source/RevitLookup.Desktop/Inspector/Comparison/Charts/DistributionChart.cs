@@ -46,7 +46,7 @@ internal sealed partial class DistributionChart : Decorator
     ///     Gets or sets the data of the chart.
     /// </summary>
     [GeneratedStyledProperty]
-    public partial ChartContent? Content { get; set; }
+    public partial ChartContent? ChartContent { get; set; }
 
     /// <summary>
     ///     Gets or sets the height of the columns with their texts.
@@ -59,7 +59,7 @@ internal sealed partial class DistributionChart : Decorator
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == ContentProperty || change.Property == ColumnHeightProperty)
+        if (change.Property == ChartContentProperty || change.Property == ColumnHeightProperty)
         {
             Update();
         }
@@ -68,11 +68,11 @@ internal sealed partial class DistributionChart : Decorator
     private void Update()
     {
         var previousModel = _chart.ChartModel;
-        _chart.Height = Content is { HasColumns: true } ? ColumnHeight : double.NaN;
-        _chart.StartText = Content?.StartText;
-        _chart.EndText = Content?.EndText;
-        _chart.IsItemClickEnabled = Content?.Bars.Any(static bar => bar.Open is not null) is true;
-        _chart.ChartModel = Content is null ? null : CreateModel(Content);
+        _chart.Height = ChartContent is { HasColumns: true } ? ColumnHeight : double.NaN;
+        _chart.StartText = ChartContent?.StartText;
+        _chart.EndText = ChartContent?.EndText;
+        _chart.IsItemClickEnabled = ChartContent?.Bars.Any(static bar => bar.Open is not null) is true;
+        _chart.ChartModel = ChartContent is null ? null : CreateModel(ChartContent);
         previousModel?.Dispose();
     }
 
@@ -93,7 +93,7 @@ internal sealed partial class DistributionChart : Decorator
 
     private void OnChartItemClicked(object? sender, ChartItemClickedEventArgs eventArgs)
     {
-        if (Content is { } content && eventArgs.Hit.PointIndex < content.Bars.Count && content.Bars[eventArgs.Hit.PointIndex].Value > 0)
+        if (ChartContent is { } content && eventArgs.Hit.PointIndex < content.Bars.Count && content.Bars[eventArgs.Hit.PointIndex].Value > 0)
         {
             content.Bars[eventArgs.Hit.PointIndex].Open?.Invoke(eventArgs.KeyModifiers is KeyModifiers.Control);
         }

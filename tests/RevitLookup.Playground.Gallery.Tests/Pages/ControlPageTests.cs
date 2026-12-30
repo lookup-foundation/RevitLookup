@@ -15,8 +15,8 @@
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Inspection;
+using LookupFoundation.UI.Avalonia.Markdown;
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Comparison.Charts;
@@ -57,9 +57,9 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var viewModel = (ShapePageViewModel)(await gallery.OpenAsync<ShapePage>()).DataContext!;
+        var viewModel = (GeometryPreviewPageViewModel)(await gallery.OpenAsync<GeometryPreviewPage>()).DataContext!;
 
-        foreach (var kind in ShapePageViewModel.Kinds)
+        foreach (var kind in GeometryPreviewPageViewModel.Kinds)
         {
             // Act
             viewModel.Kind = kind;
@@ -69,7 +69,7 @@ internal sealed class ControlPageTests
             await Assert.That(viewModel.Shape!.Options.Kind).IsEqualTo(kind);
         }
 
-        await Assert.That(ShapePageViewModel.Kinds).IsEquivalentTo(gallery.Services.GetRequiredService<EmulatedDesktop>().Services.GetRequiredService<GeometryOptions>().Shapes.Select(shape => shape.Kind));
+        await Assert.That(GeometryPreviewPageViewModel.Kinds).IsEquivalentTo(gallery.Services.GetRequiredService<EmulatedDesktop>().Services.GetRequiredService<GeometryOptions>().Shapes.Select(shape => shape.Kind));
     }
 
     [Test]
@@ -77,10 +77,10 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var page = await gallery.OpenAsync<LayersPage>();
-        var viewModel = (LayersPageViewModel)page.DataContext!;
+        var page = await gallery.OpenAsync<CompoundStructurePage>();
+        var viewModel = (CompoundStructurePageViewModel)page.DataContext!;
 
-        foreach (var construction in LayersPageViewModel.Constructions.Reverse())
+        foreach (var construction in CompoundStructurePageViewModel.Constructions.Reverse())
         {
             var previousPicture = viewModel.Picture;
 
@@ -124,17 +124,17 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var page = await gallery.OpenAsync<ReleaseNotesPage>();
-        var viewModel = (ReleaseNotesPageViewModel)page.DataContext!;
+        var page = await gallery.OpenAsync<ChangelogPage>();
+        var viewModel = (ChangelogPageViewModel)page.DataContext!;
 
-        foreach (var release in ReleaseNotesPageViewModel.Releases)
+        foreach (var release in ChangelogPageViewModel.Releases)
         {
             // Act
             viewModel.Release = release;
             GalleryWindow.Settle();
 
             // Assert
-            await Assert.That(((Release)page.GetVisualDescendants().OfType<ReleaseNotesView>().Single().DataContext!).Notes).IsEqualTo(release.Body);
+            await Assert.That(page.GetVisualDescendants().OfType<MarkdownView>().Single().Markdown).IsEqualTo(release.Body);
         }
     }
 
@@ -156,7 +156,7 @@ internal sealed class ControlPageTests
         GalleryWindow.Settle();
 
         // Assert
-        var chart = page.GetVisualDescendants().OfType<DistributionChart>().First().Content!;
+        var chart = page.GetVisualDescendants().OfType<DistributionChart>().First().ChartContent!;
         using (Assert.Multiple())
         {
             await Assert.That((chart.HasColumns, chart.HasColumnNames)).IsEqualTo((hasColumns, hasColumnNames));
@@ -181,22 +181,22 @@ internal sealed class ControlPageTests
 
         // Assert
         var chart = page.GetVisualDescendants().OfType<DistributionChart>().Last();
-        await Assert.That(chart.Content!.Bars.Select(static bar => bar.Value)).IsEquivalentTo(member.HeaderChart!.Bars.Select(static bar => bar.Value), CollectionOrdering.Matching);
+        await Assert.That(chart.ChartContent!.Bars.Select(static bar => bar.Value)).IsEquivalentTo(member.HeaderChart!.Bars.Select(static bar => bar.Value), CollectionOrdering.Matching);
     }
 
     [Test]
-    public async Task Open_SharesPage_ShowsSharesAndTable(CancellationToken cancellationToken)
+    public async Task Open_ValueSummaryPage_ShowsValuesAndTable(CancellationToken cancellationToken)
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
 
         // Act
-        var page = await gallery.OpenAsync<SharesPage>();
-        var viewModel = (SharesPageViewModel)page.DataContext!;
+        var page = await gallery.OpenAsync<ValueSummaryPage>();
+        var viewModel = (ValueSummaryPageViewModel)page.DataContext!;
         await GalleryWindow.WaitAsync(() => viewModel.Members.Count > 0 && page.GetVisualDescendants().OfType<ComparedCell>().Any(static cell => cell.Value is not null), cancellationToken);
 
         // Assert
-        var views = page.GetVisualDescendants().OfType<SharesView>().ToArray();
+        var views = page.GetVisualDescendants().OfType<ValueSummaryView>().ToArray();
         using (Assert.Multiple())
         {
             await Assert.That(views.Any(static view => view.DataContext is ComparedRow { Shares.Count: > 0 })).IsTrue();
@@ -209,7 +209,7 @@ internal sealed class ControlPageTests
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
-        var viewModel = (MemberCallPageViewModel)(await gallery.OpenAsync<MemberCallPage>()).DataContext!;
+        var viewModel = (MemberEvaluationPageViewModel)(await gallery.OpenAsync<MemberEvaluationPage>()).DataContext!;
 
         foreach (var type in viewModel.Types.Reverse())
         {

@@ -106,7 +106,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets or sets the selected identifier of the table.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DescribedIdentifier), nameof(Facts))]
+    [NotifyPropertyChangedFor(nameof(DescribedIdentifier), nameof(Values))]
     public partial IdentifierRow? SelectedRow { get; set; }
 
     /// <summary>
@@ -119,7 +119,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets the identifier whose object replaces the table, or <see langword="null" /> while the table is visible.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(HasElementsOfObject), nameof(DescribedIdentifier), nameof(Facts))]
+    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(ElementsOfObject), nameof(DescribedIdentifier), nameof(Values))]
     public partial IdentifierRow? OpenIdentifier { get; private set; }
 
     /// <summary>
@@ -162,19 +162,19 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <summary>
     ///     Gets the description of <see cref="DescribedIdentifier" />.
     /// </summary>
-    public IReadOnlyList<Fact> Facts => DescribedIdentifier is not { } row
+    public IReadOnlyList<NamedValue> Values => DescribedIdentifier is not { } row
         ? []
         :
         [
-            new Fact { Name = "Label", Text = row.IsRead ? row.Label ?? "No label" : null },
-            new Fact { Name = row.IsParameter || row.IsCategory ? "Value" : "TypeId", Text = row.IsValuePending ? null : row.Value ?? "No value" },
-            new Fact { Name = "Code", Text = row.Code }
+            new NamedValue { Name = "Label", Text = row.IsRead ? row.Label ?? "No label" : null },
+            new NamedValue { Name = row.IsParameter || row.IsCategory ? "Value" : "TypeId", Text = row.IsValuePending ? null : row.Value ?? "No value" },
+            new NamedValue { Name = "Code", Text = row.Code }
         ];
 
     /// <summary>
-    ///     Gets a value indicating whether the pane describes the object of the open identifier and the document contains its elements.
+    ///     Gets the elements of the open identifier while the pane describes its object, or <see langword="null" /> if there is nothing to show.
     /// </summary>
-    public bool HasElementsOfObject => IsInspecting && Elements.IsVisible && Inspector.Details.Content?.ObjectId is { } objectId && Inspector.Path is [var step, ..] && step.Target.ObjectIds.Contains(objectId);
+    public ElementsViewModel? ElementsOfObject => IsInspecting && Elements.IsVisible && Inspector.Details.Content?.ObjectId is { } objectId && Inspector.Path is [var step, ..] && step.Target.ObjectIds.Contains(objectId) ? Elements : null;
 
     /// <summary>
     ///     Gets the message of the failed reading of the identifiers, or <see langword="null" />.
@@ -197,7 +197,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <remarks>The reading of the identifiers continues with the ones that failed.</remarks>
     public override void Refresh(SectionPart part)
     {
-        if (part is SectionPart.Side || !IsInspecting)
+        if (part is SectionPart.LeftPane || !IsInspecting)
         {
             LoadCommand.Execute(null);
             Elements.Refresh();
@@ -247,7 +247,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     {
         return part switch
         {
-            SectionPart.Side => Tree.FindDocumentation(),
+            SectionPart.LeftPane => Tree.FindDocumentation(),
             SectionPart.Content when HasMembers => Inspector.FindDocumentation(),
             SectionPart.Content when DescribedIdentifier is { } identifier => DocumentationPage.Find(identifier.FullClassName, _session.RevitVersion),
             _ => null
@@ -258,7 +258,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <remarks>The step before the object of an identifier is the table.</remarks>
     public override void GoBack(SectionPart part)
     {
-        if (part is SectionPart.Side || !IsInspecting)
+        if (part is SectionPart.LeftPane || !IsInspecting)
         {
             return;
         }
@@ -411,7 +411,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         }
 
         LabelsRead?.Invoke(this, EventArgs.Empty);
-        OnPropertyChanged(nameof(Facts));
+        OnPropertyChanged(nameof(Values));
         OnPropertyChanged(nameof(ErrorMessage));
     }
 
@@ -470,7 +470,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         switch (eventArgs.PropertyName)
         {
             case nameof(DetailsViewModel.Content):
-                OnPropertyChanged(nameof(HasElementsOfObject));
+                OnPropertyChanged(nameof(ElementsOfObject));
                 break;
             case nameof(DetailsViewModel.IsVisible):
                 StartCounting();
@@ -482,7 +482,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     {
         if (eventArgs.PropertyName is nameof(ElementsViewModel.IsVisible))
         {
-            OnPropertyChanged(nameof(HasElementsOfObject));
+            OnPropertyChanged(nameof(ElementsOfObject));
         }
     }
 

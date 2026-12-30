@@ -32,7 +32,7 @@ namespace RevitLookup.Desktop.Inspector.Details.Pictures;
 internal closed record Picture
 {
     /// <summary>
-    ///     The number of the characters that a line of facts shows.
+    ///     The number of the characters that a line of the details shows.
     /// </summary>
     public const int MaxLineLength = 60;
 
@@ -48,7 +48,7 @@ internal closed record Picture
     /// <param name="member">The member with its value.</param>
     /// <param name="fullText">The full text of the value, or <see langword="null" /> if the member contains it.</param>
     /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
-    /// <returns>The <see cref="Picture" />, or <see langword="null" /> if a line of facts is sufficient for the value.</returns>
+    /// <returns>The <see cref="Picture" />, or <see langword="null" /> if a line of the details is sufficient for the value.</returns>
     public static Picture? Create(InspectedMember member, string? fullText, int? decimalDigitCount)
     {
         return member is { Value: { } value, Options: { Count: > 1 } options } && OptionsPicture.Create(options, value) is { } picture ? picture : Create(member.Value, fullText, decimalDigitCount);
@@ -60,7 +60,7 @@ internal closed record Picture
     /// <param name="value">The value, or <see langword="null" />.</param>
     /// <param name="fullText">The full text of the value, or <see langword="null" /> if the value contains it.</param>
     /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
-    /// <returns>The <see cref="Picture" />, or <see langword="null" /> if a line of facts is sufficient for the value.</returns>
+    /// <returns>The <see cref="Picture" />, or <see langword="null" /> if a line of the details is sufficient for the value.</returns>
     public static Picture? Create(InspectedValue? value, string? fullText, int? decimalDigitCount)
     {
         return value switch
@@ -185,7 +185,7 @@ internal sealed record PointPicture : Picture
 internal sealed record ColorPicture(Color Color) : Picture;
 
 /// <summary>
-///     Represents a text that is longer than a line of facts.
+///     Represents a text that is longer than a line of the details.
 /// </summary>
 /// <param name="Text">The text.</param>
 internal sealed record TextPicture(string Text) : Picture;

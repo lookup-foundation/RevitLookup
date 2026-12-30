@@ -44,7 +44,7 @@ internal sealed record ObjectFrame
     public required int UnreadRowCount { get; init; }
 
     /// <summary>
-    ///     Gets the title and the names of the facts in the details.
+    ///     Gets the title and the names of the values in the details.
     /// </summary>
     public required string Details { get; init; }
 
@@ -74,7 +74,7 @@ internal sealed record ObjectFrame
             MarkedRow = window.Explorer.Tree.SelectedRows.SingleOrDefault()?.Name ?? string.Empty,
             MemberCount = window.Inspector.Options.Kinds[0].Count,
             UnreadRowCount = window.VisibleRows.Count(row => row.IsUnread),
-            Details = details is null ? string.Empty : $"{details.Title}: {string.Join(", ", details.Facts.Select(fact => fact.Name))}",
+            Details = details is null ? string.Empty : $"{details.Title}: {string.Join(", ", details.Values.Select(namedValue => namedValue.Name))}",
             Status = window.Inspector.CurrentStep!.Status,
             ProfiledMembers = string.Join(", ", profiler.Members.Select(member => $"{member.Name} {member.TimeText}"))
         };

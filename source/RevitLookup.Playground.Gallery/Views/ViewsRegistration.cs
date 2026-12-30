@@ -36,17 +36,16 @@ internal static class ViewsRegistration
         public IServiceCollection AddGalleryViews()
         {
             services.AddScoped<SectionLayoutPage>();
-            services.AddScoped<FactsPage>();
             services.AddScoped<ValuesPage>();
             services.AddScoped<ValueEditorPage>();
-            services.AddScoped<ReleaseNotesPage>();
-            services.AddScoped<WindowSamplePage>();
-            services.AddScoped<ShapePage>();
-            services.AddScoped<LayersPage>();
+            services.AddScoped<ChangelogPage>();
+            services.AddScoped<ThemePreviewPage>();
+            services.AddScoped<GeometryPreviewPage>();
+            services.AddScoped<CompoundStructurePage>();
             services.AddScoped<TreeSearchPage>();
             services.AddScoped<ChartCardPage>();
-            services.AddScoped<SharesPage>();
-            services.AddScoped<MemberCallPage>();
+            services.AddScoped<ValueSummaryPage>();
+            services.AddScoped<MemberEvaluationPage>();
 
             services.AddScoped<MainWindowPage>();
             services.AddScoped<DeletionDialogPage>();

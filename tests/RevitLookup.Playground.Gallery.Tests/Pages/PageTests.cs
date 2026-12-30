@@ -72,8 +72,6 @@ internal sealed class PageTests
     }
 
     [Test]
-    [Arguments(nameof(FactsPage))]
-    [Arguments(nameof(ReleaseNotesPage))]
     [Arguments(nameof(SectionLayoutPage))]
     [Arguments(nameof(ValueEditorPage))]
     [Arguments(nameof(ValuesPage))]

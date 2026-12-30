@@ -48,7 +48,7 @@
     </UserControl.Styles>
 
     <sections:SectionLayout Header="Settings">
-        <sections:SectionLayout.Side>
+        <sections:SectionLayout.LeftPane>
             <TreeView
                 Padding="4"
                 AutomationProperties.Name="Pages"
@@ -64,7 +64,7 @@
                     </TreeDataTemplate>
                 </TreeView.ItemTemplate>
             </TreeView>
-        </sections:SectionLayout.Side>
+        </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>
             <Grid ColumnDefinitions="*,Auto">
                 <ui:BreadcrumbBar

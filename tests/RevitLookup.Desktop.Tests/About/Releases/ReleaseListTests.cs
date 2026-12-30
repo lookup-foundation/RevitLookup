@@ -19,9 +19,9 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Markdown;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using ProMarkdown.Controls;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Contracts.Updates;
 using RevitLookup.Desktop.About;
@@ -159,7 +159,7 @@ internal sealed class ReleaseListTests
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That((list.Window.FocusManager!.GetFocusedElement() as Visual)?.FindAncestorOfType<ReleaseNotesView>()).IsNotNull();
+        await Assert.That((list.Window.FocusManager!.GetFocusedElement() as Visual)?.FindAncestorOfType<MarkdownView>()).IsNotNull();
         await Assert.That(list.View.Offset.Y).IsEqualTo(1000);
     }
 
@@ -215,9 +215,9 @@ internal sealed class ReleaseListTests
             return list;
         }
 
-        public IReadOnlyList<MarkdownTextBlock> FindNotes()
+        public IReadOnlyList<MarkdownView> FindNotes()
         {
-            return [.. Window.GetVisualDescendants().OfType<MarkdownTextBlock>()];
+            return [.. Window.GetVisualDescendants().OfType<MarkdownView>()];
         }
 
         public Rect GetPlace(Visual visual)

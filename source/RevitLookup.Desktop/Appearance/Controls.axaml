@@ -61,12 +61,6 @@
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
 
-    <!-- The viewer around the placeholder scrolls, therefore it doesn't limit the width of the text -->
-    <Style Selector="TextBox /template/ TextBlock#PART_Placeholder">
-        <Setter Property="MaxWidth" Value="{Binding $parent[ScrollViewer].Viewport.Width}" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-
     <!-- Each segment is as wide as the longest one. A stretched control divides its width equally. -->
     <Style Selector="ui|Segmented">
         <Setter Property="ItemsPanel">

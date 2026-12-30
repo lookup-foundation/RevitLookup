@@ -46,10 +46,10 @@
                             <Viewbox>
                                 <Panel>
                                     <ThemeVariantScope RequestedThemeVariant="Light">
-                                        <general:WindowSample />
+                                        <general:ThemePreview />
                                     </ThemeVariantScope>
                                     <ThemeVariantScope RequestedThemeVariant="Dark">
-                                        <general:WindowSample Classes="dark" Clip="M 76,0 H 152 V 96 H 76 Z" />
+                                        <general:ThemePreview Classes="dark" Clip="M 76,0 H 152 V 96 H 76 Z" />
                                     </ThemeVariantScope>
                                 </Panel>
                             </Viewbox>
@@ -62,7 +62,7 @@
                         <Border Classes="tile">
                             <Viewbox>
                                 <ThemeVariantScope RequestedThemeVariant="Light">
-                                    <general:WindowSample />
+                                    <general:ThemePreview />
                                 </ThemeVariantScope>
                             </Viewbox>
                         </Border>
@@ -74,7 +74,7 @@
                         <Border Classes="tile">
                             <Viewbox>
                                 <ThemeVariantScope RequestedThemeVariant="Dark">
-                                    <general:WindowSample Classes="dark" />
+                                    <general:ThemePreview Classes="dark" />
                                 </ThemeVariantScope>
                             </Viewbox>
                         </Border>

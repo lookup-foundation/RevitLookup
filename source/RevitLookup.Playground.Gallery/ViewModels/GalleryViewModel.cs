@@ -59,12 +59,6 @@ internal sealed class GalleryViewModel(INavigationService navigationService) : P
                 },
                 new NavigationItem
                 {
-                    Header = "FactsView",
-                    Description = "The names and the values that describe an object in the details.",
-                    PageType = typeof(FactsPage)
-                },
-                new NavigationItem
-                {
                     Header = "Values of a row",
                     Description = "The values of the members with a template of RevitLookup.",
                     PageType = typeof(ValuesPage)
@@ -77,31 +71,31 @@ internal sealed class GalleryViewModel(INavigationService navigationService) : P
                 },
                 new NavigationItem
                 {
-                    Header = "ReleaseNotesView",
-                    Description = "The notes of a release in the Markdown format.",
-                    PageType = typeof(ReleaseNotesPage)
+                    Header = "Changelog",
+                    Description = "The notes of a release in the section About.",
+                    PageType = typeof(ChangelogPage)
                 },
                 new NavigationItem
                 {
-                    Header = "WindowSample",
+                    Header = "ThemePreview",
                     Description = "A small picture of the window in a theme.",
-                    PageType = typeof(WindowSamplePage)
+                    PageType = typeof(ThemePreviewPage)
                 },
                 new NavigationItem
                 {
-                    Header = "ShapeView",
+                    Header = "GeometryPreview",
                     Description = "A shape with the command that draws it in Revit and its options.",
-                    PageType = typeof(ShapePage)
+                    PageType = typeof(GeometryPreviewPage)
                 },
                 new NavigationItem
                 {
-                    Header = "LayersView",
+                    Header = "CompoundStructureView",
                     Description = "The cross section of a compound structure with its materials.",
-                    PageType = typeof(LayersPage)
+                    PageType = typeof(CompoundStructurePage)
                 },
                 new NavigationItem
                 {
-                    Header = "ExplorerSearchBox",
+                    Header = "TreeSearchBox",
                     Description = "The search of the tree with the elements.",
                     PageType = typeof(TreeSearchPage)
                 },
@@ -113,15 +107,15 @@ internal sealed class GalleryViewModel(INavigationService navigationService) : P
                 },
                 new NavigationItem
                 {
-                    Header = "SharesView",
+                    Header = "ValueSummaryView",
                     Description = "The most frequent values of a member, and a column of the table with them.",
-                    PageType = typeof(SharesPage)
+                    PageType = typeof(ValueSummaryPage)
                 },
                 new NavigationItem
                 {
-                    Header = "MemberCallView",
+                    Header = "MemberEvaluationView",
                     Description = "The fields for the parameters of a member and the command that evaluates it.",
-                    PageType = typeof(MemberCallPage)
+                    PageType = typeof(MemberEvaluationPage)
                 }
             ]
         };

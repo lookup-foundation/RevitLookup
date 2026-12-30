@@ -9,12 +9,12 @@
             Width="1152"
             Height="480"
             Header="Section"
-            Side="Side"
-            Details="Details"
-            Bottom="Bottom"
-            BottomHeight="170"
+            LeftPane="LeftPane"
+            RightPane="RightPane"
+            BottomPane="BottomPane"
+            BottomPaneHeight="170"
             Content="Content"
-            IsBottomVisible="True" />
+            IsBottomPaneVisible="True" />
     </Design.PreviewWith>
 
     <ControlTheme x:Key="{x:Type sections:SectionLayout}" TargetType="sections:SectionLayout">
@@ -32,21 +32,25 @@
                     </Grid.ColumnDefinitions>
 
                     <Border
-                        Classes="strip side"
+                        Classes="strip leftPane"
                         Padding="4,8"
                         WindowDecorationProperties.ElementRole="TitleBar">
                         <ui:SearchToolbar
-                            Name="PART_SideToolbar"
+                            Name="PART_LeftPaneToolbar"
                             HorizontalContentAlignment="Right"
                             IsSearchAlwaysCollapsed="True"
-                            IsSearchOpen="{Binding IsSideSearchOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                            IsSearchOpen="{Binding IsLeftPaneSearchOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                             IsSearchSticky="True"
-                            SearchBox="{TemplateBinding SideSearchBox}"
+                            SearchBox="{TemplateBinding LeftPaneSearchBox}"
                             SearchToolTip="Search (Ctrl+K)">
                             <ui:SearchToolbar.Header>
                                 <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Margin="12,0,0,0" Text="{TemplateBinding Header}" />
                             </ui:SearchToolbar.Header>
-                            <ContentPresenter Name="PART_SideToolsPresenter" WindowDecorationProperties.ElementRole="User" Content="{TemplateBinding SideTools}" />
+                            <ContentPresenter
+                                Name="PART_LeftPaneToolsPresenter"
+                                WindowDecorationProperties.ElementRole="User"
+                                Content="{TemplateBinding LeftPaneTools}"
+                                ContentTemplate="{TemplateBinding LeftPaneToolsTemplate}" />
                         </ui:SearchToolbar>
                     </Border>
 
@@ -65,13 +69,13 @@
                                 VerticalAlignment="Center"
                                 Text="{TemplateBinding Header}" />
                             <ToggleButton
-                                Name="DetailsToggle"
+                                Name="RightPaneToggle"
                                 Classes="subtle icon"
                                 DockPanel.Dock="Right"
                                 Margin="8,0,0,0"
                                 AutomationProperties.Name="Details"
                                 WindowDecorationProperties.ElementRole="User"
-                                IsChecked="{Binding IsDetailsVisible, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                IsChecked="{Binding IsRightPaneVisible, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                 IsVisible="False"
                                 ToolTip.Tip="Details (F4)">
                                 <ui:SymbolIcon Symbol="PanelRight" />
@@ -79,15 +83,19 @@
                             <ContentPresenter
                                 Name="PART_ToolsPresenter"
                                 WindowDecorationProperties.ElementRole="User"
-                                Content="{TemplateBinding Tools}" />
+                                Content="{TemplateBinding Tools}"
+                                ContentTemplate="{TemplateBinding ToolsTemplate}" />
                         </DockPanel>
                     </Border>
 
-                    <Border Classes="island side" Grid.Row="1">
-                        <ContentPresenter Name="PART_SidePresenter" Content="{TemplateBinding Side}" />
+                    <Border Classes="island leftPane" Grid.Row="1">
+                        <ContentPresenter
+                            Name="PART_LeftPanePresenter"
+                            Content="{TemplateBinding LeftPane}"
+                            ContentTemplate="{TemplateBinding LeftPaneTemplate}" />
                     </Border>
                     <GridSplitter
-                        Classes="side"
+                        Classes="leftPane"
                         Grid.Row="1"
                         Grid.Column="1"
                         ResizeDirection="Columns" />
@@ -100,35 +108,42 @@
                             ContentTemplate="{TemplateBinding ContentTemplate}" />
                     </Border>
                     <GridSplitter
-                        Classes="details"
+                        Classes="rightPane"
                         Grid.Row="1"
                         Grid.Column="3"
                         ResizeDirection="Columns" />
-                    <Border Classes="island details" Grid.Row="1" Grid.Column="4">
-                        <ContentPresenter Name="PART_DetailsPresenter" Content="{TemplateBinding Details}" />
+                    <Border Classes="island rightPane" Grid.Row="1" Grid.Column="4">
+                        <ContentPresenter
+                            Name="PART_RightPanePresenter"
+                            Content="{TemplateBinding RightPane}"
+                            ContentTemplate="{TemplateBinding RightPaneTemplate}" />
                     </Border>
 
                     <GridSplitter
-                        Name="PART_BottomSplitter"
+                        Name="PART_BottomPaneSplitter"
                         Grid.Row="2"
                         Grid.ColumnSpan="5"
                         AutomationProperties.Name="Height of the panel"
                         IsVisible="False"
                         ResizeDirection="Rows" />
                     <Border
-                        Name="BottomIsland"
+                        Name="BottomPaneIsland"
                         Classes="island"
                         Grid.Row="3"
                         Grid.ColumnSpan="5"
                         IsVisible="False">
-                        <ContentPresenter Name="PART_BottomPresenter" Content="{TemplateBinding Bottom}" />
+                        <ContentPresenter
+                            Name="PART_BottomPanePresenter"
+                            Content="{TemplateBinding BottomPane}"
+                            ContentTemplate="{TemplateBinding BottomPaneTemplate}" />
                     </Border>
 
                     <ContentPresenter
                         Name="PART_FooterPresenter"
                         Grid.Row="4"
                         Grid.ColumnSpan="5"
-                        Content="{TemplateBinding Footer}" />
+                        Content="{TemplateBinding Footer}"
+                        ContentTemplate="{TemplateBinding FooterTemplate}" />
                 </Grid>
             </ControlTemplate>
         </Setter>
@@ -152,23 +167,23 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
-        <Style Selector="^:has-side /template/ TextBlock#Header">
+        <Style Selector="^:has-left-pane /template/ TextBlock#Header">
             <Setter Property="IsVisible" Value="False" />
         </Style>
 
-        <Style Selector="^:not(:has-side) /template/ :is(Control).side">
+        <Style Selector="^:not(:has-left-pane) /template/ :is(Control).leftPane">
             <Setter Property="IsVisible" Value="False" />
         </Style>
 
-        <Style Selector="^:not(:has-details) /template/ :is(Control).details, ^[IsDetailsVisible=False] /template/ :is(Control).details">
+        <Style Selector="^:not(:has-right-pane) /template/ :is(Control).rightPane, ^[IsRightPaneVisible=False] /template/ :is(Control).rightPane">
             <Setter Property="IsVisible" Value="False" />
         </Style>
 
-        <Style Selector="^:has-details /template/ ToggleButton#DetailsToggle">
+        <Style Selector="^:has-right-pane /template/ ToggleButton#RightPaneToggle">
             <Setter Property="IsVisible" Value="True" />
         </Style>
 
-        <Style Selector="^:has-bottom /template/ GridSplitter#PART_BottomSplitter, ^:has-bottom /template/ Border#BottomIsland">
+        <Style Selector="^:has-bottom-pane /template/ GridSplitter#PART_BottomPaneSplitter, ^:has-bottom-pane /template/ Border#BottomPaneIsland">
             <Setter Property="IsVisible" Value="True" />
         </Style>
 

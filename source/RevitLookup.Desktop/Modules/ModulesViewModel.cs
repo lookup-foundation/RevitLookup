@@ -91,20 +91,20 @@ internal sealed partial class ModulesViewModel : SectionViewModel
     ///     Gets or sets the assembly in the panel of details.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Facts), nameof(Copies))]
+    [NotifyPropertyChangedFor(nameof(Values), nameof(Copies))]
     public partial ModuleRow? SelectedRow { get; set; }
 
     /// <summary>
     ///     Gets the names and the texts of the selected assembly.
     /// </summary>
-    public IReadOnlyList<Fact> Facts => SelectedRow is { } row
+    public IReadOnlyList<NamedValue> Values => SelectedRow is { } row
         ?
         [
-            new Fact { Name = "Version", Text = row.Module.Version },
-            new Fact { Name = LoadContextHeader, Text = row.Module.LoadContext },
-            new Fact { Name = "Order", Text = row.Order.ToString(CultureInfo.InvariantCulture) },
-            new Fact { Name = "Path", Text = row.PathText },
-            new Fact { Name = "Full name", Text = row.Module.FullName }
+            new NamedValue { Name = "Version", Text = row.Module.Version },
+            new NamedValue { Name = LoadContextHeader, Text = row.Module.LoadContext },
+            new NamedValue { Name = "Order", Text = row.Order.ToString(CultureInfo.InvariantCulture) },
+            new NamedValue { Name = "Path", Text = row.PathText },
+            new NamedValue { Name = "Full name", Text = row.Module.FullName }
         ]
         : [];
 

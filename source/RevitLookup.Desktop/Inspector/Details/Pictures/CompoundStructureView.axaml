@@ -1,0 +1,79 @@
+<UserControl
+    x:Class="RevitLookup.Desktop.Inspector.Details.Pictures.CompoundStructureView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
+    xmlns:pictures="using:RevitLookup.Desktop.Inspector.Details.Pictures"
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="pictures:LayersPicture">
+
+    <StackPanel Spacing="8">
+        <Border
+            Classes="picture"
+            Height="160"
+            Margin="9,0">
+            <inspection:MaterialLayersView
+                AutomationProperties.Name="Layers"
+                EndText="Interior"
+                Layers="{Binding CrossSection}"
+                StartText="Exterior"
+                TotalText="{Binding Thickness}" />
+        </Border>
+        <ItemsControl ItemsSource="{Binding Layers}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="pictures:LayerItem">
+                    <Grid
+                        Height="{x:Static pictures:LayersPicture.LayerHeight}"
+                        Margin="0,0,9,0"
+                        Background="Transparent"
+                        ColumnDefinitions="*,Auto"
+                        ColumnSpacing="8"
+                        ToolTip.Tip="{Binding Function}">
+                        <Button
+                            Classes="subtle"
+                            Padding="8,4"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            Command="{Binding $parent[pictures:CompoundStructureView].MaterialCommand}"
+                            CommandParameter="{Binding}"
+                            IsVisible="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Button.ContextFlyout>
+                                <MenuFlyout>
+                                    <MenuItem Click="OnCopyMaterialClick" Header="Copy" />
+                                </MenuFlyout>
+                            </Button.ContextFlyout>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <ui:ColorSwatch Color="{Binding Color}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    ui:TrimmedText.HasToolTip="True"
+                                    Text="{Binding Material}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </Button>
+                        <Grid
+                            Margin="9,0,0,0"
+                            ColumnDefinitions="Auto,*"
+                            ColumnSpacing="8"
+                            IsVisible="{Binding MaterialElement, Converter={x:Static ObjectConverters.IsNull}}">
+                            <ui:ColorSwatch Color="{Binding Color}" />
+                            <SelectableTextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="{Binding Material}"
+                                TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                        <SelectableTextBlock
+                            Classes="muted"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{Binding Detail}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+
+</UserControl>

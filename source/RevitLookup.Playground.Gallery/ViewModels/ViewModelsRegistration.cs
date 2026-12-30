@@ -36,17 +36,16 @@ internal static class ViewModelsRegistration
         public IServiceCollection AddGalleryViewModels()
         {
             services.AddScoped<SectionLayoutPageViewModel>();
-            services.AddScoped<FactsPageViewModel>();
             services.AddScoped<ValuesPageViewModel>();
             services.AddScoped<ValueEditorPageViewModel>();
-            services.AddScoped<ReleaseNotesPageViewModel>();
-            services.AddScoped<WindowSamplePageViewModel>();
-            services.AddScoped<ShapePageViewModel>();
-            services.AddScoped<LayersPageViewModel>();
+            services.AddScoped<ChangelogPageViewModel>();
+            services.AddScoped<ThemePreviewPageViewModel>();
+            services.AddScoped<GeometryPreviewPageViewModel>();
+            services.AddScoped<CompoundStructurePageViewModel>();
             services.AddScoped<TreeSearchPageViewModel>();
             services.AddScoped<ChartCardPageViewModel>();
-            services.AddScoped<SharesPageViewModel>();
-            services.AddScoped<MemberCallPageViewModel>();
+            services.AddScoped<ValueSummaryPageViewModel>();
+            services.AddScoped<MemberEvaluationPageViewModel>();
 
             services.AddScoped<MainWindowPageViewModel>();
             services.AddScoped<DeletionDialogPageViewModel>();

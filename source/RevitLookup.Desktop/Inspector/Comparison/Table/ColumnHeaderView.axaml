@@ -13,7 +13,7 @@
             ToolTip.Tip="{Binding Signature}" />
         <charts:DistributionChart
             ColumnHeight="24"
-            Content="{Binding HeaderChart}"
+            ChartContent="{Binding HeaderChart}"
             IsVisible="{Binding HeaderChart, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <TextBlock
             Theme="{StaticResource CaptionTextBlockStyle}"

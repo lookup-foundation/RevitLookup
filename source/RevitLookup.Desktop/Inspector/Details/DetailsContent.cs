@@ -72,19 +72,19 @@ internal sealed record DetailsContent
     public IReadOnlyList<ObjectAction> Actions { get; init; } = [];
 
     /// <summary>
-    ///     Gets the facts about the object or the member.
+    ///     Gets the named values that describe the object or the member.
     /// </summary>
-    public IReadOnlyList<Fact> Facts { get; init; } = [];
+    public IReadOnlyList<NamedValue> Values { get; init; } = [];
 
     /// <summary>
     ///     Gets the number as a length, an area, a volume, and an angle, or the coordinates of a point as lengths, in the selected units.
     /// </summary>
-    public IReadOnlyList<Fact> Conversions { get; init; } = [];
+    public IReadOnlyList<NamedValue> Conversions { get; init; } = [];
 
     /// <summary>
     ///     Gets the time and the memory of the evaluation.
     /// </summary>
-    public IReadOnlyList<Fact> Performance { get; init; } = [];
+    public IReadOnlyList<NamedValue> Performance { get; init; } = [];
 
     /// <summary>
     ///     Gets the charts of a set.
@@ -124,9 +124,9 @@ internal sealed record DetailsContent
             Subtitle = subject.Member.Signature,
             Explanation = ValueFormatter.Explain(subject.Member, subject.IsTransactionRequired),
             Picture = CreatePicture(subject.Member, supplement, decimalDigitCount),
-            Facts = MemberFacts.Create(subject, supplement, decimalDigitCount).ToArray(),
-            Conversions = MemberFacts.CreateConversions(subject.Member.Value, subject.ConvertibleNumber, supplement, decimalDigitCount).ToArray(),
-            Performance = MemberFacts.CreatePerformance(subject.Member).ToArray()
+            Values = MemberValues.Create(subject, supplement, decimalDigitCount).ToArray(),
+            Conversions = MemberValues.CreateConversions(subject.Member.Value, subject.ConvertibleNumber, supplement, decimalDigitCount).ToArray(),
+            Performance = MemberValues.CreatePerformance(subject.Member).ToArray()
         };
     }
 
@@ -136,14 +136,14 @@ internal sealed record DetailsContent
         {
             Title = itemName,
             Picture = CreatePicture(item, supplement, decimalDigitCount) ?? Picture.Create(item.Value, fullText: null, decimalDigitCount),
-            Facts =
+            Values =
             [
-                .. item.Value is { } value ? MemberFacts.CreateValue(value, DetailsSupplement.Empty, decimalDigitCount) : [],
+                .. item.Value is { } value ? MemberValues.CreateValue(value, DetailsSupplement.Empty, decimalDigitCount) : [],
                 .. item.Value is CollectionValue ? [] : CreateCount(item),
                 .. CreateBaseTypes(item),
-                .. ShapeFacts.Create(item, supplement, decimalDigitCount)
+                .. ShapeValues.Create(item, supplement, decimalDigitCount)
             ],
-            Conversions = MemberFacts.CreateConversions(item.Value, convertibleNumber, supplement, decimalDigitCount).ToArray()
+            Conversions = MemberValues.CreateConversions(item.Value, convertibleNumber, supplement, decimalDigitCount).ToArray()
         };
     }
 
@@ -157,12 +157,12 @@ internal sealed record DetailsContent
             Picture = CreatePicture(inspectedObject, supplement, decimalDigitCount),
             ObjectId = inspectedObject.ObjectId,
             Actions = inspectedObject.Actions.Where(action => action is { Shortcut: null, ChangesModel: false }).ToArray(),
-            Facts =
+            Values =
             [
                 .. CreateDescription(inspectedObject, decimalDigitCount),
                 .. CreateCount(inspectedObject),
                 .. CreateBaseTypes(inspectedObject),
-                .. ShapeFacts.Create(inspectedObject, supplement, decimalDigitCount)
+                .. ShapeValues.Create(inspectedObject, supplement, decimalDigitCount)
             ]
         };
     }
@@ -181,7 +181,7 @@ internal sealed record DetailsContent
             Title = set.Name,
             Subtitle = set.Signature ?? (set.Type is null ? string.Empty : TypeName.Format(set.Type)),
             Summary = string.IsNullOrWhiteSpace(set.Summary) ? null : set.Summary,
-            Facts = MemberFacts.Create(set).ToArray(),
+            Values = MemberValues.Create(set).ToArray(),
             Charts = set.Charts,
             ShowChartsCommand = set.ShowChartsCommand
         };
@@ -196,7 +196,7 @@ internal sealed record DetailsContent
             Title = subject.Row.Name,
             Subtitle = subject.Row.Signature,
             Picture = values.IsDifferent ? subject.Row.Chart is { } chart ? new DistributionPicture(chart) : null : Picture.Create(values.Shares[0].Member, fullText: null, decimalDigitCount),
-            Facts = MemberFacts.Create(subject, decimalDigitCount).ToArray()
+            Values = MemberValues.Create(subject, decimalDigitCount).ToArray()
         };
     }
 
@@ -220,28 +220,28 @@ internal sealed record DetailsContent
         };
     }
 
-    private static IEnumerable<Fact> CreateDescription(InspectedObject inspectedObject, int? decimalDigitCount)
+    private static IEnumerable<NamedValue> CreateDescription(InspectedObject inspectedObject, int? decimalDigitCount)
     {
         return inspectedObject switch
         {
             // The description of an element is its ID, which the path of the object contains
             { Element: not null } => [],
             // The description of a variant is its name
-            { Key: not null, Value: { } value } => value is CollectionValue ? [] : MemberFacts.CreateValue(value, DetailsSupplement.Empty, decimalDigitCount),
-            { Description: { Length: > 0 } description } => [MemberFacts.CreateRounded("Value", description, NumberText.RoundEnd(inspectedObject.Quantity, description, decimalDigitCount))],
+            { Key: not null, Value: { } value } => value is CollectionValue ? [] : MemberValues.CreateValue(value, DetailsSupplement.Empty, decimalDigitCount),
+            { Description: { Length: > 0 } description } => [MemberValues.CreateRounded("Value", description, NumberText.RoundEnd(inspectedObject.Quantity, description, decimalDigitCount))],
             _ => []
         };
     }
 
-    private static IEnumerable<Fact> CreateCount(InspectedObject inspectedObject)
+    private static IEnumerable<NamedValue> CreateCount(InspectedObject inspectedObject)
     {
-        return inspectedObject.ItemCount is { } itemCount ? [new Fact { Name = "Count", Text = itemCount.ToString("N0", CultureInfo.InvariantCulture) }] : [];
+        return inspectedObject.ItemCount is { } itemCount ? [new NamedValue { Name = "Count", Text = itemCount.ToString("N0", CultureInfo.InvariantCulture) }] : [];
     }
 
-    private static IEnumerable<Fact> CreateBaseTypes(InspectedObject inspectedObject)
+    private static IEnumerable<NamedValue> CreateBaseTypes(InspectedObject inspectedObject)
     {
         var baseTypes = inspectedObject.BaseTypes.Where(static baseType => baseType is not TypeName.Root).Select(TypeName.Shorten).ToArray();
 
-        return baseTypes.Length > 0 ? [new Fact { Name = "Base types", Text = string.Join(", ", baseTypes) }] : [];
+        return baseTypes.Length > 0 ? [new NamedValue { Name = "Base types", Text = string.Join(", ", baseTypes) }] : [];
     }
 }

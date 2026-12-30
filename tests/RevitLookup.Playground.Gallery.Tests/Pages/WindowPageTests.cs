@@ -16,9 +16,9 @@ using Avalonia.Controls;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Markdown;
 using LookupFoundation.UI.Avalonia.Playground.Appearance;
 using Microsoft.Extensions.DependencyInjection;
-using RevitLookup.Desktop.About.Releases;
 using RevitLookup.Desktop.About.Software;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests;
@@ -85,7 +85,7 @@ internal sealed class WindowPageTests
         await viewModel.ShowSectionCommand.ExecuteAsync(null);
 
         // Assert
-        await GalleryWindow.WaitAsync(() => windows.Items is [var window] && window.GetVisualDescendants().OfType<ReleaseNotesView>().Any(), cancellationToken);
+        await GalleryWindow.WaitAsync(() => windows.Items is [var window] && window.GetVisualDescendants().OfType<MarkdownView>().Any(), cancellationToken);
     }
 
     [Test]

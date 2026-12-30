@@ -108,7 +108,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
     public partial DetailsContent? Content { get; private set; }
 
     /// <summary>
-    ///     Gets the <see cref="Pictures.Picture" />, the <see cref="ShapeViewModel" /> of a geometry that Revit can draw, or <see langword="null" />.
+    ///     Gets the <see cref="Pictures.Picture" />, the <see cref="GeometryPreviewViewModel" /> of a geometry that Revit can draw, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
     public partial object? Picture { get; private set; }
@@ -475,7 +475,7 @@ internal sealed partial class DetailsViewModel : ObservableObject, IDisposable
 
         Picture = value?.Picture switch
         {
-            ShapePicture picture when _geometryOptions.Find(picture.Kind) is { } options => new ShapeViewModel(picture, options, Shapes, _logger),
+            ShapePicture picture when _geometryOptions.Find(picture.Kind) is { } options => new GeometryPreviewViewModel(picture, options, Shapes, _logger),
             // The next wall usually has the same type as the previous one
             PendingPicture { Kind: PreviewKind.CompoundStructure } picture => picture with { LayerCount = _lastLayerCount },
             var picture => picture

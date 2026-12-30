@@ -27,7 +27,6 @@ internal static class SelectedTextCopy
     ///     Removes the invisible characters of <see cref="DetailsConverters.BreakableText" /> from each text that a person copies in a pane.
     /// </summary>
     /// <param name="pane">The pane.</param>
-    /// <remarks>If a person selects the whole text of a <see cref="Fact" />, the copy also contains the digits that the rounding hides.</remarks>
     public static void Attach(Control pane)
     {
         pane.AddHandler(SelectableTextBlock.CopyingToClipboardEvent, OnTextCopyingToClipboard);
@@ -37,9 +36,8 @@ internal static class SelectedTextCopy
     {
         if (eventArgs.Source is SelectableTextBlock { SelectedText: { Length: > 0 } text } textBlock)
         {
-            var completeText = text == textBlock.Text ? (textBlock.DataContext as Fact)?.CompleteText : null;
             eventArgs.Handled = true;
-            _ = textBlock.CopyAsync(completeText ?? DetailsConverters.RemoveLineBreaks(text));
+            _ = textBlock.CopyAsync(DetailsConverters.RemoveLineBreaks(text));
         }
     }
 }

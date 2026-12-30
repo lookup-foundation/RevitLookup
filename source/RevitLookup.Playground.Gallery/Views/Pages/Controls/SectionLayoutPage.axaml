@@ -17,22 +17,22 @@
         <StackPanel Spacing="16">
             <controls:ControlExample
                 Header="Section layout"
-                Description="The islands at the sides become narrower together with the section. The details hide below a width of 1048. Drag a gap to change the width of an island."
+                Description="The panes become narrower together with the section. The right pane hides below a width of 1048. Drag a gap to change the width of an island."
                 XamlCode="{Binding Xaml}">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <sections:SectionLayout
                         Width="{Binding Width}"
                         Height="400"
                         Header="Header"
-                        Side="{Binding Side}"
+                        LeftPane="{Binding LeftPane}"
                         Tools="Tools"
-                        Details="{Binding Details}"
-                        Bottom="Bottom"
-                        BottomHeight="120"
+                        RightPane="{Binding RightPane}"
+                        BottomPane="BottomPane"
+                        BottomPaneHeight="120"
                         Footer="{Binding Footer}"
                         Content="Content"
-                        IsBottomVisible="{Binding IsBottomVisible}"
-                        IsDetailsVisible="{Binding IsDetailsVisible}">
+                        IsBottomPaneVisible="{Binding IsBottomPaneVisible}"
+                        IsRightPaneVisible="{Binding IsRightPaneVisible}">
                         <sections:SectionLayout.DataTemplates>
                             <DataTemplate x:DataType="x:String">
                                 <TextBlock Margin="12,6" Text="{Binding}" />
@@ -49,11 +49,11 @@
                             SmallChange="4"
                             TickFrequency="66"
                             Value="{Binding Width}" />
-                        <CheckBox Content="Side" IsChecked="{Binding HasSide}" />
-                        <CheckBox Content="Details" IsChecked="{Binding HasDetails}" />
+                        <CheckBox Content="LeftPane" IsChecked="{Binding HasLeftPane}" />
+                        <CheckBox Content="RightPane" IsChecked="{Binding HasRightPane}" />
                         <CheckBox Content="Footer" IsChecked="{Binding HasFooter}" />
-                        <CheckBox Content="IsDetailsVisible" IsChecked="{Binding IsDetailsVisible}" />
-                        <CheckBox Content="IsBottomVisible" IsChecked="{Binding IsBottomVisible}" />
+                        <CheckBox Content="IsRightPaneVisible" IsChecked="{Binding IsRightPaneVisible}" />
+                        <CheckBox Content="IsBottomPaneVisible" IsChecked="{Binding IsBottomPaneVisible}" />
                     </StackPanel>
                 </controls:ControlExample.Options>
             </controls:ControlExample>

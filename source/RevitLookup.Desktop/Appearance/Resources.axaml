@@ -6,6 +6,7 @@
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="/Appearance/Palette.axaml" />
+        <ResourceInclude Source="/Inspector/Details/NamedValueList.axaml" />
         <ResourceInclude Source="/Sections/SectionLayout.axaml" />
     </ResourceDictionary.MergedDictionaries>
 

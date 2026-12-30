@@ -28,8 +28,8 @@ namespace RevitLookup.Desktop.Tests.Inspector.Details;
 /// <param name="Step">The last name in the breadcrumbs, or an empty text.</param>
 /// <param name="Title">The name of the object or the member in the pane, or an empty text.</param>
 /// <param name="Picture">The type of the picture, or <see langword="null" />.</param>
-/// <param name="Texts">The facts and the members with an exception.</param>
-/// <param name="Positions">The names of the facts and the members with their distances from the top of the pane.</param>
+/// <param name="Texts">The named values and the members with an exception.</param>
+/// <param name="Positions">The names of the values and the members with their distances from the top of the pane.</param>
 /// <param name="PictureBounds">The place of the frame around the picture, or <see langword="null" />.</param>
 internal sealed record DetailsFrame(string Step, string Title, Type? Picture, string Texts, string Positions, Rect? PictureBounds)
 {
@@ -41,7 +41,7 @@ internal sealed record DetailsFrame(string Step, string Title, Type? Picture, st
     public static DetailsFrame Create(MainWindow window)
     {
         var details = window.Inspector.Details;
-        var texts = window.Details.FindVisible<TextBlock>().Where(text => text.DataContext is Fact or MemberRow).ToArray();
+        var texts = window.Details.FindVisible<TextBlock>().Where(text => text.DataContext is NamedValue or MemberRow).ToArray();
 
         return new DetailsFrame(
             window.Inspector.CurrentStep?.Target.Name ?? string.Empty,

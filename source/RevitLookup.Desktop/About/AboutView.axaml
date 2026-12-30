@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:about="using:RevitLookup.Desktop.About"
+    xmlns:markdown="using:LookupFoundation.UI.Avalonia.Markdown"
     xmlns:releases="using:RevitLookup.Desktop.About.Releases"
     xmlns:sections="using:RevitLookup.Desktop.Sections"
     xmlns:ui="https://github.com/lookup-foundation"
@@ -51,7 +52,7 @@
     </UserControl.Styles>
 
     <sections:SectionLayout Header="About">
-        <sections:SectionLayout.Side>
+        <sections:SectionLayout.LeftPane>
             <ScrollViewer>
                 <StackPanel Margin="16,32,16,16" Spacing="24">
                     <StackPanel Spacing="12">
@@ -177,7 +178,7 @@
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
-        </sections:SectionLayout.Side>
+        </sections:SectionLayout.LeftPane>
         <sections:SectionLayout.Tools>
             <TextBlock
                 Theme="{StaticResource BodyStrongTextBlockStyle}"
@@ -221,7 +222,10 @@
                                                     IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                             </StackPanel>
                                         </ui:StickyDecorator>
-                                        <releases:ReleaseNotesView Classes="notes" />
+                                        <Panel Classes="notes">
+                                            <markdown:MarkdownView IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Markdown="{Binding Notes}" />
+                                            <TextBlock Classes="secondary" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNullOrEmpty}}" Text="No release notes" />
+                                        </Panel>
                                     </DockPanel>
                                 </Border>
                             </DataTemplate>
