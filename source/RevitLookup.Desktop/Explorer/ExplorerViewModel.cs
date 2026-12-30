@@ -1172,7 +1172,22 @@ internal sealed partial class ExplorerViewModel : ObservableObject, ITreeSearch,
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task ReloadObjectsAsync()
     {
-        return ChangeObjectsAsync(async token => SelectedObjects = await ReadObjectsAsync(ObjectIds, token));
+        // The objects are the same, and a running request for their rows continues
+        var reading = RunAsync(ReadDescriptionsAsync, _objectCancellation.Token);
+        _objectChange = Task.WhenAll(_objectChange, reading);
+
+        return reading;
+
+        async Task ReadDescriptionsAsync(CancellationToken cancellationToken)
+        {
+            var objectIds = ObjectIds;
+            var objects = await ReadObjectsAsync(objectIds, cancellationToken);
+
+            if (ObjectIds == objectIds)
+            {
+                SelectedObjects = objects;
+            }
+        }
     }
 
     /// <summary>
