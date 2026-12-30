@@ -37,7 +37,7 @@ namespace RevitLookup.Desktop.Sections;
 [TemplatePart(RootPartName, typeof(Grid))]
 [TemplatePart(LeftPanePresenterPartName, typeof(ContentPresenter))]
 [TemplatePart(LeftPaneToolbarPartName, typeof(SearchToolbar))]
-[PseudoClasses(HasLeftPanePseudoClass, HasRightPanePseudoClass, HasFooterPseudoClass)]
+[PseudoClasses(HasLeftPanePseudoClass, HasRightPanePseudoClass)]
 internal sealed partial class SectionLayout : ContentControl
 {
     private const string RootPartName = "PART_Root";
@@ -45,7 +45,6 @@ internal sealed partial class SectionLayout : ContentControl
     private const string LeftPaneToolbarPartName = "PART_LeftPaneToolbar";
     private const string HasLeftPanePseudoClass = ":has-left-pane";
     private const string HasRightPanePseudoClass = ":has-right-pane";
-    private const string HasFooterPseudoClass = ":has-footer";
 
     /// <summary>
     ///     The width of the content that is sufficient for the names and the values of the members.
@@ -131,18 +130,6 @@ internal sealed partial class SectionLayout : ContentControl
     public partial IDataTemplate? RightPaneTemplate { get; set; }
 
     /// <summary>
-    ///     Gets or sets the bar below the islands.
-    /// </summary>
-    [GeneratedStyledProperty]
-    public partial object? Footer { get; set; }
-
-    /// <summary>
-    ///     Gets or sets the data template that renders <see cref="Footer" />.
-    /// </summary>
-    [GeneratedStyledProperty]
-    public partial IDataTemplate? FooterTemplate { get; set; }
-
-    /// <summary>
     ///     Gets or sets the search of the section, which <see cref="FocusSearch" /> focuses.
     /// </summary>
     [GeneratedStyledProperty]
@@ -164,7 +151,7 @@ internal sealed partial class SectionLayout : ContentControl
     ///     Gets the part that contains the keyboard focus.
     /// </summary>
     /// <value><see cref="SectionPart.Content" /> if no control has the focus.</value>
-    public SectionPart FocusedPart => _bottomPanePresenter is { IsKeyboardFocusWithin: true } ? SectionPart.BottomPane : _leftPaneParts.Any(part => part is { IsKeyboardFocusWithin: true }) ? SectionPart.LeftPane : SectionPart.Content;
+    public SectionPart FocusedPart => _leftPaneParts.Any(part => part is { IsKeyboardFocusWithin: true }) ? SectionPart.LeftPane : SectionPart.Content;
 
     /// <summary>
     ///     Shows or hides the right pane.
@@ -256,7 +243,6 @@ internal sealed partial class SectionLayout : ContentControl
         _contentColumn = columns?[2];
 
         UpdateIslands();
-        ApplyBottomPaneTemplate(eventArgs.NameScope);
     }
 
     /// <inheritdoc />
@@ -268,11 +254,6 @@ internal sealed partial class SectionLayout : ContentControl
         {
             UpdateIsNarrow();
             LimitIslands();
-            LimitBottomPane();
-        }
-        else if (change.Property == BottomPaneProperty || change.Property == IsBottomPaneVisibleProperty || change.Property == BottomPaneHeightProperty)
-        {
-            UpdateBottomPane();
         }
         else if (change.Property == IsRightPaneVisibleProperty)
         {
@@ -286,10 +267,6 @@ internal sealed partial class SectionLayout : ContentControl
         else if (change.Property == LeftPaneProperty || change.Property == RightPaneProperty)
         {
             UpdateIslands();
-        }
-        else if (change.Property == FooterProperty)
-        {
-            PseudoClasses.Set(HasFooterPseudoClass, change.NewValue is not null);
         }
     }
 

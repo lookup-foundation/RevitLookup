@@ -119,14 +119,14 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets the identifier whose object replaces the table, or <see langword="null" /> while the table is visible.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(ElementsOfObject), nameof(DescribedIdentifier), nameof(Values))]
+    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(VisibleInspector), nameof(ElementsOfObject), nameof(DescribedIdentifier), nameof(Values))]
     public partial IdentifierRow? OpenIdentifier { get; private set; }
 
     /// <summary>
     ///     Gets the reason why the window can't show the object of <see cref="OpenIdentifier" />, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMembers))]
+    [NotifyPropertyChangedFor(nameof(HasMembers), nameof(VisibleInspector))]
     public partial IdentifierFailure? Failure { get; private set; }
 
     /// <summary>
@@ -138,6 +138,9 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets a value indicating whether Revit returned the object of the open identifier.
     /// </summary>
     public bool HasMembers => IsInspecting && Failure is null;
+
+    /// <inheritdoc />
+    public override InspectorViewModel? VisibleInspector => HasMembers ? Inspector : null;
 
     /// <summary>
     ///     Gets a value indicating whether the table contains identifiers of several classes.
@@ -263,7 +266,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     /// <remarks>The step before the object of an identifier is the table.</remarks>
     public override void GoBack(SectionPart part)
     {
-        if (part is SectionPart.LeftPane || !IsInspecting)
+        if (part is not SectionPart.Content || !IsInspecting)
         {
             return;
         }

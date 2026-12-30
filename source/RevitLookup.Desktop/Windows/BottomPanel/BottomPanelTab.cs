@@ -12,15 +12,20 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-namespace RevitLookup.Desktop.Workspace;
+namespace RevitLookup.Desktop.Windows.BottomPanel;
 
 /// <summary>
-///     Represents the size of the panel at the bottom.
+///     Specifies the content of the panel at the bottom.
 /// </summary>
-internal sealed record BottomPanelSettings
+internal enum BottomPanelTab
 {
     /// <summary>
-    ///     Gets or initializes the height in device-independent pixels.
+    ///     The events of Revit.
     /// </summary>
-    public double Height { get; init; } = 288;
+    Events,
+
+    /// <summary>
+    ///     The time and the memory of the members of the open object.
+    /// </summary>
+    Profiler
 }

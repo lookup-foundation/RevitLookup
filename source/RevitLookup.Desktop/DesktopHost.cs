@@ -36,7 +36,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
+using RevitLookup.Desktop.Windows.BottomPanel;
 
 namespace RevitLookup.Desktop;
 
@@ -113,7 +113,7 @@ internal static class DesktopHost
         builder.Services.AddGeometry();
         builder.Services.AddReference();
         builder.Services.AddEvents();
-        builder.Services.AddWorkspace();
+        builder.Services.AddBottomPanel();
         builder.Services.AddRevitIni();
         builder.Services.AddUpdates();
 

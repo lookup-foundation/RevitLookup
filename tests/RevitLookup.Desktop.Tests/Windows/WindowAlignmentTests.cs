@@ -18,11 +18,14 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Icons;
 using LookupFoundation.UI.Avalonia.Navigation;
 using RevitLookup.Desktop.Sections;
+using RevitLookup.Desktop.Tests.Events;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
+using RevitLookup.Desktop.Windows.BottomPanel;
+using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
 namespace RevitLookup.Desktop.Tests.Windows;
@@ -31,7 +34,7 @@ namespace RevitLookup.Desktop.Tests.Windows;
 [TestExecutor<HeadlessTestExecutor>]
 internal sealed class WindowAlignmentTests
 {
-    private const double FooterHeight = 34;
+    private const double StatusBarHeight = 34;
 
     [Test]
     [MatrixDataSource]
@@ -113,9 +116,8 @@ internal sealed class WindowAlignmentTests
     }
 
     [Test]
-    [Arguments(Section.Model)]
-    [Arguments(Section.Revit)]
-    public async Task Footer_EachControl_IsInMiddleBetweenPanelsAndWindowEdge(Section section, CancellationToken cancellationToken)
+    [MatrixDataSource]
+    public async Task StatusBar_EachControl_IsInMiddleBetweenPanelsAndWindowEdge([Matrix] Section section, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -125,7 +127,7 @@ internal sealed class WindowAlignmentTests
         window.Open(section);
 
         // Assert
-        var controls = FindFooter(window).FindVisible<Control>().Where(static control => control is Button or TextBlock).ToArray();
+        var controls = FindStatusBar(window).FindVisible<Control>().Where(static control => control is Button or TextBlock).ToArray();
         var centerLine = (window.FindIslands()[0].Bottom + window.Bounds.Height) / 2;
 
         await Assert.That(controls).IsNotEmpty();
@@ -133,12 +135,12 @@ internal sealed class WindowAlignmentTests
     }
 
     [Test]
-    public async Task Footer_ButtonWithFocus_ShowsWholeFocusRectangle(CancellationToken cancellationToken)
+    public async Task StatusBar_ButtonWithFocus_ShowsWholeFocusRectangle(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await desktop.RequestWindowAsync(cancellationToken);
-        var button = FindFooter(window).FindVisible<ToggleButton>().First();
+        var button = FindStatusBar(window).FindVisible<ToggleButton>().First();
 
         // Act
         button.Focus(NavigationMethod.Tab);
@@ -157,7 +159,7 @@ internal sealed class WindowAlignmentTests
 
     [Test]
     [MatrixDataSource]
-    public async Task Footer_OpenObject_ShowsWholeStatus([Matrix(900, 1200)] double width, [Matrix(true, false)] bool isOutdated, CancellationToken cancellationToken)
+    public async Task StatusBar_OpenObject_ShowsWholeStatus([Matrix(900, 1200)] double width, [Matrix(true, false)] bool isOutdated, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -174,29 +176,28 @@ internal sealed class WindowAlignmentTests
         ConnectedDesktop.Settle();
 
         // Assert
-        var footer = FindFooter(window);
-        var status = footer.FindVisible<TextBlock>().Single(text => text.Text == window.Inspector.CurrentStep!.Status);
+        var statusBar = FindStatusBar(window);
+        var status = statusBar.FindVisible<TextBlock>().Single(text => text.Text == window.Inspector.CurrentStep!.Status);
         var place = window.GetPlace(status);
 
         using (Assert.Multiple())
         {
             await Assert.That(status.TextLayout.Width).IsLessThanOrEqualTo(status.Bounds.Width);
-            await Assert.That(place.Left).IsGreaterThan(footer.FindVisible<Button>().Max(button => window.GetPlace(button).Right));
+            await Assert.That(place.Left).IsGreaterThan(statusBar.FindVisible<Button>().Max(button => window.GetPlace(button).Right));
             await Assert.That(place.Right).IsLessThanOrEqualTo(width);
-            await Assert.That(window.Bounds.Height - window.FindIslands()[0].Bottom).IsEqualTo(FooterHeight);
+            await Assert.That(window.Bounds.Height - window.FindIslands()[0].Bottom).IsEqualTo(StatusBarHeight);
         }
     }
 
     [Test]
-    [Arguments(true)]
-    [Arguments(false)]
-    public async Task SectionMenu_EachSection_EndsOnLineOfPanelsWithoutFooter(bool isPaneOpen, CancellationToken cancellationToken)
+    [MatrixDataSource]
+    public async Task SectionMenu_EachSection_EndsOnLineOfPanels([Matrix(true, false)] bool isPaneOpen, [Matrix(true, false)] bool isPanelOpen, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, WindowState.Normal, isPaneOpen, cancellationToken);
-        window.Open(Section.Settings);
-        var panelBottom = window.FindIslands()[0].Bottom;
+        window.BottomPanel.OpenTab = isPanelOpen ? BottomPanelTab.Events : null;
+        ConnectedDesktop.Settle();
 
         // Act
         foreach (var section in Enum.GetValues<Section>())
@@ -204,7 +205,40 @@ internal sealed class WindowAlignmentTests
             window.Open(section);
 
             // Assert
-            await Assert.That(window.GetPlace(FindMenuItemFill(window, Section.About)).Bottom).IsEqualTo(panelBottom).Because($"the menu has one place, also in {section}");
+            var panelBottom = window.FindIslands().Max(island => island.Bottom);
+
+            await Assert.That(panelBottom).IsEqualTo(window.Bounds.Height - StatusBarHeight).Because($"the section is {section}");
+            await Assert.That(window.GetPlace(FindMenuItemFill(window, Section.About)).Bottom).IsEqualTo(panelBottom).Because($"the section is {section}");
+        }
+    }
+
+    [Test]
+    [MatrixDataSource]
+    public async Task LeftColumn_EachSection_HasOneCenterLineOfIcons([Matrix(true, false)] bool isPaneOpen, [Matrix(true, false)] bool isPanelOpen, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, WindowState.Normal, isPaneOpen, cancellationToken);
+        window.BottomPanel.OpenTab = isPanelOpen ? BottomPanelTab.Events : null;
+        ConnectedDesktop.Settle();
+        var places = FindIcons(window);
+
+        // Act
+        foreach (var section in Enum.GetValues<Section>())
+        {
+            window.Open(section);
+
+            // Assert
+            await Assert.That(places).Count().IsEqualTo(9);
+            await Assert.That(places.Select(place => place.Center.X)).All(center => center == places[0].Center.X);
+            await Assert.That(FindIcons(window)).IsEquivalentTo(places, CollectionOrdering.Matching).Because($"the icons have one place, also in {section}");
+        }
+
+        static Rect[] FindIcons(MainWindow window)
+        {
+            Control[] buttons = [FindPaneButton(window), .. window.FindVisible<ListBoxItem>().Where(item => item.DataContext is NavigationItem), window.FindTab("Events")!];
+
+            return [.. buttons.Select(button => window.GetPlace(button.FindVisible<SymbolIcon>().First()))];
         }
     }
 
@@ -231,9 +265,9 @@ internal sealed class WindowAlignmentTests
         return item.FindVisible<ContentPresenter>().First(presenter => presenter.Name is "PART_ContentPresenter");
     }
 
-    private static WorkspaceStatusView FindFooter(MainWindow window)
+    private static StatusBarView FindStatusBar(MainWindow window)
     {
-        return window.FindVisible<WorkspaceStatusView>().Single();
+        return window.FindVisible<StatusBarView>().Single();
     }
 
     private static Control[] FindTools(MainWindow window)

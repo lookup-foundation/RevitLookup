@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using RevitLookup.Desktop.Inspector;
 
 namespace RevitLookup.Desktop.Sections;
 
@@ -26,6 +27,11 @@ internal abstract class SectionViewModel(Section section) : ObservableObject
     ///     Gets the section.
     /// </summary>
     public Section Section { get; } = section;
+
+    /// <summary>
+    ///     Gets the open objects whose members the section shows, or <see langword="null" /> if it shows no members.
+    /// </summary>
+    public virtual InspectorViewModel? VisibleInspector => null;
 
     /// <summary>
     ///     Opens the content of the same section of another window.

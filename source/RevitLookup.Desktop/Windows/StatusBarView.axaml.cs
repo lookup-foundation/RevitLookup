@@ -14,17 +14,17 @@
 
 using Avalonia.Controls;
 
-namespace RevitLookup.Desktop.Workspace;
+namespace RevitLookup.Desktop.Windows;
 
 /// <summary>
 ///     Represents the bar with the buttons of the panel at the bottom and the summary of the open object.
 /// </summary>
-internal sealed partial class WorkspaceStatusView : UserControl
+internal sealed partial class StatusBarView : UserControl
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="WorkspaceStatusView" /> class.
+    ///     Initializes a new instance of the <see cref="StatusBarView" /> class.
     /// </summary>
-    public WorkspaceStatusView()
+    public StatusBarView()
     {
         InitializeComponent();
     }

@@ -12,20 +12,15 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using Avalonia.Controls;
-
-namespace RevitLookup.Desktop.Workspace;
+namespace RevitLookup.Desktop.Windows.BottomPanel;
 
 /// <summary>
-///     Represents the panel at the bottom with the events or the profiler.
+///     Represents the size of the panel at the bottom.
 /// </summary>
-internal sealed partial class BottomPanelView : UserControl
+internal sealed record BottomPanelSettings
 {
     /// <summary>
-    ///     Initializes a new instance of the <see cref="BottomPanelView" /> class.
+    ///     Gets or initializes the height in device-independent pixels.
     /// </summary>
-    public BottomPanelView()
-    {
-        InitializeComponent();
-    }
+    public double Height { get; init; } = 288;
 }

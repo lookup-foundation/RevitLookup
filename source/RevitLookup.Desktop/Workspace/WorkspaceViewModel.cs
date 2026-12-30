@@ -20,7 +20,6 @@ using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Paths;
-using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Windows;
 
@@ -40,15 +39,12 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     /// <param name="section">The section.</param>
     /// <param name="explorer">The tree with its search.</param>
     /// <param name="inspector">The open objects.</param>
-    /// <param name="bottomPanel">The panel at the bottom of the window.</param>
     /// <param name="windowService">The service that opens a value in a new window.</param>
-    protected WorkspaceViewModel(Section section, ExplorerViewModel explorer, InspectorViewModel inspector, BottomPanelViewModel bottomPanel, IWindowService windowService) : base(section)
+    protected WorkspaceViewModel(Section section, ExplorerViewModel explorer, InspectorViewModel inspector, IWindowService windowService) : base(section)
     {
         _windowService = windowService;
         Explorer = explorer;
         Inspector = inspector;
-        BottomPanel = bottomPanel;
-        BottomContent = CreateBottomContent();
 
         explorer.PropertyChanged += OnExplorerPropertyChanged;
         explorer.OwnerFound += OnExplorerOwnerFound;
@@ -60,7 +56,6 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         inspector.Refreshed += OnInspectorRefreshed;
         inspector.NewWindowRequested += OnInspectorNewWindowRequested;
         inspector.BranchOpened += OnInspectorBranchOpened;
-        bottomPanel.PropertyChanged += OnBottomPanelPropertyChanged;
     }
 
     /// <summary>
@@ -73,16 +68,8 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
     /// </summary>
     public InspectorViewModel Inspector { get; }
 
-    /// <summary>
-    ///     Gets the panel at the bottom of the window.
-    /// </summary>
-    public BottomPanelViewModel BottomPanel { get; }
-
-    /// <summary>
-    ///     Gets the view model of the content in the panel at the bottom, or <see langword="null" /> if the panel is closed.
-    /// </summary>
-    [ObservableProperty]
-    public partial ObservableObject? BottomContent { get; private set; }
+    /// <inheritdoc />
+    public override InspectorViewModel? VisibleInspector => Explorer.HasDocument ? Inspector : null;
 
     /// <summary>
     ///     Gets a value indicating whether a request of the section waits for Revit.
@@ -137,11 +124,6 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
             return true;
         }
 
-        if (part is SectionPart.BottomPane && BottomPanel.TryCancel())
-        {
-            return true;
-        }
-
         if (Explorer.ActivePick is not null && (part is SectionPart.LeftPane || !Inspector.CanCancel))
         {
             Explorer.PickCommand.Cancel();
@@ -185,16 +167,6 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
         }
     }
 
-    private ObservableObject? CreateBottomContent()
-    {
-        return BottomPanel.OpenTab switch
-        {
-            BottomPanelTab.Events => BottomPanel.Events,
-            BottomPanelTab.Profiler => new ProfilerViewModel(Inspector),
-            _ => null
-        };
-    }
-
     private void CopyFrom(WorkspaceViewModel source, IReadOnlyList<InspectorTarget> path)
     {
         Explorer.CopyFrom(source.Explorer);
@@ -226,6 +198,9 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
                 break;
             case nameof(ExplorerViewModel.IsWaiting):
                 OnPropertyChanged(nameof(IsWaiting));
+                break;
+            case nameof(ExplorerViewModel.HasDocument):
+                OnPropertyChanged(nameof(VisibleInspector));
                 break;
         }
     }
@@ -268,16 +243,6 @@ internal abstract partial class WorkspaceViewModel : SectionViewModel
             case nameof(InspectorViewModel.Path) or nameof(InspectorViewModel.RequestedPath):
                 Explorer.IsReplacingObjects = Inspector.IsReplacing;
                 break;
-        }
-    }
-
-    // Only the open profiler sorts the members after each change of their list
-    private void OnBottomPanelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName is nameof(BottomPanelViewModel.OpenTab))
-        {
-            (BottomContent as ProfilerViewModel)?.Dispose();
-            BottomContent = CreateBottomContent();
         }
     }
 

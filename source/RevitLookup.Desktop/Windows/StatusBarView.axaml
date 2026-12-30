@@ -1,11 +1,11 @@
 <UserControl
-    x:Class="RevitLookup.Desktop.Workspace.WorkspaceStatusView"
+    x:Class="RevitLookup.Desktop.Windows.StatusBarView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:bottomPanel="using:RevitLookup.Desktop.Windows.BottomPanel"
     xmlns:inspector="using:RevitLookup.Desktop.Inspector"
     xmlns:ui="https://github.com/lookup-foundation"
-    xmlns:workspace="using:RevitLookup.Desktop.Workspace"
-    x:DataType="workspace:WorkspaceViewModel">
+    x:DataType="bottomPanel:BottomPanelViewModel">
 
     <UserControl.Resources>
         <!-- The buttons of the compact density -->
@@ -17,10 +17,12 @@
         Margin="4,0,0,0"
         ColumnDefinitions="Auto,Auto,*"
         ColumnSpacing="4">
+        <!-- The icon is 24 from the edge of the window, the same as the icons of the section bar: the margin is 4, the border 1, the padding 11, and the half of the icon 8 -->
         <ToggleButton
             Classes="subtle"
+            Padding="11,3"
             VerticalAlignment="Center"
-            IsChecked="{Binding BottomPanel.IsEventsOpen}">
+            IsChecked="{Binding IsEventsOpen}">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <ui:SymbolIcon Symbol="Flash" />
                 <TextBlock Text="Events" />
@@ -29,14 +31,18 @@
         <ToggleButton
             Classes="subtle"
             Grid.Column="1"
+            Padding="11,3"
             VerticalAlignment="Center"
-            IsChecked="{Binding BottomPanel.IsProfilerOpen}">
+            IsChecked="{Binding IsProfilerOpen}"
+            IsVisible="{Binding HasMembers}">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <ui:SymbolIcon Symbol="Timer" />
                 <TextBlock Text="Profiler" />
             </StackPanel>
         </ToggleButton>
-        <inspector:InspectorStatusView Grid.Column="2" DataContext="{Binding Inspector}" />
+        <Panel Grid.Column="2" IsVisible="{Binding HasMembers}">
+            <inspector:InspectorStatusView DataContext="{Binding Inspector}" />
+        </Panel>
     </Grid>
 
 </UserControl>

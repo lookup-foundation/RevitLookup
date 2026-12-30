@@ -38,25 +38,11 @@ internal sealed partial class SectionLayoutPageViewModel : ObservableObject
     public partial bool HasRightPane { get; set; } = true;
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the section has a bar below the islands.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Footer), nameof(Xaml))]
-    public partial bool HasFooter { get; set; } = true;
-
-    /// <summary>
     ///     Gets or sets a value indicating whether the right pane is visible.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Xaml))]
     public partial bool IsRightPaneVisible { get; set; } = true;
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether the bottom pane is visible.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Xaml))]
-    public partial bool IsBottomPaneVisible { get; set; }
 
     /// <summary>
     ///     Gets the content of the left pane.
@@ -69,11 +55,6 @@ internal sealed partial class SectionLayoutPageViewModel : ObservableObject
     public string? RightPane => HasRightPane ? "RightPane" : null;
 
     /// <summary>
-    ///     Gets the content of the bar below the islands.
-    /// </summary>
-    public string? Footer => HasFooter ? "Footer" : null;
-
-    /// <summary>
     ///     Gets the XAML of the section with the selected options.
     /// </summary>
     public string Xaml => XamlSnippet.WriteElement("sections:SectionLayout",
@@ -82,10 +63,6 @@ internal sealed partial class SectionLayoutPageViewModel : ObservableObject
         ("LeftPane", LeftPane),
         ("Tools", "Tools"),
         ("RightPane", RightPane),
-        ("BottomPane", "BottomPane"),
-        ("BottomPaneHeight", "120"),
-        ("Footer", Footer),
-        XamlSnippet.Attribute("IsBottomPaneVisible", IsBottomPaneVisible, defaultValue: false),
         XamlSnippet.Attribute("IsRightPaneVisible", IsRightPaneVisible, defaultValue: true)
     ], "Content");
 }
