@@ -88,12 +88,12 @@ internal sealed class ScriptRunner(IScripts scripts, ResponseStyle style, TextWr
 
         if (target is { Value: CollectionValue { ItemCount: var itemCount, FirstItems: var firstItems } } && firstItems.Count < itemCount)
         {
-            await error.WriteLineAsync($"Showing {firstItems.Count} of {itemCount} items.");
+            await error.WriteLineAsync($"Showing {firstItems.Count:N0} of {itemCount:N0} items.");
         }
 
         if (target is { MemberPaths: null, Objects: [{ Members: var members, MemberCount: var memberCount }] } && members.Count < memberCount)
         {
-            await error.WriteLineAsync($"Showing {members.Count} of {memberCount} members. Select the members with their paths, for example Dump(\"{members[0].Name}\").");
+            await error.WriteLineAsync($"Showing {members.Count:N0} of {memberCount:N0} members. Select the members with their paths, for example Dump(\"{members[0].Name}\").");
         }
     }
 

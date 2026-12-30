@@ -30,7 +30,7 @@ namespace RevitLookup.Playground.Revit.Samples;
 internal sealed class SampleEntryPoints(IRevitEntryPoints revitEntryPoints, SampleSession session) : IRevitEntryPoints
 {
     private const string SamplesStart = "Samples";
-    private const int SampleCount = 3;
+    private static readonly int[] ItemCounts = [10, 1_000, 10_000];
 
     /// <inheritdoc />
     public EntryPoint Root
@@ -44,9 +44,9 @@ internal sealed class SampleEntryPoints(IRevitEntryPoints revitEntryPoints, Samp
     }
 
     /// <summary>
-    ///     Gets the samples. Their classes are the same, and their values differ.
+    ///     Gets the samples. Their classes are the same, and their values and the numbers of their items differ.
     /// </summary>
-    private IReadOnlyList<EnumerableSample> Samples => field ??= [..Enumerable.Range(1, SampleCount).Select(CreateSample)];
+    private IReadOnlyList<EnumerableSample> Samples => field ??= [..ItemCounts.Select(CreateSample)];
 
     /// <inheritdoc />
     public object? Find(string pathStart)
@@ -76,10 +76,10 @@ internal sealed class SampleEntryPoints(IRevitEntryPoints revitEntryPoints, Samp
         return [..Samples.Select(static sample => new EntryPoint(sample.Name, SamplesStart + ItemStep.FormatKey(sample.Name)) { Value = sample })];
     }
 
-    private EnumerableSample CreateSample(int number)
+    private EnumerableSample CreateSample(int itemCount, int index)
     {
-        var name = $"Sample {number}";
+        var name = $"Sample {index + 1}";
 
-        return new EnumerableSample(name, new Faker { Random = SampleRandom.Create(name) }, session);
+        return new EnumerableSample(name, itemCount, new Faker { Random = SampleRandom.Create(name) }, session);
     }
 }

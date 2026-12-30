@@ -247,11 +247,14 @@ internal sealed class SampleValuesTests
     }
 
     [Test]
-    public async Task GetItems_Sample_ReturnsAllItems(CancellationToken cancellationToken)
+    [Arguments("Samples[\"Sample 1\"]", 10, "#563C13")]
+    [Arguments("Samples[\"Sample 2\"]", 1_000, "Item 1000")]
+    [Arguments("Samples[\"Sample 3\"]", 10_000, "Item 10000")]
+    public async Task GetItems_Sample_ReturnsAllItems(string path, int expectedCount, string expectedName, CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
-        var sample = await connection.OpenAsync(SamplePath, cancellationToken);
+        var sample = await connection.OpenAsync(path, cancellationToken);
 
         // Act
         var items = await connection.Client.Inspection.GetItemsAsync(new GetItemsRequest { ObjectId = sample.ObjectId }, cancellationToken);
@@ -260,8 +263,8 @@ internal sealed class SampleValuesTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(items.ObjectIds).Count().IsEqualTo(2_000);
-            await Assert.That(lastItem.Objects[0].Name).IsEqualTo("Item 2000");
+            await Assert.That(items.ObjectIds).Count().IsEqualTo(expectedCount);
+            await Assert.That(lastItem.Objects[0].Name).IsEqualTo(expectedName);
         }
     }
 

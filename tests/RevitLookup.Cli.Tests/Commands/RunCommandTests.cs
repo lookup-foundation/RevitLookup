@@ -285,7 +285,7 @@ internal sealed class RunCommandTests
         using var table = new TestTable();
         await table.OpenRevitAsync(processId: 100, cancellationToken);
         using var script = new ScriptFile("""
-                                          Enumerable.Range(1, 42).Dump();
+                                          Enumerable.Range(1, 10_000).Dump();
                                           1.5.Dump();
                                           """);
 
@@ -293,7 +293,7 @@ internal sealed class RunCommandTests
         var result = await table.RunAsync(["run", script.Path], cancellationToken);
 
         // Assert
-        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Range(1, 30).Select(static number => $"{number}{Environment.NewLine}")) + $"1.5{Environment.NewLine}", $"Showing 30 of 42 items.{Environment.NewLine}"));
+        await Assert.That(result).IsEqualTo(new CommandResult(ExitCode: 0, string.Concat(Enumerable.Range(1, 30).Select(static number => $"{number}{Environment.NewLine}")) + $"1.5{Environment.NewLine}", $"Showing 30 of 10,000 items.{Environment.NewLine}"));
     }
 
     [Test]
