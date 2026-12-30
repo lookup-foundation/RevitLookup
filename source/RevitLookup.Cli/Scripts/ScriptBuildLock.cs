@@ -24,28 +24,38 @@ namespace RevitLookup.Cli.Scripts;
 internal static class ScriptBuildLock
 {
     /// <summary>
+    ///     The time after which a canceled command ends its wait.
+    /// </summary>
+    /// <remarks>A person sees a reaction within 0.1 seconds as <see href="https://www.nngroup.com/articles/response-times-3-important-limits/">immediate</see>. .NET has no common wait for a named mutex and a token on Linux.</remarks>
+    private static readonly TimeSpan CancellationInterval = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
     ///     Waits for the other commands that build a script and runs a build.
     /// </summary>
     /// <typeparam name="TResult">The type of the result.</typeparam>
     /// <param name="scriptPath">The full path of the script.</param>
     /// <param name="build">The function that builds the script.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to end the wait for the other commands.</param>
     /// <returns>
     ///     A task that represents the asynchronous build.
     ///     The task result contains the result of <paramref name="build" />.
     /// </returns>
-    public static Task<TResult> RunAsync<TResult>(string scriptPath, Func<Task<TResult>> build)
+    public static Task<TResult> RunAsync<TResult>(string scriptPath, Func<Task<TResult>> build, CancellationToken cancellationToken)
     {
         // Only the thread that acquired a mutex can release it
-        return Task.Factory.StartNew(() => Run(scriptPath, build), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        return Task.Factory.StartNew(() => Run(scriptPath, build, cancellationToken), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
-    private static TResult Run<TResult>(string scriptPath, Func<Task<TResult>> build)
+    private static TResult Run<TResult>(string scriptPath, Func<Task<TResult>> build, CancellationToken cancellationToken)
     {
         using var mutex = new Mutex(CreateName(scriptPath), new NamedWaitHandleOptions { CurrentSessionOnly = false, CurrentUserOnly = true });
 
         try
         {
-            mutex.WaitOne();
+            while (!mutex.WaitOne(CancellationInterval))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
         }
         catch (AbandonedMutexException)
         {
