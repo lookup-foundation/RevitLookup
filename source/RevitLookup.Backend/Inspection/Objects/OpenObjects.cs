@@ -95,7 +95,25 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>A request without a response releases the objects of its batch.</remarks>
     public Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
     {
-        return RunAsync(createSteps, isFirst: false, cancellationToken);
+        return RunAsync([], createSteps, isFirst: false, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Runs a request with open objects on the Revit thread.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the response.</typeparam>
+    /// <param name="objectIds">The identifiers in the request.</param>
+    /// <param name="createSteps">The function that creates the steps of the request. It receives the batch that opens the objects of the response.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the response.
+    /// </returns>
+    /// <exception cref="ContractException">The model doesn't contain an object of the request. The error names all deleted objects of the request.</exception>
+    /// <remarks>A request without a response releases the objects of its batch.</remarks>
+    public Task<TResult> RunAsync<TResult>(IReadOnlyList<string> objectIds, Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
+    {
+        return RunAsync(objectIds, createSteps, isFirst: false, cancellationToken);
     }
 
     /// <summary>
@@ -111,7 +129,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>The method opens the objects that a person selects in Revit. The window cancels the waiting requests about the previous objects.</remarks>
     public Task<TResult> RunFirstAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
     {
-        return RunAsync(createSteps, isFirst: true, cancellationToken);
+        return RunAsync([], createSteps, isFirst: true, cancellationToken);
     }
 
     /// <summary>
@@ -289,7 +307,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         }
     }
 
-    private async Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, bool isFirst, CancellationToken cancellationToken) where TResult : class
+    private async Task<TResult> RunAsync<TResult>(IReadOnlyList<string> objectIds, Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, bool isFirst, CancellationToken cancellationToken) where TResult : class
     {
         var batch = new ObjectBatch<TDocument>(Registry);
 
@@ -308,9 +326,23 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         // The function can read the model before it returns the first step, so the Revit thread calls it
         IEnumerable<TResult?> CreateSteps()
         {
-            foreach (var step in createSteps.Invoke(batch))
+            using var steps = Run(() => createSteps.Invoke(batch).GetEnumerator());
+
+            while (Run(steps.MoveNext))
             {
-                yield return step;
+                yield return steps.Current;
+            }
+        }
+
+        TStep Run<TStep>(Func<TStep> step)
+        {
+            try
+            {
+                return step.Invoke();
+            }
+            catch (ContractException exception) when (exception.Error is ObjectDeletedError)
+            {
+                throw new ContractException(new ObjectDeletedError { ObjectIds = Registry.FindDeleted(objectIds) });
             }
         }
     }

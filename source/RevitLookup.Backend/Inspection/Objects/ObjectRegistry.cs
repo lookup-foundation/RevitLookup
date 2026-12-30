@@ -92,7 +92,7 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
 
         if (openObject.ElementId is { } elementId)
         {
-            var element = model.FindElement(source.Document!, elementId) ?? throw new ContractException(new ObjectDeletedError());
+            var element = model.FindElement(source.Document!, elementId) ?? throw new ContractException(new ObjectDeletedError { ObjectIds = [objectId] });
 
             return source with { Value = element };
         }
@@ -111,6 +111,20 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
         }
 
         return source.Document is null ? source with { Document = model.ActiveDocument } : source;
+    }
+
+    /// <summary>
+    ///     Finds the open objects that the model doesn't contain.
+    /// </summary>
+    /// <param name="objectIds">The identifiers of the objects.</param>
+    /// <returns>The identifiers of the deleted objects. An object of a closed document isn't one of them.</returns>
+    /// <remarks>Only the Revit thread calls the method.</remarks>
+    public IReadOnlyList<string> FindDeleted(IReadOnlyList<string> objectIds)
+    {
+        lock (_lock)
+        {
+            return [..objectIds.Distinct().Where(objectId => _objects.TryGetValue(objectId, out var openObject) && openObject is not null && IsDeleted(openObject))];
+        }
     }
 
     /// <summary>
@@ -202,6 +216,18 @@ internal sealed class ObjectRegistry<TDocument>(IRevitModel<TDocument> model, Ob
             _isDisposed = true;
             _objects.Clear();
         }
+    }
+
+    private bool IsDeleted(OpenObject openObject)
+    {
+        var source = openObject.Source;
+
+        if (source.Document is not null && !model.IsOpen(source.Document))
+        {
+            return false;
+        }
+
+        return openObject.ElementId is { } elementId ? model.FindElement(source.Document!, elementId) is null : !model.IsValid(source.Value);
     }
 
     private OpenObject Find(string objectId)

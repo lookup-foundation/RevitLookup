@@ -169,7 +169,7 @@ internal static class ContractSamples
 
         yield return (new ProtocolMismatchError { ProtocolVersion = "1.0", ProductVersion = "2027.1.0" }, """{"protocolVersion":"1.0","productVersion":"2027.1.0"}""");
         yield return (new RequestTimeoutError { WaitReason = WaitReason.CommandActive }, """{"waitReason":"commandActive"}""");
-        yield return (new ObjectDeletedError(), "{}");
+        yield return (new ObjectDeletedError { ObjectIds = ["o:42"] }, """{"objectIds":["o:42"]}""");
         yield return (new DocumentClosedError(), "{}");
         yield return (new NotFoundError { MissingPart = "WallTypes" }, """{"missingPart":"WallTypes"}""");
         yield return (new InvalidArgumentError { ParameterName = "index", Message = "Enter a GUID." }, """{"parameterName":"index","message":"Enter a GUID."}""");

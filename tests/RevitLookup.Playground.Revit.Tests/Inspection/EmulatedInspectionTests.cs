@@ -857,7 +857,7 @@ internal sealed class EmulatedInspectionTests
         var error = await ContractAssertions.AssertRejectedAsync(() => connection.ReadAsync(wall.ObjectId, cancellationToken));
 
         // Assert
-        await Assert.That(error).IsEqualTo(new ObjectDeletedError());
+        await Assert.That((error as ObjectDeletedError)?.ObjectIds).IsEquivalentTo([wall.ObjectId]);
     }
 
     [Test]

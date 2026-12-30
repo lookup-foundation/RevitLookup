@@ -331,7 +331,7 @@ internal sealed class AddinConnectionTests
     {
         yield return (new ProtocolMismatchError { ProtocolVersion = "1.0", ProductVersion = "2027.1.0" }, 1000);
         yield return (new RequestTimeoutError { WaitReason = WaitReason.DialogOpen }, 1001);
-        yield return (new ObjectDeletedError(), 1002);
+        yield return (new ObjectDeletedError { ObjectIds = ["o:42"] }, 1002);
         yield return (new DocumentClosedError(), 1003);
         yield return (new NotFoundError { MissingPart = "WallTypes" }, 1004);
         yield return (new RevitRejectedError { Messages = ["The walls overlap."] }, 1005);
