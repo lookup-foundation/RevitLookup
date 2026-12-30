@@ -213,8 +213,9 @@
             </StackPanel>
             <ContentPresenter
                 Classes="inset"
-                Content="{Binding #View.ObjectCommand}"
-                IsVisible="{Binding #View.ObjectCommand?.IsVisible, TargetNullValue=False}" />
+                Content="{Binding #View.Action}"
+                ContentTemplate="{Binding #View.ActionTemplate}"
+                IsVisible="{Binding #View.Action, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <details:FactsView
                 Classes="inset"
                 IsVisible="{Binding Content?.Facts.Count, TargetNullValue=False}"

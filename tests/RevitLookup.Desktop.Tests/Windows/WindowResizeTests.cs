@@ -247,7 +247,7 @@ internal sealed class WindowResizeTests
             case WindowContent.MembersInReference:
                 await window.OpenReferenceAsync(cancellationToken);
                 await window.OpenMembersAsync("BuiltInCategory.OST_Walls", cancellationToken);
-                await window.WaitAsync(() => window.Reference is { HasElementsOfObject: true, Elements.IsCounting: false }, cancellationToken);
+                await window.WaitAsync(() => window.Reference is { ElementsOfObject.IsCounting: false }, cancellationToken);
                 break;
             case WindowContent.Reference:
                 await window.OpenReferenceAsync(cancellationToken);

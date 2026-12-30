@@ -58,10 +58,15 @@
         <sections:SectionLayout.RightPane>
             <Panel>
                 <reference:IdentifierView IsVisible="{Binding !HasMembers}" />
-                <details:DetailsView DataContext="{Binding Inspector.Details}" IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}">
-                    <details:DetailsView.ObjectCommand>
-                        <elements:ElementsView DataContext="{Binding #View.((reference:ReferenceViewModel)DataContext).Elements}" IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasElementsOfObject}" />
-                    </details:DetailsView.ObjectCommand>
+                <details:DetailsView
+                    DataContext="{Binding Inspector.Details}"
+                    Action="{Binding #View.((reference:ReferenceViewModel)DataContext).ElementsOfObject}"
+                    IsVisible="{Binding #View.((reference:ReferenceViewModel)DataContext).HasMembers}">
+                    <details:DetailsView.ActionTemplate>
+                        <DataTemplate x:DataType="elements:ElementsViewModel">
+                            <elements:ElementsView />
+                        </DataTemplate>
+                    </details:DetailsView.ActionTemplate>
                 </details:DetailsView>
             </Panel>
         </sections:SectionLayout.RightPane>

@@ -119,7 +119,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     ///     Gets the identifier whose object replaces the table, or <see langword="null" /> while the table is visible.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(HasElementsOfObject), nameof(DescribedIdentifier), nameof(Facts))]
+    [NotifyPropertyChangedFor(nameof(IsInspecting), nameof(HasMembers), nameof(ElementsOfObject), nameof(DescribedIdentifier), nameof(Facts))]
     public partial IdentifierRow? OpenIdentifier { get; private set; }
 
     /// <summary>
@@ -172,9 +172,9 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         ];
 
     /// <summary>
-    ///     Gets a value indicating whether the pane describes the object of the open identifier and the document contains its elements.
+    ///     Gets the elements of the open identifier while the pane describes its object, or <see langword="null" /> if there is nothing to show.
     /// </summary>
-    public bool HasElementsOfObject => IsInspecting && Elements.IsVisible && Inspector.Details.Content?.ObjectId is { } objectId && Inspector.Path is [var step, ..] && step.Target.ObjectIds.Contains(objectId);
+    public ElementsViewModel? ElementsOfObject => IsInspecting && Elements.IsVisible && Inspector.Details.Content?.ObjectId is { } objectId && Inspector.Path is [var step, ..] && step.Target.ObjectIds.Contains(objectId) ? Elements : null;
 
     /// <summary>
     ///     Gets the message of the failed reading of the identifiers, or <see langword="null" />.
@@ -470,7 +470,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
         switch (eventArgs.PropertyName)
         {
             case nameof(DetailsViewModel.Content):
-                OnPropertyChanged(nameof(HasElementsOfObject));
+                OnPropertyChanged(nameof(ElementsOfObject));
                 break;
             case nameof(DetailsViewModel.IsVisible):
                 StartCounting();
@@ -482,7 +482,7 @@ internal sealed partial class ReferenceViewModel : SectionViewModel, IDisposable
     {
         if (eventArgs.PropertyName is nameof(ElementsViewModel.IsVisible))
         {
-            OnPropertyChanged(nameof(HasElementsOfObject));
+            OnPropertyChanged(nameof(ElementsOfObject));
         }
     }
 
