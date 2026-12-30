@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using LookupEngine;
+using RevitLookup.Backend.Inspection.Values;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection;
 
@@ -118,6 +119,16 @@ internal sealed record ItemStep(string Text) : PathStep
     public bool IsKey(string? description)
     {
         return description is not null && Text == FormatKey(description);
+    }
+
+    /// <summary>
+    ///     Checks whether the step selects an item by its position.
+    /// </summary>
+    /// <param name="index">The position of the item in the collection.</param>
+    /// <returns><see langword="true" /> if the step contains the position; otherwise, <see langword="false" />.</returns>
+    public bool IsIndex(int index)
+    {
+        return Text == $"[{ValueText.Format(index)}]";
     }
 
     /// <summary>

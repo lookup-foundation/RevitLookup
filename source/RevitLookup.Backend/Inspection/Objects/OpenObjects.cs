@@ -146,7 +146,10 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
         if (reader.MissingStep is { } missingStep)
         {
-            throw new ContractException(new NotFoundError { MissingPart = missingStep.ToString() });
+            yield return ReferenceEquals(missingStep, steps[^1]) && FindFailedVariant(reader.Owner, missingStep) is { } variant
+                ? variant
+                : throw new ContractException(new NotFoundError { MissingPart = missingStep.ToString() });
+            yield break;
         }
 
         yield return null;
@@ -181,6 +184,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         {
             Key = variant?.Description is { } name ? ItemStep.FormatKey(name)[1..^1] : null,
             Description = variant?.Description,
+            Exception = variant?.Exception,
             IsRedirectable = true
         };
     }
@@ -214,6 +218,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     {
         var type = source.Type;
         var decomposedObject = Composer.ReadObject(source.Value, source.Document);
+        var exception = source.Exception?.ToMemberException();
 
         if (!Catalog.Contains(type))
         {
@@ -222,15 +227,16 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
 
         var quantity = Model.ConvertQuantity(decomposedObject.Descriptor, source.Document, units);
         var dictionaryItem = DictionaryItem.Create(source.Value);
-        var value = hasValue ? ConvertValue(objectId, source, decomposedObject, dictionaryItem, units) : null;
+        var value = hasValue && exception is null ? ConvertValue(objectId, source, decomposedObject, dictionaryItem, units) : null;
         var description = new InspectedObject
         {
             ObjectId = objectId,
             Path = source.Path,
-            Name = source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, type, int.MaxValue),
+            Name = exception is not null ? TypeName.Shorten(exception.Type) : source.Value == NullItem ? ValueText.Null : Converter.GetText(decomposedObject, type, int.MaxValue),
             Key = dictionaryItem is null ? source.Key : Converter.FormatKey(dictionaryItem.Key, source.Document, units),
             Description = ValueText.Join(decomposedObject.Description ?? source.Description, quantity?.Text),
             Value = value,
+            Exception = exception,
             Summary = Model.GetSummary(decomposedObject.Descriptor),
             Type = type.VisibleType.ToString(),
             BaseTypes = [..new ObjectType(type.VisibleType, IsStatic: false).GetHierarchy().Skip(1).Select(static baseType => baseType.ToString())],
@@ -252,6 +258,21 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
             Description = ValueText.Format(elementId),
             Element = new ElementReference { DocumentId = Model.GetDocumentId(source.Document), ElementId = elementId }
         };
+    }
+
+    /// <summary>
+    ///     Finds the variant that a step selects if the variant has an exception.
+    /// </summary>
+    private InspectedSource<TDocument>? FindFailedVariant(InspectedSource<TDocument> collection, PathStep step)
+    {
+        if (step is not ItemStep itemStep || collection.Value is not IEnumerable<IVariant> variants)
+        {
+            return null;
+        }
+
+        var (index, variant) = variants.Index().FirstOrDefault(item => item.Item.Exception is not null && (itemStep.IsIndex(item.Index) || itemStep.IsKey(item.Item.Description)));
+
+        return variant is null ? null : CreateItem(variant, collection, index) with { Path = $"{collection.Path}{step}" };
     }
 
     private InspectedValue ConvertValue(string objectId, InspectedSource<TDocument> source, DecomposedObject decomposedObject, DictionaryItem? dictionaryItem, UnitSystem units)

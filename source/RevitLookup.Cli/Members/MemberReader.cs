@@ -111,22 +111,23 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
     {
         if (fields.Count == 0)
         {
-            var lists = await Task.WhenAll(objects.Select(target => client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = target.ObjectId, Filter = new MemberFilter() }, cancellationToken)));
+            var lists = await Task.WhenAll(objects.Where(static target => target.Exception is null).Select(target => client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = target.ObjectId, Filter = new MemberFilter() }, cancellationToken)));
 
             return $"{string.Join(Environment.NewLine, lists.SelectMany(static list => list.Members).Select(InspectionPath.CreateMemberPath).Distinct())}{Environment.NewLine}";
         }
 
         var result = await ReadAsync([..objects.Select(static target => target.ObjectId)], [..fields.Select(InspectionPath.Normalize)], int.MaxValue, cancellationToken);
+        var existingObjects = objects.Zip(result).Where(static target => target.First.Exception is null).Select(static target => target.Second).ToArray();
 
         for (var i = 0; i < fields.Count; i++)
         {
-            if (result.Count > 0 && result.All(target => IsMissing(target.Members[i])))
+            if (existingObjects.Length > 0 && existingObjects.All(target => IsMissing(target.Members[i])))
             {
                 throw new CommandException($"The field '{fields[i]}' is unknown. {style.ListFields} to see the fields.");
             }
         }
 
-        return MemberText.FormatJson(objects.Zip(result, static (target, read) => ((string?)target.Path, target.ItemCount, read.Members)), fields);
+        return MemberText.FormatJson(objects.Zip(result, static (target, read) => ((string?)target.Path, target.ItemCount, target.Exception, read.Members)), fields);
     }
 
     /// <summary>
