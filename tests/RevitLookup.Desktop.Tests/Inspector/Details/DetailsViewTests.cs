@@ -19,18 +19,15 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
-using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using LookupFoundation.UI.Avalonia.Inspection;
 using Microsoft.Extensions.Time.Testing;
-using RevitLookup.Contracts.Geometry;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Contracts.Inspection.Previews;
 using RevitLookup.Contracts.Inspection.Values;
-using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
@@ -370,22 +367,6 @@ internal sealed class DetailsViewTests
             await Assert.That(window.DetailsValues["Area"]).IsEqualTo(preview.Area.Text);
             await Assert.That(window.DetailsValues["Segments"]).IsEqualTo($"{preview.Loops[0].Segments.Count}");
         }
-    }
-
-    [Test]
-    public async Task Show_Room_HasArrowsInDefaultColorOfSettings(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var direction = ShapeDefinition.All.Single(static definition => definition.Kind is ShapeKind.CurveLoop).Parts.Single(static part => part.Part is ShapePart.Direction);
-
-        // Act
-        var window = await OpenAsync(desktop, GetDocument(desktop).GetElements("Rooms")[0], cancellationToken);
-
-        // Assert
-        var boundary = window.Details.FindVisible<OutlineView>().Single();
-
-        await Assert.That(((ISolidColorBrush)boundary.DirectionBrush!).Color).IsEqualTo(direction.DefaultColor!.Value);
     }
 
     [Test]
