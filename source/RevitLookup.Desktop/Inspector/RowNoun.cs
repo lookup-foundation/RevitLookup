@@ -29,6 +29,11 @@ internal sealed class RowNoun(string singular, string plural)
     public static readonly RowNoun Item = new("item", "items");
 
     /// <summary>
+    ///     The noun for the values of a member for several arguments.
+    /// </summary>
+    public static readonly RowNoun Variant = new("variant", "variants");
+
+    /// <summary>
     ///     The noun for the members of a class, and for members together with parameters.
     /// </summary>
     public static readonly RowNoun Member = new("member", "members");

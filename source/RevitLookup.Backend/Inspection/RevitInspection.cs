@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
 using RevitLookup.Contracts.Errors;
@@ -143,7 +144,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
             var source = _objects.Registry.Resolve(objectId);
 
             // A person selects one object, and a list describes several ones
-            objects.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source, request.Units) : _objects.Describe(objectId, source, request.Units));
+            objects.Add(request.ObjectIds.Count == 1 ? DescribeSelectedObject(objectId, source, request.Units) : _objects.DescribeValue(objectId, source, request.Units));
             yield return null;
         }
 
@@ -174,7 +175,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
 
         FindParameters(request.ObjectId, source);
 
-        yield return new GetItemsResult { ObjectIds = objectIds };
+        yield return new GetItemsResult { ObjectIds = objectIds, AreVariants = source.Value is IVariant };
     }
 
     private IEnumerable<InspectedMember?> Evaluate(EvaluateMemberRequest request, ObjectBatch<TDocument> batch)
@@ -199,7 +200,7 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
     {
         FindParameters(objectId, source);
 
-        return _objects.Describe(objectId, source, units) with { Actions = _model.GetActions(source.Value, source.Document) };
+        return _objects.DescribeValue(objectId, source, units) with { Actions = _model.GetActions(source.Value, source.Document) };
     }
 
     private void FindParameters(string objectId, InspectedSource<TDocument> source)

@@ -14,9 +14,7 @@
 
 using System.Globalization;
 using RevitLookup.Contracts.Inspection;
-using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Copying;
-using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;
@@ -68,7 +66,7 @@ internal sealed class ItemsStep : InspectorStep
     public override bool CanCancel => IsLoading || _items.HasUnreadRows;
 
     /// <inheritdoc />
-    public override string CountText => HasList ? RowNoun.Item.Format(_items.Rows.Count) : string.Empty;
+    public override string CountText => HasList ? (_items.Kind is ItemKind.Variant ? RowNoun.Variant : RowNoun.Item).Format(_items.Rows.Count) : string.Empty;
 
     /// <inheritdoc />
     public override bool HasOutdatedQuantities => _items.HasOutdatedQuantities;
@@ -153,17 +151,16 @@ internal sealed class ItemsStep : InspectorStep
     /// <inheritdoc />
     protected override async Task LoadAsync(CancellationToken cancellationToken)
     {
-        var itemIds = _valueReader is null ? await _objectReader.GetItemsAsync(_target.ObjectIds[0], cancellationToken) : await _valueReader.ReadAsync(ShowReadCount, cancellationToken);
-        var members = _valueReader is null ? await _objectReader.GetMembersAsync(_target.ObjectIds[0], cancellationToken) : [];
-        await _items.LoadAsync(itemIds, _valueReader?.HasVariants ?? members.HasVariants, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
+        var items = _valueReader is null ? await _objectReader.GetItemsAsync(_target.ObjectIds[0], cancellationToken) : await _valueReader.ReadAsync(ShowReadCount, cancellationToken);
+        await _items.LoadAsync(items, SearchText.Length == 0 ? FittingRowCount : null, cancellationToken);
 
-        if (!IsLoaded && _target is CollectionTarget { Element: not null } collection && collection.CreateParameters([..members.Where(static member => member.Kind is MemberKind.Parameter)]) is { } target)
+        if (!IsLoaded && _target is CollectionTarget { Element: not null } collection && collection.CreateParameters(await _objectReader.GetParametersAsync(collection.ObjectId, cancellationToken)) is { } target)
         {
             ParametersFound?.Invoke(this, target);
             return;
         }
 
-        Target = Target is ValuesTarget values ? values.CreateCounted(itemIds.Count) : Target;
+        Target = Target is ValuesTarget values ? values.CreateCounted(items.ObjectIds.Count) : Target;
         CompleteLoading();
         OnPropertyChanged(nameof(CountText));
         Arrange();
@@ -191,7 +188,7 @@ internal sealed class ItemsStep : InspectorStep
     private void Open(ItemRow item, bool isNewWindow)
     {
         SelectedRow = item;
-        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.Name, Code = Target.Code?.CreateItem(item.Index, collection: null), Path = item.GetPath(Target.Path) }, isNewWindow);
+        OpenTarget(new ObjectTarget { ObjectId = item.ObjectId, Name = item.ObjectName, Code = Target.Code?.CreateItem(item.Index, collection: null), Path = item.GetPath(Target.Path) }, isNewWindow);
     }
 
     private IReadOnlyList<CopiedObject> CreateCopiedItems()

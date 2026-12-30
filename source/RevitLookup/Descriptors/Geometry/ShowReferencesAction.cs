@@ -29,7 +29,7 @@ internal sealed class ShowReferencesAction<T>(Func<T, IEnumerable<Reference?>> g
     public override string Id => "show";
 
     /// <inheritdoc />
-    public override string Name => "Show in Revit";
+    public override string Name => "Zoom to Selection";
 
     /// <inheritdoc />
     public override string Shortcut => "F7";

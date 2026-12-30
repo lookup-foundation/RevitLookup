@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Desktop"/>
+        <PackageReference Include="Avalonia.Fonts.Inter"/>
+        <PackageReference Include="CommunityToolkit.Mvvm"/>
+        <PackageReference Include="LookupFoundation.UI.Avalonia"/>
+        <PackageReference Include="LookupFoundation.UI.Avalonia.Playground"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\RevitLookup.Contracts\RevitLookup.Contracts.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Desktop\RevitLookup.Desktop.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Playground.GitHub\RevitLookup.Playground.GitHub.csproj"/>
+        <ProjectReference Include="..\RevitLookup.Playground.Revit\RevitLookup.Playground.Revit.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="RevitLookup.Playground.Gallery.Tests"/>
+    </ItemGroup>
+
+</Project>

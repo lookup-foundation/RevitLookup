@@ -29,7 +29,7 @@ using VectorValue = RevitLookup.Contracts.Inspection.Values.VectorValue;
 namespace RevitLookup.Desktop.Inspector.Details;
 
 /// <summary>
-///     Creates the facts about a member and its value.
+///     Creates the facts about a member or an item, and about its value.
 /// </summary>
 internal static class MemberFacts
 {
@@ -89,7 +89,8 @@ internal static class MemberFacts
     /// <summary>
     ///     Creates the facts about the possible meanings of a number, or about the coordinates of a point.
     /// </summary>
-    /// <param name="subject">The member.</param>
+    /// <param name="value">The value of the member or the item, or <see langword="null" />.</param>
+    /// <param name="convertibleNumber">The number whose unit the Revit API doesn't return, or <see langword="null" />.</param>
     /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
     /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
     /// <returns>The number as a length, an area, a volume, and an angle, the coordinates as lengths, or an empty list for another value.</returns>
@@ -97,15 +98,40 @@ internal static class MemberFacts
     ///     The Revit API returns a length and an angle as the same <see cref="double" />, and only a person knows which of them it is.
     ///     While Revit converts the number, the facts have no text. The value of a point contains its lengths.
     /// </remarks>
-    public static IEnumerable<Fact> CreateConversions(MemberSubject subject, DetailsSupplement? supplement, int? decimalDigitCount)
+    public static IEnumerable<Fact> CreateConversions(InspectedValue? value, double? convertibleNumber, DetailsSupplement? supplement, int? decimalDigitCount)
     {
-        return (subject, supplement) switch
+        return (value, convertibleNumber, supplement) switch
         {
-            ({ Member.Value: VectorValue { Quantities: { } coordinates } }, _) => [CreateQuantities(Length, coordinates, NumberText.Separator, decimalDigitCount)],
-            ({ ConvertibleNumber: null }, _) => [],
-            (_, null) => ConversionNames.Select(static name => new Fact { Name = name, Text = null }),
-            (_, { Conversions: { } conversions }) => ConversionNames.Zip([conversions.Length, conversions.Area, conversions.Volume, conversions.Angle], (name, quantity) => CreateQuantity(name, quantity, decimalDigitCount)),
+            (VectorValue { Quantities: { } coordinates }, _, _) => [CreateQuantities(Length, coordinates, NumberText.Separator, decimalDigitCount)],
+            (_, null, _) => [],
+            (_, _, null) => ConversionNames.Select(static name => new Fact { Name = name, Text = null }),
+            (_, _, { Conversions: { } conversions }) => ConversionNames.Zip([conversions.Length, conversions.Area, conversions.Volume, conversions.Angle], (name, quantity) => CreateQuantity(name, quantity, decimalDigitCount)),
             _ => []
+        };
+    }
+
+    /// <summary>
+    ///     Creates the facts about a value.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <param name="supplement">The data that the list doesn't contain, or <see langword="null" /> if Revit hasn't returned it.</param>
+    /// <param name="decimalDigitCount">The number of digits after the point, or <see langword="null" /> for all digits.</param>
+    /// <returns>The facts.</returns>
+    public static IEnumerable<Fact> CreateValue(InspectedValue value, DetailsSupplement? supplement, int? decimalDigitCount)
+    {
+        return value switch
+        {
+            VoidValue => [],
+            NumberValue or VectorValue => [CreateRounded("Value", value.Text, NumberText.Round(value, value.Text, decimalDigitCount))],
+            QuantityValue quantity => [CreateQuantity("Value", quantity, decimalDigitCount), CreateInternalValue(quantity, decimalDigitCount)],
+            ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(color.Hex, parsedColor),
+            FileValue file => CreatePath(new PathValue(file.Path)),
+            ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
+            ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(supplement, decimalDigitCount)],
+            TextValue { IsLong: true } text => [CreateNumber("Length", $"{text.FullLength:N0} characters")],
+            ObjectValue => [CreateRounded("Value", value.Text, NumberText.Round(value, value.Text, decimalDigitCount)), .. CreateClass(supplement, decimalDigitCount)],
+            CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateItems(collection, decimalDigitCount)],
+            _ => [new Fact { Name = "Value", Text = value.Text }]
         };
     }
 
@@ -198,24 +224,6 @@ internal static class MemberFacts
         };
     }
 
-    private static IEnumerable<Fact> CreateValue(InspectedValue value, DetailsSupplement? supplement, int? decimalDigitCount)
-    {
-        return value switch
-        {
-            VoidValue => [],
-            NumberValue or VectorValue => [CreateRounded("Value", value.Text, NumberText.Round(value, value.Text, decimalDigitCount))],
-            QuantityValue quantity => [CreateQuantity("Value", quantity, decimalDigitCount), CreateInternalValue(quantity, decimalDigitCount)],
-            ColorValue color when Color.TryParse(color.Hex, out var parsedColor) => CreateColor(parsedColor),
-            FileValue file => CreatePath(new PathValue(file.Path)),
-            ForgeTypeIdValue typeId => [.. CreateText("Label", typeId.Label), .. CreateText("TypeId", typeId.Id)],
-            ImageValue image => [CreateNumber("Size", $"{image.WidthPixels} × {image.HeightPixels} px"), .. CreateClass(supplement, decimalDigitCount)],
-            TextValue { IsLong: true } text => [CreateNumber("Length", $"{text.FullLength:N0} characters")],
-            ObjectValue => [CreateRounded("Value", value.Text, NumberText.Round(value, value.Text, decimalDigitCount)), .. CreateClass(supplement, decimalDigitCount)],
-            CollectionValue collection => [.. CreateText("Value", collection.Text), .. CreateItems(collection, decimalDigitCount)],
-            _ => [new Fact { Name = "Value", Text = value.Text }]
-        };
-    }
-
     // The declared type is often a base class, and a cast in the code requires the class of the object
     private static IEnumerable<Fact> CreateClass(DetailsSupplement? supplement, int? decimalDigitCount)
     {
@@ -227,13 +235,13 @@ internal static class MemberFacts
         };
     }
 
-    private static IEnumerable<Fact> CreateColor(Color color)
+    private static IEnumerable<Fact> CreateColor(string hex, Color color)
     {
         var hsl = color.ToHsl();
 
         return
         [
-            CreateNumber("HEX", $"#{color.R:X2}{color.G:X2}{color.B:X2}"),
+            CreateNumber("HEX", $"{hex}"),
             CreateNumber("RGB", $"{color.R}, {color.G}, {color.B}"),
             CreateNumber("HSL", $"{hsl.H:0}°, {hsl.S * 100:0} %, {hsl.L * 100:0} %")
         ];

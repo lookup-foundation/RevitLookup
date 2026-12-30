@@ -2,7 +2,6 @@
     x:Class="RevitLookup.Desktop.Reference.ReferenceView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:details="using:RevitLookup.Desktop.Inspector.Details"
     xmlns:elements="using:RevitLookup.Desktop.Reference.Elements"
     xmlns:explorer="using:RevitLookup.Desktop.Explorer"
@@ -32,8 +31,8 @@
         </sections:SectionLayout.Side>
         <sections:SectionLayout.Tools>
             <Panel>
-                <sections:SearchStrip IsVisible="{Binding !IsInspecting}" SearchTip="Search (Ctrl+F)">
-                    <sections:SearchStrip.SearchBox>
+                <ui:SearchToolbar IsVisible="{Binding !IsInspecting}" SearchToolTip="Search (Ctrl+F)">
+                    <ui:SearchToolbar.SearchBox>
                         <TextBox
                             x:Name="SearchBox"
                             Classes="clearButton"
@@ -44,12 +43,12 @@
                                 <ui:SymbolIcon Margin="8,0,0,0" Symbol="Search" />
                             </TextBox.InnerLeftContent>
                         </TextBox>
-                    </sections:SearchStrip.SearchBox>
+                    </ui:SearchToolbar.SearchBox>
                     <TextBlock
                         Margin="12,0,0,0"
                         VerticalAlignment="Center"
                         Text="{Binding CountText}" />
-                </sections:SearchStrip>
+                </ui:SearchToolbar>
                 <inspector:InspectorToolsView
                     x:Name="MemberTools"
                     DataContext="{Binding Inspector}"
@@ -117,7 +116,7 @@
                             Header="Name">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="reference:IdentifierRow">
-                                    <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Name}" appearance:TrimmedText.HasToolTip="True" />
+                                    <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Name}" ui:TrimmedText.HasToolTip="True" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -141,7 +140,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="reference:IdentifierRow">
                                     <Panel>
-                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Label}" appearance:TrimmedText.HasToolTip="True" />
+                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Label}" ui:TrimmedText.HasToolTip="True" />
                                         <ui:Skeleton
                                             Width="80"
                                             Margin="12,0"
@@ -163,7 +162,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="reference:IdentifierRow">
                                     <Panel>
-                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Value}" appearance:TrimmedText.HasToolTip="True" />
+                                        <TextBlock Theme="{StaticResource DataGridCellTextBlockTheme}" Text="{Binding Value}" ui:TrimmedText.HasToolTip="True" />
                                         <ui:Skeleton
                                             Width="80"
                                             Margin="12,0"

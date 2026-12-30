@@ -1,0 +1,72 @@
+<UserControl
+    x:Class="RevitLookup.Playground.Gallery.Views.Pages.Controls.SharesPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:comparison="using:RevitLookup.Desktop.Inspector.Comparison"
+    xmlns:controls="using:LookupFoundation.UI.Avalonia.Playground.Controls"
+    xmlns:shares="using:RevitLookup.Desktop.Inspector.Comparison.Shares"
+    xmlns:table="using:RevitLookup.Desktop.Inspector.Comparison.Table"
+    xmlns:viewModels="using:RevitLookup.Playground.Gallery.ViewModels.Pages.Controls"
+    x:DataType="viewModels:SharesPageViewModel"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Classes="page" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16">
+            <controls:ControlExample
+                Header="Shares of the values"
+                Description="A row of the comparison shows the most frequent values of a member, a range of numbers, or the count of the values."
+                XamlCode="{Binding Xaml}">
+                <ScrollViewer Height="320">
+                    <ItemsControl ItemsSource="{Binding Members}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="comparison:ComparedRow">
+                                <StackPanel Margin="0,4" Spacing="2">
+                                    <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Name}" />
+                                    <shares:SharesView Width="{Binding $parent[UserControl].((viewModels:SharesPageViewModel)DataContext).Width}" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <controls:ControlExample.Options>
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <Label Content="Category" Target="CategoryBox" />
+                            <ComboBox
+                                x:Name="CategoryBox"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{Binding Categories}"
+                                SelectedItem="{Binding Category}" />
+                        </StackPanel>
+                        <controls:OptionSlider
+                            Header="Width"
+                            Minimum="{x:Static viewModels:SharesPageViewModel.MinimumWidth}"
+                            Maximum="{x:Static viewModels:ExampleWidth.Available}"
+                            SmallChange="4"
+                            TickFrequency="62"
+                            Value="{Binding Width}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+            <controls:ControlExample
+                Header="Cells of the table"
+                Description="The header of a column shows the distribution of its values. Each cell shows the value of one element.">
+                <table:ObjectTableView
+                    Height="320"
+                    DataContext="{Binding Table.Inspector.TableStep}"
+                    Inspector="{Binding $parent[UserControl].((viewModels:SharesPageViewModel)DataContext).Table.Inspector}" />
+            </controls:ControlExample>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

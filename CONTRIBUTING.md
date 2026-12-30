@@ -312,6 +312,23 @@ You can change the state of Revit while the window runs:
 | GitHub   | RevitLookup     | Installation error     | Fails the update with the selected error. **About** shows an error of the installation after **Restart Revit**. After the third failed installation, **About** shows only the link to the file.                                                                            |
 | GitHub   | RevitLookup     | Release cache          | **Clear** deletes the stored releases and the downloaded file and starts the first check of a new computer.                                                                                                                                                                |
 
+### Checking a control in the gallery
+
+The gallery shows the controls and the dialogs of the window on separate pages.
+The options of a page select the extreme cases: a long name, an empty value, many values, or a narrow width.
+
+1. Start the `RevitLookup.Playground.Gallery` project.
+   From the terminal:
+
+   ```shell
+   dotnet run --project source/RevitLookup.Playground.Gallery
+   ```
+
+2. Open a page in the group **Project controls** or **Project windows**.
+   The other groups contain the pages of LookupFoundation UI.
+
+The gallery stores the settings of the window in a temporary folder and deletes this folder when you close the gallery.
+
 ### Running a command without Revit
 
 The playground registers its emulated Revit for the command line in the same way as the add-in.

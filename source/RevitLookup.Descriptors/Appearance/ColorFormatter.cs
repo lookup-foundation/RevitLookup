@@ -24,19 +24,29 @@ namespace RevitLookup.Descriptors.Appearance;
 internal static class ColorFormatter
 {
     /// <summary>
-    ///     Formats a color as a hexadecimal number, for example <c>0a141e</c>.
+    ///     Formats a color as a hexadecimal code, for example <c>#0A141E</c>.
     /// </summary>
-    public static string ToHex(Color color)
+    /// <remarks>The code of a translucent color starts with its alpha channel, for example <c>#800A141E</c>.</remarks>
+    public static string ToHexCode(Color color)
     {
-        return FormattableString.Invariant($"{color.R:x2}{color.G:x2}{color.B:x2}");
+        return color.A is byte.MaxValue ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
     }
 
     /// <summary>
-    ///     Formats a color as a hexadecimal integer with an opaque alpha channel, for example <c>0xFF0A141E</c>.
+    ///     Formats a color as a hexadecimal number, for example <c>0a141e</c>.
+    /// </summary>
+    /// <remarks>The number of a translucent color starts with its alpha channel, for example <c>800a141e</c>.</remarks>
+    public static string ToHex(Color color)
+    {
+        return ToHexCode(color).Substring(1).ToLowerInvariant();
+    }
+
+    /// <summary>
+    ///     Formats a color as a hexadecimal integer with its alpha channel, for example <c>0xFF0A141E</c>.
     /// </summary>
     public static string ToHexInteger(Color color)
     {
-        return FormattableString.Invariant($"0xFF{color.R:X2}{color.G:X2}{color.B:X2}");
+        return FormattableString.Invariant($"0x{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}");
     }
 
     /// <summary>
@@ -57,11 +67,11 @@ internal static class ColorFormatter
     }
 
     /// <summary>
-    ///     Formats a color as a vector of four numbers with an opaque alpha channel, for example <c>0.5f, 0.5f, 0.5f, 1f</c>.
+    ///     Formats a color as a vector of four numbers, the last of which is the alpha channel, for example <c>0.5f, 0.5f, 0.5f, 1f</c>.
     /// </summary>
     public static string ToVector(Color color)
     {
-        return FormattableString.Invariant($"{color.R / 255d:0.##}f, {color.G / 255d:0.##}f, {color.B / 255d:0.##}f, 1f");
+        return FormattableString.Invariant($"{color.R / 255d:0.##}f, {color.G / 255d:0.##}f, {color.B / 255d:0.##}f, {color.A / 255d:0.##}f");
     }
 
     /// <summary>

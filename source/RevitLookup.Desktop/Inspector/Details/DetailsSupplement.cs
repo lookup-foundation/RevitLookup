@@ -39,7 +39,7 @@ internal sealed record DetailsSupplement
     public ObjectPreview? Preview { get; init; }
 
     /// <summary>
-    ///     Gets the number of the member as a length, an area, a volume, and an angle, or <see langword="null" /> for another value.
+    ///     Gets the number of the member or the item as a length, an area, a volume, and an angle, or <see langword="null" /> for another value.
     /// </summary>
     public ConvertNumberResult? Conversions { get; init; }
 

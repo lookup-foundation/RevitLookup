@@ -23,11 +23,11 @@
             <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
             <Setter Property="BorderThickness" Value="0,1,0,0" />
         </Style>
-        <Style Selector="releases|StickyDecorator">
+        <Style Selector="ui|StickyDecorator">
             <Setter Property="Padding" Value="0,24,0,16" />
             <Setter Property="DockPanel.Dock" Value="Top" />
         </Style>
-        <Style Selector="releases|StickyDecorator > StackPanel">
+        <Style Selector="ui|StickyDecorator > StackPanel">
             <Setter Property="Orientation" Value="Horizontal" />
             <Setter Property="Spacing" Value="12" />
         </Style>
@@ -35,12 +35,12 @@
             <Setter Property="Margin" Value="0,0,0,24" />
         </Style>
         <ContainerQuery Name="Releases" Query="min-width:640">
-            <Style Selector="releases|StickyDecorator">
+            <Style Selector="ui|StickyDecorator">
                 <Setter Property="Width" Value="152" />
                 <Setter Property="Padding" Value="0,24" />
                 <Setter Property="DockPanel.Dock" Value="Left" />
             </Style>
-            <Style Selector="releases|StickyDecorator > StackPanel">
+            <Style Selector="ui|StickyDecorator > StackPanel">
                 <Setter Property="Orientation" Value="Vertical" />
                 <Setter Property="Spacing" Value="8" />
             </Style>
@@ -203,7 +203,7 @@
                             <DataTemplate x:DataType="releases:Release">
                                 <Border>
                                     <DockPanel>
-                                        <releases:StickyDecorator>
+                                        <ui:StickyDecorator>
                                             <StackPanel VerticalAlignment="Top">
                                                 <SelectableTextBlock
                                                     FontSize="{StaticResource TitleTextBlockFontSize}"
@@ -220,7 +220,7 @@
                                                     Content="{Binding Status}"
                                                     IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                             </StackPanel>
-                                        </releases:StickyDecorator>
+                                        </ui:StickyDecorator>
                                         <releases:ReleaseNotesView Classes="notes" />
                                     </DockPanel>
                                 </Border>
@@ -240,12 +240,12 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="x:Int32">
                                 <DockPanel>
-                                    <releases:StickyDecorator>
+                                    <ui:StickyDecorator>
                                         <StackPanel VerticalAlignment="Top">
                                             <ui:Skeleton Width="64" Height="{StaticResource TitleTextBlockLineHeight}" HorizontalAlignment="Left" />
                                             <ui:Skeleton Width="112" HorizontalAlignment="Left" VerticalAlignment="Center" />
                                         </StackPanel>
-                                    </releases:StickyDecorator>
+                                    </ui:StickyDecorator>
                                     <StackPanel Classes="notes" Spacing="8">
                                         <ui:Skeleton
                                             Width="240"

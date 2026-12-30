@@ -53,8 +53,16 @@ internal sealed class ObjectComposer<TDocument>(DescriptorMap descriptors, Func<
     /// <returns>The value, or the object that its descriptor returns in place of it.</returns>
     public DecomposedValue ReadValue(object? value, TDocument? document)
     {
-        var decomposedObject = value is null ? LookupComposer.DecomposeObject(value) : ReadObject(value, document);
+        return CreateValue(value is null ? LookupComposer.DecomposeObject(value) : ReadObject(value, document));
+    }
 
+    /// <summary>
+    ///     Creates the value of a member that returns an object.
+    /// </summary>
+    /// <param name="decomposedObject">The object.</param>
+    /// <returns>The value.</returns>
+    public static DecomposedValue CreateValue(DecomposedObject decomposedObject)
+    {
         return new DecomposedValue
         {
             RawValue = decomposedObject.RawValue,

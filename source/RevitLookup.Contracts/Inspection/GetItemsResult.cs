@@ -23,4 +23,9 @@ public sealed record GetItemsResult
     ///     Gets or initializes the identifiers of all elements in the order of the collection.
     /// </summary>
     public required IReadOnlyList<string> ObjectIds { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether the elements are variants: the values of one member for several arguments.
+    /// </summary>
+    public required bool AreVariants { get; init; }
 }

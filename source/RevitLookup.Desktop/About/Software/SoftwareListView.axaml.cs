@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using LookupFoundation.UI.Avalonia.Controls;
 
 namespace RevitLookup.Desktop.About.Software;
 
@@ -28,5 +29,20 @@ internal sealed partial class SoftwareListView : UserControl
     {
         InitializeComponent();
         DataContext = new SoftwareListViewModel();
+    }
+
+    /// <summary>
+    ///     Creates the dialog with the table.
+    /// </summary>
+    /// <returns>The dialog.</returns>
+    public static ContentDialog CreateDialog()
+    {
+        return new ContentDialog
+        {
+            Title = "Third-party software",
+            Content = new SoftwareListView(),
+            CloseButtonText = "Close",
+            DialogMaxWidth = 600
+        };
     }
 }

@@ -26,8 +26,8 @@ internal sealed class MediaColorDescriptor : Descriptor, IDescriptorConfigurator
 
     public MediaColorDescriptor(MediaColor color)
     {
-        _color = DrawingColor.FromArgb(color.R, color.G, color.B);
-        Name = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+        _color = DrawingColor.FromArgb(color.A, color.R, color.G, color.B);
+        Name = ColorFormatter.ToHexCode(_color);
     }
 
     /// <inheritdoc />

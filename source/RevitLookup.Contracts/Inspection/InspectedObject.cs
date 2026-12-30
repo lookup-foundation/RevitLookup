@@ -39,15 +39,32 @@ public sealed record InspectedObject
     public required string Name { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the key of an item of a dictionary or the name of a variant, as a path writes them between the brackets, or <see langword="null" /> if the object has none.
+    /// </summary>
+    /// <value>
+    ///     A text in quotation marks, for example <c>"Room 001"</c>, or another key without them, for example <c>512</c>.
+    ///     A backslash precedes each quotation mark and each backslash of the text.
+    /// </value>
+    /// <remarks>
+    ///     The key distinguishes the items for a person and isn't always a path, because a path selects the item with the index 512 by <c>[512]</c>.
+    ///     A variant has a key if <see cref="GetItemsResult.ObjectIds" /> contains its identifier.
+    /// </remarks>
+    public string? Key { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the text that distinguishes the object from its neighbors.
     /// </summary>
-    /// <remarks>If the object has a <see cref="Quantity" />, its text is the end of the description.</remarks>
+    /// <remarks>If a quantity describes the object, for example the area of a face, its text is the end of the description.</remarks>
     public string? Description { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the quantity that describes the object, for example the area of a face, or <see langword="null" /> if the object has none.
+    ///     Gets or initializes the object in the form that the value of a member has, or <see langword="null" /> if the result of a search, a row of the tree, or a drawn shape describes the object.
     /// </summary>
-    public QuantityValue? Quantity { get; init; }
+    /// <remarks>
+    ///     The value of an item of a dictionary is the value for its <see cref="Key" />.
+    ///     A value that opens contains <see cref="ObjectId" />.
+    /// </remarks>
+    public InspectedValue? Value { get; init; }
 
     /// <summary>
     ///     Gets or initializes the explanation of a rule, an updater, a service, or a schema, or <see langword="null" /> if the object has none.

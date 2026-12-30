@@ -193,14 +193,16 @@ internal sealed class EmulatedUnitsTests
         var imperial = await connection.Client.Inspection.DescribeAsync(new DescribeObjectsRequest { ObjectIds = [metric.ObjectId], Units = UnitSystem.Imperial }, cancellationToken);
 
         // Assert
+        var metricQuantity = ((ObjectValue)metric.Value!).Quantity!;
+        var imperialQuantity = ((ObjectValue)imperial.Objects[0].Value!).Quantity!;
         using (Assert.Multiple())
         {
             await Assert.That(metric.Name).IsEqualTo(expectedName);
-            await Assert.That(metric.Description).IsEqualTo(metric.Quantity!.Text);
-            await Assert.That(metric.Quantity.Unit).StartsWith("m");
-            await Assert.That(imperial.Objects[0].Description).IsEqualTo(imperial.Objects[0].Quantity!.Text);
-            await Assert.That(imperial.Objects[0].Quantity!.Unit).IsIn("Feet and fractional inches", "SF", "CF");
-            await Assert.That(imperial.Objects[0].Quantity!.InternalValue).IsEqualTo(metric.Quantity.InternalValue);
+            await Assert.That(metric.Description).IsEqualTo(metricQuantity.Text);
+            await Assert.That(metricQuantity.Unit).StartsWith("m");
+            await Assert.That(imperial.Objects[0].Description).IsEqualTo(imperialQuantity.Text);
+            await Assert.That(imperialQuantity.Unit).IsIn("Feet and fractional inches", "SF", "CF");
+            await Assert.That(imperialQuantity.InternalValue).IsEqualTo(metricQuantity.InternalValue);
         }
     }
 

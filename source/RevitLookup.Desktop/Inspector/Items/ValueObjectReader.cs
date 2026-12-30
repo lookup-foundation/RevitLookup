@@ -12,10 +12,9 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
-using RevitLookup.Contracts.Inspection.Members;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Inspection.Values;
 using RevitLookup.Desktop.Explorer;
-using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
 
 namespace RevitLookup.Desktop.Inspector.Items;
@@ -30,12 +29,8 @@ namespace RevitLookup.Desktop.Inspector.Items;
 internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader objectReader, OpenObjects openObjects, TimeProvider timeProvider) : ItemRowReader
 {
     private readonly List<(string ObjectId, string? Identity)> _objects = [];
+    private bool _hasVariants;
     private Action<int, int>? _showCount;
-
-    /// <summary>
-    ///     Gets a value indicating whether the member returned variants to the last <see cref="ReadAsync(Action{int, int}, CancellationToken)" />.
-    /// </summary>
-    public bool HasVariants { get; private set; }
 
     /// <summary>
     ///     Reads the objects.
@@ -44,13 +39,13 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
-    ///     The task result contains the identifiers of the objects in the order of the set. If several members return the same object, the list contains it once.
+    ///     The task result contains the objects in the order of the set. If several members return the same object, the list contains it once.
     /// </returns>
     /// <remarks>The caller releases the objects.</remarks>
-    public async Task<IReadOnlyList<string>> ReadAsync(Action<int, int> showCount, CancellationToken cancellationToken)
+    public async Task<GetItemsResult> ReadAsync(Action<int, int> showCount, CancellationToken cancellationToken)
     {
         _objects.Clear();
-        HasVariants = false;
+        _hasVariants = false;
         _showCount = showCount;
 
         try
@@ -59,7 +54,7 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
             string[] uniqueIds = [..target.HasItems ? await SelectUniqueItemsAsync(cancellationToken) : _objects.DistinctBy(static item => item.Identity ?? item.ObjectId).Select(static item => item.ObjectId)];
             openObjects.Release(_objects.Select(static item => item.ObjectId).Except(uniqueIds));
 
-            return uniqueIds;
+            return new GetItemsResult { ObjectIds = uniqueIds, AreVariants = _hasVariants };
         }
         catch
         {
@@ -116,14 +111,12 @@ internal sealed class ValueObjectReader(ValuesTarget target, ObjectReader object
         // One portion of the Revit thread responds to several requests
         string[] collectionIds = [..values.OfType<CollectionValue>().Select(static value => value.ObjectId)];
         var requests = collectionIds.Select(collectionId => objectReader.GetItemsAsync(collectionId, cancellationToken)).ToArray();
-        // The collections of one member have one kind
-        var members = collectionIds is [var firstId, ..] ? objectReader.GetMembersAsync(firstId, cancellationToken) : Task.FromResult<IReadOnlyList<InspectedMember>>([]);
-        await Task.WhenAll([..requests, members]).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+        await ((Task)Task.WhenAll(requests)).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
         openObjects.Release(collectionIds);
-        receivedObjects.AddRange(requests.Where(static request => request.IsCompletedSuccessfully).SelectMany(static request => request.Result).Select(static itemId => (itemId, default(string))));
+        receivedObjects.AddRange(requests.Where(static request => request.IsCompletedSuccessfully).SelectMany(static request => request.Result.ObjectIds).Select(static itemId => (itemId, default(string))));
 
-        await Task.WhenAll(requests);
-        HasVariants |= (await members).HasVariants;
+        var collections = await Task.WhenAll(requests);
+        _hasVariants |= collections.Any(static collection => collection.AreVariants);
     }
 
     private async Task<IEnumerable<string>> SelectUniqueItemsAsync(CancellationToken cancellationToken)

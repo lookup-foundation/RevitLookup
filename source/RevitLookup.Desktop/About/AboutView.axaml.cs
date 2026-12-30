@@ -99,12 +99,6 @@ internal sealed partial class AboutView : UserControl
 
     private void OnSoftwareClick(object? sender, RoutedEventArgs eventArgs)
     {
-        _ = _dialogService!.ShowAsync(new ContentDialog
-        {
-            Title = "Third-party software",
-            Content = new SoftwareListView(),
-            CloseButtonText = "Close",
-            DialogMaxWidth = 600
-        });
+        _ = _dialogService!.ShowAsync(SoftwareListView.CreateDialog());
     }
 }

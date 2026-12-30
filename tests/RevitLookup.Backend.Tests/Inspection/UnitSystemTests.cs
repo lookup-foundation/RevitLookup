@@ -192,7 +192,7 @@ internal sealed class UnitSystemTests : IDisposable
         {
             await Assert.That(edge.Name).IsEqualTo("SampleEdge");
             await Assert.That(edge.Description).IsEqualTo(expectedDescription);
-            await Assert.That(edge.Quantity!.InternalValue).IsEqualTo(10);
+            await Assert.That(((ObjectValue)edge.Value!).Quantity!.InternalValue).IsEqualTo(10);
             await Assert.That(description.Objects[0].Description).IsEqualTo(expectedDescription);
         }
     }

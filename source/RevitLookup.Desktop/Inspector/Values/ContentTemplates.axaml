@@ -19,7 +19,7 @@
     </DataTemplate>
     <DataTemplate DataType="values:LabelValue">
         <DockPanel VerticalAlignment="Center" HorizontalSpacing="8">
-            <TextBlock Text="{Binding Label}" />
+            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ui:TrimmedText.HasToolTip="True" />
             <TextBlock
                 Classes="muted"
                 Text="{Binding Id}"
@@ -34,13 +34,14 @@
             ToolTip.Tip="{Binding Detail}" />
     </DataTemplate>
     <DataTemplate DataType="values:PictureValue">
-        <StackPanel
-            VerticalAlignment="Center"
-            Orientation="Horizontal"
-            Spacing="8">
+        <DockPanel VerticalAlignment="Center" HorizontalSpacing="8">
             <ui:SymbolIcon Classes="muted" Symbol="Image" />
-            <TextBlock VerticalAlignment="Center" Text="{Binding Text}" />
-        </StackPanel>
+            <TextBlock
+                VerticalAlignment="Center"
+                Text="{Binding Text}"
+                TextTrimming="CharacterEllipsis"
+                ui:TrimmedText.HasToolTip="True" />
+        </DockPanel>
     </DataTemplate>
 
 </DataTemplates>

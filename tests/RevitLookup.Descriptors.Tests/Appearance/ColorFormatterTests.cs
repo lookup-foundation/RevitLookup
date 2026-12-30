@@ -20,6 +20,25 @@ namespace RevitLookup.Descriptors.Tests.Appearance;
 internal sealed class ColorFormatterTests
 {
     [Test]
+    [Arguments(255, "#0A141E", "0a141e", "0xFF0A141E", "0.04f, 0.08f, 0.12f, 1f")]
+    [Arguments(128, "#800A141E", "800a141e", "0x800A141E", "0.04f, 0.08f, 0.12f, 0.5f")]
+    [Arguments(0, "#000A141E", "000a141e", "0x000A141E", "0.04f, 0.08f, 0.12f, 0f")]
+    public async Task ToHexCode_ColorWithAlpha_HasAlphaOnlyIfTranslucent(int alpha, string expectedCode, string expectedHex, string expectedInteger, string expectedVector)
+    {
+        // Arrange
+        var color = Color.FromArgb(alpha, 10, 20, 30);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(ColorFormatter.ToHexCode(color)).IsEqualTo(expectedCode);
+            await Assert.That(ColorFormatter.ToHex(color)).IsEqualTo(expectedHex);
+            await Assert.That(ColorFormatter.ToHexInteger(color)).IsEqualTo(expectedInteger);
+            await Assert.That(ColorFormatter.ToVector(color)).IsEqualTo(expectedVector);
+        }
+    }
+
+    [Test]
     [Arguments(255, 0, 0, "ff0000")]
     [Arguments(0, 0, 0, "000000")]
     [Arguments(255, 255, 255, "ffffff")]

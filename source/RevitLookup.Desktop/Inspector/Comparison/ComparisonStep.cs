@@ -764,7 +764,8 @@ internal sealed partial class ComparisonStep : InspectorStep
 
     private async Task LoadItemsAsync(CancellationToken cancellationToken)
     {
-        var itemIds = _valueReader is null ? await _objectReader.GetItemsAsync(Target.ObjectIds[0], cancellationToken) : await _valueReader.ReadAsync(ShowReadCount, cancellationToken);
+        var items = _valueReader is null ? await _objectReader.GetItemsAsync(Target.ObjectIds[0], cancellationToken) : await _valueReader.ReadAsync(ShowReadCount, cancellationToken);
+        var itemIds = items.ObjectIds;
         var previousIds = _receivedIds;
         _receivedIds = itemIds;
 
