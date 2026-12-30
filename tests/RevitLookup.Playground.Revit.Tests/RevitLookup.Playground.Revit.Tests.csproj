@@ -17,6 +17,7 @@
         <Compile Include="..\RevitLookup.Backend.Tests\**\Revit*Contract.cs" LinkBase="Contracts"/>
         <Compile Include="..\RevitLookup.Contracts.Tests\Desktop\TestProductFolder.cs" Link="Desktop\TestProductFolder.cs"/>
         <Compile Include="..\RevitLookup.Contracts.Tests\Scripts\CompiledScript.cs" Link="Scripts\CompiledScript.cs"/>
+        <Compile Include="..\RevitLookup.Desktop.Tests\BindingErrorSink.cs" Link="BindingErrorSink.cs"/>
         <Compile Include="..\RevitLookup.Desktop.Tests\DelayTimeProvider.cs" Link="DelayTimeProvider.cs"/>
     </ItemGroup>
 

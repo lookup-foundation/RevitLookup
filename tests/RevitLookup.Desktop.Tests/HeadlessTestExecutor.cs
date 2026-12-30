@@ -34,7 +34,7 @@ internal sealed class HeadlessTestExecutor : ITestExecutor
             var bindingErrors = new BindingErrorSink();
             Logger.Sink = bindingErrors;
             await action();
-            await Assert.That(bindingErrors.Errors).IsEmpty().Because("the window shows no value after an exception in a binding");
+            await Assert.That(bindingErrors.Errors).IsEmpty().Because("the property has no value after an error of its binding");
 
             return true;
         }, CancellationToken.None);
