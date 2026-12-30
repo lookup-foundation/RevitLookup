@@ -28,13 +28,40 @@ internal sealed record PartSettings
     public ShapePart Part { get; init; } = ShapePart.UnknownFutureValue;
 
     /// <summary>
-    ///     Gets or initializes the color in the form <c>#RRGGBB</c>, or <see langword="null" /> for the default.
+    ///     Gets or initializes the color for a light background in the form <c>#RRGGBB</c>, or <see langword="null" /> for the default.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Color { get; init; }
+    public string? LightColor { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the color for a dark background in the form <c>#RRGGBB</c>, or <see langword="null" /> for the default.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DarkColor { get; init; }
 
     /// <summary>
     ///     Gets or initializes a value indicating whether the shape contains the part.
     /// </summary>
     public bool IsVisible { get; init; } = true;
+
+    /// <summary>
+    ///     Gets the color of a set.
+    /// </summary>
+    /// <param name="colorSet">The set.</param>
+    /// <returns>The color, or <see langword="null" /> for the default.</returns>
+    public string? GetColor(ColorSet colorSet)
+    {
+        return colorSet == ColorSet.Light ? LightColor : DarkColor;
+    }
+
+    /// <summary>
+    ///     Creates a copy with another color of a set.
+    /// </summary>
+    /// <param name="colorSet">The set.</param>
+    /// <param name="color">The color, or <see langword="null" /> for the default.</param>
+    /// <returns>The copy.</returns>
+    public PartSettings WithColor(ColorSet colorSet, string? color)
+    {
+        return colorSet == ColorSet.Light ? this with { LightColor = color } : this with { DarkColor = color };
+    }
 }

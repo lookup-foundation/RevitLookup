@@ -123,7 +123,7 @@ internal sealed class AddinConnectionTests
             stream.WillWriteMemory += (_, _) => throw exception;
             var session = new FakeSession();
             using var server = AddinServer.Open(stream, new AddinContracts { Session = session }, logger);
-            session.ChangeState(new SessionState { Documents = [] });
+            session.ChangeState(new SessionState { Documents = [], BackgroundColor = "#FFFFFF" });
 
             return Task.FromResult(new WeakReference(exception));
         }, cancellationToken);
@@ -255,7 +255,7 @@ internal sealed class AddinConnectionTests
         connection.Client.Session.StateChanged += (_, state) => received.TrySetResult(state);
 
         // Act
-        session.ChangeState(new SessionState { Documents = [], WaitReason = WaitReason.DialogOpen });
+        session.ChangeState(new SessionState { Documents = [], WaitReason = WaitReason.DialogOpen, BackgroundColor = "#FFFFFF" });
 
         // Assert
         var state = await received.Task.WaitAsync(cancellationToken);

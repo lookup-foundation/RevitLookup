@@ -30,8 +30,8 @@ internal sealed class RevitStateTests
         var timeProvider = new FakeTimeProvider();
         var revitThread = new FakeRevitThread { WaitReason = WaitReason.DialogOpen };
         using var queue = new RevitQueue(revitThread, timeProvider);
-        var state = new RevitState(queue, new SessionState { Documents = [] });
-        var openState = new SessionState { Documents = [new OpenDocument { Id = "d:1", Name = "Tower.rvt", IsActive = true }] };
+        var state = new RevitState(queue, new SessionState { Documents = [], BackgroundColor = "#FFFFFF" });
+        var openState = new SessionState { Documents = [new OpenDocument { Id = "d:1", Name = "Tower.rvt", IsActive = true }], BackgroundColor = "#000000" };
         var states = new List<SessionState>();
         state.Changed += (_, changedState) => states.Add(changedState);
 

@@ -27,15 +27,15 @@
                                 <inspection:GeometryView
                                     Width="192"
                                     Height="128"
-                                    shapes:ShapeAppearance.Style="{Binding Options.Style}"
-                                    Geometry="{Binding Options.Sample}" />
+                                    shapes:ShapeAppearance.Style="{Binding Shape.DefaultColors.Style}"
+                                    Geometry="{Binding Shape.Options.Sample}" />
                             </Viewbox>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Name}" />
                                 <TextBlock
                                     Theme="{StaticResource CaptionTextBlockStyle}"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="{Binding Options.Description}"
+                                    Text="{Binding Shape.Options.Description}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>

@@ -76,7 +76,8 @@ internal sealed class EmulatedSession : ISession
             Language = "en-US",
             Capabilities = GetCapabilities(_revit.Session.RevitVersion),
             Documents = state.Documents,
-            Theme = state.Theme
+            Theme = state.Theme,
+            BackgroundColor = state.BackgroundColor
         });
     }
 
@@ -118,7 +119,7 @@ internal sealed class EmulatedSession : ISession
         var previousState = _state.Current;
 
         // The queue reports the wait for a dialog or a command
-        if (!state.Documents.SequenceEqual(previousState.Documents) || state.Theme != previousState.Theme)
+        if (!state.Documents.SequenceEqual(previousState.Documents) || state.Theme != previousState.Theme || state.BackgroundColor != previousState.BackgroundColor)
         {
             _state.Update(state);
         }
@@ -129,7 +130,8 @@ internal sealed class EmulatedSession : ISession
         return new SessionState
         {
             Documents = [.._revit.Session.Documents.Select(CreateDocument)],
-            Theme = GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.Theme) ? _revit.Theme : null
+            Theme = GetCapabilities(_revit.Session.RevitVersion).Contains(RevitCapability.Theme) ? _revit.Theme : null,
+            BackgroundColor = _revit.Session.BackgroundColor
         };
     }
 }

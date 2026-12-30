@@ -79,6 +79,16 @@ internal sealed record ShapeSettings
     }
 
     /// <summary>
+    ///     Creates the settings with the defaults of a set and with the defaults of the values that both sets have in common.
+    /// </summary>
+    /// <param name="colorSet">The set.</param>
+    /// <returns>The settings, which contain only the changed colors of the other set.</returns>
+    public ShapeSettings Reset(ColorSet colorSet)
+    {
+        return new ShapeSettings { Parts = [..Parts.Select(part => part.WithColor(colorSet, color: null) with { IsVisible = true }).Where(static part => part is not { LightColor: null, DarkColor: null })] };
+    }
+
+    /// <summary>
     ///     Determines whether another look has the same values and the same parts.
     /// </summary>
     /// <param name="other">The other look.</param>

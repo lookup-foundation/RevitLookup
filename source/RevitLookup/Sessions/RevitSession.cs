@@ -123,7 +123,8 @@ internal sealed class RevitSession : ISession
 #endif
             ],
             Documents = state.Documents,
-            Theme = state.Theme
+            Theme = state.Theme,
+            BackgroundColor = state.BackgroundColor
         });
     }
 
@@ -212,8 +213,10 @@ internal sealed class RevitSession : ISession
 
     private void OnApplicationViewActivated(object? sender, ViewActivatedEventArgs eventArgs)
     {
-        // Revit also raises the event for another view of the same document
-        if (!ReadState().Documents.SequenceEqual(_state.Current.Documents))
+        var state = ReadState();
+
+        // Revit also raises the event for another view of the same document, and it raises none for a change of the background in its options
+        if (state.BackgroundColor != _state.Current.BackgroundColor || !state.Documents.SequenceEqual(_state.Current.Documents))
         {
             UpdateState();
         }
@@ -237,17 +240,22 @@ internal sealed class RevitSession : ISession
     }
 
     /// <summary>
-    ///     Reads the documents and the theme from Revit.
+    ///     Reads the documents, the theme, and the background of the views from Revit.
     /// </summary>
     /// <remarks>Only the Revit thread calls the method.</remarks>
     private SessionState ReadState()
     {
+        // Since Revit 2024, the property returns the color of the current theme of the views
+        using var colorOptions = ColorOptions.GetColorOptions();
+        var background = colorOptions.BackgroundColor;
+
         return new SessionState
         {
             Documents = _openDocuments.ConvertAll(static openDocument => CreateDocument(openDocument.Id, openDocument.Document)),
 #if REVIT2024_OR_GREATER
-            Theme = UIThemeManager.CurrentTheme is UITheme.Dark ? RevitTheme.Dark : RevitTheme.Light
+            Theme = UIThemeManager.CurrentTheme is UITheme.Dark ? RevitTheme.Dark : RevitTheme.Light,
 #endif
+            BackgroundColor = $"#{background.Red:X2}{background.Green:X2}{background.Blue:X2}"
         };
     }
 

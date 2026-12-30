@@ -18,7 +18,7 @@ using RevitLookup.Contracts.Sessions;
 namespace RevitLookup.Backend.Sessions;
 
 /// <summary>
-///     Represents the last documents and the last theme of Revit together with the wait of its requests.
+///     Represents the last documents, theme, and background of the views of Revit together with the wait of its requests.
 /// </summary>
 /// <remarks>Any thread can read the state. The thread that reads the documents updates it.</remarks>
 internal sealed class RevitState
@@ -31,7 +31,7 @@ internal sealed class RevitState
     ///     Initializes a new instance of the <see cref="RevitState" /> class.
     /// </summary>
     /// <param name="queue">The queue that reports the reason for the wait of the requests.</param>
-    /// <param name="state">The first documents and the first theme.</param>
+    /// <param name="state">The first documents, theme, and background of the views.</param>
     public RevitState(RevitQueue queue, SessionState state)
     {
         _queue = queue;
@@ -47,14 +47,14 @@ internal sealed class RevitState
     public event EventHandler<SessionState>? Changed;
 
     /// <summary>
-    ///     Gets the documents and the theme of the last update with the current reason for the wait.
+    ///     Gets the documents, the theme, and the background of the views from the last update with the current reason for the wait.
     /// </summary>
     public SessionState Current => _state with { WaitReason = _queue.WaitReason };
 
     /// <summary>
-    ///     Replaces the documents and the theme.
+    ///     Replaces the documents, the theme, and the background of the views.
     /// </summary>
-    /// <param name="state">The next documents and the next theme.</param>
+    /// <param name="state">The next documents, theme, and background of the views.</param>
     public void Update(SessionState state)
     {
         _state = state;

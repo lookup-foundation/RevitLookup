@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using Avalonia.Media;
 using Microsoft.Extensions.Logging.Abstractions;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Appearance;
@@ -241,27 +242,50 @@ internal sealed class WpfSettingsConverterTests : IDisposable
 
         // Assert
         await Assert.That(hidden).IsEqualTo(CreateSettings(kind, new PartSettings { Part = part, IsVisible = false }));
-        await Assert.That(colored).IsEqualTo(colorName is null ? new GeometrySettings() : CreateSettings(kind, new PartSettings { Part = part, Color = "#01ABFF" }));
+        await Assert.That(colored).IsEqualTo(colorName is null ? new GeometrySettings() : CreateSettings(kind, new PartSettings { Part = part, LightColor = "#01ABFF", DarkColor = "#01ABFF" }));
     }
 
     [Test]
-    public async Task ConvertGeometry_DefaultColorsOfAxes_ReturnsNewDefaults()
+    [Arguments("BoundingBoxSettings", "SurfaceColor", "#1E90FF")]
+    [Arguments("BoundingBoxSettings", "EdgeColor", "#1E51FF")]
+    [Arguments("BoundingBoxSettings", "AxisColor", "#FF591E")]
+    [Arguments("FaceSettings", "SurfaceColor", "#1E90FF")]
+    [Arguments("FaceSettings", "MeshColor", "#1E51FF")]
+    [Arguments("FaceSettings", "NormalVectorColor", "#FF591E")]
+    [Arguments("MeshSettings", "SurfaceColor", "#1E90FF")]
+    [Arguments("MeshSettings", "MeshColor", "#1E51FF")]
+    [Arguments("MeshSettings", "NormalVectorColor", "#FF591E")]
+    [Arguments("PolylineSettings", "SurfaceColor", "#1E90FF")]
+    [Arguments("PolylineSettings", "CurveColor", "#1E51FF")]
+    [Arguments("PolylineSettings", "DirectionColor", "#FF591E")]
+    [Arguments("CurveLoopSettings", "SurfaceColor", "#1E90FF")]
+    [Arguments("CurveLoopSettings", "CurveColor", "#1E51FF")]
+    [Arguments("CurveLoopSettings", "DirectionColor", "#FF591E")]
+    [Arguments("SolidSettings", "FaceColor", "#1E90FF")]
+    [Arguments("SolidSettings", "EdgeColor", "#1E51FF")]
+    [Arguments("XyzSettings", "XColor", "#1EE3FF")]
+    [Arguments("XyzSettings", "YColor", "#1E90FF")]
+    [Arguments("XyzSettings", "ZColor", "#1E51FF")]
+    public async Task ConvertGeometry_DefaultColor_ReturnsNewDefault(string section, string name, string defaultColor)
     {
+        // Arrange
+        var color = Color.Parse(defaultColor);
+
         // Act
-        var settings = WpfSettingsConverter.ConvertGeometry(Read("""{ "XyzSettings": { "XColor": { "R": 30, "G": 227, "B": 255 }, "YColor": { "R": 30, "G": 144, "B": 255 }, "ZColor": { "R": 30, "G": 81, "B": 255 } } }"""));
+        var settings = WpfSettingsConverter.ConvertGeometry(Read($$"""{ "{{section}}": { "{{name}}": { "R": {{color.R}}, "G": {{color.G}}, "B": {{color.B}} } } }"""));
 
         // Assert
         await Assert.That(settings).IsEqualTo(new GeometrySettings());
     }
 
     [Test]
-    public async Task ConvertGeometry_DefaultColorOfAnotherAxis_ReturnsChangedColor()
+    public async Task ConvertGeometry_DefaultColorOfAnotherPart_ReturnsChangedColor()
     {
         // Act
-        var settings = WpfSettingsConverter.ConvertGeometry(Read("""{ "XyzSettings": { "XColor": { "R": 30, "G": 144, "B": 255 } } }"""));
+        var settings = WpfSettingsConverter.ConvertGeometry(Read("""{ "FaceSettings": { "SurfaceColor": { "R": 30, "G": 81, "B": 255 } } }"""));
 
         // Assert
-        await Assert.That(settings).IsEqualTo(CreateSettings(ShapeKind.Point, new PartSettings { Part = ShapePart.XAxis, Color = "#1E90FF" }));
+        await Assert.That(settings).IsEqualTo(CreateSettings(ShapeKind.Face, new PartSettings { Part = ShapePart.Surface, LightColor = "#1E51FF", DarkColor = "#1E51FF" }));
     }
 
     [Test]
@@ -275,7 +299,7 @@ internal sealed class WpfSettingsConverterTests : IDisposable
         var settings = WpfSettingsConverter.ConvertGeometry(Read($$"""{ "FaceSettings": { "SurfaceColor": {{color}} } }"""));
 
         // Assert
-        await Assert.That(settings.Face.GetPart(ShapePart.Surface).Color).IsEqualTo(expectedColor);
+        await Assert.That(settings.Face.GetPart(ShapePart.Surface)).Member(static part => part.LightColor, color => color.IsEqualTo(expectedColor)).And.Member(static part => part.DarkColor, color => color.IsEqualTo(expectedColor));
     }
 
     [Test]
@@ -322,9 +346,9 @@ internal sealed class WpfSettingsConverterTests : IDisposable
                 TransparencyPercent = 30,
                 Parts =
                 [
-                    new PartSettings { Part = ShapePart.Surface, Color = "#FF8000" },
-                    new PartSettings { Part = ShapePart.Edges, Color = "#008000", IsVisible = false },
-                    new PartSettings { Part = ShapePart.Axes, Color = "#800080" }
+                    new PartSettings { Part = ShapePart.Surface, LightColor = "#FF8000", DarkColor = "#FF8000" },
+                    new PartSettings { Part = ShapePart.Edges, LightColor = "#008000", DarkColor = "#008000", IsVisible = false },
+                    new PartSettings { Part = ShapePart.Axes, LightColor = "#800080", DarkColor = "#800080" }
                 ]
             },
             Face = new ShapeSettings
@@ -333,9 +357,9 @@ internal sealed class WpfSettingsConverterTests : IDisposable
                 ExtrusionMillimeters = 100,
                 Parts =
                 [
-                    new PartSettings { Part = ShapePart.Surface, Color = "#0A141E" },
-                    new PartSettings { Part = ShapePart.Mesh, Color = "#28323C", IsVisible = false },
-                    new PartSettings { Part = ShapePart.Normals, Color = "#46505A" }
+                    new PartSettings { Part = ShapePart.Surface, LightColor = "#0A141E", DarkColor = "#0A141E" },
+                    new PartSettings { Part = ShapePart.Mesh, LightColor = "#28323C", DarkColor = "#28323C", IsVisible = false },
+                    new PartSettings { Part = ShapePart.Normals, LightColor = "#46505A", DarkColor = "#46505A" }
                 ]
             },
             Mesh = new ShapeSettings
@@ -344,9 +368,9 @@ internal sealed class WpfSettingsConverterTests : IDisposable
                 ExtrusionMillimeters = 300,
                 Parts =
                 [
-                    new PartSettings { Part = ShapePart.Surface, Color = "#0B151F", IsVisible = false },
-                    new PartSettings { Part = ShapePart.Mesh, Color = "#29333D" },
-                    new PartSettings { Part = ShapePart.Normals, Color = "#47515B", IsVisible = false }
+                    new PartSettings { Part = ShapePart.Surface, LightColor = "#0B151F", DarkColor = "#0B151F", IsVisible = false },
+                    new PartSettings { Part = ShapePart.Mesh, LightColor = "#29333D", DarkColor = "#29333D" },
+                    new PartSettings { Part = ShapePart.Normals, LightColor = "#47515B", DarkColor = "#47515B", IsVisible = false }
                 ]
             },
             Curve = new ShapeSettings
@@ -355,9 +379,9 @@ internal sealed class WpfSettingsConverterTests : IDisposable
                 DiameterMillimeters = 30,
                 Parts =
                 [
-                    new PartSettings { Part = ShapePart.Surface, Color = "#0C1620" },
-                    new PartSettings { Part = ShapePart.Curve, Color = "#2A343E" },
-                    new PartSettings { Part = ShapePart.Direction, Color = "#48525C", IsVisible = false }
+                    new PartSettings { Part = ShapePart.Surface, LightColor = "#0C1620", DarkColor = "#0C1620" },
+                    new PartSettings { Part = ShapePart.Curve, LightColor = "#2A343E", DarkColor = "#2A343E" },
+                    new PartSettings { Part = ShapePart.Direction, LightColor = "#48525C", DarkColor = "#48525C", IsVisible = false }
                 ]
             },
             CurveLoop = new ShapeSettings
@@ -366,9 +390,9 @@ internal sealed class WpfSettingsConverterTests : IDisposable
                 DiameterMillimeters = 105,
                 Parts =
                 [
-                    new PartSettings { Part = ShapePart.Surface, Color = "#0D1721" },
-                    new PartSettings { Part = ShapePart.Curve, Color = "#2B353F", IsVisible = false },
-                    new PartSettings { Part = ShapePart.Direction, Color = "#49535D" }
+                    new PartSettings { Part = ShapePart.Surface, LightColor = "#0D1721", DarkColor = "#0D1721" },
+                    new PartSettings { Part = ShapePart.Curve, LightColor = "#2B353F", DarkColor = "#2B353F", IsVisible = false },
+                    new PartSettings { Part = ShapePart.Direction, LightColor = "#49535D", DarkColor = "#49535D" }
                 ]
             },
             Solid = new ShapeSettings
@@ -377,8 +401,8 @@ internal sealed class WpfSettingsConverterTests : IDisposable
                 ScalePercent = 175,
                 Parts =
                 [
-                    new PartSettings { Part = ShapePart.Surface, Color = "#0E1822", IsVisible = false },
-                    new PartSettings { Part = ShapePart.Edges, Color = "#2C3640" }
+                    new PartSettings { Part = ShapePart.Surface, LightColor = "#0E1822", DarkColor = "#0E1822", IsVisible = false },
+                    new PartSettings { Part = ShapePart.Edges, LightColor = "#2C3640", DarkColor = "#2C3640" }
                 ]
             },
             Point = new ShapeSettings
@@ -388,9 +412,9 @@ internal sealed class WpfSettingsConverterTests : IDisposable
                 Parts =
                 [
                     new PartSettings { Part = ShapePart.Planes, IsVisible = false },
-                    new PartSettings { Part = ShapePart.XAxis, Color = "#0F1923" },
-                    new PartSettings { Part = ShapePart.YAxis, Color = "#2D3741", IsVisible = false },
-                    new PartSettings { Part = ShapePart.ZAxis, Color = "#4B555F" }
+                    new PartSettings { Part = ShapePart.XAxis, LightColor = "#0F1923", DarkColor = "#0F1923" },
+                    new PartSettings { Part = ShapePart.YAxis, LightColor = "#2D3741", DarkColor = "#2D3741", IsVisible = false },
+                    new PartSettings { Part = ShapePart.ZAxis, LightColor = "#4B555F", DarkColor = "#4B555F" }
                 ]
             }
         });
@@ -409,7 +433,7 @@ internal sealed class WpfSettingsConverterTests : IDisposable
         {
             Face = new ShapeSettings { ExtrusionMillimeters = 600 },
             Curve = new ShapeSettings { DiameterMillimeters = 5 },
-            CurveLoop = new ShapeSettings { DiameterMillimeters = 150, Parts = [new PartSettings { Part = ShapePart.Curve, Color = "#C86432" }] },
+            CurveLoop = new ShapeSettings { DiameterMillimeters = 150, Parts = [new PartSettings { Part = ShapePart.Curve, LightColor = "#C86432", DarkColor = "#C86432" }] },
             Solid = new ShapeSettings { ScalePercent = 400 },
             Point = new ShapeSettings { AxisLengthMillimeters = 50 }
         });

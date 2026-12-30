@@ -46,12 +46,12 @@ internal sealed class RevitIniViewTests
         BeginEdit(window, "BackgroundColor");
 
         // Act
-        window.KeyTextInput("0");
+        window.KeyTextInput("1");
         window.Press(PhysicalKey.Enter);
 
         // Assert
-        await Assert.That(FindRow(window, "BackgroundColor").State).Member(static state => state.Value, static value => value.IsEqualTo("0")).And.Member(static state => state.Note!.Text, static note => note.IsEqualTo("Previous: 2171169"));
-        await Assert.That(await ReadLinesAsync(window, cancellationToken)).Contains("BackgroundColor=0");
+        await Assert.That(FindRow(window, "BackgroundColor").State).Member(static state => state.Value, static value => value.IsEqualTo("1")).And.Member(static state => state.Note!.Text, static note => note.IsEqualTo("Previous: 0"));
+        await Assert.That(await ReadLinesAsync(window, cancellationToken)).Contains("BackgroundColor=1");
         await Assert.That(window.FindVisible<InfoBar>().Single().Message).IsEqualTo("Restart Revit to apply 1 change. A copy of the original file is in the same folder.");
     }
 
@@ -65,12 +65,12 @@ internal sealed class RevitIniViewTests
         BeginEdit(window, "BackgroundColor");
 
         // Act
-        window.KeyTextInput("0");
+        window.KeyTextInput("1");
         window.Press(PhysicalKey.Escape);
 
         // Assert
-        await Assert.That(FindRow(window, "BackgroundColor").State.Value).IsEqualTo("2171169");
-        await Assert.That(window.FindVisible<TextBlock>().Any(static text => text.Text is "2171169")).IsTrue();
+        await Assert.That(FindRow(window, "BackgroundColor").State.Value).IsEqualTo("0");
+        await Assert.That(window.FindVisible<TextBlock>().Where(text => text.DataContext == FindRow(window, "BackgroundColor")).Select(static text => text.Text)).Contains("0");
         await Assert.That(await File.ReadAllBytesAsync(GetViewModel(window).FilePath, cancellationToken)).IsEquivalentTo(content, CollectionOrdering.Matching);
         await Assert.That(window.IsVisible).IsTrue();
     }
@@ -105,7 +105,7 @@ internal sealed class RevitIniViewTests
 
         // Assert
         await Assert.That(FindRow(window, "BackgroundColor").State).Member(static state => state.IsEnabled, static isEnabled => isEnabled.IsFalse()).And.Member(static state => state.Note!.Text, static note => note.IsEqualTo("Previous: enabled"));
-        await Assert.That(await ReadLinesAsync(window, cancellationToken)).Contains(";BackgroundColor=2171169");
+        await Assert.That(await ReadLinesAsync(window, cancellationToken)).Contains(";BackgroundColor=0");
     }
 
     [Test]
@@ -333,7 +333,7 @@ internal sealed class RevitIniViewTests
         var viewModel = GetViewModel(window);
         var content = await File.ReadAllBytesAsync(viewModel.FilePath, cancellationToken);
         var states = viewModel.Rows.Select(static row => row.State).ToArray();
-        viewModel.SetValue(FindRow(window, "BackgroundColor"), "0");
+        viewModel.SetValue(FindRow(window, "BackgroundColor"), "1");
         viewModel.SetIsEnabled([FindRow(window, "SelectionColor")], isEnabled: false);
         viewModel.Delete([FindRow(window, "DWGExportPath")]);
         ConnectedDesktop.Settle();
@@ -380,7 +380,7 @@ internal sealed class RevitIniViewTests
         var viewModel = GetViewModel(window);
         viewModel.SetValue(FindRow(window, "SelectionColor"), "1");
         var text = await File.ReadAllTextAsync(viewModel.FilePath, cancellationToken);
-        await File.WriteAllTextAsync(viewModel.FilePath, text.Replace("BackgroundColor=2171169", "BackgroundColor=5", StringComparison.Ordinal), System.Text.Encoding.Unicode, cancellationToken);
+        await File.WriteAllTextAsync(viewModel.FilePath, text.Replace("BackgroundColor=0", "BackgroundColor=5", StringComparison.Ordinal), System.Text.Encoding.Unicode, cancellationToken);
 
         // Act
         Activate(window);
@@ -450,7 +450,7 @@ internal sealed class RevitIniViewTests
         ClickMenu(window, "Copy Line");
 
         // Assert
-        await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo($@"BackgroundColor=2171169{Environment.NewLine}ProjectPath=D:\Projects");
+        await Assert.That(await window.Clipboard!.TryGetTextAsync()).IsEqualTo($@"BackgroundColor=0{Environment.NewLine}ProjectPath=D:\Projects");
     }
 
     [Test]
@@ -467,12 +467,12 @@ internal sealed class RevitIniViewTests
         var secondWindow = desktop.Windows[1];
 
         // Act
-        GetViewModel(window).SetValue(FindRow(window, "BackgroundColor"), "0");
+        GetViewModel(window).SetValue(FindRow(window, "BackgroundColor"), "1");
         ConnectedDesktop.Settle();
 
         // Assert
         await Assert.That(GetViewModel(secondWindow).Rows.Select(static row => row.State)).IsEquivalentTo(GetViewModel(window).Rows.Select(static row => row.State), CollectionOrdering.Matching);
-        await Assert.That(FindRow(secondWindow, "BackgroundColor").State.Value).IsEqualTo("0");
+        await Assert.That(FindRow(secondWindow, "BackgroundColor").State.Value).IsEqualTo("1");
         await Assert.That(secondWindow.FindVisible<InfoBar>()).HasSingleItem();
     }
 
@@ -529,7 +529,7 @@ internal sealed class RevitIniViewTests
         var viewModel = GetViewModel(window);
 
         // Act
-        viewModel.SetValue(FindRow(window, "BackgroundColor"), "0");
+        viewModel.SetValue(FindRow(window, "BackgroundColor"), "1");
         viewModel.SelectedRow = FindRow(window, "BackgroundColor");
         ConnectedDesktop.Settle();
 
@@ -538,7 +538,7 @@ internal sealed class RevitIniViewTests
         var texts = TextContrast.Measure(window).Where(text => !text.IsIcon || !messageTexts.Contains(text.Text)).ToArray();
 
         // Assert
-        await Assert.That(texts.Select(static text => text.Text)).Contains("Previous: 2171169");
+        await Assert.That(texts.Select(static text => text.Text)).Contains("Previous: 0");
         await Assert.That(texts.Where(static text => text.Ratio < (text.IsIcon ? 3 : 4.5))).IsEmpty();
     }
 

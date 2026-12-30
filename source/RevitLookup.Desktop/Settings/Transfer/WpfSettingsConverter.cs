@@ -30,6 +30,11 @@ internal static class WpfSettingsConverter
 {
     private const double MillimetersInInch = 25.4;
 
+    private static readonly Color Cyan = Color.FromRgb(0x1E, 0xE3, 0xFF);
+    private static readonly Color LightBlue = Color.FromRgb(0x1E, 0x90, 0xFF);
+    private static readonly Color DarkBlue = Color.FromRgb(0x1E, 0x51, 0xFF);
+    private static readonly Color Orange = Color.FromRgb(0xFF, 0x59, 0x1E);
+
     private static readonly Dictionary<string, WindowTheme> Themes = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Unknown"] = WindowTheme.System,
@@ -62,45 +67,45 @@ internal static class WpfSettingsConverter
     {
         [ShapeKind.BoundingBox] = new ShapeSource("BoundingBoxSettings", new Dictionary<ShapePart, PartSource>
         {
-            [ShapePart.Surface] = new("ShowSurface", "SurfaceColor"),
-            [ShapePart.Edges] = new("ShowEdge", "EdgeColor"),
-            [ShapePart.Axes] = new("ShowAxis", "AxisColor")
+            [ShapePart.Surface] = new("ShowSurface", "SurfaceColor", LightBlue),
+            [ShapePart.Edges] = new("ShowEdge", "EdgeColor", DarkBlue),
+            [ShapePart.Axes] = new("ShowAxis", "AxisColor", Orange)
         }),
         [ShapeKind.Face] = new ShapeSource("FaceSettings", new Dictionary<ShapePart, PartSource>
         {
-            [ShapePart.Surface] = new("ShowSurface", "SurfaceColor"),
-            [ShapePart.Mesh] = new("ShowMeshGrid", "MeshColor"),
-            [ShapePart.Normals] = new("ShowNormalVector", "NormalVectorColor")
+            [ShapePart.Surface] = new("ShowSurface", "SurfaceColor", LightBlue),
+            [ShapePart.Mesh] = new("ShowMeshGrid", "MeshColor", DarkBlue),
+            [ShapePart.Normals] = new("ShowNormalVector", "NormalVectorColor", Orange)
         }),
         [ShapeKind.Mesh] = new ShapeSource("MeshSettings", new Dictionary<ShapePart, PartSource>
         {
-            [ShapePart.Surface] = new("ShowSurface", "SurfaceColor"),
-            [ShapePart.Mesh] = new("ShowMeshGrid", "MeshColor"),
-            [ShapePart.Normals] = new("ShowNormalVector", "NormalVectorColor")
+            [ShapePart.Surface] = new("ShowSurface", "SurfaceColor", LightBlue),
+            [ShapePart.Mesh] = new("ShowMeshGrid", "MeshColor", DarkBlue),
+            [ShapePart.Normals] = new("ShowNormalVector", "NormalVectorColor", Orange)
         }),
         [ShapeKind.Solid] = new ShapeSource("SolidSettings", new Dictionary<ShapePart, PartSource>
         {
-            [ShapePart.Surface] = new("ShowFace", "FaceColor"),
-            [ShapePart.Edges] = new("ShowEdge", "EdgeColor")
+            [ShapePart.Surface] = new("ShowFace", "FaceColor", LightBlue),
+            [ShapePart.Edges] = new("ShowEdge", "EdgeColor", DarkBlue)
         }),
         [ShapeKind.Curve] = new ShapeSource("PolylineSettings", new Dictionary<ShapePart, PartSource>
         {
-            [ShapePart.Surface] = new("ShowSurface", "SurfaceColor"),
-            [ShapePart.Curve] = new("ShowCurve", "CurveColor"),
-            [ShapePart.Direction] = new("ShowDirection", "DirectionColor")
+            [ShapePart.Surface] = new("ShowSurface", "SurfaceColor", LightBlue),
+            [ShapePart.Curve] = new("ShowCurve", "CurveColor", DarkBlue),
+            [ShapePart.Direction] = new("ShowDirection", "DirectionColor", Orange)
         }),
         [ShapeKind.CurveLoop] = new ShapeSource("CurveLoopSettings", new Dictionary<ShapePart, PartSource>
         {
-            [ShapePart.Surface] = new("ShowSurface", "SurfaceColor"),
-            [ShapePart.Curve] = new("ShowCurve", "CurveColor"),
-            [ShapePart.Direction] = new("ShowDirection", "DirectionColor")
+            [ShapePart.Surface] = new("ShowSurface", "SurfaceColor", LightBlue),
+            [ShapePart.Curve] = new("ShowCurve", "CurveColor", DarkBlue),
+            [ShapePart.Direction] = new("ShowDirection", "DirectionColor", Orange)
         }),
         [ShapeKind.Point] = new ShapeSource("XyzSettings", new Dictionary<ShapePart, PartSource>
         {
-            [ShapePart.Planes] = new("ShowPlane", Color: null),
-            [ShapePart.XAxis] = new("ShowXAxis", "XColor") { DefaultColor = Color.FromRgb(0x1E, 0xE3, 0xFF) },
-            [ShapePart.YAxis] = new("ShowYAxis", "YColor") { DefaultColor = Color.FromRgb(0x1E, 0x90, 0xFF) },
-            [ShapePart.ZAxis] = new("ShowZAxis", "ZColor") { DefaultColor = Color.FromRgb(0x1E, 0x51, 0xFF) }
+            [ShapePart.Planes] = new("ShowPlane", Color: null, DefaultColor: null),
+            [ShapePart.XAxis] = new("ShowXAxis", "XColor", Cyan),
+            [ShapePart.YAxis] = new("ShowYAxis", "YColor", LightBlue),
+            [ShapePart.ZAxis] = new("ShowZAxis", "ZColor", DarkBlue)
         })
     };
 
@@ -168,7 +173,7 @@ internal static class WpfSettingsConverter
     /// <param name="visualization">The file <c>Visualization.json</c>.</param>
     /// <returns>The looks, which contain only the values that differ from the defaults.</returns>
     /// <remarks>
-    ///     The file stores the lengths in inches and contains each default. A default color of RevitLookup with WPF windows becomes the default color of this window.
+    ///     The file stores the lengths in inches and contains each default. A default color of RevitLookup with WPF windows becomes the default color of each set. A changed color applies to both sets.
     ///     The switch Axis of a bounding box in RevitLookup with WPF windows changes <c>ShowEdge</c>. The converted box has the parts that RevitLookup with WPF windows draws after a restart.
     /// </remarks>
     public static GeometrySettings ConvertGeometry(WpfSettingsFile visualization)
@@ -194,10 +199,12 @@ internal static class WpfSettingsConverter
         {
             var partSource = source.Parts[part.Part];
             var color = partSource.Color is null ? null : visualization.FindColor($"{source.Name}.{partSource.Color}");
+            var changedColor = color is { } value && value != partSource.DefaultColor ? PartDefinition.Format(value) : null;
             var settings = new PartSettings
             {
                 Part = part.Part,
-                Color = color is { } changedColor && color != partSource.DefaultColor && color != part.DefaultColor ? PartDefinition.Format(changedColor) : null,
+                LightColor = changedColor,
+                DarkColor = changedColor,
                 IsVisible = visualization.FindSwitch($"{source.Name}.{partSource.Switch}") ?? true
             };
 
@@ -222,13 +229,8 @@ internal static class WpfSettingsConverter
     /// </summary>
     /// <param name="Switch">The name of the visibility.</param>
     /// <param name="Color">The name of the color, or <see langword="null" /> if other parts determine the color.</param>
-    private sealed record PartSource(string Switch, string? Color)
-    {
-        /// <summary>
-        ///     Gets or initializes the default color in RevitLookup with WPF windows, or <see langword="null" /> if the default is the same.
-        /// </summary>
-        public Color? DefaultColor { get; init; }
-    }
+    /// <param name="DefaultColor">The default color in RevitLookup with WPF windows, or <see langword="null" /> if other parts determine the color.</param>
+    private sealed record PartSource(string Switch, string? Color, Color? DefaultColor);
 
     /// <summary>
     ///     Represents the name and the unit of a size in the file.

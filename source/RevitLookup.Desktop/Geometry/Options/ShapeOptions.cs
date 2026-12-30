@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
 using LookupFoundation.UI.Avalonia.Inspection;
 using RevitLookup.Contracts.Geometry;
@@ -22,12 +21,14 @@ using RevitLookup.Desktop.Settings;
 namespace RevitLookup.Desktop.Geometry.Options;
 
 /// <summary>
-///     Represents the look of one kind of geometry that a person changes on a page of the settings or beside a picture.
+///     Represents one kind of geometry with the settings that a person changes on a page of the settings or beside a picture.
 /// </summary>
 internal sealed partial class ShapeOptions : ObservableObject
 {
+    private readonly ShapeColors _darkColors;
     private readonly ShapeDefinition _definition;
     private readonly SettingsFile<GeometrySettings> _file;
+    private readonly ShapeColors _lightColors;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ShapeOptions" /> class.
@@ -39,9 +40,9 @@ internal sealed partial class ShapeOptions : ObservableObject
         _definition = definition;
         _file = file;
         Settings = definition.Read(file.Current);
-        Style = definition.CreateStyle(Settings);
-        Parts = definition.Parts.Select(part => new PartOption(part, this)).ToArray();
         Sizes = definition.Sizes.Select(size => new SizeOption(size, this)).ToArray();
+        _lightColors = new ShapeColors(definition, this, ColorSet.Light);
+        _darkColors = new ShapeColors(definition, this, ColorSet.Dark);
         Sample = definition.Sample.CreateGeometry();
         Preview = definition.CreatePreview(Settings);
         PreviewFrame = definition.CreatePreviewFrame();
@@ -68,11 +69,6 @@ internal sealed partial class ShapeOptions : ObservableObject
     public Symbol Icon => _definition.Icon;
 
     /// <summary>
-    ///     Gets the parts.
-    /// </summary>
-    public IReadOnlyList<PartOption> Parts { get; }
-
-    /// <summary>
     ///     Gets the transparency and the sizes.
     /// </summary>
     public IReadOnlyList<SizeOption> Sizes { get; }
@@ -93,10 +89,9 @@ internal sealed partial class ShapeOptions : ObservableObject
     public ShapeSettings Settings { get; private set; }
 
     /// <summary>
-    ///     Gets the current look for Revit and for <see cref="Preview" />.
+    ///     Gets a value indicating whether a value of the kind differs from its default.
     /// </summary>
-    [ObservableProperty]
-    public partial ShapeStyle Style { get; private set; }
+    public bool HasChanges => _lightColors.HasChanges || _darkColors.HasChanges;
 
     /// <summary>
     ///     Gets the geometry of the example with the current sizes.
@@ -105,7 +100,17 @@ internal sealed partial class ShapeOptions : ObservableObject
     public partial Geometry3D? Preview { get; private set; }
 
     /// <summary>
-    ///     Changes the look.
+    ///     Gets the parts and the style with the colors of a set.
+    /// </summary>
+    /// <param name="colorSet">The set.</param>
+    /// <returns>The parts and the style.</returns>
+    public ShapeColors GetColors(ColorSet colorSet)
+    {
+        return colorSet == ColorSet.Light ? _lightColors : _darkColors;
+    }
+
+    /// <summary>
+    ///     Changes the settings.
     /// </summary>
     /// <param name="change">The function that creates the new settings of the kind from the previous ones.</param>
     public void Update(Func<ShapeSettings, ShapeSettings> change)
@@ -116,7 +121,7 @@ internal sealed partial class ShapeOptions : ObservableObject
     /// <summary>
     ///     Reads the settings after a change.
     /// </summary>
-    /// <returns><see langword="true" /> if the look of the kind changed; otherwise, <see langword="false" />.</returns>
+    /// <returns><see langword="true" /> if the settings of the kind changed; otherwise, <see langword="false" />.</returns>
     public bool Refresh()
     {
         var settings = _definition.Read(_file.Current);
@@ -126,28 +131,16 @@ internal sealed partial class ShapeOptions : ObservableObject
         }
 
         Settings = settings;
-        Style = _definition.CreateStyle(settings);
         Preview = _definition.CreatePreview(settings);
-
-        foreach (var part in Parts)
-        {
-            part.Refresh();
-        }
 
         foreach (var size in Sizes)
         {
             size.Refresh();
         }
 
-        return true;
-    }
+        _lightColors.Refresh();
+        _darkColors.Refresh();
 
-    /// <summary>
-    ///     Returns the look to its defaults.
-    /// </summary>
-    [RelayCommand]
-    public void Reset()
-    {
-        Update(static _ => new ShapeSettings());
+        return true;
     }
 }

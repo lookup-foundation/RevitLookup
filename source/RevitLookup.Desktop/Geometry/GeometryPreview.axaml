@@ -54,8 +54,15 @@
                 ToolTip.Tip="Graphic Display Options">
                 <ui:SymbolIcon Symbol="Options" />
                 <Button.Flyout>
-                    <Flyout Placement="BottomEdgeAlignedRight">
-                        <options:ShapeOptionsView Width="320" DataContext="{Binding Options}" />
+                    <Flyout Placement="BottomEdgeAlignedRight" Opening="OnOptionsOpening">
+                        <!-- Each opening needs a new view: the segments of a closed flyout have the old selection, which replaces the choice -->
+                        <ContentControl Content="{Binding Options}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="options:ShapeOptionsViewModel">
+                                    <options:ShapeOptionsView Width="320" />
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
                     </Flyout>
                 </Button.Flyout>
             </Button>

@@ -63,7 +63,8 @@ public class TransferSettingsBenchmarks
             RevitVersion = $"{RevitVersion}",
             Language = "",
             Capabilities = [],
-            Documents = []
+            Documents = [],
+            BackgroundColor = "#FFFFFF"
         }, processId: null);
     }
 

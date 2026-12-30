@@ -5,21 +5,36 @@
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
-    x:DataType="options:ShapeOptions">
+    xmlns:ui="https://github.com/lookup-foundation"
+    x:DataType="options:ShapeOptionsViewModel">
 
     <StackPanel Spacing="4">
-        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Preview" />
-        <Border
-            Classes="picture"
-            Height="160"
-            Margin="0,0,0,8">
-            <inspection:GeometryView
-                AutomationProperties.Name="Preview"
-                geometry:ShapeAppearance.Style="{Binding Style}"
-                Frame="{Binding PreviewFrame}"
-                Geometry="{Binding Preview}" />
-        </Border>
-        <ItemsControl ItemsSource="{Binding Parts}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock
+                Theme="{StaticResource BodyStrongTextBlockStyle}"
+                VerticalAlignment="Center"
+                Text="Preview" />
+            <ui:Segmented
+                Grid.Column="1"
+                AutomationProperties.Name="Background"
+                SelectedIndex="{Binding Choice.Index}">
+                <ui:SegmentedItem Content="Light" />
+                <ui:SegmentedItem Content="Dark" />
+            </ui:Segmented>
+        </Grid>
+        <ThemeVariantScope Margin="0,0,0,8" RequestedThemeVariant="{Binding Choice.Set.Theme}">
+            <!-- The fill of a picture is transparent, and the other theme needs its own background behind it -->
+            <Border Background="{DynamicResource FlyoutPresenterBackground}" CornerRadius="{DynamicResource ControlCornerRadius}">
+                <Border Classes="picture" Height="160">
+                    <inspection:GeometryView
+                        AutomationProperties.Name="Preview"
+                        geometry:ShapeAppearance.Style="{Binding Colors.Style}"
+                        Frame="{Binding Options.PreviewFrame}"
+                        Geometry="{Binding Options.Preview}" />
+                </Border>
+            </Border>
+        </ThemeVariantScope>
+        <ItemsControl ItemsSource="{Binding Colors.Parts}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="options:PartOption">
                     <Grid MinHeight="36" ColumnDefinitions="*,184">
@@ -50,7 +65,7 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <ItemsControl ItemsSource="{Binding Sizes}">
+        <ItemsControl ItemsSource="{Binding Options.Sizes}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="options:SizeOption">
                     <Grid
@@ -82,7 +97,7 @@
         <Button
             Classes="subtle"
             HorizontalAlignment="Right"
-            Command="{Binding ResetCommand}"
+            Command="{Binding Colors.ResetCommand}"
             Content="Restore Defaults" />
     </StackPanel>
 

@@ -77,6 +77,15 @@ internal sealed partial class SettingsViewModel : SectionViewModel
         SelectedPage = Pages.Concat(Pages.SelectMany(static page => page.Children)).Single(page => page.Name == openPage.Name);
     }
 
+    /// <inheritdoc />
+    public override void OnWindowClosed()
+    {
+        foreach (var page in Pages)
+        {
+            page.OnWindowClosed();
+        }
+    }
+
     [RelayCommand]
     private void OpenPage(SettingsPageViewModel page)
     {

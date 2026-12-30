@@ -57,7 +57,8 @@ internal sealed class FakeAddin(ReadMembersResult members) : ISession, IInspecti
             RevitVersion = "2027",
             Language = "en-US",
             Capabilities = [],
-            Documents = []
+            Documents = [],
+            BackgroundColor = "#FFFFFF"
         });
     }
 

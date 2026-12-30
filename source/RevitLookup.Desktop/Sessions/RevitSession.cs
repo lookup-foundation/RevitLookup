@@ -29,7 +29,7 @@ internal sealed class RevitSession
     private SessionState? _state;
 
     /// <summary>
-    ///     An event that is raised when a document opens or closes, when Revit starts or stops processing the requests, and when the theme of Revit changes.
+    ///     An event that is raised when a document opens or closes, when Revit starts or stops processing the requests, and when the theme of Revit or the background of the views changes.
     /// </summary>
     /// <remarks>The thread of the connection raises the event.</remarks>
     public event EventHandler? StateChanged;
@@ -68,7 +68,7 @@ internal sealed class RevitSession
     public string ProductVersion => Revit.ProductVersion;
 
     /// <summary>
-    ///     Gets the documents and the theme of Revit.
+    ///     Gets the documents, the theme, and the background of the views of Revit.
     /// </summary>
     public SessionState State => _state ?? throw CreateNotConnectedException();
 
@@ -114,7 +114,8 @@ internal sealed class RevitSession
         _state ??= new SessionState
         {
             Documents = revit.Documents,
-            Theme = revit.Theme
+            Theme = revit.Theme,
+            BackgroundColor = revit.BackgroundColor
         };
     }
 

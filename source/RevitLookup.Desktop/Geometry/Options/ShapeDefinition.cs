@@ -26,8 +26,6 @@ namespace RevitLookup.Desktop.Geometry.Options;
 internal sealed record ShapeDefinition
 {
     private static readonly Color Orange = Color.FromRgb(0xFF, 0x59, 0x1E);
-    private static readonly Color Blue = Color.FromRgb(0x1E, 0x90, 0xFF);
-    private static readonly Color DarkBlue = Color.FromRgb(0x1E, 0x51, 0xFF);
 
     // X is red, Y is green, and Z is blue, as in 3ds Max. These shades of Fluent 2 have a contrast of at least 3:1 to a card in both themes and to a white and a black view
     private static readonly Color AxisRed = Color.FromRgb(0xD7, 0x49, 0x4C);
@@ -47,9 +45,9 @@ internal sealed record ShapeDefinition
             Icon = Symbol.Cube,
             Parts =
             [
-                new PartDefinition(ShapePart.Surface, "Surface", Blue),
-                new PartDefinition(ShapePart.Edges, "Edges", DarkBlue),
-                new PartDefinition(ShapePart.Axes, "Axes", Orange)
+                new PartDefinition(ShapePart.Surface, "Surface", static colorSet => colorSet.SurfaceColor),
+                new PartDefinition(ShapePart.Edges, "Edges", static colorSet => colorSet.LineColor),
+                new PartDefinition(ShapePart.Axes, "Axes", static _ => Orange)
             ],
             Sizes = [SizeDefinition.Transparency with { DefaultValue = 60 }],
             Sample = ShapeSamples.Box,
@@ -64,9 +62,9 @@ internal sealed record ShapeDefinition
             Icon = Symbol.Square,
             Parts =
             [
-                new PartDefinition(ShapePart.Surface, "Surface", Blue),
-                new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue) { Description = "Triangles that form the surface" },
-                new PartDefinition(ShapePart.Normals, "Normal", Orange) { Description = "Direction that the surface faces" }
+                new PartDefinition(ShapePart.Surface, "Surface", static colorSet => colorSet.SurfaceColor),
+                new PartDefinition(ShapePart.Mesh, "Mesh", static colorSet => colorSet.LineColor) { Description = "Triangles that form the surface" },
+                new PartDefinition(ShapePart.Normals, "Normal", static _ => Orange) { Description = "Direction that the surface faces" }
             ],
             Sizes =
             [
@@ -85,9 +83,9 @@ internal sealed record ShapeDefinition
             Icon = Symbol.Grid,
             Parts =
             [
-                new PartDefinition(ShapePart.Surface, "Surface", Blue),
-                new PartDefinition(ShapePart.Mesh, "Mesh", DarkBlue) { Description = "Triangles that form the surface" },
-                new PartDefinition(ShapePart.Normals, "Normals", Orange) { Description = "Direction that the surface faces" }
+                new PartDefinition(ShapePart.Surface, "Surface", static colorSet => colorSet.SurfaceColor),
+                new PartDefinition(ShapePart.Mesh, "Mesh", static colorSet => colorSet.LineColor) { Description = "Triangles that form the surface" },
+                new PartDefinition(ShapePart.Normals, "Normals", static _ => Orange) { Description = "Direction that the surface faces" }
             ],
             Sizes =
             [
@@ -106,8 +104,8 @@ internal sealed record ShapeDefinition
             Icon = Symbol.CubeMultiple,
             Parts =
             [
-                new PartDefinition(ShapePart.Surface, "Faces", Blue),
-                new PartDefinition(ShapePart.Edges, "Edges", DarkBlue)
+                new PartDefinition(ShapePart.Surface, "Faces", static colorSet => colorSet.SurfaceColor),
+                new PartDefinition(ShapePart.Edges, "Edges", static colorSet => colorSet.LineColor)
             ],
             Sizes =
             [
@@ -126,9 +124,9 @@ internal sealed record ShapeDefinition
             Icon = Symbol.Line,
             Parts =
             [
-                new PartDefinition(ShapePart.Surface, "Surface", Blue),
-                new PartDefinition(ShapePart.Curve, "Curve", DarkBlue),
-                new PartDefinition(ShapePart.Direction, "Direction", Orange) { Description = "Arrows from the start to the end" }
+                new PartDefinition(ShapePart.Surface, "Surface", static colorSet => colorSet.SurfaceColor),
+                new PartDefinition(ShapePart.Curve, "Curve", static colorSet => colorSet.LineColor),
+                new PartDefinition(ShapePart.Direction, "Direction", static _ => Orange) { Description = "Arrows from the start to the end" }
             ],
             Sizes =
             [
@@ -147,9 +145,9 @@ internal sealed record ShapeDefinition
             Icon = Symbol.Shapes,
             Parts =
             [
-                new PartDefinition(ShapePart.Surface, "Surface", Blue),
-                new PartDefinition(ShapePart.Curve, "Curves", DarkBlue),
-                new PartDefinition(ShapePart.Direction, "Direction", Orange) { Description = "Arrows from the start to the end" }
+                new PartDefinition(ShapePart.Surface, "Surface", static colorSet => colorSet.SurfaceColor),
+                new PartDefinition(ShapePart.Curve, "Curves", static colorSet => colorSet.LineColor),
+                new PartDefinition(ShapePart.Direction, "Direction", static _ => Orange) { Description = "Arrows from the start to the end" }
             ],
             Sizes =
             [
@@ -168,10 +166,10 @@ internal sealed record ShapeDefinition
             Icon = Symbol.Location,
             Parts =
             [
-                new PartDefinition(ShapePart.Planes, "Planes", DefaultColor: null) { Description = "Squares between the axes" },
-                new PartDefinition(ShapePart.XAxis, "X axis", AxisRed),
-                new PartDefinition(ShapePart.YAxis, "Y axis", AxisGreen),
-                new PartDefinition(ShapePart.ZAxis, "Z axis", AxisBlue)
+                new PartDefinition(ShapePart.Planes, "Planes", ReadDefaultColor: null) { Description = "Squares between the axes" },
+                new PartDefinition(ShapePart.XAxis, "X axis", static _ => AxisRed),
+                new PartDefinition(ShapePart.YAxis, "Y axis", static _ => AxisGreen),
+                new PartDefinition(ShapePart.ZAxis, "Z axis", static _ => AxisBlue)
             ],
             Sizes =
             [
@@ -233,10 +231,11 @@ internal sealed record ShapeDefinition
     ///     Creates the look for Revit.
     /// </summary>
     /// <param name="settings">The settings of the kind.</param>
+    /// <param name="colorSet">The set with the colors.</param>
     /// <returns>The look.</returns>
-    public ShapeStyle CreateStyle(ShapeSettings settings)
+    public ShapeStyle CreateStyle(ShapeSettings settings, ColorSet colorSet)
     {
-        return CreateStyle(settings, static (size, settings) => size.GetValue(settings));
+        return CreateStyle(settings, colorSet, static (size, settings) => size.GetValue(settings));
     }
 
     /// <summary>
@@ -246,7 +245,7 @@ internal sealed record ShapeDefinition
     /// <returns>The geometry.</returns>
     public Geometry3D? CreatePreview(ShapeSettings settings)
     {
-        return Sample.CreateGeometry(CreateStyle(settings, static (size, settings) => size.GetPreviewValue(settings)));
+        return Sample.CreateGeometry(CreateStyle(settings, ColorSet.Light, static (size, settings) => size.GetPreviewValue(settings)));
     }
 
     /// <summary>
@@ -255,12 +254,12 @@ internal sealed record ShapeDefinition
     /// <returns>The geometry.</returns>
     public Geometry3D? CreatePreviewFrame()
     {
-        return Sample.CreateGeometry(CreateStyle(new ShapeSettings(), static (size, _) => size.Maximum));
+        return Sample.CreateGeometry(CreateStyle(new ShapeSettings(), ColorSet.Light, static (size, _) => size.Maximum));
     }
 
-    private ShapeStyle CreateStyle(ShapeSettings settings, Func<SizeDefinition, ShapeSettings, double> readSize)
+    private ShapeStyle CreateStyle(ShapeSettings settings, ColorSet colorSet, Func<SizeDefinition, ShapeSettings, double> readSize)
     {
-        var parts = Parts.Select(part => part.CreateStyle(settings)).ToArray();
+        var parts = Parts.Select(part => part.CreateStyle(settings, colorSet)).ToArray();
         var completeSettings = Sizes.Aggregate(settings, (current, size) => size.Write(current, readSize(size, settings)));
 
         return new ShapeStyle

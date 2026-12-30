@@ -28,9 +28,6 @@ internal sealed class ShortcutsPageViewModel : SettingsPageViewModel
     /// <inheritdoc />
     public override Symbol Icon => Symbol.Keyboard;
 
-    /// <inheritdoc />
-    public override bool HasDefaults => false;
-
     /// <summary>
     ///     Gets the actions with their keys.
     /// </summary>

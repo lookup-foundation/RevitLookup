@@ -41,8 +41,8 @@ internal sealed class ShapeAppearanceTests
         var definition = ShapeDefinition.All.Single(definition => definition.Kind == kind);
 
         // Act
-        var visibleCount = CountPixels(definition, new PartSettings { Part = part, Color = Red });
-        var hiddenCount = CountPixels(definition, new PartSettings { Part = part, Color = Red, IsVisible = false });
+        var visibleCount = CountPixels(definition, new PartSettings { Part = part, LightColor = Red });
+        var hiddenCount = CountPixels(definition, new PartSettings { Part = part, LightColor = Red, IsVisible = false });
 
         // Assert
         await Assert.That(visibleCount).IsGreaterThan(0);
@@ -54,7 +54,7 @@ internal sealed class ShapeAppearanceTests
     {
         // Arrange
         var definition = ShapeDefinition.All.Single(static definition => definition.Kind is ShapeKind.BoundingBox);
-        var part = new PartSettings { Part = ShapePart.Surface, Color = Red };
+        var part = new PartSettings { Part = ShapePart.Surface, LightColor = Red };
 
         // Act
         var count = CountPixels(definition, part, transparencyPercent: 100);
@@ -71,8 +71,8 @@ internal sealed class ShapeAppearanceTests
         var edges = definition with { Sample = definition.Sample with { Triangles = [], Lines = [[0, 1, 2]] } };
 
         // Act
-        var visibleCount = CountPixels(edges, new PartSettings { Part = ShapePart.Mesh, Color = Red });
-        var hiddenCount = CountPixels(edges, new PartSettings { Part = ShapePart.Mesh, Color = Red, IsVisible = false });
+        var visibleCount = CountPixels(edges, new PartSettings { Part = ShapePart.Mesh, LightColor = Red });
+        var hiddenCount = CountPixels(edges, new PartSettings { Part = ShapePart.Mesh, LightColor = Red, IsVisible = false });
 
         // Assert
         await Assert.That(visibleCount).IsGreaterThan(0);
@@ -182,7 +182,7 @@ internal sealed class ShapeAppearanceTests
 
                 if (part.HasColor)
                 {
-                    yield return new SettingChange(definition.Kind, $"{part.Part} color", settings => settings.WithPart(settings.GetPart(part.Part) with { Color = Red }));
+                    yield return new SettingChange(definition.Kind, $"{part.Part} color", settings => settings.WithPart(settings.GetPart(part.Part) with { LightColor = Red }));
                 }
             }
         }
@@ -200,7 +200,7 @@ internal sealed class ShapeAppearanceTests
         var view = new GeometryView
         {
             Geometry = definition.Sample.CreateGeometry(),
-            [ShapeAppearance.StyleProperty] = definition.CreateStyle(settings)
+            [ShapeAppearance.StyleProperty] = definition.CreateStyle(settings, ColorSet.Light)
         };
 
         return view.ReadPixels(new PixelSize(width, width * 3 / 4));
@@ -212,7 +212,7 @@ internal sealed class ShapeAppearanceTests
         {
             Geometry = definition.CreatePreview(settings),
             Frame = definition.CreatePreviewFrame(),
-            [ShapeAppearance.StyleProperty] = definition.CreateStyle(settings)
+            [ShapeAppearance.StyleProperty] = definition.CreateStyle(settings, ColorSet.Light)
         };
 
         return view.ReadPixels(new PixelSize(width, PageHeight));

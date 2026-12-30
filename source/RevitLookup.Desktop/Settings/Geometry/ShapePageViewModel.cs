@@ -12,31 +12,39 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Desktop.Geometry.Options;
 
 namespace RevitLookup.Desktop.Settings.Geometry;
 
 /// <summary>
-///     Represents the page with the look of one kind of geometry.
+///     Represents the page of one kind of geometry.
 /// </summary>
-/// <param name="options">The look of the kind.</param>
-internal sealed class ShapePageViewModel(ShapeOptions options) : SettingsPageViewModel
+internal sealed class ShapePageViewModel : SettingsPageViewModel
 {
     /// <summary>
-    ///     Gets the look of the kind.
+    ///     Initializes a new instance of the <see cref="ShapePageViewModel" /> class.
     /// </summary>
-    public ShapeOptions Options => options;
-
-    /// <inheritdoc />
-    public override string Name => options.Name;
-
-    /// <inheritdoc />
-    public override Symbol Icon => options.Icon;
-
-    /// <inheritdoc />
-    protected override void RestoreDefaults()
+    /// <param name="options">The kind.</param>
+    /// <param name="choice">The choice of the colors, which the pages of all kinds in a window have in common.</param>
+    public ShapePageViewModel(ShapeOptions options, ColorSetChoice choice)
     {
-        options.Reset();
+        Shape = new ShapeOptionsViewModel(options, choice);
+        Shape.PropertyChanged += (_, _) => OnPropertyChanged(nameof(RestoreDefaultsCommand));
     }
+
+    /// <summary>
+    ///     Gets the preview, the parts, and the sizes of the kind.
+    /// </summary>
+    public ShapeOptionsViewModel Shape { get; }
+
+    /// <inheritdoc />
+    public override string Name => Shape.Options.Name;
+
+    /// <inheritdoc />
+    public override Symbol Icon => Shape.Options.Icon;
+
+    /// <inheritdoc />
+    public override IRelayCommand RestoreDefaultsCommand => Shape.Colors.ResetCommand;
 }

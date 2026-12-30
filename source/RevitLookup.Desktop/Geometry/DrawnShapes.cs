@@ -13,10 +13,12 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RevitLookup.Contracts.Geometry;
+using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.Geometry.Options;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Sessions;
@@ -38,7 +40,8 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
     private readonly GeometryOptions _options;
     private readonly SemaphoreSlim _order = new(1);
     private readonly RevitRequests _requests;
-    private readonly Dictionary<string, ShapeSettings> _sentSettings = [];
+    private readonly Dictionary<string, ShapeStyle> _sentStyles = [];
+    private readonly RevitSession _session;
     private readonly CancellationTokenSource _stopping = new();
     private readonly SynchronizationContext _synchronizationContext = SynchronizationContext.Current ?? new SynchronizationContext();
     private int _stateCount;
@@ -48,18 +51,22 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
     /// </summary>
     /// <param name="geometry">The contract that draws the shapes.</param>
     /// <param name="requests">The requests that wait for the end of a dialog or a command in Revit.</param>
-    /// <param name="options">The looks of the shapes.</param>
+    /// <param name="options">The styles of the shapes.</param>
+    /// <param name="session">The session with the background of the views.</param>
     /// <param name="logger">The logger of the failures.</param>
-    public DrawnShapes(IGeometry geometry, RevitRequests requests, GeometryOptions options, ILogger<DrawnShapes> logger)
+    public DrawnShapes(IGeometry geometry, RevitRequests requests, GeometryOptions options, RevitSession session, ILogger<DrawnShapes> logger)
     {
         _geometry = geometry;
         _requests = requests;
         _options = options;
+        _session = session;
         _logger = logger;
+        ColorSet = SelectColorSet(session.State);
 
         geometry.Changed += OnGeometryChanged;
         requests.IsWaitingChanged += OnRequestsIsWaitingChanged;
         options.Changed += OnOptionsChanged;
+        session.StateChanged += OnSessionStateChanged;
     }
 
     /// <summary>
@@ -68,6 +75,12 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFailures), nameof(Summary))]
     public partial IReadOnlyList<DrawnShape> Shapes { get; private set; } = [];
+
+    /// <summary>
+    ///     Gets the colors of the shapes on the background of the views.
+    /// </summary>
+    [ObservableProperty]
+    public partial ColorSet ColorSet { get; private set; }
 
     /// <summary>
     ///     Gets a value indicating whether Revit failed to draw a shape.
@@ -139,6 +152,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         _geometry.Changed -= OnGeometryChanged;
         _requests.IsWaitingChanged -= OnRequestsIsWaitingChanged;
         _options.Changed -= OnOptionsChanged;
+        _session.StateChanged -= OnSessionStateChanged;
     }
 
     [RelayCommand]
@@ -213,7 +227,7 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         }
         catch (RemoteRpcException exception)
         {
-            _sentSettings[shapeId] = options.Settings;
+            _sentStyles[shapeId] = GetStyle(options);
             LogRequestFailed(_logger, exception);
         }
     }
@@ -225,23 +239,33 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
 
     private bool HasPreviousLook(DrawnShape shape)
     {
-        return shape.ErrorMessage is null && _options.Find(shape.ShapeKind) is { } options && _sentSettings.GetValueOrDefault(shape.ShapeId) != options.Settings;
+        return shape.ErrorMessage is null && _options.Find(shape.ShapeKind) is { } options && _sentStyles.GetValueOrDefault(shape.ShapeId) != GetStyle(options);
     }
 
     private async Task<string> DrawAsync(string objectId, ShapeOptions options)
     {
-        var settings = options.Settings;
+        var style = GetStyle(options);
         var result = await _requests.SendAsync(token =>
         {
             // A request that waited for Revit contains the last look
-            settings = options.Settings;
+            style = GetStyle(options);
 
-            return _geometry.DrawAsync(new DrawShapeRequest { ObjectId = objectId, Style = options.Style }, token);
+            return _geometry.DrawAsync(new DrawShapeRequest { ObjectId = objectId, Style = style }, token);
         }, _stopping.Token);
 
-        _sentSettings[result.ShapeId] = settings;
+        _sentStyles[result.ShapeId] = style;
 
         return result.ShapeId;
+    }
+
+    private ShapeStyle GetStyle(ShapeOptions options)
+    {
+        return options.GetColors(ColorSet).Style;
+    }
+
+    private static ColorSet SelectColorSet(SessionState state)
+    {
+        return Color.TryParse(state.BackgroundColor, out var background) ? ColorSet.Select(background) : ColorSet.Light;
     }
 
     // A request follows the previous one, because the last one determines the views
@@ -273,7 +297,17 @@ internal sealed partial class DrawnShapes : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsWaiting));
     }
 
+    private void OnSessionStateChanged(object? sender, EventArgs eventArgs)
+    {
+        _synchronizationContext.Post(_ => ColorSet = SelectColorSet(_session.State), null);
+    }
+
     private void OnOptionsChanged(object? sender, EventArgs eventArgs)
+    {
+        UpdateLooks();
+    }
+
+    partial void OnColorSetChanged(ColorSet value)
     {
         UpdateLooks();
     }

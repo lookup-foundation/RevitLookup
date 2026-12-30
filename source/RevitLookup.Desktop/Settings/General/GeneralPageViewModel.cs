@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using CommunityToolkit.Mvvm.Input;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Contracts.Sessions;
@@ -25,7 +26,7 @@ namespace RevitLookup.Desktop.Settings.General;
 ///     Represents the page with the settings of the windows.
 /// </summary>
 /// <remarks>Each property reads the current settings, and a change in one window appears in the other windows.</remarks>
-internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
+internal sealed partial class GeneralPageViewModel : SettingsPageViewModel, IDisposable
 {
     // The internal units of Revit are feet: the number is a width of 125 mm with ten digits
     private const string ExampleNumber = "0.4101049869";
@@ -52,6 +53,9 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
 
     /// <inheritdoc />
     public override Symbol Icon => Symbol.Options;
+
+    /// <inheritdoc />
+    public override IRelayCommand RestoreDefaultsCommand => ResetCommand;
 
     /// <summary>
     ///     Gets the name of the theme that follows another application.
@@ -158,8 +162,13 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
         _settings.Changed -= OnSettingsChanged;
     }
 
-    /// <inheritdoc />
-    protected override void RestoreDefaults()
+    private bool HasChanges()
+    {
+        return _settings.Current != new GeneralSettings();
+    }
+
+    [RelayCommand(CanExecute = nameof(HasChanges))]
+    private void Reset()
     {
         _settings.Update(_ => new GeneralSettings());
     }
@@ -167,5 +176,6 @@ internal sealed class GeneralPageViewModel : SettingsPageViewModel, IDisposable
     private void OnSettingsChanged(object? sender, EventArgs eventArgs)
     {
         OnPropertyChanged(string.Empty);
+        ResetCommand.NotifyCanExecuteChanged();
     }
 }

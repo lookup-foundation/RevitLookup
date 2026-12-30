@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Geometry;
 using RevitLookup.Desktop.Settings;
 
@@ -21,7 +22,7 @@ namespace RevitLookup.Desktop.Geometry.Options;
 ///     Represents the looks of all kinds of geometry, which are the same in all windows.
 /// </summary>
 /// <remarks>The user interface thread reads and changes the looks.</remarks>
-internal sealed class GeometryOptions
+internal sealed partial class GeometryOptions
 {
     private readonly SettingsFile<GeometrySettings> _file;
 
@@ -46,6 +47,8 @@ internal sealed class GeometryOptions
     /// </summary>
     public IReadOnlyList<ShapeOptions> Shapes { get; }
 
+    private bool HasChanges => Shapes.Any(static shape => shape.HasChanges);
+
     /// <summary>
     ///     Finds the look of a kind.
     /// </summary>
@@ -57,8 +60,9 @@ internal sealed class GeometryOptions
     }
 
     /// <summary>
-    ///     Returns the looks of all kinds to their defaults.
+    ///     Returns all kinds with both sets of colors to their defaults.
     /// </summary>
+    [RelayCommand(CanExecute = nameof(HasChanges))]
     public void Reset()
     {
         _file.Update(static _ => new GeometrySettings());
@@ -68,6 +72,7 @@ internal sealed class GeometryOptions
     {
         if (Shapes.Count(static shape => shape.Refresh()) > 0)
         {
+            ResetCommand.NotifyCanExecuteChanged();
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }

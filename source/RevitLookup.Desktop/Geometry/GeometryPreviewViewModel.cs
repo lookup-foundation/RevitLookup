@@ -46,7 +46,7 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
         _shapes = shapes;
         _logger = logger;
         Picture = picture;
-        Options = options;
+        Options = new ShapeOptionsViewModel(options, new ColorSetChoice(shapes.ColorSet));
 
         shapes.PropertyChanged += OnShapesPropertyChanged;
     }
@@ -57,9 +57,9 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
     public ShapePicture Picture { get; }
 
     /// <summary>
-    ///     Gets the look of the kind.
+    ///     Gets the preview, the parts, and the sizes of the kind.
     /// </summary>
-    public ShapeOptions Options { get; }
+    public ShapeOptionsViewModel Options { get; }
 
     /// <summary>
     ///     Gets or sets a value indicating whether the views of Revit contain the geometry.
@@ -136,6 +136,7 @@ internal sealed partial class GeometryPreviewViewModel : ObservableObject, IDisp
 
     private void OnShapesPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        Options.Choice.Follow(_shapes.ColorSet);
         OnPropertyChanged(string.Empty);
     }
 

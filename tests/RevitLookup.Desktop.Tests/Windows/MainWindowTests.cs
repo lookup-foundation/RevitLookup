@@ -271,6 +271,7 @@ internal sealed class MainWindowTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        desktop.GetService<SettingsFile<GeneralSettings>>().Update(static settings => settings with { DecimalDigitCount = 2 });
         var window = await desktop.RequestWindowAsync(cancellationToken);
         window.Open(Section.Settings);
         var visitedControls = new HashSet<IInputElement>();
