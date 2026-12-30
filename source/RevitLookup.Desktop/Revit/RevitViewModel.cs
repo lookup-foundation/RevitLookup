@@ -26,6 +26,5 @@ namespace RevitLookup.Desktop.Revit;
 /// </summary>
 /// <param name="explorer">The tree with the running Revit and its entry points.</param>
 /// <param name="inspector">The open objects.</param>
-/// <param name="bottomPanel">The panel at the bottom of the window.</param>
 /// <param name="windowService">The service that opens a value in a new window.</param>
-internal sealed class RevitViewModel([FromKeyedServices(Section.Revit)] ExplorerViewModel explorer, InspectorViewModel inspector, BottomPanelViewModel bottomPanel, IWindowService windowService) : WorkspaceViewModel(Section.Revit, explorer, inspector, bottomPanel, windowService);
+internal sealed class RevitViewModel([FromKeyedServices(Section.Revit)] ExplorerViewModel explorer, InspectorViewModel inspector, IWindowService windowService) : WorkspaceViewModel(Section.Revit, explorer, inspector, windowService);

@@ -24,7 +24,7 @@ using RevitLookup.Desktop.Sections;
 namespace RevitLookup.Desktop.Windows;
 
 /// <summary>
-///     Represents the window with the section bar and the sections.
+///     Represents the window with the section bar, the sections, the panel at the bottom, and the status bar.
 /// </summary>
 internal sealed partial class MainWindow : Window
 {
@@ -60,8 +60,10 @@ internal sealed partial class MainWindow : Window
         dialogService.SetHost(DialogHost);
 
         ShowSection(viewModel.Section);
+        ShowPanel(viewModel.BottomPanel);
         SectionMenu.PropertyChanged += OnSectionMenuPropertyChanged;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.BottomPanel.PropertyChanged += OnBottomPanelPropertyChanged;
     }
 
     /// <inheritdoc />
@@ -76,7 +78,7 @@ internal sealed partial class MainWindow : Window
 
         var section = _viewModel.GetSection(_viewModel.Section);
         var layout = FindLayout(_viewModel.Section);
-        var part = layout?.FocusedPart ?? SectionPart.Content;
+        var part = PanelIsland.IsKeyboardFocusWithin ? SectionPart.BottomPanel : layout?.FocusedPart ?? SectionPart.Content;
 
         switch (eventArgs.KeyModifiers, eventArgs.Key)
         {
@@ -104,7 +106,7 @@ internal sealed partial class MainWindow : Window
             case (KeyModifiers.None, Key.F7):
                 _viewModel.Explorer?.ShowInRevitCommand.Execute(null);
                 break;
-            case (KeyModifiers.None, Key.Escape) when section.TryCancel(part):
+            case (KeyModifiers.None, Key.Escape) when (part is SectionPart.BottomPanel && _viewModel.BottomPanel.TryCancel()) || section.TryCancel(part):
                 break;
             case (KeyModifiers.None, Key.Back):
                 section.GoBack(part);

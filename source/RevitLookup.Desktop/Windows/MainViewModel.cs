@@ -12,12 +12,12 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RevitLookup.Contracts.Sessions;
 using RevitLookup.Desktop.About.Updates;
 using RevitLookup.Desktop.Appearance;
-using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Reference.Elements;
@@ -25,6 +25,7 @@ using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Sessions;
 using RevitLookup.Desktop.Settings;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Windows.BottomPanel;
 using RevitLookup.Desktop.Workspace;
 
 namespace RevitLookup.Desktop.Windows;
@@ -45,14 +46,14 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     ///     Initializes a new instance of the <see cref="MainViewModel" /> class.
     /// </summary>
     /// <param name="sections">The sections of the window.</param>
-    /// <param name="events">The events of Revit.</param>
+    /// <param name="bottomPanel">The panel below the sections.</param>
     /// <param name="elements">The elements that the section Reference finds.</param>
     /// <param name="session">The session with the version and the documents of Revit.</param>
     /// <param name="waitTime">The time during which a dialog or a command blocks Revit.</param>
     /// <param name="settings">The settings with the background.</param>
     /// <param name="updateMonitor">The update of RevitLookup.</param>
     /// <param name="windowService">The service that opens a new window.</param>
-    public MainViewModel(IEnumerable<SectionViewModel> sections, EventsViewModel events, ElementsViewModel elements, RevitSession session, WaitTime waitTime, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
+    public MainViewModel(IEnumerable<SectionViewModel> sections, BottomPanelViewModel bottomPanel, ElementsViewModel elements, RevitSession session, WaitTime waitTime, SettingsFile<GeneralSettings> settings, UpdateMonitor updateMonitor, IWindowService windowService)
     {
         _sections = sections.ToDictionary(section => section.Section);
         _session = session;
@@ -60,12 +61,20 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         _updateMonitor = updateMonitor;
         _windowService = windowService;
 
+        BottomPanel = bottomPanel;
+        BottomPanel.Inspector = _sections[Section].VisibleInspector;
         WaitTime = waitTime;
         Title = CreateTitle();
         GetWorkspace(Section.Model).Explorer.SectionFound += OnSectionFound;
         GetWorkspace(Section.Revit).Explorer.SectionFound += OnSectionFound;
-        events.Opened += OnEventsOpened;
+        bottomPanel.Events.Opened += OnEventsOpened;
         elements.Found += OnElementsFound;
+
+        foreach (var section in _sections.Values)
+        {
+            section.PropertyChanged += OnSectionPropertyChanged;
+        }
+
         session.StateChanged += OnSessionStateChanged;
         settings.Changed += OnSettingsChanged;
         updateMonitor.StateChanged += OnUpdateStateChanged;
@@ -97,6 +106,11 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     ///     Gets the time during which a dialog or a command blocks Revit.
     /// </summary>
     public WaitTime WaitTime { get; }
+
+    /// <summary>
+    ///     Gets the panel below the sections.
+    /// </summary>
+    public BottomPanelViewModel BottomPanel { get; }
 
     /// <summary>
     ///     Gets the background behind the islands.
@@ -193,15 +207,24 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    // The section Model has no list of members without a document
     private void OnEventsOpened(object? sender, IReadOnlyList<InspectorTarget> path)
     {
-        if (_sections[Section] is not WorkspaceViewModel { Explorer.HasDocument: true })
-        {
-            Section = Section.Revit;
-        }
-
+        // The section Model has no list of members without a document
+        Section = Section is Section.Revit || !GetWorkspace(Section.Model).Explorer.HasDocument ? Section.Revit : Section.Model;
         GetWorkspace(Section).Inspector.OpenPath(path);
+    }
+
+    partial void OnSectionChanged(Section value)
+    {
+        BottomPanel.Inspector = _sections[value].VisibleInspector;
+    }
+
+    private void OnSectionPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(SectionViewModel.VisibleInspector) && sender == _sections[Section])
+        {
+            BottomPanel.Inspector = _sections[Section].VisibleInspector;
+        }
     }
 
     private void OnSessionStateChanged(object? sender, EventArgs eventArgs)

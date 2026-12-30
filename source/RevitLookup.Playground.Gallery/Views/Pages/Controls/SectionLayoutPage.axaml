@@ -25,11 +25,7 @@
                     LeftPane="{Binding LeftPane}"
                     Tools="Tools"
                     RightPane="{Binding RightPane}"
-                    BottomPane="BottomPane"
-                    BottomPaneHeight="120"
-                    Footer="{Binding Footer}"
                     Content="Content"
-                    IsBottomPaneVisible="{Binding IsBottomPaneVisible}"
                     IsRightPaneVisible="{Binding IsRightPaneVisible}">
                     <sections:SectionLayout.DataTemplates>
                         <DataTemplate x:DataType="x:String">
@@ -45,9 +41,7 @@
                     <StackPanel Spacing="12">
                         <CheckBox Content="LeftPane" IsChecked="{Binding HasLeftPane}" />
                         <CheckBox Content="RightPane" IsChecked="{Binding HasRightPane}" />
-                        <CheckBox Content="Footer" IsChecked="{Binding HasFooter}" />
                         <CheckBox Content="IsRightPaneVisible" IsChecked="{Binding IsRightPaneVisible}" />
-                        <CheckBox Content="IsBottomPaneVisible" IsChecked="{Binding IsBottomPaneVisible}" />
                     </StackPanel>
                 </controls:ControlExample.Options>
             </controls:ControlExample>

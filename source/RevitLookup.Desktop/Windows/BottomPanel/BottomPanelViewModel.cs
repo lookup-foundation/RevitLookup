@@ -14,33 +14,56 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using RevitLookup.Desktop.Events;
+using RevitLookup.Desktop.Inspector;
+using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Settings;
 
-namespace RevitLookup.Desktop.Workspace;
+namespace RevitLookup.Desktop.Windows.BottomPanel;
 
 /// <summary>
-///     Represents the panel at the bottom, which is the same in the sections Model and Revit of one window.
+///     Represents the panel at the bottom, which is the same in the sections of one window.
 /// </summary>
 /// <param name="events">The events of Revit.</param>
 /// <param name="settings">The size that a person selected.</param>
 internal sealed partial class BottomPanelViewModel(EventsViewModel events, SettingsFile<BottomPanelSettings> settings) : ObservableObject
 {
+    private readonly Dictionary<InspectorViewModel, ProfilerViewModel> _profilers = [];
+
     /// <summary>
     ///     Gets the events of Revit.
     /// </summary>
     public EventsViewModel Events { get; } = events;
 
     /// <summary>
-    ///     Gets or sets the visible content, or <see langword="null" /> if the panel is closed.
+    ///     Gets or sets the open objects whose members the visible section shows, or <see langword="null" /> if the section shows no members.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMembers), nameof(IsOpen))]
+    public partial InspectorViewModel? Inspector { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the tab that a person opened, or <see langword="null" /> if the panel is closed.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOpen), nameof(IsEventsOpen), nameof(IsProfilerOpen))]
     public partial BottomPanelTab? OpenTab { get; set; }
 
     /// <summary>
+    ///     Gets the view model of the open tab, or <see langword="null" /> if the panel is closed.
+    /// </summary>
+    /// <remarks>In a section without members, the property contains the profiler of the previous section, which is visible again after the return to it.</remarks>
+    [ObservableProperty]
+    public partial ObservableObject? Content { get; private set; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the visible section shows members, which the profiler requires.
+    /// </summary>
+    public bool HasMembers => Inspector is not null;
+
+    /// <summary>
     ///     Gets a value indicating whether the panel is visible.
     /// </summary>
-    public bool IsOpen => OpenTab is not null;
+    public bool IsOpen => OpenTab is BottomPanelTab.Events || (OpenTab is BottomPanelTab.Profiler && HasMembers);
 
     /// <summary>
     ///     Gets or sets a value indicating whether the panel shows the events.
@@ -82,6 +105,28 @@ internal sealed partial class BottomPanelViewModel(EventsViewModel events, Setti
         return IsEventsOpen && Events.TryCancel();
     }
 
+    private ProfilerViewModel GetProfiler(InspectorViewModel inspector)
+    {
+        if (!_profilers.TryGetValue(inspector, out var profiler))
+        {
+            profiler = new ProfilerViewModel(inspector);
+            _profilers.Add(inspector, profiler);
+        }
+
+        return profiler;
+    }
+
+    // Only an open profiler sorts the members after each change of their list
+    private void CloseProfilers()
+    {
+        foreach (var profiler in _profilers.Values)
+        {
+            profiler.Dispose();
+        }
+
+        _profilers.Clear();
+    }
+
     private void Toggle(BottomPanelTab tab, bool isOpen)
     {
         if (isOpen)
@@ -91,6 +136,29 @@ internal sealed partial class BottomPanelViewModel(EventsViewModel events, Setti
         else if (OpenTab == tab)
         {
             OpenTab = null;
+        }
+    }
+
+    partial void OnInspectorChanged(InspectorViewModel? value)
+    {
+        if (OpenTab is BottomPanelTab.Profiler && value is not null)
+        {
+            Content = GetProfiler(value);
+        }
+    }
+
+    partial void OnOpenTabChanged(BottomPanelTab? value)
+    {
+        Content = value switch
+        {
+            BottomPanelTab.Events => Events,
+            BottomPanelTab.Profiler when Inspector is { } inspector => GetProfiler(inspector),
+            _ => null
+        };
+
+        if (value is not BottomPanelTab.Profiler)
+        {
+            CloseProfilers();
         }
     }
 }

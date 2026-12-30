@@ -15,12 +15,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using RevitLookup.Desktop.Settings;
 
-namespace RevitLookup.Desktop.Workspace;
+namespace RevitLookup.Desktop.Windows.BottomPanel;
 
 /// <summary>
-///     Contains extension members for <see cref="IServiceCollection" /> to add the common parts of the sections Model and Revit.
+///     Contains extension members for <see cref="IServiceCollection" /> to add the panel at the bottom of a window.
 /// </summary>
-internal static class WorkspaceRegistration
+internal static class BottomPanelRegistration
 {
     /// <summary>
     ///     Defines extensions for <see cref="IServiceCollection" />.
@@ -32,8 +32,8 @@ internal static class WorkspaceRegistration
         ///     Adds the panel at the bottom to the specified <see cref="IServiceCollection" />.
         /// </summary>
         /// <returns>The <see cref="IServiceCollection" /> for chaining.</returns>
-        /// <remarks>Both sections of a window have the same panel. The size of the panel is the same in all windows.</remarks>
-        public IServiceCollection AddWorkspace()
+        /// <remarks>The sections of a window have the same panel. The size of the panel is the same in all windows.</remarks>
+        public IServiceCollection AddBottomPanel()
         {
             services.AddSettingsFile("BottomPanel.json", SettingsJsonContext.Default.BottomPanelSettings);
             services.AddScoped<BottomPanelViewModel>();

@@ -193,6 +193,21 @@ internal sealed class ControlPageTests
     }
 
     [Test]
+    public async Task CreateStep_SampleWalls_ReadsNothingFromRevit()
+    {
+        // Arrange
+        using var gallery = GalleryWindow.Open();
+        var desktop = gallery.Services.GetRequiredService<EmulatedDesktop>();
+        await desktop.ConnectAsync();
+
+        // Act
+        using var step = ChartForm.CreateStep(desktop.Services, ComparisonLayout.Charts);
+
+        // Assert
+        await Assert.That(step.CanCancel).IsFalse().Because("the emulated Revit has no object with the identifier of a sample wall");
+    }
+
+    [Test]
     public async Task HeaderChart_MemberWithNewValues_ShowsNewValues()
     {
         // Arrange
@@ -200,16 +215,16 @@ internal sealed class ControlPageTests
         var page = await gallery.OpenAsync<ChartCardPage>();
         var viewModel = (ChartCardPageViewModel)page.DataContext!;
         var member = viewModel.Card!.Member!;
-        viewModel.Form = ChartCardPageViewModel.Forms.Single(static form => form.Name is "Ranges of numbers");
-        var numbers = viewModel.Card.Member!.Values;
-        viewModel.Form = ChartCardPageViewModel.Forms[0];
+        var previousBars = member.HeaderChart!.Bars.Select(static bar => bar.Value).ToArray();
 
         // Act
-        member.Show(numbers);
+        member.Show(member.Values.CreateSubset(objectIndexes: [0, 1, 2], readPositions: [0, 1, 2]));
 
         // Assert
         var chart = page.GetVisualDescendants().OfType<DistributionChart>().Last();
-        await Assert.That(chart.ChartContent!.Bars.Select(static bar => bar.Value)).IsEquivalentTo(member.HeaderChart!.Bars.Select(static bar => bar.Value), CollectionOrdering.Matching);
+        var bars = member.HeaderChart!.Bars.Select(static bar => bar.Value).ToArray();
+        await Assert.That(bars).IsNotEquivalentTo(previousBars);
+        await Assert.That(chart.ChartContent!.Bars.Select(static bar => bar.Value)).IsEquivalentTo(bars, CollectionOrdering.Matching);
     }
 
     [Test]

@@ -19,8 +19,8 @@ using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Settings.General;
+using RevitLookup.Desktop.Windows.BottomPanel;
 using RevitLookup.Desktop.Windows.Placement;
-using RevitLookup.Desktop.Workspace;
 
 namespace RevitLookup.Desktop.Settings;
 

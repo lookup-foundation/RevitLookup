@@ -35,13 +35,13 @@
                     <Panel>
                         <Button
                             Classes="subtle"
-                            Command="{Binding $parent[inspector:InspectorStatusView].((inspector:InspectorViewModel)DataContext).CancelCommand}"
+                            Command="{Binding $parent[inspector:InspectorStatusView].((inspector:InspectorViewModel)DataContext)?.CancelCommand}"
                             Content="Cancel"
                             IsVisible="{Binding IsReading}"
                             ToolTip.Tip="Cancel (Esc)" />
                         <Button
                             Classes="subtle"
-                            Command="{Binding $parent[inspector:InspectorStatusView].((inspector:InspectorViewModel)DataContext).ReadAllCommand}"
+                            Command="{Binding $parent[inspector:InspectorStatusView].((inspector:InspectorViewModel)DataContext)?.ReadAllCommand}"
                             Content="Read All"
                             IsVisible="{Binding CanReadAll}" />
                     </Panel>

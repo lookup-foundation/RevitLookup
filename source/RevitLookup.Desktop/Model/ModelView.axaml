@@ -12,17 +12,7 @@
     <Panel>
         <workspace:WorkspaceView Header="RevitLookup" IsVisible="{Binding Explorer.HasDocument}" />
 
-        <sections:SectionLayout
-            Header="RevitLookup"
-            BottomPaneHeight="{Binding BottomPanel.Height}"
-            IsBottomPaneVisible="{Binding BottomPanel.IsOpen}"
-            IsVisible="{Binding !Explorer.HasDocument}">
-            <sections:SectionLayout.BottomPane>
-                <workspace:BottomPanelView />
-            </sections:SectionLayout.BottomPane>
-            <sections:SectionLayout.Footer>
-                <workspace:WorkspaceStatusView />
-            </sections:SectionLayout.Footer>
+        <sections:SectionLayout Header="RevitLookup" IsVisible="{Binding !Explorer.HasDocument}">
             <ui:EmptyState Header="No open document" Description="Open a project or a family in Revit, and its elements appear here.">
                 <ui:EmptyState.Icon>
                     <ui:SymbolIcon Symbol="Document" />

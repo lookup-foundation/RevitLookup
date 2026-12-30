@@ -288,17 +288,12 @@ internal sealed class SectionLayoutTests
             Tools = "Tools",
             ToolsTemplate = template,
             RightPane = "RightPane",
-            RightPaneTemplate = template,
-            BottomPane = "BottomPane",
-            BottomPaneTemplate = template,
-            IsBottomPaneVisible = true,
-            Footer = "Footer",
-            FooterTemplate = template
+            RightPaneTemplate = template
         };
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That(window.FindVisible<Border>().Select(static border => border.Tag).OfType<string>()).IsEquivalentTo(["LeftPane", "LeftPaneTools", "Tools", "RightPane", "BottomPane", "Footer"]);
+        await Assert.That(window.FindVisible<Border>().Select(static border => border.Tag).OfType<string>()).IsEquivalentTo(["LeftPane", "LeftPaneTools", "Tools", "RightPane"]);
     }
 
     private static TextBlock FindLeftPaneHeader(MainWindow window)

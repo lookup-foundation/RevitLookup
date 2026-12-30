@@ -27,11 +27,19 @@ namespace RevitLookup.Desktop.Tests;
 /// <remarks><see cref="FrameRecorder{TContent}" /> waits for the responses, therefore the clock of the test determines the moment of each one.</remarks>
 internal sealed class DirectInspection(IInspection inspection, DirectRequests requests) : IInspection
 {
+    private readonly List<Task> _readings = [];
+
     /// <summary>
     ///     Gets or sets the time during which the user interface thread is busy after the arrival of the next descriptions.
     /// </summary>
     /// <remarks>The next request for descriptions resets the property.</remarks>
     public TimeSpan BusyTime { get; set; }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether a description arrives after the values that Revit reads together with it.
+    /// </summary>
+    /// <remarks>Revit completes the requests of one portion together, and their responses have no fixed order.</remarks>
+    public bool IsDescriptionLast { get; set; }
 
     /// <summary>
     ///     Gets the identifiers of the objects in each request for descriptions.
@@ -56,7 +64,18 @@ internal sealed class DirectInspection(IInspection inspection, DirectRequests re
         BusyTime = TimeSpan.Zero;
         DescribedObjects.Add(request.ObjectIds);
 
-        return requests.ReceiveWhileBusy(requests.SendAsync(() => inspection.DescribeAsync(request, cancellationToken), cancellationToken), busyTime);
+        return requests.ReceiveWhileBusy(DescribeNowAsync(), busyTime);
+
+        async Task<DescribeObjectsResult> DescribeNowAsync()
+        {
+            var result = await requests.SendAsync(() => inspection.DescribeAsync(request, cancellationToken), cancellationToken);
+            if (IsDescriptionLast)
+            {
+                await Task.WhenAll(_readings.Where(static reading => !reading.IsCompleted));
+            }
+
+            return result;
+        }
     }
 
     /// <inheritdoc />
@@ -73,11 +92,12 @@ internal sealed class DirectInspection(IInspection inspection, DirectRequests re
 
     /// <inheritdoc />
     /// <remarks>The result has the times of the members by the clock of the test. LookupEngine measures them by the clock of the computer.</remarks>
-    public async Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken)
+    public Task<ReadMembersResult> ReadMembersAsync(ReadMembersRequest request, CancellationToken cancellationToken)
     {
-        var result = await requests.SendAsync(() => inspection.ReadMembersAsync(request with { TimeLimitMilliseconds = int.MaxValue }, cancellationToken), cancellationToken);
+        var reading = ReadNowAsync(request, cancellationToken);
+        _readings.Add(reading);
 
-        return new ReadMembersResult { Objects = [..result.Objects.Select(inspectedObject => inspectedObject with { Members = [..inspectedObject.Members.Select(ReplaceTime)] })] };
+        return reading;
     }
 
     /// <inheritdoc />
@@ -104,6 +124,13 @@ internal sealed class DirectInspection(IInspection inspection, DirectRequests re
     public Task ReleaseAsync(ReleaseObjectsRequest request, CancellationToken cancellationToken)
     {
         return inspection.ReleaseAsync(request, cancellationToken);
+    }
+
+    private async Task<ReadMembersResult> ReadNowAsync(ReadMembersRequest request, CancellationToken cancellationToken)
+    {
+        var result = await requests.SendAsync(() => inspection.ReadMembersAsync(request with { TimeLimitMilliseconds = int.MaxValue }, cancellationToken), cancellationToken);
+
+        return new ReadMembersResult { Objects = [..result.Objects.Select(inspectedObject => inspectedObject with { Members = [..inspectedObject.Members.Select(ReplaceTime)] })] };
     }
 
     private InspectedMember ReplaceTime(InspectedMember member)

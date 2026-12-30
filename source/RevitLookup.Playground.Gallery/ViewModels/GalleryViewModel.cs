@@ -57,7 +57,7 @@ internal sealed class GalleryViewModel(INavigationService navigationService) : P
                 new NavigationItem
                 {
                     Header = "SectionLayout",
-                    Description = "The islands of a section, the tools above them, and the bar below them.",
+                    Description = "The islands of a section and the tools above them.",
                     PageType = typeof(SectionLayoutPage)
                 },
                 new NavigationItem

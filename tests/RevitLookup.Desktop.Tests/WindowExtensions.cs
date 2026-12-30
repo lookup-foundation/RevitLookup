@@ -83,12 +83,12 @@ internal static class WindowExtensions
         public InspectorViewModel Inspector => ((WorkspaceViewModel)window.ViewModel.GetSection(window.ViewModel.Section)).Inspector;
 
         /// <summary>
-        ///     Finds the visible islands of the section.
+        ///     Finds the visible islands of the section and the panel below them.
         /// </summary>
         /// <returns>The places of the islands in the window, from the left one to the right one.</returns>
         public IReadOnlyList<Rect> FindIslands()
         {
-            return window.FindVisible<Border>().Where(border => border.Classes.Contains("island") && border.TemplatedParent is SectionLayout).Select(window.GetPlace).ToArray();
+            return window.FindVisible<Border>().Where(border => (border.Classes.Contains("island") && border.TemplatedParent is SectionLayout) || border == window.PanelIsland).Select(window.GetPlace).ToArray();
         }
 
         /// <summary>

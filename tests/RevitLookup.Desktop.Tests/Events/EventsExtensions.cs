@@ -13,13 +13,14 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using RevitLookup.Desktop.Events;
 using RevitLookup.Desktop.Profiler;
 using RevitLookup.Desktop.Windows;
-using RevitLookup.Desktop.Workspace;
+using RevitLookup.Desktop.Windows.BottomPanel;
 
 namespace RevitLookup.Desktop.Tests.Events;
 
@@ -37,7 +38,17 @@ internal static class EventsExtensions
         /// <summary>
         ///     Gets the panel at the bottom of the window.
         /// </summary>
-        public BottomPanelViewModel BottomPanel => ((WorkspaceViewModel)window.ViewModel.GetSection(window.ViewModel.Section)).BottomPanel;
+        public BottomPanelViewModel BottomPanel => window.ViewModel.BottomPanel;
+
+        /// <summary>
+        ///     Finds the button of the status bar that opens a tab of the panel.
+        /// </summary>
+        /// <param name="name">The name of the tab.</param>
+        /// <returns>The button, or <see langword="null" /> if it is hidden.</returns>
+        public ToggleButton? FindTab(string name)
+        {
+            return window.FindVisible<StatusBarView>().Single().FindVisible<ToggleButton>().SingleOrDefault(button => button.FindVisible<TextBlock>().Any(text => text.Text == name));
+        }
 
         /// <summary>
         ///     Gets the visible table of the panel.

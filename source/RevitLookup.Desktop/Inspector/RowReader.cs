@@ -163,6 +163,16 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     /// <returns>The portion, which is empty if <paramref name="rows" /> is empty.</returns>
     protected abstract TRow[] SelectNextRows(IEnumerable<TRow> rows);
 
+    /// <summary>
+    ///     Waits for the values that <see cref="SelectNextRows" /> requires.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>The visible rows don't wait.</remarks>
+    protected virtual Task PrepareSelectionAsync()
+    {
+        return Task.CompletedTask;
+    }
+
     private void Read()
     {
         if (_visibleRows is null)
@@ -215,7 +225,7 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
     {
         run.IsReadingQueue = true;
 
-        while (await run.WaitForVisibleRowsAsync() && SelectNextRows(EnumerateQueue(run)) is { Length: > 0 } rows)
+        while (await WaitForVisibleRowsAsync(run) && SelectNextRows(EnumerateQueue(run)) is { Length: > 0 } rows)
         {
             run.Reserve(rows);
             await ReadAsync(run, rows, run.Token);
@@ -229,6 +239,13 @@ internal abstract class RowReader<TRow> where TRow : InspectorRow
         }
 
         run.IsReadingQueue = false;
+    }
+
+    private async Task<bool> WaitForVisibleRowsAsync(Run run)
+    {
+        await PrepareSelectionAsync();
+
+        return await run.WaitForVisibleRowsAsync();
     }
 
     private async Task ReadAsync(Run run, TRow[] rows, CancellationToken cancellationToken)

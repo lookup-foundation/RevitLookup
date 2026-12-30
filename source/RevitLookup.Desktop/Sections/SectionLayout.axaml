@@ -11,10 +11,7 @@
             Header="Section"
             LeftPane="LeftPane"
             RightPane="RightPane"
-            BottomPane="BottomPane"
-            BottomPaneHeight="170"
-            Content="Content"
-            IsBottomPaneVisible="True" />
+            Content="Content" />
     </Design.PreviewWith>
 
     <ControlTheme x:Key="{x:Type sections:SectionLayout}" TargetType="sections:SectionLayout">
@@ -22,7 +19,7 @@
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Grid Name="PART_Root" RowDefinitions="Auto,*,0,0,Auto">
+                <Grid Name="PART_Root" RowDefinitions="Auto,*">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="328" MinWidth="170" />
                         <ColumnDefinition Width="4" />
@@ -118,32 +115,6 @@
                             Content="{TemplateBinding RightPane}"
                             ContentTemplate="{TemplateBinding RightPaneTemplate}" />
                     </Border>
-
-                    <GridSplitter
-                        Name="PART_BottomPaneSplitter"
-                        Grid.Row="2"
-                        Grid.ColumnSpan="5"
-                        AutomationProperties.Name="Height of the panel"
-                        IsVisible="False"
-                        ResizeDirection="Rows" />
-                    <Border
-                        Name="BottomPaneIsland"
-                        Classes="island"
-                        Grid.Row="3"
-                        Grid.ColumnSpan="5"
-                        IsVisible="False">
-                        <ContentPresenter
-                            Name="PART_BottomPanePresenter"
-                            Content="{TemplateBinding BottomPane}"
-                            ContentTemplate="{TemplateBinding BottomPaneTemplate}" />
-                    </Border>
-
-                    <ContentPresenter
-                        Name="PART_FooterPresenter"
-                        Grid.Row="4"
-                        Grid.ColumnSpan="5"
-                        Content="{TemplateBinding Footer}"
-                        ContentTemplate="{TemplateBinding FooterTemplate}" />
                 </Grid>
             </ControlTemplate>
         </Setter>
@@ -181,18 +152,6 @@
 
         <Style Selector="^:has-right-pane /template/ ToggleButton#RightPaneToggle">
             <Setter Property="IsVisible" Value="True" />
-        </Style>
-
-        <Style Selector="^:has-bottom-pane /template/ GridSplitter#PART_BottomPaneSplitter, ^:has-bottom-pane /template/ Border#BottomPaneIsland">
-            <Setter Property="IsVisible" Value="True" />
-        </Style>
-
-        <Style Selector="^:has-footer /template/ ContentPresenter#PART_FooterPresenter">
-            <Setter Property="Height" Value="{StaticResource StatusBarHeight}" />
-        </Style>
-
-        <Style Selector="^:not(:has-footer) /template/ Grid#PART_Root">
-            <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
     </ControlTheme>
 

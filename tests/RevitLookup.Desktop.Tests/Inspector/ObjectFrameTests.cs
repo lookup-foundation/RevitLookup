@@ -14,6 +14,7 @@
 
 using Avalonia.Controls;
 using Microsoft.Extensions.Time.Testing;
+using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Details;
 using RevitLookup.Desktop.Profiler;
@@ -80,6 +81,25 @@ internal sealed class ObjectFrameTests
         var profiler = window.OpenProfiler();
         var nextWall = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
         desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(responseMilliseconds);
+        var recorder = CreateRecorder(window, profiler);
+
+        // Act
+        recorder.Record(RecordingDuration, () => window.Inspector.Open([nextWall.ObjectId]));
+
+        // Assert
+        await AssertReplacedOnceAsync(recorder, $"Wall {desktop.Walls[0].Id}", $"Wall {desktop.Walls[1].Id}", profiler);
+    }
+
+    [Test]
+    public async Task Open_DescriptionAfterValues_ShowsPreviousAndCompleteNextOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: _timeProvider, isDirect: true);
+        var window = await OpenWallAsync(desktop, cancellationToken);
+        var profiler = window.OpenProfiler();
+        var nextWall = await desktop.GetService<ObjectReader>().OpenAsync($"{desktop.Walls[1].Id}", documentId: null, cancellationToken);
+        ((DirectInspection)desktop.GetService<IInspection>()).IsDescriptionLast = true;
+        desktop.Addin.Revit.Delay = TimeSpan.FromMilliseconds(100);
         var recorder = CreateRecorder(window, profiler);
 
         // Act

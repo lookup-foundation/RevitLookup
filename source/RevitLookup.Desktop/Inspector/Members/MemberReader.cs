@@ -37,6 +37,11 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
     private const int MinRequestCount = 2;
 
     /// <summary>
+    ///     Gets or sets the request for the description of the object, which measures <see cref="MemberTimes.ResponseTime" />.
+    /// </summary>
+    public Task Description { get; set; } = Task.CompletedTask;
+
+    /// <summary>
     ///     Sorts rows by the expected time of the reading.
     /// </summary>
     /// <param name="rows">The rows in the order of the list.</param>
@@ -130,6 +135,13 @@ internal sealed class MemberReader(string objectId, ObjectReader objectReader, O
         var portion = waitingRows.TakeWhile(row => !IsSlow(row)).Take(Math.Max(VisibleRows.Count, 1)).ToArray();
 
         return portion.Length > 0 ? portion : waitingRows.Take(1).ToArray();
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Revit reads the description before the values, but the responses arrive in any order.</remarks>
+    protected override async Task PrepareSelectionAsync()
+    {
+        await Description.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
     }
 
     private bool HasOutdatedQuantity(MemberRow row)
