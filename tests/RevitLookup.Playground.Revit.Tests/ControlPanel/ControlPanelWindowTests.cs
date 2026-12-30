@@ -131,30 +131,36 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     public async Task Show_SwitchedOnDelays_HasDotInsideEachTabOfSameWidth()
     {
         // Arrange
+        const string revitState = "Switched on: open dialog, active command, 2 delays, 5 errors";
+        const string updatesState = "Switched on: 2 delays, 2 errors";
         Window.Width = Window.MinWidth;
         Window.Show();
         Dispatcher.UIThread.RunJobs();
         var boundsWithoutDots = GetTabBounds();
+        var statusesWithoutDots = GetTabStatuses();
 
         // Act
         SwitchOnEverything();
         Dispatcher.UIThread.RunJobs();
         var bounds = GetTabBounds();
-        var dots = Window.FindVisible<InfoBadge>().Select(Window.GetBounds).ToArray();
-        var statuses = Window.FindVisible<SegmentedItem>().Select(static tab => ControlAutomationPeer.CreatePeerForElement(tab).GetItemStatus()).ToArray();
+        var dots = Window.FindVisible<InfoBadge>().Select(dot => (Name: ControlPanelExtensions.GetName(dot), Bounds: Window.GetBounds(dot))).ToArray();
+        var statuses = GetTabStatuses();
         Window.Close();
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(bounds).IsEquivalentTo(boundsWithoutDots, CollectionOrdering.Matching);
-            await Assert.That(dots).Count().IsEqualTo(2);
-            await Assert.That(bounds[2].Contains(dots[0])).IsTrue();
-            await Assert.That(bounds[3].Contains(dots[1])).IsTrue();
-            await Assert.That(statuses).IsEquivalentTo([null, null, "A delay or an error is on", "A delay or an error is on"], CollectionOrdering.Matching);
+            await Assert.That(dots.Select(static dot => dot.Name!)).IsEquivalentTo([revitState, updatesState], CollectionOrdering.Matching);
+            await Assert.That(bounds[2].Contains(dots[0].Bounds)).IsTrue();
+            await Assert.That(bounds[3].Contains(dots[1].Bounds)).IsTrue();
+            await Assert.That(statusesWithoutDots).All(static status => status is null);
+            await Assert.That(statuses).IsEquivalentTo([null, null, revitState, updatesState], CollectionOrdering.Matching);
         }
 
         Rect[] GetTabBounds() => [.. Window.FindVisible<SegmentedItem>().Select(Window.GetBounds)];
+
+        string?[] GetTabStatuses() => [.. Window.FindVisible<SegmentedItem>().Select(static tab => ControlAutomationPeer.CreatePeerForElement(tab).GetItemStatus())];
     }
 
     [Test]
@@ -266,6 +272,33 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     }
 
     [Test]
+    [Arguments("Revit", "Reset", "Version")]
+    [Arguments("Updates", "Reset", "Restart Revit")]
+    [Arguments("Updates", "Restart Revit", "Latest version")]
+    public async Task Press_EnterKeyOnDisappearingButton_FocusesNextControl(string tabName, string buttonName, string expectedName)
+    {
+        // Arrange
+        ViewModel.Updates.InstalledVersion = ViewModel.Updates.Versions[1];
+        SwitchOnEverything();
+        Window.ShowTab(tabName);
+        var button = Window.FindButton(buttonName);
+        button.Focus(NavigationMethod.Tab);
+
+        // Act
+        Window.Press(PhysicalKey.Enter);
+        var isButtonVisible = button.IsEffectivelyVisible;
+        var focus = GetFocus();
+        Window.Close();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(isButtonVisible).IsFalse();
+            await Assert.That(focus).IsEqualTo((expectedName, true));
+        }
+    }
+
+    [Test]
     public async Task Show_ThemeOfRevitChanges_ChangesThemeOfPanel()
     {
         // Arrange
@@ -331,6 +364,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         Window.Click(Window.FindVisible<InfoBar>().Single().GetVisualDescendants().OfType<Button>().Single(static button => button.IsEffectivelyVisible));
         var boundsAfterClosing = GetGroupBounds();
         var messagesAfterClosing = Window.FindVisible<InfoBar>().ToArray();
+        var focus = GetFocus();
         Window.Close();
 
         // Assert
@@ -341,6 +375,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(boundsWithMessage).IsEquivalentTo(boundsBefore, CollectionOrdering.Matching);
             await Assert.That(boundsAfterClosing).IsEquivalentTo(boundsBefore, CollectionOrdering.Matching);
             await Assert.That(messagesAfterClosing).IsEmpty();
+            await Assert.That(focus).IsEqualTo(("Documents", false));
         }
 
         Rect[] GetGroupBounds()
@@ -371,6 +406,7 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
         var result = await pick;
         Dispatcher.UIThread.RunJobs();
         var isMessageVisible = message.IsEffectivelyVisible;
+        var focus = GetFocus();
         Window.Close();
 
         // Assert
@@ -380,7 +416,13 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
             await Assert.That(title).IsNotNull();
             await Assert.That(result.ObjectId is not null).IsEqualTo(answer == "Pick");
             await Assert.That(isMessageVisible).IsFalse();
+            await Assert.That(focus).IsEqualTo((tabName, false));
         }
+    }
+
+    private (string? Name, bool IsVisible)? GetFocus()
+    {
+        return Window.FocusManager!.GetFocusedElement() is Control control ? (ControlPanelExtensions.GetName(control), control.Classes.Contains(":focus-visible")) : null;
     }
 
     private void SwitchOnEverything()

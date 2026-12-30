@@ -75,14 +75,18 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     public string Title => $"Autodesk Revit {Version}";
 
     /// <summary>
-    ///     Gets the text about the open dialog, the active command, the delays, and the errors.
+    ///     Gets the text about the open dialog, the active command, the delays, and the errors, or <see langword="null" /> if all of them are off.
     /// </summary>
-    public string StateText => SwitchedOn ?? "Emulator";
+    public string? StateText => SwitchedOnText.Create(
+        [HasDelay, HasMemberDelay],
+        [ShouldRejectTransactions, ShouldFailReading, ShouldFailDrawing, ShouldCancelSaves, ShouldFailExports],
+        IsDialogOpen ? "open dialog" : null,
+        HasActiveCommand ? "active command" : null);
 
     /// <summary>
     ///     Gets a value indicating whether a dialog is open, a command is active, or a delay or an error is on.
     /// </summary>
-    public bool IsSwitchedOn => SwitchedOn is not null;
+    public bool IsSwitchedOn => StateText is not null;
 
     /// <summary>
     ///     Gets the features of RevitLookup that require a version of Revit.
@@ -227,12 +231,6 @@ internal sealed partial class RevitViewModel : ObservableObject, IDisposable
     ///     Gets the theme of the control panel.
     /// </summary>
     public ThemeOption VisibleTheme => HasThemes ? Theme : ThemeOption.System;
-
-    private string? SwitchedOn => SwitchedOnText.Create(
-        [HasDelay, HasMemberDelay],
-        [ShouldRejectTransactions, ShouldFailReading, ShouldFailDrawing, ShouldCancelSaves, ShouldFailExports],
-        IsDialogOpen ? "open dialog" : null,
-        HasActiveCommand ? "active command" : null);
 
     /// <inheritdoc />
     public void Dispose()

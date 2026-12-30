@@ -25,9 +25,6 @@
             <Setter Property="VerticalAlignment" Value="Top" />
             <Setter Property="IsVisible" Value="False" />
         </Style>
-        <Style Selector="ui|SegmentedItem.on">
-            <Setter Property="AutomationProperties.ItemStatus" Value="A delay or an error is on" />
-        </Style>
         <Style Selector="ui|SegmentedItem.on ui|InfoBadge">
             <Setter Property="IsVisible" Value="True" />
         </Style>
@@ -52,25 +49,27 @@
             <ui:SegmentedItem
                 x:Name="RevitTab"
                 Classes.on="{Binding Revit.IsSwitchedOn}"
+                AutomationProperties.ItemStatus="{Binding Revit.StateText}"
                 AutomationProperties.Name="Revit">
                 <ui:SegmentedItem.Icon>
                     <ui:SymbolIcon Symbol="Building" />
                 </ui:SegmentedItem.Icon>
                 <Panel>
                     <TextBlock Text="Revit" />
-                    <ui:InfoBadge Theme="{StaticResource CautionDotInfoBadgeTheme}" />
+                    <ui:InfoBadge Theme="{StaticResource CautionDotInfoBadgeTheme}" AutomationProperties.Name="{Binding Revit.StateText}" />
                 </Panel>
             </ui:SegmentedItem>
             <ui:SegmentedItem
                 x:Name="UpdatesTab"
                 Classes.on="{Binding Updates.IsSwitchedOn}"
+                AutomationProperties.ItemStatus="{Binding Updates.StateText}"
                 AutomationProperties.Name="Updates">
                 <ui:SegmentedItem.Icon>
                     <ui:SymbolIcon Symbol="ArrowSync" />
                 </ui:SegmentedItem.Icon>
                 <Panel>
                     <TextBlock Text="Updates" />
-                    <ui:InfoBadge Theme="{StaticResource CautionDotInfoBadgeTheme}" />
+                    <ui:InfoBadge Theme="{StaticResource CautionDotInfoBadgeTheme}" AutomationProperties.Name="{Binding Updates.StateText}" />
                 </Panel>
             </ui:SegmentedItem>
         </ui:Segmented>

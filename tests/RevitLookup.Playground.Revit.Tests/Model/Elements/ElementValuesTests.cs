@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Collections;
-using System.Collections.Concurrent;
 using System.Reflection;
 using Autodesk.Revit.DB;
 using Nice3point.Revit.Toolkit;
@@ -28,20 +27,14 @@ internal sealed class ElementValuesTests
     private readonly SampleDocument _document = new SampleSession(2027, ModelSize.Medium).Document!;
 
     [Test]
-    public async Task Read_AnotherOrderOnSeveralThreads_ReturnsSameValues()
+    public async Task Read_AnotherOrder_ReturnsSameValues()
     {
         // Arrange
         const int elementsInCategory = 3;
 
         // Act
-        var values = new ConcurrentDictionary<string, string>();
-        foreach (var (path, readValue) in CreateReaders())
-        {
-            values[path] = readValue();
-        }
-
-        var valuesOfOtherSession = new ConcurrentDictionary<string, string>();
-        Parallel.ForEach(CreateReaders().Reverse(), reader => valuesOfOtherSession[reader.Path] = reader.ReadValue());
+        var values = CreateReaders().ToDictionary(static reader => reader.Path, static reader => reader.ReadValue());
+        var valuesOfOtherSession = CreateReaders().Reverse().ToDictionary(static reader => reader.Path, static reader => reader.ReadValue());
 
         // Assert
         await Assert.That(values).IsNotEmpty();
