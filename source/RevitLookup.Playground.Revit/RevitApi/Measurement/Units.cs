@@ -41,6 +41,10 @@ public class FormatOptions : IDisposable
 {
     internal readonly SampleUnit m_proxy;
 
+    public FormatOptions() : this(SampleUnit.Millimeters)
+    {
+    }
+
     internal FormatOptions(SampleUnit unit)
     {
         m_proxy = unit;

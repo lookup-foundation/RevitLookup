@@ -40,6 +40,7 @@ public class MethodSample : FieldSample
     public double Add(double first, double second) => first + second;
     public string Repeat(string text, int count = 2, bool isUpperCase = false) => string.Concat(Enumerable.Repeat(isUpperCase ? text.ToUpperInvariant() : text, count));
     public XYZ Move(XYZ point, XYZ distance) => point + distance;
+    public string GetViewTitle(View view) => view.Title;
     public T? FindValue<T>(string name) where T : class => null;
     public T? CreateValue<T>() => default;
 

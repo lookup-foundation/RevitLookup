@@ -93,7 +93,9 @@
         <Compile Include="..\RevitLookup.Descriptors\Hosts\WallDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Hosts\WallTypeDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Hosts\CompoundStructureLayerDescriptor.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup.Descriptors\Measurement\UnitsDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Parameters\DefinitionDescriptor.cs" LinkBase="Addin"/>
+        <Compile Include="..\RevitLookup.Descriptors\Parameters\EvaluatedParameterDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Parameters\ParameterDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Spaces\BoundarySegmentDescriptor.cs" LinkBase="Addin"/>
         <Compile Include="..\RevitLookup.Descriptors\Spaces\SpatialElementDescriptor.cs" LinkBase="Addin"/>

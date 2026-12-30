@@ -69,7 +69,7 @@ internal sealed class SampleValueTests
     [Test]
     [Arguments(Wall, "Width", MemberState.Evaluated)]
     [Arguments(Wall, "Flip", MemberState.Deferred)]
-    [Arguments(Level, "CanBeVisibleInView", MemberState.ArgumentsRequired)]
+    [Arguments("Samples[\"Sample 1\"]", "GetViewTitle", MemberState.ArgumentsRequired)]
     [Arguments(Wall, "IsValidTargetAttachment", MemberState.ArgumentsRequired)]
     [Arguments(Wall, "Dispose", MemberState.Disabled)]
     [Arguments(Wall, "GetTopFaces", MemberState.Failed)]
