@@ -12,7 +12,10 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using System.Net;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -40,6 +43,7 @@ using RevitLookup.Playground.Revit.Model.Elements;
 using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Model.Units;
 using RevitLookup.Playground.Revit.Sessions;
+using RevitLookup.Playground.Revit.Updates;
 using TUnit.Assertions.Enums;
 using TUnit.Core.Executors;
 
@@ -412,6 +416,36 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
 
         // Assert
         await WaitAsync(() => settings.IsDisconnected, cancellationToken);
+    }
+
+    [Test]
+    public async Task GitHubSettings_ServerStopsDuringResponse_ShowsMessageUntilNextResponse(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var listener = new TcpListener(IPAddress.Loopback, port: 0);
+        listener.Start();
+        using var client = new GitHubSettingsClient(new Uri($"http://{listener.LocalEndpoint}"));
+        using var settings = new GitHubViewModel(Session, client);
+
+        // Act
+        await RespondAsync("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{");
+        await WaitAsync(() => settings.IsDisconnected, cancellationToken);
+        settings.HasNewVersion = true;
+        await RespondAsync("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
+
+        // Assert
+        await WaitAsync(() => !settings.IsDisconnected, cancellationToken);
+
+        async Task RespondAsync(string response)
+        {
+            using var connection = await listener.AcceptTcpClientAsync(cancellationToken);
+            await using var stream = connection.GetStream();
+            await stream.WriteAsync(Encoding.ASCII.GetBytes(response), cancellationToken);
+            connection.Client.Shutdown(SocketShutdown.Send);
+
+            // The client closes the connection when it receives the end of the response
+            await stream.CopyToAsync(Stream.Null, cancellationToken);
+        }
     }
 
     [Test]

@@ -171,7 +171,8 @@ internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
         _updates.ClearCache();
     }
 
-    // A separate server has the settings of the previous emulator
+    // A separate server has the settings of the previous emulator.
+    // If the server stops during a request, the client throws an HttpRequestException, an IOException, or a SocketException. The next request awaits this task
     private async Task ReadSettingsAsync()
     {
         try
@@ -185,7 +186,7 @@ internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(Error));
             }
         }
-        catch (HttpRequestException)
+        catch (Exception)
         {
             IsDisconnected = true;
         }
@@ -213,7 +214,7 @@ internal sealed partial class GitHubViewModel : ObservableObject, IDisposable
             await _client.WriteAsync(settings, CancellationToken.None);
             IsDisconnected = false;
         }
-        catch (HttpRequestException)
+        catch (Exception)
         {
             IsDisconnected = true;
         }
