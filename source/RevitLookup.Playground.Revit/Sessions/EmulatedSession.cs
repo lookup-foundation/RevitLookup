@@ -111,9 +111,9 @@ internal sealed class EmulatedSession : ISession
         return capabilities;
     }
 
-    private static OpenDocument CreateDocument(SampleDocument document)
+    private OpenDocument CreateDocument(SampleDocument document)
     {
-        return new OpenDocument { Id = document.Id, Name = document.Name };
+        return new OpenDocument { Id = document.Id, Name = document.Name, IsActive = document == _revit.Session.ActiveDocument };
     }
 
     private SessionState CreateState()

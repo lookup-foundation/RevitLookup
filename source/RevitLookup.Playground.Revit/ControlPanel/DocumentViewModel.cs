@@ -74,6 +74,12 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     public partial bool IsNewProjectOpen { get; set; }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether the new project is the active document.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsNewProjectActive { get; set; }
+
+    /// <summary>
     ///     Gets or sets the index of the units of the documents in the order metric, imperial.
     /// </summary>
     /// <remarks>A control without a selected item sends -1. This value doesn't change the units.</remarks>
@@ -187,6 +193,11 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     partial void OnIsNewProjectOpenChanged(bool value)
     {
         _addin.Revit.IsNewProjectOpen = value;
+    }
+
+    partial void OnIsNewProjectActiveChanged(bool value)
+    {
+        _addin.Revit.IsNewProjectActive = value;
     }
 
     [RelayCommand]
@@ -332,6 +343,7 @@ internal sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         IsDocumentOpen = _addin.Revit.IsDocumentOpen;
         IsNewProjectOpen = _addin.Revit.IsNewProjectOpen;
+        IsNewProjectActive = _addin.Revit.IsNewProjectActive;
         HasDoors = _addin.Revit is { IsDocumentOpen: true, ModelSize: not ModelSize.Empty };
         CanUndo = _addin.Revit.CanUndo;
         SelectedElements = _addin.Selection.SelectedElements;

@@ -183,6 +183,27 @@ internal sealed class EmulatedRevit
     }
 
     /// <summary>
+    ///     Gets or sets a value indicating whether the new project is the active document.
+    /// </summary>
+    /// <remarks>A closed project can't be active.</remarks>
+    public bool IsNewProjectActive
+    {
+        get => Session.NewProject is { } project && project == Session.ActiveDocument;
+        set => Run(() =>
+        {
+            var previousDocument = Session.ActiveDocument;
+            Session.IsNewProjectActive = value && IsNewProjectOpen;
+
+            if (Session.ActiveDocument != previousDocument)
+            {
+                StateChanged?.Invoke(this, EventArgs.Empty);
+            }
+
+            return value;
+        });
+    }
+
+    /// <summary>
     ///     Gets a value indicating whether <see cref="Undo" /> restores the document.
     /// </summary>
     public bool CanUndo

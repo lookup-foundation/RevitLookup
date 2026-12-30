@@ -45,7 +45,7 @@ internal sealed class AddinConnectionTests
         {
             await Assert.That(result.RevitVersion).IsEqualTo("2027");
             await Assert.That(result.Capabilities).IsEquivalentTo([RevitCapability.UserInterface]);
-            await Assert.That(result.Documents).IsEquivalentTo([new OpenDocument { Id = "d:1", Name = "Tower.rvt" }]);
+            await Assert.That(result.Documents).IsEquivalentTo([new OpenDocument { Id = "d:1", Name = "Tower.rvt", IsActive = true }]);
         }
     }
 
@@ -245,7 +245,7 @@ internal sealed class AddinConnectionTests
         connection.Client.Session.UnitsChanged += (_, document) => received.TrySetResult(document);
 
         // Act
-        session.ChangeUnits(new OpenDocument { Id = "d:1", Name = "Tower.rvt" });
+        session.ChangeUnits(new OpenDocument { Id = "d:1", Name = "Tower.rvt", IsActive = true });
 
         // Assert
         var document = await received.Task.WaitAsync(cancellationToken);

@@ -40,8 +40,8 @@ internal sealed class SessionListCommandTests
             await Assert.That(result.ExitCode).IsEqualTo(0);
             await Assert.That(result.Error).IsEmpty();
             await Assert.That(lines[0]).Matches("^ID +REVIT +DOCUMENTS$");
-            await Assert.That(lines[1]).IsEqualTo($"100  {table.RevitVersion}  Snowdon Towers Sample Architectural.rvt");
-            await Assert.That(lines[2]).IsEqualTo($"200  {table.RevitVersion}  Snowdon Towers Sample Architectural.rvt");
+            await Assert.That(lines[1]).IsEqualTo($"100  {table.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)");
+            await Assert.That(lines[2]).IsEqualTo($"200  {table.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)");
         }
     }
 
@@ -64,14 +64,14 @@ internal sealed class SessionListCommandTests
         {
             await Assert.That(table).IsEqualTo(new CommandResult(ExitCode: 0, $"""
                 ID   REVIT                             DOCUMENTS
-                200  {secondTable.RevitVersion}  Snowdon Towers Sample Architectural.rvt
-                100  {firstTable.RevitVersion}  Snowdon Towers Sample Architectural.rvt
+                200  {secondTable.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)
+                100  {firstTable.RevitVersion}  Snowdon Towers Sample Architectural.rvt (active)
 
                 """.ReplaceLineEndings(), Error: ""));
             await Assert.That(json).IsEqualTo(new CommandResult(ExitCode: 0, """
                 [
-                    { "documents": ["Snowdon Towers Sample Architectural.rvt"], "id": 200 },
-                    { "documents": ["Snowdon Towers Sample Architectural.rvt"], "id": 100 }
+                    { "documents": [{ "name": "Snowdon Towers Sample Architectural.rvt", "isActive": true }], "id": 200 },
+                    { "documents": [{ "name": "Snowdon Towers Sample Architectural.rvt", "isActive": true }], "id": 100 }
                 ]
 
                 """.ReplaceLineEndings(), Error: ""));
@@ -127,6 +127,28 @@ internal sealed class SessionListCommandTests
             ]
 
             """.ReplaceLineEndings());
+    }
+
+    [Test]
+    public async Task SessionList_TwoDocuments_MarksActivatedOne(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        var revit = await table.OpenRevitAsync(processId: 100, cancellationToken);
+        revit.Addin.Revit.IsNewProjectOpen = true;
+
+        // Act
+        revit.Addin.Revit.IsNewProjectActive = true;
+        await TestTable.WaitForSessionsAsync(table.RevitVersion, static sessions => sessions[0].Documents is [_, { IsActive: true }], cancellationToken);
+        var result = await table.RunAsync(["session", "list"], cancellationToken);
+        var json = await table.RunAsync(["session", "list", "--json", "documents"], cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Output).EndsWith($"  Snowdon Towers Sample Architectural.rvt, Project1 (active){Environment.NewLine}");
+            await Assert.That(json.Output).Contains("""[{ "name": "Snowdon Towers Sample Architectural.rvt", "isActive": false }, { "name": "Project1", "isActive": true }]""");
+        }
     }
 
     [Test]

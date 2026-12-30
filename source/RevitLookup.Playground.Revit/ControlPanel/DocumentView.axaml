@@ -26,6 +26,15 @@
                         </ui:SettingsCard.HeaderIcon>
                         <ToggleSwitch AutomationProperties.Name="Open new project" IsChecked="{Binding IsNewProjectOpen}" />
                     </ui:SettingsCard>
+                    <ui:SettingsCard Header="Activate new project" Description="Activates the second document in Revit.">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:SymbolIcon Symbol="WindowMultiple" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ToggleSwitch
+                            AutomationProperties.Name="Activate new project"
+                            IsChecked="{Binding IsNewProjectActive}"
+                            IsEnabled="{Binding IsNewProjectOpen}" />
+                    </ui:SettingsCard>
                     <ui:SettingsCard Header="Project units" Description="Sets the units of the documents in Revit.">
                         <ui:SettingsCard.HeaderIcon>
                             <ui:SymbolIcon Symbol="Ruler" />
