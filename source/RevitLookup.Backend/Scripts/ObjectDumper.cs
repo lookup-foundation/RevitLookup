@@ -91,7 +91,7 @@ internal sealed class ObjectDumper<TDocument>(OpenObjects<TDocument> objects, in
         var source = objects.Registry.Resolve(collection.ObjectId);
         var items = source.Items ?? objects.Converter.GetItems(source);
 
-        return [..items.Take(maxItemCount).Select((item, index) => objects.CreateItem(item, source, index)).Where(item => objects.Model.IsValid(item.Value))];
+        return [..objects.CreateItems(items.Take(maxItemCount), source).Where(item => objects.Model.IsValid(item.Value))];
     }
 
     private DumpedObject[] ReadMembers(List<InspectedSource<TDocument>> sources, IReadOnlyList<string>? memberPaths, ValueFormat format, ObjectBatch<TDocument> batch)

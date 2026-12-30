@@ -92,7 +92,7 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
-    [Arguments($"{Wall}.GetSideFaces[0]")]
+    [Arguments($"{Wall}.GetSideFaces[\"Interior\"]")]
     [Arguments("8300.GetCompoundStructure()")]
     public async Task Open_PathWithMethod_ReturnsSamePath(string path, CancellationToken cancellationToken)
     {

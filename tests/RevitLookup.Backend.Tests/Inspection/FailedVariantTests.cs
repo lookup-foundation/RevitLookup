@@ -116,7 +116,7 @@ internal sealed class FailedVariantTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(variant.Exception).IsEqualTo(MissingMaterial);
-            await Assert.That((variant.Path, variant.Key)).IsEqualTo((path, "\"Finish\""));
+            await Assert.That((variant.Path, variant.Key)).IsEqualTo(("42.Materials[\"Finish\"]", "\"Finish\""));
         }
     }
 

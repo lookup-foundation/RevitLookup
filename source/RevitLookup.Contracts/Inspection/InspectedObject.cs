@@ -31,7 +31,10 @@ public sealed record InspectedObject
     /// <summary>
     ///     Gets or initializes the start of the path to a value of the object, for example the ID of an element.
     /// </summary>
-    /// <remarks>The path of an element in a linked document starts with the ID of the link, for example <c>731204.GetLinkDocument().850211</c>.</remarks>
+    /// <remarks>
+    ///     The path of an element in a linked document starts with the ID of the link, for example <c>731204.GetLinkDocument().850211</c>.
+    ///     The path of a variant contains its name, for example <c>850211.BoundingBox["Active view"]</c>, and the path of an item of a list contains its index.
+    /// </remarks>
     public required string Path { get; init; }
 
     /// <summary>

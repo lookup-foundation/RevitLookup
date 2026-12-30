@@ -260,6 +260,32 @@ internal sealed class CopyTests
     }
 
     [Test]
+    public async Task Paste_CopiedPathOfVariant_OpensSameVariant(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Members.First(static member => member.Member.Name is "BoundingBox").OpenCommand.Execute(null);
+        await window.WaitAsync(() => !window.IsReplacing && window.Inspector.CurrentStep is ItemsStep { Rows: [_, ItemRow { IsUnread: false }] }, cancellationToken);
+        var variants = window.Inspector.CurrentStep!;
+        variants.SelectedRow = variants.Rows[1];
+
+        // Act
+        var path = await window.Inspector.CreateCopyTextAsync(CopyFormat.Path);
+        await window.SearchAsync(path!, cancellationToken);
+        await window.WaitForMembersAsync(cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(path).IsEqualTo($"{desktop.Walls[0].Id}.BoundingBox[\"Active view\"]");
+            await Assert.That(window.OpenedObject!.Path).IsEqualTo(path);
+            await Assert.That(window.OpenedObject!.Type).IsEqualTo("Autodesk.Revit.DB.BoundingBoxXYZ");
+        }
+    }
+
+    [Test]
     public async Task Paste_PathOfLinkedElement_OpensSameElement(CancellationToken cancellationToken)
     {
         // Arrange

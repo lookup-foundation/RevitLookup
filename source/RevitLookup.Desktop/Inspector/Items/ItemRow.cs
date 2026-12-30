@@ -131,14 +131,14 @@ internal sealed partial class ItemRow : InspectorRow
     protected override IEnumerable<string?> HiddenTexts => [Item?.Value?.CompleteText];
 
     /// <summary>
-    ///     Finds the row of a variant that a path selects by its index or its name.
+    ///     Finds the row of a variant that a path selects.
     /// </summary>
     /// <param name="rows">The rows of all variants.</param>
     /// <param name="variant">The variant that Revit returned for the path.</param>
     /// <returns>The row, or <see langword="null" /> if no row shows the variant yet.</returns>
     public static ItemRow? FindVariant(IReadOnlyList<ItemRow> rows, InspectedObject variant)
     {
-        return rows.FirstOrDefault(row => row.Item?.Path == variant.Path) ?? rows.FirstOrDefault(row => variant.Key is not null && row.Item?.Key == variant.Key);
+        return rows.FirstOrDefault(row => row.Item?.Path == variant.Path);
     }
 
     /// <summary>

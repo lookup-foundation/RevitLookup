@@ -169,24 +169,16 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     }
 
     /// <summary>
-    ///     Creates the source of an item of a collection.
+    ///     Creates the sources of the items of a collection.
     /// </summary>
-    /// <param name="item">The item.</param>
+    /// <param name="items">All items or the first ones.</param>
     /// <param name="collection">The collection.</param>
-    /// <param name="index">The position of the item in the collection.</param>
-    /// <returns>The item with the path that opens it.</returns>
-    public InspectedSource<TDocument> CreateItem(object? item, InspectedSource<TDocument> collection, int index)
+    /// <returns>The items with the paths that open them.</returns>
+    public IEnumerable<InspectedSource<TDocument>> CreateItems(IEnumerable<object?> items, InspectedSource<TDocument> collection)
     {
-        var variant = item as IVariant;
-        var value = variant is null ? item : variant.Value;
+        var steps = ItemSteps.Create(collection.Value);
 
-        return new InspectedSource<TDocument>(value ?? NullItem, collection.Document, $"{collection.Path}[{ValueText.Format(index)}]")
-        {
-            Key = variant?.Description is { } name ? ItemStep.FormatKey(name)[1..^1] : null,
-            Description = variant?.Description,
-            Exception = variant?.Exception,
-            IsRedirectable = true
-        };
+        return items.Select((item, index) => CreateItem(item, collection, steps.Format(index)));
     }
 
     /// <summary>
@@ -265,14 +257,25 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// </summary>
     private InspectedSource<TDocument>? FindFailedVariant(InspectedSource<TDocument> collection, PathStep step)
     {
-        if (step is not ItemStep itemStep || collection.Value is not IEnumerable<IVariant> variants)
+        var steps = ItemSteps.Create(collection.Value);
+
+        return step is ItemStep itemStep && steps.FindIndex(itemStep) is { } index && ((IEnumerable<IVariant>)collection.Value).ElementAt(index) is { Exception: not null } variant
+            ? CreateItem(variant, collection, steps.Format(index))
+            : null;
+    }
+
+    private InspectedSource<TDocument> CreateItem(object? item, InspectedSource<TDocument> collection, string step)
+    {
+        var variant = item as IVariant;
+        var value = variant is null ? item : variant.Value;
+
+        return new InspectedSource<TDocument>(value ?? NullItem, collection.Document, $"{collection.Path}{step}")
         {
-            return null;
-        }
-
-        var (index, variant) = variants.Index().FirstOrDefault(item => item.Item.Exception is not null && (itemStep.IsIndex(item.Index) || itemStep.IsKey(item.Item.Description)));
-
-        return variant is null ? null : CreateItem(variant, collection, index) with { Path = $"{collection.Path}{step}" };
+            Key = variant?.Description is { } name ? ItemStep.FormatKey(name)[1..^1] : null,
+            Description = variant?.Description,
+            Exception = variant?.Exception,
+            IsRedirectable = true
+        };
     }
 
     private InspectedValue ConvertValue(string objectId, InspectedSource<TDocument> source, DecomposedObject decomposedObject, DictionaryItem? dictionaryItem, UnitSystem units)

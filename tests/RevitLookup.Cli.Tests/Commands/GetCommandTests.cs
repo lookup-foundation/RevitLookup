@@ -130,6 +130,36 @@ internal sealed class GetCommandTests
     }
 
     [Test]
+    [Arguments("875211.BoundingBox", "Max", "875211.BoundingBox[\"Model\"]")]
+    [Arguments("875211.Location.Curve.GetEndPoint()", "X", "875211.Location.Curve.GetEndPoint()[\"Start\"]")]
+    public async Task Get_PathOfVariant_PrintsSameVariant(string path, string field, string expectedPath, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var table = new TestTable();
+        await table.OpenRevitAsync(processId: 100, cancellationToken);
+
+        // Act
+        var result = await table.RunAsync(["get", path, "--json", field], cancellationToken);
+
+        // Assert
+        using var document = JsonDocument.Parse(result.Output);
+        var variants = document.RootElement.EnumerateArray().ToArray();
+        using (Assert.Multiple())
+        {
+            await Assert.That(variants[0].GetProperty("$path").GetString()).IsEqualTo(expectedPath);
+
+            for (var index = 0; index < variants.Length; index++)
+            {
+                var resultByName = await table.RunAsync(["get", variants[index].GetProperty("$path").GetString()!, "--json", field], cancellationToken);
+                var resultByIndex = await table.RunAsync(["get", $"{path}[{index}]", "--json", field], cancellationToken);
+
+                await Assert.That(resultByName.Output).Contains(variants[index].GetRawText());
+                await Assert.That(resultByIndex.Output).IsEqualTo(resultByName.Output);
+            }
+        }
+    }
+
+    [Test]
     public async Task Get_HexOfMaterialColor_PrintsTextOfWindow(CancellationToken cancellationToken)
     {
         // Arrange

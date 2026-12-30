@@ -160,10 +160,9 @@ internal sealed class RevitInspection<TDocument> : IInspection, IDisposable wher
         _objects.Registry.ReleaseItems(request.ObjectId);
         var objectIds = new List<string>(items.Count);
 
-        for (var i = 0; i < items.Count; i++)
+        foreach (var item in _objects.CreateItems(items, source))
         {
             _model.EnsureExists(source);
-            var item = _objects.CreateItem(items[i], source, i);
 
             if (_model.IsValid(item.Value))
             {
