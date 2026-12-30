@@ -45,10 +45,11 @@ internal static class InspectedMemberExtensions
     extension(InspectedMember member)
     {
         /// <summary>
-        ///     Gets the name with the types of the parameters, for example <c>GetMaterialIds(bool)</c>.
+        ///     Gets the name with the types of the parameters, for example <c>GetMaterialIds(bool)</c> or <c>Parse&lt;TEnum&gt;(string)</c>.
         /// </summary>
         public string Title => member.Kind switch
         {
+            MemberKind.Method when member.TypeParameters is { } typeParameters => $"{member.Name}<{string.Join(", ", typeParameters)}>({member.ParameterTypes})",
             MemberKind.Method or MemberKind.Extension => $"{member.Name}({member.ParameterTypes})",
             MemberKind.Property when member.HasParameters => $"{member.Name}[{member.ParameterTypes}]",
             _ => member.Name
@@ -102,6 +103,7 @@ internal static class InspectedMemberExtensions
         public string? Limitation => member switch
         {
             { State: not MemberState.ArgumentsRequired } => null,
+            { TypeParameters: not null } => "Only a C# script can call a generic method.",
             { HasParameters: true } => member.Parameters!.Select(ArgumentInput.FindLimitation).FirstOrDefault(limitation => limitation is not null),
             { Kind: MemberKind.Property } => "The property has only a setter.",
             _ => "Only a C# script can call an extension with parameters."

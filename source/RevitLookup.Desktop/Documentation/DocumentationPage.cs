@@ -49,17 +49,16 @@ internal static class DocumentationPage
     /// <param name="member">The member.</param>
     /// <param name="revitVersion">The year in the name of the version.</param>
     /// <returns>The address, or <see langword="null" /> if neither reference contains the member.</returns>
-    /// <remarks>The references contain neither the extensions of RevitLookup, nor the parameters of an element, nor private members. The name of a generic method requires the number of its type parameters, which Revit doesn't return.</remarks>
+    /// <remarks>The references contain neither the extensions of RevitLookup, nor the parameters of an element, nor private members. A generic method also has no address.</remarks>
     public static Uri? Find(InspectedMember member, string revitVersion)
     {
-        var parameterTypes = (member.Parameters ?? []).Select(parameter => parameter.Type).ToArray();
-        if (GetPrefix(member.Kind) is not { } prefix || member.Has(MemberAttribute.Private) || parameterTypes.Append(member.ReturnType).Any(TypeName.HasTypeParameter))
+        if (GetPrefix(member.Kind) is not { } prefix || member.Has(MemberAttribute.Private) || member.TypeParameters is not null)
         {
             return null;
         }
 
         var name = $"{GetDefinition(member.DeclaringType)}.{member.Name}";
-        var parameters = parameterTypes.Length == 0 ? string.Empty : $"({string.Join(',', parameterTypes.Select(FormatParameter))})";
+        var parameters = member.HasParameters ? $"({string.Join(',', member.Parameters!.Select(parameter => FormatParameter(parameter.Type)))})" : string.Empty;
 
         return CreateAddress(name, $"{prefix}:{name}{parameters}", revitVersion);
     }

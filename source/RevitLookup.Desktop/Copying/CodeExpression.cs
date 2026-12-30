@@ -99,7 +99,7 @@ internal sealed record CodeExpression
             return owner?.Convert(ownerObject, ElementType) is { } element ? new CodeExpression($"{element.Text}.{FormatParameter(member)}", "Autodesk.Revit.DB.Parameter") : null;
         }
 
-        if (member is not { Kind: MemberKind.Property or MemberKind.Method or MemberKind.Field, HasParameters: false } || member.Has(MemberAttribute.Private) || TypeName.HasTypeParameter(member.ReturnType) || member.ReturnType.EndsWith('*'))
+        if (member is not { Kind: MemberKind.Property or MemberKind.Method or MemberKind.Field, HasParameters: false, TypeParameters: null } || member.Has(MemberAttribute.Private) || member.ReturnType.EndsWith('*'))
         {
             return null;
         }

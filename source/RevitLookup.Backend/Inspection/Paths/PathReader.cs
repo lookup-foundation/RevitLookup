@@ -63,7 +63,7 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
     ///     Reads the value of the next step.
     /// </summary>
     /// <returns><see langword="true" /> if the path has a further step; otherwise, <see langword="false" />.</returns>
-    /// <remarks>The reader calls neither a deferred nor a disabled member.</remarks>
+    /// <remarks>The reader calls neither a deferred member, a disabled member, nor a generic method.</remarks>
     public bool ReadNext()
     {
         if (_position == steps.Count)
@@ -128,7 +128,7 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
 
         var member = _members.Find(step.ToString());
 
-        if (member is { State: MemberState.Pending })
+        if (member is { State: MemberState.Pending, IsUnsupported: false })
         {
             composer.Evaluate(member);
         }

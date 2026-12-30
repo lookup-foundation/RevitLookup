@@ -106,6 +106,7 @@ internal sealed class ValueFormatterTests
         yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Name = "index", Type = "System.Int32" }] }, new StateValue("Not evaluated", "The method requires the values of its parameters."));
         yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Name = "curves", Type = "System.Collections.Generic.IList`1[Autodesk.Revit.DB.Curve]", Options = [] }] }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can pass an argument of the type IList<Curve>." });
         yield return () => (argumentsRequired with { Kind = MemberKind.Method, Parameters = [new MemberParameter { Name = "size", Type = "System.Double&", Options = [] }] }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can pass an argument by reference." });
+        yield return () => (argumentsRequired with { Kind = MemberKind.Method, TypeParameters = ["TEnum"] }, new AbsentValue { Name = "not supported", Detail = "Only a C# script can call a generic method." });
     }
 
     private static InspectedMember CreateMember(MemberState state)

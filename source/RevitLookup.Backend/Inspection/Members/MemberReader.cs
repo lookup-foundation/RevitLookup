@@ -345,7 +345,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
     private Func<DecomposedMember>? CreateCall(DecomposedMember member)
     {
-        if (!member.CanEvaluate)
+        if (!member.CanEvaluate || member.IsUnsupported)
         {
             return null;
         }
@@ -374,6 +374,12 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
 
         foreach (var (member, parameters) in overloads)
         {
+            if (member.IsGeneric)
+            {
+                rejection = new ArgumentException("Only a C# script can call a generic method.");
+                continue;
+            }
+
             var arguments = new object?[parameters.Length];
             var wrongIndex = Array.FindIndex(parameters, parameter => !_argumentParser.TryParse(texts[parameter.Position], parameter, source.Document, out arguments[parameter.Position]));
 

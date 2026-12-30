@@ -103,6 +103,19 @@ internal sealed class DocumentationPageTests
     }
 
     [Test]
+    public async Task Find_GenericMethod_ReturnsNull()
+    {
+        // Arrange
+        var member = new InspectedMember { Kind = MemberKind.Method, Name = "GetNames", DeclaringType = "System.Enum", ReturnType = "System.String[]", CanWrite = false, TypeParameters = ["TEnum"], State = MemberState.ArgumentsRequired };
+
+        // Act
+        var address = DocumentationPage.Find(member, "2027");
+
+        // Assert
+        await Assert.That(address).IsNull();
+    }
+
+    [Test]
     [Arguments("Autodesk.Revit.DB.Wall", "https://www.revitapidocs.com/2021.1/b5891733-c602-12df-beab-da414b58d608.htm")]
     [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.Element]", "https://learn.microsoft.com/dotnet/api/system.collections.generic.ilist-1")]
     [Arguments("UIFramework.RevitRibbonControl", null)]

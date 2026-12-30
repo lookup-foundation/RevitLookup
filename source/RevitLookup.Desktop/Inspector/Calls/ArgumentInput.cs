@@ -53,7 +53,6 @@ internal sealed partial class ArgumentInput : TextInput
     private ArgumentInput(MemberParameter parameter)
     {
         _parameter = parameter;
-        Limitation = FindLimitation(parameter);
     }
 
     /// <summary>
@@ -65,7 +64,7 @@ internal sealed partial class ArgumentInput : TextInput
     /// <summary>
     ///     Gets the reason why no text describes a value of the parameter, or <see langword="null" />.
     /// </summary>
-    public string? Limitation { get; }
+    public required string? Limitation { get; init; }
 
     /// <summary>
     ///     Gets a value indicating whether a person can enter or select a value.
@@ -76,8 +75,9 @@ internal sealed partial class ArgumentInput : TextInput
     ///     Creates an <see cref="ArgumentInput" /> for a parameter of a method.
     /// </summary>
     /// <param name="parameter">The parameter.</param>
+    /// <param name="limitation">The reason why a person can't call the method with any arguments, or <see langword="null" />.</param>
     /// <returns>The <see cref="ArgumentInput" /> with the default value of the parameter.</returns>
-    public static ArgumentInput Create(MemberParameter parameter)
+    public static ArgumentInput Create(MemberParameter parameter, string? limitation = null)
     {
         var itemType = TypeName.FindItemType(parameter.Type);
         var options = parameter.Type is BooleanType ? BooleanOptions : parameter.Options;
@@ -85,6 +85,7 @@ internal sealed partial class ArgumentInput : TextInput
         return new ArgumentInput(parameter)
         {
             Name = parameter.Name,
+            Limitation = limitation ?? FindLimitation(parameter),
             Options = options switch
             {
                 null or [] => null,

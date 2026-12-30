@@ -30,7 +30,7 @@ internal sealed partial class MemberCall(MembersStep step, MemberRow member) : O
     /// <summary>
     ///     Gets the fields in the order of the parameters.
     /// </summary>
-    public IReadOnlyList<ArgumentInput> Arguments { get; } = member.HasArguments ? CreateArguments(step, member.Declaration.Parameters!) : [];
+    public IReadOnlyList<ArgumentInput> Arguments { get; } = member.HasArguments ? CreateArguments(step, member.Declaration) : [];
 
     /// <summary>
     ///     Gets the reason why a person can't call the member, or <see langword="null" />.
@@ -128,9 +128,10 @@ internal sealed partial class MemberCall(MembersStep step, MemberRow member) : O
         }
     }
 
-    private static ArgumentInput[] CreateArguments(MembersStep step, IReadOnlyList<MemberParameter> parameters)
+    private static ArgumentInput[] CreateArguments(MembersStep step, InspectedMember declaration)
     {
-        ArgumentInput[] arguments = [..parameters.Select(ArgumentInput.Create)];
+        var limitation = declaration.TypeParameters is null ? null : declaration.Limitation;
+        ArgumentInput[] arguments = [..declaration.Parameters!.Select(parameter => ArgumentInput.Create(parameter, limitation))];
         Array.ForEach(arguments, step.ShowDocuments);
 
         return arguments;

@@ -46,10 +46,18 @@ internal static class MemberExtensions
         public bool IsRoot => member.MemberInfo?.DeclaringType == typeof(object);
 
         /// <summary>
+        ///     Gets a value indicating whether the member is a generic method, which only a C# script can call.
+        /// </summary>
+        public bool IsGeneric => member.MemberInfo is MethodInfo { IsGenericMethodDefinition: true };
+
+        /// <summary>
         ///     Gets a value indicating whether only <see cref="MemberFilter.IncludeUnsupported" /> selects the member.
         /// </summary>
-        /// <remarks>If the descriptor of the declaring type failed, the value of a disabled member is the exception, and each filter selects the member.</remarks>
-        public bool IsUnsupported => member is { State: MemberState.Unsupported } or { State: MemberState.Disabled, Value.RawValue: null };
+        /// <remarks>
+        ///     LookupEngine recognizes a generic method as unsupported only if the method has parameters.
+        ///     If the descriptor of the declaring type failed, the value of a disabled member is the exception, and each filter selects the member.
+        /// </remarks>
+        public bool IsUnsupported => member is { State: MemberState.Unsupported } or { State: MemberState.Disabled, Value.RawValue: null } || member.IsGeneric && member.MemberInfo!.GetMemberParameters().Length == 0;
     }
 
     /// <summary>

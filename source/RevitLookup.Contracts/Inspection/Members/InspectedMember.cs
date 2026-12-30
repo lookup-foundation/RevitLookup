@@ -73,6 +73,12 @@ public sealed record InspectedMember
     public required bool CanWrite { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the names of the type parameters of a generic method, for example <c>TEnum</c>, or <see langword="null" /> for another member.
+    /// </summary>
+    /// <remarks>Only a C# script can call a generic method.</remarks>
+    public IReadOnlyList<string>? TypeParameters { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the parameters of a method, or <see langword="null" /> if the member has none.
     /// </summary>
     public IReadOnlyList<MemberParameter>? Parameters { get; init; }

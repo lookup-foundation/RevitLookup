@@ -41,6 +41,7 @@ public class MethodSample : FieldSample
     public string Repeat(string text, int count = 2, bool isUpperCase = false) => string.Concat(Enumerable.Repeat(isUpperCase ? text.ToUpperInvariant() : text, count));
     public XYZ Move(XYZ point, XYZ distance) => point + distance;
     public T? FindValue<T>(string name) where T : class => null;
+    public T? CreateValue<T>() => default;
 
     public bool TryGetText([NotNullWhen(true)] out string? text)
     {

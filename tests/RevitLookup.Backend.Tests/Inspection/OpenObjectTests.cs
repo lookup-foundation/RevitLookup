@@ -399,10 +399,10 @@ internal sealed class OpenObjectTests : IDisposable
         using (Assert.Multiple())
         {
             await Assert.That(publicMembers).Contains("Demolish").And.Contains("Name");
-            await Assert.That(publicMembers).DoesNotContain("_flipCount").And.DoesNotContain("IsInTransaction").And.DoesNotContain("FindNeighbor");
+            await Assert.That(publicMembers).DoesNotContain("_flipCount").And.DoesNotContain("IsInTransaction").And.DoesNotContain("FindNeighbor").And.DoesNotContain("ListFields");
             await Assert.That(publicMembers).DoesNotContain("GetHashCode");
             await Assert.That(rootMembers.Except(publicMembers)).IsEquivalentTo(["ToString", "GetHashCode", "GetType"]);
-            await Assert.That(allMembers).Contains("_flipCount").And.Contains("IsInTransaction").And.Contains("FindNeighbor").And.Contains("ReferenceEquals");
+            await Assert.That(allMembers).Contains("_flipCount").And.Contains("IsInTransaction").And.Contains("FindNeighbor").And.Contains("ListFields").And.Contains("ReferenceEquals");
         }
 
         return;

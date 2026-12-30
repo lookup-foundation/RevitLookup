@@ -124,6 +124,16 @@ internal sealed class ArgumentInputTests
     }
 
     [Test]
+    public async Task Create_ParameterOfGenericMethod_StatesReasonOfMethod()
+    {
+        // Act
+        var input = ArgumentInput.Create(new MemberParameter { Name = "value", Type = "System.String", Options = [] }, "Only a C# script can call a generic method.");
+
+        // Assert
+        await Assert.That((input.IsSupported, input.Limitation)).IsEqualTo((false, "Only a C# script can call a generic method."));
+    }
+
+    [Test]
     [Arguments("d:2", null, new[] { "Tower.rvt", "House.rvt", "Tower.rvt (2)" }, "d:2")]
     [Arguments("d:3", null, new[] { "Tower.rvt (2)", "House.rvt", "Tower.rvt" }, "d:3")]
     [Arguments("d:1/42", null, new[] { "Document of the object", "House.rvt", "Tower.rvt", "Tower.rvt (2)" }, "")]

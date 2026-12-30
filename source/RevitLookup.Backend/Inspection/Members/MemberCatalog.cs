@@ -179,7 +179,7 @@ internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
 
     private static MemberState GetDeclaredState(MemberInfo member)
     {
-        if (member.GetMemberParameters().Length > 0 || member is PropertyInfo { CanRead: false })
+        if (member.GetMemberParameters().Length > 0 || member is PropertyInfo { CanRead: false } or MethodInfo { IsGenericMethodDefinition: true })
         {
             return MemberState.ArgumentsRequired;
         }
@@ -224,6 +224,7 @@ internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
             ReturnType = valueType.ToString(),
             Attributes = GetAttributes(isStatic, !isPublic),
             CanWrite = canWrite,
+            TypeParameters = member is MethodInfo { IsGenericMethodDefinition: true } method ? Array.ConvertAll(method.GetGenericArguments(), static type => type.Name) : null,
             Parameters = parameters.Length == 0 ? null : Array.ConvertAll(parameters, CreateParameter),
             Options = canWrite ? GetOptions(valueType) : null,
             State = MemberState.Pending

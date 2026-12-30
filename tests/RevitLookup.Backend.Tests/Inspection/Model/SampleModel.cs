@@ -527,6 +527,16 @@ internal sealed class SampleWall : SampleElement
     }
 
     /// <summary>
+    ///     Returns the type argument.
+    /// </summary>
+    /// <typeparam name="TField">The type of the fields.</typeparam>
+    /// <returns>The name of the type.</returns>
+    public string ListFields<TField>()
+    {
+        return $"{typeof(TField)}";
+    }
+
+    /// <summary>
     ///     Returns the names of the neighbors and the days that the call receives.
     /// </summary>
     /// <param name="neighbors">The neighbors.</param>

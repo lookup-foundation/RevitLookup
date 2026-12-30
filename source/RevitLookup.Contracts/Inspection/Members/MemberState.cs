@@ -44,7 +44,7 @@ public enum MemberState
     Deferred,
 
     /// <summary>
-    ///     The method requires arguments.
+    ///     The method requires arguments or type arguments.
     /// </summary>
     ArgumentsRequired,
 

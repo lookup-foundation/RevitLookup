@@ -339,6 +339,35 @@ internal sealed class MemberCallTests
         }
     }
 
+    [Test]
+    [Arguments("FindValue<T>(string)", 1)]
+    [Arguments("CreateValue<T>()", 0)]
+    public async Task Select_GenericMethod_StatesReason(string name, int expectedFieldCount, CancellationToken cancellationToken)
+    {
+        // Arrange
+        const string reason = "Only a C# script can call a generic method.";
+
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await desktop.RequestWindowAsync(cancellationToken);
+        await desktop.Addin.Window.OpenAsync([desktop.Addin.EntryPoints.GetFirstSample()]);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Inspector.Options.HasMethodsWithParameters = true;
+        ConnectedDesktop.Settle();
+
+        // Act
+        await SelectAsync(window, name, cancellationToken);
+
+        // Assert
+        var fields = window.Details.FindVisible<MemberCallView>().SelectMany(static view => view.FindVisible<TextBox>()).ToArray();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.FindListRow(name).FindVisible<Badge>().Single().Content).IsEqualTo("not supported");
+            await Assert.That(window.DetailsTexts).Contains(reason);
+            await Assert.That(fields.Select(static field => (field.IsEffectivelyEnabled, ToolTip.GetTip(field)))).IsEquivalentTo(Enumerable.Repeat<(bool, object?)>((false, reason), expectedFieldCount));
+        }
+    }
+
     private static async Task<MainWindow> OpenAsync(ConnectedDesktop desktop, object item, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, item);

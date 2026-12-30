@@ -58,24 +58,6 @@ internal static class TypeName
     }
 
     /// <summary>
-    ///     Determines whether the name contains a type parameter of a generic method.
-    /// </summary>
-    /// <param name="fullName">The name in the format of <see cref="Type.ToString" />.</param>
-    /// <returns><see langword="true" /> if a part of the name has no namespace, for example <c>T</c>; otherwise, <see langword="false" />.</returns>
-    public static bool HasTypeParameter(string fullName)
-    {
-        var hasTypeParameter = false;
-        Convert(fullName, identifier =>
-        {
-            hasTypeParameter |= identifier is not [] && !identifier.Contains('.');
-
-            return string.Empty;
-        });
-
-        return hasTypeParameter;
-    }
-
-    /// <summary>
     ///     Finds the type of the items of an array or of a generic collection.
     /// </summary>
     /// <param name="fullName">The name in the format of <see cref="Type.ToString" />.</param>

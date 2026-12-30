@@ -173,7 +173,22 @@ internal sealed class ReadMembersTests : IDisposable
             await Assert.That(states["Material"].Single().State).IsEqualTo(MemberState.Failed);
             await Assert.That(states["Material"].Single().Exception).IsEqualTo(new MemberException { Type = "System.InvalidOperationException", Message = "The wall has no material." });
             await Assert.That(states["FindNeighbor"]).IsEmpty();
+            await Assert.That(states["ListFields"]).IsEmpty();
         }
+    }
+
+    [Test]
+    public async Task Read_PathOfGenericMethod_RequiresArguments(CancellationToken cancellationToken)
+    {
+        // Arrange
+        _client.Document.Add(new SampleWall { Id = 42 });
+        var description = await _client.OpenAsync("42", cancellationToken);
+
+        // Act
+        var members = await _client.ReadAsync(description.ObjectId, ["ListFields()"], cancellationToken);
+
+        // Assert
+        await Assert.That((members[0].Name, members[0].State, members[0].Exception)).IsEqualTo(("ListFields", MemberState.ArgumentsRequired, null));
     }
 
     [Test]

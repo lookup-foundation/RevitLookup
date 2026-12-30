@@ -163,6 +163,7 @@ internal sealed class MemberReader(AddinClient client, int maxItemCount, Respons
             { Value: CollectionValue { ObjectId: var objectId } value } => new PathValue(path, objectId, value),
             { Value: { } value } => new PathValue(path, ObjectId: null, value),
             { Exception: { } exception } => throw new CommandException($"'{path}' failed with {TypeName.Shorten(exception.Type)}: {exception.Message}"),
+            { State: MemberState.ArgumentsRequired, TypeParameters: not null } => throw new CommandException($"'{path}' is a generic method. Select a method without type parameters."),
             { State: MemberState.ArgumentsRequired } => throw new CommandException($"'{path}' requires arguments. Select a method without arguments."),
             { State: MemberState.Deferred } => throw new CommandException($"'{path}' can change the model. Select a member that only reads it."),
             _ => throw new CommandException($"RevitLookup disables '{path}'. Select another member.")

@@ -209,6 +209,7 @@ internal sealed class EvaluateMemberTests : IDisposable
     [Arguments("DescribeVisits", new[] { "42", "Someday" }, "The argument 'days' of 'DescribeVisits' requires a value of the type 'IReadOnlyList<DayOfWeek>', but the text is 'Someday'.")]
     [Arguments("DescribeSchedule", new[] { "" }, "The arguments () do not match the parameters of 'DescribeSchedule'.")]
     [Arguments("Name", new[] { "1" }, "The arguments (1) do not match the parameters of 'Name'.")]
+    [Arguments("GetField", new[] { "Mark" }, "Only a C# script can call a generic method.")]
     public async Task Evaluate_WrongArguments_ReturnsTheReason(string memberName, string[] arguments, string expectedMessage, CancellationToken cancellationToken)
     {
         // Act
@@ -243,6 +244,22 @@ internal sealed class EvaluateMemberTests : IDisposable
 
         // Assert
         await Assert.That(member.State).IsEqualTo(MemberState.ArgumentsRequired);
+    }
+
+    [Test]
+    [Arguments("GetField")]
+    [Arguments("ListFields")]
+    public async Task Evaluate_GenericMethod_RemainsUncalled(string memberName, CancellationToken cancellationToken)
+    {
+        // Act
+        var member = await EvaluateAsync(memberName, [], isInTransaction: false, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That((member.State, member.Exception, member.Value)).IsEqualTo((MemberState.ArgumentsRequired, null, null));
+            await Assert.That(member.TypeParameters!).IsEquivalentTo(["TField"]);
+        }
     }
 
     [Test]
