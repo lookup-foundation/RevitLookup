@@ -36,12 +36,13 @@ internal sealed class ObjectDescriptions(IInspection inspection, SettingsFile<Ge
     /// </summary>
     /// <param name="objectIds">The identifiers of the objects.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="timer">The timer of the response, or <see langword="null" />.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the objects in the order of <paramref name="objectIds" />.
     /// </returns>
     /// <remarks>The calls of one turn of the user interface thread share a request. Revit cancels it after the cancellation of all calls.</remarks>
-    public async Task<IReadOnlyList<InspectedObject>> ReadAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<InspectedObject>> ReadAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken, ResponseTimer? timer = null)
     {
         if (_request is not { Cancellation.IsCancellationRequested: false } request || !request.ObjectIds.SequenceEqual(objectIds))
         {
@@ -52,7 +53,9 @@ internal sealed class ObjectDescriptions(IInspection inspection, SettingsFile<Ge
 
         try
         {
-            return (await request.Reading.WaitAsync(cancellationToken)).Objects;
+            var reading = request.Reading.WaitAsync(cancellationToken);
+
+            return (await (timer?.MeasureAsync(reading) ?? reading)).Objects;
         }
         finally
         {

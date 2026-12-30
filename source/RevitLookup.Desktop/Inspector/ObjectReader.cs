@@ -109,13 +109,14 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     /// </summary>
     /// <param name="objectIds">The identifiers of the objects.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="timer">The timer of the response, or <see langword="null" />.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the objects in the order of <paramref name="objectIds" />.
     /// </returns>
-    public Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<InspectedObject>> DescribeAsync(IReadOnlyList<string> objectIds, CancellationToken cancellationToken, ResponseTimer? timer = null)
     {
-        return requests.SendAsync(token => descriptions.ReadAsync(objectIds, token), cancellationToken);
+        return requests.SendAsync(token => descriptions.ReadAsync(objectIds, token, timer), cancellationToken);
     }
 
     /// <summary>
@@ -221,14 +222,15 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     /// <param name="objectIds">The identifiers of the objects.</param>
     /// <param name="memberPaths">The paths of the members, or <see langword="null" /> for the public members that Revit calls itself.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="timer">The timer of the response, or <see langword="null" />.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the members of each object. The members of the last objects have no values if Revit reads the first ones longer than <see cref="PortionTime" />.
     /// </returns>
     /// <remarks>The window releases the objects of the values at once, because a comparison contains only their texts.</remarks>
-    public async Task<IReadOnlyList<InspectedMembers>> CompareAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<InspectedMembers>> CompareAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken, ResponseTimer? timer = null)
     {
-        var objects = await ReadAsync(objectIds, memberPaths, cancellationToken);
+        var objects = await ReadAsync(objectIds, memberPaths, cancellationToken, timer);
         openObjects.Release(GetValueIds(objects));
 
         return objects;
@@ -240,13 +242,14 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
     /// <param name="objectId">The identifier of the object.</param>
     /// <param name="memberPaths">The paths of the members.</param>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <param name="timer">The timer of the response, or <see langword="null" />.</param>
     /// <returns>
     ///     A task that represents the asynchronous reading.
     ///     The task result contains the members in the order of <paramref name="memberPaths" />.
     /// </returns>
-    public async Task<IReadOnlyList<InspectedMember>> CompareAsync(string objectId, IReadOnlyList<string> memberPaths, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<InspectedMember>> CompareAsync(string objectId, IReadOnlyList<string> memberPaths, CancellationToken cancellationToken, ResponseTimer? timer = null)
     {
-        return (await CompareAsync([objectId], memberPaths, cancellationToken))[0].Members;
+        return (await CompareAsync([objectId], memberPaths, cancellationToken, timer))[0].Members;
     }
 
     /// <summary>
@@ -443,7 +446,7 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
         return objects.TakeWhile(item => item.Members.All(member => member.State is not MemberState.Pending));
     }
 
-    private async Task<IReadOnlyList<InspectedMembers>> ReadAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<InspectedMembers>> ReadAsync(IReadOnlyList<string> objectIds, IReadOnlyList<string>? memberPaths, CancellationToken cancellationToken, ResponseTimer? timer = null)
     {
         var request = new ReadMembersRequest
         {
@@ -454,7 +457,12 @@ internal sealed class ObjectReader(IInspection inspection, IEditing editing, ITo
             TimeLimitMilliseconds = (int)PortionTime.TotalMilliseconds,
             Units = generalSettings.Current.UnitSystem
         };
-        var result = await requests.SendAsync(token => inspection.ReadAsync(request, token), cancellationToken);
+        var result = await requests.SendAsync(token =>
+        {
+            var reading = inspection.ReadAsync(request, token);
+
+            return timer?.MeasureAsync(reading) ?? reading;
+        }, cancellationToken);
         Receive(GetValueIds(result.Objects), cancellationToken);
 
         return result.Objects;

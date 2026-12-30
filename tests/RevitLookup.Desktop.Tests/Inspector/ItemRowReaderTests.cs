@@ -93,21 +93,21 @@ internal sealed class ItemRowReaderTests
 
         protected override Task ReadAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
         {
-            return ReadReadableAsync(rows, cancellationToken);
+            return ReadReadableAsync(rows, ReadContentAsync);
         }
 
-        protected override Task ReadContentAsync(IReadOnlyList<ItemRow> rows, CancellationToken cancellationToken)
+        protected override ItemRow[] SelectNextRows(IEnumerable<ItemRow> rows)
+        {
+            return rows.ToArray();
+        }
+
+        private Task ReadContentAsync(IReadOnlyList<ItemRow> rows)
         {
             RowCounts.Add(rows.Count);
 
             return findError.Invoke([..rows.Select(static row => row.ObjectId)]) is { } error
                 ? Task.FromException(new RemoteInvocationException("The request failed.", errorCode: 0, errorData: null, deserializedErrorData: error))
                 : Task.CompletedTask;
-        }
-
-        protected override ItemRow[] SelectNextRows(IEnumerable<ItemRow> rows)
-        {
-            return rows.ToArray();
         }
     }
 }
