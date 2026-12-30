@@ -44,7 +44,7 @@ internal sealed class RowMenuTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(texts).IsEquivalentTo(["Open Value (Enter)", "Open in New Window (Shift+Enter)", "Evaluate Again (F8)", "Edit (F2)", "", "Select in Revit (F6)", "Show in Revit (F7)", "Delete (Delete)", "", "Pin to Top", "Refresh (F5)", "", "Copy Value (Ctrl+C)", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(texts).IsEquivalentTo(["Open Value (Enter)", "Open in New Window (Shift+Enter)", "Evaluate Again (F8)", "Edit (F2)", "", "Select in Revit (F6)", "Zoom to Selection (F7)", "Delete (Delete)", "", "Pin to Top", "Refresh (F5)", "", "Copy Value (Ctrl+C)", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
             await Assert.That(window.MenuTexts.Skip(texts.Count)).IsEquivalentTo(["Member Name", "Name and Value", "Path", "C# Expression", "", "ID", "Object Name", "JSON"], CollectionOrdering.Matching);
         }
     }
@@ -101,7 +101,7 @@ internal sealed class RowMenuTests
         using (Assert.Multiple())
         {
             await Assert.That(texts.Contains("Select in Revit (F6)")).IsEqualTo(isSelectable);
-            await Assert.That(texts.Contains("Show in Revit (F7)")).IsEqualTo(isSelectable);
+            await Assert.That(texts.Contains("Zoom to Selection (F7)")).IsEqualTo(isSelectable);
             await Assert.That(desktop.Requests!.Count("selection/select")).IsEqualTo(isSelectable ? 1 : 0);
             await Assert.That(desktop.Requests.Count("selection/show")).IsEqualTo(isSelectable ? 1 : 0);
             await Assert.That(window.Inspector.ErrorMessage).IsNull();
@@ -146,7 +146,7 @@ internal sealed class RowMenuTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(texts).IsEquivalentTo(["Select in Revit (F6)", "Show in Revit (F7)", "Delete (Delete)", "", "Refresh (F5)", "", "Copy Values (Ctrl+C)", "Copy"], CollectionOrdering.Matching);
+            await Assert.That(texts).IsEquivalentTo(["Select in Revit (F6)", "Zoom to Selection (F7)", "Delete (Delete)", "", "Refresh (F5)", "", "Copy Values (Ctrl+C)", "Copy"], CollectionOrdering.Matching);
             await Assert.That(window.MenuTexts.Skip(texts.Count)).IsEquivalentTo(["Member Names", "Names and Values", "Paths", "C# Expressions", "", "ID", "Object Name", "JSON"], CollectionOrdering.Matching);
         }
     }
@@ -172,7 +172,7 @@ internal sealed class RowMenuTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(texts).IsEquivalentTo(["Open Object", "Open Value (Enter)", "Open in New Window (Shift+Enter)", "Keep Only This Value", "", "Select in Revit (F6)", "Show in Revit (F7)", "Delete (Delete)", "", "Refresh (F5)", "", "Copy Value (Ctrl+C)", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
+            await Assert.That(texts).IsEquivalentTo(["Open Object", "Open Value (Enter)", "Open in New Window (Shift+Enter)", "Keep Only This Value", "", "Select in Revit (F6)", "Zoom to Selection (F7)", "Delete (Delete)", "", "Refresh (F5)", "", "Copy Value (Ctrl+C)", "Copy", "", "External Documentation (F1)"], CollectionOrdering.Matching);
             await Assert.That(desktop.Addin.Selection.SelectedElements).IsEquivalentTo([walls[1]]);
         }
     }

@@ -27,7 +27,7 @@ internal sealed class ShowElementAction : DescriptorAction<Element, Document>
     public override string Id => "show";
 
     /// <inheritdoc />
-    public override string Name => "Show in Revit";
+    public override string Name => "Zoom to Selection";
 
     /// <inheritdoc />
     public override string Shortcut => "F7";

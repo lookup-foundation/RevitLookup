@@ -63,7 +63,7 @@ internal sealed class EmulatedSelectionTests
         {
             await Assert.That(error).IsEqualTo(new NotFoundError { MissingPart = previousFace.ObjectId });
             await Assert.That(previousFace.Actions).IsEmpty();
-            await Assert.That(face.Actions.Select(static action => $"{action.Name} ({action.Shortcut})")).IsEquivalentTo(["Select in Revit (F6)", "Show in Revit (F7)"], CollectionOrdering.Matching);
+            await Assert.That(face.Actions.Select(static action => $"{action.Name} ({action.Shortcut})")).IsEquivalentTo(["Select in Revit (F6)", "Zoom to Selection (F7)"], CollectionOrdering.Matching);
         }
     }
 
