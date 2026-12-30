@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using Avalonia.Controls;
-using LookupEngine.Abstractions.Decomposition;
 using LookupFoundation.UI.Avalonia.Controls;
 using LookupFoundation.UI.Avalonia.Icons;
 using RevitLookup.Contracts.Inspection.Members;
@@ -45,22 +44,6 @@ internal sealed class ItemIconTests
         // Assert
         await Assert.That(window.Inspector.CurrentStep).IsTypeOf<MembersStep>();
         await Assert.That(ReadItemIcons(window)).IsEquivalentTo(Enumerable.Repeat(("Item", FindSymbol(ItemKind.Item)), 2));
-    }
-
-    [Test]
-    public async Task Show_VariantsBesideMembers_ShowsIconOfVariant(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, Variants.Values<string>(2).Add("Brick", "Core").Add("Air", "Finish"));
-        window.Resize(width: 1200, height: 3000);
-
-        // Act
-        await WaitForItemsAsync(window, itemCount: 2, cancellationToken);
-
-        // Assert
-        await Assert.That(window.Inspector.CurrentStep).IsTypeOf<MembersStep>();
-        await Assert.That(ReadItemIcons(window)).IsEquivalentTo(Enumerable.Repeat(("Variant", FindSymbol(ItemKind.Variant)), 2));
     }
 
     [Test]

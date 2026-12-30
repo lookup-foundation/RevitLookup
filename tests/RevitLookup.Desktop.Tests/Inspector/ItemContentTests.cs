@@ -99,6 +99,25 @@ internal sealed class ItemContentTests
     }
 
     [Test]
+    public async Task Open_BoundingBoxOfWall_ShowsNamesOfVariantsAndObjects(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+
+        // Act
+        var window = await OpenMemberAsync(desktop, desktop.Walls[0], "BoundingBox", cancellationToken);
+
+        // Assert
+        var rows = GetItems(window);
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Inspector.CurrentStep!.Rows.Count).IsEqualTo(2).Because("the page shows only the variants");
+            await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo(["Model", "Active view"], CollectionOrdering.Matching);
+            await Assert.That(rows.Select(static row => row.Value)).ContainsOnly(static value => value is LinkValue);
+        }
+    }
+
+    [Test]
     public async Task Show_VariantsWithElements_ShowsNamesOfVariantsAndElements(CancellationToken cancellationToken)
     {
         // Arrange
@@ -107,7 +126,7 @@ internal sealed class ItemContentTests
         var styles = Variants.Values<Element>(2).Add(walls[0].Object, "Cut").Add(walls[1].Object, "Projection");
 
         // Act
-        var window = await OpenAsync(desktop, styles, itemCount: 2, cancellationToken);
+        var window = await OpenVariantsAsync(desktop, styles, cancellationToken);
 
         // Assert
         var rows = GetItems(window);
@@ -116,7 +135,6 @@ internal sealed class ItemContentTests
             await Assert.That(rows.Select(static row => row.Name)).IsEquivalentTo(["Cut", "Projection"], CollectionOrdering.Matching);
             await Assert.That(rows[0].Value!.Text).Contains($"{walls[0].Id}");
             await Assert.That(rows[1].Value!.Text).Contains($"{walls[1].Id}");
-            await Assert.That(window.Inspector.CurrentStep!.Rows.OfType<GroupRow>().Last().Name).IsEqualTo("Variants");
         }
     }
 
@@ -128,7 +146,7 @@ internal sealed class ItemContentTests
         var variants = Variants.Values<string>(2).Add("Brick", "Studs at 16\"").Add("Air", @"A\B");
 
         // Act
-        var window = await OpenAsync(desktop, variants, itemCount: 2, cancellationToken);
+        var window = await OpenVariantsAsync(desktop, variants, cancellationToken);
 
         // Assert
         await Assert.That(ReadRows(window)).IsEquivalentTo([("Studs at 16\"", "Brick"), (@"A\B", "Air")], CollectionOrdering.Matching);
@@ -143,7 +161,7 @@ internal sealed class ItemContentTests
         var variants = Variants.Values<Solid>(2).Add(solid, "Model").Add(solid, "Active view");
 
         // Act
-        var window = await OpenAsync(desktop, variants, itemCount: 2, cancellationToken);
+        var window = await OpenVariantsAsync(desktop, variants, cancellationToken);
 
         // Assert
         var rows = GetItems(window);
@@ -252,6 +270,23 @@ internal sealed class ItemContentTests
         return window;
     }
 
+    private static Task<MainWindow> OpenVariantsAsync(ConnectedDesktop desktop, IVariant variants, CancellationToken cancellationToken)
+    {
+        return OpenMemberAsync(desktop, new VariantOwner(variants), nameof(VariantOwner.Variants), cancellationToken);
+    }
+
+    private static async Task<MainWindow> OpenMemberAsync(ConnectedDesktop desktop, object owner, string memberName, CancellationToken cancellationToken)
+    {
+        var window = await desktop.RequestWindowAsync(cancellationToken, owner);
+        window.Resize(width: 1200, height: 3000);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Members.First(member => member.Member.Name == memberName).OpenCommand.Execute(null);
+        await window.WaitAsync(() => !window.IsReplacing && window.Inspector.CurrentStep is ItemsStep { Rows: [ItemRow, ..] rows } && rows.All(static row => row is ItemRow { IsUnread: false }), cancellationToken);
+        ConnectedDesktop.Settle();
+
+        return window;
+    }
+
     private static async Task SearchAsync(MainWindow window, string text, CancellationToken cancellationToken)
     {
         var step = window.Inspector.CurrentStep!;
@@ -280,5 +315,12 @@ internal sealed class ItemContentTests
     private static Solid GetSolid(ConnectedDesktop desktop)
     {
         return desktop.Walls[0].Object[new Options()]!.OfType<Solid>().First();
+    }
+    /// <summary>
+    ///     Represents an object with a set of variants that the emulated Revit doesn't have.
+    /// </summary>
+    private sealed class VariantOwner(IVariant variants)
+    {
+        public IVariant Variants => variants;
     }
 }

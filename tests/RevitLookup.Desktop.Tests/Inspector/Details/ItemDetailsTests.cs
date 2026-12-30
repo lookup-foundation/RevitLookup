@@ -13,7 +13,6 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using Autodesk.Revit.DB;
-using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Desktop.Inspector.Details.Pictures;
 using RevitLookup.Desktop.Inspector.Items;
 using RevitLookup.Desktop.Tests.Explorer;
@@ -34,13 +33,14 @@ internal sealed class ItemDetailsTests
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
 
         // Act
-        var window = await SelectAsync(desktop, Variants.Values<double>(2).Add(12.5, "Model").Add(4, "Active view"), index: 0, cancellationToken);
+        var window = await SelectMaterialAreaAsync(desktop, cancellationToken);
 
         // Assert
+        var variant = (ItemRow)window.Inspector.CurrentStep!.SelectedRow!;
         using (Assert.Multiple())
         {
-            await Assert.That(window.DetailsTexts.Take(2)).IsEquivalentTo(["Model", "System.Double"], CollectionOrdering.Matching);
-            await Assert.That(window.Facts["Value"]).IsEqualTo("12.5");
+            await Assert.That(window.DetailsTexts.Take(2)).IsEquivalentTo([variant.Name, "System.Double"], CollectionOrdering.Matching);
+            await Assert.That(window.Facts["Value"]).IsEqualTo(variant.Value!.Text).And.IsNotEqualTo(variant.Name);
             await Assert.That(window.Facts.Keys).Contains("Length").And.Contains("Angle");
         }
     }
@@ -117,28 +117,46 @@ internal sealed class ItemDetailsTests
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await SelectAsync(desktop, Variants.Values<double>(2).Add(12.5, "Model").Add(4, "Active view"), index: 0, cancellationToken);
+        var window = await SelectMaterialAreaAsync(desktop, cancellationToken);
+        var variant = (ItemRow)window.Inspector.CurrentStep!.SelectedRow!;
 
         // Act
-        ((ItemRow)window.Inspector.CurrentStep!.SelectedRow!).OpenCommand.Execute(null);
-        await window.WaitAsync(() => window.Inspector.Path.Count is 2, cancellationToken);
+        variant.OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.Inspector.Path.Count is 3, cancellationToken);
         await window.WaitForMembersAsync(cancellationToken);
         await window.WaitForDetailsAsync(cancellationToken);
         ConnectedDesktop.Settle();
 
         // Assert
-        await Assert.That((window.DetailsTexts[0], window.Facts["Value"])).IsEqualTo(("12.5", "12.5"));
+        await Assert.That((window.DetailsTexts[0], window.Facts["Value"])).IsEqualTo((variant.Value!.Text, variant.Value.Text));
+    }
+
+    private static async Task<MainWindow> SelectMaterialAreaAsync(ConnectedDesktop desktop, CancellationToken cancellationToken)
+    {
+        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
+        window.Resize(width: 1400, height: 3000);
+        await window.WaitForMembersAsync(cancellationToken);
+        window.Members.First(static member => member.Member.Name is "GetMaterialArea").OpenCommand.Execute(null);
+        await window.WaitAsync(() => window.Inspector.CurrentStep is ItemsStep, cancellationToken);
+        await SelectAsync(window, index: 0, cancellationToken);
+
+        return window;
     }
 
     private static async Task<MainWindow> SelectAsync(ConnectedDesktop desktop, object items, int index, CancellationToken cancellationToken)
     {
         var window = await desktop.RequestWindowAsync(cancellationToken, items);
         window.Resize(width: 1400, height: 3000);
+        await SelectAsync(window, index, cancellationToken);
+
+        return window;
+    }
+
+    private static async Task SelectAsync(MainWindow window, int index, CancellationToken cancellationToken)
+    {
         await window.WaitAsync(() => !window.IsReplacing && window.VisibleRows.OfType<ItemRow>().ElementAtOrDefault(index) is { IsUnread: false }, cancellationToken);
         window.Inspector.CurrentStep!.SelectedRow = window.VisibleRows.OfType<ItemRow>().ElementAt(index);
         await window.WaitForDetailsAsync(cancellationToken);
         ConnectedDesktop.Settle();
-
-        return window;
     }
 }
