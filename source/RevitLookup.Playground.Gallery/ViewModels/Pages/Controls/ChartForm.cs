@@ -94,7 +94,8 @@ internal sealed record ChartForm(string Name, string CardName, InspectedMember D
 
     private static SelectionTarget CreateTarget()
     {
-        var comparison = new ObjectComparison(WallCount);
+        // A comparison without the members of a filter reads its objects again, and Revit has no sample walls
+        var comparison = new ObjectComparison(WallCount) { Filter = new MemberFilter { IncludeFields = true, IncludePrivateMembers = true, IncludeRootMembers = true, IncludeStaticMembers = true } };
         foreach (var index in Enumerable.Range(0, WallCount))
         {
             var wall = new InspectedObject { ObjectId = $"{index}", Path = string.Empty, Name = $"Wall {index}", Type = WallClass, BaseTypes = [], Actions = [] };
