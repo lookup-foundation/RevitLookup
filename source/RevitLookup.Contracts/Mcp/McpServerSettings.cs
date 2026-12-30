@@ -39,7 +39,7 @@ public sealed record McpServerSettings
     ///     Gets or initializes the fields of a later version.
     /// </summary>
     [JsonExtensionData]
-    public IDictionary<string, JsonElement>? UnknownFields { get; init; }
+    public IDictionary<string, JsonElement>? ExtensionData { get; init; }
 
     /// <summary>
     ///     Reads the settings from a file.
