@@ -101,7 +101,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>A request without a response releases the objects of its batch.</remarks>
     public Task<TResult> RunAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
     {
-        return RunAsync([], createSteps, isFirst: false, cancellationToken);
+        return RunAsync([], createSteps, _queue.RunAsync, cancellationToken);
     }
 
     /// <summary>
@@ -119,7 +119,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>A request without a response releases the objects of its batch.</remarks>
     public Task<TResult> RunAsync<TResult>(IReadOnlyList<string> objectIds, Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
     {
-        return RunAsync(objectIds, createSteps, isFirst: false, cancellationToken);
+        return RunAsync(objectIds, createSteps, _queue.RunAsync, cancellationToken);
     }
 
     /// <summary>
@@ -135,7 +135,23 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
     /// <remarks>The method opens the objects that a person selects in Revit. The window cancels the waiting requests about the previous objects.</remarks>
     public Task<TResult> RunFirstAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
     {
-        return RunAsync([], createSteps, isFirst: true, cancellationToken);
+        return RunAsync([], createSteps, _queue.RunFirstAsync, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Runs a script on the Revit thread.
+    /// </summary>
+    /// <typeparam name="TResult">The type of the response.</typeparam>
+    /// <param name="createSteps">The function that creates the steps of the script. It receives the batch that opens the objects of the response.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> used to cancel the operation.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous request.
+    ///     The task result contains the response.
+    /// </returns>
+    /// <remarks>The other requests receive the script as the reason for their wait.</remarks>
+    public Task<TResult> RunScriptAsync<TResult>(Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, CancellationToken cancellationToken) where TResult : class
+    {
+        return RunAsync([], createSteps, _queue.RunScriptAsync, cancellationToken);
     }
 
     /// <summary>
@@ -313,15 +329,13 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         }
     }
 
-    private async Task<TResult> RunAsync<TResult>(IReadOnlyList<string> objectIds, Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, bool isFirst, CancellationToken cancellationToken) where TResult : class
+    private async Task<TResult> RunAsync<TResult>(IReadOnlyList<string> objectIds, Func<ObjectBatch<TDocument>, IEnumerable<TResult?>> createSteps, Func<IEnumerable<TResult?>, CancellationToken, Task<TResult>> run, CancellationToken cancellationToken) where TResult : class
     {
         var batch = new ObjectBatch<TDocument>(Registry);
 
         try
         {
-            var request = isFirst ? _queue.RunFirstAsync(CreateSteps(), cancellationToken) : _queue.RunAsync(CreateSteps(), cancellationToken);
-
-            return await request.ConfigureAwait(false);
+            return await run.Invoke(CreateSteps(), cancellationToken).ConfigureAwait(false);
         }
         catch
         {

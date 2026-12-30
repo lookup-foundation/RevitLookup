@@ -90,7 +90,6 @@ internal sealed class EmulatedAddin : IDisposable
         _identifiers = new RevitIdentifiers(revitVersion);
 
         Revit = new EmulatedRevit(revitVersion, modelSize, timeProvider);
-        Session = new EmulatedSession(Revit, _productVersion);
         Selection = new EmulatedSelection(Revit);
         Events = new EmulatedEvents(Revit);
 
@@ -98,6 +97,7 @@ internal sealed class EmulatedAddin : IDisposable
         var session = new RevitSession(Revit.Session);
         _thread = new RevitThread(Revit, timeProvider);
         _queue = new RevitQueue(_thread, timeProvider);
+        Session = new EmulatedSession(Revit, _queue, _productVersion);
         EntryPoints = new SampleEntryPoints(new RevitEntryPoints(new RunningRevit(application)), Revit.Session);
         Model = new RevitModel(session, EntryPoints, _identifiers, new RevitUnits());
         _elements = new RevitElements(application.ControlledApplication, session);
@@ -169,7 +169,7 @@ internal sealed class EmulatedAddin : IDisposable
     public AddinContracts CreateWindowContracts()
     {
         var objects = CreateObjects();
-        var contracts = CreateContracts(objects, Window.CreateSession(new EmulatedSession(Revit, _productVersion) { ShouldReportWait = true }, objects), new RevitGeometry<Document>(objects, _views, _logger), _updates);
+        var contracts = CreateContracts(objects, Window.CreateSession(new EmulatedSession(Revit, _queue, _productVersion) { ShouldReportWait = true }, objects), new RevitGeometry<Document>(objects, _views, _logger), _updates);
         WindowConnected?.Invoke(this, contracts);
 
         return contracts;

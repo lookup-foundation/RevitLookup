@@ -292,6 +292,70 @@ internal sealed class RevitQueueTests
     }
 
     [Test]
+    [Arguments(WaitReason.CommandActive, WaitReason.ScriptActive)]
+    [Arguments(WaitReason.DialogOpen, WaitReason.DialogOpen)]
+    public async Task RunScriptAsync_LongScript_FailsWaitingRequestWithReason(WaitReason threadReason, WaitReason expectedReason, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var queue = new RevitQueue(_revitThread, _timeProvider);
+        var reasons = new List<WaitReason?>();
+        queue.WaitReasonChanged += (_, _) => reasons.Add(queue.WaitReason);
+        _revitThread.WaitReason = threadReason;
+        Task<string>? expiredRequest = null;
+        Task<string>? laterRequest = null;
+
+        // Act
+        var script = queue.RunScriptAsync(RunScript(), cancellationToken);
+        _revitThread.RunAll();
+
+        // Assert
+        var exception = await Assert.That(async () => await expiredRequest!).Throws<ContractException>();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(exception!.Error).IsEqualTo(new RequestTimeoutError { WaitReason = expectedReason });
+            await Assert.That(await script).IsEqualTo("Script").Because("the time limit is only for the start of a step");
+            await Assert.That(await laterRequest!).IsEqualTo("Later");
+            await Assert.That(reasons).IsEquivalentTo([expectedReason, (WaitReason?)null], CollectionOrdering.Matching);
+        }
+
+        IEnumerable<string> RunScript()
+        {
+            _timeProvider.Advance(TimeSpan.FromSeconds(1));
+            expiredRequest = queue.RunAsync(static () => "Expired", cancellationToken);
+            _timeProvider.Advance(TimeSpan.FromSeconds(1));
+            laterRequest = queue.RunAsync(static () => "Later", cancellationToken);
+            _timeProvider.Advance(TimeSpan.FromSeconds(29));
+
+            yield return "Script";
+        }
+    }
+
+    [Test]
+    public async Task RunScriptAsync_NoOtherRequest_HasNoReason(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var queue = new RevitQueue(_revitThread, _timeProvider);
+        WaitReason? waitReason = null;
+
+        // Act
+        var script = queue.RunScriptAsync(RunScript(), cancellationToken);
+        _revitThread.RunAll();
+
+        // Assert
+        await Assert.That(await script).IsEqualTo("Script");
+        await Assert.That(waitReason).IsNull();
+
+        IEnumerable<string> RunScript()
+        {
+            _timeProvider.Advance(TimeSpan.FromSeconds(30));
+            waitReason = queue.WaitReason;
+
+            yield return "Script";
+        }
+    }
+
+    [Test]
     public async Task WaitReason_ClosedDialogAfterTimeout_IsNull(CancellationToken cancellationToken)
     {
         // Arrange

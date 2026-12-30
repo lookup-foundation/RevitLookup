@@ -48,7 +48,7 @@ internal sealed class RevitScripts<TDocument>(OpenObjects<TDocument> objects, IR
     /// <inheritdoc />
     public IAsyncEnumerable<ScriptOutput> RunAsync(RunScriptRequest request, CancellationToken cancellationToken)
     {
-        return ScriptRun.StartAsync((output, runToken) => objects.RunAsync(_ => Run(request, output, runToken), runToken), _connection.Token, cancellationToken);
+        return ScriptRun.StartAsync((output, runToken) => objects.RunScriptAsync(_ => Run(request, output, runToken), runToken), _connection.Token, cancellationToken);
     }
 
     /// <inheritdoc />

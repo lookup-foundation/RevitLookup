@@ -36,5 +36,10 @@ public enum WaitReason
     /// <summary>
     ///     A command of Revit is active.
     /// </summary>
-    CommandActive
+    CommandActive,
+
+    /// <summary>
+    ///     A script of a client is active.
+    /// </summary>
+    ScriptActive
 }
