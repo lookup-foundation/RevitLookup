@@ -62,12 +62,14 @@ internal interface IRevitSelection<TDocument> where TDocument : class
     ///     Replaces the selection.
     /// </summary>
     /// <param name="selection">The references and their document.</param>
+    /// <remarks>If the selection changes, the method raises <see cref="Changed" /> before it returns.</remarks>
     void Select(SelectedReferences<TDocument> selection);
 
     /// <summary>
     ///     Replaces the selection and moves a view of the document to it.
     /// </summary>
     /// <param name="selection">The references and their document.</param>
+    /// <remarks>If the selection changes, the method raises <see cref="Changed" /> before it returns.</remarks>
     void Show(SelectedReferences<TDocument> selection);
 
     /// <summary>

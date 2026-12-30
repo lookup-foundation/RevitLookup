@@ -196,6 +196,37 @@ internal sealed class WorkspaceViewTests
     }
 
     [Test]
+    public async Task SelectInRevit_CurveOfEdge_PreservesListForNextCommand(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var wall = GetWalls(desktop)[0];
+        var window = await desktop.RequestWindowAsync(cancellationToken, wall);
+        await window.WaitForMembersAsync(cancellationToken);
+        var edge = await desktop.GetService<ObjectReader>().OpenAsync($"{wall.Id}.Geometry[0][0].Edges[0]", documentId: null, cancellationToken);
+        window.Inspector.Open([edge.ObjectId]);
+        await window.WaitAsync(() => window is { IsReplacing: false, Inspector.CurrentStep: MembersStep { InspectedObject.Type: "Autodesk.Revit.DB.Edge" } }, cancellationToken);
+        await window.ShowMemberAsync("AsCurve()", cancellationToken);
+        var step = window.Inspector.CurrentStep!;
+        var row = step.SelectedRow;
+
+        // Act
+        window.Press(PhysicalKey.F6);
+        await window.WaitAsync(() => window.Explorer.FollowCommand.ExecutionTask is { IsCompleted: true }, cancellationToken);
+        var stepAfterSelection = window.Inspector.CurrentStep;
+        window.Press(PhysicalKey.F7);
+        await window.WaitAsync(() => desktop.Requests!.Count("selection/show") == 1, cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(row).IsNotNull();
+            await Assert.That(stepAfterSelection).IsSameReferenceAs(step);
+            await Assert.That(step.SelectedRow).IsSameReferenceAs(row);
+        }
+    }
+
+    [Test]
     public async Task IsFollowing_EnabledAfterRequest_OpensSelection(CancellationToken cancellationToken)
     {
         // Arrange

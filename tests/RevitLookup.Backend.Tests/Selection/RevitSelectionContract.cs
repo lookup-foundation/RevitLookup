@@ -60,17 +60,19 @@ internal abstract class RevitSelectionContract<TDocument> where TDocument : clas
         Selection.Changed += (_, selection) => changes.Add(selection);
 
         // Act
-        var selectedObjects = Run(() =>
+        var (firstChangeCount, selectedObjects) = Run(() =>
         {
             var references = Selection.FindReferences(Sources.Element)!;
             Selection.Select(references);
+            var changeCount = changes.Count;
             Selection.Select(references);
             var selection = Selection.GetSelection()!;
 
-            return selection.References.Select(reference => Selection.FindObject(selection.Document, reference)!.Path).ToArray();
+            return (changeCount, selection.References.Select(reference => Selection.FindObject(selection.Document, reference)!.Path).ToArray());
         });
 
         // Assert
+        await Assert.That(firstChangeCount).IsEqualTo(1).Because("the method raises the event before it returns");
         await Assert.That(selectedObjects).IsEquivalentTo([Sources.Element.Path]);
         await Assert.That(changes).Count().IsEqualTo(1);
     }
