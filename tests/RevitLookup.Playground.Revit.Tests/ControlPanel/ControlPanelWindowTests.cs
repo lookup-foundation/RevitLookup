@@ -131,30 +131,36 @@ internal sealed class ControlPanelWindowTests : IAsyncDisposable
     public async Task Show_SwitchedOnDelays_HasDotInsideEachTabOfSameWidth()
     {
         // Arrange
+        const string revitState = "Switched on: open dialog, active command, 2 delays, 5 errors";
+        const string updatesState = "Switched on: 2 delays, 2 errors";
         Window.Width = Window.MinWidth;
         Window.Show();
         Dispatcher.UIThread.RunJobs();
         var boundsWithoutDots = GetTabBounds();
+        var statusesWithoutDots = GetTabStatuses();
 
         // Act
         SwitchOnEverything();
         Dispatcher.UIThread.RunJobs();
         var bounds = GetTabBounds();
-        var dots = Window.FindVisible<InfoBadge>().Select(Window.GetBounds).ToArray();
-        var statuses = Window.FindVisible<SegmentedItem>().Select(static tab => ControlAutomationPeer.CreatePeerForElement(tab).GetItemStatus()).ToArray();
+        var dots = Window.FindVisible<InfoBadge>().Select(dot => (Name: ControlPanelExtensions.GetName(dot), Bounds: Window.GetBounds(dot))).ToArray();
+        var statuses = GetTabStatuses();
         Window.Close();
 
         // Assert
         using (Assert.Multiple())
         {
             await Assert.That(bounds).IsEquivalentTo(boundsWithoutDots, CollectionOrdering.Matching);
-            await Assert.That(dots).Count().IsEqualTo(2);
-            await Assert.That(bounds[2].Contains(dots[0])).IsTrue();
-            await Assert.That(bounds[3].Contains(dots[1])).IsTrue();
-            await Assert.That(statuses).IsEquivalentTo([null, null, "A delay or an error is on", "A delay or an error is on"], CollectionOrdering.Matching);
+            await Assert.That(dots.Select(static dot => dot.Name!)).IsEquivalentTo([revitState, updatesState], CollectionOrdering.Matching);
+            await Assert.That(bounds[2].Contains(dots[0].Bounds)).IsTrue();
+            await Assert.That(bounds[3].Contains(dots[1].Bounds)).IsTrue();
+            await Assert.That(statusesWithoutDots).All(static status => status is null);
+            await Assert.That(statuses).IsEquivalentTo([null, null, revitState, updatesState], CollectionOrdering.Matching);
         }
 
         Rect[] GetTabBounds() => [.. Window.FindVisible<SegmentedItem>().Select(Window.GetBounds)];
+
+        string?[] GetTabStatuses() => [.. Window.FindVisible<SegmentedItem>().Select(static tab => ControlAutomationPeer.CreatePeerForElement(tab).GetItemStatus())];
     }
 
     [Test]

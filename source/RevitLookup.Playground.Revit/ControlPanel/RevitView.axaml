@@ -19,7 +19,7 @@
             Classes.caution="{Binding IsSwitchedOn}"
             Title="{Binding Title}"
             Description="Version, speed, and errors of the emulated Revit"
-            State="{Binding StateText}">
+            State="{Binding StateText, TargetNullValue=Emulator}">
             <controlPanel:PageHeader.Picture>
                 <ui:SymbolIcon FontSize="40" Symbol="Building" />
             </controlPanel:PageHeader.Picture>
