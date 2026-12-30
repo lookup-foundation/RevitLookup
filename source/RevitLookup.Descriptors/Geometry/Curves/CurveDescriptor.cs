@@ -55,9 +55,9 @@ internal sealed class CurveDescriptor : Descriptor, IDescriptorConfigurator, IDe
             var centerParameter = (startParameter + endParameter) / 2;
 
             return Variants.Values<XYZ>(3)
-                .Add(_curve.Evaluate(startParameter, normalized: false), $"Start parameter {Math.Round(startParameter, 3)}")
-                .Add(_curve.Evaluate(centerParameter, normalized: false), $"Center parameter {Math.Round(centerParameter, 3)}")
-                .Add(_curve.Evaluate(endParameter, normalized: false), $"End parameter {Math.Round(endParameter, 3)}");
+                .Add(() => _curve.Evaluate(startParameter, normalized: false), $"Start parameter {Math.Round(startParameter, 3)}")
+                .Add(() => _curve.Evaluate(centerParameter, normalized: false), $"Center parameter {Math.Round(centerParameter, 3)}")
+                .Add(() => _curve.Evaluate(endParameter, normalized: false), $"End parameter {Math.Round(endParameter, 3)}");
         }
     }
 }

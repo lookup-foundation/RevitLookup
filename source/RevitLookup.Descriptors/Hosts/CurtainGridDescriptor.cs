@@ -40,8 +40,7 @@ internal sealed class CurtainGridDescriptor(CurtainGrid curtainGrid) : Descripto
 
         IVariant ResolveGetPanel(Document context)
         {
-            var panels = GetCells(context).Select(cell => (cell.Name, Panel: curtainGrid.GetPanel(cell.U, cell.V))).Where(static item => item.Panel is not null).ToArray();
-            return Variants.ForEach(panels, static item => item.Name, static item => item.Panel);
+            return Variants.ForEach(GetCells(context), static cell => cell.Name, cell => curtainGrid.GetPanel(cell.U, cell.V));
         }
     }
 

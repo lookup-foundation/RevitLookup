@@ -44,20 +44,8 @@ internal sealed class FamilyInstanceDescriptor(FamilyInstance familyInstance) : 
 
         IVariant ResolveRooms(Func<Phase, Room?> resolve)
         {
-            var variants = Variants.Values<Room>(familyInstance.Document.Phases.Size);
-            foreach (Phase phase in familyInstance.Document.Phases)
-            {
-                try
-                {
-                    variants.Add(resolve(phase), phase.Name);
-                }
-                catch (Exception)
-                {
-                    // Revit rejects a phase in which the instance doesn't exist
-                }
-            }
-
-            return variants;
+            var phases = familyInstance.Document.Phases.Cast<Phase>().ToArray();
+            return Variants.ForEach(phases, static phase => phase.Name, resolve);
         }
 
         StructuralElementDefinitionData? ResolveGetStructuralElementDefinitionData()

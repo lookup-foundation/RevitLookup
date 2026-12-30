@@ -111,8 +111,8 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
         IVariant ResolveGetMaterialIds()
         {
             return Variants.Values<ICollection<ElementId>>(2)
-                .Add(_element.GetMaterialIds(returnPaintMaterials: true), "Paint materials")
-                .Add(_element.GetMaterialIds(returnPaintMaterials: false), "Geometry and compound structure materials");
+                .Add(() => _element.GetMaterialIds(returnPaintMaterials: true), "Paint materials")
+                .Add(() => _element.GetMaterialIds(returnPaintMaterials: false), "Geometry and compound structure materials");
         }
 
         IVariant ResolveGetMaterialArea()
@@ -150,11 +150,11 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
 
         IVariant ResolveBoundingBox()
         {
-            var variants = Variants.Values<BoundingBoxXYZ>(2).Add(_element.get_BoundingBox(null), "Model");
+            var variants = Variants.Values<BoundingBoxXYZ>(2).Add(() => _element.get_BoundingBox(null), "Model");
             var activeView = _element.Document.ActiveView;
 
             // Without a view, the method returns the box of the model
-            return activeView is null ? variants : variants.Add(_element.get_BoundingBox(activeView), "Active view");
+            return activeView is null ? variants : variants.Add(() => _element.get_BoundingBox(activeView), "Active view");
         }
     }
 
@@ -171,18 +171,18 @@ internal class ElementDescriptor : Descriptor, IDescriptorConfigurator, IDescrip
 
         if (_element.Document.ActiveView is { } activeView)
         {
-            variants.Add(resolve(new Options { View = activeView, ComputeReferences = computeReferences }), "Active view");
-            variants.Add(resolve(new Options { View = activeView, ComputeReferences = computeReferences, IncludeNonVisibleObjects = true }), "Active view, including non-visible objects");
+            variants.Add(() => resolve(new Options { View = activeView, ComputeReferences = computeReferences }), "Active view");
+            variants.Add(() => resolve(new Options { View = activeView, ComputeReferences = computeReferences, IncludeNonVisibleObjects = true }), "Active view, including non-visible objects");
         }
 
         foreach (var detailLevel in detailLevels)
         {
-            variants.Add(resolve(new Options { DetailLevel = detailLevel, ComputeReferences = computeReferences }), $"Model, {detailLevel} detail level");
+            variants.Add(() => resolve(new Options { DetailLevel = detailLevel, ComputeReferences = computeReferences }), $"Model, {detailLevel} detail level");
         }
 
         foreach (var detailLevel in detailLevels)
         {
-            variants.Add(resolve(new Options { DetailLevel = detailLevel, ComputeReferences = computeReferences, IncludeNonVisibleObjects = true }), $"Model, {detailLevel} detail level, including non-visible objects");
+            variants.Add(() => resolve(new Options { DetailLevel = detailLevel, ComputeReferences = computeReferences, IncludeNonVisibleObjects = true }), $"Model, {detailLevel} detail level, including non-visible objects");
         }
 
         return variants;

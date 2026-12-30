@@ -65,8 +65,8 @@ internal sealed class SolidDescriptor : Descriptor, IDescriptorConfigurator, IDe
         IVariant ResolveTessellateSolidOrShell()
         {
             return Variants.Values<TriangulatedSolidOrShell>(2)
-                .Add(SolidUtils.TessellateSolidOrShell(_solid, new SolidOrShellTessellationControls { LevelOfDetail = 0 }), "Coarse")
-                .Add(SolidUtils.TessellateSolidOrShell(_solid, new SolidOrShellTessellationControls { LevelOfDetail = 1 }), "Fine");
+                .Add(() => SolidUtils.TessellateSolidOrShell(_solid, new SolidOrShellTessellationControls { LevelOfDetail = 0 }), "Coarse")
+                .Add(() => SolidUtils.TessellateSolidOrShell(_solid, new SolidOrShellTessellationControls { LevelOfDetail = 1 }), "Fine");
         }
     }
 }
