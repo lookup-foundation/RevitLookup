@@ -65,12 +65,12 @@ public static class InspectionPath
     }
 
     /// <summary>
-    ///     Reads a key in quotation marks.
+    ///     Parses a key in quotation marks.
     /// </summary>
     /// <param name="key">The key as a path writes it between the brackets, for example <c>"Room 001"</c>.</param>
     /// <returns>The text without the quotation marks around it and the backslashes before its characters.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="key" /> is <see langword="null" />.</exception>
-    public static string ReadKey(string key)
+    public static string ParseKey(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
 

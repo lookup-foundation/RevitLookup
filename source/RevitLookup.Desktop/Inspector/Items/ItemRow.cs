@@ -216,7 +216,7 @@ internal sealed partial class ItemRow : InspectorRow
         {
             (ItemKind.Object, _) => item.Name,
             (_, null) => IndexText,
-            (ItemKind.Variant, { } key) => InspectionPath.ReadKey(key),
+            (ItemKind.Variant, { } key) => InspectionPath.ParseKey(key),
             (_, { } key) => $"[{key}]"
         };
     }

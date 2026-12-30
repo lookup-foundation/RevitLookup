@@ -37,9 +37,9 @@ internal sealed class InspectionPathTests
     [Arguments(""" "A\\B" """, @"A\B")]
     [Arguments(""" "A\\\"" """, "A\\\"")]
     [Arguments("\"\"", "")]
-    public async Task ReadKey_KeyInQuotationMarks_ReturnsText(string key, string expectedText)
+    public async Task ParseKey_KeyInQuotationMarks_ReturnsText(string key, string expectedText)
     {
-        await Assert.That(InspectionPath.ReadKey(key.Trim())).IsEqualTo(expectedText);
+        await Assert.That(InspectionPath.ParseKey(key.Trim())).IsEqualTo(expectedText);
     }
 
     [Test]

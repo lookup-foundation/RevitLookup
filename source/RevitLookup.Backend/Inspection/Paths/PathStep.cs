@@ -108,7 +108,7 @@ internal sealed record ItemStep(string Text) : PathStep
     /// <summary>
     ///     Gets the key without quotation marks and backslashes before its characters, or <see langword="null" /> if the step contains an index.
     /// </summary>
-    public string? Key => Text[1] == '"' ? InspectionPath.ReadKey(Text[1..^1]) : null;
+    public string? Key => Text[1] == '"' ? InspectionPath.ParseKey(Text[1..^1]) : null;
 
     /// <summary>
     ///     Checks whether the step selects a result by its description.
