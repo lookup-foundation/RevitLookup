@@ -74,7 +74,7 @@ internal sealed partial class MainWindowPageViewModel(EmulatedWindow window) : O
     public partial string Category { get; set; } = "Walls";
 
     /// <summary>
-    ///     Gets or sets a value indicating whether the window compares all elements of the category.
+    ///     Gets or sets a value indicating whether the window opens the comparison of all elements in the category, not only the first element.
     /// </summary>
     [ObservableProperty]
     public partial bool HasAllElements { get; set; }
