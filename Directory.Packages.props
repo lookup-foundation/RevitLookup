@@ -45,7 +45,7 @@
     <!-- Core dependencies -->
     <ItemGroup>
         <!-- Decomposition -->
-        <PackageVersion Include="LookupEngine" Version="3.0.0-preview.1"/>
+        <PackageVersion Include="LookupEngine" Version="3.0.0-preview.2"/>
 
         <!-- Communication -->
         <PackageVersion Include="ModelContextProtocol.Core" Version="2.5.0"/>

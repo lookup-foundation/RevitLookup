@@ -15,11 +15,9 @@
 using System.Globalization;
 using LookupEngine;
 using LookupEngine.Abstractions;
-using LookupEngine.Abstractions.Decomposition;
 using LookupEngine.Abstractions.Enums;
 using RevitLookup.Backend.Inspection.Members;
 using RevitLookup.Backend.Inspection.Objects;
-using RevitLookup.Backend.Inspection.Values;
 
 namespace RevitLookup.Backend.Inspection.Paths;
 
@@ -109,9 +107,9 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
 
     private DecomposedMember? ReadMember(PathStep step)
     {
-        if (step is ItemStep item)
+        if (step is ItemStep)
         {
-            return composer.ReadItem(model.GetItemSource(Source.Value), Source.Document, MemberPath.Parse(SelectVariant(item).ToString()));
+            return composer.ReadItem(model.GetItemSource(Source.Value), Source.Document, MemberPath.Parse(step.ToString()));
         }
 
         // The path of an element in a linked document contains the document
@@ -136,21 +134,5 @@ internal sealed class PathReader<TDocument>(IRevitModel<TDocument> model, Object
         }
 
         return member;
-    }
-
-    /// <summary>
-    ///     Returns the step with the index of the variant that a key names.
-    /// </summary>
-    /// <remarks>The engine also compares a key with the values, and the value of one variant can have the text of the name of another variant.</remarks>
-    private ItemStep SelectVariant(ItemStep step)
-    {
-        if (Source.Value is not IVariant || Source.Value is not IEnumerable<IVariant> variants)
-        {
-            return step;
-        }
-
-        var index = variants.TakeWhile(variant => !step.IsKey(variant.Description)).Count();
-
-        return variants.Skip(index).Any() ? new ItemStep($"[{ValueText.Format(index)}]") : step;
     }
 }
