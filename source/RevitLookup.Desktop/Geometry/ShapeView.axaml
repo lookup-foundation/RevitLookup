@@ -2,7 +2,6 @@
     x:Class="RevitLookup.Desktop.Geometry.ShapeView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:appearance="using:RevitLookup.Desktop.Appearance"
     xmlns:geometry="using:RevitLookup.Desktop.Geometry"
     xmlns:inspection="using:LookupFoundation.UI.Avalonia.Inspection"
     xmlns:options="using:RevitLookup.Desktop.Geometry.Options"
@@ -26,7 +25,7 @@
                     <ui:SymbolIcon Symbol="Eye" />
                     <TextBlock
                         Grid.Column="1"
-                        appearance:TrimmedText.HasToolTip="True"
+                        ui:TrimmedText.HasToolTip="True"
                         Text="Show in Revit"
                         TextTrimming="CharacterEllipsis" />
                 </Grid>

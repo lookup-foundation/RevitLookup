@@ -57,13 +57,13 @@
         <PackageVersion Include="Tomlyn" Version="2.11.6"/>
 
         <!-- User interface -->
-        <PackageVersion Include="LookupFoundation.UI.Avalonia" Version="0.1.1-preview.9"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.Charts" Version="0.1.1-preview.9"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.ColorPicker" Version="0.1.1-preview.9"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.DataGrid" Version="0.1.1-preview.9"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.Inspection" Version="0.1.1-preview.9"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.Playground" Version="0.1.1-preview.9"/>
-        <PackageVersion Include="LookupFoundation.UI.Avalonia.TreeDataGrid" Version="0.1.1-preview.9"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia" Version="0.1.1-preview.10"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.Charts" Version="0.1.1-preview.10"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.ColorPicker" Version="0.1.1-preview.10"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.DataGrid" Version="0.1.1-preview.10"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.Inspection" Version="0.1.1-preview.10"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.Playground" Version="0.1.1-preview.10"/>
+        <PackageVersion Include="LookupFoundation.UI.Avalonia.TreeDataGrid" Version="0.1.1-preview.10"/>
         <PackageVersion Include="Avalonia.Desktop" Version="12.2.2"/>
         <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2"/>
         <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2"/>

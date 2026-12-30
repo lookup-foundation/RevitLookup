@@ -21,6 +21,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
+using LookupFoundation.UI.Avalonia.Controls;
 
 namespace RevitLookup.Desktop.Sections;
 
@@ -34,13 +35,13 @@ namespace RevitLookup.Desktop.Sections;
 /// </remarks>
 [TemplatePart(RootPartName, typeof(Grid))]
 [TemplatePart(SidePresenterPartName, typeof(ContentPresenter))]
-[TemplatePart(SideStripPartName, typeof(SearchStrip))]
+[TemplatePart(SideToolbarPartName, typeof(SearchToolbar))]
 [PseudoClasses(HasSidePseudoClass, HasDetailsPseudoClass, HasFooterPseudoClass)]
 internal sealed partial class SectionLayout : ContentControl
 {
     private const string RootPartName = "PART_Root";
     private const string SidePresenterPartName = "PART_SidePresenter";
-    private const string SideStripPartName = "PART_SideStrip";
+    private const string SideToolbarPartName = "PART_SideToolbar";
     private const string HasSidePseudoClass = ":has-side";
     private const string HasDetailsPseudoClass = ":has-details";
     private const string HasFooterPseudoClass = ":has-footer";
@@ -161,9 +162,9 @@ internal sealed partial class SectionLayout : ContentControl
     /// </summary>
     public void FocusSearch()
     {
-        if (SearchBox?.FindAncestorOfType<SearchStrip>() is { } strip)
+        if (SearchBox?.FindAncestorOfType<SearchToolbar>() is { } toolbar)
         {
-            strip.OpenSearch();
+            toolbar.OpenSearch();
         }
         else
         {
@@ -216,7 +217,7 @@ internal sealed partial class SectionLayout : ContentControl
     {
         base.OnApplyTemplate(eventArgs);
 
-        _sideParts = [eventArgs.NameScope.Find<ContentPresenter>(SidePresenterPartName), eventArgs.NameScope.Find<SearchStrip>(SideStripPartName)];
+        _sideParts = [eventArgs.NameScope.Find<ContentPresenter>(SidePresenterPartName), eventArgs.NameScope.Find<SearchToolbar>(SideToolbarPartName)];
 
         var columns = eventArgs.NameScope.Find<Grid>(RootPartName)?.ColumnDefinitions;
         _side = columns is null ? null : new Island(columns[0], columns[1]);

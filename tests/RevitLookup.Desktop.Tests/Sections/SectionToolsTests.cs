@@ -16,11 +16,9 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.Media;
 using Avalonia.VisualTree;
-using LookupFoundation.UI.Avalonia.Icons;
+using LookupFoundation.UI.Avalonia.Controls;
 using RevitLookup.Desktop.Inspector.Comparison;
-using RevitLookup.Desktop.Sections;
 using RevitLookup.Desktop.Tests.Explorer;
 using RevitLookup.Desktop.Tests.Inspector;
 using RevitLookup.Desktop.Tests.Inspector.Comparison;
@@ -32,54 +30,20 @@ namespace RevitLookup.Desktop.Tests.Sections;
 
 [NotInParallel("headless")]
 [TestExecutor<HeadlessTestExecutor>]
-internal sealed class SearchStripTests
+internal sealed class SectionToolsTests
 {
     private const double NarrowWidth = 800;
     private const double Height = 560;
     private const double MinToolWidth = 32;
 
     [Test]
-    [Arguments(200, true)]
-    [Arguments(267, true)]
-    [Arguments(268, false)]
-    [Arguments(600, false)]
-    public async Task SearchBox_WidthOfStrip_BecomesButtonBelowSmallestWidth(double width, bool isCollapsed)
-    {
-        // Arrange
-        var strip = new SearchStrip
-        {
-            Width = width,
-            SearchBox = new TextBox(),
-            Content = new Border { Width = 60, Height = 32 },
-            EndTools = new Border { Width = 32, Height = 32 }
-        };
-        var window = new Window { Content = strip };
-
-        // Act
-        window.Show();
-        ConnectedDesktop.Settle();
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(strip.IsSearchCollapsed).IsEqualTo(isCollapsed);
-            await Assert.That(strip.SearchBox.IsEffectivelyVisible).IsEqualTo(!isCollapsed);
-            await Assert.That(FindSearchButton(strip).IsEffectivelyVisible).IsEqualTo(isCollapsed);
-            await Assert.That(((Control)strip.Content).IsEffectivelyVisible).IsTrue();
-            await Assert.That(((Control)strip.EndTools).IsEffectivelyVisible).IsTrue();
-        }
-
-        window.Close();
-    }
-
-    [Test]
-    public async Task OpenSearch_NarrowStrip_TakesPlaceOfTools(CancellationToken cancellationToken)
+    public async Task OpenSearch_NarrowWindow_TakesPlaceOfTools(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await RequestNarrowWindowAsync(desktop, cancellationToken);
-        var strip = FindMemberStrip(window);
-        var isCollapsed = strip.IsSearchCollapsed;
+        var toolbar = FindMemberToolbar(window);
+        var isCollapsed = !toolbar.SearchBox!.IsEffectivelyVisible;
 
         // Act
         window.Press(PhysicalKey.F, RawInputModifiers.Control);
@@ -88,86 +52,9 @@ internal sealed class SearchStripTests
         using (Assert.Multiple())
         {
             await Assert.That(isCollapsed).IsTrue();
-            await Assert.That(strip.SearchBox!.IsKeyboardFocusWithin).IsTrue();
-            await Assert.That(strip.SearchBox.Bounds.Width).IsEqualTo(strip.Bounds.Width);
-            await Assert.That(((Control)strip.EndTools!).IsEffectivelyVisible).IsFalse();
-        }
-    }
-
-    [Test]
-    public async Task OpenSearch_EscapeKey_ClosesSearchAndPreservesText(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await RequestNarrowWindowAsync(desktop, cancellationToken);
-        var strip = FindMemberStrip(window);
-        window.Press(PhysicalKey.F, RawInputModifiers.Control);
-        window.KeyTextInput("wall");
-        ConnectedDesktop.Settle();
-
-        // Act
-        window.Press(PhysicalKey.Escape);
-
-        // Assert
-        var button = FindSearchButton(strip);
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(strip.IsSearchOpen).IsFalse();
-            await Assert.That(button.IsFocused).IsTrue();
-            await Assert.That(strip.SearchBox!.Text).IsEqualTo("wall");
-            await Assert.That(ToolTip.GetTip(button)).IsEqualTo("Search (Ctrl+F): wall");
-            await Assert.That(button.FindVisible<SymbolIcon>().Single().Foreground).IsEqualTo((IBrush?)button.FindResource(button.ActualThemeVariant, "AccentTextFillColorPrimaryBrush"));
-        }
-    }
-
-    [Test]
-    public async Task OpenSearch_FocusMovesToList_ClosesSearch(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await RequestNarrowWindowAsync(desktop, cancellationToken);
-        var strip = FindMemberStrip(window);
-        window.Press(PhysicalKey.F, RawInputModifiers.Control);
-        var isOpen = strip.IsSearchOpen;
-
-        // Act
-        window.RowList.Focus();
-        ConnectedDesktop.Settle();
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(isOpen).IsTrue();
-            await Assert.That(strip.IsSearchOpen).IsFalse();
-            await Assert.That(((Control)strip.EndTools!).IsEffectivelyVisible).IsTrue();
-        }
-    }
-
-    [Test]
-    public async Task IsSearchCollapsed_FocusedSearchInShrinkingWindow_RemainsVisible(CancellationToken cancellationToken)
-    {
-        // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
-        var window = await desktop.RequestWindowAsync(cancellationToken, desktop.Walls[0]);
-        await window.WaitForSummaryAsync(cancellationToken);
-        window.Resize(width: 1000, Height);
-        window.Drawer.IsOpen = true;
-        ConnectedDesktop.Settle();
-        window.Press(PhysicalKey.F, RawInputModifiers.Control);
-        window.KeyTextInput("w");
-
-        // Act
-        window.Resize(NarrowWidth, Height);
-        var strip = FindMemberStrip(window);
-        await window.WaitAsync(() => strip.IsSearchCollapsed, cancellationToken);
-
-        // Assert
-        using (Assert.Multiple())
-        {
-            await Assert.That(strip.IsSearchCollapsed).IsTrue();
-            await Assert.That(strip.SearchBox!.IsEffectivelyVisible).IsTrue();
-            await Assert.That(strip.SearchBox.IsKeyboardFocusWithin).IsTrue();
+            await Assert.That(toolbar.SearchBox!.IsKeyboardFocusWithin).IsTrue();
+            await Assert.That(toolbar.SearchBox.Bounds.Width).IsEqualTo(toolbar.Bounds.Width);
+            await Assert.That(((Control)toolbar.EndTools!).IsEffectivelyVisible).IsFalse();
         }
     }
 
@@ -248,18 +135,13 @@ internal sealed class SearchStripTests
         await window.WaitForSummaryAsync(cancellationToken);
         window.Resize(NarrowWidth, Height);
         window.Drawer.IsOpen = true;
-        await window.WaitAsync(() => FindMemberStrip(window).IsSearchCollapsed, cancellationToken);
+        await window.WaitAsync(() => !FindMemberToolbar(window).SearchBox!.IsEffectivelyVisible, cancellationToken);
 
         return window;
     }
 
-    private static SearchStrip FindMemberStrip(MainWindow window)
+    private static SearchToolbar FindMemberToolbar(MainWindow window)
     {
-        return window.Layout.SearchBox!.FindAncestorOfType<SearchStrip>()!;
-    }
-
-    private static Button FindSearchButton(SearchStrip strip)
-    {
-        return strip.GetVisualDescendants().OfType<Button>().First(button => button.Name is "PART_SearchButton");
+        return window.Layout.SearchBox!.FindAncestorOfType<SearchToolbar>()!;
     }
 }

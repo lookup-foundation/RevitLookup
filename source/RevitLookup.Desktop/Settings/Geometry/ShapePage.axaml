@@ -33,9 +33,13 @@
                             <CheckBox MinWidth="0" Content="{Binding Name}" IsChecked="{Binding IsVisible}" />
                         </ui:SettingsCard.Header>
                         <Panel Width="224">
-                            <options:ColorField
+                            <ColorPicker
+                                Classes="shades"
+                                HorizontalAlignment="Stretch"
                                 AutomationProperties.Name="{Binding Name}"
                                 Color="{Binding Color}"
+                                IsAlphaEnabled="False"
+                                IsAlphaVisible="False"
                                 IsEnabled="{Binding IsVisible}"
                                 IsVisible="{Binding HasColor}" />
                             <TextBlock
