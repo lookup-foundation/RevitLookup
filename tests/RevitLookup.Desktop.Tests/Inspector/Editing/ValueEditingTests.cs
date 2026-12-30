@@ -18,6 +18,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Contracts.Inspection;
 using RevitLookup.Desktop.Inspector.Comparison;
 using RevitLookup.Desktop.Inspector.Editing;
@@ -206,7 +207,7 @@ internal sealed class ValueEditingTests
     public async Task PressEnter_OpenDialog_ShowsOneMessageUntilWriting(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await OpenParametersAsync(desktop, cancellationToken);
         var member = window.GetMember(Height);
         window.Select(Height);
@@ -216,7 +217,7 @@ internal sealed class ValueEditingTests
 
         // Act
         window.Press(PhysicalKey.Enter);
-        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        await desktop.ReportWaitAsync(cancellationToken);
         var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
         desktop.Addin.Revit.IsDialogOpen = false;
         await window.WaitAsync(() => member.Editor is null && !window.FindVisible<InfoBar>().Any(), cancellationToken);

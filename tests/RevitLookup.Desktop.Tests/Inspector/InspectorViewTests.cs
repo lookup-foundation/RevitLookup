@@ -791,6 +791,7 @@ internal sealed class InspectorViewTests
 
         // Act
         var window = await desktop.RequestWindowAsync(cancellationToken, GetWalls(desktop)[0]);
+        await desktop.ReportWaitAsync(cancellationToken);
         await window.WaitAsync(() => window.Members.Count > 0 && window.Inspector.IsWaiting, cancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(30));
         ConnectedDesktop.Settle();

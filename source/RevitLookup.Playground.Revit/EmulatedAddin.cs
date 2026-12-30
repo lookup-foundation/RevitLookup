@@ -169,7 +169,7 @@ internal sealed class EmulatedAddin : IDisposable
     public AddinContracts CreateWindowContracts()
     {
         var objects = CreateObjects();
-        var contracts = CreateContracts(objects, Window.CreateSession(new EmulatedSession(Revit, _queue, _productVersion) { ShouldReportWait = true }, objects), new RevitGeometry<Document>(objects, _views, _logger), _updates);
+        var contracts = CreateContracts(objects, Window.CreateSession(Session, objects), new RevitGeometry<Document>(objects, _views, _logger), _updates);
         WindowConnected?.Invoke(this, contracts);
 
         return contracts;

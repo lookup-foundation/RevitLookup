@@ -15,6 +15,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Members;
 using RevitLookup.Desktop.Sessions;
@@ -160,7 +161,7 @@ internal sealed class IdentifierMembersTests
     public async Task TryAgain_OpenDialog_ShowsThatRequestWaits(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var window = await desktop.RequestWindowAsync(cancellationToken);
         await window.OpenReferenceAsync(cancellationToken);
         await window.OpenMembersAsync("BuiltInCategory.INVALID", cancellationToken);
@@ -168,7 +169,7 @@ internal sealed class IdentifierMembersTests
 
         // Act
         window.Click(window.FindVisible<Button>().Single(static button => button.Content is "Try Again"));
-        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        await desktop.ReportWaitAsync(cancellationToken);
         var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
         desktop.Addin.Revit.IsDialogOpen = false;
         await window.WaitAsync(() => !window.FindVisible<InfoBar>().Any(), cancellationToken);

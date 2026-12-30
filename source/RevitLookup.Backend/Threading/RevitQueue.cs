@@ -27,20 +27,20 @@ namespace RevitLookup.Backend.Threading;
 internal sealed class RevitQueue : IDisposable
 {
     /// <summary>
+    ///     The wait after which the queue names the reason, and the interval between two checks of it.
+    /// </summary>
+    /// <remarks>
+    ///     The value follows <see href="https://www.nngroup.com/articles/response-times-3-important-limits/">Response Times: The 3 Important Limits</see>: a delay of more than one second interrupts the thought of a person.
+    /// </remarks>
+    public static readonly TimeSpan WaitNoticeTime = TimeSpan.FromSeconds(1);
+
+    /// <summary>
     ///     The time of a portion.
     /// </summary>
     /// <remarks>
     ///     The value follows <see href="https://web.dev/articles/rail">RAIL</see>: a response to input within 100 ms requires that other work takes at most 50 ms.
     /// </remarks>
     private static readonly TimeSpan PortionTime = TimeSpan.FromMilliseconds(50);
-
-    /// <summary>
-    ///     The wait after which the queue names the reason, and the interval between two checks of it.
-    /// </summary>
-    /// <remarks>
-    ///     The value follows <see href="https://www.nngroup.com/articles/response-times-3-important-limits/">Response Times: The 3 Important Limits</see>: a delay of more than one second interrupts the thought of a person.
-    /// </remarks>
-    private static readonly TimeSpan WaitNoticeTime = TimeSpan.FromSeconds(1);
 
     /// <summary>
     ///     The time that Revit has to start the next portion of a request.

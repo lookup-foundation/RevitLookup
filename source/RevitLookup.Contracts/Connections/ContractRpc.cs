@@ -64,6 +64,19 @@ internal sealed class ContractRpc : JsonRpc
     }
 
     /// <inheritdoc />
+    protected override async ValueTask SendAsync(JsonRpcMessage message, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await base.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        }
+        catch when (message is JsonRpcRequest { IsNotification: true })
+        {
+            // No code awaits the notification of an event, and the trace event TraceEvents.TransmissionFailed contains the exception
+        }
+    }
+
+    /// <inheritdoc />
     protected override Type? GetErrorDetailsDataType(JsonRpcError error)
     {
         return error.Error is { } detail && ContractException.FindErrorType((int)detail.Code) is { } errorType ? errorType : base.GetErrorDetailsDataType(error);

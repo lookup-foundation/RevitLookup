@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using LookupFoundation.UI.Avalonia.Controls;
+using Microsoft.Extensions.Time.Testing;
 using RevitLookup.Desktop.Explorer;
 using RevitLookup.Desktop.Inspector;
 using RevitLookup.Desktop.Inspector.Comparison;
@@ -149,7 +150,7 @@ internal sealed class ElementDeletionTests
         await window.WaitAsync(() => window.FindVisible<ContentDialog>().Any(), cancellationToken);
         desktop.Addin.Revit.IsDialogOpen = true;
         await ConfirmAsync(window, cancellationToken);
-        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        await window.WaitAsync(() => desktop.Addin.IsWaiting(requestCount: 1), cancellationToken);
 
         // Act
         window.Explorer.CloseSearchCommand.Execute(null);
@@ -260,7 +261,7 @@ internal sealed class ElementDeletionTests
     public async Task Delete_OpenDialogInRevit_ShowsOneMessage(CancellationToken cancellationToken)
     {
         // Arrange
-        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken, timeProvider: new FakeTimeProvider());
         var wall = desktop.Walls[0];
         var window = await desktop.RequestWindowAsync(cancellationToken, wall);
         await window.WaitForMembersAsync(cancellationToken);
@@ -270,7 +271,7 @@ internal sealed class ElementDeletionTests
 
         // Act
         await ConfirmAsync(window, cancellationToken);
-        await window.WaitAsync(() => window.FindVisible<InfoBar>().Any(), cancellationToken);
+        await desktop.ReportWaitAsync(cancellationToken);
         var titles = window.FindVisible<InfoBar>().Select(static infoBar => infoBar.Title).ToArray();
         desktop.Addin.Revit.IsDialogOpen = false;
         await window.WaitAsync(() => wall.IsDeleted && !window.FindVisible<InfoBar>().Any(), cancellationToken);

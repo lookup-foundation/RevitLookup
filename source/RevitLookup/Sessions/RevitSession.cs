@@ -35,13 +35,12 @@ internal sealed class RevitSession : ISession
     private readonly string _language;
     private readonly List<(string Id, Document Document)> _nestedDocuments = [];
     private readonly List<(string Id, Document Document)> _openDocuments = [];
-    private readonly RevitQueue _queue;
     private readonly string? _revitBuild;
     private readonly string _revitVersion;
+    private readonly RevitState _state;
     private readonly RevitUnits _units;
 
     private int _lastDocumentNumber;
-    private volatile SessionState _state;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RevitSession" /> class.
@@ -54,12 +53,11 @@ internal sealed class RevitSession : ISession
     {
         var controlledApplication = application.ControlledApplication;
 
-        _queue = queue;
         _units = units;
         _revitVersion = controlledApplication.VersionNumber;
         _revitBuild = GetRevitBuild();
         _language = GetLanguageTag(controlledApplication.Language);
-        _state = ReadState();
+        _state = new RevitState(queue, ReadState());
 
         controlledApplication.DocumentCreated += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
         controlledApplication.DocumentOpened += (_, eventArgs) => AddDocument(eventArgs.Document, eventArgs.Status);
@@ -71,12 +69,15 @@ internal sealed class RevitSession : ISession
 #if REVIT2024_OR_GREATER
         application.ThemeChanged += (_, _) => UpdateState();
 #endif
-        queue.WaitReasonChanged += (_, _) => RaiseStateChanged();
     }
 
     /// <inheritdoc />
     /// <remarks>The Revit thread or the thread pool raises the event.</remarks>
-    public event EventHandler<SessionState>? StateChanged;
+    public event EventHandler<SessionState>? StateChanged
+    {
+        add => _state.Changed += value;
+        remove => _state.Changed -= value;
+    }
 
     /// <inheritdoc />
     /// <remarks>The Revit thread raises the event.</remarks>
@@ -99,7 +100,7 @@ internal sealed class RevitSession : ISession
     /// <inheritdoc />
     public Task<InitializeResult> InitializeAsync(InitializeRequest request, CancellationToken cancellationToken)
     {
-        var state = _state;
+        var state = _state.Current;
 
         return Task.FromResult(new InitializeResult
         {
@@ -212,7 +213,7 @@ internal sealed class RevitSession : ISession
     private void OnApplicationViewActivated(object? sender, ViewActivatedEventArgs eventArgs)
     {
         // Revit also raises the event for another view of the same document
-        if (!ReadState().Documents.SequenceEqual(_state.Documents))
+        if (!ReadState().Documents.SequenceEqual(_state.Current.Documents))
         {
             UpdateState();
         }
@@ -232,29 +233,7 @@ internal sealed class RevitSession : ISession
 
     private void UpdateState()
     {
-        _state = ReadState();
-        RaiseStateChanged();
-    }
-
-    /// <summary>
-    ///     Raises <see cref="StateChanged" /> with the last state and the wait of the queue.
-    /// </summary>
-    /// <remarks>Any thread can call the method, because it doesn't call the Revit API.</remarks>
-    private void RaiseStateChanged()
-    {
-        SessionState state;
-
-        // Another thread can raise a later state during the call, so the last raised state is the current one
-        do
-        {
-            state = GetCurrentState();
-            StateChanged?.Invoke(this, state);
-        } while (state != GetCurrentState());
-    }
-
-    private SessionState GetCurrentState()
-    {
-        return _state with { WaitReason = _queue.WaitReason };
+        _state.Update(ReadState());
     }
 
     /// <summary>
