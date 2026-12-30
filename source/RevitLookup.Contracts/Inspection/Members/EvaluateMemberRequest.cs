@@ -30,6 +30,12 @@ public sealed record EvaluateMemberRequest
     public required string MemberName { get; init; }
 
     /// <summary>
+    ///     Gets or initializes the <see cref="MemberParameter.Type" /> of each parameter, or <see langword="null" /> to select the overload by the arguments.
+    /// </summary>
+    /// <remarks>The types are necessary for overloads that accept the same text, for example <c>GetElement(ElementId)</c> and <c>GetElement(string)</c>.</remarks>
+    public IReadOnlyList<string>? ParameterTypes { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the texts of the arguments in the order of <see cref="InspectedMember.Parameters" />.
     /// </summary>
     public required IReadOnlyList<string> Arguments { get; init; }

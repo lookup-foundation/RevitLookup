@@ -314,30 +314,28 @@ internal sealed class MemberCallTests
     }
 
     [Test]
-    public async Task Evaluate_ArgumentOfOtherOverload_SelectsItsRow(CancellationToken cancellationToken)
+    [Arguments("System.String", null)]
+    [Arguments("Autodesk.Revit.DB.ElementId", "Interior - 118mm Partition, ID875211")]
+    public async Task Evaluate_ArgumentOfSeveralOverloads_CallsOpenedOne(string parameterType, string? expectedText, CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
         var window = await OpenAsync(desktop, desktop.Addin.Revit.Session.Document!, cancellationToken);
-        var overloads = window.Members.Where(static member => member.Declaration.Name == "GetElement").ToDictionary(static member => member.Declaration.Parameters![0].Type);
-        var member = overloads["System.String"];
+        var member = window.Members.Single(member => member.Declaration.Name == "GetElement" && member.Declaration.Parameters![0].Type == parameterType);
         member.Find();
         await window.WaitForDetailsAsync(cancellationToken);
 
         // Act
         member.Call!.Arguments[0].Text = $"{desktop.Walls[0].Id}";
         member.Call.EvaluateCommand.Execute(null);
-        await window.WaitAsync(() => window.Inspector.CurrentStep!.SelectedRow != member, cancellationToken);
+        await window.WaitAsync(() => member is { IsPending: false, RequiresArguments: false }, cancellationToken);
 
         // Assert
-        var overload = overloads["Autodesk.Revit.DB.ElementId"];
-
         using (Assert.Multiple())
         {
-            await Assert.That(window.Inspector.CurrentStep!.SelectedRow).IsEqualTo(overload);
-            await Assert.That(overload.CanOpen).IsTrue();
-            await Assert.That(overload.Call!.Arguments[0].Text).IsEqualTo(member.Call.Arguments[0].Text);
-            await Assert.That(member.RequiresArguments).IsTrue();
+            await Assert.That(window.Inspector.CurrentStep!.SelectedRow).IsEqualTo(member);
+            await Assert.That((member.Member.Value as ObjectValue)?.Text).IsEqualTo(expectedText);
+            await Assert.That(member.Member.Parameters![0].Type).IsEqualTo(parameterType);
         }
     }
 

@@ -53,17 +53,19 @@ internal sealed class MemberList<TDocument>(ObjectComposer<TDocument> composer, 
     ///     Finds a member by its name.
     /// </summary>
     /// <param name="name">The name of the member.</param>
-    /// <returns>The member of the most derived type without parameters, a member with parameters, or <see langword="null" /> if the object has no member with the name.</returns>
+    /// <param name="parameterTypes">The full names of the types of the parameters, or <see langword="null" /> for any overload.</param>
+    /// <returns>The member of the most derived type without parameters, a member with parameters, or <see langword="null" /> if the object has no such member.</returns>
     /// <remarks>An event of C# has a private field with the same name, and the result is the event.</remarks>
-    public DecomposedMember? Find(string name)
+    public DecomposedMember? Find(string name, IReadOnlyList<string>? parameterTypes = null)
     {
-        return Find(Members, name) ?? Find(AllMembers, name);
+        return Find(Members, name, parameterTypes) ?? Find(AllMembers, name, parameterTypes);
     }
 
-    private static DecomposedMember? Find(IReadOnlyList<DecomposedMember> members, string name)
+    private static DecomposedMember? Find(IReadOnlyList<DecomposedMember> members, string name, IReadOnlyList<string>? parameterTypes)
     {
         return members
             .Where(member => member.PlainName == name)
+            .Where(member => parameterTypes is null || (member.MemberInfo?.GetMemberParameters() ?? []).Select(static parameter => parameter.ParameterType.ToString()).SequenceEqual(parameterTypes))
             .OrderBy(static member => member.State is EngineState.Unsupported)
             .ThenBy(static member => member.Depth)
             .ThenBy(static member => member.MemberInfo is FieldInfo)

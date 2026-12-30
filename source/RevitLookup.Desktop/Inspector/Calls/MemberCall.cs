@@ -108,20 +108,6 @@ internal sealed partial class MemberCall(MembersStep step, MemberRow member) : O
     }
 
     /// <summary>
-    ///     Copies the texts and the transaction of another call.
-    /// </summary>
-    /// <param name="call">The call with the same number of parameters.</param>
-    public void CopyFrom(MemberCall call)
-    {
-        foreach (var (argument, otherArgument) in Arguments.Zip(call.Arguments))
-        {
-            argument.Text = otherArgument.Text;
-        }
-
-        IsInTransaction = call.IsInTransaction;
-    }
-
-    /// <summary>
     ///     Moves the focus to the row of the member.
     /// </summary>
     public void ReturnToRow()

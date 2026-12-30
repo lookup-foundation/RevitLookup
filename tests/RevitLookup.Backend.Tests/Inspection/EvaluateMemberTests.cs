@@ -12,6 +12,7 @@
 // THERE IS NO GUARANTEE THAT THE OPERATION OF THE PROGRAM WILL BE
 // UNINTERRUPTED OR ERROR FREE.
 
+using LookupEngine.Abstractions.Decomposition;
 using RevitLookup.Backend.Tests.Inspection.Model;
 using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
@@ -153,6 +154,57 @@ internal sealed class EvaluateMemberTests : IDisposable
     }
 
     [Test]
+    [Arguments("42", "System.String", "Text 42")]
+    [Arguments("42", "RevitLookup.Backend.Tests.Inspection.Model.SampleElement", "Element Partition")]
+    public async Task Evaluate_ParameterTypes_CallsTheirOverload(string argument, string parameterType, string expectedText, CancellationToken cancellationToken)
+    {
+        // Act
+        var member = await EvaluateAsync("FindNeighbor", [argument], isInTransaction: false, cancellationToken, [parameterType]);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(member.Parameters!.Select(static parameter => parameter.Type)).IsEquivalentTo([parameterType]);
+            await Assert.That(member.Value).IsEqualTo(new TextValue { Text = expectedText });
+        }
+    }
+
+    [Test]
+    [Arguments("System.String", "By name")]
+    [Arguments("RevitLookup.Backend.Tests.Inspection.Model.SampleElement", "By element")]
+    public async Task Evaluate_OverloadsOfDescriptor_ReadsTheOneWithTheTypes(string parameterType, string expectedText, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var client = new InspectionClient(new DescriptorMapBuilder()
+            .Add<SampleWall>(static _ => new ConfiguredDescriptor(static configuration =>
+            {
+                configuration.Member("FindNeighbor").When(static parameters => parameters[0].ParameterType == typeof(string)).Resolve(static () => "By name");
+                configuration.Member("FindNeighbor").When(static parameters => parameters[0].ParameterType == typeof(SampleElement)).Resolve(static () => "By element");
+            }))
+            .Build());
+
+        client.Document.Add(new SampleWall { Id = 42 });
+        var wall = await client.OpenAsync("42", cancellationToken);
+        var request = new EvaluateMemberRequest { ObjectId = wall.ObjectId, MemberName = "FindNeighbor", ParameterTypes = [parameterType], Arguments = [], IsInTransaction = false, MaxItemCount = 3, MaxTextLength = 1000 };
+
+        // Act
+        var member = await client.SendAsync(inspection => inspection.EvaluateAsync(request, cancellationToken));
+
+        // Assert
+        await Assert.That(member.Value).IsEqualTo(new TextValue { Text = expectedText });
+    }
+
+    [Test]
+    public async Task Evaluate_ParameterTypesOfNoOverload_FailsWithTheNameOfTheMethod(CancellationToken cancellationToken)
+    {
+        // Act
+        var exception = await Assert.That(async () => await EvaluateAsync("FindNeighbor", ["42"], isInTransaction: false, cancellationToken, ["System.Int32"])).Throws<ContractException>();
+
+        // Assert
+        await Assert.That(exception!.Error).IsEqualTo(new NotFoundError { MissingPart = "FindNeighbor" });
+    }
+
+    [Test]
     [Arguments("DescribeSchedule", new[] { "", "Someday" }, "The argument 'day' of 'DescribeSchedule' requires a value of the type 'DayOfWeek', but the text is 'Someday'.")]
     [Arguments("DescribeVisits", new[] { "42", "Someday" }, "The argument 'days' of 'DescribeVisits' requires a value of the type 'IReadOnlyList<DayOfWeek>', but the text is 'Someday'.")]
     [Arguments("DescribeSchedule", new[] { "" }, "The arguments () do not match the parameters of 'DescribeSchedule'.")]
@@ -239,7 +291,7 @@ internal sealed class EvaluateMemberTests : IDisposable
         }
     }
 
-    private async Task<InspectedMember> EvaluateAsync(string memberName, IReadOnlyList<string> arguments, bool isInTransaction, CancellationToken cancellationToken)
+    private async Task<InspectedMember> EvaluateAsync(string memberName, IReadOnlyList<string> arguments, bool isInTransaction, CancellationToken cancellationToken, IReadOnlyList<string>? parameterTypes = null)
     {
         var description = await _client.OpenAsync("42", cancellationToken);
 
@@ -247,6 +299,7 @@ internal sealed class EvaluateMemberTests : IDisposable
         {
             ObjectId = description.ObjectId,
             MemberName = memberName,
+            ParameterTypes = parameterTypes,
             Arguments = arguments,
             IsInTransaction = isInTransaction,
             MaxItemCount = 3,

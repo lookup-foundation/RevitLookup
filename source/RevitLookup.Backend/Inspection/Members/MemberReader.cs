@@ -188,10 +188,11 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         var source = registry.Resolve(request.ObjectId);
         var format = new ValueFormat(request.MaxItemCount, request.MaxTextLength, request.Units);
         var members = new MemberList<TDocument>(composer, source);
-        var member = members.Find(request.MemberName) ?? throw new ContractException(new NotFoundError { MissingPart = request.MemberName });
+        var member = members.Find(request.MemberName, request.ParameterTypes) ?? throw new ContractException(new NotFoundError { MissingPart = request.MemberName });
         var type = source.Type;
         ArgumentException? rejection = null;
-        var call = request.Arguments.Count == 0 ? CreateCall(member) : CreateCall(members, request.MemberName, request.Arguments, out rejection);
+        var overloads = request.ParameterTypes is null ? members.AllMembers.Where(overload => overload.PlainName == request.MemberName) : [member];
+        var call = request.Arguments.Count == 0 ? CreateCall(member) : CreateCall(source, request.MemberName, overloads, request.Arguments, out rejection);
 
         if (call is null)
         {
@@ -357,11 +358,11 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         };
     }
 
-    private Func<DecomposedMember>? CreateCall(MemberList<TDocument> members, string name, IReadOnlyList<string> texts, out ArgumentException? rejection)
+    private Func<DecomposedMember>? CreateCall(InspectedSource<TDocument> source, string name, IEnumerable<DecomposedMember> members, IReadOnlyList<string> texts, out ArgumentException? rejection)
     {
         // Each text describes a string, so the overloads with fewer strings are first
-        var overloads = members.AllMembers
-            .Where(member => member.PlainName == name && member.State is not EngineState.Disabled)
+        var overloads = members
+            .Where(static member => member.State is not EngineState.Disabled)
             .Select(static member => (Member: member, Parameters: member.MemberInfo?.GetMemberParameters() ?? []))
             .Where(overload => overload.Parameters.Length == texts.Count)
             .OrderBy(static overload => overload.Parameters.Count(static parameter => parameter.ParameterType == typeof(string)))
@@ -374,11 +375,11 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
         foreach (var (member, parameters) in overloads)
         {
             var arguments = new object?[parameters.Length];
-            var wrongIndex = Array.FindIndex(parameters, parameter => !_argumentParser.TryParse(texts[parameter.Position], parameter, members.Source.Document, out arguments[parameter.Position]));
+            var wrongIndex = Array.FindIndex(parameters, parameter => !_argumentParser.TryParse(texts[parameter.Position], parameter, source.Document, out arguments[parameter.Position]));
 
             if (wrongIndex < 0)
             {
-                return () => Invoke(member, members.Source, arguments);
+                return () => Invoke(member, source, arguments);
             }
 
             if (_argumentParser.IsReference(parameters[wrongIndex].ParameterType))

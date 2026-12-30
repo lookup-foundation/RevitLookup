@@ -451,7 +451,6 @@ internal sealed partial class MembersStep : InspectorStep
     /// <param name="member">The member.</param>
     /// <param name="isInTransaction"><see langword="true" /> to evaluate the member in a transaction; otherwise, <see langword="false" />.</param>
     /// <returns>A task that represents the asynchronous evaluation.</returns>
-    /// <remarks>Revit selects the overload by the arguments. The row of this overload shows the result.</remarks>
     public async Task EvaluateAsync(MemberRow member, bool isInTransaction)
     {
         if (State is StepState.Replaced || member.IsPending)
@@ -466,17 +465,8 @@ internal sealed partial class MembersStep : InspectorStep
 
         try
         {
-            var evaluatedMember = await _objectReader.EvaluateAsync(_objectId, member.Member.Name, arguments, isInTransaction, cancellationToken);
-            var overload = evaluatedMember.Key == member.Key ? member : _members.FirstOrDefault(other => other.HasArguments && other.Key == evaluatedMember.Key) ?? member;
-
-            Release(overload.ShowEvaluated(evaluatedMember));
+            Release(member.ShowEvaluated(await _objectReader.EvaluateAsync(_objectId, member.Declaration, arguments, isInTransaction, cancellationToken)));
             UpdateSummary();
-
-            if (overload != member)
-            {
-                member.Skip();
-                ShowOverload(member, overload);
-            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -746,16 +736,6 @@ internal sealed partial class MembersStep : InspectorStep
         }
 
         FindRequestedMember();
-    }
-
-    private void ShowOverload(MemberRow member, MemberRow overload)
-    {
-        overload.Call!.CopyFrom(member.Call!);
-
-        if (SelectedRow == member)
-        {
-            Find(overload);
-        }
     }
 
     private void FindRequestedMember()
