@@ -19,6 +19,7 @@ using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.Gallery.Emulators;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 
 namespace RevitLookup.Playground.Gallery.ViewModels.Pages.Windows;
 
@@ -79,12 +80,14 @@ internal sealed partial class MainWindowPageViewModel(EmulatedWindow window) : O
     public partial bool HasAllElements { get; set; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether some members take the time that they take in Revit.
+    ///     Gets or sets the longest time in which Revit reads a member, in milliseconds.
     /// </summary>
-    public bool HasSlowMembers
+    [ObservableProperty]
+    public partial double MemberDelay { get; set; }
+
+    partial void OnMemberDelayChanged(double value)
     {
-        get => window.HasSlowMembers;
-        set => SetProperty(window.HasSlowMembers, value, window, static (window, hasSlowMembers) => window.HasSlowMembers = hasSlowMembers);
+        window.MemberDelay = new MemberDelay { Maximum = TimeSpan.FromMilliseconds(value) };
     }
 
     [RelayCommand]

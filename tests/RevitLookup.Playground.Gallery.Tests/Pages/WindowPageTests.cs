@@ -35,19 +35,20 @@ namespace RevitLookup.Playground.Gallery.Tests.Pages;
 internal sealed class WindowPageTests
 {
     [Test]
-    public async Task HasSlowMembers_NewGallery_SlowsOnlyWindow()
+    public async Task MemberDelay_OpenWindow_SlowsOnlyWindow()
     {
         // Arrange
         using var gallery = GalleryWindow.Open();
+        var viewModel = (MainWindowPageViewModel)(await gallery.OpenAsync<MainWindowPage>()).DataContext!;
 
         // Act
-        var viewModel = (MainWindowPageViewModel)(await gallery.OpenAsync<MainWindowPage>()).DataContext!;
+        viewModel.MemberDelay = 200;
 
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(viewModel.HasSlowMembers).IsTrue();
-            await Assert.That(gallery.Services.GetRequiredService<EmulatedDesktop>().HasSlowMembers).IsFalse();
+            await Assert.That(gallery.Services.GetRequiredService<EmulatedWindow>().MemberDelay.Maximum).IsEqualTo(TimeSpan.FromMilliseconds(200));
+            await Assert.That(gallery.Services.GetRequiredService<EmulatedDesktop>().MemberDelay.Maximum).IsEqualTo(TimeSpan.Zero);
         }
     }
 
@@ -58,7 +59,6 @@ internal sealed class WindowPageTests
         using var gallery = GalleryWindow.Open();
         using var windows = new OpenWindows();
         var viewModel = (MainWindowPageViewModel)(await gallery.OpenAsync<MainWindowPage>()).DataContext!;
-        viewModel.HasSlowMembers = false;
 
         foreach (var section in MainWindowPageViewModel.Sections)
         {
@@ -79,7 +79,6 @@ internal sealed class WindowPageTests
         using var gallery = GalleryWindow.Open();
         using var windows = new OpenWindows();
         var viewModel = (MainWindowPageViewModel)(await gallery.OpenAsync<MainWindowPage>()).DataContext!;
-        viewModel.HasSlowMembers = false;
         viewModel.Section = Section.About;
 
         // Act
@@ -96,7 +95,6 @@ internal sealed class WindowPageTests
         using var gallery = GalleryWindow.Open();
         using var windows = new OpenWindows();
         var viewModel = (MainWindowPageViewModel)(await gallery.OpenAsync<MainWindowPage>()).DataContext!;
-        viewModel.HasSlowMembers = false;
         await viewModel.ShowSectionCommand.ExecuteAsync(null);
         await GalleryWindow.WaitAsync(() => windows.Items.Count == 1, cancellationToken);
         var previousWindow = windows.Items[0];
@@ -124,7 +122,6 @@ internal sealed class WindowPageTests
         using var gallery = GalleryWindow.Open(ThemeVariant.Dark);
         using var windows = new OpenWindows();
         var viewModel = (MainWindowPageViewModel)(await gallery.OpenAsync<MainWindowPage>()).DataContext!;
-        viewModel.HasSlowMembers = false;
         await viewModel.ShowSectionCommand.ExecuteAsync(null);
         await GalleryWindow.WaitAsync(() => windows.Items.Count == 1, cancellationToken);
         var firstTheme = windows.Items[0].ActualThemeVariant;

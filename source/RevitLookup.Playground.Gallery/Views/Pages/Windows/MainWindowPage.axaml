@@ -44,13 +44,19 @@
                                 ItemsSource="{Binding Sections}"
                                 SelectedItem="{Binding Section}" />
                         </StackPanel>
-                        <CheckBox Content="Slow members" IsChecked="{Binding HasSlowMembers}" />
+                        <controls:OptionSlider
+                            Header="Member delay (ms)"
+                            Minimum="0"
+                            Maximum="1000"
+                            SmallChange="10"
+                            TickFrequency="100"
+                            Value="{Binding MemberDelay}" />
                     </StackPanel>
                 </controls:ControlExample.Options>
             </controls:ControlExample>
             <controls:ControlExample
                 Header="Window with elements"
-                Description="The window opens the first element of a category with its members, or all elements with their comparison. The version, the size, and the slow members are the options of the previous example.">
+                Description="The window opens the first element of a category with its members, or all elements with their comparison. The version, the size, and the member delay are the options of the previous example.">
                 <Button Command="{Binding ShowElementsCommand}" Content="Show window" />
                 <controls:ControlExample.Options>
                     <StackPanel Spacing="12">

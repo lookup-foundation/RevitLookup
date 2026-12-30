@@ -24,6 +24,7 @@ using RevitLookup.Desktop.Settings.Mcp.Clients;
 using RevitLookup.Desktop.Windows.Placement;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Updates;
 
 namespace RevitLookup.Playground.Gallery.Emulators;
@@ -65,12 +66,12 @@ internal sealed class EmulatedDesktop : IDisposable
     public EmulatedAddin Addin { get; }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether some members take the time that they take in Revit.
+    ///     Gets or sets the time in which Revit reads a member.
     /// </summary>
-    public bool HasSlowMembers
+    public MemberDelay MemberDelay
     {
-        get => Addin.Revit.Session.HasSlowMembers;
-        set => Addin.Revit.Session.HasSlowMembers = value;
+        get => Addin.Revit.Session.MemberDelay;
+        set => Addin.Revit.Session.MemberDelay = value;
     }
 
     /// <summary>

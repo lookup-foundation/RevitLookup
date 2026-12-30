@@ -37,7 +37,7 @@ internal static class EmulatorsRegistration
         /// <remarks>The first page that requests a value of the model starts it. The pages of the controls show the values without the time of the slow members.</remarks>
         public IServiceCollection AddEmulators()
         {
-            services.AddSingleton(static provider => new EmulatedDesktop(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, provider.GetRequiredService<ILogger<EmulatedAddin>>()) { HasSlowMembers = false });
+            services.AddSingleton(static provider => new EmulatedDesktop(EmulatedAddin.RevitVersions[^1], ModelSize.Medium, provider.GetRequiredService<ILogger<EmulatedAddin>>()));
             services.AddTransient<EmulatedInspector>();
             services.AddScoped<EmulatedWindow>();
 

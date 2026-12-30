@@ -29,6 +29,7 @@ using RevitLookup.Desktop.Windows;
 using RevitLookup.Playground.GitHub;
 using RevitLookup.Playground.Revit;
 using RevitLookup.Playground.Revit.Model.Elements;
+using RevitLookup.Playground.Revit.Model.Session;
 using RevitLookup.Playground.Revit.Updates;
 
 namespace RevitLookup.Playground.Gallery.Emulators;
@@ -63,17 +64,17 @@ internal sealed partial class EmulatedWindow : IDisposable
     }
 
     /// <summary>
-    ///     Gets or sets a value indicating whether some members take the time that they take in Revit.
+    ///     Gets or sets the time in which Revit reads a member.
     /// </summary>
-    public bool HasSlowMembers
+    public MemberDelay MemberDelay
     {
         get;
         set
         {
             field = value;
-            _desktop?.HasSlowMembers = value;
+            _desktop?.MemberDelay = value;
         }
-    } = true;
+    } = new();
 
     /// <summary>
     ///     Shows a section of the window.
@@ -117,7 +118,7 @@ internal sealed partial class EmulatedWindow : IDisposable
             _model = (revitVersion, modelSize);
             _server ??= GitHubServer.Start();
             _updates = new EmulatedUpdates(revitVersion, GitHubReleases.Create(_server.Address), TimeProvider.System, _logger);
-            _desktop = new EmulatedDesktop(revitVersion, modelSize, _logger, _updates) { HasSlowMembers = HasSlowMembers };
+            _desktop = new EmulatedDesktop(revitVersion, modelSize, _logger, _updates) { MemberDelay = MemberDelay };
             await _desktop.ConnectAsync();
 
             ShowTheme();
