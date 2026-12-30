@@ -46,7 +46,7 @@ internal sealed class OpenObjects<TDocument> : IDisposable where TDocument : cla
         Composer = new ObjectComposer<TDocument>(model.Descriptors, wait);
         Converter = new ValueConverter<TDocument>(model, Composer);
         Registry = new ObjectRegistry<TDocument>(model, Composer);
-        Catalog = new MemberCatalog(new ArgumentParser<TDocument>(model).CanParse);
+        Catalog = new MemberCatalog(new ArgumentParser<TDocument>(model).GetKind);
         Model.DocumentClosed += OnModelDocumentClosed;
     }
 

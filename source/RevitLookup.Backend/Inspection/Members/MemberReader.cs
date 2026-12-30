@@ -182,7 +182,7 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
     /// <param name="request">The member and its arguments.</param>
     /// <param name="batch">The batch that opens the value.</param>
     /// <returns>The member with its new value.</returns>
-    /// <exception cref="ContractException">The object has no such member, Revit has no object for the text of an argument, or Revit rolled back the transaction.</exception>
+    /// <exception cref="ContractException">The object has no such member, the text of an argument is wrong, or Revit rolled back the transaction.</exception>
     public InspectedMember Evaluate(EvaluateMemberRequest request, ObjectBatch<TDocument> batch)
     {
         var source = registry.Resolve(request.ObjectId);
@@ -370,7 +370,6 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             .ToArray();
 
         rejection = null;
-        string? missingText = null;
 
         foreach (var (member, parameters) in overloads)
         {
@@ -381,27 +380,21 @@ internal sealed class MemberReader<TDocument>(IRevitModel<TDocument> model, Obje
             }
 
             var arguments = new object?[parameters.Length];
-            var wrongIndex = Array.FindIndex(parameters, parameter => !_argumentParser.TryParse(texts[parameter.Position], parameter, source.Document, out arguments[parameter.Position]));
+            var wrongParameter = Array.Find(parameters, parameter => !_argumentParser.TryParse(texts[parameter.Position], parameter, source.Document, out arguments[parameter.Position]));
 
-            if (wrongIndex < 0)
+            if (wrongParameter is null)
             {
                 return () => Invoke(member, source, arguments);
             }
 
-            if (_argumentParser.IsReference(parameters[wrongIndex].ParameterType))
-            {
-                missingText ??= texts[wrongIndex];
-            }
-
             if (overloads.Length == 1)
             {
-                rejection = new ArgumentException($"The argument '{parameters[wrongIndex].Name}' of '{name}' requires a value of the type '{TypeName.Shorten(parameters[wrongIndex].ParameterType.ToString())}', but the text is '{texts[wrongIndex]}'.");
+                throw new ContractException(new InvalidArgumentError
+                {
+                    ParameterName = wrongParameter.Name ?? string.Empty,
+                    Message = _argumentParser.DescribeError(texts[wrongParameter.Position], wrongParameter.ParameterType, source.Document)
+                });
             }
-        }
-
-        if (missingText is not null)
-        {
-            throw new ContractException(new NotFoundError { MissingPart = missingText });
         }
 
         rejection ??= new ArgumentException($"The arguments ({string.Join(", ", texts)}) do not match the parameters of '{name}'.");

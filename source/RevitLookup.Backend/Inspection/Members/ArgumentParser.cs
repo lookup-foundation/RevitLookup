@@ -15,6 +15,8 @@
 using System.Globalization;
 using System.Reflection;
 using RevitLookup.Backend.Inspection.Values;
+using RevitLookup.Contracts.Inspection;
+using RevitLookup.Contracts.Inspection.Members;
 
 namespace RevitLookup.Backend.Inspection.Members;
 
@@ -26,26 +28,15 @@ namespace RevitLookup.Backend.Inspection.Members;
 internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) where TDocument : class
 {
     /// <summary>
-    ///     Checks whether a text describes a value of a type.
+    ///     Returns the kind of the text that describes a value of a type.
     /// </summary>
     /// <param name="type">The type of the parameter.</param>
-    /// <returns><see langword="true" /> if a method converts a text to a value of the type; otherwise, <see langword="false" />.</returns>
-    public bool CanParse(Type type)
+    /// <returns>The kind of the value or of one item of a collection, or <see cref="ArgumentKind.Unsupported" /> if the parser converts no text to a value of the type.</returns>
+    public ArgumentKind GetKind(Type type)
     {
         var valueType = Nullable.GetUnderlyingType(type) ?? type;
-        var itemType = ArgumentCollection.FindItemType(valueType) ?? valueType;
 
-        return valueType == typeof(TDocument) || itemType == typeof(Guid) || Type.GetTypeCode(itemType) is not (TypeCode.Object or TypeCode.DBNull) || model.CanParseArgument(itemType);
-    }
-
-    /// <summary>
-    ///     Checks whether the text of an argument identifies a document or an object of a document.
-    /// </summary>
-    /// <param name="type">The type of the parameter.</param>
-    /// <returns><see langword="true" /> if the conversion of a text fails because Revit has no such object; otherwise, <see langword="false" />.</returns>
-    public bool IsReference(Type type)
-    {
-        return type == typeof(TDocument) || model.IsDocumentObject(ArgumentCollection.FindItemType(type) ?? type);
+        return valueType == typeof(TDocument) ? ArgumentKind.Document : GetItemKind(ArgumentCollection.FindItemType(valueType) ?? valueType);
     }
 
     /// <summary>
@@ -103,6 +94,50 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
         return value is not null;
     }
 
+    /// <summary>
+    ///     Describes the correct text of an argument.
+    /// </summary>
+    /// <param name="text">The text for which <see cref="TryParse(string, Type, TDocument, out object)" /> returned <see langword="false" />.</param>
+    /// <param name="type">The type of the parameter.</param>
+    /// <param name="document">The document of the object.</param>
+    /// <returns>The message. The message about a collection describes its first wrong item.</returns>
+    public string DescribeError(string text, Type type, TDocument? document)
+    {
+        var valueType = Nullable.GetUnderlyingType(type) ?? type;
+
+        if (valueType == typeof(TDocument))
+        {
+            return text.Length == 0 ? "The object belongs to no document. Select one of the open documents." : "Revit closed the document. Select another one.";
+        }
+
+        return ArgumentCollection.FindItemType(valueType) is { } itemType
+            ? DescribeError(ArgumentCollection.Split(text).First(item => ParseItem(item, itemType, document) is null), itemType, isItem: true)
+            : DescribeError(text, valueType, isItem: false);
+    }
+
+    private string DescribeError(string text, Type type, bool isItem)
+    {
+        var typeName = TypeName.Shorten(type.ToString());
+
+        return GetItemKind(type) switch
+        {
+            ArgumentKind.Text => "Enter one character.",
+            ArgumentKind.Boolean => "Enter true or false.",
+            ArgumentKind.Number when type == typeof(double) || type == typeof(float) || type == typeof(decimal) => "Enter a number, for example 3.28.",
+            ArgumentKind.Number => FormattableString.Invariant($"Enter a whole number from {type.GetField(nameof(int.MinValue))!.GetValue(null)} to {type.GetField(nameof(int.MaxValue))!.GetValue(null)}."),
+            ArgumentKind.Date => "Enter a date, for example 2027-01-31.",
+            ArgumentKind.Guid => "Enter a GUID.",
+            ArgumentKind.Enum when isItem => $"Enter the names of the values of {typeName} with commas between them.",
+            ArgumentKind.Enum => $"Enter the name of a value of {typeName}.",
+            ArgumentKind.Vector => "Enter three numbers with commas between them, for example 0, 0, 1.",
+            ArgumentKind.Uv => "Enter two numbers with a comma between them, for example 0.5, 0.5.",
+            ArgumentKind.ElementId or ArgumentKind.CategoryId when text.Length > 0 && model.IsDocumentObject(type) => $"The document doesn't contain an object of the class {typeName} with the ID {text}.",
+            ArgumentKind.ElementId => "Enter the ID of an element.",
+            ArgumentKind.CategoryId => "Enter the ID of a category.",
+            _ => $"Only a C# script can pass an argument of the type {typeName}."
+        };
+    }
+
     private object? ParseCollection(string text, Type type, Type itemType, TDocument? document)
     {
         var texts = ArgumentCollection.Split(text);
@@ -123,7 +158,19 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
 
     private object? ParseItem(string text, Type type, TDocument? document)
     {
-        return Parse(text, type) ?? model.ParseArgument(text, type, document);
+        try
+        {
+            if (Parse(text, type) is { } value)
+            {
+                return value;
+            }
+        }
+        catch (Exception exception) when (exception is FormatException or OverflowException or ArgumentException)
+        {
+            return null;
+        }
+
+        return model.ParseArgument(text, type, document);
     }
 
     private TDocument? FindDocument(string text, TDocument? document)
@@ -131,26 +178,42 @@ internal sealed class ArgumentParser<TDocument>(IRevitModel<TDocument> model) wh
         return text.Length == 0 ? document : model.FindDocument(text);
     }
 
-    private static object? Parse(string text, Type type)
+    private object? Parse(string text, Type type)
     {
-        try
+        return GetItemKind(type) switch
         {
-            return type switch
-            {
-                { IsEnum: true } => Enum.Parse(type, text),
-                _ when type == typeof(Guid) => Guid.Parse(text),
-                _ when type == typeof(DateTime) => DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
-                // Convert.ChangeType ignores each comma, and "3,28" becomes 328
-                _ when type == typeof(double) => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
-                _ when type == typeof(float) => float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
-                _ when type == typeof(decimal) => decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
-                _ when typeof(IConvertible).IsAssignableFrom(type) => Convert.ChangeType(text, type, CultureInfo.InvariantCulture),
-                _ => null
-            };
-        }
-        catch (Exception exception) when (exception is FormatException or OverflowException or ArgumentException)
+            ArgumentKind.Text or ArgumentKind.Boolean => Convert.ChangeType(text, type, CultureInfo.InvariantCulture),
+            ArgumentKind.Number => ParseNumber(text, type),
+            ArgumentKind.Date => DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+            ArgumentKind.Guid => Guid.Parse(text),
+            ArgumentKind.Enum => Enum.Parse(type, text),
+            _ => null
+        };
+    }
+
+    private static object ParseNumber(string text, Type type)
+    {
+        return Type.GetTypeCode(type) switch
         {
-            return null;
-        }
+            // Convert.ChangeType ignores each comma, and "3,28" becomes 328
+            TypeCode.Double => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
+            TypeCode.Single => float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
+            TypeCode.Decimal => decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
+            _ => Convert.ChangeType(text, type, CultureInfo.InvariantCulture)
+        };
+    }
+
+    private ArgumentKind GetItemKind(Type type)
+    {
+        return Type.GetTypeCode(type) switch
+        {
+            _ when type.IsEnum => ArgumentKind.Enum,
+            _ when type == typeof(Guid) => ArgumentKind.Guid,
+            TypeCode.String or TypeCode.Char => ArgumentKind.Text,
+            TypeCode.Boolean => ArgumentKind.Boolean,
+            TypeCode.DateTime => ArgumentKind.Date,
+            TypeCode.Object or TypeCode.DBNull => model.GetArgumentKind(type),
+            _ => ArgumentKind.Number
+        };
     }
 }

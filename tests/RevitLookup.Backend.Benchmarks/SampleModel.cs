@@ -223,7 +223,7 @@ internal sealed class SampleModel(SampleDocument document) : IRevitModel<SampleD
     public bool IsColor(Type type) => false;
 
     /// <inheritdoc />
-    public bool CanParseArgument(Type type) => false;
+    public ArgumentKind GetArgumentKind(Type type) => ArgumentKind.Unsupported;
 
     /// <inheritdoc />
     public bool IsDocumentObject(Type type) => false;

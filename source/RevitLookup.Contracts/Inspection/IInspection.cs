@@ -104,7 +104,7 @@ public partial interface IInspection
     ///     A task that represents the asynchronous call.
     ///     The task result contains the member with its new value.
     /// </returns>
-    /// <remarks>If Revit has no document, element, or category for the text of an argument, the call fails with <see cref="Errors.NotFoundError" />, which contains this text.</remarks>
+    /// <remarks>If the text of an argument doesn't describe a value of its parameter, the call fails with <see cref="Errors.InvalidArgumentError" />.</remarks>
     [JsonRpcMethod("inspection/evaluate")]
     Task<InspectedMember> EvaluateAsync(EvaluateMemberRequest request, CancellationToken cancellationToken);
 

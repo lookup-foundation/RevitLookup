@@ -28,10 +28,11 @@ namespace RevitLookup.Backend.Inspection.Members;
 /// <summary>
 ///     Represents the declared members of the types that a client opened.
 /// </summary>
-/// <param name="canParseArgument">The function that checks whether a text describes a value of the type of a parameter.</param>
+/// <param name="getArgumentKind">The function that returns the kind of the text for the type of a parameter.</param>
 /// <remarks>Any thread can call the methods.</remarks>
-internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
+internal sealed class MemberCatalog(Func<Type, ArgumentKind> getArgumentKind)
 {
+    private static readonly string[] BooleanOptions = [ValueText.Format(true), ValueText.Format(false)];
     private static readonly string RootTypeName = typeof(object).ToString();
 
     private readonly ConcurrentDictionary<MemberInfo, InspectedMember> _declarations = new();
@@ -226,33 +227,32 @@ internal sealed class MemberCatalog(Func<Type, bool> canParseArgument)
             CanWrite = canWrite,
             TypeParameters = member is MethodInfo { IsGenericMethodDefinition: true } method ? Array.ConvertAll(method.GetGenericArguments(), static type => type.Name) : null,
             Parameters = parameters.Length == 0 ? null : Array.ConvertAll(parameters, CreateParameter),
-            Options = canWrite ? GetOptions(valueType) : null,
+            Options = canWrite && valueType.IsEnum ? Enum.GetNames(valueType) : null,
             State = MemberState.Pending
         };
     }
 
     private MemberParameter CreateParameter(ParameterInfo parameter)
     {
+        var type = Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
+        var itemType = ArgumentCollection.FindItemType(type);
+        var kind = parameter.Member is MethodInfo { IsGenericMethodDefinition: true } ? ArgumentKind.Unsupported : getArgumentKind(type);
+        IReadOnlyList<string>? options = kind switch
+        {
+            ArgumentKind.Boolean => BooleanOptions,
+            ArgumentKind.Enum => Enum.GetNames(itemType ?? type),
+            _ => null
+        };
+
         return new MemberParameter
         {
+            Kind = kind,
+            IsCollection = kind is not ArgumentKind.Unsupported && itemType is not null,
             Name = parameter.Name ?? string.Empty,
             Type = parameter.ParameterType.ToString(),
             DefaultValue = parameter.HasDefaultValue ? ValueText.Format(parameter.DefaultValue) : null,
-            Options = GetOptions(parameter)
+            Options = options is not null && type != parameter.ParameterType ? [..options, ValueText.Null] : options
         };
-    }
-
-    private IReadOnlyList<string>? GetOptions(ParameterInfo parameter)
-    {
-        // A call can't select the type arguments of a generic method
-        var canParse = canParseArgument(parameter.ParameterType) && parameter.Member is not MethodInfo { IsGenericMethodDefinition: true };
-
-        return canParse ? GetOptions(ArgumentCollection.FindItemType(parameter.ParameterType) ?? Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType) : [];
-    }
-
-    private static IReadOnlyList<string>? GetOptions(Type type)
-    {
-        return type.IsEnum ? Enum.GetNames(type) : null;
     }
 
     private static IReadOnlyList<MemberAttribute>? GetAttributes(bool isStatic, bool isPrivate)

@@ -14,6 +14,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using RevitLookup.Contracts.Errors;
 using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Desktop.Inspector.Members;
 
@@ -72,9 +73,9 @@ internal sealed partial class MemberCall(MembersStep step, MemberRow member) : O
     }
 
     /// <summary>
-    ///     Validates the texts and moves the focus to the first wrong one.
+    ///     Checks the lists and moves the focus to the first one without a selected value.
     /// </summary>
-    /// <returns><see langword="true" /> if the call accepts all texts; otherwise, <see langword="false" />.</returns>
+    /// <returns><see langword="true" /> if each list has a selected value; otherwise, <see langword="false" />.</returns>
     public bool Validate()
     {
         var wrongArguments = Arguments.Where(argument => !argument.Validate()).ToArray();
@@ -84,20 +85,22 @@ internal sealed partial class MemberCall(MembersStep step, MemberRow member) : O
     }
 
     /// <summary>
-    ///     Shows below a field that Revit has no object for its text.
+    ///     Shows below a field the reason why Revit rejected its text.
     /// </summary>
-    /// <param name="missingText">The text of the argument that Revit rejected.</param>
-    /// <returns><see langword="true" /> if a field contains the text; otherwise, <see langword="false" />.</returns>
-    public bool TryReject(string missingText)
+    /// <param name="error">The error of the call.</param>
+    /// <param name="texts">The texts of the call in the order of the fields.</param>
+    /// <returns><see langword="true" /> if the field contains the text of the call; otherwise, <see langword="false" />.</returns>
+    public bool TryReject(InvalidArgumentError error, IReadOnlyList<string> texts)
     {
-        var rejectedArgument = Arguments.FirstOrDefault(argument => argument.TryReject(missingText));
+        var rejectedArgument = Arguments.Where((argument, index) => argument.Name == error.ParameterName && argument.Argument == texts[index]).FirstOrDefault();
+        rejectedArgument?.Reject(error.Message);
         RequestedArgument = rejectedArgument;
 
         return rejectedArgument is not null;
     }
 
     /// <summary>
-    ///     Offers the open documents in the fields of the type <c>Document</c>.
+    ///     Offers the open documents in the fields of the kind <see cref="ArgumentKind.Document" />.
     /// </summary>
     public void UpdateDocuments()
     {

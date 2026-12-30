@@ -80,3 +80,19 @@ public sealed record RevitRejectedError : ContractError
     /// </summary>
     public required IReadOnlyList<string> Messages { get; init; }
 }
+
+/// <summary>
+///     Represents a call of a method whose argument has a wrong text.
+/// </summary>
+public sealed record InvalidArgumentError : ContractError
+{
+    /// <summary>
+    ///     Gets or initializes the <see cref="Inspection.Members.MemberParameter.Name" /> of the first parameter with a wrong argument.
+    /// </summary>
+    public required string ParameterName { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the message that states the correct text.
+    /// </summary>
+    public required string Message { get; init; }
+}

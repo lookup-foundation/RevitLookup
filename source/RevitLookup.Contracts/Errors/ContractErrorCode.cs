@@ -48,5 +48,10 @@ internal enum ContractErrorCode
     /// <summary>
     ///     The data is <see cref="RevitRejectedError" />.
     /// </summary>
-    RevitRejected = 1005
+    RevitRejected = 1005,
+
+    /// <summary>
+    ///     The data is <see cref="InvalidArgumentError" />.
+    /// </summary>
+    InvalidArgument = 1006
 }

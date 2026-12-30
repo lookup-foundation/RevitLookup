@@ -335,6 +335,7 @@ internal sealed class AddinConnectionTests
         yield return (new DocumentClosedError(), 1003);
         yield return (new NotFoundError { MissingPart = "WallTypes" }, 1004);
         yield return (new RevitRejectedError { Messages = ["The walls overlap."] }, 1005);
+        yield return (new InvalidArgumentError { ParameterName = "index", Message = "Enter a GUID." }, 1006);
     }
 
     private static Connection Connect(AddinContracts contracts, ILogger? logger = null)

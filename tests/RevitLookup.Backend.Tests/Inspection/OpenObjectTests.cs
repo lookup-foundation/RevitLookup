@@ -351,11 +351,12 @@ internal sealed class OpenObjectTests : IDisposable
     }
 
     [Test]
-    [Arguments("DescribeSchedule", new[] { "null", "Sunday" })]
-    [Arguments("DescribeVisits", new[] { "null", "Sunday" })]
-    [Arguments("TryMeasure", new[] { "none", "none" })]
-    [Arguments("GetField", new[] { "none" })]
-    public async Task GetMembers_Method_StatesTheAcceptedNames(string methodName, string[] expectedNames, CancellationToken cancellationToken)
+    [Arguments("DescribeSchedule", new[] { "Document", "Enum Sunday" })]
+    [Arguments("DescribeVisits", new[] { "Items of ElementId", "Items of Enum Sunday" })]
+    [Arguments("DescribeInspection", new[] { "Text", "Number", "Enum Sunday" })]
+    [Arguments("TryMeasure", new[] { "Unsupported", "Unsupported" })]
+    [Arguments("GetField", new[] { "Unsupported" })]
+    public async Task GetMembers_Method_StatesTheKindsOfTheArguments(string methodName, string[] expectedKinds, CancellationToken cancellationToken)
     {
         // Arrange
         _client.Document.Add(new SampleWall { Id = 42 });
@@ -366,7 +367,7 @@ internal sealed class OpenObjectTests : IDisposable
 
         // Assert
         var method = result.Members.Single(member => member.Name == methodName);
-        await Assert.That(method.Parameters!.Select(static parameter => parameter.Options is null ? "null" : parameter.Options.FirstOrDefault("none"))).IsEquivalentTo(expectedNames, CollectionOrdering.Matching);
+        await Assert.That(method.Parameters!.Select(static parameter => $"{(parameter.IsCollection ? "Items of " : null)}{parameter.Kind} {parameter.Options?[0]}".TrimEnd())).IsEquivalentTo(expectedKinds, CollectionOrdering.Matching);
     }
 
     [Test]

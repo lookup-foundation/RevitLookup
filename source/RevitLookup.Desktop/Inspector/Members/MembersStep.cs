@@ -476,7 +476,7 @@ internal sealed partial class MembersStep : InspectorStep
         {
             member.Skip();
 
-            if (exception is RemoteRpcException { DeserializedErrorData: NotFoundError error } && member.HasArguments && member.Call!.TryReject(error.MissingPart))
+            if (exception is RemoteRpcException { DeserializedErrorData: InvalidArgumentError error } && member.Call?.TryReject(error, arguments) is true)
             {
                 RequestDetails();
             }

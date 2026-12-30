@@ -389,9 +389,9 @@ internal sealed class FakeRevitModel(DescriptorMap descriptors) : IRevitModel<Sa
     }
 
     /// <inheritdoc />
-    public bool CanParseArgument(Type type)
+    public ArgumentKind GetArgumentKind(Type type)
     {
-        return type == typeof(SampleElement);
+        return type == typeof(SampleElement) ? ArgumentKind.ElementId : ArgumentKind.Unsupported;
     }
 
     /// <inheritdoc />

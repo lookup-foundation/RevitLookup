@@ -106,4 +106,5 @@ namespace RevitLookup.Contracts.Serialization;
 [JsonSerializable(typeof(DocumentClosedError))]
 [JsonSerializable(typeof(NotFoundError))]
 [JsonSerializable(typeof(RevitRejectedError))]
+[JsonSerializable(typeof(InvalidArgumentError))]
 internal sealed partial class ContractJsonContext : JsonSerializerContext;

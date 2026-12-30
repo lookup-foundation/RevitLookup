@@ -355,9 +355,9 @@ internal sealed class RevitModel(RevitSession session, IRevitEntryPoints entryPo
     }
 
     /// <inheritdoc />
-    public bool CanParseArgument(Type type)
+    public ArgumentKind GetArgumentKind(Type type)
     {
-        return RevitArguments.CanParse(type);
+        return RevitArguments.GetKind(type);
     }
 
     /// <inheritdoc />

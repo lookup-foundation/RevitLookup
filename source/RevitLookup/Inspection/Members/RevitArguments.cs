@@ -13,6 +13,7 @@
 // UNINTERRUPTED OR ERROR FREE.
 
 using System.Globalization;
+using RevitLookup.Contracts.Inspection.Members;
 using RevitLookup.Inspection.Objects;
 
 namespace RevitLookup.Inspection.Members;
@@ -24,13 +25,21 @@ namespace RevitLookup.Inspection.Members;
 internal static class RevitArguments
 {
     /// <summary>
-    ///     Checks whether a text describes a value of a type.
+    ///     Returns the kind of the text that describes a value of a type.
     /// </summary>
     /// <param name="type">The type of the parameter.</param>
-    /// <returns><see langword="true" /> if <see cref="Parse" /> converts a text to a value of the type; otherwise, <see langword="false" />.</returns>
-    public static bool CanParse(Type type)
+    /// <returns>The kind of the text that <see cref="Parse" /> converts, or <see cref="ArgumentKind.Unsupported" /> for another type.</returns>
+    public static ArgumentKind GetKind(Type type)
     {
-        return type == typeof(ElementId) || type == typeof(ForgeTypeId) || type == typeof(XYZ) || type == typeof(UV) || IsDocumentObject(type);
+        return type switch
+        {
+            _ when type == typeof(ElementId) || typeof(Element).IsAssignableFrom(type) => ArgumentKind.ElementId,
+            _ when type == typeof(Category) => ArgumentKind.CategoryId,
+            _ when type == typeof(ForgeTypeId) => ArgumentKind.ForgeTypeId,
+            _ when type == typeof(XYZ) => ArgumentKind.Vector,
+            _ when type == typeof(UV) => ArgumentKind.Uv,
+            _ => ArgumentKind.Unsupported
+        };
     }
 
     /// <summary>
@@ -52,44 +61,16 @@ internal static class RevitArguments
     /// <returns>The value, or <see langword="null" /> if the text doesn't describe a value of the type.</returns>
     public static object? Parse(string text, Type type, Document? document)
     {
-        if (type == typeof(ElementId))
+        return GetKind(type) switch
         {
-            return ParseElementId(text);
-        }
-
-        if (type == typeof(ForgeTypeId))
-        {
-            return new ForgeTypeId(text);
-        }
-
-        if (type == typeof(XYZ))
-        {
-            return ParseCoordinates(text) is [var x, var y, var z] ? new XYZ(x, y, z) : null;
-        }
-
-        if (type == typeof(UV))
-        {
-            return ParseCoordinates(text) is [var u, var v] ? new UV(u, v) : null;
-        }
-
-        if (document is null)
-        {
-            return null;
-        }
-
-        if (type == typeof(Category))
-        {
-            return ParseElementId(text) is { } categoryId ? Category.GetCategory(document, categoryId) : null;
-        }
-
-        if (!typeof(Element).IsAssignableFrom(type))
-        {
-            return null;
-        }
-
-        var element = FindElement(text, document);
-
-        return type.IsInstanceOfType(element) ? element : null;
+            ArgumentKind.ElementId when type == typeof(ElementId) => ParseElementId(text),
+            ArgumentKind.ElementId when document is not null && FindElement(text, document) is { } element && type.IsInstanceOfType(element) => element,
+            ArgumentKind.CategoryId when document is not null && ParseElementId(text) is { } categoryId => Category.GetCategory(document, categoryId),
+            ArgumentKind.ForgeTypeId => new ForgeTypeId(text),
+            ArgumentKind.Vector when ParseCoordinates(text) is [var x, var y, var z] => new XYZ(x, y, z),
+            ArgumentKind.Uv when ParseCoordinates(text) is [var u, var v] => new UV(u, v),
+            _ => null
+        };
     }
 
     /// <summary>

@@ -55,6 +55,7 @@ public sealed class ContractException : LocalRpcException
             ContractErrorCode.DocumentClosed => typeof(DocumentClosedError),
             ContractErrorCode.NotFound => typeof(NotFoundError),
             ContractErrorCode.RevitRejected => typeof(RevitRejectedError),
+            ContractErrorCode.InvalidArgument => typeof(InvalidArgumentError),
             _ => null
         };
     }
@@ -68,7 +69,8 @@ public sealed class ContractException : LocalRpcException
             ObjectDeletedError => ContractErrorCode.ObjectDeleted,
             DocumentClosedError => ContractErrorCode.DocumentClosed,
             NotFoundError => ContractErrorCode.NotFound,
-            RevitRejectedError => ContractErrorCode.RevitRejected
+            RevitRejectedError => ContractErrorCode.RevitRejected,
+            InvalidArgumentError => ContractErrorCode.InvalidArgument
         };
     }
 
@@ -85,7 +87,8 @@ public sealed class ContractException : LocalRpcException
             ObjectDeletedError => "The model does not contain the element.",
             DocumentClosedError => "The document of the object is closed.",
             NotFoundError missing => $"'{missing.MissingPart}' is not found.",
-            RevitRejectedError rejection => $"Revit rolled back the transaction: {string.Join(" ", rejection.Messages)}"
+            RevitRejectedError rejection => $"Revit rolled back the transaction: {string.Join(" ", rejection.Messages)}",
+            InvalidArgumentError invalid => $"The argument '{invalid.ParameterName}' is invalid. {invalid.Message}"
         };
     }
 }

@@ -88,7 +88,7 @@ internal sealed class MemberCallTests
     }
 
     [Test]
-    public async Task PressEnter_WrongArgument_MarksFieldBeforeRequest(CancellationToken cancellationToken)
+    public async Task PressEnter_WrongArgument_MarksField(CancellationToken cancellationToken)
     {
         // Arrange
         using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
@@ -100,9 +100,9 @@ internal sealed class MemberCallTests
         // Act
         window.KeyTextInput("first");
         window.Press(PhysicalKey.Enter);
-        ConnectedDesktop.Settle();
+        await window.WaitAsync(() => member.Call!.Arguments[0].HasErrors, cancellationToken);
+        await window.WaitForDetailsAsync(cancellationToken);
         var texts = window.DetailsTexts;
-        var requestCount = desktop.Requests!.Count(EvaluationMethod);
         window.Press(PhysicalKey.A, RawInputModifiers.Control);
         window.KeyTextInput("1");
         window.Press(PhysicalKey.Enter);
@@ -114,10 +114,32 @@ internal sealed class MemberCallTests
         using (Assert.Multiple())
         {
             await Assert.That(texts).Contains("Enter a whole number from -2147483648 to 2147483647.");
-            await Assert.That(requestCount).IsEqualTo(0);
-            await Assert.That(desktop.Requests!.Count(EvaluationMethod)).IsEqualTo(1);
+            await Assert.That(desktop.Requests!.Count(EvaluationMethod)).IsEqualTo(2);
             await Assert.That(member.Text).IsNotNull();
             await Assert.That(window.FindListRow(member.Name).IsFocused).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task Evaluate_TwoWrongArguments_MarksFirstField(CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var desktop = await ConnectedDesktop.StartAsync(cancellationToken);
+        var window = await OpenAsync(desktop, desktop.Walls[0], cancellationToken);
+        var member = await SelectAsync(window, "IsValidTargetAttachment", cancellationToken);
+        var fields = member.Call!.Arguments;
+
+        // Act
+        fields[1].Text = "first";
+        window.Click(FindButton(window));
+        await window.WaitAsync(() => fields.Any(static field => field.HasErrors), cancellationToken);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(fields.Select(static field => field.Error)).IsEquivalentTo([null, "Enter the ID of an element."], CollectionOrdering.Matching);
+            await Assert.That(window.FindVisible<InfoBar>()).IsEmpty();
+            await Assert.That(member.RequiresArguments).IsTrue();
         }
     }
 

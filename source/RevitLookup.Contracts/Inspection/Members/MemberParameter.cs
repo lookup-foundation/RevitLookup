@@ -20,6 +20,17 @@ namespace RevitLookup.Contracts.Inspection.Members;
 public sealed record MemberParameter
 {
     /// <summary>
+    ///     Gets or initializes the kind of the argument, or of one item if <see cref="IsCollection" /> is <see langword="true" />.
+    /// </summary>
+    public required ArgumentKind Kind { get; init; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the parameter accepts several values with commas between them, for example <c>1001, 1002</c>.
+    /// </summary>
+    /// <remarks>A value with commas has parentheses, for example <c>(0, 0, 1), (1, 0, 0)</c>.</remarks>
+    public bool IsCollection { get; init; }
+
+    /// <summary>
     ///     Gets or initializes the name of the parameter.
     /// </summary>
     public required string Name { get; init; }
@@ -35,8 +46,7 @@ public sealed record MemberParameter
     public string? DefaultValue { get; init; }
 
     /// <summary>
-    ///     Gets or initializes the names that the parameter or an item of its collection accepts, or <see langword="null" /> if the type of neither is an enumeration.
+    ///     Gets or initializes the texts that the parameter or an item of its collection accepts, or <see langword="null" /> if <see cref="Kind" /> is neither <see cref="ArgumentKind.Enum" /> nor <see cref="ArgumentKind.Boolean" />.
     /// </summary>
-    /// <remarks>An empty list means that no text describes a value of the type.</remarks>
     public IReadOnlyList<string>? Options { get; init; }
 }

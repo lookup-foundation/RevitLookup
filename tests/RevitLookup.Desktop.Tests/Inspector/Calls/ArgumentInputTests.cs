@@ -21,72 +21,50 @@ namespace RevitLookup.Desktop.Tests.Inspector.Calls;
 
 internal sealed class ArgumentInputTests
 {
-    private const string DocumentType = "Autodesk.Revit.DB.Document";
+    private static readonly MemberParameter DocumentParameter = new() { Kind = ArgumentKind.Document, Name = "document", Type = "Autodesk.Revit.DB.Document" };
 
     [Test]
-    [Arguments("System.String", null, true)]
-    [Arguments("System.Int32", "1", true)]
-    [Arguments("System.Int32", "1.5", false)]
-    [Arguments("System.Int32", null, false)]
-    [Arguments("System.Byte", "256", false)]
-    [Arguments("System.Double", "3.28", true)]
-    [Arguments("System.Double", "3,28", false)]
-    [Arguments("System.Double", "10'", false)]
-    [Arguments("System.UInt32", "4294967295", true)]
-    [Arguments("System.UInt32", "-1", false)]
-    [Arguments("System.Int64", "9223372036854775808", false)]
-    [Arguments("System.Char", "ab", false)]
-    [Arguments("System.DateTime", "2027-01-31", true)]
-    [Arguments("System.DateTime", "asd", false)]
-    [Arguments("System.Nullable`1[System.Int32]", "null", true)]
-    [Arguments("System.Nullable`1[System.Int32]", "asd", false)]
-    [Arguments("System.Guid", "4f1b", false)]
-    [Arguments("Autodesk.Revit.DB.ElementId", "-1", true)]
-    [Arguments("Autodesk.Revit.DB.ElementId", "Level 1", false)]
-    [Arguments("Autodesk.Revit.DB.ElementId", "null", true)]
-    [Arguments("Autodesk.Revit.DB.XYZ", "0, 0.5, 1", true)]
-    [Arguments("Autodesk.Revit.DB.XYZ", "0, 1", false)]
-    [Arguments("Autodesk.Revit.DB.UV", "0, 1", true)]
-    [Arguments("Autodesk.Revit.DB.View", "311", true)]
-    [Arguments("Autodesk.Revit.DB.View", "", false)]
-    [Arguments("Autodesk.Revit.DB.Category", "-2000011", true)]
-    [Arguments("Autodesk.Revit.DB.Category", "Walls", false)]
-    [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "1001, 1002", true)]
-    [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "", true)]
-    [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "null", true)]
-    [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "1001, Level 1", false)]
-    [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.XYZ]", "(0, 0, 1), (1, 0, 0)", true)]
-    [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.XYZ]", "(0, 0, 1), (1, 0)", false)]
-    [Arguments("System.Collections.Generic.IList`1[System.Boolean]", "true, no", false)]
-    public async Task Validate_Text_RequiresNotationOfType(string type, string? text, bool expectedResult)
+    [Arguments(ArgumentKind.UnknownFutureValue, false, "System.TimeSpan", "TimeSpan")]
+    [Arguments(ArgumentKind.Text, false, "System.String", "string")]
+    [Arguments(ArgumentKind.Text, true, "System.Collections.Generic.IList`1[System.String]", "text, text")]
+    [Arguments(ArgumentKind.Boolean, false, "System.Boolean", "bool")]
+    [Arguments(ArgumentKind.Boolean, true, "System.Collections.Generic.IList`1[System.Boolean]", "true, false")]
+    [Arguments(ArgumentKind.Number, false, "System.Double", "double")]
+    [Arguments(ArgumentKind.Number, true, "System.Collections.Generic.IList`1[System.Double]", "1, 2")]
+    [Arguments(ArgumentKind.Date, false, "System.DateTime", "DateTime")]
+    [Arguments(ArgumentKind.Date, true, "System.Collections.Generic.IList`1[System.DateTime]", "2027-01-31, 2027-02-28")]
+    [Arguments(ArgumentKind.Guid, false, "System.Guid", "Guid")]
+    [Arguments(ArgumentKind.Guid, true, "System.Collections.Generic.IList`1[System.Guid]", "GUID, GUID")]
+    [Arguments(ArgumentKind.Enum, false, "Autodesk.Revit.DB.AttachmentLocation", "AttachmentLocation")]
+    [Arguments(ArgumentKind.Enum, true, "Autodesk.Revit.DB.AttachmentLocation[]", "Top, Base")]
+    [Arguments(ArgumentKind.ElementId, false, "Autodesk.Revit.DB.ElementId", "Element ID")]
+    [Arguments(ArgumentKind.ElementId, true, "System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "1001, 1002")]
+    [Arguments(ArgumentKind.CategoryId, false, "Autodesk.Revit.DB.Category", "Category ID")]
+    [Arguments(ArgumentKind.CategoryId, true, "System.Collections.Generic.IList`1[Autodesk.Revit.DB.Category]", "-2000011, -2000014")]
+    [Arguments(ArgumentKind.Document, false, "Autodesk.Revit.DB.Document", "Document")]
+    [Arguments(ArgumentKind.ForgeTypeId, false, "Autodesk.Revit.DB.ForgeTypeId", "ForgeTypeId")]
+    [Arguments(ArgumentKind.ForgeTypeId, true, "System.Collections.Generic.IList`1[Autodesk.Revit.DB.ForgeTypeId]", "ForgeTypeId, ForgeTypeId")]
+    [Arguments(ArgumentKind.Vector, false, "Autodesk.Revit.DB.XYZ", "0, 0, 1")]
+    [Arguments(ArgumentKind.Vector, true, "System.Collections.Generic.IList`1[Autodesk.Revit.DB.XYZ]", "(0, 0, 1), (1, 0, 0)")]
+    [Arguments(ArgumentKind.Uv, false, "Autodesk.Revit.DB.UV", "0.5, 0.5")]
+    [Arguments(ArgumentKind.Uv, true, "System.Collections.Generic.IList`1[Autodesk.Revit.DB.UV]", "(0, 0), (0.5, 0.5)")]
+    public async Task Create_Kind_ShowsNotation(ArgumentKind kind, bool isCollection, string type, string expectedPlaceholder)
     {
         // Arrange
-        var input = ArgumentInput.Create(new MemberParameter { Name = "value", Type = type });
-        input.Text = text;
+        string[]? options = kind switch
+        {
+            ArgumentKind.Boolean => ["true", "false"],
+            ArgumentKind.Enum => ["Top", "Base"],
+            _ => null
+        };
 
         // Act
-        var isValid = input.Validate();
-
-        // Assert
-        await Assert.That(isValid).IsEqualTo(expectedResult);
-        await Assert.That(input.HasErrors).IsEqualTo(!expectedResult);
-    }
-
-    [Test]
-    [Arguments("Autodesk.Revit.DB.ElementId", "Element ID")]
-    [Arguments("Autodesk.Revit.DB.Category", "Category ID")]
-    [Arguments("Autodesk.Revit.DB.XYZ", "0, 0, 1")]
-    [Arguments("System.Collections.Generic.ISet`1[Autodesk.Revit.DB.ElementId]", "1001, 1002")]
-    [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.XYZ]", "(0, 0, 1), (1, 0, 0)")]
-    [Arguments("System.Collections.Generic.IList`1[System.Double]", "double, double")]
-    public async Task Create_Type_ShowsNotation(string type, string expectedPlaceholder)
-    {
-        // Act
-        var input = ArgumentInput.Create(new MemberParameter { Name = "value", Type = type });
+        var input = ArgumentInput.Create(new MemberParameter { Kind = kind, IsCollection = isCollection, Name = "value", Type = type, Options = options });
 
         // Assert
         await Assert.That(input.Placeholder).IsEqualTo(expectedPlaceholder);
         await Assert.That(input.IsSupported).IsTrue();
+        await Assert.That(input.Options).IsEqualTo(isCollection ? null : options);
     }
 
     [Test]
@@ -95,7 +73,7 @@ internal sealed class ArgumentInputTests
     public async Task Create_TypeWithoutNotation_StatesReason(string type, string expectedLimitation)
     {
         // Act
-        var input = ArgumentInput.Create(new MemberParameter { Name = "value", Type = type, Options = [] });
+        var input = ArgumentInput.Create(new MemberParameter { Kind = ArgumentKind.Unsupported, Name = "value", Type = type });
 
         // Assert
         using (Assert.Multiple())
@@ -108,26 +86,10 @@ internal sealed class ArgumentInputTests
     }
 
     [Test]
-    [Arguments("Top, Base", null)]
-    [Arguments("Top, Middle", "Enter the names of the values of AttachmentLocation with commas between them.")]
-    public async Task Validate_CollectionOfEnumeration_RequiresNames(string text, string? expectedError)
-    {
-        // Arrange
-        var input = ArgumentInput.Create(new MemberParameter { Name = "locations", Type = "Autodesk.Revit.DB.AttachmentLocation[]", Options = ["Top", "Base"] });
-        input.Text = text;
-
-        // Act
-        input.Validate();
-
-        // Assert
-        await Assert.That(input.Error).IsEqualTo(expectedError);
-    }
-
-    [Test]
     public async Task Create_ParameterOfGenericMethod_StatesReasonOfMethod()
     {
         // Act
-        var input = ArgumentInput.Create(new MemberParameter { Name = "value", Type = "System.String", Options = [] }, "Only a C# script can call a generic method.");
+        var input = ArgumentInput.Create(new MemberParameter { Kind = ArgumentKind.Unsupported, Name = "value", Type = "System.String" }, "Only a C# script can call a generic method.");
 
         // Assert
         await Assert.That((input.IsSupported, input.Limitation)).IsEqualTo((false, "Only a C# script can call a generic method."));
@@ -142,7 +104,7 @@ internal sealed class ArgumentInputTests
     public async Task ShowDocuments_SameNames_SelectsFirstOption(string? documentId, string? defaultValue, string[] expectedOptions, string expectedArgument)
     {
         // Arrange
-        var input = ArgumentInput.Create(new MemberParameter { Name = "document", Type = DocumentType, DefaultValue = defaultValue });
+        var input = ArgumentInput.Create(DocumentParameter with { DefaultValue = defaultValue });
 
         // Act
         input.ShowDocuments([CreateDocument("d:1", "House.rvt"), CreateDocument("d:2", "Tower.rvt"), CreateDocument("d:3", "Tower.rvt")], documentId);
@@ -164,7 +126,7 @@ internal sealed class ArgumentInputTests
     public async Task ShowDocuments_NameWithNumber_SendsSelectedDocument(string[] names, string[] expectedOptions)
     {
         // Arrange
-        var input = ArgumentInput.Create(new MemberParameter { Name = "document", Type = DocumentType });
+        var input = ArgumentInput.Create(DocumentParameter);
 
         // Act
         input.ShowDocuments([..names.Select(static (name, index) => CreateDocument($"d:{index}", name))], "d:0");
@@ -190,7 +152,7 @@ internal sealed class ArgumentInputTests
     {
         // Arrange
         OpenDocument[] documents = [CreateDocument("d:1", "Tower.rvt"), CreateDocument("d:2", "Tower.rvt"), CreateDocument("d:3", "Tower.rvt")];
-        var input = ArgumentInput.Create(new MemberParameter { Name = "document", Type = DocumentType });
+        var input = ArgumentInput.Create(DocumentParameter);
         input.ShowDocuments(documents, "d:1");
         input.Text = input.Options![Array.FindIndex(documents, document => document.Id == selectedId)];
 
@@ -208,31 +170,12 @@ internal sealed class ArgumentInputTests
     }
 
     [Test]
-    [Arguments("Autodesk.Revit.DB.View", "311", "The document doesn't contain an object of the class View with the ID 311.")]
-    [Arguments("System.Collections.Generic.IList`1[Autodesk.Revit.DB.View]", "311", "The document doesn't contain an object of the class View with the ID 311.")]
-    [Arguments("Autodesk.Revit.DB.View", "312", null)]
-    [Arguments("System.String", "311", null)]
-    public async Task TryReject_MissingObject_StatesReason(string type, string text, string? expectedError)
-    {
-        // Arrange
-        var input = ArgumentInput.Create(new MemberParameter { Name = "value", Type = type });
-        input.Text = text;
-
-        // Act
-        var isRejected = input.TryReject("311");
-
-        // Assert
-        await Assert.That(isRejected).IsEqualTo(expectedError is not null);
-        await Assert.That(input.Error).IsEqualTo(expectedError);
-    }
-
-    [Test]
     public async Task ChangeText_WrongText_RemovesReason()
     {
         // Arrange
-        var input = ArgumentInput.Create(new MemberParameter { Name = "index", Type = "System.Int32" });
+        var input = ArgumentInput.Create(new MemberParameter { Kind = ArgumentKind.Number, Name = "index", Type = "System.Int32" });
         input.Text = "first";
-        input.Validate();
+        input.Reject("Enter a whole number from -2147483648 to 2147483647.");
         var error = input.Error;
 
         // Act
@@ -247,7 +190,7 @@ internal sealed class ArgumentInputTests
     public async Task Create_Enumeration_RequiresOneOfNames()
     {
         // Arrange
-        var input = ArgumentInput.Create(new MemberParameter { Name = "attachmentLocation", Type = "Autodesk.Revit.DB.AttachmentLocation", Options = ["Top", "Base"] });
+        var input = ArgumentInput.Create(new MemberParameter { Kind = ArgumentKind.Enum, Name = "attachmentLocation", Type = "Autodesk.Revit.DB.AttachmentLocation", Options = ["Top", "Base"] });
         var isEmptyValid = input.Validate();
 
         // Act
@@ -264,14 +207,14 @@ internal sealed class ArgumentInputTests
     }
 
     [Test]
-    [Arguments("System.String", null, "null", new string[0])]
-    [Arguments("System.Boolean", null, "false", new[] { "true", "false" })]
-    [Arguments("Autodesk.Revit.DB.ViewDetailLevel", new[] { "Coarse", "Fine" }, "Fine", new[] { "Coarse", "Fine" })]
-    [Arguments("Autodesk.Revit.DB.DocumentTypes", new[] { "Project", "Family" }, "Project, Family", new[] { "Project, Family", "Project", "Family" })]
-    public async Task Create_OptionalParameter_ContainsDefaultValue(string type, string[]? options, string defaultValue, string[] expectedOptions)
+    [Arguments(ArgumentKind.Text, "System.String", null, "null", new string[0])]
+    [Arguments(ArgumentKind.Boolean, "System.Boolean", new[] { "true", "false" }, "false", new[] { "true", "false" })]
+    [Arguments(ArgumentKind.Enum, "Autodesk.Revit.DB.ViewDetailLevel", new[] { "Coarse", "Fine" }, "Fine", new[] { "Coarse", "Fine" })]
+    [Arguments(ArgumentKind.Enum, "Autodesk.Revit.DB.DocumentTypes", new[] { "Project", "Family" }, "Project, Family", new[] { "Project, Family", "Project", "Family" })]
+    public async Task Create_OptionalParameter_ContainsDefaultValue(ArgumentKind kind, string type, string[]? options, string defaultValue, string[] expectedOptions)
     {
         // Act
-        var input = ArgumentInput.Create(new MemberParameter { Name = "value", Type = type, Options = options, DefaultValue = defaultValue });
+        var input = ArgumentInput.Create(new MemberParameter { Kind = kind, Name = "value", Type = type, Options = options, DefaultValue = defaultValue });
 
         // Assert
         using (Assert.Multiple())

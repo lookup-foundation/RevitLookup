@@ -595,12 +595,9 @@ internal sealed class EmulatedInspectionTests
 
     [Test]
     [Arguments("GetAttachmentIds", "Top", MemberState.Evaluated, null)]
-    [Arguments("GetAttachmentIds", "Middle", MemberState.Failed, "The argument 'attachmentLocation' of 'GetAttachmentIds' requires a value of the type 'AttachmentLocation', but the text is 'Middle'.")]
     [Arguments("IsWrappingAtLocationAllowed", "1", MemberState.Evaluated, null)]
-    [Arguments("IsWrappingAtLocationAllowed", "1.5", MemberState.Failed, "The argument 'locationIndex' of 'IsWrappingAtLocationAllowed' requires a value of the type 'Int32', but the text is '1.5'.")]
     [Arguments("AllowWrappingAtLocation", "1", MemberState.Deferred, null)]
     [Arguments("EvaluateParameterValues", "1001, 1002", MemberState.Evaluated, null)]
-    [Arguments("EvaluateParameterValues", "444, x", MemberState.Failed, "The argument 'parameterIds' of 'EvaluateParameterValues' requires a value of the type 'ISet<ElementId>', but the text is '444, x'.")]
     [Arguments("GetChangeTypeParameter", "-1", MemberState.Evaluated, null)]
     [Arguments("GetChangeTypeParameter", "Mark", MemberState.Failed, "The arguments (Mark) do not match the parameters of 'GetChangeTypeParameter'.")]
     public async Task Evaluate_Argument_RequiresValueOfParameterType(string memberName, string argument, MemberState expectedState, string? expectedMessage, CancellationToken cancellationToken)
@@ -635,10 +632,13 @@ internal sealed class EmulatedInspectionTests
     }
 
     [Test]
-    [Arguments(Level, "CanBeVisibleInView", new[] { "999" }, "999")]
-    [Arguments(Level, "CanBeVisibleInView", new[] { Wall }, Wall)]
-    [Arguments(Wall, "IsValidTargetAttachment", new[] { "d:9", "1001" }, "d:9")]
-    public async Task Evaluate_MissingObject_FailsWithItsText(string objectPath, string memberName, string[] arguments, string expectedText, CancellationToken cancellationToken)
+    [Arguments(Wall, "GetAttachmentIds", new[] { "Middle" }, "attachmentLocation", "Enter the name of a value of AttachmentLocation.")]
+    [Arguments(Wall, "IsWrappingAtLocationAllowed", new[] { "1.5" }, "locationIndex", "Enter a whole number from -2147483648 to 2147483647.")]
+    [Arguments(Wall, "EvaluateParameterValues", new[] { "444, x" }, "parameterIds", "Enter the ID of an element.")]
+    [Arguments(Level, "CanBeVisibleInView", new[] { "999" }, "view", "The document doesn't contain an object of the class View with the ID 999.")]
+    [Arguments(Level, "CanBeVisibleInView", new[] { Wall }, "view", $"The document doesn't contain an object of the class View with the ID {Wall}.")]
+    [Arguments(Wall, "IsValidTargetAttachment", new[] { "d:9", "1001" }, "doc", "Revit closed the document. Select another one.")]
+    public async Task Evaluate_WrongArgument_FailsWithItsParameter(string objectPath, string memberName, string[] arguments, string expectedName, string expectedMessage, CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
@@ -648,14 +648,14 @@ internal sealed class EmulatedInspectionTests
         var exception = await Assert.That(() => EvaluateAsync(connection, item, memberName, arguments, cancellationToken)).Throws<RemoteInvocationException>();
 
         // Assert
-        await Assert.That(exception!.DeserializedErrorData).IsEqualTo(new NotFoundError { MissingPart = expectedText });
+        await Assert.That(exception!.DeserializedErrorData).IsEqualTo(new InvalidArgumentError { ParameterName = expectedName, Message = expectedMessage });
     }
 
     [Test]
-    [Arguments("EvaluateParameterValues", "null")]
-    [Arguments("GetAttachmentIds", "Base")]
-    [Arguments("DeleteSubelements", "none")]
-    public async Task GetMembers_Method_StatesAcceptedNames(string methodName, string expectedName, CancellationToken cancellationToken)
+    [Arguments("EvaluateParameterValues", ArgumentKind.ElementId, null)]
+    [Arguments("GetAttachmentIds", ArgumentKind.Enum, "Base")]
+    [Arguments("DeleteSubelements", ArgumentKind.Unsupported, null)]
+    public async Task GetMembers_Method_StatesKindOfArgument(string methodName, ArgumentKind expectedKind, string? expectedName, CancellationToken cancellationToken)
     {
         // Arrange
         using var connection = await EmulatedConnection.OpenAsync(cancellationToken);
@@ -665,8 +665,8 @@ internal sealed class EmulatedInspectionTests
         var result = await connection.Client.Inspection.GetMembersAsync(new GetMembersRequest { ObjectId = wall.ObjectId, Filter = new MemberFilter { IncludeUnsupported = true } }, cancellationToken);
 
         // Assert
-        var options = result.Members.Single(member => member.Name == methodName).Parameters![0].Options;
-        await Assert.That(options is null ? "null" : options.FirstOrDefault("none")).IsEqualTo(expectedName);
+        var parameter = result.Members.Single(member => member.Name == methodName).Parameters![0];
+        await Assert.That((parameter.Kind, parameter.Options?[0])).IsEqualTo((expectedKind, expectedName));
     }
 
     [Test]

@@ -91,7 +91,7 @@ internal sealed class DocumentationPageTests
             DeclaringType = declaringType,
             ReturnType = "System.Object",
             CanWrite = false,
-            Parameters = parameterType is null ? null : [new MemberParameter { Name = "value", Type = parameterType }],
+            Parameters = parameterType is null ? null : [new MemberParameter { Kind = ArgumentKind.Unsupported, Name = "value", Type = parameterType }],
             State = MemberState.Evaluated
         };
 

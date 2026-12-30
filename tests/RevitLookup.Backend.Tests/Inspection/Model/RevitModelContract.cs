@@ -246,7 +246,7 @@ internal abstract class RevitModelContract<TDocument> where TDocument : class
 
     private Type GetElementType(Type type)
     {
-        while (!Model.CanParseArgument(type))
+        while (Model.GetArgumentKind(type) is ArgumentKind.Unsupported)
         {
             type = type.BaseType!;
         }
